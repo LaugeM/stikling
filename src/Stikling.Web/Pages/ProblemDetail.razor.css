@@ -200,3 +200,33 @@
 .problem-foot p {
     flex-basis: 100%;
 }
+
+/* From 80rem the problem is on the left and what happened on the right, like a plant page.
+   The markup order is the phone order, so the left comes in two parts around the history. */
+@media (min-width: 80rem) {
+    .case-layout {
+        display: grid;
+        grid-template-columns: clamp(16rem, 32%, 22rem) minmax(0, 1fr);
+        grid-template-rows: auto 1fr;
+        column-gap: clamp(1.5rem, 3%, 2.5rem);
+        align-items: start;
+    }
+
+    .case-layout > div {
+        min-width: 0;
+    }
+
+    .case-side {
+        grid-column: 1;
+        grid-row: 1;
+    }
+
+    .case-side-more {
+        grid-row: 2;
+    }
+
+    .case-history {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+    }
+}

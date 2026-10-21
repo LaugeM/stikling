@@ -108,6 +108,15 @@
     }
 }
 
+/* A pest case or a problem has its case on the left and its updates beside it. A side column
+   is too cramped on a tablet held sideways, so this starts at 80rem. The wrapper only renders
+   once the case is loaded. */
+@media (min-width: 80rem) {
+    :root:has(.case-layout) {
+        --pa-column: 72rem;
+    }
+}
+
 /* Dark theme: theme.js sets data-bs-theme="dark" on <html> */
 :root[data-bs-theme="dark"] {
     color-scheme: dark;
