@@ -87,10 +87,17 @@
     }
 }
 
-/* Help: 48rem of answers, a 2rem gap, 14rem of contents and the gutters */
+/* Pages with a side column of their own, which waits until 80rem since it is cramped on a
+   tablet held sideways */
 @media (min-width: 80rem) {
+    /* Help: 48rem of answers, a 2rem gap, 14rem of contents and the gutters */
     :root:has(.help-layout) {
         --pa-column: 68rem;
+    }
+
+    /* Settings becomes two panes, which needs more room than a reading page */
+    :root:has(.settings-panes) {
+        --pa-column: 64rem;
     }
 }
 

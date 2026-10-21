@@ -17,15 +17,25 @@
 @inject OwnCareKindService OwnCareKinds
 @inject OwnFieldService OwnFieldBook
 @inject ICareIntervalRepository CareIntervalRepository
+@inject NavigationManager Nav
 
 <PageTitle>Settings · Stikling</PageTitle>
 <ReloadOnSync Reload="LoadDataAsync" />
 
 <h1>Settings</h1>
 
+<div class="settings-panes">
+<nav class="settings-nav" aria-label="Settings sections">
+    @foreach (var (id, name) in Groups)
+    {
+        <button type="button" class="settings-nav-item @(picked == id ? "active" : null)"
+                aria-current="@(picked == id ? "true" : null)" @onclick="() => Pick(id)">@name</button>
+    }
+</nav>
+<div class="settings-pane">
 @if (Account.IsAvailable && accountHintRead)
 {
-    <section class="settings-group">
+    <section class="settings-group @OpenClass("account")" id="account">
         <h2>Account</h2>
         <div class="settings-rows">
             @if (account is { SignedIn: true })
@@ -48,7 +58,7 @@
     </section>
 }
 
-<section class="settings-group">
+<section class="settings-group @OpenClass("app")" id="app">
     <h2>App</h2>
     <div class="theme-label" id="theme-label">Theme</div>
     <div class="btn-group segmented w-100" role="radiogroup" aria-labelledby="theme-label">
@@ -141,7 +151,7 @@
     </p>
 </section>
 
-<section class="settings-group">
+<section class="settings-group @OpenClass("pests")" id="pests">
     <h2>Pests</h2>
     <div class="theme-label" id="clean-weeks-label">Clean before a case can be resolved</div>
     <div class="btn-group segmented w-100" role="radiogroup" aria-labelledby="clean-weeks-label">
@@ -179,7 +189,7 @@
     </p>
 </section>
 
-<section class="settings-group">
+<section class="settings-group @OpenClass("data")" id="data">
     <h2>Your data</h2>
     <div class="settings-rows">
         <SettingsRow Href="rooms-and-tags" Title="Rooms and tags" Detail="@RoomsAndTagsLine" />
@@ -200,7 +210,7 @@
     </p>
 </section>
 
-<section class="settings-group">
+<section class="settings-group @OpenClass("about")" id="about">
     <h2>About</h2>
     <div class="settings-rows">
         <SettingsRow Href="help" Title="Help" Detail="How Stikling works" />
@@ -210,6 +220,8 @@
         <SettingsRow Href="https://github.com/LaugeM/stikling" Title="Source code" Detail="Stikling is open source, on GitHub" External="true" />
     </div>
 </section>
+</div>
+</div>
 
 <Sheet Title="Collection numbers" @bind-Open="numberingOpen">
     @if (numberingPlan is { } plan)
@@ -243,6 +255,41 @@
 </Sheet>
 
 @code {
+    private IEnumerable<(string Id, string Name)> Groups
+    {
+        get
+        {
+            if (Account.IsAvailable && accountHintRead)
+                yield return ("account", "Account");
+            yield return ("app", "App");
+            yield return ("pests", "Pests");
+            yield return ("data", "Your data");
+            yield return ("about", "About");
+        }
+    }
+
+    private static readonly string[] groupIds = ["account", "app", "pests", "data", "about"];
+
+    /// <summary>The group shown on a wide screen, from the address. Without a known one it is the first group,
+    /// which is Account while the sign-in check is still running, so the pick doesn't jump when it ends.</summary>
+    private string picked
+    {
+        get
+        {
+            var hash = new Uri(Nav.Uri).Fragment.TrimStart('#');
+            if (groupIds.Contains(hash) && (hash != "account" || Account.IsAvailable))
+                return hash;
+            return Account.IsAvailable ? "account" : "app";
+        }
+    }
+
+    private string? OpenClass(string id) => picked == id ? "open" : null;
+
+    private void Pick(string id) => Nav.NavigateTo($"settings#{id}", replace: true);
+
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) =>
+        _ = InvokeAsync(StateHasChanged);
+
     private bool numberingOpen;
     private bool numberingBusy;
     private NumberAllPlan? numberingPlan;
@@ -325,6 +372,7 @@
     protected override async Task OnInitializedAsync()
     {
         Account.Changed += OnAccountChanged;
+        Nav.LocationChanged += OnLocationChanged;
         Sync.StatusChanged += OnSyncChanged;
         // Clerk is only loaded on a device where someone signed in, so it stays out of the way otherwise
         accountChecking = Account.IsAvailable && await Account.WasSignedInAsync();
@@ -505,6 +553,7 @@
     public void Dispose()
     {
         Account.Changed -= OnAccountChanged;
+        Nav.LocationChanged -= OnLocationChanged;
         Sync.StatusChanged -= OnSyncChanged;
     }
 }

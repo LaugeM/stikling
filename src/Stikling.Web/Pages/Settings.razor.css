@@ -11,6 +11,59 @@
     color: var(--pa-muted);
 }
 
+.settings-nav {
+    display: none;
+}
+
+/* Two panes: the groups down the left, the picked one on the right */
+@media (min-width: 80rem) {
+    .settings-panes {
+        display: grid;
+        grid-template-columns: 14rem minmax(0, 40rem);
+        gap: 2rem;
+        align-items: start;
+    }
+
+    .settings-nav {
+        display: flex;
+        flex-direction: column;
+        gap: 0.2rem;
+        position: sticky;
+        top: 1rem;
+    }
+
+    .settings-nav-item {
+        height: 2.75rem;
+        padding: 0 0.9rem;
+        border: 0;
+        border-radius: 0.6rem;
+        background: none;
+        text-align: left;
+        font-family: var(--pa-font-display);
+        font-size: 1rem;
+        color: var(--pa-text);
+    }
+
+    .settings-nav-item:hover {
+        background: var(--pa-bg);
+    }
+
+    .settings-nav-item:focus-visible {
+        outline: 2px solid var(--pa-green);
+        outline-offset: -2px;
+    }
+
+    .settings-nav-item.active {
+        color: var(--pa-green-dark);
+        background: var(--pa-green-soft);
+        font-weight: 600;
+    }
+
+    .settings-group:not(.open) {
+        display: none;
+    }
+}
+
 .theme-label {
     margin-bottom: 0.35rem;
     font-size: 0.875rem;
