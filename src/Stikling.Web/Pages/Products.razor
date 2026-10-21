@@ -1,3 +1,4 @@
+@layout WideLayout
 @using System.Globalization
 @page "/products"
 @inject IProductRepository Repository
@@ -9,7 +10,7 @@
 <ShowFound ElementId="@(Show is { } shown ? $"item-{shown}" : null)" />
 
 <a class="back-link" href="supplies">Supplies</a>
-<h1>Products</h1>
+<h1 class="supply-page">Products</h1>
 
 <p class="settings-hint">
     Your fertilisers, stimulants, silica and anything else that goes in the water, each with the
@@ -157,10 +158,10 @@ else if (uses.Count == 0)
 }
 else
 {
-    <section class="settings-section">
+    <section class="settings-section supply-lists">
         <h2>Your products</h2>
 
-        <ul class="product-list">
+        <ul class="product-list list-grid supply-grid">
             @foreach (var use in uses)
             {
                 <li id="item-@use.Product.Id">

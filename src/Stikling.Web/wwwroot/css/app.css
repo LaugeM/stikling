@@ -85,6 +85,13 @@
     :root:has(.today-columns):not(:has(.today-todo .today-section)) {
         --pa-column: 48rem;
     }
+
+    /* The supplies lists (Pots, Products, Soil mixes, Feeds, Sellers) take the wide column only
+       when a list has 4 rows or more, or the page marks itself with .supply-many. A short list,
+       an empty page or one still loading stays in the centred column, like the Today rule above. */
+    :root:has(.page-wide h1.supply-page):not(:is(:has(ul.supply-grid > li:nth-child(4)), :has(.supply-many))) {
+        --pa-column: 48rem;
+    }
 }
 
 /* Pages with a side column of their own, which waits until 80rem since it is cramped on a
@@ -2813,6 +2820,29 @@ main.app-content:has(.form-bar) {
     .page-wide ul.list-grid > li > * {
         flex: 1;
         min-width: 0;
+    }
+
+    /* A short supplies list goes back to a plain list in the centred column */
+    :root:not(:is(:has(ul.supply-grid > li:nth-child(4)), :has(.supply-many))) .page-wide ul.supply-grid {
+        display: block;
+    }
+
+    :root:not(:is(:has(ul.supply-grid > li:nth-child(4)), :has(.supply-many))) .page-wide ul.supply-grid > li {
+        display: block;
+    }
+
+    /* A long one is separate bordered rows, as on the Plants list */
+    :root:is(:has(ul.supply-grid > li:nth-child(4)), :has(.supply-many)) .page-wide ul.supply-grid > li,
+    :root:is(:has(ul.supply-grid > li:nth-child(4)), :has(.supply-many)) .page-wide ul.supply-grid > li:first-child {
+        padding: 0.75rem 1rem;
+        border: 1px solid var(--pa-border);
+        border-radius: 0.75rem;
+        background: var(--pa-surface);
+    }
+
+    /* Forms, filters, hints and headings keep a reading width, left-aligned with the grid */
+    .page-wide:has(> h1.supply-page) > :not(.supply-lists):not(.viewer) {
+        max-width: 48rem;
     }
 
     /* A plant or propagation page: who it is on the left, everything that happened on the right.

@@ -138,3 +138,8 @@
     margin-left: 0.3rem;
     font-size: 0.85rem;
 }
+
+/* A row that is open with its plants or a batch to measure takes the whole row of the grid */
+.feed-list > li:has(.feed-plants, .feed-water) {
+    grid-column: 1 / -1;
+}

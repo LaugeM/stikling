@@ -128,3 +128,8 @@
     color: var(--pa-green-dark);
     font-variant-numeric: tabular-nums;
 }
+
+/* A row that is open with its plants or a batch to measure takes the whole row of the grid */
+.mix-list > li:has(.mix-plants, .mix-shares, .mix-batch) {
+    grid-column: 1 / -1;
+}

@@ -1,3 +1,4 @@
+@layout WideLayout
 @page "/soil-mixes"
 @inject ISoilMixRepository Repository
 @inject SoilMixService MixService
@@ -8,7 +9,7 @@
 <ShowFound ElementId="@(Show is { } shown ? $"item-{shown}" : null)" />
 
 <a class="back-link" href="supplies">Supplies</a>
-<h1>Soil mixes</h1>
+<h1 class="supply-page">Soil mixes</h1>
 
 <p class="settings-hint">
     The mixes you make yourself, saved under a name. Amounts are optional: a mix you mix by eye is
@@ -152,10 +153,10 @@ else
 {
     @foreach (var group in uses.GroupBy(use => use.Mix.IsRetired))
     {
-        <section class="settings-section">
+        <section class="settings-section supply-lists">
             <h2>@(group.Key ? "No longer mixed" : "Your mixes")</h2>
 
-            <ul class="mix-list">
+            <ul class="mix-list list-grid supply-grid">
                 @foreach (var use in group)
                 {
                     <li id="item-@use.Mix.Id">

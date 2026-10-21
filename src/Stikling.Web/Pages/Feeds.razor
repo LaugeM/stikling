@@ -1,3 +1,4 @@
+@layout WideLayout
 @page "/feeds"
 @inject IFeedRepository Repository
 @inject FeedService FeedService
@@ -8,7 +9,7 @@
 <ShowFound ElementId="@(Show is { } shown ? $"item-{shown}" : null)" />
 
 <a class="back-link" href="supplies">Supplies</a>
-<h1>Feeds</h1>
+<h1 class="supply-page">Feeds</h1>
 
 <p class="settings-hint">
     The feeds you mix, saved under a name, with each product's dose in the order it goes in the
@@ -145,10 +146,10 @@ else if (uses.Count == 0)
 }
 else
 {
-    <section class="settings-section">
+    <section class="settings-section supply-lists">
         <h2>Your feeds</h2>
 
-        <ul class="feed-list">
+        <ul class="feed-list list-grid supply-grid">
             @foreach (var use in uses)
             {
                 <li id="item-@use.Feed.Id">
