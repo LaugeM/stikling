@@ -87,6 +87,13 @@
     }
 }
 
+/* Settings becomes two panes, which needs more room than a reading page */
+@media (min-width: 80rem) {
+    :root:has(.settings-panes) {
+        --pa-column: 64rem;
+    }
+}
+
 /* Dark theme: theme.js sets data-bs-theme="dark" on <html> */
 :root[data-bs-theme="dark"] {
     color-scheme: dark;
