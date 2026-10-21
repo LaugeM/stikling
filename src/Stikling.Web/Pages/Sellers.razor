@@ -1,3 +1,4 @@
+@layout WideLayout
 @page "/sellers"
 @inject SellerService SellerService
 @inject IPlantRepository PlantRepository
@@ -7,7 +8,7 @@
 <ReloadOnSync Reload="LoadAsync" />
 
 <a class="back-link" href="supplies">Supplies</a>
-<h1>Sellers</h1>
+<h1 class="supply-page">Sellers</h1>
 
 <p class="settings-hint">
     Everyone your plants came from: shops, online sellers, friends and swap events. Open one to see
@@ -29,10 +30,10 @@ else if (rows.Count == 0)
 }
 else
 {
-    <section class="settings-section">
+    <section class="settings-section supply-lists">
         <h2>Your sellers</h2>
 
-        <ul class="seller-list">
+        <ul class="seller-list list-grid supply-grid">
             @foreach (var row in rows)
             {
                 <li>
