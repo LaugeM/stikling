@@ -23,7 +23,40 @@
 }
 else
 {
-    <header class="detail-header">
+    RenderFragment<(bool Adds, bool Whole)> buttons = at => @<text>
+            @if (at.Adds && view.Case.IsOpen)
+            {
+                <button type="button" class="btn btn-primary" @onclick="ToggleLogging">
+                    @(logging ? "Close" : view.IsCheck ? "Log check" : "Log treatment")
+                </button>
+            }
+            @if (at.Adds && view.IsCheck)
+            {
+                @* Pests seen again: back to treating, with the treatment sheet ready *@
+                <button type="button" class="btn btn-outline-primary" @onclick="FoundSomeAsync">Found some</button>
+            }
+            @if (at.Whole && view.Case.Status == PestCaseStatus.Active && !view.Case.PlanRunning)
+            {
+                @if (plans.Count > 0)
+                {
+                    <button type="button" class="btn btn-outline-primary" @onclick="ToggleFollowing">
+                        @(following ? "Close" : "Follow a plan")
+                    </button>
+                }
+                else
+                {
+                    <a class="btn btn-outline-primary" href="treatment-plans">Make a treatment plan</a>
+                }
+            }
+            @if (at.Whole)
+            {
+                <a class="btn btn-outline-primary" href="pests/@view.Case.Id/edit">Edit</a>
+            }
+        </text>;
+
+    <div class="case-layout">
+    <div class="case-side">
+    <header class="detail-header" style="order: 1">
         <div class="detail-icon @(view.Case.IsOpen ? "alert" : null)" aria-hidden="true">
             <svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="4" /><path d="M12 9V6M8.5 10.5 6 8M15.5 10.5 18 8M8 13H4M20 13h-4M8.5 15.5 6 18M15.5 15.5 18 18M12 17v3" /></svg>
         </div>
@@ -45,42 +78,22 @@ else
         </div>
     </header>
 
-    <div class="detail-actions">
-        @if (view.Case.IsOpen)
-        {
-            <button type="button" class="btn btn-primary" @onclick="ToggleLogging">
-                @(logging ? "Close" : view.IsCheck ? "Log check" : "Log treatment")
-            </button>
-        }
-        @if (view.IsCheck)
-        {
-            @* Pests seen again: back to treating, with the treatment sheet ready *@
-            <button type="button" class="btn btn-outline-primary" @onclick="FoundSomeAsync">Found some</button>
-        }
-        @if (view.Case.Status == PestCaseStatus.Active && !view.Case.PlanRunning)
-        {
-            @if (plans.Count > 0)
-            {
-                <button type="button" class="btn btn-outline-primary" @onclick="ToggleFollowing">
-                    @(following ? "Close" : "Follow a plan")
-                </button>
-            }
-            else
-            {
-                <a class="btn btn-outline-primary" href="treatment-plans">Make a treatment plan</a>
-            }
-        }
-        <a class="btn btn-outline-primary" href="pests/@view.Case.Id/edit">Edit</a>
+    @* One row on a phone. From 80rem it splits: what adds to the history heads the history, what acts on the case stays with it. *@
+    <div class="detail-actions case-actions-all" style="order: 2">
+        @buttons((true, true))
+    </div>
+    <div class="detail-actions case-actions-whole">
+        @buttons((false, true))
     </div>
 
     @if (message is not null)
     {
-        <p class="action-message" role="status">@message</p>
+        <p class="action-message" style="order: 3" role="status">@message</p>
     }
 
     @if (view.Case.IsOpen && view.CleanDays >= view.CleanTarget)
     {
-        <section class="detail-card">
+        <section class="detail-card" style="order: 4">
             @if (view.ReadyToResolve)
             {
                 <p>Clean for @Labels.Count(view.CleanWeeks, "week"). Ready to resolve.</p>
@@ -95,7 +108,7 @@ else
 
     @if (following && plans.Count > 0 && view.Case.Status == PestCaseStatus.Active && !view.Case.PlanRunning)
     {
-        <section class="detail-card">
+        <section class="detail-card" style="order: 5">
             <h2>Follow a plan</h2>
             <div class="chip-row mb-2" role="group" aria-label="Treatment plans">
                 @foreach (var plan in plans)
@@ -122,19 +135,9 @@ else
         </section>
     }
 
-    @if (logging && view.Case.IsOpen)
-    {
-        <section class="detail-card">
-            <h2>@(view.IsCheck ? "Log check" : "Log treatment")</h2>
-            <TreatmentSheet @key="@((view.Case.Status, view.Step?.Id))" Case="view.Case" Existing="treatments" Check="view.IsCheck"
-                            Step="@(view.Case.PlanRunning ? view.Step : null)"
-                            OnLogged="LoggedAsync" OnCancel="() => logging = false" />
-        </section>
-    }
-
     @if (view.Case.PlanStartedOn is not null && view.Case.PlanSteps.Count > 0)
     {
-        <section class="detail-card">
+        <section class="detail-card" style="order: 7">
             <h2>Plan: @view.Case.PlanName</h2>
             <ol class="plan-progress">
                 @for (var i = 0; i < view.Case.PlanSteps.Count; i++)
@@ -206,7 +209,7 @@ else
         </section>
     }
 
-    <section class="detail-card">
+    <section class="detail-card" style="order: 8">
         <dl class="detail-list">
             <dt>Covers</dt>
             <dd>@Labels.ScopeAndCount(view)</dd>
@@ -268,10 +271,97 @@ else
         }
     </section>
 
+    <section class="detail-card" style="order: 11">
+        <h2>Plants</h2>
+        @if (view.Plants.Count == 0)
+        {
+            <p class="text-body-secondary mb-0">
+                @(view.Case.Scope == PestScope.Room
+                    ? "Nothing is in that room at the moment."
+                    : "No plants are covered at the moment.")
+            </p>
+        }
+        else
+        {
+            <ul class="family-list">
+                @foreach (var plant in view.Plants)
+                {
+                    <li>
+                        <a href="plants/@plant.Id">@plant.DisplayName</a>
+                        @if (places.NameOf(plant.PlaceId) is { } location)
+                        {
+                            <span class="text-body-secondary small"> · @location</span>
+                        }
+                    </li>
+                }
+            </ul>
+            @if (view.Case.Scope != PestScope.PickedPlants)
+            {
+                <p class="family-hint">
+                    Worked out from where the plants are now, so anything moved in while the case is
+                    open is covered too.
+                </p>
+            }
+        }
+    </section>
+
+    @if (neighbours.Count > 0)
+    {
+        <section class="detail-card" style="order: 12">
+            <h2>Check the neighbours</h2>
+            <p class="text-body-secondary">Other plants in the same room. Pests spread to plants that stand close.</p>
+            <ul class="neighbour-list">
+                @foreach (var neighbour in neighbours)
+                {
+                    <li @key="neighbour.Plant.Id">
+                        <div class="neighbour-text">
+                            <a href="plants/@neighbour.Plant.Id">@neighbour.Plant.DisplayName</a>
+                            <div class="text-body-secondary small">@(neighbour.LastChecked is { } day ? $"Checked {Labels.DaysAgo(Math.Max(0, Today.DayNumber - day.DayNumber))}" : "Never checked")</div>
+                        </div>
+                        <button type="button" class="btn btn-outline-primary btn-sm" disabled="@busy" @onclick="() => CleanAsync(neighbour.Plant)">Clean</button>
+                        <button type="button" class="btn btn-outline-primary btn-sm" disabled="@busy" @onclick="() => AddToCaseAsync(neighbour.Plant)">Add to case</button>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+
+    <section class="danger-zone" style="order: 13">
+        @if (confirmDelete)
+        {
+            <p class="mb-2">Delete this case and its treatments? If it is over, mark it resolved instead so what you did is kept.</p>
+            <button class="btn btn-danger btn-sm" @onclick="DeleteAsync">Delete</button>
+            <button class="btn btn-link btn-sm" @onclick="() => confirmDelete = false">Cancel</button>
+        }
+        else
+        {
+            <button class="btn btn-link btn-sm text-danger link-action" @onclick="() => confirmDelete = true">Delete case</button>
+        }
+    </section>
+    </div>
+
+    <div class="case-history">
+    @if (view.Case.IsOpen || view.IsCheck)
+    {
+        <div class="detail-actions case-actions-add">
+            @buttons((true, false))
+        </div>
+    }
+
+    @if (logging && view.Case.IsOpen)
+    {
+        <section class="detail-card" style="order: 6">
+            <h2>@(view.IsCheck ? "Log check" : "Log treatment")</h2>
+            <TreatmentSheet @key="@((view.Case.Status, view.Step?.Id))" Case="view.Case" Existing="treatments" Check="view.IsCheck"
+                            Step="@(view.Case.PlanRunning ? view.Step : null)"
+                            OnLogged="LoggedAsync" OnCancel="() => logging = false" />
+        </section>
+    }
+
     @* Its own card rather than a button in the row above, so it's there to come back to *@
     @if (ShowTrap)
     {
-        <section class="detail-card">
+        <section class="detail-card" style="order: 9">
             <div class="trap-head">
                 <h2>Sticky trap</h2>
                 @if (view.Case.IsOpen && !counting)
@@ -320,7 +410,7 @@ else
         </section>
     }
 
-    <section class="detail-card">
+    <section class="detail-card" style="order: 10">
         <h2>@(treatments.Any(t => t.Kind != PestTreatmentKind.Treated) ? "Treatments and checks" : "Treatments")</h2>
         @if (treatments.Count == 0)
         {
@@ -354,74 +444,8 @@ else
             </ul>
         }
     </section>
-
-    <section class="detail-card">
-        <h2>Plants</h2>
-        @if (view.Plants.Count == 0)
-        {
-            <p class="text-body-secondary mb-0">
-                @(view.Case.Scope == PestScope.Room
-                    ? "Nothing is in that room at the moment."
-                    : "No plants are covered at the moment.")
-            </p>
-        }
-        else
-        {
-            <ul class="family-list">
-                @foreach (var plant in view.Plants)
-                {
-                    <li>
-                        <a href="plants/@plant.Id">@plant.DisplayName</a>
-                        @if (places.NameOf(plant.PlaceId) is { } location)
-                        {
-                            <span class="text-body-secondary small"> · @location</span>
-                        }
-                    </li>
-                }
-            </ul>
-            @if (view.Case.Scope != PestScope.PickedPlants)
-            {
-                <p class="family-hint">
-                    Worked out from where the plants are now, so anything moved in while the case is
-                    open is covered too.
-                </p>
-            }
-        }
-    </section>
-
-    @if (neighbours.Count > 0)
-    {
-        <section class="detail-card">
-            <h2>Check the neighbours</h2>
-            <p class="text-body-secondary">Other plants in the same room. Pests spread to plants that stand close.</p>
-            <ul class="neighbour-list">
-                @foreach (var neighbour in neighbours)
-                {
-                    <li @key="neighbour.Plant.Id">
-                        <div class="neighbour-text">
-                            <a href="plants/@neighbour.Plant.Id">@neighbour.Plant.DisplayName</a>
-                            <div class="text-body-secondary small">@(neighbour.LastChecked is { } day ? $"Checked {Labels.DaysAgo(Math.Max(0, Today.DayNumber - day.DayNumber))}" : "Never checked")</div>
-                        </div>
-                        <button type="button" class="btn btn-outline-primary btn-sm" disabled="@busy" @onclick="() => CleanAsync(neighbour.Plant)">Clean</button>
-                        <button type="button" class="btn btn-outline-primary btn-sm" disabled="@busy" @onclick="() => AddToCaseAsync(neighbour.Plant)">Add to case</button>
-                    </li>
-                }
-            </ul>
-        </section>
-    }
-
-    <section class="danger-zone">
-        @if (confirmDelete)
-        {
-            <p class="mb-2">Delete this case and its treatments? If it is over, mark it resolved instead so what you did is kept.</p>
-            <button class="btn btn-danger btn-sm" @onclick="DeleteAsync">Delete</button>
-            <button class="btn btn-link btn-sm" @onclick="() => confirmDelete = false">Cancel</button>
-        }
-        else
-        {
-            <button class="btn btn-link btn-sm text-danger link-action" @onclick="() => confirmDelete = true">Delete case</button>
-        }
-    </section>
+    </div>
+    </div>
 }
 
 @code {

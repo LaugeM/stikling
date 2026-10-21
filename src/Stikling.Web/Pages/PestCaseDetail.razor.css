@@ -46,3 +46,55 @@
 .plan-date {
     max-width: 11rem;
 }
+
+/* From 80rem the case is on the left and what happened on the right, like a plant page. Below
+   that the page keeps its single column and the order the markup was written in: the two
+   halves dissolve into one list and each part says where it goes with its `order`. */
+.case-layout {
+    display: flex;
+    flex-direction: column;
+}
+
+.case-side,
+.case-history {
+    display: contents;
+}
+
+.case-actions-whole,
+.case-actions-add {
+    display: none;
+}
+
+/* Flex items don't collapse margins the way the blocks did, so this keeps the old 1.5rem */
+.case-layout .danger-zone {
+    margin-top: 0.5rem;
+}
+
+@media (min-width: 80rem) {
+    .case-layout {
+        display: grid;
+        grid-template-columns: clamp(16rem, 32%, 22rem) minmax(0, 1fr);
+        gap: clamp(1.5rem, 3%, 2.5rem);
+        align-items: start;
+    }
+
+    .case-side,
+    .case-history {
+        display: block;
+        min-width: 0;
+    }
+
+    .case-actions-all {
+        display: none;
+    }
+
+    .case-actions-whole,
+    .case-actions-add {
+        display: flex;
+        flex-wrap: wrap;
+    }
+
+    .case-layout .danger-zone {
+        margin-top: 1.5rem;
+    }
+}
