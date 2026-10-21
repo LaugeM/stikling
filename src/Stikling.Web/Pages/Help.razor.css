@@ -18,6 +18,11 @@
     margin-bottom: 1.75rem;
 }
 
+.help-toc[hidden],
+.help-toc a[hidden] {
+    display: none;
+}
+
 .help-toc .chip {
     display: inline-flex;
     align-items: center;
@@ -129,5 +134,64 @@
 @media (prefers-reduced-motion: reduce) {
     .help-item summary::after {
         transition: none;
+    }
+}
+
+/* A wide screen: the answers keep their reading width and the topics sit in a column on the right, which
+   stays in view while the answers scroll. The column is widened for this page in app.css. */
+@media (min-width: 80rem) {
+    .help-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 48rem) 14rem;
+        column-gap: 2rem;
+        align-items: start;
+    }
+
+    .help-layout > * {
+        grid-column: 1;
+    }
+
+    .help-toc {
+        grid-column: 2;
+        grid-row: 1 / span 100;
+        position: sticky;
+        top: calc(4.5rem + env(safe-area-inset-top));
+        display: block;
+        max-height: calc(100vh - 6rem - env(safe-area-inset-top));
+        overflow-y: auto;
+        margin-bottom: 0;
+    }
+
+    .help-toc::before {
+        content: "Topics";
+        display: block;
+        margin-bottom: 0.4rem;
+        padding: 0 0.75rem;
+        font-size: 0.85rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        color: var(--pa-muted);
+    }
+
+    .help-toc .chip {
+        display: block;
+        padding: 0.4rem 0.75rem;
+        border: 0;
+        border-radius: 0.5rem;
+        background: transparent;
+        color: var(--pa-muted);
+        font-weight: 400;
+    }
+
+    .help-toc .chip:hover,
+    .help-toc .chip:focus-visible {
+        color: var(--pa-green-dark);
+        background: var(--pa-green-soft);
+    }
+
+    .help-toc .chip[aria-current] {
+        color: var(--pa-green-dark);
+        font-weight: 600;
     }
 }

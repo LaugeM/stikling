@@ -6,6 +6,8 @@ export function attachSearch(input, noMatch) {
     const openUpTo = 5;
     const fold = text => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
     const toc = document.querySelector(".help-toc");
+    // From here the topics are a column beside the answers, which stays while searching
+    const wide = window.matchMedia("(min-width: 80rem)");
     const sections = [...document.querySelectorAll(".help-section")].map(section => ({
         section,
         items: [...section.querySelectorAll(".help-item")].map(item => ({ item, text: fold(item.textContent) }))
@@ -50,8 +52,11 @@ export function attachSearch(input, noMatch) {
             opened.add(item);
         }
 
-        if (toc)
-            toc.hidden = searching;
+        if (toc) {
+            toc.hidden = searching && !wide.matches;
+            for (const link of toc.querySelectorAll("a"))
+                link.hidden = !!document.getElementById(link.hash.slice(1))?.hidden;
+        }
         noMatch.hidden = !searching || matches.length > 0;
     };
 
@@ -67,6 +72,7 @@ export function attachSearch(input, noMatch) {
 
     input.addEventListener("input", filter);
     input.addEventListener("keydown", onKey);
+    wide.addEventListener("change", filter);
     return {
         // Puts a search in the box, like the one typed on the Search page
         setValue: value => {
@@ -80,6 +86,54 @@ export function attachSearch(input, noMatch) {
         dispose: () => {
             input.removeEventListener("input", filter);
             input.removeEventListener("keydown", onKey);
+            wide.removeEventListener("change", filter);
+        }
+    };
+}
+
+// On a wide screen the topics are a column beside the answers. This marks the link of the topic being
+// read with aria-current, so the column shows where you are. Returns something to call dispose() on.
+export function markTopicInView() {
+    const toc = document.querySelector(".help-toc");
+    const wide = window.matchMedia("(min-width: 80rem)");
+    const sections = [...document.querySelectorAll(".help-section")];
+    if (!toc || sections.length === 0)
+        return { dispose: () => { } };
+
+    const inBand = new Set();
+    let current = null;
+
+    const mark = () => {
+        // The first topic touching the band near the top of the screen. When none does, the last one stays.
+        const first = sections.find(section => inBand.has(section));
+        if (first)
+            current = first;
+        for (const link of toc.querySelectorAll("a")) {
+            const on = wide.matches && current !== null && link.hash === "#" + current.id;
+            if (on)
+                link.setAttribute("aria-current", "true");
+            else
+                link.removeAttribute("aria-current");
+        }
+    };
+
+    const observer = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+            if (entry.isIntersecting)
+                inBand.add(entry.target);
+            else
+                inBand.delete(entry.target);
+        }
+        mark();
+    }, { rootMargin: "-20% 0px -65% 0px" });
+    for (const section of sections)
+        observer.observe(section);
+    wide.addEventListener("change", mark);
+
+    return {
+        dispose: () => {
+            observer.disconnect();
+            wide.removeEventListener("change", mark);
         }
     };
 }

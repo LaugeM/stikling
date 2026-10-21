@@ -87,6 +87,13 @@
     }
 }
 
+/* Help: 48rem of answers, a 2rem gap, 14rem of contents and the gutters */
+@media (min-width: 80rem) {
+    :root:has(.help-layout) {
+        --pa-column: 68rem;
+    }
+}
+
 /* Dark theme: theme.js sets data-bs-theme="dark" on <html> */
 :root[data-bs-theme="dark"] {
     color-scheme: dark;

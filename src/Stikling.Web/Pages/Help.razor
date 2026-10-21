@@ -9,6 +9,8 @@
 
 <PageTitle>Help · Stikling</PageTitle>
 
+@* On a wide screen the topics sit in a column on the right (Help.razor.css) *@
+<div class="help-layout">
 <a class="back-link" href="settings">Settings</a>
 <h1>Help</h1>
 
@@ -1651,6 +1653,7 @@
         </p>
     </details>
 </section>
+</div>
 
 @code {
     /// <summary>A search to start on, from the Search page.</summary>
@@ -1662,6 +1665,7 @@
     private ElementReference noMatch;
     private IJSObjectReference? searchModule;
     private IJSObjectReference? search;
+    private IJSObjectReference? spy;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -1680,6 +1684,7 @@
             search = await searchModule.InvokeAsync<IJSObjectReference>("attachSearch", searchInput, noMatch);
             if (!string.IsNullOrWhiteSpace(Query))
                 await search.InvokeVoidAsync("setValue", Query);
+            spy = await searchModule.InvokeAsync<IJSObjectReference>("markTopicInView");
         }
     }
 
@@ -1697,6 +1702,11 @@
             {
                 await search.InvokeVoidAsync("dispose");
                 await search.DisposeAsync();
+            }
+            if (spy is not null)
+            {
+                await spy.InvokeVoidAsync("dispose");
+                await spy.DisposeAsync();
             }
             if (searchModule is not null)
                 await searchModule.DisposeAsync();
