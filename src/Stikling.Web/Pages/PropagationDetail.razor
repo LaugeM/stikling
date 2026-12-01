@@ -243,6 +243,11 @@ else
                 }
             </p>
 
+            @if (OriginLine is not null)
+            {
+                <p class="profile-facts">@OriginLine</p>
+            }
+
             @if (propagation.GivenAwayCount > 0 && Account.IsAvailable)
             {
                 <button type="button" class="btn btn-link btn-sm link-action ps-0" @onclick="OpenPassOn">@Strings.Propagations.PassOnSend</button>
@@ -1030,6 +1035,7 @@ else
 
                 case StageView.PassOn:
                     <PassOnPanel SubjectType="SubjectType.Propagation" SubjectId="propagation.Id" Name="@propagation.DisplayName"
+                                 CarriedNote="@(string.IsNullOrWhiteSpace(propagation.NameNote) ? lineageOrigin?.CarriedNote : null)" OnAddNote="AddCarriedNoteAsync"
                                  OnDone="() => stageView = StageView.None" OnChangePage="ChangePassOnPage" />
                     break;
             }
@@ -1197,6 +1203,30 @@ else
     private Propagation? propagation;
     private IReadOnlyList<Propagation> allPropagations = [];
     private Plant? parent;
+    private LineageOrigin? lineageOrigin;
+
+    // "From wild material, Sumatra W&H 170", worked out from the parents each time and never written to the propagation
+    private string? OriginLine
+    {
+        get
+        {
+            if (lineageOrigin is not { } origin)
+                return null;
+            var own = Stikling.Core.Models.PlantNames.Note(propagation?.NameNote);
+            var note = own ?? origin.CarriedNote;
+            if (origin.WildSource is not null)
+                return note is null ? Strings.Propagations.OriginFromWildNoNote : F(Strings.Propagations.OriginFromWild, note);
+            return own is null && origin.CarriedNote is not null ? F(Strings.Propagations.OriginFromParentLine, origin.CarriedNote) : null;
+        }
+    }
+
+    private async Task AddCarriedNoteAsync(string note)
+    {
+        if (propagation is null)
+            return;
+        await PropagationService.SetNameNoteAsync(propagation, note);
+        await LoadAsync();
+    }
 
     // The batch this was split off from, unless it is gone. Never needs more than its name from a deleted one
     private Propagation? splitFrom;
@@ -1498,6 +1528,7 @@ else
         splitFrom = propagation?.SplitFromId is { } fromId ? propagations.FirstOrDefault(p => p.Id == fromId && !p.IsDeleted) : null;
         parent = propagation?.ParentPlantId is { } parentId ? plants.FirstOrDefault(p => p.Id == parentId) : null;
         generation = propagation is null ? null : PlantLineage.GenerationOf(propagation, plants);
+        lineageOrigin = propagation is null ? null : LineageOrigins.For(propagation, plants);
         offspring = plants.Where(p => p.FromPropagationId == Id)
                           .OrderBy(p => p.DisplayName, StringComparer.CurrentCultureIgnoreCase)
                           .ToList();

@@ -2075,4 +2075,20 @@
     <value>Filters ({0})</value>
     <comment>Same button while a search or a progress choice other than the default narrows the list. {0} is how many.</comment>
   </data>
+  <data name="OriginFromWild" xml:space="preserve">
+    <value>From wild material, {0}</value>
+    <comment>Top facts of a plant or propagation whose parents trace back to a wild collected plant. {0} is the locality or code, like Sumatra W&amp;H 170.</comment>
+  </data>
+  <data name="OriginFromWildNoNote" xml:space="preserve">
+    <value>From wild material</value>
+    <comment>Top facts of a plant or propagation whose parents trace back to a wild collected plant, when no locality or code is written anywhere.</comment>
+  </data>
+  <data name="OriginFromParentLine" xml:space="preserve">
+    <value>Locality or code from its parent line: {0}</value>
+    <comment>Top facts when it has no locality or code of its own and an ancestor has. {0} is that locality or code.</comment>
+  </data>
+  <data name="PassOnAddNote" xml:space="preserve">
+    <value>Add {0} to its name</value>
+    <comment>Switch in Pass on, shown when the locality or code comes from its parent line. {0} is the locality or code.</comment>
+  </data>
 </root>

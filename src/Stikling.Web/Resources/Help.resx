@@ -2355,4 +2355,12 @@
     <value>The room, the price, its tags and where it came from stay out unless you tick them. Nothing you tick is saved, and nothing leaves your device until you share or paste it. To send a photo too, use <b>Share</b> on the plant's page.</value>
     <comment>Second answer about Describe my plant on the Help page.</comment>
   </data>
+  <data name="WildMaterialQ" xml:space="preserve">
+    <value>Where does &quot;From wild material&quot; come from?</value>
+    <comment>Question in the &quot;Propagations&quot; part of the Help page.</comment>
+  </data>
+  <data name="WildMaterialA1" xml:space="preserve">
+    <value>A cutting or seedling of a plant marked &lt;em&gt;Wild collected&lt;/em&gt; says so under its name, with the locality or code written on the plant it came from, like &lt;em&gt;From wild material, Sumatra W&amp;amp;H 170&lt;/em&gt;. It is worked out from its parents each time it is shown, so nothing is written to the cuttings and older plants show it too. A plant that has no locality or code but a parent that has, shows the one from its parent line. Plants whose locality or code is written the same way, and has a number in it, count as sharing a code, which probably means the same collecting and the same clone. The plant page says how many other plants share it, lists them in the Family section and links to the Plants list narrowed to that code. A locality is never filled in from where the species grows wild. When you pass a plant or cutting on, it offers to add the code to its name, so its page and the new owner get it too.</value>
+    <comment>Answer to &quot;Where does From wild material come from?&quot; on the Help page. Keep the HTML tags where they are.</comment>
+  </data>
 </root>

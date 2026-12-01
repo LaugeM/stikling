@@ -1776,4 +1776,16 @@
   <data name="PaneFiltersCount" xml:space="preserve">
     <value>Filtre ({0})</value>
   </data>
+  <data name="OriginFromWild" xml:space="preserve">
+    <value>Fra materiale indsamlet i naturen, {0}</value>
+  </data>
+  <data name="OriginFromWildNoNote" xml:space="preserve">
+    <value>Fra materiale indsamlet i naturen</value>
+  </data>
+  <data name="OriginFromParentLine" xml:space="preserve">
+    <value>Lokalitet eller kode fra forældrelinjen: {0}</value>
+  </data>
+  <data name="PassOnAddNote" xml:space="preserve">
+    <value>Tilføj {0} til navnet</value>
+  </data>
 </root>

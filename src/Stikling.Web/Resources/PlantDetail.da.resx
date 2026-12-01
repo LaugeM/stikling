@@ -977,4 +977,22 @@
   <data name="DescribePaid" xml:space="preserve">
     <value>Betalt {0}</value>
   </data>
+  <data name="OriginFromWild" xml:space="preserve">
+    <value>Fra materiale indsamlet i naturen, {0}</value>
+  </data>
+  <data name="OriginFromWildNoNote" xml:space="preserve">
+    <value>Fra materiale indsamlet i naturen</value>
+  </data>
+  <data name="OriginFromParentLine" xml:space="preserve">
+    <value>Lokalitet eller kode fra forældrelinjen: {0}</value>
+  </data>
+  <data name="SameCode_One" xml:space="preserve">
+    <value>Samme kode som {0} anden plante</value>
+  </data>
+  <data name="SameCode_Other" xml:space="preserve">
+    <value>Samme kode som {0} andre planter</value>
+  </data>
+  <data name="SameCodeHeading" xml:space="preserve">
+    <value>Samme kode, {0}</value>
+  </data>
 </root>

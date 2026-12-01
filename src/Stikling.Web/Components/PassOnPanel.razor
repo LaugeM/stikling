@@ -26,6 +26,13 @@ else
             <input class="form-check-input" type="checkbox" role="switch" id="pass-on-notes" checked="@showNotes" @onchange="e => showNotes = e.Value is true" disabled="@busy" />
             <label class="form-check-label" for="pass-on-notes">@Strings.Propagations.PassOnShowNotes</label>
         </div>
+        @if (CarriedNote is not null)
+        {
+            <div class="form-check form-switch pass-on-switch">
+                <input class="form-check-input" type="checkbox" role="switch" id="pass-on-add-note" checked="@addNote" @onchange="e => addNote = e.Value is true" disabled="@busy" />
+                <label class="form-check-label" for="pass-on-add-note">@F(Strings.Propagations.PassOnAddNote, CarriedNote)</label>
+            </div>
+        }
     }
     @if (error is not null)
     {
@@ -64,8 +71,17 @@ else
     [Parameter]
     public EventCallback OnChangePage { get; set; }
 
+    /// <summary>The locality or code it carries from its parent line, when it has none of its own. Offered to be written into its name.</summary>
+    [Parameter]
+    public string? CarriedNote { get; set; }
+
+    /// <summary>Writes the carried note into the name, before the link is made so the sync sends it.</summary>
+    [Parameter]
+    public EventCallback<string> OnAddNote { get; set; }
+
     private bool canShareLink;
     private bool showNotes = true;
+    private bool addNote = true;
     private bool busy;
     private bool copied;
     private string? error;
@@ -108,6 +124,8 @@ else
         StateHasChanged();
         try
         {
+            if (addNote && CarriedNote is not null)
+                await OnAddNote.InvokeAsync(CarriedNote);
             await Sync.SyncNowAsync();
             var result = await Links.CreateAsync(SubjectType, SubjectId, TimeZoneInfo.Local.Id, showNotes);
             if (!result.Ok)
