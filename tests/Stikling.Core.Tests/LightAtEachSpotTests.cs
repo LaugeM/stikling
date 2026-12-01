@@ -369,3 +369,49 @@ public class PlantFilterLightTests
         Assert.Equal(3, new PlantFilter().Apply(all).Count());
     }
 }
+
+public class WinterLightByDayLengthTests
+{
+    private static DateOnly D(int y, int m, int d) => new(y, m, d);
+
+    [Fact]
+    public void At_55_north_the_season_covers_midwinter_and_not_autumn_or_spring()
+    {
+        var lat = 55.68;
+        Assert.NotNull(WinterLight.SeasonOf(D(2026, 12, 1), Hemisphere.Northern, lat));
+        Assert.NotNull(WinterLight.SeasonOf(D(2027, 1, 15), Hemisphere.Northern, lat));
+        Assert.Null(WinterLight.SeasonOf(D(2026, 10, 1), Hemisphere.Northern, lat));
+        Assert.Null(WinterLight.SeasonOf(D(2027, 4, 1), Hemisphere.Northern, lat));
+
+        var season = WinterLight.SeasonOf(D(2027, 1, 15), Hemisphere.Northern, lat)!.Value;
+        Assert.Equal(2026, season.Start.Year);
+        Assert.Equal("winter-light:2026", WinterLight.Key(season.Start));
+    }
+
+    [Fact]
+    public void Near_the_equator_there_is_no_season()
+    {
+        Assert.Null(WinterLight.SeasonOf(D(2026, 12, 1), Hemisphere.Northern, 10));
+        Assert.Null(WinterLight.SeasonOf(D(2026, 12, 21), Hemisphere.Northern, 10));
+    }
+
+    [Fact]
+    public void In_the_south_the_hemisphere_comes_from_the_latitude()
+    {
+        var lat = -33.87;
+        Assert.NotNull(WinterLight.SeasonOf(D(2026, 6, 21), Hemisphere.Northern, lat));
+        Assert.Null(WinterLight.SeasonOf(D(2026, 12, 21), Hemisphere.Northern, lat));
+    }
+
+    [Fact]
+    public void The_plants_list_follows_the_day_length_season()
+    {
+        var room = new Place { Name = "Room" };
+        var plant = new Plant { Nickname = "Bright", LikesLight = LightLevel.DirectSun, PlaceId = room.Id };
+        var places = new Places([room]);
+
+        Assert.Empty(WinterLight.Plants([plant], [], places, D(2026, 10, 1), Hemisphere.Northern, PutOffs.Empty(), 55.68));
+        Assert.Single(WinterLight.Plants([plant], [], places, D(2026, 12, 1), Hemisphere.Northern, PutOffs.Empty(), 55.68));
+        Assert.Empty(WinterLight.Plants([plant], [], places, D(2026, 12, 1), Hemisphere.Northern, PutOffs.Empty(), 10));
+    }
+}

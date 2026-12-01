@@ -1095,4 +1095,8 @@
     <value>needs a hand: {0}</value>
     <comment>Added to a plant's Needs attention row on Today, so a helper knows before they go. {0} is the marks, like "high up".</comment>
   </data>
+  <data name="DownTo" xml:space="preserve">
+    <value>down to {0}</value>
+    <comment>Part of the line about what a plant likes. {0} is the lowest temperature it takes, like 10 °C.</comment>
+  </data>
 </root>

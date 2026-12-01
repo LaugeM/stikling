@@ -443,4 +443,16 @@
   <data name="ReservoirFillHelp" xml:space="preserve">
     <value>How high the water should come. Optional.</value>
   </data>
+  <data name="LowestTemperature" xml:space="preserve">
+    <value>Lowest temperature it takes</value>
+    <comment>Label of the number box under What it likes. The unit (°C or °F) sits next to the box.</comment>
+  </data>
+  <data name="LowestTemperatureHelp" xml:space="preserve">
+    <value>Leave empty if you don't know. The Cold night list on Plants uses it.</value>
+    <comment>Help text under the lowest temperature box.</comment>
+  </data>
+  <data name="NoLowestTemperature" xml:space="preserve">
+    <value>no lowest temperature</value>
+    <comment>Shown in the offer to set the same on the other plants of the species, when the plant has no lowest temperature.</comment>
+  </data>
 </root>

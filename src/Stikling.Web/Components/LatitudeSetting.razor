@@ -1,0 +1,60 @@
+@* Where you are, for daylight hours: a city to pick or a latitude to type. Used in the Care section of Settings. Saved as
+   you pick or type, and nothing is fetched. *@
+@using Stikling.Core.Settings
+@inject SettingsService SettingsService
+
+<div class="theme-label mt-4" id="latitude-label">@Strings.Daylight.Where</div>
+<label class="form-label mb-1" for="latitude-city">@Strings.Daylight.PickCity</label>
+<select id="latitude-city" class="form-select" value="@CityValue" @onchange="PickCityAsync">
+    <option value="">@Strings.Daylight.NotSet</option>
+    @foreach (var city in cities)
+    {
+        <option value="@city.Name">@city.Name</option>
+    }
+</select>
+<label class="form-label mt-3 mb-1" for="latitude-value">@Strings.Daylight.Latitude</label>
+<div class="d-flex align-items-center gap-2 flex-wrap">
+    <input id="latitude-value" type="number" step="0.01" min="-90" max="90" inputmode="decimal" class="form-control latitude-input"
+           aria-describedby="latitude-hint" @bind="latitude" @bind:event="onchange" @bind:after="SaveAsync" />
+    @if (latitude is not null)
+    {
+        <button type="button" class="btn btn-link btn-sm link-action" @onclick="ClearAsync">@Strings.Daylight.Clear</button>
+    }
+</div>
+<p id="latitude-hint" class="settings-hint">@Strings.Daylight.LatitudeHint</p>
+<p class="settings-hint">@Strings.Daylight.Hint</p>
+
+@code {
+    private static readonly List<(string Name, double Latitude)> cities =
+        [.. Cities.All.OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase)];
+
+    private double? latitude;
+
+    // The city whose latitude is the one saved, so the list shows it after picking
+    private string CityValue => latitude is { } value ? cities.FirstOrDefault(c => c.Latitude == value).Name ?? "" : "";
+
+    protected override async Task OnInitializedAsync() =>
+        latitude = (await SettingsService.GetAsync()).Latitude;
+
+    private async Task PickCityAsync(ChangeEventArgs e)
+    {
+        var picked = cities.FirstOrDefault(c => c.Name == e.Value?.ToString());
+        if (picked.Name is null)
+            return;
+
+        latitude = picked.Latitude;
+        await SaveAsync();
+    }
+
+    private async Task SaveAsync()
+    {
+        await SettingsService.SetLatitudeAsync(latitude);
+        latitude = (await SettingsService.GetAsync()).Latitude;
+    }
+
+    private async Task ClearAsync()
+    {
+        latitude = null;
+        await SaveAsync();
+    }
+}

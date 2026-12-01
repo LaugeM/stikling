@@ -90,6 +90,12 @@ public sealed class UserSettings : Entity
     public int? CleanWeeks { get; set; }
 
     /// <summary>
+    /// The person's latitude in degrees, north positive, for daylight hours. Null means not set and
+    /// everything works as before. Older settings without it read as null.
+    /// </summary>
+    public double? Latitude { get; set; }
+
+    /// <summary>
     /// How many days a plant is kept apart when it goes into quarantine. Null means
     /// <see cref="Plant.DefaultQuarantineDays"/>. Older settings without it read as null.
     /// </summary>

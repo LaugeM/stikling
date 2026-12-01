@@ -457,4 +457,12 @@
     <value>Describe my plant, under More on a plant, writes a short text about it to send to a friend or paste into a forum.</value>
     <comment>A line in What&apos;s new, November 2026.</comment>
   </data>
+  <data name="Dec2026ColdNight" xml:space="preserve">
+    <value>Plants can have a lowest temperature, and Cold night on the Plants list shows which ones mind a cold night.</value>
+    <comment>A line in What&apos;s new, December 2026.</comment>
+  </data>
+  <data name="Dec2026Daylight" xml:space="preserve">
+    <value>Set where you are in Settings to see today&apos;s daylight hours on a room&apos;s grow lights and in the short days note.</value>
+    <comment>A line in What&apos;s new, December 2026.</comment>
+  </data>
 </root>

@@ -54,6 +54,12 @@ public sealed class Plant : Entity
     /// <summary>How it rests. Only meaningful when <see cref="GrowingSeason"/> is Summer or Winter.</summary>
     public RestKind? RestHow { get; set; }
 
+    /// <summary>
+    /// The lowest temperature the plant takes, in °C, typed by the person. Null when not set. Older
+    /// versions ignore it.
+    /// </summary>
+    public decimal? LowestTemperature { get; set; }
+
     public PlantOrigin Origin { get; set; } = PlantOrigin.Purchased;
 
     /// <summary>
@@ -532,6 +538,7 @@ public sealed class Plant : Entity
         LikesHumidity = LikesHumidity,
         GrowingSeason = GrowingSeason,
         RestHow = RestHow,
+        LowestTemperature = LowestTemperature,
         Origin = Origin,
         RaisedAs = RaisedAs,
         Source = Source,
@@ -590,6 +597,9 @@ public sealed class Plant : Entity
     public static bool IsStepError(string message) =>
         message == Strings.Plants.ErrStepFuture || message == Strings.Plants.ErrStepBeforeStart;
 
+    /// <summary>The limits of <see cref="LowestTemperature"/>, in °C.</summary>
+    public const decimal MinLowestTemperature = -60, MaxLowestTemperature = 40;
+
     /// <summary>Validation rules shared by every place a plant can be saved from.</summary>
     public IReadOnlyList<string> Validate(DateOnly today)
     {
@@ -637,6 +647,8 @@ public sealed class Plant : Entity
             errors.Add(Strings.Weighing.ErrDryBelowWatered);
         if (PotsTaken != PotsTaken.None && !HasLeft)
             errors.Add(Strings.Plants.ErrPotsTaken);
+        if (LowestTemperature is < MinLowestTemperature or > MaxLowestTemperature)
+            errors.Add(F(Strings.Plants.ErrLowestTemperature, Text.Climate.Temperature(MinLowestTemperature), Text.Climate.Temperature(MaxLowestTemperature)));
         return errors;
     }
 }

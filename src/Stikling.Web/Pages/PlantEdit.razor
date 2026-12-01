@@ -329,6 +329,15 @@ else
                         </InputSelect>
                     </div>
                 }
+                <div class="mb-3">
+                    <label class="form-label" for="likes-lowest">@Strings.PlantEdit.LowestTemperature</label>
+                    <div class="input-group">
+                        <input id="likes-lowest" type="number" step="0.1" inputmode="decimal" class="form-control" aria-describedby="likes-lowest-help"
+                               @bind="LowestTemperatureInput" @bind:event="oninput" />
+                        <span class="input-group-text">@Climate.TemperatureUnitName</span>
+                    </div>
+                    <div id="likes-lowest-help" class="form-text">@Strings.PlantEdit.LowestTemperatureHelp</div>
+                </div>
             </FormSection>
 
             <FormSection Title="@Strings.PlantEdit.SectionPot" Summary="@PotSummary" Open="openPot">
@@ -843,14 +852,27 @@ else
         LikesField.Water => p.LikesWater is { } water ? Labels.For(water) : Strings.PlantEdit.NoWaterNeed,
         LikesField.Humidity => p.LikesHumidity is { } humidity ? Labels.For(humidity) : Strings.PlantEdit.NoHumidityNeed,
         LikesField.Season => p.GrowingSeason is { } season ? Labels.For(season) : Strings.PlantEdit.NoSeason,
+        LikesField.LowestTemperature => p.LowestTemperature is { } lowest ? Climate.Temperature(lowest) : Strings.PlantEdit.NoLowestTemperature,
         _ => p.RestHow is { } rest ? Labels.For(rest) : Strings.PlantEdit.NoRest
     };
+
+    // Typed in the unit chosen in Settings and stored in °C. Empty clears it.
+    private decimal? LowestTemperatureInput
+    {
+        get => plant?.LowestTemperature is { } c ? Climate.TemperatureToInput(c) : null;
+        set
+        {
+            if (plant is not null)
+                plant.LowestTemperature = value is { } typed ? Climate.TemperatureFromInput(typed) : null;
+        }
+    }
 
     private string? LikesSummary => plant is null ? null : Joined(
         plant.LikesLight is { } light ? Labels.For(light) : null,
         plant.LikesWater is { } water ? Labels.For(water) : null,
         plant.LikesHumidity is { } humidity ? Labels.For(humidity) : null,
-        plant.GrowingSeason is { } season ? Labels.For(season) : null);
+        plant.GrowingSeason is { } season ? Labels.For(season) : null,
+        plant.LowestTemperature is { } lowest ? F(Strings.Plants.DownTo, Climate.Temperature(lowest)) : null);
     private bool openPot;
     private bool openTags;
     private bool openHand;
