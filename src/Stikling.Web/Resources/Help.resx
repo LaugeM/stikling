@@ -2355,4 +2355,16 @@
     <value>The room, the price, its tags and where it came from stay out unless you tick them. Nothing you tick is saved, and nothing leaves your device until you share or paste it. To send a photo too, use <b>Share</b> on the plant's page.</value>
     <comment>Second answer about Describe my plant on the Help page.</comment>
   </data>
+  <data name="PrintCatalogueQ" xml:space="preserve">
+    <value>Can I print a list of my plants?</value>
+    <comment>The question on the Help page about the plant catalogue.</comment>
+  </data>
+  <data name="PrintCatalogueA1" xml:space="preserve">
+    <value>Yes. Tap &lt;b&gt;Print a catalogue&lt;/b&gt; on the Collection page for the whole collection, on a room's page for just that room, or at the top of We moved house for a list to take along. Each plant gets a photo, its number, its name, its room and the day you received it, grouped by room or by genus. Under &lt;em&gt;Columns&lt;/em&gt; you choose what is shown, and the botanical name goes in italics under the name.</value>
+    <comment>First answer about the plant catalogue on the Help page. Keep the HTML tags where they are.</comment>
+  </data>
+  <data name="PrintCatalogueA2" xml:space="preserve">
+    <value>The price is off unless you tick it. With it on, each group and the whole list get a total, and it says how many plants have no price. Tap &lt;b&gt;Print or save as PDF&lt;/b&gt; and, in the print dialog, choose a printer or &lt;em&gt;Save as PDF&lt;/em&gt;, for moving house, insurance or a show list. Nothing you choose is saved.</value>
+    <comment>Second answer about the plant catalogue on the Help page. Keep the HTML tags where they are.</comment>
+  </data>
 </root>

@@ -3,7 +3,12 @@
 
 // Waits for the images on the sheet, so none is missing from the print
 export async function print() {
-    const images = [...document.querySelectorAll(".sitter-paper img")];
+    await printPaper(".sitter-paper");
+}
+
+// The same for any paper on a page, like the plant catalogue
+export async function printPaper(selector) {
+    const images = [...document.querySelectorAll(`${selector} img`)];
     await Promise.all(images.map(image => image.complete
         ? Promise.resolve()
         : new Promise(resolve => {

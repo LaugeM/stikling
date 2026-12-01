@@ -372,4 +372,7 @@
   <data name="Nov2026DescribePlant" xml:space="preserve">
     <value>Med "Beskriv min plante" under "Mere" på en plantes side får du en kort tekst om planten du kan sende til en ven eller sætte ind i et forum.</value>
   </data>
+  <data name="Dec2026Catalogue" xml:space="preserve">
+    <value>Print et katalog over dine planter, eller over ét rum, med billeder, numre og den dag hver plante kom. Praktisk ved flytning eller til forsikringen.</value>
+  </data>
 </root>

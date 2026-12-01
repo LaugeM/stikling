@@ -1785,4 +1785,13 @@
   <data name="DescribePlantA2" xml:space="preserve">
     <value>Rummet, prisen, dens tags og hvor den kom fra er kun med hvis du sætter flueben ved dem. Det du sætter flueben ved, bliver ikke gemt, og intet forlader din enhed før du deler teksten eller sætter den ind. Vil du sende et billede med, så brug <b>Del</b> på plantens side.</value>
   </data>
+  <data name="PrintCatalogueQ" xml:space="preserve">
+    <value>Kan jeg printe en liste over mine planter?</value>
+  </data>
+  <data name="PrintCatalogueA1" xml:space="preserve">
+    <value>Ja. Tryk på &lt;b&gt;Print et katalog&lt;/b&gt; på siden Din samling for hele samlingen, på et rums side for kun det rum, eller øverst i Vi er flyttet for en liste du kan tage med. Hver plante får et foto, sit nummer, sit navn, sit rum og den dag du fik den, grupperet efter rum eller slægt. Under &lt;em&gt;Kolonner&lt;/em&gt; vælger du hvad der vises, og det botaniske navn står i kursiv under navnet.</value>
+  </data>
+  <data name="PrintCatalogueA2" xml:space="preserve">
+    <value>Prisen er slået fra, medmindre du sætter flueben ved den. Når den er slået til, får hver gruppe og hele listen en sum, og der står hvor mange planter der ikke har en pris. Tryk på &lt;b&gt;Print eller gem som PDF&lt;/b&gt;, og vælg en printer eller &lt;em&gt;Gem som PDF&lt;/em&gt; i printdialogen, til flytning, forsikring eller en udstilling. Det du vælger, bliver ikke gemt.</value>
+  </data>
 </root>
