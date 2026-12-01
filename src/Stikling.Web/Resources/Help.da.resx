@@ -1789,7 +1789,7 @@
     <value>Kan jeg printe en liste over mine planter?</value>
   </data>
   <data name="PrintCatalogueA1" xml:space="preserve">
-    <value>Ja. Tryk på &lt;b&gt;Print et katalog&lt;/b&gt; på siden Din samling for hele samlingen, på et rums side for kun det rum, eller øverst på "Vi er flyttet" for en liste du kan tage med. Hver plante får et billede, sit nummer, sit navn, sit rum og den dag du fik den, og listen deles op efter rum eller slægt. Under &lt;em&gt;Kolonner&lt;/em&gt; vælger du hvad der vises, og det botaniske navn står i kursiv under navnet.</value>
+    <value>Ja. Tryk på &lt;b&gt;Print et katalog&lt;/b&gt; på siden Din samling for hele samlingen, på et rums side for kun det rum, eller øverst på "Vi er flyttet" for en liste du kan tage med. Hver plante får et billede, sit nummer, sit navn, sit rum og den dag du fik den, og listen deles op efter rum eller slægt. Under &lt;em&gt;Kolonner&lt;/em&gt; vælger du hvad der vises, og det botaniske navn står i kursiv under navnet. Planter der er døde, eller som du har givet væk eller solgt, er ikke med, og øverst på listen står hvor mange. Slå &lt;em&gt;Tag også planter med der er væk&lt;/em&gt; til, så kommer de med i en gruppe til sidst, og ved hver af dem står hvordan og hvornår den forlod samlingen.</value>
   </data>
   <data name="PrintCatalogueA2" xml:space="preserve">
     <value>Prisen er slået fra, medmindre du sætter flueben ved den. Når den er slået til, får hver gruppe og hele listen en sum, og der står hvor mange af dem der har en pris. Tryk på &lt;b&gt;Print eller gem som PDF&lt;/b&gt;, og vælg en printer eller &lt;em&gt;Gem som PDF&lt;/em&gt; i printvinduet. Det du vælger, bliver ikke gemt.</value>

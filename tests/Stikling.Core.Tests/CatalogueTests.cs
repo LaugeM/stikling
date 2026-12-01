@@ -71,6 +71,100 @@ public class CatalogueTests
     }
 
     [Fact]
+    public void A_spot_in_the_scope_stands_for_its_room_and_an_unknown_id_lists_everything()
+    {
+        var living = new Place { Name = "Living room" };
+        var sill = new Place { Name = "Windowsill", RoomId = living.Id };
+        var places = new Places([living, sill]);
+        var plants = new[] { Plant("On sill", p => p.PlaceId = sill.Id), Plant("Nowhere") };
+
+        var fromSpot = Build(plants, places, new CatalogueChoices { RoomId = sill.Id });
+        var unknown = Build(plants, places, new CatalogueChoices { RoomId = Guid.NewGuid() });
+
+        Assert.Equal("Living room", fromSpot.Title);
+        Assert.Equal(1, fromSpot.Count);
+        Assert.Equal(2, unknown.Count);
+    }
+
+    [Fact]
+    public void Plants_that_are_gone_are_counted_as_left_out_until_asked_for()
+    {
+        var plants = new[]
+        {
+            Plant("Here"),
+            Plant("Died", p => p.Status = PlantStatus.Died),
+            Plant("Sold", p => p.Status = PlantStatus.Sold),
+            Plant("Potted with", p => p.PottedWithPlantId = Guid.NewGuid()),
+            Plant("Example", p => { p.Id = ExampleFamily.MotherId; p.Status = PlantStatus.Died; })
+        };
+
+        var view = Build(plants);
+
+        Assert.Equal(1, view.Count);
+        Assert.Equal(2, view.GoneLeftOut);
+        Assert.Equal(0, view.GoneListed);
+    }
+
+    [Fact]
+    public void Plants_that_are_gone_come_as_a_group_at_the_end_with_how_and_when()
+    {
+        var kitchen = new Place { Name = "Kitchen" };
+        var day = new DateOnly(2026, 3, 4);
+        var plants = new[]
+        {
+            Plant("Here", p => p.PlaceId = kitchen.Id),
+            Plant("Gone", p => { p.Status = PlantStatus.GivenAway; p.StatusSince = day; p.PlaceId = kitchen.Id; }),
+            Plant("Gone too", p => p.Status = PlantStatus.Died)
+        };
+
+        var view = Build(plants, new Places([kitchen]), new CatalogueChoices { IncludeGone = true });
+
+        Assert.Equal(3, view.Count);
+        Assert.Equal(2, view.GoneListed);
+        Assert.Equal(0, view.GoneLeftOut);
+        Assert.False(view.Groups[0].IsGone);
+        var gone = view.Groups[^1];
+        Assert.True(gone.IsGone);
+        Assert.Equal(["Gone", "Gone too"], Names(gone));
+        Assert.Equal(PlantStatus.GivenAway, gone.Rows[0].Left);
+        Assert.Equal(day, gone.Rows[0].LeftOn);
+        Assert.Null(gone.Rows[1].LeftOn);
+        Assert.Null(view.Groups[0].Rows[0].Left);
+    }
+
+    [Fact]
+    public void The_total_for_the_whole_list_leaves_out_plants_that_are_gone()
+    {
+        var plants = new[]
+        {
+            Plant("Here", p => p.PricePaid = 10),
+            Plant("Gone", p => { p.Status = PlantStatus.Sold; p.PricePaid = 90; })
+        };
+
+        var view = Build(plants, choices: new CatalogueChoices { IncludeGone = true });
+
+        Assert.Equal(10m, view.PriceTotal);
+        Assert.Equal(1, view.PricedCount);
+        Assert.Equal(90m, view.Groups[^1].PriceTotal);
+    }
+
+    [Fact]
+    public void Plants_that_are_gone_follow_the_room_scope()
+    {
+        var kitchen = new Place { Name = "Kitchen" };
+        var plants = new[]
+        {
+            Plant("Gone here", p => { p.Status = PlantStatus.Died; p.PlaceId = kitchen.Id; }),
+            Plant("Gone elsewhere", p => p.Status = PlantStatus.Died)
+        };
+
+        var view = Build(plants, new Places([kitchen]), new CatalogueChoices { RoomId = kitchen.Id });
+
+        Assert.Equal(0, view.Count);
+        Assert.Equal(1, view.GoneLeftOut);
+    }
+
+    [Fact]
     public void The_whole_collection_has_the_catalogue_title()
     {
         Assert.Equal("Plant catalogue", Build([Plant("A")]).Title);

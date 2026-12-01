@@ -77,12 +77,21 @@
                     @Column("col-received", Strings.Catalogue.ColumnReceived, choices.ShowReceived, on => choices.ShowReceived = on)
                     @Column("col-price", Strings.Catalogue.ColumnPrice, choices.ShowPrice, on => choices.ShowPrice = on)
                 </fieldset>
+
+                <div class="mb-3">
+                    @Column("include-gone", Strings.Catalogue.IncludeGone, choices.IncludeGone, on => choices.IncludeGone = on)
+                </div>
             </section>
 
             @if (view.Count == 0)
             {
                 <div class="empty-state">
-                    @if (choices.RoomId is null)
+                    @if (GoneLine(view) is { } leftOut)
+                    {
+                        <p>@Strings.Catalogue.EmptyOnlyGone</p>
+                        <p class="text-body-secondary">@leftOut</p>
+                    }
+                    else if (choices.RoomId is null)
                     {
                         <p>@Strings.Catalogue.EmptyAll</p>
                         <a class="btn btn-primary mt-3" href="plants/new">@Strings.Plants.AddAPlant</a>
@@ -154,7 +163,8 @@
         if (!roomApplied)
         {
             roomApplied = true;
-            choices.RoomId = RoomQuery;
+            // A spot in the address stands for its room
+            choices.RoomId = places.RoomOf(RoomQuery)?.Id;
         }
         Rebuild();
     }
@@ -186,6 +196,10 @@
             <div>
                 <h2 class="sheet-title">@catalogue.Title</h2>
                 <p class="sheet-line">@Plural.Of(catalogue.Count, F(Strings.Catalogue.CountLine_One, catalogue.Count, Labels.Date(Time.Today())), F(Strings.Catalogue.CountLine_Other, catalogue.Count, Labels.Date(Time.Today())))</p>
+                @if (GoneLine(catalogue) is { } goneLine)
+                {
+                    <p class="sheet-line cat-gone-line">@goneLine</p>
+                }
             </div>
         </header>
 
@@ -246,6 +260,10 @@
                                     {
                                         <i class="c-latin">@botanical</i>
                                     }
+                                    @if (row.Left is { } left)
+                                    {
+                                        <span class="c-left">@(row.LeftOn is { } day ? $"{Labels.For(left)} · {Labels.Date(day)}" : Labels.For(left))</span>
+                                    }
                                     @if (OtherColumns(row) is { } line)
                                     {
                                         <span class="c-stacked">@line</span>
@@ -276,9 +294,17 @@
 
         @if (choices.ShowPrice && catalogue.PriceTotal is { } overall)
         {
-            <p class="cat-total cat-total-all">@Total(overall, catalogue.PricedCount, catalogue.Count)</p>
+            <p class="cat-total cat-total-all">@Total(overall, catalogue.PricedCount, catalogue.Count - catalogue.GoneListed)</p>
         }
     </article>;
+
+    // What was left out, or how many of those listed are gone. Nothing when there are none.
+    private static string? GoneLine(CatalogueView catalogue) =>
+        catalogue.GoneLeftOut > 0
+            ? Plural.Of(catalogue.GoneLeftOut, F(Strings.Catalogue.GoneLeftOut_One, catalogue.GoneLeftOut), F(Strings.Catalogue.GoneLeftOut_Other, catalogue.GoneLeftOut))
+        : catalogue.GoneListed > 0
+            ? Plural.Of(catalogue.GoneListed, F(Strings.Catalogue.GoneListed_One, catalogue.GoneListed), F(Strings.Catalogue.GoneListed_Other, catalogue.GoneListed))
+        : null;
 
     private static string Total(decimal total, int priced, int plantCount) =>
         priced < plantCount

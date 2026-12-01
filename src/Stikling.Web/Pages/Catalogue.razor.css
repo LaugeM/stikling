@@ -112,7 +112,7 @@
 
 .sheet-title {
     margin: 0;
-    font-size: 1.6rem;
+    font-size: 1.4rem;
     font-weight: 700;
     font-stretch: 92%;
     letter-spacing: -0.02em;
@@ -201,10 +201,16 @@
     white-space: nowrap;
 }
 
+.cat-table .c-left {
+    display: block;
+    color: var(--pa-muted);
+    font-size: 0.75rem;
+}
+
 .cat-thumb.item-thumb {
     width: 3rem;
     height: 3rem;
-    border-radius: 0.4rem;
+    border-radius: 0.5rem;
 }
 
 .cat-thumb.item-thumb svg {
@@ -216,7 +222,13 @@
     display: none;
 }
 
+/* A total stays with the last rows of its table, never alone at the top of the next page */
+.cat-table tbody tr:last-child {
+    break-after: avoid;
+}
+
 .cat-total {
+    break-before: avoid;
     margin: 0.4rem 0 0;
     text-align: right;
     font-size: 0.85rem;

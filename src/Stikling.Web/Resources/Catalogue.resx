@@ -111,4 +111,28 @@
   <data name="LinkFromMoving" xml:space="preserve">
     <value>Print a catalogue to take along</value>
   </data>
+  <data name="IncludeGone" xml:space="preserve">
+    <value>Also list plants that are gone</value>
+    <comment>Switch in the catalogue options. Plants that died or were given away or sold are listed as a group at the end.</comment>
+  </data>
+  <data name="GoneLeftOut_One" xml:space="preserve">
+    <value>{0} that is gone is not listed.</value>
+    <comment>Line under the plant count in the catalogue when one plant that is gone is left out. {0} is 1.</comment>
+  </data>
+  <data name="GoneLeftOut_Other" xml:space="preserve">
+    <value>{0} that are gone are not listed.</value>
+    <comment>Line under the plant count in the catalogue when several plants that are gone are left out. {0} is the number.</comment>
+  </data>
+  <data name="GoneListed_One" xml:space="preserve">
+    <value>{0} of them is gone.</value>
+    <comment>Line under the plant count when the plants that are gone are listed, and one is. {0} is 1.</comment>
+  </data>
+  <data name="GoneListed_Other" xml:space="preserve">
+    <value>{0} of them are gone.</value>
+    <comment>Line under the plant count when the plants that are gone are listed. {0} is the number.</comment>
+  </data>
+  <data name="EmptyOnlyGone" xml:space="preserve">
+    <value>No plants in the collection to list.</value>
+    <comment>Empty state in the catalogue when only plants that are gone match. The line under it says how many and the switch lists them.</comment>
+  </data>
 </root>

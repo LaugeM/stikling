@@ -21,4 +21,8 @@
   <data name="NoGenus" xml:space="preserve">
     <value>No genus</value>
   </data>
+  <data name="GoneGroup" xml:space="preserve">
+    <value>Gone</value>
+    <comment>Heading of the last group in the catalogue, the plants that died or were given away or sold.</comment>
+  </data>
 </root>

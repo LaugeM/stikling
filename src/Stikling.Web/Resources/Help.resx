@@ -2360,7 +2360,7 @@
     <comment>The question on the Help page about the plant catalogue.</comment>
   </data>
   <data name="PrintCatalogueA1" xml:space="preserve">
-    <value>Yes. Tap &lt;b&gt;Print a catalogue&lt;/b&gt; on the Collection page for the whole collection, on a room's page for just that room, or at the top of We moved house for a list to take along. Each plant gets a photo, its number, its name, its room and the day you received it, grouped by room or by genus. Under &lt;em&gt;Columns&lt;/em&gt; you choose what is shown, and the botanical name goes in italics under the name.</value>
+    <value>Yes. Tap &lt;b&gt;Print a catalogue&lt;/b&gt; on the Collection page for the whole collection, on a room's page for just that room, or at the top of We moved house for a list to take along. Each plant gets a photo, its number, its name, its room and the day you received it, grouped by room or by genus. Under &lt;em&gt;Columns&lt;/em&gt; you choose what is shown, and the botanical name goes in italics under the name. Plants that died or that you gave away or sold are left out, and the top of the list says how many. Switch on &lt;em&gt;Also list plants that are gone&lt;/em&gt; to add them as a group at the end, with how and when each one left.</value>
     <comment>First answer about the plant catalogue on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="PrintCatalogueA2" xml:space="preserve">

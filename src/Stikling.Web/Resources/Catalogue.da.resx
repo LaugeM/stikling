@@ -111,4 +111,22 @@
   <data name="LinkFromMoving" xml:space="preserve">
     <value>Print et katalog du kan tage med</value>
   </data>
+  <data name="IncludeGone" xml:space="preserve">
+    <value>Tag også planter med der er væk</value>
+  </data>
+  <data name="GoneLeftOut_One" xml:space="preserve">
+    <value>{0} plante der er væk, er ikke med.</value>
+  </data>
+  <data name="GoneLeftOut_Other" xml:space="preserve">
+    <value>{0} planter der er væk, er ikke med.</value>
+  </data>
+  <data name="GoneListed_One" xml:space="preserve">
+    <value>{0} af dem er væk.</value>
+  </data>
+  <data name="GoneListed_Other" xml:space="preserve">
+    <value>{0} af dem er væk.</value>
+  </data>
+  <data name="EmptyOnlyGone" xml:space="preserve">
+    <value>Der er ingen planter i samlingen at vise.</value>
+  </data>
 </root>

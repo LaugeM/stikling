@@ -21,4 +21,7 @@
   <data name="NoGenus" xml:space="preserve">
     <value>Ingen slægt</value>
   </data>
+  <data name="GoneGroup" xml:space="preserve">
+    <value>Væk</value>
+  </data>
 </root>
