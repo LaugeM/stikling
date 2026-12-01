@@ -41,7 +41,8 @@
                 }
                 @if (!string.IsNullOrEmpty(Value) && !Field.Choices.Contains(Value))
                 {
-                    <option value="@Value" selected>@Value</option>
+                    @* Several picks left over from before several picks was turned off show on one line *@
+                    <option value="@ShownValue" selected>@ShownValue</option>
                 }
             </select>
             break;
@@ -94,5 +95,16 @@
         return ValueChanged.InvokeAsync(OwnFieldValues.JoinPicks(rest, Field.Choices));
     }
 
-    private Task Changed(ChangeEventArgs e) => ValueChanged.InvokeAsync(e.Value?.ToString());
+    // The stored value on one line, so a leftover list of picks doesn't put a line break in an option
+    private string ShownValue => string.Join(", ", OwnFieldValues.Picks(Value ?? ""));
+
+    private Task Changed(ChangeEventArgs e)
+    {
+        var chosen = e.Value?.ToString();
+        // Choosing the shown leftover again keeps the stored value as it is
+        if (Field.Kind == OwnFieldKind.Choice && !Field.TakesSeveral && chosen is { Length: > 0 } && chosen == ShownValue
+            && !Field.Choices.Contains(Value ?? ""))
+            return Task.CompletedTask;
+        return ValueChanged.InvokeAsync(chosen);
+    }
 }

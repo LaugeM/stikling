@@ -58,12 +58,14 @@ public static class OwnFieldValues
         {
             error = null;
             var picks = SplitPicks(input ?? "");
-            if (picks.Any(p => p.Length > MaxTextLength))
+            var joined = JoinPicks(picks, field.Choices);
+            // The whole value is capped like any other, not only each pick
+            if (joined is { Length: > MaxTextLength })
             {
                 error = F(Strings.Shared.FieldTextLong, MaxTextLength);
                 return null;
             }
-            return JoinPicks(picks, field.Choices);
+            return joined;
         }
 
         if (field.HoldsLink)
@@ -85,7 +87,8 @@ public static class OwnFieldValues
 
     /// <summary>
     /// A link as it is stored: trimmed, with https:// in front when it has no scheme, no spaces and
-    /// looks like an address ("etsy.com/x"). Anything else stays as typed. Null for nothing.
+    /// clearly looks like a web address ("etsy.com/x", "www.shop.dk"). Anything else stays as typed,
+    /// so "v1.2", "3.5" and "Hoya.pubi" are not turned into links. Null for nothing.
     /// </summary>
     public static string? TidyLink(string? input)
     {
@@ -93,9 +96,37 @@ public static class OwnFieldValues
         if (text.Length == 0)
             return null;
         // A scheme like mailto: or javascript: is left as typed, and shows as text
-        if (!text.Contains(':') && !text.Any(char.IsWhiteSpace) && text.Contains('.'))
+        if (!text.Contains(':') && !text.Any(char.IsWhiteSpace) && LooksLikeWebAddress(text))
             return "https://" + text;
         return text;
+    }
+
+    private static readonly HashSet<string> CommonDomainEndings = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "com", "net", "org", "dk", "de", "uk", "se", "no", "fi", "nl", "fr", "es", "it", "pl", "be", "at", "ch",
+        "eu", "us", "ca", "au", "nz", "io", "co", "me", "tv", "app", "shop", "store", "info", "biz", "online",
+        "site", "blog", "xyz", "dev", "gl", "is"
+    };
+
+    // A host with at least two labels of letters, digits and hyphens, that starts with www., ends in a
+    // common domain ending, or is followed by a path
+    private static bool LooksLikeWebAddress(string text)
+    {
+        var hostEnd = text.IndexOfAny(['/', '?', '#']);
+        var host = hostEnd < 0 ? text : text[..hostEnd];
+        var hasPath = hostEnd >= 0;
+        var labels = host.Split('.');
+        if (labels.Length < 2)
+            return false;
+        if (labels.Any(l => l.Length == 0 || l.StartsWith('-') || l.EndsWith('-')
+                || !l.All(c => char.IsAsciiLetterOrDigit(c) || c == '-')))
+            return false;
+        var ending = labels[^1];
+        if (ending.Length < 2 || !ending.All(char.IsAsciiLetter))
+            return false;
+        return labels[0].Equals("www", StringComparison.OrdinalIgnoreCase)
+            || CommonDomainEndings.Contains(ending)
+            || (hasPath && labels.Length >= 2);
     }
 
     /// <summary>The lines of a stored value, trimmed, with the empty ones dropped. A single choice is one line.</summary>

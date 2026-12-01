@@ -128,10 +128,35 @@ public class OwnFieldLinksAndPicksTests
         Assert.Null(OwnFieldValues.Normalize(field, null, out _));
         Assert.Null(OwnFieldValues.Normalize(field, new string('a', 201), out var tooLong));
         Assert.NotNull(tooLong);
-        // The total can be more than 200
-        var many = string.Join('\n', Enumerable.Range(0, 20).Select(i => $"pick number {i}"));
-        Assert.NotNull(OwnFieldValues.Normalize(field, many, out var fine));
+    }
+
+    [Fact]
+    public void The_joined_picks_are_capped_like_any_other_value()
+    {
+        var field = Months();
+        var fits = string.Join('\n', Enumerable.Range(0, 10).Select(i => $"pick number {i}"));
+        Assert.NotNull(OwnFieldValues.Normalize(field, fits, out var fine));
         Assert.Null(fine);
+        var tooMany = string.Join('\n', Enumerable.Range(0, 20).Select(i => $"pick number {i}"));
+        Assert.Null(OwnFieldValues.Normalize(field, tooMany, out var error));
+        Assert.NotNull(error);
+    }
+
+    [Theory]
+    [InlineData("etsy.com", "https://etsy.com")]
+    [InlineData("etsy.com/x", "https://etsy.com/x")]
+    [InlineData("www.shop.dk", "https://www.shop.dk")]
+    [InlineData("shop.dk/hoya?x=1", "https://shop.dk/hoya?x=1")]
+    [InlineData("my-shop.example/p", "https://my-shop.example/p")]
+    [InlineData("v1.2", "v1.2")]
+    [InlineData("3.5", "3.5")]
+    [InlineData("e.g.", "e.g.")]
+    [InlineData("Hoya.pubi", "Hoya.pubi")]
+    [InlineData("a..com", "a..com")]
+    [InlineData("-x.com", "-x.com")]
+    public void A_link_only_gets_https_when_it_clearly_looks_like_a_web_address(string typed, string stored)
+    {
+        Assert.Equal(stored, OwnFieldValues.TidyLink(typed));
     }
 
     [Fact]

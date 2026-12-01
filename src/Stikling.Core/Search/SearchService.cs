@@ -107,7 +107,7 @@ public sealed class SearchService(
             before.Add(new SearchIndex.Extra(word => CollectionNumbers.MatchesSearch(code, word), F(Strings.Shared.SearchNumber, code)));
         foreach (var field in textFields)
             if (plant.OwnFields.TryGetValue(field.Id, out var value) && !string.IsNullOrWhiteSpace(value))
-                before.Add(new SearchIndex.Extra(Has(value), $"{field.Name} {value}"));
+                before.Add(new SearchIndex.Extra(Has(value), $"{field.Name} {OwnFieldValues.Display(field, value)}"));
         return new(item, names, Extras(plant.Notes, [.. before]));
     }
 

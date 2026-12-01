@@ -294,12 +294,13 @@ public static class SpreadsheetImport
                 return date.Start.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             case OwnFieldKind.Choice when target.TakesSeveral:
                 var picks = SplitPicks(target, cell);
-                if (picks.FirstOrDefault(p => p.Length > OwnFieldValues.MaxTextLength) is { } tooLong)
+                var joined = OwnFieldValues.JoinPicks(picks, target.Choices ?? []);
+                if (joined is { Length: > OwnFieldValues.MaxTextLength })
                 {
-                    problem = F(Strings.Account.ProblemOwnTooLong, tooLong, target.Name);
+                    problem = F(Strings.Account.ProblemOwnTooLong, joined.Replace('\n', ','), target.Name);
                     return null;
                 }
-                return OwnFieldValues.JoinPicks(picks, target.Choices ?? []);
+                return joined;
             default:
                 if (target.HoldsLink)
                     cell = OwnFieldValues.TidyLink(cell) ?? "";
