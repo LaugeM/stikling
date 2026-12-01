@@ -916,7 +916,7 @@
     <value>Hvordan deler jeg en plante eller en stikling?</value>
   </data>
   <data name="SharePlantOrCuttingA1" xml:space="preserve">
-    <value>Tryk på &lt;em&gt;Del&lt;/em&gt; på dens side. Stikling laver ét billede med et foto, navnet, en enkel linje om den, fx "Stikling af min Monstera, slog rødder på 18 dage i LECA", og stikling.app med småt i et hjørne. Vælg kvadrat, 4:5 eller 9:16, så det passer til der hvor du lægger det op, og vælg hvilket af dens billeder der skal bruges. På en telefon åbner &lt;em&gt;Del&lt;/em&gt; delemenuen, så billedet går direkte til Instagram, Beskeder eller hvor du nu vælger. Hvor browseren ikke kan det, gemmer &lt;em&gt;Gem billede&lt;/em&gt; det som et billede du selv kan lægge op.</value>
+    <value>Tryk på &lt;em&gt;Del&lt;/em&gt; på dens side. Stikling laver ét billede med et foto, navnet, en enkel linje om den, fx "Stikling af min Monstera, slog rødder på 18 dage i LECA", og stikling.app med småt i et hjørne. Vælg kvadrat, 4:5, 2:3 (til Pinterest) eller 9:16, så det passer til der hvor du lægger det op, og vælg hvilket af dens billeder der skal bruges. På en telefon åbner &lt;em&gt;Del&lt;/em&gt; delemenuen, så billedet går direkte til Instagram, Beskeder eller hvor du nu vælger. Hvor browseren ikke kan det, gemmer &lt;em&gt;Gem billede&lt;/em&gt; det som et billede du selv kan lægge op.</value>
   </data>
   <data name="SharePlantOrCuttingA2" xml:space="preserve">
     <value>Linjen bliver skrevet ud fra det appen har gemt, og den siger kun det den ved. Du kan ændre navnet og linjen før du deler. Det du ændrer, bliver ikke gemt, og intet forlader din enhed før du deler billedet. Uden billede, eller hvis du vælger &lt;em&gt;Intet billede&lt;/em&gt;, får du et kort bygget op om det største tal, fx hvor mange dage den var om at slå rødder.</value>
@@ -1784,5 +1784,11 @@
   </data>
   <data name="DescribePlantA2" xml:space="preserve">
     <value>Rummet, prisen, dens tags og hvor den kom fra er kun med hvis du sætter flueben ved dem. Det du sætter flueben ved, bliver ikke gemt, og intet forlader din enhed før du deler teksten eller sætter den ind. Vil du sende et billede med, så brug <b>Del</b> på plantens side.</value>
+  </data>
+  <data name="SharePlantOrCuttingA6" xml:space="preserve">
+    <value>På en stikling eller et hold laver størrelsen 2:3 i stedet et metodekort: op til tre billeder side om side, de ældste først, hver med sin dag, og under dem navnet, hvordan den startede, hvad den vokser i og hvor mange dage den var om at slå rødder. Det starter med det første billede, det der ligger nærmest de første rødder, og det nyeste. Tryk på et billede for at tage det af eller sætte et andet på, op til tre. Du kan ændre hvordan den startede og mediet før du deler. På en plante er 2:3 det almindelige kort, bare højere.</value>
+  </data>
+  <data name="SharePlantOrCuttingA7" xml:space="preserve">
+    <value>Hvor billeder ikke kan bruges, så tryk på &lt;em&gt;Kopiér som tekst&lt;/em&gt; under knapperne på en stiklings Del-ark. Det skriver én enkel linje ud fra det appen har gemt, fx "Stikling af Pothos, dag 19: rødder 4 cm, LECA. stikling.app", og &lt;em&gt;Kopiér&lt;/em&gt; lægger den på udklipsholderen. Du kan ændre linjen først. Det du ændrer, bliver ikke gemt.</value>
   </data>
 </root>

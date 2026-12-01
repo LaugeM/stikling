@@ -457,4 +457,8 @@
     <value>Describe my plant, under More on a plant, writes a short text about it to send to a friend or paste into a forum.</value>
     <comment>A line in What&apos;s new, November 2026.</comment>
   </data>
+  <data name="Dec2026ShareCards" xml:space="preserve">
+    <value>Share cards come in 2:3 for Pinterest, and a cutting's card shows how you rooted it. Copy as text gives you a line to paste where pictures don't fit.</value>
+    <comment>A line on the list of changes. New lines are added here, in English and Danish, with a key named for the month and what changed.</comment>
+  </data>
 </root>

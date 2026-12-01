@@ -372,4 +372,7 @@
   <data name="Nov2026DescribePlant" xml:space="preserve">
     <value>Med "Beskriv min plante" under "Mere" på en plantes side får du en kort tekst om planten du kan sende til en ven eller sætte ind i et forum.</value>
   </data>
+  <data name="Dec2026ShareCards" xml:space="preserve">
+    <value>Delekort fås i 2:3 til Pinterest, og en stiklings kort viser hvordan du fik den til at slå rødder. Kopiér som tekst giver dig en linje at indsætte, hvor billeder ikke kan bruges.</value>
+  </data>
 </root>

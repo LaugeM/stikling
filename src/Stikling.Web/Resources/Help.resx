@@ -1216,7 +1216,7 @@
     <comment>Question in the "Photos and history" part of the Help page.</comment>
   </data>
   <data name="SharePlantOrCuttingA1" xml:space="preserve">
-    <value>Tap &lt;em&gt;Share&lt;/em&gt; on its page. Stikling makes one picture with a photo, its name, a plain line about it like "Cutting from my Monstera, rooted in 18 days in LECA", and stikling.app small in a corner. Choose square, 4:5 or 9:16 to fit where you are posting, and pick which of its photos to use. On a phone, &lt;em&gt;Share&lt;/em&gt; opens the share menu, so the picture goes straight to Instagram, Messages or wherever you choose. Where the browser can't do that, &lt;em&gt;Save image&lt;/em&gt; keeps it as a picture you can post yourself.</value>
+    <value>Tap &lt;em&gt;Share&lt;/em&gt; on its page. Stikling makes one picture with a photo, its name, a plain line about it like "Cutting from my Monstera, rooted in 18 days in LECA", and stikling.app small in a corner. Choose square, 4:5, 2:3 (for Pinterest) or 9:16 to fit where you are posting, and pick which of its photos to use. On a phone, &lt;em&gt;Share&lt;/em&gt; opens the share menu, so the picture goes straight to Instagram, Messages or wherever you choose. Where the browser can't do that, &lt;em&gt;Save image&lt;/em&gt; keeps it as a picture you can post yourself.</value>
     <comment>Answer to "How do I share a plant or a cutting?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="SharePlantOrCuttingA2" xml:space="preserve">
@@ -2354,5 +2354,13 @@
   <data name="DescribePlantA2" xml:space="preserve">
     <value>The room, the price, its tags and where it came from stay out unless you tick them. Nothing you tick is saved, and nothing leaves your device until you share or paste it. To send a photo too, use <b>Share</b> on the plant's page.</value>
     <comment>Second answer about Describe my plant on the Help page.</comment>
+  </data>
+  <data name="SharePlantOrCuttingA6" xml:space="preserve">
+    <value>On a cutting or a batch, the 2:3 size makes a method card instead: up to three photos side by side, oldest first, each with its day, and under them its name, how it started, what it grew in and how many days it took to root. It starts on the first photo, the one nearest the first roots and the newest. Tap a photo to take it off or put another on, up to three. You can change how it started and the medium before sharing. On a plant, 2:3 is the usual card, only taller.</value>
+    <comment>Answer to "How do I share a plant or a cutting?" on the Help page. Keep the HTML tags where they are.</comment>
+  </data>
+  <data name="SharePlantOrCuttingA7" xml:space="preserve">
+    <value>Where pictures don't fit, tap &lt;em&gt;Copy as text&lt;/em&gt; under the buttons on a cutting's Share sheet. It writes one plain line from what the app has kept, like "Pothos cutting, day 19: roots 4 cm, LECA. stikling.app", and &lt;em&gt;Copy&lt;/em&gt; puts it on the clipboard. You can change the line first. Nothing you change is saved.</value>
+    <comment>Answer to "How do I share a plant or a cutting?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
 </root>
