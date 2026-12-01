@@ -653,7 +653,16 @@ else
                             if (plant.OwnFields.TryGetValue(field.Id, out var fieldValue) && fieldValue.Length > 0)
                             {
                                 <dt>@field.Name</dt>
-                                <dd>@OwnFieldValues.Display(field.Kind, fieldValue)</dd>
+                                <dd>
+                                    @if (field.HoldsLink && OwnFieldValues.LinkAddress(fieldValue) is { } address)
+                                    {
+                                        <a href="@address.AbsoluteUri" target="_blank" rel="noopener noreferrer" title="@address.AbsoluteUri" class="own-field-link">@OwnFieldValues.ShortAddress(address)</a>
+                                    }
+                                    else
+                                    {
+                                        @OwnFieldValues.Display(field, fieldValue)
+                                    }
+                                </dd>
                             }
                         }
 

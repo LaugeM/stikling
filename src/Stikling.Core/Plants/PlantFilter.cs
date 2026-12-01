@@ -1,3 +1,4 @@
+using Stikling.Core.Fields;
 using Stikling.Core.Models;
 using static Stikling.Core.Text.Format;
 
@@ -174,6 +175,8 @@ public sealed record PlantFilter(
         var have = pick.FieldId is { } id
             ? plant.OwnFields.TryGetValue(id, out var text) && !string.IsNullOrWhiteSpace(text) ? text.Trim() : null
             : plant.Raised?.ToString();
+        if (pick.FieldId is not null && pick.Value is not null)
+            return have is not null && OwnFieldValues.ContainsPick(have, pick.Value);
         return pick.Value is null
             ? have is null
             : have is not null && string.Equals(have, pick.Value.Trim(), StringComparison.CurrentCultureIgnoreCase);

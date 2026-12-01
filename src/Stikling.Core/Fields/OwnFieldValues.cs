@@ -47,6 +47,121 @@ public static class OwnFieldValues
         }
     }
 
+    /// <summary>
+    /// The text to store for what was entered in this field, or null for nothing. A link gets https://
+    /// in front when it was typed without a scheme, and picks are tidied and put in the order of the
+    /// field's choices. Otherwise the same as for the kind.
+    /// </summary>
+    public static string? Normalize(OwnField field, string? input, out string? error)
+    {
+        if (field.TakesSeveral)
+        {
+            error = null;
+            var picks = SplitPicks(input ?? "");
+            if (picks.Any(p => p.Length > MaxTextLength))
+            {
+                error = F(Strings.Shared.FieldTextLong, MaxTextLength);
+                return null;
+            }
+            return JoinPicks(picks, field.Choices);
+        }
+
+        if (field.HoldsLink)
+        {
+            error = null;
+            var text = TidyLink(input);
+            if (text is null)
+                return null;
+            if (text.Length > MaxTextLength)
+            {
+                error = F(Strings.Shared.FieldTextLong, MaxTextLength);
+                return null;
+            }
+            return text;
+        }
+
+        return Normalize(field.Kind, input, out error);
+    }
+
+    /// <summary>
+    /// A link as it is stored: trimmed, with https:// in front when it has no scheme, no spaces and
+    /// looks like an address ("etsy.com/x"). Anything else stays as typed. Null for nothing.
+    /// </summary>
+    public static string? TidyLink(string? input)
+    {
+        var text = (input ?? "").Trim();
+        if (text.Length == 0)
+            return null;
+        // A scheme like mailto: or javascript: is left as typed, and shows as text
+        if (!text.Contains(':') && !text.Any(char.IsWhiteSpace) && text.Contains('.'))
+            return "https://" + text;
+        return text;
+    }
+
+    /// <summary>The lines of a stored value, trimmed, with the empty ones dropped. A single choice is one line.</summary>
+    public static List<string> Picks(string stored) => SplitPicks(stored ?? "");
+
+    private static List<string> SplitPicks(string text) =>
+        [.. text.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0)];
+
+    /// <summary>
+    /// The picks without repeats (ignoring case, the first spelling kept), in the order of the choices
+    /// with the ones that aren't choices after them in the order given, joined one per line. Null when none.
+    /// </summary>
+    public static string? JoinPicks(IEnumerable<string> picks, IReadOnlyList<string> choices)
+    {
+        var distinct = picks.Select(p => p.Trim()).Where(p => p.Length > 0)
+            .Distinct(StringComparer.CurrentCultureIgnoreCase).ToList();
+        if (distinct.Count == 0)
+            return null;
+        var ordered = distinct.Select((p, i) => (Pick: p, Rank: PickRank(p, choices), Index: i))
+            .OrderBy(x => x.Rank).ThenBy(x => x.Index).Select(x => x.Pick);
+        return string.Join('\n', ordered);
+    }
+
+    /// <summary>Where a pick is in the list of choices (ignoring case), or int.MaxValue when it isn't there.</summary>
+    public static int PickRank(string pick, IReadOnlyList<string> choices)
+    {
+        for (var i = 0; i < choices.Count; i++)
+            if (string.Equals(choices[i]?.Trim(), pick.Trim(), StringComparison.CurrentCultureIgnoreCase))
+                return i;
+        return int.MaxValue;
+    }
+
+    /// <summary>True when one of the lines of the stored value is this pick, ignoring case.</summary>
+    public static bool ContainsPick(string stored, string pick) =>
+        Picks(stored).Any(p => string.Equals(p, (pick ?? "").Trim(), StringComparison.CurrentCultureIgnoreCase));
+
+    /// <summary>The address when the text is an absolute http or https address with a host, else null.</summary>
+    public static Uri? LinkAddress(string stored) =>
+        Uri.TryCreate((stored ?? "").Trim(), UriKind.Absolute, out var uri)
+            && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
+            && uri.Host.Length > 0
+            ? uri
+            : null;
+
+    /// <summary>The address without the scheme, a leading "www." and a trailing "/".</summary>
+    public static string ShortAddress(Uri address)
+    {
+        var text = address.OriginalString.Trim();
+        var at = text.IndexOf("://", StringComparison.Ordinal);
+        if (at >= 0)
+            text = text[(at + 3)..];
+        if (text.StartsWith("www.", StringComparison.OrdinalIgnoreCase))
+            text = text[4..];
+        return text.TrimEnd('/');
+    }
+
+    /// <summary>The value as shown for this field: picks joined with commas, a link as its short address.</summary>
+    public static string Display(OwnField field, string stored)
+    {
+        if (field.Kind == OwnFieldKind.Choice)
+            return string.Join(", ", Picks(stored));
+        if (field.HoldsLink && LinkAddress(stored) is { } address)
+            return ShortAddress(address);
+        return Display(field.Kind, stored);
+    }
+
     /// <summary>The value as shown on the plant's page. A value that doesn't fit its kind shows as it was written.</summary>
     public static string Display(OwnFieldKind kind, string stored) =>
         kind == OwnFieldKind.Date && TryReadDate(stored, out var date)

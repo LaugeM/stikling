@@ -106,8 +106,39 @@ else
             }
         </div>
 
+        @if (field.Kind == OwnFieldKind.Text)
+        {
+            <div class="mb-3">
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" role="switch" id="field-edit-link" aria-describedby="field-edit-link-hint"
+                           checked="@field.IsLink" disabled="@busy" @onchange="e => SetLinkAsync((bool)(e.Value ?? false))" />
+                    <label class="form-check-label" for="field-edit-link">@Strings.Shared.OwnFieldsIsLink</label>
+                </div>
+                <div class="form-text" id="field-edit-link-hint">@Strings.Shared.OwnFieldsIsLinkHint</div>
+            </div>
+        }
+
         @if (field.Kind == OwnFieldKind.Choice)
         {
+            <div class="mb-3">
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" role="switch" id="field-edit-several" aria-describedby="field-edit-several-hint"
+                           checked="@(field.SeveralPicks && !turningOffSeveral)" disabled="@busy" @onchange="e => SeveralPicksChangedAsync((bool)(e.Value ?? false))" />
+                    <label class="form-check-label" for="field-edit-several">@Strings.Shared.OwnFieldsSeveralPicks</label>
+                </div>
+                <div class="form-text" id="field-edit-several-hint">@Strings.Shared.OwnFieldsSeveralPicksHint</div>
+                @if (turningOffSeveral)
+                {
+                    <div class="form-text">
+                        @F(severalCount == 1 ? Strings.Shared.OwnFieldsSeveralNote_One : Strings.Shared.OwnFieldsSeveralNote_Other, severalCount)
+                    </div>
+                    <div class="care-actions">
+                        <button type="button" class="btn btn-primary btn-sm" disabled="@busy" @onclick="TurnOffSeveralAsync">@Strings.Shared.OwnFieldsAllowOnePick</button>
+                        <button type="button" class="btn btn-link btn-sm" disabled="@busy" @onclick="() => turningOffSeveral = false">@Strings.Common.Cancel</button>
+                    </div>
+                }
+            </div>
+
             <div class="mb-3">
                 <div class="form-label">@Strings.Shared.OwnFieldsChoices</div>
                 @if (field.Choices.Count == 0)
@@ -166,6 +197,8 @@ else
     private string name = "";
     private OwnFieldKind pendingKind;
     private int notFitting;
+    private bool turningOffSeveral;
+    private int severalCount;
     private string? renamingChoice;
     private string renameTo = "";
     private string newChoice = "";
@@ -211,8 +244,9 @@ else
     };
 
     private static string KindText(OwnField field) =>
-        field.Kind == OwnFieldKind.Choice && field.Choices.Count > 0
-            ? F(Strings.Shared.OwnFieldsChoiceList, string.Join(", ", field.Choices))
+        field.HoldsLink ? Strings.Shared.OwnFieldsKindLink
+        : field.Kind == OwnFieldKind.Choice && field.Choices.Count > 0
+            ? F(field.SeveralPicks ? Strings.Shared.OwnFieldsSeveralList : Strings.Shared.OwnFieldsChoiceList, string.Join(", ", field.Choices))
             : KindName(field.Kind);
 
     private void StartNew()
@@ -227,6 +261,7 @@ else
         name = field.Name;
         pendingKind = field.Kind;
         notFitting = 0;
+        turningOffSeveral = false;
         renamingChoice = null;
         newChoice = "";
         Open();
@@ -295,6 +330,30 @@ else
         await FieldService.SetKindAsync(field.Id, pendingKind);
         notFitting = 0;
     }, "Changing the kind of a field failed");
+
+    private Task SetLinkAsync(bool isLink) =>
+        RunAsync(field => FieldService.SetLinkAsync(field.Id, isLink), "Changing a link field failed");
+
+    // Turning several picks off with plants that have more than one asks first. Values are never changed.
+    private async Task SeveralPicksChangedAsync(bool several)
+    {
+        if (Editing is not { } field)
+            return;
+        if (!several && await FieldService.SeveralPicksCountAsync(field.Id) is var count and > 0)
+        {
+            severalCount = count;
+            turningOffSeveral = true;
+            return;
+        }
+        turningOffSeveral = false;
+        await RunAsync(f => FieldService.SetSeveralPicksAsync(f.Id, several), "Changing several picks failed");
+    }
+
+    private async Task TurnOffSeveralAsync()
+    {
+        await RunAsync(field => FieldService.SetSeveralPicksAsync(field.Id, false), "Changing several picks failed");
+        turningOffSeveral = false;
+    }
 
     private void StartRenameChoice(string choice)
     {

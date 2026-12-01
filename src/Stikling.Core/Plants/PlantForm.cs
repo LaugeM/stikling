@@ -349,7 +349,7 @@ public sealed class PlantForm
             // kind changed, so it never stops the plant from being saved
             if (Plant.OwnFields.TryGetValue(field.Id, out var before) && FieldInput(field.Id) == before)
                 continue;
-            var stored = OwnFieldValues.Normalize(field.Kind, FieldInput(field.Id), out var fieldError);
+            var stored = OwnFieldValues.Normalize(field, FieldInput(field.Id), out var fieldError);
             if (fieldError is not null)
                 errors.Add($"{field.Name}: {fieldError}");
             fieldValues.Add((field.Id, stored));

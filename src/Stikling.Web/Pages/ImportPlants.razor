@@ -583,10 +583,13 @@ else if (sheet is not null)
         if (value == NewFieldValue && NewFieldName(column) is { } name)
         {
             var cells = sheet!.Rows.Select(r => column < r.Count ? r[column] : "");
-            target = new ImportOwnField(name, ImportFields.GuessKind(cells, chosenOrder, Today), null);
+            var values = cells.ToList();
+            target = ImportFields.LooksLikeLinks(values)
+                ? new ImportOwnField(name, OwnFieldKind.Text, null, IsLink: true)
+                : new ImportOwnField(name, ImportFields.GuessKind(values, chosenOrder, Today), null);
         }
         else if (Guid.TryParse(value[ExistingFieldValue.Length..], out var id) && liveFields.FirstOrDefault(f => f.Id == id) is { } live)
-            target = new ImportOwnField(live.Name, live.Kind, live.Id);
+            target = new ImportOwnField(live.Name, live.Kind, live.Id, live.IsLink, live.SeveralPicks, [.. live.Choices]);
 
         if (target is null)
             return;
