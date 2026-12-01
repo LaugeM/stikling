@@ -64,7 +64,7 @@
     <value>Hvornår udstyr og blandinger blev åbnet og skal være brugt, og hvor længe du ifølge etiketten skal vente med at spise af planten efter en behandling.</value>
   </data>
   <data name="ComingNextSharing" xml:space="preserve">
-    <value>Et katalog over din samling til udskrift, flere størrelser af delekort og en offentlig side for kun én slægt eller ét tag.</value>
+    <value>En offentlig side for kun én slægt eller ét tag.</value>
   </data>
   <data name="ComingNextRootingTimes" xml:space="preserve">
     <value>Hvor længe stiklinger af en slags plejer at være om at slå rødder indtil du har dine egne resultater.</value>
@@ -374,5 +374,8 @@
   </data>
   <data name="Dec2026Catalogue" xml:space="preserve">
     <value>Print et katalog over dine planter, eller over ét rum, med billeder, numre og den dag hver plante kom. Praktisk ved flytning eller til forsikringen.</value>
+  </data>
+  <data name="Dec2026ShareCards" xml:space="preserve">
+    <value>Delekort fås i 2:3 til Pinterest, og en stiklings kort viser hvordan du fik den til at slå rødder. Kopiér som tekst giver dig en linje at indsætte, hvor billeder ikke kan bruges.</value>
   </data>
 </root>

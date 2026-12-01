@@ -11,6 +11,8 @@ import { download } from "./files.js";
 export const SIZES = {
     square: { width: 1080, height: 1080, name: 66, latin: 38, line: 40, figure: 300, nameLines: 2, lineLines: 3 },
     portrait: { width: 1080, height: 1350, name: 76, latin: 42, line: 44, figure: 360, nameLines: 2, lineLines: 4 },
+    // Pinterest's tall pin, 2:3. Nothing covers its bottom, so the text can use all of it
+    pin: { width: 1000, height: 1500, name: 76, latin: 41, line: 43, figure: 380, nameLines: 2, lineLines: 4 },
     // Stories and TikTok cover the bottom of the picture with their own buttons, so everything
     // that is read stays above the last fifth
     story: { width: 1080, height: 1920, name: 84, latin: 46, line: 48, figure: 420, nameLines: 2, lineLines: 5, safeBottom: 0.8 },
@@ -51,7 +53,9 @@ const retired = []; // replaced bitmaps, closed by the next keepOnly
 // of the photos that made it onto the card and of those that are only small.
 // spec: { format, tone, name, latin, cultivar, line, figure: { value, caption } | null,
 //         photoId: string | null, frame: { x, y, zoom } | null,
-//         pair: { before, after } | null, marks: [mark] | null }, each side { photoId, frame, label, marks }.
+//         pair: { before, after } | null, marks: [mark] | null,
+//         method: { photos: [side], rows: [{ label, value }] } | null }, each side { photoId, frame, label, marks }.
+// A method card (the 2:3 card of a cutting) has up to three photos, oldest first, and also gets photos and smallPhotos.
 // A mark is { shape: "circle" | "arrow", x1, y1, x2, y2, label }, the points from 0 to 1 across the photo.
 // The before side is the older photo. The labels are the dates, formatted by the caller.
 export async function draw(canvas, spec) {
@@ -59,6 +63,8 @@ export async function draw(canvas, spec) {
     const size = SIZES[spec.format] ?? SIZES.square;
 
     await loadFonts();
+    if (spec.method)
+        return await drawMethod(canvas, spec, size, token);
     if (spec.pair)
         return await drawPair(canvas, spec, size, token);
 
@@ -102,7 +108,7 @@ async function drawPair(canvas, spec, size, token) {
 
     paintPhotoCard(ctx, size, spec, bandTop => {
         // Side by side, but stacked on a story, which is tall and narrow
-        const stacked = size.height > size.width * 1.5;
+        const stacked = size.height >= size.width * 1.5;
         const boxW = stacked ? size.width : Math.floor((size.width - PAIR_GAP) / 2);
         const boxH = stacked ? Math.floor((bandTop - PAIR_GAP) / 2) : bandTop;
         const boxes = stacked
@@ -136,6 +142,144 @@ async function drawPair(canvas, spec, size, token) {
         photos: present.map(([side]) => side.photoId),
         smallPhotos: small.map(([side]) => side.photoId),
     };
+}
+
+// The method card of a cutting, on the 2:3 size: up to three photos across the top, then the name and
+// rows of words (how it started, the medium) with the days-to-root number at the right when there is one.
+// spec.method: { photos: [{ photoId, frame, label }], rows: [{ label, value }] }, the photos oldest first.
+// Returns the same shape as drawPair.
+async function drawMethod(canvas, spec, size, token) {
+    const sides = (spec.method.photos ?? []).slice(0, 3);
+    const entries = [];
+    for (const side of sides) {
+        // The same photo twice is read once
+        const again = entries.find(e => e.side.photoId === side.photoId);
+        entries.push({ side, photo: again ? again.photo : await readPhoto(side.photoId) });
+    }
+    if (canvas.stiklingToken !== token)
+        return null;
+    keepOnly(entries.map(e => e.photo).filter(Boolean));
+
+    canvas.width = size.width;
+    canvas.height = size.height;
+    const ctx = canvas.getContext("2d");
+    ctx.textBaseline = "alphabetic";
+    paintMethodCard(ctx, size, spec, entries);
+    canvas.stiklingBlob = toBlob(canvas);
+
+    const present = entries.filter(e => e.photo);
+    const small = present.filter(e => e.photo.small);
+    return {
+        photo: present.length === entries.length,
+        small: small.length > 0,
+        photos: present.map(e => e.side.photoId),
+        smallPhotos: small.map(e => e.side.photoId),
+    };
+}
+
+function paintMethodCard(ctx, size, spec, entries) {
+    const { width, height } = size;
+    const textWidth = width - 2 * MARGIN;
+    const photoH = Math.round(height * 0.52);
+
+    ctx.fillStyle = SURFACE;
+    ctx.fillRect(0, 0, width, height);
+
+    // The photos, side by side in equal columns with the gap showing the card's colour
+    if (entries.length === 0) {
+        ctx.fillStyle = LEAF_TINT;
+        ctx.fillRect(0, 0, width, photoH);
+        const extent = Math.round(photoH * 0.4);
+        paintIcon(ctx, ICONS.propagation, (width - extent) / 2, (photoH - extent) / 2, extent, POTTING_GREEN);
+    } else {
+        const count = entries.length;
+        const colW = Math.floor((width - PAIR_GAP * (count - 1)) / count);
+        // A pill is made for a full width photo, so it is scaled down to fit a narrow column
+        const scale = count === 1 ? 1 : count === 2 ? 0.85 : 0.6;
+        entries.forEach(({ side, photo }, i) => {
+            const x = i * (colW + PAIR_GAP);
+            const w = i === count - 1 ? width - x : colW;
+            if (photo) {
+                drawCover(ctx, photo.bitmap, side.frame, x, 0, w, photoH);
+            } else {
+                ctx.fillStyle = PAPER;
+                ctx.fillRect(x, 0, w, photoH);
+            }
+            const inset = PILL_INSET * scale;
+            paintDatePill(ctx, side.label, x + inset, photoH - inset, w - 2 * inset, scale);
+        });
+    }
+
+    // The name and the botanical name under the photos
+    const top = photoH + 56;
+    const blocks = layoutText(ctx, size, { name: spec.name, latin: spec.latin, cultivar: spec.cultivar }, textWidth);
+    paintBlocks(ctx, blocks, MARGIN, top);
+
+    const footer = 32;
+    const footerBaseline = height - 56;
+    const ruleY = top + blocks.height + 30;
+    ctx.fillStyle = BORDER;
+    ctx.fillRect(MARGIN, ruleY, textWidth, 2);
+    paintFooter(ctx, width - MARGIN, footerBaseline, footer);
+
+    // The rows take the left 60% when there is a number to put at the right
+    const rowsTop = ruleY + 34;
+    const rowsBottom = footerBaseline - footer - 16;
+    const rowsWidth = spec.figure ? Math.round(textWidth * 0.6) : textWidth;
+    const rows = (spec.method.rows ?? []).filter(r => r.value);
+    paintMethodRows(ctx, rows, MARGIN, rowsTop, rowsWidth, rowsBottom - rowsTop);
+
+    if (spec.figure) {
+        const left = MARGIN + rowsWidth + 24;
+        const room = MARGIN + textWidth - left;
+        let fontSize = 220;
+        const text = String(spec.figure.value);
+        setFont(ctx, `800 ${fontSize}px ${DISPLAY}`, "-0.02em", "condensed");
+        while (ctx.measureText(text).width > room && fontSize > 80) {
+            fontSize -= 10;
+            setFont(ctx, `800 ${fontSize}px ${DISPLAY}`, "-0.02em", "condensed");
+        }
+        const baseline = rowsTop + ctx.measureText(text).actualBoundingBoxAscent;
+        ctx.fillStyle = DEEP_MOSS;
+        ctx.fillText(text, left, baseline);
+
+        let captionSize = 32;
+        setFont(ctx, `600 ${captionSize}px ${DISPLAY}`, "0", "normal");
+        const caption = wrap(ctx, spec.figure.caption, room, 2);
+        ctx.fillStyle = INK;
+        caption.forEach((line, i) => ctx.fillText(line, left + 4, baseline + captionSize * 1.6 + i * captionSize * 1.25));
+    }
+}
+
+// Each row is a small muted label over its value, one under the other. The values shrink a little when
+// the rows would run into the footer.
+function paintMethodRows(ctx, rows, x, top, maxWidth, maxHeight) {
+    const labelSize = 26;
+    let valueSize = 46;
+    const layout = size => {
+        setFont(ctx, `600 ${size}px ${DISPLAY}`, "0", "normal");
+        return rows.map(row => wrap(ctx, row.value, maxWidth, 2));
+    };
+    const heightOf = (lines, size) => lines.reduce((sum, l) => sum + labelSize * 1.5 + l.length * size * 1.2 + 26, 0);
+
+    let lines = layout(valueSize);
+    while (heightOf(lines, valueSize) > maxHeight && valueSize > 30) {
+        valueSize -= 2;
+        lines = layout(valueSize);
+    }
+
+    let y = top;
+    rows.forEach((row, i) => {
+        setFont(ctx, `600 ${labelSize}px ${BODY}`, "0.06em", "normal");
+        ctx.fillStyle = MUTED;
+        ctx.fillText(row.label.toUpperCase(), x, y + labelSize);
+        y += labelSize * 1.5;
+
+        setFont(ctx, `600 ${valueSize}px ${DISPLAY}`, "0", "normal");
+        ctx.fillStyle = INK;
+        lines[i].forEach((text, j) => ctx.fillText(text, x, y + valueSize * 0.95 + j * valueSize * 1.2));
+        y += lines[i].length * valueSize * 1.2 + 26;
+    });
 }
 
 // The date in a small white pill in the bottom left corner of a photo. The time-lapse reuses this and
