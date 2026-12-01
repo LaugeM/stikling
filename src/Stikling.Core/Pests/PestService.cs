@@ -165,6 +165,7 @@ public static class PestService
         int? days = since is { } s ? today.DayNumber - s.DayNumber : null;
         var target = Math.Max(1, cleanWeeks) * 7;
 
+        var covered = PlantsIn(item, plants, places);
         var recent = since is { } from && TreatmentsFor(list, item.Id).Any(t =>
             (t.Kind == PestTreatmentKind.Checked || (t.Kind == PestTreatmentKind.TrapCount && t.OnTrap is not null))
             && t.OccurredOn >= from
@@ -174,7 +175,7 @@ public static class PestService
         return new PestCaseView(
             item,
             item.Scope == PestScope.Room ? places.NameOf(item.PlaceId) : null,
-            PlantsIn(item, plants, places),
+            covered,
             LastFor(item, list),
             next,
             next is { } due ? due.DayNumber - today.DayNumber : null,
@@ -187,7 +188,8 @@ public static class PestService
             doneOn,
             doneOn is { } d && today >= d,
             PlanProgress.CurrentRound(item, list),
-            EatingWait.Until(list, item.Id));
+            // Only said for plants marked as eaten
+            covered.Any(p => p.EatsIt) ? EatingWait.Until(list, item.Id) : null);
     }
 
     /// <summary>
@@ -439,7 +441,8 @@ public static class PestService
             !t.Skipped && (t.Kind != PestTreatmentKind.TrapCount
             || (item.Status == PestCaseStatus.Monitoring && t.OnTrap is not null)));
 
-    private static bool Covers(PestCase item, Plant plant, Places places) => IsFoundOn(item, plant.Id) || item.Scope switch
+    /// <summary>Whether the case covers the plant, open or not.</summary>
+    public static bool Covers(PestCase item, Plant plant, Places places) => IsFoundOn(item, plant.Id) || item.Scope switch
     {
         PestScope.Everywhere => true,
         PestScope.Room => places.IsIn(plant.PlaceId, item.PlaceId),

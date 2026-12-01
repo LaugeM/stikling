@@ -126,12 +126,12 @@ public sealed class PestTreatment : Entity
     public int? DaysBeforeEating { get; set; }
 
     /// <summary>
-    /// The day the label's wait ends, for a treatment that carries one. A harvest on a day
-    /// before this one is inside the wait.
+    /// The day the label's wait ends, for a treatment that carries one. A harvest from this
+    /// day on, and before the day it ends, is inside the wait. Null for 0 days, which is no wait.
     /// </summary>
     [JsonIgnore]
     public DateOnly? EatingWaitUntil =>
-        DaysBeforeEating is { } days && Kind == PestTreatmentKind.Treated && !Skipped
+        DaysBeforeEating is > 0 and var days && Kind == PestTreatmentKind.Treated && !Skipped
             ? OccurredOn.AddDays(days)
             : null;
 

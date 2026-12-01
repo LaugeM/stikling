@@ -373,6 +373,6 @@
     <value>Udstyr kan få en dag, det blev åbnet, og hvor mange måneder det holder, og en gødning eller blanding til behandling kan få en smid-ud-efter. Under Udstyr står det, der skal bruges snart.</value>
   </data>
   <data name="Dec2026DaysBeforeEating" xml:space="preserve">
-    <value>En behandling og en blanding til behandling kan få de dage, etiketten siger, du skal vente med at spise af planten, og sagen, I dag og når du høster, viser dagen, du skal vente til.</value>
+    <value>En behandling og en blanding til behandling kan få de dage, etiketten siger, du skal vente med at spise af planten, og sagen, I dag og når du høster, viser dagen, du skal vente til. Slå &quot;Jeg spiser den&quot; til på en plante for at se det på sagen og I dag.</value>
   </data>
 </root>

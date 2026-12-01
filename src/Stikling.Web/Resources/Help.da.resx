@@ -1795,6 +1795,6 @@
     <value>Hvor længe skal jeg vente med at spise af en behandlet plante?</value>
   </data>
   <data name="DaysBeforeEatingA1" xml:space="preserve">
-    <value>Når etiketten på det, du har brugt, siger, at du skal vente, skriver du dagene under &lt;em&gt;Dage før spisning&lt;/em&gt;, når du logger behandlingen, eller sætter dem på &lt;em&gt;blandingen til behandling&lt;/em&gt; én gang, så alle behandlinger lavet med den får dem med. Så står der på sagen, på I dag og når du høster: "Etiketten siger, at du skal vente til 3. dec". Appen gentager kun, hvad etiketten siger, og den siger aldrig, at en høst er sikker. En høst, der ligger inden for ventetiden, bliver stadig gemt.</value>
+    <value>Når etiketten på det, du har brugt, siger, at du skal vente, skriver du dagene under &lt;em&gt;Dage før spisning&lt;/em&gt;, når du logger behandlingen, eller sætter dem på &lt;em&gt;blandingen til behandling&lt;/em&gt; én gang, så alle behandlinger lavet med den får dem med. Slå &lt;em&gt;Jeg spiser den&lt;/em&gt; til på en plante, du spiser af, fx en urt. Så står der på sagen, på I dag og når du høster: "Etiketten siger, at du skal vente til 3. dec" (når du høster, står det på alle planter). Appen gentager kun, hvad etiketten siger, og den siger aldrig, at en høst er sikker. En høst, der ligger inden for ventetiden, bliver stadig gemt.</value>
   </data>
 </root>

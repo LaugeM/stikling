@@ -1,5 +1,6 @@
 using Stikling.Core.Models;
 using Stikling.Core.Pests;
+using Stikling.Core.Propagations;
 using Stikling.Core.Rooms;
 
 namespace Stikling.Core.Tests;
@@ -96,28 +97,51 @@ public class EatingWaitTests
         Assert.Null(EatingWait.Until([], item.Id));
     }
 
-    // The wait over a plant
+    [Fact]
+    public void A_wait_of_0_days_is_no_wait()
+    {
+        Assert.Null(Treated(Case(), Today, 0).EatingWaitUntil);
+    }
+
+    // The waits over a plant
 
     [Fact]
-    public void The_plant_wait_comes_from_an_open_case_covering_it()
+    public void A_plant_gets_the_waits_of_cases_covering_it()
     {
         var basil = Plant("Basil");
         var item = Case();
         item.PlantIds = [basil.Id];
-        var treatments = new[] { Treated(item, Today.AddDays(-2), 7) };
+        var spray = Treated(item, Today.AddDays(-2), 7);
 
-        Assert.Equal(Today.AddDays(5), EatingWait.ForPlant(basil, [item], treatments, Places));
+        var waits = EatingWait.WaitsFor(basil, [item], [spray], Places);
+
+        Assert.Equal(Today.AddDays(5), EatingWait.On(waits, Today));
     }
 
     [Fact]
-    public void A_resolved_cases_wait_does_not_count_for_the_plant()
+    public void A_resolved_cases_wait_still_runs()
     {
         var basil = Plant("Basil");
         var done = Case(status: PestCaseStatus.Resolved);
         done.PlantIds = [basil.Id];
-        var treatments = new[] { Treated(done, Today.AddDays(-2), 30) };
+        var waits = EatingWait.WaitsFor(basil, [done], [Treated(done, Today.AddDays(-2), 30)], Places);
 
-        Assert.Null(EatingWait.ForPlant(basil, [done], treatments, Places));
+        Assert.Equal(Today.AddDays(28), EatingWait.On(waits, Today));
+    }
+
+    [Fact]
+    public void A_deleted_case_or_treatment_gives_no_wait()
+    {
+        var basil = Plant("Basil");
+        var gone = Case();
+        gone.PlantIds = [basil.Id];
+        gone.DeletedAt = DateTimeOffset.UtcNow;
+        var kept = Case();
+        kept.PlantIds = [basil.Id];
+        var removed = Treated(kept, Today.AddDays(-1), 30);
+        removed.DeletedAt = DateTimeOffset.UtcNow;
+
+        Assert.Empty(EatingWait.WaitsFor(basil, [gone, kept], [Treated(gone, Today, 30), removed], Places));
     }
 
     [Fact]
@@ -127,13 +151,12 @@ public class EatingWaitTests
         var monstera = Plant("Monstera");
         var item = Case();
         item.PlantIds = [monstera.Id];
-        var treatments = new[] { Treated(item, Today.AddDays(-2), 7) };
 
-        Assert.Null(EatingWait.ForPlant(basil, [item], treatments, Places));
+        Assert.Empty(EatingWait.WaitsFor(basil, [item], [Treated(item, Today.AddDays(-2), 7)], Places));
     }
 
     [Fact]
-    public void The_latest_wait_over_all_open_cases_wins()
+    public void The_latest_wait_over_all_cases_wins()
     {
         var basil = Plant("Basil");
         var everywhere = Case(PestScope.Everywhere);
@@ -145,7 +168,76 @@ public class EatingWaitTests
             Treated(picked, Today.AddDays(-1), 9)
         };
 
-        Assert.Equal(Today.AddDays(8), EatingWait.ForPlant(basil, [everywhere, picked], treatments, Places));
+        var waits = EatingWait.WaitsFor(basil, [everywhere, picked], treatments, Places);
+
+        Assert.Equal(Today.AddDays(8), EatingWait.On(waits, Today));
+    }
+
+    [Fact]
+    public void A_harvest_before_the_treatment_or_after_the_wait_is_not_inside_it()
+    {
+        var item = Case();
+        var spray = Treated(item, Today.AddDays(-2), 7);
+
+        Assert.Null(EatingWait.On([spray], Today.AddDays(-3)));
+        Assert.Equal(Today.AddDays(5), EatingWait.On([spray], Today.AddDays(-2)));
+        Assert.Null(EatingWait.On([spray], Today.AddDays(5)));
+    }
+
+    // Only plants marked as eaten
+
+    [Fact]
+    public void The_case_says_the_wait_only_when_it_covers_a_plant_that_is_eaten()
+    {
+        var basil = new Plant { Nickname = "Basil", EatsIt = true };
+        var monstera = Plant("Monstera");
+        var item = Case(PestScope.Everywhere);
+        var treatments = new[] { Treated(item, Today.AddDays(-2), 7) };
+
+        Assert.Equal(Today.AddDays(5), PestService.Describe(item, [basil, monstera], treatments, Places, Today).EatingWaitUntil);
+        Assert.Null(PestService.Describe(item, [monstera], treatments, Places, Today).EatingWaitUntil);
+    }
+
+    [Fact]
+    public async Task A_case_for_a_place_counts_the_eaten_plants_in_it()
+    {
+        var kitchen = new Place { Name = "Kitchen" };
+        await places.SaveAsync(kitchen);
+        var basil = new Plant { Nickname = "Basil", EatsIt = true, PlaceId = kitchen.Id };
+        var elsewhere = new Plant { Nickname = "Chives", EatsIt = true };
+        var item = Case(PestScope.Room);
+        item.PlaceId = kitchen.Id;
+        var treatments = new[] { Treated(item, Today.AddDays(-2), 7) };
+
+        Assert.NotNull(PestService.Describe(item, [basil], treatments, Places, Today).EatingWaitUntil);
+        Assert.Null(PestService.Describe(item, [elsewhere], treatments, Places, Today).EatingWaitUntil);
+    }
+
+    [Fact]
+    public async Task A_plant_potted_up_from_an_eaten_one_is_eaten_too()
+    {
+        var plants = new FakePlantRepository();
+        var parent = new Plant { Nickname = "Basil", Genus = "Ocimum", EatsIt = true };
+        plants.Plants[parent.Id] = parent;
+        var service = new PropagationService(
+            new FakePropagationRepository(), plants, new FakeTimelineRepository(),
+            new FakePropagationCareLogRepository(), new FakeCareLogRepository(), new FakePhotoRepository(), new FixedTime(new DateTimeOffset(2026, 12, 10, 12, 0, 0, TimeSpan.Zero)));
+        var cuttings = service.StartFrom(parent);
+        await service.CreateAsync(cuttings, e => e.ToString());
+
+        var made = await service.PotUpAsync(cuttings, new PotUpRequest(1, Today));
+
+        Assert.True(made[0].EatsIt);
+    }
+
+    [Fact]
+    public void A_copy_or_duplicate_of_a_plant_keeps_the_mark()
+    {
+        var basil = new Plant { Nickname = "Basil", EatsIt = true };
+
+        Assert.True(basil.Copy().EatsIt);
+        Assert.True(basil.Duplicate().EatsIt);
+        Assert.False(new Plant().EatsIt);
     }
 
     // The case view
@@ -154,9 +246,11 @@ public class EatingWaitTests
     public void Describe_carries_the_wait_on_the_view()
     {
         var item = Case();
+        var basil = new Plant { Nickname = "Basil", EatsIt = true };
+        item.PlantIds = [basil.Id];
         var treatments = new[] { Treated(item, Today.AddDays(-2), 7) };
 
-        var view = PestService.Describe(item, [], treatments, Places, Today);
+        var view = PestService.Describe(item, [basil], treatments, Places, Today);
 
         Assert.Equal(Today.AddDays(5), view.EatingWaitUntil);
     }

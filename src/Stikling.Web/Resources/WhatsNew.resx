@@ -459,7 +459,7 @@
     <comment>A line in What&apos;s new, December 2026.</comment>
   </data>
   <data name="Dec2026DaysBeforeEating" xml:space="preserve">
-    <value>A treatment and a treatment recipe can carry the days the label says to wait before eating from the plant, and the case, Today and the harvest form say the day to wait until.</value>
+    <value>A treatment and a treatment recipe can carry the days the label says to wait before eating from the plant, and the case, Today and the harvest form say the day to wait until. Mark a plant with &quot;I eat this&quot; on its form to see it on the case and Today.</value>
     <comment>A line in What&apos;s new, December 2026.</comment>
   </data>
 </root>

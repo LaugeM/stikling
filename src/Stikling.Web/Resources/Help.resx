@@ -2368,7 +2368,7 @@
     <comment>Question in the "Pests and problems" part of the Help page.</comment>
   </data>
   <data name="DaysBeforeEatingA1" xml:space="preserve">
-    <value>When the label on what you used says to wait, type the days under &lt;em&gt;Days before eating&lt;/em&gt; as you log the treatment, or put them on the &lt;em&gt;treatment recipe&lt;/em&gt; once so every treatment made with it carries them. The case, Today and the harvest form then say "the label says to wait until 3 Dec". The app only repeats what the label says, and it never says a harvest is safe. A harvest that falls inside the wait is still saved.</value>
+    <value>When the label on what you used says to wait, type the days under &lt;em&gt;Days before eating&lt;/em&gt; as you log the treatment, or put them on the &lt;em&gt;treatment recipe&lt;/em&gt; once so every treatment made with it carries them. Switch on &lt;em&gt;I eat this&lt;/em&gt; on a plant you eat from, like a herb. The case, Today and the harvest form then say "the label says to wait until 3 Dec" (the harvest form says it for any plant you log a harvest on). The app only repeats what the label says, and it never says a harvest is safe. A harvest that falls inside the wait is still saved.</value>
     <comment>Answer to "How long should I wait before eating from a treated plant?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
 </root>

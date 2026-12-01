@@ -444,7 +444,8 @@ else
                             @* The recipe as it was that day, not as it is now *@
                             <div class="treatment-recipe">@string.Join(" · ", treatment.Ingredients)</div>
                         }
-                        @if (treatment.EatingWaitUntil is { } waitUntil)
+                        @* Only for plants marked as eaten, and only while the wait runs *@
+                        @if (view.EatingWaitUntil is not null && treatment.EatingWaitUntil is { } waitUntil && EatingWait.Covers(waitUntil, Today))
                         {
                             <div class="treatment-recipe">@F(Strings.Pests.WaitUntil, Labels.Date(waitUntil))</div>
                         }
