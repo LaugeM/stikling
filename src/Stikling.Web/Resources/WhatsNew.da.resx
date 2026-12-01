@@ -373,6 +373,6 @@
     <value>Med "Beskriv min plante" under "Mere" på en plantes side får du en kort tekst om planten du kan sende til en ven eller sætte ind i et forum.</value>
   </data>
   <data name="Dec2026WildOrigin" xml:space="preserve">
-    <value>Stiklinger og frøplanter af planter indsamlet i naturen siger nu hvor materialet kom fra, og planter med samme indsamlerkode kan vises sammen.</value>
+    <value>Stiklinger og frøplanter af planter indsamlet i naturen viser nu hvor materialet kommer fra, og planter med samme samlerkode kan vises sammen.</value>
   </data>
 </root>
