@@ -91,7 +91,7 @@
     <value>Total {0}</value>
   </data>
   <data name="PricedOf" xml:space="preserve">
-    <value>({0} of {1} plants have a price)</value>
+    <value>({0} of {1} have a price)</value>
   </data>
   <data name="EmptyAll" xml:space="preserve">
     <value>No plants in the collection yet.</value>

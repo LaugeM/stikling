@@ -1786,13 +1786,13 @@
     <value>Sådan startede den</value>
   </data>
   <data name="ShMedium" xml:space="preserve">
-    <value>Medie</value>
+    <value>Vækstmedie</value>
   </data>
   <data name="ShCopyAsText" xml:space="preserve">
     <value>Kopiér som tekst</value>
   </data>
   <data name="ShLineToPaste" xml:space="preserve">
-    <value>Linje til at indsætte</value>
+    <value>Linjen du kan sætte ind</value>
   </data>
   <data name="ShCopyLine" xml:space="preserve">
     <value>Kopiér</value>

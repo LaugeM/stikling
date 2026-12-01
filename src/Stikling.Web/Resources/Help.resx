@@ -2364,11 +2364,11 @@
     <comment>First answer about the plant catalogue on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="PrintCatalogueA2" xml:space="preserve">
-    <value>The price is off unless you tick it. With it on, each group and the whole list get a total, and it says how many plants have no price. Tap &lt;b&gt;Print or save as PDF&lt;/b&gt; and, in the print dialog, choose a printer or &lt;em&gt;Save as PDF&lt;/em&gt;, for moving house, insurance or a show list. Nothing you choose is saved.</value>
+    <value>The price is off unless you tick it. With it on, each group and the whole list get a total, and it says how many of them have a price. Tap &lt;b&gt;Print or save as PDF&lt;/b&gt; and, in the print dialog, choose a printer or &lt;em&gt;Save as PDF&lt;/em&gt;. Nothing you choose is saved.</value>
     <comment>Second answer about the plant catalogue on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="SharePlantOrCuttingA6" xml:space="preserve">
-    <value>On a cutting or a batch, the 2:3 size makes a method card instead: up to three photos side by side, oldest first, each with its day, and under them its name, how it started, what it grew in and how many days it took to root. It starts on the first photo, the one nearest the first roots and the newest. Tap a photo to take it off or put another on, up to three. You can change how it started and the medium before sharing. On a plant, 2:3 is the usual card, only taller.</value>
+    <value>On a cutting or a batch, the 2:3 size makes a method card instead: up to three photos side by side, oldest first, each with its day, and under them its name, how it started, what it grew in and how many days it took to root. The card starts with the first photo, the one taken nearest the first roots and the newest. Tap a photo to take it off the card or put another on, up to three. You can change how it started and the medium before sharing. On a plant, 2:3 is the usual card, only taller.</value>
     <comment>Answer to "How do I share a plant or a cutting?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="SharePlantOrCuttingA7" xml:space="preserve">

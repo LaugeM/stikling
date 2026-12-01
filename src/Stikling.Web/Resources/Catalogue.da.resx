@@ -19,7 +19,7 @@
     <value>Print et katalog</value>
   </data>
   <data name="Intro" xml:space="preserve">
-    <value>En liste over dine planter til at printe eller gemme som PDF, til flytning, forsikring eller en udstilling. Vælg hvad der skal med. Der bliver ikke gemt noget.</value>
+    <value>En liste over dine planter som du kan printe eller gemme som PDF, når du flytter, til forsikringen eller til en udstilling. Vælg hvad der skal med. Intet bliver gemt.</value>
   </data>
   <data name="OptionsLabel" xml:space="preserve">
     <value>Hvad der kommer med i kataloget</value>
@@ -43,7 +43,7 @@
     <value>Kolonner</value>
   </data>
   <data name="ColumnPhoto" xml:space="preserve">
-    <value>Foto</value>
+    <value>Billede</value>
   </data>
   <data name="ColumnNumber" xml:space="preserve">
     <value>Nummer</value>
@@ -61,10 +61,10 @@
     <value>Pris</value>
   </data>
   <data name="PaperLabel" xml:space="preserve">
-    <value>Kataloget, som det bliver printet</value>
+    <value>Kataloget som det ser ud på print</value>
   </data>
   <data name="HeadPhoto" xml:space="preserve">
-    <value>Foto</value>
+    <value>Billede</value>
   </data>
   <data name="HeadNumber" xml:space="preserve">
     <value>Nr.</value>
@@ -91,7 +91,7 @@
     <value>I alt {0}</value>
   </data>
   <data name="PricedOf" xml:space="preserve">
-    <value>({0} af {1} planter har en pris)</value>
+    <value>({0} af {1} har en pris)</value>
   </data>
   <data name="EmptyAll" xml:space="preserve">
     <value>Der er ingen planter i samlingen endnu.</value>
@@ -109,6 +109,6 @@
     <value>Print et katalog over dette rum</value>
   </data>
   <data name="LinkFromMoving" xml:space="preserve">
-    <value>Print et katalog til at tage med</value>
+    <value>Print et katalog du kan tage med</value>
   </data>
 </root>

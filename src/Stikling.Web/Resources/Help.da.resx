@@ -1789,15 +1789,15 @@
     <value>Kan jeg printe en liste over mine planter?</value>
   </data>
   <data name="PrintCatalogueA1" xml:space="preserve">
-    <value>Ja. Tryk på &lt;b&gt;Print et katalog&lt;/b&gt; på siden Din samling for hele samlingen, på et rums side for kun det rum, eller øverst i Vi er flyttet for en liste du kan tage med. Hver plante får et foto, sit nummer, sit navn, sit rum og den dag du fik den, grupperet efter rum eller slægt. Under &lt;em&gt;Kolonner&lt;/em&gt; vælger du hvad der vises, og det botaniske navn står i kursiv under navnet.</value>
+    <value>Ja. Tryk på &lt;b&gt;Print et katalog&lt;/b&gt; på siden Din samling for hele samlingen, på et rums side for kun det rum, eller øverst på "Vi er flyttet" for en liste du kan tage med. Hver plante får et billede, sit nummer, sit navn, sit rum og den dag du fik den, og listen deles op efter rum eller slægt. Under &lt;em&gt;Kolonner&lt;/em&gt; vælger du hvad der vises, og det botaniske navn står i kursiv under navnet.</value>
   </data>
   <data name="PrintCatalogueA2" xml:space="preserve">
-    <value>Prisen er slået fra, medmindre du sætter flueben ved den. Når den er slået til, får hver gruppe og hele listen en sum, og der står hvor mange planter der ikke har en pris. Tryk på &lt;b&gt;Print eller gem som PDF&lt;/b&gt;, og vælg en printer eller &lt;em&gt;Gem som PDF&lt;/em&gt; i printdialogen, til flytning, forsikring eller en udstilling. Det du vælger, bliver ikke gemt.</value>
+    <value>Prisen er slået fra, medmindre du sætter flueben ved den. Når den er slået til, får hver gruppe og hele listen en sum, og der står hvor mange af dem der har en pris. Tryk på &lt;b&gt;Print eller gem som PDF&lt;/b&gt;, og vælg en printer eller &lt;em&gt;Gem som PDF&lt;/em&gt; i printvinduet. Det du vælger, bliver ikke gemt.</value>
   </data>
   <data name="SharePlantOrCuttingA6" xml:space="preserve">
-    <value>På en stikling eller et hold laver størrelsen 2:3 i stedet et metodekort: op til tre billeder side om side, de ældste først, hver med sin dag, og under dem navnet, hvordan den startede, hvad den vokser i og hvor mange dage den var om at slå rødder. Det starter med det første billede, det der ligger nærmest de første rødder, og det nyeste. Tryk på et billede for at tage det af eller sætte et andet på, op til tre. Du kan ændre hvordan den startede og mediet før du deler. På en plante er 2:3 det almindelige kort, bare højere.</value>
+    <value>På en stikling eller et batch laver størrelsen 2:3 i stedet et metodekort: op til tre billeder side om side, de ældste først, hver med sin dag, og under dem navnet, hvordan den startede, hvad den vokser i og hvor mange dage den var om at slå rødder. Kortet tager først det første billede, det der er taget tættest på de første rødder, og det nyeste. Tryk på et billede for at tage det af kortet eller sætte et andet på, op til tre. Du kan ændre hvordan den startede og vækstmediet før du deler. På en plante er 2:3 det almindelige kort, bare højere.</value>
   </data>
   <data name="SharePlantOrCuttingA7" xml:space="preserve">
-    <value>Hvor billeder ikke kan bruges, så tryk på &lt;em&gt;Kopiér som tekst&lt;/em&gt; under knapperne på en stiklings Del-ark. Det skriver én enkel linje ud fra det appen har gemt, fx "Stikling af Pothos, dag 19: rødder 4 cm, LECA. stikling.app", og &lt;em&gt;Kopiér&lt;/em&gt; lægger den på udklipsholderen. Du kan ændre linjen først. Det du ændrer, bliver ikke gemt.</value>
+    <value>Hvor et billede ikke passer ind, kan du trykke på &lt;em&gt;Kopiér som tekst&lt;/em&gt; under knapperne når du deler en stikling. Så laver appen én enkel linje ud fra det den har gemt, fx "Stikling af Pothos, dag 19: rødder 4 cm, LECA. stikling.app", og &lt;em&gt;Kopiér&lt;/em&gt; lægger den på udklipsholderen. Du kan ændre linjen først. Det du ændrer, bliver ikke gemt.</value>
   </data>
 </root>
