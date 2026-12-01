@@ -292,7 +292,7 @@
     <value>Holder efter åbning (måneder)</value>
   </data>
   <data name="StockFormKeepsHint" xml:space="preserve">
-    <value>Lad feltet stå tomt, hvis etiketten ikke siger det.</value>
+    <value>Lad feltet stå tomt hvis etiketten ikke siger det.</value>
   </data>
   <data name="StockOpenedUseBy" xml:space="preserve">
     <value>Åbnet {0} · brug inden {1}</value>
@@ -301,6 +301,6 @@
     <value>Åbnet {0}</value>
   </data>
   <data name="StockUseByPassed" xml:space="preserve">
-    <value>Brug inden {0} er passeret</value>
+    <value>Skulle være brugt inden {0}</value>
   </data>
 </root>

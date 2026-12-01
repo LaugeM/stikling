@@ -370,9 +370,9 @@
     <value>Med "Beskriv min plante" under "Mere" på en plantes side får du en kort tekst om planten du kan sende til en ven eller sætte ind i et forum.</value>
   </data>
   <data name="Dec2026OpenedUseBy" xml:space="preserve">
-    <value>Udstyr kan få en dag, det blev åbnet, og hvor mange måneder det holder, og en gødning eller blanding til behandling kan få en smid-ud-efter. Under Udstyr står det, der skal bruges snart.</value>
+    <value>Du kan skrive hvornår en vare blev åbnet og hvor mange måneder den holder, og hvor længe en gødning eller blanding til behandling holder når den er blandet. Udstyr viser så det der skal bruges snart.</value>
   </data>
   <data name="Dec2026DaysBeforeEating" xml:space="preserve">
-    <value>En behandling og en blanding til behandling kan få de dage, etiketten siger, du skal vente med at spise af planten, og sagen, I dag og når du høster, viser dagen, du skal vente til. Slå &quot;Jeg spiser den&quot; til på en plante for at se det på sagen og I dag.</value>
+    <value>På en behandling og en blanding til behandling kan du skrive hvor mange dage etiketten siger du skal vente med at spise af planten. Sagen, I dag og høst viser så hvilken dag du skal vente til. Slå &quot;Jeg spiser af den&quot; til på en plante for at se det på sagen og I dag.</value>
   </data>
 </root>

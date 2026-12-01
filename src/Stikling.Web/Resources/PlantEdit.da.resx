@@ -421,9 +421,9 @@
     <value>Hvor højt vandet skal stå. Valgfrit.</value>
   </data>
   <data name="EatsIt" xml:space="preserve">
-    <value>Jeg spiser den</value>
+    <value>Jeg spiser af den</value>
   </data>
   <data name="EatsItHelp" xml:space="preserve">
-    <value>Når du behandler skadedyr, vises mærkatets ventetid før spisning for denne plante. Høst viser den altid.</value>
+    <value>Når du behandler mod skadedyr, viser appen hvor længe etiketten siger du skal vente med at spise af planten. Når du høster, viser den det altid.</value>
   </data>
 </root>

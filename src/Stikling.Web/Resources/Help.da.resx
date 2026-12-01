@@ -1129,7 +1129,7 @@
     <value>Hvad er blandinger til behandling?</value>
   </data>
   <data name="TreatmentRecipesA1" xml:space="preserve">
-    <value>Sprøjtemidler og vandinger du selv blander mod skadedyr, fx en spray med sprit. Gem en under Udstyr, så kan du logge en behandling med ét tryk. &lt;em&gt;Bland en batch&lt;/em&gt; regner mængderne ud til en flaske i alle størrelser, og &lt;em&gt;Blandet en flaske&lt;/em&gt; gemmer den dag, du lavede en, så appen kan sige, hvornår den skal smides ud.</value>
+    <value>Sprøjtemidler og vandinger du selv blander mod skadedyr, fx en spray med sprit. Gem en under Udstyr, så kan du logge en behandling med ét tryk. &lt;em&gt;Bland en batch&lt;/em&gt; regner mængderne ud til en flaske i alle størrelser, og &lt;em&gt;Blandet en flaske&lt;/em&gt; gemmer dagen du lavede en, så appen kan sige hvornår den skal smides ud.</value>
   </data>
   <data name="FollowSetTreatmentsLikeSprayingQ" xml:space="preserve">
     <value>Kan jeg følge en række behandlinger, fx at sprøjte to gange og så rovmider?</value>
@@ -1786,15 +1786,15 @@
     <value>Rummet, prisen, dens tags og hvor den kom fra er kun med hvis du sætter flueben ved dem. Det du sætter flueben ved, bliver ikke gemt, og intet forlader din enhed før du deler teksten eller sætter den ind. Vil du sende et billede med, så brug <b>Del</b> på plantens side.</value>
   </data>
   <data name="OpenedUseByQ" xml:space="preserve">
-    <value>Hvordan holder jeg styr på, hvornår noget blev åbnet?</value>
+    <value>Hvordan holder jeg styr på hvornår noget blev åbnet?</value>
   </data>
   <data name="OpenedUseByA1" xml:space="preserve">
-    <value>En flaske gødning eller neemolie holder kun et stykke tid efter, den er åbnet. På Lagersiden udfylder du &lt;em&gt;Åbnet den&lt;/em&gt; og &lt;em&gt;Holder efter åbning&lt;/em&gt; (i måneder) for en vare, og så viser dens række, hvornår den skal bruges inden. Lad felterne stå tomme, hvis etiketten ikke siger det. En gemt gødning og en blanding til behandling har &lt;em&gt;Smid ud efter&lt;/em&gt;, regnet fra den dag, en kande eller flaske af den sidst blev blandet: tryk på &lt;em&gt;Blandet en kande&lt;/em&gt; på en gødning, eller &lt;em&gt;Blandet en flaske&lt;/em&gt; på en blanding, når du laver en. Under Udstyr står det, der ligger inden for 14 dage fra sin dag eller er forbi den, under &lt;em&gt;Brug snart&lt;/em&gt;. Der kommer ikke noget på I dag.</value>
+    <value>En flaske gødning eller neemolie holder kun et stykke tid når den først er åbnet. På Lagersiden udfylder du &lt;em&gt;Åbnet den&lt;/em&gt; og &lt;em&gt;Holder efter åbning&lt;/em&gt; (i måneder) ved en vare, så står der under varen hvornår den skal være brugt. Lad felterne stå tomme hvis etiketten ikke siger det. En gemt gødning og en blanding til behandling har &lt;em&gt;Smid ud efter&lt;/em&gt;, som regnes fra den dag du sidst blandede en kande eller flaske af den. Tryk på &lt;em&gt;Blandet en kande&lt;/em&gt; ved en gødning eller &lt;em&gt;Blandet en flaske&lt;/em&gt; ved en blanding når du laver en. Under Udstyr samler &lt;em&gt;Skal bruges snart&lt;/em&gt; så det der har højst 14 dage tilbage eller er over tiden. Der kommer ikke noget på I dag.</value>
   </data>
   <data name="DaysBeforeEatingQ" xml:space="preserve">
     <value>Hvor længe skal jeg vente med at spise af en behandlet plante?</value>
   </data>
   <data name="DaysBeforeEatingA1" xml:space="preserve">
-    <value>Når etiketten på det, du har brugt, siger, at du skal vente, skriver du dagene under &lt;em&gt;Dage før spisning&lt;/em&gt;, når du logger behandlingen, eller sætter dem på &lt;em&gt;blandingen til behandling&lt;/em&gt; én gang, så alle behandlinger lavet med den får dem med. Slå &lt;em&gt;Jeg spiser den&lt;/em&gt; til på en plante, du spiser af, fx en urt. Så står der på sagen, på I dag og når du høster: "Etiketten siger, at du skal vente til 3. dec" (når du høster, står det på alle planter). Appen gentager kun, hvad etiketten siger, og den siger aldrig, at en høst er sikker. En høst, der ligger inden for ventetiden, bliver stadig gemt.</value>
+    <value>Siger etiketten på det du har brugt at du skal vente, skriver du antallet af dage i &lt;em&gt;Dage før spisning&lt;/em&gt; når du logger behandlingen. Du kan også skrive dem på &lt;em&gt;blandingen til behandling&lt;/em&gt; én gang, så følger de med alle de behandlinger du laver med den. Slå &lt;em&gt;Jeg spiser af den&lt;/em&gt; til på en plante du spiser af, fx en krydderurt. Så står der "Etiketten siger at du skal vente til 3. dec" på sagen, på I dag og når du høster (når du høster, står det ved alle planter). Appen gentager kun hvad etiketten siger, og den siger aldrig at en høst er sikker. En høst inden for ventetiden bliver stadig gemt.</value>
   </data>
 </root>

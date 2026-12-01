@@ -1003,21 +1003,21 @@
     <value>Smid ud efter (måneder)</value>
   </data>
   <data name="FeedsKeepsHint" xml:space="preserve">
-    <value>Måneder efter, en kande er blandet. Lad feltet stå tomt for ikke at holde øje med det.</value>
+    <value>Måneder fra en kande er blandet. Lad feltet stå tomt hvis du ikke vil holde øje med det.</value>
   </data>
   <data name="UseByDay" xml:space="preserve">
     <value>brug inden {0}</value>
   </data>
   <data name="UseByPassed" xml:space="preserve">
-    <value>brug inden {0} er passeret</value>
+    <value>skulle være brugt inden {0}</value>
   </data>
   <data name="ThrowAwayDay" xml:space="preserve">
     <value>smid ud efter {0}</value>
   </data>
   <data name="ThrowAwayPassed" xml:space="preserve">
-    <value>smid ud efter {0} er passeret</value>
+    <value>skulle smides ud efter {0}</value>
   </data>
   <data name="UseUpSoonHeading" xml:space="preserve">
-    <value>Brug snart · {0}</value>
+    <value>Skal bruges snart · {0}</value>
   </data>
 </root>

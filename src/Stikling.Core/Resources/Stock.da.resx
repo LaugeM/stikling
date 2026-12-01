@@ -43,6 +43,6 @@
     <value>Antal måneder skal være fra 1 til 120.</value>
   </data>
   <data name="OpenedInFuture" xml:space="preserve">
-    <value>Dagen, den blev åbnet, ligger i fremtiden.</value>
+    <value>Varen kan ikke være åbnet efter i dag.</value>
   </data>
 </root>

@@ -1174,7 +1174,7 @@
     <value>Smid ud efter (måneder)</value>
   </data>
   <data name="RecipesKeepsHint" xml:space="preserve">
-    <value>Måneder efter, en flaske er blandet. Lad feltet stå tomt for ikke at holde øje med det.</value>
+    <value>Måneder fra en flaske er blandet. Lad feltet stå tomt hvis du ikke vil holde øje med det.</value>
   </data>
   <data name="RecipesMixedBottle" xml:space="preserve">
     <value>Blandet en flaske</value>
@@ -1189,24 +1189,24 @@
     <value>Dage før spisning</value>
   </data>
   <data name="TreatDaysBeforeEatingHint" xml:space="preserve">
-    <value>Som etiketten på det, du har brugt, siger. Lad feltet stå tomt, hvis den ikke siger det.</value>
+    <value>Se etiketten på det du har brugt. Lad feltet stå tomt hvis den ikke siger noget.</value>
   </data>
   <data name="RecipesDaysBeforeEating" xml:space="preserve">
     <value>Dage før spisning</value>
   </data>
   <data name="RecipesDaysBeforeEatingHint" xml:space="preserve">
-    <value>Som etiketten siger. Kopieres til en behandling, der laves med opskriften. Lad feltet stå tomt, hvis den ikke siger det.</value>
+    <value>Se etiketten, og lad feltet stå tomt hvis den ikke siger noget. Dagene følger med til de behandlinger du laver med blandingen.</value>
   </data>
   <data name="WaitUntil" xml:space="preserve">
-    <value>Etiketten siger, at du skal vente til {0}</value>
+    <value>Etiketten siger at du skal vente til {0}</value>
   </data>
   <data name="CaseWaitBeforeEating" xml:space="preserve">
-    <value>Vent før spisning</value>
+    <value>Ventetid før spisning</value>
   </data>
   <data name="WaitDays_One" xml:space="preserve">
-    <value>Etiketten siger, at du skal vente {0} dag før spisning</value>
+    <value>Etiketten siger at du skal vente {0} dag med at spise</value>
   </data>
   <data name="WaitDays_Other" xml:space="preserve">
-    <value>Etiketten siger, at du skal vente {0} dage før spisning</value>
+    <value>Etiketten siger at du skal vente {0} dage med at spise</value>
   </data>
 </root>
