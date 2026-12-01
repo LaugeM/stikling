@@ -285,4 +285,22 @@
   <data name="TakeoffSkip" xml:space="preserve">
     <value>Lad lageret være</value>
   </data>
+  <data name="StockFormOpenedOn" xml:space="preserve">
+    <value>Åbnet den</value>
+  </data>
+  <data name="StockFormKeeps" xml:space="preserve">
+    <value>Holder efter åbning (måneder)</value>
+  </data>
+  <data name="StockFormKeepsHint" xml:space="preserve">
+    <value>Lad feltet stå tomt, hvis etiketten ikke siger det.</value>
+  </data>
+  <data name="StockOpenedUseBy" xml:space="preserve">
+    <value>Åbnet {0} · brug inden {1}</value>
+  </data>
+  <data name="StockOpened" xml:space="preserve">
+    <value>Åbnet {0}</value>
+  </data>
+  <data name="StockUseByPassed" xml:space="preserve">
+    <value>Brug inden {0} er passeret</value>
+  </data>
 </root>

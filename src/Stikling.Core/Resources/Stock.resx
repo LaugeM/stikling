@@ -46,4 +46,12 @@
     <value>Predatory mites</value>
     <comment>Suggested name for a supply against pests, on the Stock page.</comment>
   </data>
+  <data name="KeepsMonthsRange" xml:space="preserve">
+    <value>The months it keeps have to be from 1 to 120.</value>
+    <comment>Error when saving a supply, feed or treatment recipe with a number of months outside 1 to 120.</comment>
+  </data>
+  <data name="OpenedInFuture" xml:space="preserve">
+    <value>The day it was opened is in the future.</value>
+    <comment>Error when saving a supply that was opened after today.</comment>
+  </data>
 </root>

@@ -73,6 +73,14 @@
     white-space: pre-line;
 }
 
+.recipe-bottle-save {
+    margin-top: 0.5rem;
+}
+
+.recipe-bottle-save .btn {
+    min-height: 44px;
+}
+
 .recipe-bottle {
     display: flex;
     align-items: center;

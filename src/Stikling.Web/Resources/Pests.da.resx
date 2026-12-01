@@ -1170,4 +1170,19 @@
   <data name="CaseLogTreatmentOtherHint" xml:space="preserve">
     <value>Til en behandling du allerede har gjort, eller nyttedyr du har sat ud</value>
   </data>
+  <data name="RecipesKeeps" xml:space="preserve">
+    <value>Smid ud efter (måneder)</value>
+  </data>
+  <data name="RecipesKeepsHint" xml:space="preserve">
+    <value>Måneder efter, en flaske er blandet. Lad feltet stå tomt for ikke at holde øje med det.</value>
+  </data>
+  <data name="RecipesMixedBottle" xml:space="preserve">
+    <value>Blandet en flaske</value>
+  </data>
+  <data name="RecipesBottleNeedsSize" xml:space="preserve">
+    <value>Skriv først flaskens størrelse.</value>
+  </data>
+  <data name="RecipesBottleMixed" xml:space="preserve">
+    <value>Blandet {0}</value>
+  </data>
 </root>

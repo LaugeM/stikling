@@ -20,6 +20,9 @@ public sealed class TreatmentRecipe : Entity
     /// <summary>How to use it, e.g. "Both sides of the leaves, then the top of the soil".</summary>
     public string? Method { get; set; }
 
+    /// <summary>Months to keep a bottle of it after it is mixed, then throw it away. Null means it isn't tracked.</summary>
+    public int? KeepsMonths { get; set; }
+
     /// <summary>A copy with its own ingredient list, so editing a draft can't change the original.</summary>
     public TreatmentRecipe Copy()
     {
@@ -51,6 +54,9 @@ public sealed class TreatmentRecipe : Entity
             errors.Add(Strings.Pests.RecipeNeedsName);
 
         errors.AddRange(RecipeIngredient.Validate(Ingredients));
+
+        if (!KeepsMonths.IsValidKeeps())
+            errors.Add(Strings.Stock.KeepsMonthsRange);
 
         return errors;
     }

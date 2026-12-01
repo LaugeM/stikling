@@ -1129,7 +1129,7 @@
     <value>Hvad er blandinger til behandling?</value>
   </data>
   <data name="TreatmentRecipesA1" xml:space="preserve">
-    <value>Sprøjtemidler og vandinger du selv blander mod skadedyr, fx en spray med sprit. Gem en under Udstyr, så kan du logge en behandling med ét tryk. &lt;em&gt;Bland en batch&lt;/em&gt; regner mængderne ud til en flaske i alle størrelser.</value>
+    <value>Sprøjtemidler og vandinger du selv blander mod skadedyr, fx en spray med sprit. Gem en under Udstyr, så kan du logge en behandling med ét tryk. &lt;em&gt;Bland en batch&lt;/em&gt; regner mængderne ud til en flaske i alle størrelser, og &lt;em&gt;Blandet en flaske&lt;/em&gt; gemmer den dag, du lavede en, så appen kan sige, hvornår den skal smides ud.</value>
   </data>
   <data name="FollowSetTreatmentsLikeSprayingQ" xml:space="preserve">
     <value>Kan jeg følge en række behandlinger, fx at sprøjte to gange og så rovmider?</value>
@@ -1784,5 +1784,11 @@
   </data>
   <data name="DescribePlantA2" xml:space="preserve">
     <value>Rummet, prisen, dens tags og hvor den kom fra er kun med hvis du sætter flueben ved dem. Det du sætter flueben ved, bliver ikke gemt, og intet forlader din enhed før du deler teksten eller sætter den ind. Vil du sende et billede med, så brug <b>Del</b> på plantens side.</value>
+  </data>
+  <data name="OpenedUseByQ" xml:space="preserve">
+    <value>Hvordan holder jeg styr på, hvornår noget blev åbnet?</value>
+  </data>
+  <data name="OpenedUseByA1" xml:space="preserve">
+    <value>En flaske gødning eller neemolie holder kun et stykke tid efter, den er åbnet. På Lagersiden udfylder du &lt;em&gt;Åbnet den&lt;/em&gt; og &lt;em&gt;Holder efter åbning&lt;/em&gt; (i måneder) for en vare, og så viser dens række, hvornår den skal bruges inden. Lad felterne stå tomme, hvis etiketten ikke siger det. En gemt gødning og en blanding til behandling har &lt;em&gt;Smid ud efter&lt;/em&gt;, regnet fra den dag, en kande eller flaske af den sidst blev blandet: tryk på &lt;em&gt;Blandet en kande&lt;/em&gt; på en gødning, eller &lt;em&gt;Blandet en flaske&lt;/em&gt; på en blanding, når du laver en. Under Udstyr står det, der ligger inden for 14 dage fra sin dag eller er forbi den, under &lt;em&gt;Brug snart&lt;/em&gt;. Der kommer ikke noget på I dag.</value>
   </data>
 </root>

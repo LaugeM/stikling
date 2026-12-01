@@ -374,4 +374,28 @@
     <value>Leave the stock as it is</value>
     <comment>Button that closes the sheet without taking anything off the stock.</comment>
   </data>
+  <data name="StockFormOpenedOn" xml:space="preserve">
+    <value>Opened on</value>
+    <comment>Label of the day a supply was opened, on the supply form.</comment>
+  </data>
+  <data name="StockFormKeeps" xml:space="preserve">
+    <value>Keeps once opened (months)</value>
+    <comment>Label of the months a supply keeps once it is opened, on the supply form.</comment>
+  </data>
+  <data name="StockFormKeepsHint" xml:space="preserve">
+    <value>Leave empty if the label doesn't say.</value>
+    <comment>Hint under the opened day and the months on the supply form.</comment>
+  </data>
+  <data name="StockOpenedUseBy" xml:space="preserve">
+    <value>Opened {0} · use by {1}</value>
+    <comment>Line under a supply. {0} is the day it was opened, {1} the day to use it by.</comment>
+  </data>
+  <data name="StockOpened" xml:space="preserve">
+    <value>Opened {0}</value>
+    <comment>Line under a supply with no months set. {0} is the day it was opened.</comment>
+  </data>
+  <data name="StockUseByPassed" xml:space="preserve">
+    <value>Use by {0} has passed</value>
+    <comment>Warning line under a supply whose use-by day has passed. {0} is the day.</comment>
+  </data>
 </root>

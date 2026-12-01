@@ -4,6 +4,8 @@
 @inject ScreenAwake Awake
 @inject ITreatmentRecipeRepository Repository
 @inject IPestTreatmentRepository Treatments
+@inject FeedMixingService BottleService
+@inject TimeProvider Time
 
 <PageTitle>@Strings.Pests.RecipesPageTitle</PageTitle>
 <ReloadOnSync Reload="LoadAsync" />
@@ -83,6 +85,12 @@
                       placeholder="@Strings.Pests.RecipesHowToUsePlaceholder" @bind="draft.Method"></textarea>
         </div>
 
+        <div class="mb-3">
+            <label class="form-label" for="recipe-keeps">@Strings.Pests.RecipesKeeps</label>
+            <InputNumber id="recipe-keeps" class="form-control" @bind-Value="draft.KeepsMonths" min="1" max="120" step="1" inputmode="numeric" aria-describedby="recipe-keeps-help" />
+            <div class="form-text" id="recipe-keeps-help">@Strings.Pests.RecipesKeepsHint</div>
+        </div>
+
         <div class="form-actions">
             <button type="button" class="btn btn-primary" disabled="@busy" @onclick="SaveAsync">
                 @(editing ? Strings.Pests.PlansSaveChanges : Strings.Pests.RecipesAddButton)
@@ -135,6 +143,22 @@ else
                         var measuring = mixing == use.Recipe.Id;
                         <div class="recipe-title">@use.Recipe.Name</div>
                         <div class="recipe-use">@Used(use)</div>
+                        @if (lastBottle.TryGetValue(use.Recipe.Id, out var bottleDay))
+                        {
+                            var throwAway = use.Recipe.KeepsMonths.UseByFrom(bottleDay);
+                            var passed = throwAway < Time.Today();
+                            <div class="recipe-use">
+                                @F(Strings.Pests.RecipesBottleMixed, Labels.Date(bottleDay))
+                                @if (throwAway is { } day)
+                                {
+                                    <span class="@(passed ? "text-danger" : null)">· @F(passed ? Strings.Supplies.ThrowAwayPassed : Strings.Supplies.ThrowAwayDay, Labels.Date(day))</span>
+                                }
+                                <IfCan Edit>
+                                <button type="button" class="btn btn-link btn-sm link-action" disabled="@busy" aria-label="@($"{Strings.Supplies.CanRemove}, {Labels.Date(bottleDay)}")"
+                                        @onclick="() => RemoveBottleAsync(use.Recipe)">@Strings.Supplies.CanRemove</button>
+                                </IfCan>
+                            </div>
+                        }
 
                         @if (measuring)
                         {
@@ -143,6 +167,12 @@ else
                                 <label for="@id">@Strings.Pests.RecipesBottle</label>
                                 <WaterInput Id="@id" Placeholder="@Strings.Pests.RecipesBottlePlaceholder" @bind-Litres="litres" />
                             </div>
+                            <IfCan Edit>
+                            <div class="recipe-bottle-save">
+                                <button type="button" class="btn btn-outline-primary btn-sm" disabled="@busy"
+                                        @onclick="() => MixedBottleAsync(use.Recipe)">@Strings.Pests.RecipesMixedBottle</button>
+                            </div>
+                            </IfCan>
                         }
 
                         @if (use.Recipe.Ingredients.Count > 0)
@@ -176,7 +206,7 @@ else
                         }
 
                         <div class="care-actions">
-                            @if (use.Recipe.Ingredients.Any(i => i.Amount is not null))
+                            @if (use.Recipe.Ingredients.Any(i => i.Amount is not null) || use.Recipe.KeepsMonths is not null)
                             {
                                 <button type="button" class="btn btn-link btn-sm link-action"
                                         @onclick="() => ToggleMixing(use.Recipe)">@(measuring ? Strings.Common.Done : Strings.Pests.RecipesMixBatch)</button>
@@ -211,6 +241,7 @@ else
 
     private IReadOnlyList<RecipeUse> uses = [];
     private IReadOnlyList<TreatmentRecipe> all = [];
+    private IReadOnlyDictionary<Guid, DateOnly> lastBottle = new Dictionary<Guid, DateOnly>();
     private bool loading = true;
     private bool busy;
     private List<string> errors = [];
@@ -230,6 +261,7 @@ else
     {
         all = await Repository.GetAllAsync();
         uses = RecipeUse.List(all, await Treatments.GetAllAsync());
+        lastBottle = await BottleService.GetLastBottleAsync();
         loading = false;
     }
 
@@ -257,6 +289,48 @@ else
     {
         mixing = mixing == recipe.Id ? null : recipe.Id;
         confirming = null;
+    }
+
+    /// <summary>Saves a bottle of the recipe with the size typed, dated today. Nothing comes off the stock.</summary>
+    private async Task MixedBottleAsync(TreatmentRecipe recipe)
+    {
+        if (litres is not > 0)
+        {
+            errors = [Strings.Pests.RecipesBottleNeedsSize];
+            return;
+        }
+
+        busy = true;
+        try
+        {
+            errors = [];
+            await BottleService.MixBottleAsync(recipe, litres.Value, Time.Today());
+            lastBottle = await BottleService.GetLastBottleAsync();
+        }
+        catch (InvalidOperationException e)
+        {
+            errors = [e.Message];
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    /// <summary>Takes back the newest bottle of a recipe that was saved by mistake.</summary>
+    private async Task RemoveBottleAsync(TreatmentRecipe recipe)
+    {
+        busy = true;
+        try
+        {
+            if ((await BottleService.GetForRecipeAsync(recipe.Id)).FirstOrDefault() is { } newest)
+                await BottleService.DeleteAsync(newest.Id);
+            lastBottle = await BottleService.GetLastBottleAsync();
+        }
+        finally
+        {
+            busy = false;
+        }
     }
 
     private void StartNew()

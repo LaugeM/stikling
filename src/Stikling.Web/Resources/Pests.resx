@@ -1542,4 +1542,24 @@
     <value>For a treatment you've already done, or natural enemies you released</value>
     <comment>Tooltip of the Log a treatment button.</comment>
   </data>
+  <data name="RecipesKeeps" xml:space="preserve">
+    <value>Throw away after (months)</value>
+    <comment>Label of the months a bottle of a recipe is kept after it is mixed, on the recipe form.</comment>
+  </data>
+  <data name="RecipesKeepsHint" xml:space="preserve">
+    <value>Months after a bottle is mixed. Leave empty to not track it.</value>
+    <comment>Hint under the throw-away months on the recipe form.</comment>
+  </data>
+  <data name="RecipesMixedBottle" xml:space="preserve">
+    <value>Mixed a bottle</value>
+    <comment>Button on a treatment recipe that saves that a bottle of it was mixed, with the size typed.</comment>
+  </data>
+  <data name="RecipesBottleNeedsSize" xml:space="preserve">
+    <value>Type the size of the bottle first.</value>
+    <comment>Error when Mixed a bottle is pressed with no size typed.</comment>
+  </data>
+  <data name="RecipesBottleMixed" xml:space="preserve">
+    <value>Mixed {0}</value>
+    <comment>Line on a recipe. {0} is the day a bottle of it was last mixed.</comment>
+  </data>
 </root>
