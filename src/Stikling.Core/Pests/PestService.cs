@@ -22,6 +22,7 @@ namespace Stikling.Core.Pests;
 /// <param name="StepCount">How many steps the plan on the case has.</param>
 /// <param name="PlanDoneOn">When the question after the last step is due, once every step is done.</param>
 /// <param name="PlanDone">Every step is done and <paramref name="PlanDoneOn"/> has come.</param>
+/// <param name="EatingWaitUntil">The day the label's wait before eating from the case's plants ends, when a treatment carries one. Null when none does.</param>
 public sealed record PestCaseView(
     PestCase Case,
     string? Room,
@@ -37,7 +38,8 @@ public sealed record PestCaseView(
     int StepCount = 0,
     DateOnly? PlanDoneOn = null,
     bool PlanDone = false,
-    int Round = 1)
+    int Round = 1,
+    DateOnly? EatingWaitUntil = null)
 {
     /// <summary>The weeks the count has to reach.</summary>
     public int CleanWeeks => CleanTarget / 7;
@@ -184,7 +186,8 @@ public static class PestService
             item.PlanStartedOn is null ? 0 : item.PlanSteps.Count,
             doneOn,
             doneOn is { } d && today >= d,
-            PlanProgress.CurrentRound(item, list));
+            PlanProgress.CurrentRound(item, list),
+            EatingWait.Until(list, item.Id));
     }
 
     /// <summary>

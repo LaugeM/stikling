@@ -20,6 +20,12 @@ public enum PestTreatmentKind
     TrapCount
 }
 
+/// <summary>The most days a label's wait can be typed as.</summary>
+public static class RecipeDaysBeforeEating
+{
+    public const int Max = 365;
+}
+
 /// <summary>
 /// One treatment on a case: a spray, a wipe-down, a soil drench. Or, once the case is only being
 /// watched, a check that the pests haven't come back, or a count of a sticky trap. It belongs to
@@ -113,6 +119,22 @@ public sealed class PestTreatment : Entity
     /// </summary>
     public List<Guid>? TreatedPlantIds { get; set; }
 
+    /// <summary>
+    /// Days to wait before eating from the plants, as the label on what was used says. Typed in,
+    /// never worked out, and null when the label doesn't say or the entry is older than this field.
+    /// </summary>
+    public int? DaysBeforeEating { get; set; }
+
+    /// <summary>
+    /// The day the label's wait ends, for a treatment that carries one. A harvest on a day
+    /// before this one is inside the wait.
+    /// </summary>
+    [JsonIgnore]
+    public DateOnly? EatingWaitUntil =>
+        DaysBeforeEating is { } days && Kind == PestTreatmentKind.Treated && !Skipped
+            ? OccurredOn.AddDays(days)
+            : null;
+
     public PestTreatment Copy()
     {
         var copy = (PestTreatment)MemberwiseClone();
@@ -129,6 +151,7 @@ public sealed class PestTreatment : Entity
         What = recipe.Name?.Trim();
         Ingredients = recipe.CopyIngredients();
         Method = Clean(recipe.Method);
+        DaysBeforeEating = recipe.DaysBeforeEating;
     }
 
     public IReadOnlyList<string> Validate(DateOnly today)
@@ -148,7 +171,7 @@ public sealed class PestTreatment : Entity
         if (NextDueOn is { } next && next < OccurredOn)
             errors.Add(Strings.Pests.NextTreatmentBeforeThis);
 
-        var treated = What is not null || NextDueOn is not null || RecipeId is not null || Ingredients.Count > 0 || Method is not null;
+        var treated = What is not null || NextDueOn is not null || RecipeId is not null || Ingredients.Count > 0 || Method is not null || DaysBeforeEating is not null;
         var trapped = OnTrap is not null || NewTrap;
 
         if (Kind == PestTreatmentKind.Checked && (treated || trapped))
@@ -181,6 +204,9 @@ public sealed class PestTreatment : Entity
             if (string.IsNullOrWhiteSpace(What))
                 errors.Add(Strings.Pests.ReleaseNeedsWhat);
         }
+
+        if (DaysBeforeEating is < 0 or > RecipeDaysBeforeEating.Max)
+            errors.Add(Strings.Pests.DaysBeforeEatingRange);
 
         if (PlanStepId is not null && Kind != PestTreatmentKind.Treated)
             errors.Add(Strings.Pests.OnlyTreatmentIsStep);

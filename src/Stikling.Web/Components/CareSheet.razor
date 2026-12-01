@@ -4,6 +4,10 @@
 @inject ILogger<CareSheet> Logger
 @inject IProductRepository ProductRepository
 @inject IFeedRepository FeedRepository
+@inject IPestCaseRepository PestCases
+@inject IPestTreatmentRepository PestTreatments
+@inject IPlantRepository PlantRepository
+@inject RoomService RoomService
 @inject TimeProvider Time
 
 <div class="care-sheet">
@@ -103,6 +107,12 @@
                 </div>
             </div>
         </div>
+    }
+
+    @* A harvest inside a label's wait is still saved, the line only repeats what was typed *@
+    @if (OffersHarvest && EatingWait.Covers(eatingWaitUntil, occurredOn))
+    {
+        <div class="form-text mt-2">@F(Strings.Pests.WaitUntil, Labels.Date(eatingWaitUntil!.Value))</div>
     }
 
     @if (kind == CareKind.MoistureReading)
@@ -252,6 +262,8 @@
     private decimal? harvestAmount;
     private HarvestUnit harvestUnit = HarvestUnit.Grams;
     private Guid? harvestUnitFor;
+    // The day the label's wait before eating from the plant ends, when an open pest case on it carries one
+    private DateOnly? eatingWaitUntil;
     private int? reservoirLevel;
     private IReadOnlyList<Product> products = [];
     private IReadOnlyList<Feed> feeds = [];
@@ -318,6 +330,19 @@
             harvestUnitFor = PlantIds[0];
             harvestUnit = await CareService.LastHarvestUnitAsync(PlantIds[0]);
         }
+        await LoadEatingWaitAsync();
+    }
+
+    // The wait before eating from the plant, from the open pest cases covering it
+    private async Task LoadEatingWaitAsync()
+    {
+        eatingWaitUntil = null;
+        if (!OffersHarvest || PlantIds.Count != 1)
+            return;
+        if (await PlantRepository.GetAsync(PlantIds[0]) is not { } plant)
+            return;
+        eatingWaitUntil = EatingWait.ForPlant(plant, await PestCases.GetAllAsync(),
+            await PestTreatments.GetAllAsync(), await RoomService.GetPlacesAsync());
     }
 
     private void PickHarvestUnit(HarvestUnit unit)
@@ -396,7 +421,10 @@
         if (kind != CareKind.MoistureReading)
             moisture = null;
         if (!OffersHarvest)
+        {
             harvestAmount = null;
+            eatingWaitUntil = null;
+        }
         if (!IsReservoir)
             reservoirLevel = null;
         if (!CareKinds.TakesProducts(kind))

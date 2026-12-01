@@ -1791,4 +1791,10 @@
   <data name="OpenedUseByA1" xml:space="preserve">
     <value>En flaske gødning eller neemolie holder kun et stykke tid efter, den er åbnet. På Lagersiden udfylder du &lt;em&gt;Åbnet den&lt;/em&gt; og &lt;em&gt;Holder efter åbning&lt;/em&gt; (i måneder) for en vare, og så viser dens række, hvornår den skal bruges inden. Lad felterne stå tomme, hvis etiketten ikke siger det. En gemt gødning og en blanding til behandling har &lt;em&gt;Smid ud efter&lt;/em&gt;, regnet fra den dag, en kande eller flaske af den sidst blev blandet: tryk på &lt;em&gt;Blandet en kande&lt;/em&gt; på en gødning, eller &lt;em&gt;Blandet en flaske&lt;/em&gt; på en blanding, når du laver en. Under Udstyr står det, der ligger inden for 14 dage fra sin dag eller er forbi den, under &lt;em&gt;Brug snart&lt;/em&gt;. Der kommer ikke noget på I dag.</value>
   </data>
+  <data name="DaysBeforeEatingQ" xml:space="preserve">
+    <value>Hvor længe skal jeg vente med at spise af en behandlet plante?</value>
+  </data>
+  <data name="DaysBeforeEatingA1" xml:space="preserve">
+    <value>Når etiketten på det, du har brugt, siger, at du skal vente, skriver du dagene under &lt;em&gt;Dage før spisning&lt;/em&gt;, når du logger behandlingen, eller sætter dem på &lt;em&gt;blandingen til behandling&lt;/em&gt; én gang, så alle behandlinger lavet med den får dem med. Så står der på sagen, på I dag og når du høster: "Etiketten siger, at du skal vente til 3. dec". Appen gentager kun, hvad etiketten siger, og den siger aldrig, at en høst er sikker. En høst, der ligger inden for ventetiden, bliver stadig gemt.</value>
+  </data>
 </root>

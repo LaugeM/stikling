@@ -1185,4 +1185,28 @@
   <data name="RecipesBottleMixed" xml:space="preserve">
     <value>Blandet {0}</value>
   </data>
+  <data name="TreatDaysBeforeEating" xml:space="preserve">
+    <value>Dage før spisning</value>
+  </data>
+  <data name="TreatDaysBeforeEatingHint" xml:space="preserve">
+    <value>Som etiketten på det, du har brugt, siger. Lad feltet stå tomt, hvis den ikke siger det.</value>
+  </data>
+  <data name="RecipesDaysBeforeEating" xml:space="preserve">
+    <value>Dage før spisning</value>
+  </data>
+  <data name="RecipesDaysBeforeEatingHint" xml:space="preserve">
+    <value>Som etiketten siger. Kopieres til en behandling, der laves med opskriften. Lad feltet stå tomt, hvis den ikke siger det.</value>
+  </data>
+  <data name="WaitUntil" xml:space="preserve">
+    <value>Etiketten siger, at du skal vente til {0}</value>
+  </data>
+  <data name="CaseWaitBeforeEating" xml:space="preserve">
+    <value>Vent før spisning</value>
+  </data>
+  <data name="WaitDays_One" xml:space="preserve">
+    <value>Etiketten siger, at du skal vente {0} dag før spisning</value>
+  </data>
+  <data name="WaitDays_Other" xml:space="preserve">
+    <value>Etiketten siger, at du skal vente {0} dage før spisning</value>
+  </data>
 </root>

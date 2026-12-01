@@ -91,6 +91,12 @@
             <div class="form-text" id="recipe-keeps-help">@Strings.Pests.RecipesKeepsHint</div>
         </div>
 
+        <div class="mb-3">
+            <label class="form-label" for="recipe-days">@Strings.Pests.RecipesDaysBeforeEating</label>
+            <InputNumber id="recipe-days" class="form-control" @bind-Value="draft.DaysBeforeEating" min="0" max="@RecipeDaysBeforeEating.Max" step="1" inputmode="numeric" aria-describedby="recipe-days-help" />
+            <div class="form-text" id="recipe-days-help">@Strings.Pests.RecipesDaysBeforeEatingHint</div>
+        </div>
+
         <div class="form-actions">
             <button type="button" class="btn btn-primary" disabled="@busy" @onclick="SaveAsync">
                 @(editing ? Strings.Pests.PlansSaveChanges : Strings.Pests.RecipesAddButton)
@@ -203,6 +209,11 @@ else
                         @if (!string.IsNullOrWhiteSpace(use.Recipe.Method))
                         {
                             <div class="recipe-method">@use.Recipe.Method</div>
+                        }
+
+                        @if (use.Recipe.DaysBeforeEating is { } days)
+                        {
+                            <div class="recipe-method">@Plural.Of(days, Strings.Pests.WaitDays_One, Strings.Pests.WaitDays_Other)</div>
                         }
 
                         <div class="care-actions">

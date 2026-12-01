@@ -1562,4 +1562,36 @@
     <value>Mixed {0}</value>
     <comment>Line on a recipe. {0} is the day a bottle of it was last mixed.</comment>
   </data>
+  <data name="TreatDaysBeforeEating" xml:space="preserve">
+    <value>Days before eating</value>
+    <comment>Label of the days to wait before eating from the plants, on the treatment sheet.</comment>
+  </data>
+  <data name="TreatDaysBeforeEatingHint" xml:space="preserve">
+    <value>As the label on what you used says. Leave it empty when it doesn't say.</value>
+    <comment>Hint under the days before eating on the treatment sheet.</comment>
+  </data>
+  <data name="RecipesDaysBeforeEating" xml:space="preserve">
+    <value>Days before eating</value>
+    <comment>Label of the days to wait before eating, on the recipe form.</comment>
+  </data>
+  <data name="RecipesDaysBeforeEatingHint" xml:space="preserve">
+    <value>As the label says. Copied onto a treatment made with the recipe. Leave it empty when it doesn't say.</value>
+    <comment>Hint under the days before eating on the recipe form.</comment>
+  </data>
+  <data name="WaitUntil" xml:space="preserve">
+    <value>The label says to wait until {0}</value>
+    <comment>Line on a pest case, on Today and in the harvest sheet, when a treatment says to wait before eating. {0} is the day the wait ends.</comment>
+  </data>
+  <data name="CaseWaitBeforeEating" xml:space="preserve">
+    <value>Wait before eating</value>
+    <comment>Label in the details on a pest case, for the day the label's wait ends.</comment>
+  </data>
+  <data name="WaitDays_One" xml:space="preserve">
+    <value>The label says to wait {0} day before eating</value>
+    <comment>Line on a treatment recipe. {0} is the number of days the label says to wait.</comment>
+  </data>
+  <data name="WaitDays_Other" xml:space="preserve">
+    <value>The label says to wait {0} days before eating</value>
+    <comment>Line on a treatment recipe. {0} is the number of days the label says to wait.</comment>
+  </data>
 </root>

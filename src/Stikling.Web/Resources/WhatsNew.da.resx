@@ -60,9 +60,6 @@
   <data name="ComingNextSeasons" xml:space="preserve">
     <value>Kulde og årstider: den laveste temperatur en plante tåler, en liste over planter der skal ind før frosten, dagslængden der hvor du bor, og gode måneder at ompotte i.</value>
   </data>
-  <data name="ComingNextSupplyDates" xml:space="preserve">
-    <value>Hvor længe du ifølge etiketten skal vente med at spise af planten efter en behandling.</value>
-  </data>
   <data name="ComingNextSharing" xml:space="preserve">
     <value>Et katalog over din samling til udskrift, flere størrelser af delekort og en offentlig side for kun én slægt eller ét tag.</value>
   </data>
@@ -374,5 +371,8 @@
   </data>
   <data name="Dec2026OpenedUseBy" xml:space="preserve">
     <value>Udstyr kan få en dag, det blev åbnet, og hvor mange måneder det holder, og en gødning eller blanding til behandling kan få en smid-ud-efter. Under Udstyr står det, der skal bruges snart.</value>
+  </data>
+  <data name="Dec2026DaysBeforeEating" xml:space="preserve">
+    <value>En behandling og en blanding til behandling kan få de dage, etiketten siger, du skal vente med at spise af planten, og sagen, I dag og når du høster, viser dagen, du skal vente til.</value>
   </data>
 </root>
