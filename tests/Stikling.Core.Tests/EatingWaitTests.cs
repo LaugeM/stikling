@@ -285,6 +285,19 @@ public class EatingWaitTests
     }
 
     [Fact]
+    public void The_next_treatment_starts_with_the_days_typed_on_the_last_one()
+    {
+        var item = Case();
+        var last = Treated(item, Today.AddDays(-4), 7);
+        last.What = "Neem oil";
+
+        var draft = PestService.StartTreatment(item, [last], Today);
+
+        Assert.Equal("Neem oil", draft.What);
+        Assert.Equal(7, draft.DaysBeforeEating);
+    }
+
+    [Fact]
     public void Using_a_recipe_copies_its_days_onto_the_treatment()
     {
         var item = Case();

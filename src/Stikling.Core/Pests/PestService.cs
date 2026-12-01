@@ -383,6 +383,7 @@ public static class PestService
         else
         {
             draft.What = last?.What;
+            draft.DaysBeforeEating = last?.DaysBeforeEating;
         }
 
         return draft;

@@ -211,7 +211,7 @@ else
                             <div class="recipe-method">@use.Recipe.Method</div>
                         }
 
-                        @if (use.Recipe.DaysBeforeEating is { } days)
+                        @if (use.Recipe.DaysBeforeEating is > 0 and var days)
                         {
                             <div class="recipe-method">@Plural.Of(days, Strings.Pests.WaitDays_One, Strings.Pests.WaitDays_Other)</div>
                         }
