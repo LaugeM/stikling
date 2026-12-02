@@ -195,7 +195,7 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        format = await ShareCard.GetFormatAsync();
+        format = await ShareCard.GetPlainFormatAsync();
         await LoadAsync();
     }
 

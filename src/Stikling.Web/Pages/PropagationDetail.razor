@@ -628,7 +628,7 @@ else
 
     <ShareSheet Open="shareOpen" OpenChanged="open => shareOpen = open" Tone="propagation" SubjectId="propagation.Id" StartOnLink="shareOnLink"
                 StartBeforeId="shareBeforeId" StartAfterId="shareAfterId"
-                CoverPhotoId="ShownCover" PhotoAge="day => PhotoDayCount.DayLabel(PhotoDayCount.StartOf(propagation), day)" Text="ShareCardText.ForPropagation(propagation, parent, Today)" />
+                CoverPhotoId="ShownCover" PhotoAge="day => PhotoDayCount.DayLabel(PhotoDayCount.StartOf(propagation), day)" Text="ShareCardText.ForPropagation(propagation, parent, Today)" ThisPropagation="propagation" Parent="parent" />
 
     <IfCan Log><PagePhotoDrop InputId="@photoInputId" Name="@propagation.DisplayName" Area="@(InPane ? ".side-pane" : null)" /></IfCan>
     <EntryComposer @key="propagation.Id" @ref="composer" SubjectType="SubjectType.Propagation" SubjectId="propagation.Id" PhotoInputId="@photoInputId" OnPicked="() => photoChoice = false"

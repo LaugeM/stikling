@@ -1216,7 +1216,7 @@
     <comment>Question in the "Photos and history" part of the Help page.</comment>
   </data>
   <data name="SharePlantOrCuttingA1" xml:space="preserve">
-    <value>Tap &lt;em&gt;Share&lt;/em&gt; on its page. Stikling makes one picture with a photo, its name, a plain line about it like "Cutting from my Monstera, rooted in 18 days in LECA", and stikling.app small in a corner. Choose square, 4:5 or 9:16 to fit where you are posting, and pick which of its photos to use. On a phone, &lt;em&gt;Share&lt;/em&gt; opens the share menu, so the picture goes straight to Instagram, Messages or wherever you choose. Where the browser can't do that, &lt;em&gt;Save image&lt;/em&gt; keeps it as a picture you can post yourself.</value>
+    <value>Tap &lt;em&gt;Share&lt;/em&gt; on its page. Stikling makes one picture with a photo, its name, a plain line about it like "Cutting from my Monstera, rooted in 18 days in LECA", and stikling.app small in a corner. Choose square, 4:5, 2:3 (for Pinterest) or 9:16 to fit where you are posting, and pick which of its photos to use. On a phone, &lt;em&gt;Share&lt;/em&gt; opens the share menu, so the picture goes straight to Instagram, Messages or wherever you choose. Where the browser can't do that, &lt;em&gt;Save image&lt;/em&gt; keeps it as a picture you can post yourself.</value>
     <comment>Answer to "How do I share a plant or a cutting?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="SharePlantOrCuttingA2" xml:space="preserve">
@@ -2370,5 +2370,25 @@
   <data name="DaysBeforeEatingA1" xml:space="preserve">
     <value>When the label on what you used says to wait, type the days under &lt;em&gt;Days before eating&lt;/em&gt; as you log the treatment, or put them on the &lt;em&gt;treatment recipe&lt;/em&gt; once so every treatment made with it carries them. Switch on &lt;em&gt;I eat this&lt;/em&gt; on a plant you eat from, like a herb. The case, Today and the harvest form then say "the label says to wait until 3 Dec" (the harvest form says it for any plant you log a harvest on). The app only repeats what the label says, and it never says a harvest is safe. A harvest that falls inside the wait is still saved.</value>
     <comment>Answer to "How long should I wait before eating from a treated plant?" on the Help page. Keep the HTML tags where they are.</comment>
+  </data>
+  <data name="PrintCatalogueQ" xml:space="preserve">
+    <value>Can I print a list of my plants?</value>
+    <comment>The question on the Help page about the plant catalogue.</comment>
+  </data>
+  <data name="PrintCatalogueA1" xml:space="preserve">
+    <value>Yes. Tap &lt;b&gt;Print a catalogue&lt;/b&gt; on the Collection page for the whole collection, on a room's page for just that room, or at the top of We moved house for a list to take along. Each plant gets a photo, its number, its name, its room and the day you received it, grouped by room or by genus. Under &lt;em&gt;Columns&lt;/em&gt; you choose what is shown, and the botanical name goes in italics under the name. Plants that died or that you gave away or sold are left out, and the top of the list says how many. Switch on &lt;em&gt;Also list plants that are gone&lt;/em&gt; to add them as a group at the end, with how and when each one left.</value>
+    <comment>First answer about the plant catalogue on the Help page. Keep the HTML tags where they are.</comment>
+  </data>
+  <data name="PrintCatalogueA2" xml:space="preserve">
+    <value>The price is off unless you tick it. With it on, each group and the whole list get a total, and it says how many of them have a price. Tap &lt;b&gt;Print or save as PDF&lt;/b&gt; and, in the print dialog, choose a printer or &lt;em&gt;Save as PDF&lt;/em&gt;. Nothing you choose is saved.</value>
+    <comment>Second answer about the plant catalogue on the Help page. Keep the HTML tags where they are.</comment>
+  </data>
+  <data name="SharePlantOrCuttingA6" xml:space="preserve">
+    <value>On a cutting or a batch, the 2:3 size makes a method card instead: up to three photos side by side, oldest first, each with its day, and under them its name, how it started, what it grew in and how many days it took to root. The card starts with the first photo, the one taken nearest the first roots and the newest. Tap a photo to take it off the card or put another on, up to three. You can change how it started and the medium before sharing. On a plant, 2:3 is the usual card, only taller.</value>
+    <comment>Answer to "How do I share a plant or a cutting?" on the Help page. Keep the HTML tags where they are.</comment>
+  </data>
+  <data name="SharePlantOrCuttingA7" xml:space="preserve">
+    <value>Where pictures don't fit, tap &lt;em&gt;Copy as text&lt;/em&gt; under the buttons on a cutting's Share sheet. It writes one plain line from what the app has kept, like "Pothos cutting, day 19: roots 4 cm, LECA. stikling.app", and &lt;em&gt;Copy&lt;/em&gt; puts it on the clipboard. You can change the line first. Nothing you change is saved.</value>
+    <comment>Answer to "How do I share a plant or a cutting?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
 </root>

@@ -2075,4 +2075,40 @@
     <value>Filters ({0})</value>
     <comment>Same button while a search or a progress choice other than the default narrows the list. {0} is how many.</comment>
   </data>
+  <data name="ShMethodPhotos" xml:space="preserve">
+    <value>Photos on the card</value>
+    <comment>Text on the Share sheet of a cutting.</comment>
+  </data>
+  <data name="ShTickMaxMethod" xml:space="preserve">
+    <value>Up to three photos on this card.</value>
+    <comment>Text on the Share sheet of a cutting.</comment>
+  </data>
+  <data name="ShHowItStarted" xml:space="preserve">
+    <value>How it started</value>
+    <comment>Text on the Share sheet of a cutting. Label of a field, and of a row on the method card.</comment>
+  </data>
+  <data name="ShMedium" xml:space="preserve">
+    <value>Medium</value>
+    <comment>Text on the Share sheet of a cutting. Label of a field, and of a row on the method card. What the cutting grows in.</comment>
+  </data>
+  <data name="ShCopyAsText" xml:space="preserve">
+    <value>Copy as text</value>
+    <comment>Text on the Share sheet of a cutting. Opens a line to paste where pictures don't fit.</comment>
+  </data>
+  <data name="ShLineToPaste" xml:space="preserve">
+    <value>Line to paste</value>
+    <comment>Text on the Share sheet of a cutting.</comment>
+  </data>
+  <data name="ShCopyLine" xml:space="preserve">
+    <value>Copy</value>
+    <comment>Text on the Share sheet of a cutting.</comment>
+  </data>
+  <data name="ShLineCopied" xml:space="preserve">
+    <value>Copied.</value>
+    <comment>Text on the Share sheet of a cutting.</comment>
+  </data>
+  <data name="ShLineCopyFailed" xml:space="preserve">
+    <value>Couldn't copy. Select the text and copy it by hand.</value>
+    <comment>Text on the Share sheet of a cutting.</comment>
+  </data>
 </root>

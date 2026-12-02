@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+    <data name="PageTitle" xml:space="preserve">
+    <value>Plant catalogue</value>
+  </data>
+  <data name="Heading" xml:space="preserve">
+    <value>Print a catalogue</value>
+  </data>
+  <data name="Intro" xml:space="preserve">
+    <value>A list of your plants to print or save as a PDF, for moving house, insurance or a show. Pick what goes on it. Nothing is saved.</value>
+  </data>
+  <data name="OptionsLabel" xml:space="preserve">
+    <value>What goes in the catalogue</value>
+  </data>
+  <data name="WhichPlants" xml:space="preserve">
+    <value>Which plants</value>
+  </data>
+  <data name="WholeCollection" xml:space="preserve">
+    <value>Whole collection</value>
+  </data>
+  <data name="GroupBy" xml:space="preserve">
+    <value>Group by</value>
+  </data>
+  <data name="GroupRoom" xml:space="preserve">
+    <value>Room</value>
+  </data>
+  <data name="GroupGenus" xml:space="preserve">
+    <value>Genus</value>
+  </data>
+  <data name="Columns" xml:space="preserve">
+    <value>Columns</value>
+  </data>
+  <data name="ColumnPhoto" xml:space="preserve">
+    <value>Photo</value>
+  </data>
+  <data name="ColumnNumber" xml:space="preserve">
+    <value>Number</value>
+  </data>
+  <data name="ColumnBotanical" xml:space="preserve">
+    <value>Botanical name</value>
+  </data>
+  <data name="ColumnRoom" xml:space="preserve">
+    <value>Room</value>
+  </data>
+  <data name="ColumnReceived" xml:space="preserve">
+    <value>Day received</value>
+  </data>
+  <data name="ColumnPrice" xml:space="preserve">
+    <value>Price</value>
+  </data>
+  <data name="PaperLabel" xml:space="preserve">
+    <value>The catalogue as it will print</value>
+  </data>
+  <data name="HeadPhoto" xml:space="preserve">
+    <value>Photo</value>
+  </data>
+  <data name="HeadNumber" xml:space="preserve">
+    <value>No.</value>
+  </data>
+  <data name="HeadPlant" xml:space="preserve">
+    <value>Plant</value>
+  </data>
+  <data name="HeadRoom" xml:space="preserve">
+    <value>Room</value>
+  </data>
+  <data name="HeadReceived" xml:space="preserve">
+    <value>Received</value>
+  </data>
+  <data name="HeadPrice" xml:space="preserve">
+    <value>Price</value>
+  </data>
+  <data name="CountLine_One" xml:space="preserve">
+    <value>{0} plant · printed {1}</value>
+  </data>
+  <data name="CountLine_Other" xml:space="preserve">
+    <value>{0} plants · printed {1}</value>
+  </data>
+  <data name="Total" xml:space="preserve">
+    <value>Total {0}</value>
+  </data>
+  <data name="PricedOf" xml:space="preserve">
+    <value>({0} of {1} have a price)</value>
+  </data>
+  <data name="EmptyAll" xml:space="preserve">
+    <value>No plants in the collection yet.</value>
+  </data>
+  <data name="EmptyRoom" xml:space="preserve">
+    <value>No plants in this room.</value>
+  </data>
+  <data name="Print" xml:space="preserve">
+    <value>Print or save as PDF</value>
+  </data>
+  <data name="LinkFromCollection" xml:space="preserve">
+    <value>Print a catalogue</value>
+  </data>
+  <data name="LinkFromRoom" xml:space="preserve">
+    <value>Print a catalogue of this room</value>
+  </data>
+  <data name="LinkFromMoving" xml:space="preserve">
+    <value>Print a catalogue to take along</value>
+  </data>
+  <data name="IncludeGone" xml:space="preserve">
+    <value>Also list plants that are gone</value>
+    <comment>Switch in the catalogue options. Plants that died or were given away or sold are listed as a group at the end.</comment>
+  </data>
+  <data name="GoneLeftOut_One" xml:space="preserve">
+    <value>{0} that is gone is not listed.</value>
+    <comment>Line under the plant count in the catalogue when one plant that is gone is left out. {0} is 1.</comment>
+  </data>
+  <data name="GoneLeftOut_Other" xml:space="preserve">
+    <value>{0} that are gone are not listed.</value>
+    <comment>Line under the plant count in the catalogue when several plants that are gone are left out. {0} is the number.</comment>
+  </data>
+  <data name="GoneListed_One" xml:space="preserve">
+    <value>{0} of them is gone.</value>
+    <comment>Line under the plant count when the plants that are gone are listed, and one is. {0} is 1.</comment>
+  </data>
+  <data name="GoneListed_Other" xml:space="preserve">
+    <value>{0} of them are gone.</value>
+    <comment>Line under the plant count when the plants that are gone are listed. {0} is the number.</comment>
+  </data>
+  <data name="EmptyOnlyGone" xml:space="preserve">
+    <value>No plants in the collection to list.</value>
+    <comment>Empty state in the catalogue when only plants that are gone match. The line under it says how many and the switch lists them.</comment>
+  </data>
+</root>

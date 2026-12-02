@@ -1,0 +1,329 @@
+@page "/catalogue"
+@using System.Globalization
+@* A printable list of the plants, built on the plant-sitter sheet's page code. The list is worked out by
+   CatalogueBuilder in Core. Nothing is stored: what is picked here is only kept while the page is open.
+   Anyone who can open the collection can print it, and the price is offered to everyone the Money page is. *@
+@inject IPlantRepository PlantRepository
+@inject IPhotoRepository PhotoRepository
+@inject RoomService RoomService
+@inject CoverPhotos Covers
+@inject SitterSheetActions SheetActions
+@inject TimeProvider Time
+
+<PageTitle>@Strings.Catalogue.PageTitle</PageTitle>
+<ReloadOnSync Reload="LoadAsync" />
+
+<div class="catalogue-page">
+    <div class="catalogue-screen">
+        @if (RoomQuery is { } fromRoom)
+        {
+            <a class="back-link" href="rooms/@fromRoom">@(places.Find(fromRoom)?.Name ?? Strings.Shared.RoomsTitle)</a>
+        }
+        else
+        {
+            <a class="back-link" href="plants/collection">@Strings.Plants.CollectionTitle</a>
+        }
+
+        <div class="page-heading">
+            <h1>@Strings.Catalogue.Heading</h1>
+            @* On a wide screen the button sits here, on a phone it is in the bar at the bottom *@
+            @if (HasRows)
+            {
+                <div class="catalogue-heading-actions">
+                    <button type="button" class="btn btn-primary" @onclick="PrintAsync">@Strings.Catalogue.Print</button>
+                </div>
+            }
+        </div>
+
+        @if (view is null)
+        {
+            <p class="text-body-secondary">@Strings.Plants.Loading</p>
+        }
+        else
+        {
+            <p class="text-body-secondary">@Strings.Catalogue.Intro</p>
+
+            <section class="catalogue-options" aria-label="@Strings.Catalogue.OptionsLabel">
+                <div class="mb-3">
+                    <label class="form-label" for="which-plants">@Strings.Catalogue.WhichPlants</label>
+                    <select id="which-plants" class="form-select" @onchange="PickRoom">
+                        <option value="" selected="@(choices.RoomId is null)">@Strings.Catalogue.WholeCollection</option>
+                        @foreach (var room in RoomChoices)
+                        {
+                            <option value="@room.Id" selected="@(choices.RoomId == room.Id)">@room.Name</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <div class="form-label" id="group-label">@Strings.Catalogue.GroupBy</div>
+                    <div class="btn-group segmented w-100" role="radiogroup" aria-labelledby="group-label">
+                        @foreach (var (value, label) in groupings)
+                        {
+                            var id = $"group-{value}";
+                            <input type="radio" class="btn-check" name="grouping" id="@id"
+                                   checked="@(choices.Grouping == value)" @onchange="() => Change(() => choices.Grouping = value)" />
+                            <label class="btn btn-outline-primary" for="@id">@label</label>
+                        }
+                    </div>
+                </div>
+
+                <fieldset class="mb-3">
+                    <legend class="form-label">@Strings.Catalogue.Columns</legend>
+                    @Column("col-photo", Strings.Catalogue.ColumnPhoto, choices.ShowPhoto, on => choices.ShowPhoto = on)
+                    @Column("col-number", Strings.Catalogue.ColumnNumber, choices.ShowNumber, on => choices.ShowNumber = on)
+                    @Column("col-botanical", Strings.Catalogue.ColumnBotanical, choices.ShowBotanical, on => choices.ShowBotanical = on)
+                    @Column("col-room", Strings.Catalogue.ColumnRoom, choices.ShowRoom, on => choices.ShowRoom = on)
+                    @Column("col-received", Strings.Catalogue.ColumnReceived, choices.ShowReceived, on => choices.ShowReceived = on)
+                    @Column("col-price", Strings.Catalogue.ColumnPrice, choices.ShowPrice, on => choices.ShowPrice = on)
+                </fieldset>
+
+                <div class="mb-3">
+                    @Column("include-gone", Strings.Catalogue.IncludeGone, choices.IncludeGone, on => choices.IncludeGone = on)
+                </div>
+            </section>
+
+            @if (view.Count == 0)
+            {
+                <div class="empty-state">
+                    @if (GoneLine(view) is { } leftOut)
+                    {
+                        <p>@Strings.Catalogue.EmptyOnlyGone</p>
+                        <p class="text-body-secondary">@leftOut</p>
+                    }
+                    else if (choices.RoomId is null)
+                    {
+                        <p>@Strings.Catalogue.EmptyAll</p>
+                        <a class="btn btn-primary mt-3" href="plants/new">@Strings.Plants.AddAPlant</a>
+                    }
+                    else
+                    {
+                        <p>@Strings.Catalogue.EmptyRoom</p>
+                    }
+                </div>
+            }
+            else
+            {
+                @Paper(view)
+            }
+        }
+    </div>
+
+    @if (HasRows)
+    {
+        <div class="form-actions form-bar catalogue-bar">
+            <button type="button" class="btn btn-primary" @onclick="PrintAsync">@Strings.Catalogue.Print</button>
+        </div>
+    }
+</div>
+
+@code {
+    private static (CatalogueGrouping Value, string Label)[] groupings =>
+    [
+        (CatalogueGrouping.Room, Strings.Catalogue.GroupRoom),
+        (CatalogueGrouping.Genus, Strings.Catalogue.GroupGenus)
+    ];
+
+    [SupplyParameterFromQuery(Name = "room")]
+    public Guid? RoomQuery { get; set; }
+
+    private readonly CatalogueChoices choices = new();
+    private CatalogueView? view;
+    private IReadOnlyList<Plant> plants = [];
+    private Dictionary<Guid, Photo> photos = [];
+    private Places places = Places.None;
+    private bool roomApplied;
+
+    private bool HasRows => view is { Count: > 0 };
+
+    // The rooms still in use, and the one asked for when it is an old one, so it can still be printed
+    private IEnumerable<Place> RoomChoices
+    {
+        get
+        {
+            var rooms = places.CurrentRooms.OrderBy(r => r.Name, StringComparer.Create(CultureInfo.CurrentCulture, ignoreCase: true)).ToList();
+            if (choices.RoomId is { } id && places.Find(id) is { } picked && rooms.All(r => r.Id != picked.Id))
+                rooms.Add(picked);
+            return rooms;
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Covers.EnsureLoadedAsync();
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        plants = await PlantRepository.GetAllAsync();
+        photos = (await PhotoRepository.GetOfKindAsync(SubjectType.Plant)).ToDictionary(p => p.Id);
+        places = await RoomService.GetPlacesAsync();
+        // The room in the address is only the starting point. After that, what is picked here stands.
+        if (!roomApplied)
+        {
+            roomApplied = true;
+            // A spot in the address stands for its room
+            choices.RoomId = places.RoomOf(RoomQuery)?.Id;
+        }
+        Rebuild();
+    }
+
+    private void Rebuild() =>
+        view = CatalogueBuilder.Build(plants, places, id => photos.GetValueOrDefault(id), Covers.ReferenceIds, choices);
+
+    private void Change(Action change)
+    {
+        change();
+        Rebuild();
+    }
+
+    private void PickRoom(ChangeEventArgs e) =>
+        Change(() => choices.RoomId = Guid.TryParse(e.Value?.ToString(), out var id) ? id : null);
+
+    private Task PrintAsync() => SheetActions.PrintPaperAsync(".catalogue-paper");
+
+    private RenderFragment Column(string id, string label, bool on, Action<bool> set) => @<div class="form-check">
+        <input class="form-check-input" type="checkbox" id="@id" checked="@on"
+               @onchange="e => Change(() => set(e.Value is true))" />
+        <label class="form-check-label" for="@id">@label</label>
+    </div>;
+
+    // The catalogue itself, which looks the same on screen and on paper and in either theme
+
+    private RenderFragment Paper(CatalogueView catalogue) => @<article class="catalogue-paper" aria-label="@Strings.Catalogue.PaperLabel">
+        <header class="sheet-top">
+            <div>
+                <h2 class="sheet-title">@catalogue.Title</h2>
+                <p class="sheet-line">@Plural.Of(catalogue.Count, F(Strings.Catalogue.CountLine_One, catalogue.Count, Labels.Date(Time.Today())), F(Strings.Catalogue.CountLine_Other, catalogue.Count, Labels.Date(Time.Today())))</p>
+                @if (GoneLine(catalogue) is { } goneLine)
+                {
+                    <p class="sheet-line cat-gone-line">@goneLine</p>
+                }
+            </div>
+        </header>
+
+        @foreach (var group in catalogue.Groups)
+        {
+            <section class="cat-group">
+                <h3 class="sheet-room">@group.Heading</h3>
+                <table class="cat-table @(choices.ShowPhoto ? null : "no-photo")">
+                    <thead>
+                        <tr>
+                            @if (choices.ShowPhoto)
+                            {
+                                <th scope="col" class="c-photo"><span class="visually-hidden">@Strings.Catalogue.HeadPhoto</span></th>
+                            }
+                            @if (choices.ShowNumber)
+                            {
+                                <th scope="col" class="c-number">@Strings.Catalogue.HeadNumber</th>
+                            }
+                            <th scope="col" class="c-name">@Strings.Catalogue.HeadPlant</th>
+                            @if (choices.ShowRoom)
+                            {
+                                <th scope="col" class="c-room">@Strings.Catalogue.HeadRoom</th>
+                            }
+                            @if (choices.ShowReceived)
+                            {
+                                <th scope="col" class="c-received">@Strings.Catalogue.HeadReceived</th>
+                            }
+                            @if (choices.ShowPrice)
+                            {
+                                <th scope="col" class="c-price">@Strings.Catalogue.HeadPrice</th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in group.Rows)
+                        {
+                            <tr>
+                                @if (choices.ShowPhoto)
+                                {
+                                    <td class="c-photo">
+                                        @if (row.PhotoId is { } photoId)
+                                        {
+                                            <div class="item-thumb cat-thumb"><PhotoImage PhotoId="photoId" Eager="true" Alt="@row.PhotoAlt" /></div>
+                                        }
+                                        else
+                                        {
+                                            <div class="item-thumb cat-thumb potted" aria-hidden="true"><svg viewBox="0 0 24 24">@Icons.Sprout</svg></div>
+                                        }
+                                    </td>
+                                }
+                                @if (choices.ShowNumber)
+                                {
+                                    <td class="c-number">@row.Number</td>
+                                }
+                                <td class="c-name">
+                                    <b>@row.Name</b>
+                                    @if (choices.ShowBotanical && row.Botanical is { } botanical)
+                                    {
+                                        <i class="c-latin">@botanical</i>
+                                    }
+                                    @if (row.Left is { } left)
+                                    {
+                                        <span class="c-left">@(row.LeftOn is { } day ? $"{Labels.For(left)} · {Labels.Date(day)}" : Labels.For(left))</span>
+                                    }
+                                    @if (OtherColumns(row) is { } line)
+                                    {
+                                        <span class="c-stacked">@line</span>
+                                    }
+                                </td>
+                                @if (choices.ShowRoom)
+                                {
+                                    <td class="c-room">@row.Place</td>
+                                }
+                                @if (choices.ShowReceived)
+                                {
+                                    <td class="c-received">@row.Received</td>
+                                }
+                                @if (choices.ShowPrice)
+                                {
+                                    <td class="c-price">@(row.Price is { } price ? Labels.Money(price) : null)</td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                @if (choices.ShowPrice && group.PriceTotal is { } total)
+                {
+                    <p class="cat-total">@Total(total, group.PricedCount, group.Rows.Count)</p>
+                }
+            </section>
+        }
+
+        @if (choices.ShowPrice && catalogue.PriceTotal is { } overall)
+        {
+            <p class="cat-total cat-total-all">@Total(overall, catalogue.PricedCount, catalogue.Count - catalogue.GoneListed)</p>
+        }
+    </article>;
+
+    // What was left out, or how many of those listed are gone. Nothing when there are none.
+    private static string? GoneLine(CatalogueView catalogue) =>
+        catalogue.GoneLeftOut > 0
+            ? Plural.Of(catalogue.GoneLeftOut, F(Strings.Catalogue.GoneLeftOut_One, catalogue.GoneLeftOut), F(Strings.Catalogue.GoneLeftOut_Other, catalogue.GoneLeftOut))
+        : catalogue.GoneListed > 0
+            ? Plural.Of(catalogue.GoneListed, F(Strings.Catalogue.GoneListed_One, catalogue.GoneListed), F(Strings.Catalogue.GoneListed_Other, catalogue.GoneListed))
+        : null;
+
+    private static string Total(decimal total, int priced, int plantCount) =>
+        priced < plantCount
+            ? $"{F(Strings.Catalogue.Total, Labels.Money(total))} {F(Strings.Catalogue.PricedOf, priced, plantCount)}"
+            : F(Strings.Catalogue.Total, Labels.Money(total));
+
+    // On a phone the row stacks, and the columns other than the name become one line under it
+    private string? OtherColumns(CatalogueRow row)
+    {
+        var parts = new List<string?>();
+        if (choices.ShowNumber && row.Number is { } number)
+            parts.Add($"{Strings.Catalogue.HeadNumber} {number}");
+        if (choices.ShowRoom)
+            parts.Add(row.Place);
+        if (choices.ShowReceived)
+            parts.Add(row.Received);
+        if (choices.ShowPrice && row.Price is { } price)
+            parts.Add(Labels.Money(price));
+        var line = string.Join(" · ", parts.Where(p => !string.IsNullOrWhiteSpace(p)));
+        return line.Length == 0 ? null : line;
+    }
+}

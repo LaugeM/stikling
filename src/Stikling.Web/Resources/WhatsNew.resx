@@ -66,7 +66,7 @@
     <value>Cold and the seasons: the lowest temperature a plant takes, a list of plants to bring in before frost, daylight hours where you live, and good months for repotting.</value>
   </data>
   <data name="ComingNextSharing" xml:space="preserve">
-    <value>A catalogue of your collection to print, more sizes for share cards, and a public page for just one genus or tag.</value>
+    <value>A public page for just one genus or tag.</value>
   </data>
   <data name="ComingNextRootingTimes" xml:space="preserve">
     <value>How long cuttings of a kind usually take to root, until you have results of your own.</value>
@@ -465,5 +465,13 @@
   <data name="Dec2026DaysBeforeEating" xml:space="preserve">
     <value>A treatment and a treatment recipe can carry the days the label says to wait before eating from the plant, and the case, Today and the harvest form say the day to wait until. Mark a plant with &quot;I eat this&quot; on its form to see it on the case and Today.</value>
     <comment>A line in What&apos;s new, December 2026.</comment>
+  </data>
+  <data name="Dec2026Catalogue" xml:space="preserve">
+    <value>Print a catalogue of your plants, or of one room, with photos, numbers and the day each arrived. Plants that are gone can be added too. Handy for moving house or insurance.</value>
+    <comment>A line in What&apos;s new, December 2026.</comment>
+  </data>
+  <data name="Dec2026ShareCards" xml:space="preserve">
+    <value>Share cards come in 2:3 for Pinterest, and a cutting's card shows how you rooted it. Copy as text gives you a line to paste where pictures don't fit.</value>
+    <comment>A line on the list of changes. New lines are added here, in English and Danish, with a key named for the month and what changed.</comment>
   </data>
 </root>

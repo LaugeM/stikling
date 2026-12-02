@@ -18,6 +18,7 @@
 @inject AccountService Account
 @inject NavigationManager Navigation
 @inject TimeProvider Time
+@inject MeasurementService Measurements
 
 <Sheet Title="@Strings.Propagations.DetShare" Open="Open" OpenChanged="OpenChanged">
     @if (ready)
@@ -103,7 +104,7 @@
             <div class="share-field">
                 <div class="share-label" id="share-format-label">@Strings.Propagations.ShSize</div>
                 <div class="btn-group segmented w-100" role="radiogroup" aria-labelledby="share-format-label">
-                    @foreach (var (value, label) in ShareCardService.Formats)
+                    @foreach (var (value, label) in mode == ShareMode.Timelapse ? ShareCardService.Formats : ShareCardService.CardFormats)
                     {
                         var id = $"share-format-{value}";
                         <input type="radio" class="btn-check" name="share-format" id="@id"
@@ -203,6 +204,46 @@
                 <p class="form-text">@Strings.Propagations.ShPairSmall</p>
             }
         }
+        else if (IsMethod)
+        {
+            @if (allPhotos.Count > 0)
+            {
+                <div class="share-field">
+                    <div class="share-label" id="share-method-label">@Strings.Propagations.ShMethodPhotos</div>
+                    <div class="share-photos" role="group" aria-labelledby="share-method-label">
+                        @foreach (var photo in MethodPickPhotos)
+                        {
+                            var ticked = methodIds.Contains(photo.Id);
+                            <button type="button" role="checkbox" aria-checked="@(ticked ? "true" : "false")"
+                                    aria-label="@PhotoFrom(photo)" class="share-photo @(ticked ? "ticked" : "left-out")"
+                                    @onclick="() => ToggleMethodPhoto(photo.Id)">
+                                <PhotoImage PhotoId="photo.Id" Framed="false" />
+                                @if (ticked)
+                                {
+                                    <svg class="share-tick" viewBox="0 0 24 24" aria-hidden="true">@Icons.Tick</svg>
+                                }
+                            </button>
+                        }
+                    </div>
+                    @if (methodNote is not null)
+                    {
+                        <p class="form-text mb-0" role="status">@methodNote</p>
+                    }
+                    @if (photoMissing)
+                    {
+                        <p class="form-text">@Strings.Propagations.ShPairMissing</p>
+                    }
+                    else if (photoSmall && gettingFull)
+                    {
+                        <p class="form-text" role="status">@Strings.Propagations.ShGettingFullPair</p>
+                    }
+                    else if (photoSmall)
+                    {
+                        <p class="form-text">@Strings.Propagations.ShPairSmall</p>
+                    }
+                </div>
+            }
+        }
         else if (photos.Count > 0)
         {
             <div class="share-field">
@@ -299,6 +340,32 @@
                     <button type="button" class="btn btn-primary" disabled="@busy" @onclick="SaveAsync">@Strings.Propagations.ShSaveImage</button>
                 }
             </div>
+
+            @if (CanCopyText)
+            {
+                @if (!pasteOpen)
+                {
+                    <button type="button" class="btn btn-link btn-sm link-action ps-0" aria-expanded="false" @onclick="OpenPaste">@Strings.Propagations.ShCopyAsText</button>
+                }
+                else
+                {
+                    <div class="share-field">
+                        <label class="share-label" for="share-paste">@Strings.Propagations.ShLineToPaste</label>
+                        <textarea id="share-paste" class="form-control" rows="2" maxlength="280" @bind="PasteText" @bind:event="oninput"></textarea>
+                        @if (PasteEdited)
+                        {
+                            <button type="button" class="btn btn-link btn-sm link-action ps-0" @onclick="UseOriginalPaste">@Strings.Propagations.ShUseAppWords</button>
+                        }
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-primary" @onclick="CopyPasteAsync">@Strings.Propagations.ShCopyLine</button>
+                    </div>
+                    @if (pasteCopied is not null)
+                    {
+                        <p class="form-text mt-2 mb-0" role="status">@(pasteCopied == true ? Strings.Propagations.ShLineCopied : Strings.Propagations.ShLineCopyFailed)</p>
+                    }
+                }
+            }
         }
 
         @if (message is not null)
@@ -344,6 +411,14 @@
     /// <summary>The line for the starting pair, in place of how far apart the photos are. Picking other photos goes back to the count.</summary>
     [Parameter]
     public string? StartLine { get; set; }
+
+    /// <summary>The propagation being shared. With it, the sheet can lay out the method card and write the line to paste.</summary>
+    [Parameter]
+    public Propagation? ThisPropagation { get; set; }
+
+    /// <summary>The plant the propagation was taken from, when it has one that isn't deleted.</summary>
+    [Parameter]
+    public Plant? Parent { get; set; }
 
     /// <summary>The plant being shared, so the link page can include the rooting it came from.</summary>
     [Parameter]
@@ -395,6 +470,18 @@
     private string? message;
     private string? drawnKey;
     private bool wasOpen;
+
+    // The method card: the photos on it, and the words of its rows. Nothing about them is saved.
+    private readonly HashSet<Guid> methodIds = [];
+    private string methodHow = "";
+    private string methodMedium = "";
+    private string? methodNote;
+    private Measurement? latestRootLength;
+
+    // The line to paste. Null until it is edited, so it follows the name on the card.
+    private bool pasteOpen;
+    private string? pasteText;
+    private bool? pasteCopied;
 
     // The circles and arrows of the photos, read when the sheet opens. They go on a card only when With marks is on,
     // which is off every time the sheet opens
@@ -461,11 +548,12 @@
     private string ActiveFormat => mode == ShareMode.Timelapse ? videoFormat : format;
 
     // The first draw can't know the size yet, so the preview keeps the shape of the card
-    private int PreviewHeight => ActiveFormat switch { "portrait" => 1350, "story" => 1920, _ => 1080 };
+    private int PreviewHeight => ActiveFormat switch { "portrait" => 1350, "pin" => 1620, "story" => 1920, _ => 1080 };
 
     private string CardName => string.IsNullOrWhiteSpace(name) ? Text.Name : name.Trim();
 
-    private bool Edited => CardName != Text.Name || (line ?? "").Trim() != (DefaultLine ?? "");
+    private bool Edited => CardName != Text.Name
+        || (IsMethod ? (methodHow ?? "").Trim() != MethodHowDefault || (methodMedium ?? "").Trim() != MethodMediumDefault : (line ?? "").Trim() != (DefaultLine ?? ""));
 
     private IReadOnlyList<Photo> TickedPhotos => allPhotos.Where(p => !leftOut.Contains(p.Id)).ToList();
 
@@ -527,6 +615,9 @@
                 await LeaveTimelapseAsync();
             ready = false;
             drawnKey = null;
+            pasteOpen = false;
+            pasteText = null;
+            pasteCopied = null;
             return;
         }
 
@@ -575,6 +666,21 @@
         pairPhotos = allPhotos.Count <= 60 ? allPhotos : allPhotos.Take(30).Concat(allPhotos.TakeLast(30)).ToList();
         beforeId = allPhotos.FirstOrDefault()?.Id;
         afterId = allPhotos.LastOrDefault()?.Id;
+        pasteOpen = false;
+        pasteText = null;
+        pasteCopied = null;
+        methodNote = null;
+        methodHow = MethodHowDefault;
+        methodMedium = MethodMediumDefault;
+        methodIds.Clear();
+        foreach (var id in StartingMethodPhotos())
+            methodIds.Add(id);
+        latestRootLength = null;
+        if (Tone == "propagation" && ThisPropagation is not null)
+            latestRootLength = (await Measurements.ForSubjectAsync(SubjectId))
+                .Where(m => m.Kind == MeasureKind.RootLength && !m.IsDeleted)
+                .OrderByDescending(m => m.MeasuredAt)
+                .FirstOrDefault();
         if (PhotoOf(StartBeforeId) is not null && PhotoOf(StartAfterId) is not null)
         {
             mode = ShareMode.Pair;
@@ -614,7 +720,7 @@
 
         if (await Cards.DrawAsync(canvas, spec) is { } drawn)
         {
-            var missing = (spec.PhotoId is not null || spec.Pair is not null) && !drawn.Photo;
+            var missing = (spec.PhotoId is not null || spec.Pair is not null || spec.Method is { Photos.Count: > 0 }) && !drawn.Photo;
             if (missing != photoMissing || drawn.Small != photoSmall)
             {
                 photoMissing = missing;
@@ -622,7 +728,7 @@
                 StateHasChanged();
             }
 
-            IReadOnlyList<string> smallIds = spec.Pair is not null ? drawn.SmallPhotos ?? [] : drawn.Small && spec.PhotoId is not null ? [spec.PhotoId] : [];
+            IReadOnlyList<string> smallIds = spec.Pair is not null || spec.Method is not null ? drawn.SmallPhotos ?? [] : drawn.Small && spec.PhotoId is not null ? [spec.PhotoId] : [];
             foreach (var id in smallIds)
                 if (Guid.TryParse(id, out var small))
                     await GetFullPhotoAsync(small);
@@ -649,6 +755,8 @@
 
     private ShareCardSpec Spec()
     {
+        if (IsMethod)
+            return SinglePhotoSpec() with { PhotoId = null, Frame = null, Marks = null, Line = null, Method = MethodSpec() };
         if (mode != ShareMode.Pair || PhotoOf(beforeId) is not { } a || PhotoOf(afterId) is not { } b)
             return SinglePhotoSpec();
 
@@ -665,7 +773,7 @@
     private ShareCardSide Side(Photo photo) => new(photo.Id.ToString(), photo.Frame, DayText(photo), MarksFor(photo.Id));
 
     // The photos that are on the card now, in the modes that have a photo to draw on
-    private IEnumerable<Guid> CardPhotoIds => mode switch
+    private IEnumerable<Guid> CardPhotoIds => IsMethod ? [] : mode switch
     {
         ShareMode.One when photoId is { } id => [id],
         ShareMode.Pair => new[] { beforeId, afterId }.OfType<Guid>(),
@@ -676,6 +784,98 @@
 
     private IReadOnlyList<ShareCardMark>? MarksFor(Guid id) =>
         withMarks && marksByPhoto.TryGetValue(id, out var list) ? ShareCardMark.Of(list) : null;
+
+    // ---- The method card of a cutting ----
+
+    // The 2:3 card of a propagation with one card on it is the method card, with up to three photos and how it was done
+    private bool IsMethod => Tone == "propagation" && ThisPropagation is not null && mode == ShareMode.One && format == "pin";
+
+    private string MethodHowDefault => ThisPropagation is null ? "" : ShareMethod.HowItStarted(ThisPropagation, Parent);
+
+    private string MethodMediumDefault => ThisPropagation is null ? "" : ShareMethod.MediumName(ThisPropagation.Medium) ?? "";
+
+    // The photos to pick from. A long history leaves out its middle, but never a photo that is on the card
+    private IReadOnlyList<Photo> MethodPickPhotos => allPhotos.Count <= 60 ? allPhotos
+        : pairPhotos.Concat(allPhotos.Where(p => methodIds.Contains(p.Id))).DistinctBy(p => p.Id).OrderBy(p => p.TakenAt).ToList();
+
+    // The oldest photo, the one taken nearest the first roots (or first seedling) and the newest, with no photo twice
+    private List<Guid> StartingMethodPhotos()
+    {
+        if (allPhotos.Count == 0)
+            return [];
+
+        var picked = new List<Photo> { allPhotos[0] };
+        var first = ThisPropagation is null ? null : ThisPropagation.Type == PropagationType.Seed ? ThisPropagation.FirstGerminatedOn : ThisPropagation.FirstRootOn;
+        if (first is { } day)
+            picked.Add(allPhotos.MinBy(p => Math.Abs(Time.LocalDay(p.TakenAt).DayNumber - day.DayNumber))!);
+        picked.Add(allPhotos[^1]);
+        return picked.DistinctBy(p => p.Id).OrderBy(p => p.TakenAt).Select(p => p.Id).ToList();
+    }
+
+    private void ToggleMethodPhoto(Guid id)
+    {
+        if (methodIds.Remove(id))
+            methodNote = null;
+        else if (methodIds.Count >= 3)
+            methodNote = Strings.Propagations.ShTickMaxMethod;
+        else
+        {
+            methodIds.Add(id);
+            methodNote = null;
+        }
+    }
+
+    // "Day 19" when the photo has a day count, otherwise its date
+    private string MethodLabel(Photo photo)
+    {
+        var day = Time.LocalDay(photo.TakenAt);
+        return PhotoAge?.Invoke(day) is { Length: > 0 } age ? char.ToUpperInvariant(age[0]) + age[1..] : DayText(photo);
+    }
+
+    private ShareCardMethod MethodSpec()
+    {
+        var sides = allPhotos.Where(p => methodIds.Contains(p.Id))
+            .Select(p => new ShareCardSide(p.Id.ToString(), p.Frame, MethodLabel(p))).ToList();
+        var rows = new List<ShareCardRow>();
+        if (Clean(methodHow) is { } how)
+            rows.Add(new ShareCardRow(Strings.Propagations.ShHowItStarted, how));
+        if (Clean(methodMedium) is { } medium)
+            rows.Add(new ShareCardRow(Strings.Propagations.ShMedium, medium));
+        return new ShareCardMethod(sides, rows);
+    }
+
+    // ---- The line to paste ----
+
+    private bool CanCopyText => Tone == "propagation" && ThisPropagation is not null && mode is ShareMode.One or ShareMode.Pair;
+
+    private string PasteDefault => ThisPropagation is null ? "" : ShareMethod.PasteLine(ThisPropagation, CardName, latestRootLength, Time.Today());
+
+    // Until it is edited, the line follows the name on the card
+    private string PasteText
+    {
+        get => pasteText ?? PasteDefault;
+        set
+        {
+            pasteText = value;
+            pasteCopied = null;
+        }
+    }
+
+    private bool PasteEdited => pasteText is not null && pasteText.Trim() != PasteDefault;
+
+    private void OpenPaste()
+    {
+        pasteOpen = true;
+        pasteCopied = null;
+    }
+
+    private void UseOriginalPaste()
+    {
+        pasteText = null;
+        pasteCopied = null;
+    }
+
+    private async Task CopyPasteAsync() => pasteCopied = await Cards.CopyTextAsync(PasteText.Trim());
 
     private ShareCardSpec SinglePhotoSpec() => new(
         format,
@@ -1044,14 +1244,32 @@
             <input id="share-name" class="form-control" maxlength="80" @bind="name" @bind:event="oninput" @onchange="WordsChangedAsync" disabled="@Making" />
         </div>
 
-        <div class="share-field">
-            <label class="share-label" for="share-line">@Strings.Propagations.ShWhatItSays</label>
-            <textarea id="share-line" class="form-control" rows="3" maxlength="200" @bind="line" @bind:event="oninput" @onchange="WordsChangedAsync" disabled="@Making"></textarea>
-            @if (Edited)
-            {
-                <button type="button" class="btn btn-link btn-sm link-action ps-0" @onclick="UseOriginalWords" disabled="@Making">@Strings.Propagations.ShUseAppWords</button>
-            }
-        </div>
+        @if (IsMethod)
+        {
+            <div class="share-field">
+                <label class="share-label" for="share-how">@Strings.Propagations.ShHowItStarted</label>
+                <input id="share-how" class="form-control" maxlength="80" @bind="methodHow" @bind:event="oninput" />
+            </div>
+            <div class="share-field">
+                <label class="share-label" for="share-medium">@Strings.Propagations.ShMedium</label>
+                <input id="share-medium" class="form-control" maxlength="80" @bind="methodMedium" @bind:event="oninput" />
+                @if (Edited)
+                {
+                    <button type="button" class="btn btn-link btn-sm link-action ps-0" @onclick="UseOriginalWords">@Strings.Propagations.ShUseAppWords</button>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="share-field">
+                <label class="share-label" for="share-line">@Strings.Propagations.ShWhatItSays</label>
+                <textarea id="share-line" class="form-control" rows="3" maxlength="200" @bind="line" @bind:event="oninput" @onchange="WordsChangedAsync" disabled="@Making"></textarea>
+                @if (Edited)
+                {
+                    <button type="button" class="btn btn-link btn-sm link-action ps-0" @onclick="UseOriginalWords" disabled="@Making">@Strings.Propagations.ShUseAppWords</button>
+                }
+            </div>
+        }
     </text>;
 
     // ---- The time-lapse ----
@@ -1349,6 +1567,8 @@
     {
         name = Text.Name;
         line = DefaultLine ?? "";
+        methodHow = MethodHowDefault;
+        methodMedium = MethodMediumDefault;
         if (mode == ShareMode.Link)
             await SaveLinkAsync();
     }

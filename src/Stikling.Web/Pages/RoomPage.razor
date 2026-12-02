@@ -81,6 +81,12 @@ else
                     </div>
                 }
             </section>
+            @if (here.Room is null)
+            {
+                <div class="room-photo-links">
+                    <a class="btn btn-link btn-sm link-action" href="catalogue?room=@placeId">@Strings.Catalogue.LinkFromRoom</a>
+                </div>
+            }
 
             <h1>@name</h1>
             @if (here.Room is { } room)

@@ -187,14 +187,14 @@ public sealed record ShareCardText(string Name, string? Latin, string? Cultivar,
     private static ShareFigure Counted(int value, string one, string other) =>
         new(value, value == 1 ? one : other);
 
-    private static string Days(int days) => Plural.Of(days, Strings.Propagations.ShareDays_One, Strings.Propagations.ShareDays_Other);
+    internal static string Days(int days) => Plural.Of(days, Strings.Propagations.ShareDays_One, Strings.Propagations.ShareDays_Other);
 
     private static string Format(string format, params object[] args) => F(format, args);
 
     private static string? Capital(string? text) =>
         string.IsNullOrEmpty(text) ? null : char.ToUpperInvariant(text[0]) + text[1..];
 
-    private static string TypeWord(PropagationType type) => type switch
+    internal static string TypeWord(PropagationType type) => type switch
     {
         PropagationType.Cutting => Strings.Propagations.ShareTypeCutting,
         PropagationType.Corm => Strings.Propagations.ShareTypeCorm,

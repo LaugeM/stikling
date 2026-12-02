@@ -708,4 +708,56 @@
     <value>More than a week apart</value>
     <comment>Group on the results page, by days between water changes.</comment>
   </data>
+  <data name="MediumNameSoil" xml:space="preserve">
+    <value>Soil</value>
+    <comment>The plain name of what a propagation grows in.</comment>
+  </data>
+  <data name="MediumNameOrchidBark" xml:space="preserve">
+    <value>Orchid bark</value>
+    <comment>The plain name of what a propagation grows in.</comment>
+  </data>
+  <data name="MediumNameLeca" xml:space="preserve">
+    <value>LECA</value>
+    <comment>The plain name of what a propagation grows in.</comment>
+  </data>
+  <data name="MediumNamePon" xml:space="preserve">
+    <value>PON</value>
+    <comment>The plain name of what a propagation grows in.</comment>
+  </data>
+  <data name="MediumNamePerlite" xml:space="preserve">
+    <value>Perlite</value>
+    <comment>The plain name of what a propagation grows in.</comment>
+  </data>
+  <data name="MediumNameSphagnum" xml:space="preserve">
+    <value>Sphagnum</value>
+    <comment>The plain name of what a propagation grows in.</comment>
+  </data>
+  <data name="MediumNameWater" xml:space="preserve">
+    <value>Water</value>
+    <comment>The plain name of what a propagation grows in.</comment>
+  </data>
+  <data name="MediumNameCormRiser" xml:space="preserve">
+    <value>Corm riser</value>
+    <comment>The plain name of what a propagation grows in.</comment>
+  </data>
+  <data name="PasteSubject" xml:space="preserve">
+    <value>{0} {1}</value>
+    <comment>Start of the line to paste. {0} is the name, like Pothos, {1} is the kind in lower case, like cutting. Gives Pothos cutting. A language that puts the kind first gets a capital on it.</comment>
+  </data>
+  <data name="PasteDay" xml:space="preserve">
+    <value>{0}, day {1}</value>
+    <comment>The line to paste while it is still going. {0} is the name and kind, {1} the number of days.</comment>
+  </data>
+  <data name="PasteFinished" xml:space="preserve">
+    <value>{0}: {1}</value>
+    <comment>The line to paste when it is over. {0} is the name and kind, {1} how it went.</comment>
+  </data>
+  <data name="PasteRoots" xml:space="preserve">
+    <value>roots {0}</value>
+    <comment>Part of the line to paste. {0} is the length of the roots, like 4 cm.</comment>
+  </data>
+  <data name="PasteSeedsUp" xml:space="preserve">
+    <value>{0} of {1} up</value>
+    <comment>Part of the line to paste, for seeds. {0} is how many have come up and {1} how many were sown.</comment>
+  </data>
 </root>

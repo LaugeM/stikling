@@ -916,7 +916,7 @@
     <value>Hvordan deler jeg en plante eller en stikling?</value>
   </data>
   <data name="SharePlantOrCuttingA1" xml:space="preserve">
-    <value>Tryk på &lt;em&gt;Del&lt;/em&gt; på dens side. Stikling laver ét billede med et foto, navnet, en enkel linje om den, fx "Stikling af min Monstera, slog rødder på 18 dage i LECA", og stikling.app med småt i et hjørne. Vælg kvadrat, 4:5 eller 9:16, så det passer til der hvor du lægger det op, og vælg hvilket af dens billeder der skal bruges. På en telefon åbner &lt;em&gt;Del&lt;/em&gt; delemenuen, så billedet går direkte til Instagram, Beskeder eller hvor du nu vælger. Hvor browseren ikke kan det, gemmer &lt;em&gt;Gem billede&lt;/em&gt; det som et billede du selv kan lægge op.</value>
+    <value>Tryk på &lt;em&gt;Del&lt;/em&gt; på dens side. Stikling laver ét billede med et foto, navnet, en enkel linje om den, fx "Stikling af min Monstera, slog rødder på 18 dage i LECA", og stikling.app med småt i et hjørne. Vælg kvadrat, 4:5, 2:3 (til Pinterest) eller 9:16, så det passer til der hvor du lægger det op, og vælg hvilket af dens billeder der skal bruges. På en telefon åbner &lt;em&gt;Del&lt;/em&gt; delemenuen, så billedet går direkte til Instagram, Beskeder eller hvor du nu vælger. Hvor browseren ikke kan det, gemmer &lt;em&gt;Gem billede&lt;/em&gt; det som et billede du selv kan lægge op.</value>
   </data>
   <data name="SharePlantOrCuttingA2" xml:space="preserve">
     <value>Linjen bliver skrevet ud fra det appen har gemt, og den siger kun det den ved. Du kan ændre navnet og linjen før du deler. Det du ændrer, bliver ikke gemt, og intet forlader din enhed før du deler billedet. Uden billede, eller hvis du vælger &lt;em&gt;Intet billede&lt;/em&gt;, får du et kort bygget op om det største tal, fx hvor mange dage den var om at slå rødder.</value>
@@ -1796,5 +1796,20 @@
   </data>
   <data name="DaysBeforeEatingA1" xml:space="preserve">
     <value>Siger etiketten på det du har brugt at du skal vente, skriver du antallet af dage i &lt;em&gt;Dage før spisning&lt;/em&gt; når du logger behandlingen. Du kan også skrive dem på &lt;em&gt;blandingen til behandling&lt;/em&gt; én gang, så følger de med alle de behandlinger du laver med den. Slå &lt;em&gt;Jeg spiser af den&lt;/em&gt; til på en plante du spiser af, fx en krydderurt. Så står der "Etiketten siger at du skal vente til 3. dec" på sagen, på I dag og når du høster (når du høster, står det ved alle planter). Appen gentager kun hvad etiketten siger, og den siger aldrig at en høst er sikker. En høst inden for ventetiden bliver stadig gemt.</value>
+  </data>
+  <data name="PrintCatalogueQ" xml:space="preserve">
+    <value>Kan jeg printe en liste over mine planter?</value>
+  </data>
+  <data name="PrintCatalogueA1" xml:space="preserve">
+    <value>Ja. Tryk på &lt;b&gt;Print et katalog&lt;/b&gt; på siden Din samling for hele samlingen, på et rums side for kun det rum, eller øverst på "Vi er flyttet" for en liste du kan tage med. Hver plante får et billede, sit nummer, sit navn, sit rum og den dag du fik den, og listen deles op efter rum eller slægt. Under &lt;em&gt;Kolonner&lt;/em&gt; vælger du hvad der vises, og det botaniske navn står i kursiv under navnet. Planter der er døde, eller som du har givet væk eller solgt, er ikke med, og øverst på listen står hvor mange. Slå &lt;em&gt;Tag også planter med der er væk&lt;/em&gt; til, så kommer de med i en gruppe til sidst, og ved hver af dem står hvordan og hvornår den forlod samlingen.</value>
+  </data>
+  <data name="PrintCatalogueA2" xml:space="preserve">
+    <value>Prisen er slået fra, medmindre du sætter flueben ved den. Når den er slået til, får hver gruppe og hele listen en sum, og der står hvor mange af dem der har en pris. Tryk på &lt;b&gt;Print eller gem som PDF&lt;/b&gt;, og vælg en printer eller &lt;em&gt;Gem som PDF&lt;/em&gt; i printvinduet. Det du vælger, bliver ikke gemt.</value>
+  </data>
+  <data name="SharePlantOrCuttingA6" xml:space="preserve">
+    <value>På en stikling eller et batch laver størrelsen 2:3 i stedet et metodekort: op til tre billeder side om side, de ældste først, hver med sin dag, og under dem navnet, hvordan den startede, hvad den vokser i og hvor mange dage den var om at slå rødder. Kortet tager først det første billede, det der er taget tættest på de første rødder, og det nyeste. Tryk på et billede for at tage det af kortet eller sætte et andet på, op til tre. Du kan ændre hvordan den startede og vækstmediet før du deler. På en plante er 2:3 det almindelige kort, bare højere.</value>
+  </data>
+  <data name="SharePlantOrCuttingA7" xml:space="preserve">
+    <value>Hvor et billede ikke passer ind, kan du trykke på &lt;em&gt;Kopiér som tekst&lt;/em&gt; under knapperne når du deler en stikling. Så laver appen én enkel linje ud fra det den har gemt, fx "Stikling af Pothos, dag 19: rødder 4 cm, LECA. stikling.app", og &lt;em&gt;Kopiér&lt;/em&gt; lægger den på udklipsholderen. Du kan ændre linjen først. Det du ændrer, bliver ikke gemt.</value>
   </data>
 </root>

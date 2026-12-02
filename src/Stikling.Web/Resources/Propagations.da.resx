@@ -1776,4 +1776,31 @@
   <data name="PaneFiltersCount" xml:space="preserve">
     <value>Filtre ({0})</value>
   </data>
+  <data name="ShMethodPhotos" xml:space="preserve">
+    <value>Billeder på kortet</value>
+  </data>
+  <data name="ShTickMaxMethod" xml:space="preserve">
+    <value>Op til tre billeder på dette kort.</value>
+  </data>
+  <data name="ShHowItStarted" xml:space="preserve">
+    <value>Sådan startede den</value>
+  </data>
+  <data name="ShMedium" xml:space="preserve">
+    <value>Vækstmedie</value>
+  </data>
+  <data name="ShCopyAsText" xml:space="preserve">
+    <value>Kopiér som tekst</value>
+  </data>
+  <data name="ShLineToPaste" xml:space="preserve">
+    <value>Linjen du kan sætte ind</value>
+  </data>
+  <data name="ShCopyLine" xml:space="preserve">
+    <value>Kopiér</value>
+  </data>
+  <data name="ShLineCopied" xml:space="preserve">
+    <value>Kopieret.</value>
+  </data>
+  <data name="ShLineCopyFailed" xml:space="preserve">
+    <value>Kunne ikke kopiere. Markér teksten og kopiér den selv.</value>
+  </data>
 </root>

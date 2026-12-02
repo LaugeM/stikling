@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+    <data name="PageTitle" xml:space="preserve">
+    <value>Plantekatalog</value>
+  </data>
+  <data name="Heading" xml:space="preserve">
+    <value>Print et katalog</value>
+  </data>
+  <data name="Intro" xml:space="preserve">
+    <value>En liste over dine planter som du kan printe eller gemme som PDF, når du flytter, til forsikringen eller til en udstilling. Vælg hvad der skal med. Intet bliver gemt.</value>
+  </data>
+  <data name="OptionsLabel" xml:space="preserve">
+    <value>Hvad der kommer med i kataloget</value>
+  </data>
+  <data name="WhichPlants" xml:space="preserve">
+    <value>Hvilke planter</value>
+  </data>
+  <data name="WholeCollection" xml:space="preserve">
+    <value>Hele samlingen</value>
+  </data>
+  <data name="GroupBy" xml:space="preserve">
+    <value>Grupper efter</value>
+  </data>
+  <data name="GroupRoom" xml:space="preserve">
+    <value>Rum</value>
+  </data>
+  <data name="GroupGenus" xml:space="preserve">
+    <value>Slægt</value>
+  </data>
+  <data name="Columns" xml:space="preserve">
+    <value>Kolonner</value>
+  </data>
+  <data name="ColumnPhoto" xml:space="preserve">
+    <value>Billede</value>
+  </data>
+  <data name="ColumnNumber" xml:space="preserve">
+    <value>Nummer</value>
+  </data>
+  <data name="ColumnBotanical" xml:space="preserve">
+    <value>Botanisk navn</value>
+  </data>
+  <data name="ColumnRoom" xml:space="preserve">
+    <value>Rum</value>
+  </data>
+  <data name="ColumnReceived" xml:space="preserve">
+    <value>Modtaget den</value>
+  </data>
+  <data name="ColumnPrice" xml:space="preserve">
+    <value>Pris</value>
+  </data>
+  <data name="PaperLabel" xml:space="preserve">
+    <value>Kataloget som det ser ud på print</value>
+  </data>
+  <data name="HeadPhoto" xml:space="preserve">
+    <value>Billede</value>
+  </data>
+  <data name="HeadNumber" xml:space="preserve">
+    <value>Nr.</value>
+  </data>
+  <data name="HeadPlant" xml:space="preserve">
+    <value>Plante</value>
+  </data>
+  <data name="HeadRoom" xml:space="preserve">
+    <value>Rum</value>
+  </data>
+  <data name="HeadReceived" xml:space="preserve">
+    <value>Modtaget</value>
+  </data>
+  <data name="HeadPrice" xml:space="preserve">
+    <value>Pris</value>
+  </data>
+  <data name="CountLine_One" xml:space="preserve">
+    <value>{0} plante · printet {1}</value>
+  </data>
+  <data name="CountLine_Other" xml:space="preserve">
+    <value>{0} planter · printet {1}</value>
+  </data>
+  <data name="Total" xml:space="preserve">
+    <value>I alt {0}</value>
+  </data>
+  <data name="PricedOf" xml:space="preserve">
+    <value>({0} af {1} har en pris)</value>
+  </data>
+  <data name="EmptyAll" xml:space="preserve">
+    <value>Der er ingen planter i samlingen endnu.</value>
+  </data>
+  <data name="EmptyRoom" xml:space="preserve">
+    <value>Der er ingen planter i dette rum.</value>
+  </data>
+  <data name="Print" xml:space="preserve">
+    <value>Print eller gem som PDF</value>
+  </data>
+  <data name="LinkFromCollection" xml:space="preserve">
+    <value>Print et katalog</value>
+  </data>
+  <data name="LinkFromRoom" xml:space="preserve">
+    <value>Print et katalog over dette rum</value>
+  </data>
+  <data name="LinkFromMoving" xml:space="preserve">
+    <value>Print et katalog du kan tage med</value>
+  </data>
+  <data name="IncludeGone" xml:space="preserve">
+    <value>Tag også planter med der er væk</value>
+  </data>
+  <data name="GoneLeftOut_One" xml:space="preserve">
+    <value>{0} plante der er væk, er ikke med.</value>
+  </data>
+  <data name="GoneLeftOut_Other" xml:space="preserve">
+    <value>{0} planter der er væk, er ikke med.</value>
+  </data>
+  <data name="GoneListed_One" xml:space="preserve">
+    <value>{0} af dem er væk.</value>
+  </data>
+  <data name="GoneListed_Other" xml:space="preserve">
+    <value>{0} af dem er væk.</value>
+  </data>
+  <data name="EmptyOnlyGone" xml:space="preserve">
+    <value>Der er ingen planter i samlingen at vise.</value>
+  </data>
+</root>
