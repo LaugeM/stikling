@@ -1925,4 +1925,40 @@ Maybe</value>
     <value>Loading…</value>
     <comment>Shown on the All photos page while the photos are read.</comment>
   </data>
+  <data name="OwnFieldsIsLink" xml:space="preserve">
+    <value>It's a link</value>
+    <comment>Switch on an own field of the kind Text, on the add form and in the Your fields sheet.</comment>
+  </data>
+  <data name="OwnFieldsIsLinkHint" xml:space="preserve">
+    <value>Shows as a link that opens in a new tab.</value>
+    <comment>Under the It's a link switch.</comment>
+  </data>
+  <data name="OwnFieldsSeveralPicks" xml:space="preserve">
+    <value>Allow several picks</value>
+    <comment>Switch on an own field of the kind Choice, on the add form and in the Your fields sheet.</comment>
+  </data>
+  <data name="OwnFieldsSeveralPicksHint" xml:space="preserve">
+    <value>Like the months a plant blooms.</value>
+    <comment>Under the Allow several picks switch. An example of what it is for.</comment>
+  </data>
+  <data name="OwnFieldsKindLink" xml:space="preserve">
+    <value>Link</value>
+    <comment>Under an own field that is a text field holding a link, in place of Text.</comment>
+  </data>
+  <data name="OwnFieldsSeveralList" xml:space="preserve">
+    <value>Several of: {0}</value>
+    <comment>Under an own field of the kind Choice that takes several picks. {0} is the choices with commas between.</comment>
+  </data>
+  <data name="OwnFieldsSeveralNote_One" xml:space="preserve">
+    <value>{0} plant has more than one pick. It keeps them until you change them.</value>
+    <comment>Shown when turning off Allow several picks. {0} is 1.</comment>
+  </data>
+  <data name="OwnFieldsSeveralNote_Other" xml:space="preserve">
+    <value>{0} plants have more than one pick. They keep them until you change them.</value>
+    <comment>Shown when turning off Allow several picks. {0} is how many plants have more than one pick.</comment>
+  </data>
+  <data name="OwnFieldsAllowOnePick" xml:space="preserve">
+    <value>Allow one pick</value>
+    <comment>Button that turns off Allow several picks, next to the note on how many plants keep more than one.</comment>
+  </data>
 </root>

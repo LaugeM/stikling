@@ -29,8 +29,25 @@
         </div>
     </div>
 
+    @if (kind == OwnFieldKind.Text)
+    {
+        <div class="form-check form-switch mb-2">
+            <input class="form-check-input" type="checkbox" role="switch" id="@(Prefix)-link" aria-describedby="@(Prefix)-link-hint"
+                   checked="@isLink" @onchange="e => isLink = (bool)(e.Value ?? false)" />
+            <label class="form-check-label" for="@(Prefix)-link">@Strings.Shared.OwnFieldsIsLink</label>
+            <div class="form-text" id="@(Prefix)-link-hint">@Strings.Shared.OwnFieldsIsLinkHint</div>
+        </div>
+    }
+
     @if (kind == OwnFieldKind.Choice)
     {
+        <div class="form-check form-switch mb-2">
+            <input class="form-check-input" type="checkbox" role="switch" id="@(Prefix)-several" aria-describedby="@(Prefix)-several-hint"
+                   checked="@severalPicks" @onchange="e => severalPicks = (bool)(e.Value ?? false)" />
+            <label class="form-check-label" for="@(Prefix)-several">@Strings.Shared.OwnFieldsSeveralPicks</label>
+            <div class="form-text" id="@(Prefix)-several-hint">@Strings.Shared.OwnFieldsSeveralPicksHint</div>
+        </div>
+
         <div class="mb-2">
             <label class="form-label" for="@(Prefix)-choices">@Strings.Shared.OwnFieldFormChoices</label>
             <textarea id="@(Prefix)-choices" class="form-control" form="own-field-none" rows="4" placeholder="@Strings.Shared.OwnFieldFormChoicesPlaceholder"
@@ -67,6 +84,8 @@
     private string name = "";
     private OwnFieldKind kind = OwnFieldKind.Text;
     private string choices = "";
+    private bool isLink;
+    private bool severalPicks;
     private bool busy;
     private string? error;
 
@@ -87,9 +106,12 @@
         try
         {
             var lines = kind == OwnFieldKind.Choice ? choices.Split('\n', StringSplitOptions.TrimEntries) : [];
-            var field = await Fields.AddAsync(name, kind, lines);
+            var field = await Fields.AddAsync(name, kind, lines,
+                isLink: kind == OwnFieldKind.Text && isLink, severalPicks: kind == OwnFieldKind.Choice && severalPicks);
             name = "";
             choices = "";
+            isLink = false;
+            severalPicks = false;
             kind = OwnFieldKind.Text;
             await Added.InvokeAsync(field);
         }

@@ -18,10 +18,10 @@ public sealed class OwnFieldService(IOwnFieldRepository fields, IPlantRepository
     /// show it again. The id comes from the name, so two devices adding "Clone name" make the same
     /// record, unless a field was renamed and still holds that id, then the new one gets an id of its own.
     /// </summary>
-    public async Task<OwnField> AddAsync(string name, OwnFieldKind kind, IEnumerable<string>? choices = null)
+    public async Task<OwnField> AddAsync(string name, OwnFieldKind kind, IEnumerable<string>? choices = null, bool isLink = false, bool severalPicks = false)
     {
         var trimmed = (name ?? "").Trim();
-        var field = new OwnField { Name = trimmed, Kind = kind, Choices = TidyChoices(choices) };
+        var field = new OwnField { Name = trimmed, Kind = kind, Choices = TidyChoices(choices), IsLink = isLink, SeveralPicks = severalPicks };
         if (field.Validate().FirstOrDefault() is { } error)
             throw new InvalidOperationException(error);
 
@@ -43,6 +43,8 @@ public sealed class OwnFieldService(IOwnFieldRepository fields, IPlantRepository
             removed.Name = trimmed;
             removed.Kind = kind;
             removed.Choices = field.Choices;
+            removed.IsLink = isLink;
+            removed.SeveralPicks = severalPicks;
             await fields.SaveAsync(removed);
             return removed;
         }
@@ -85,14 +87,40 @@ public sealed class OwnFieldService(IOwnFieldRepository fields, IPlantRepository
         if (kind == OwnFieldKind.Choice && changed.Choices.Count == 0)
         {
             changed.Choices = [.. (await plants.GetAllAsync())
-                .Select(p => p.OwnFields.TryGetValue(id, out var value) ? value.Trim() : "")
-                .Where(v => v.Length > 0 && v.Length <= OwnField.MaxNameLength)
+                .SelectMany(p => p.OwnFields.TryGetValue(id, out var value) ? OwnFieldValues.Picks(value) : [])
+                .Where(v => v.Length <= OwnField.MaxNameLength)
                 .Distinct(StringComparer.CurrentCultureIgnoreCase)
                 .OrderBy(v => v, StringComparer.CurrentCultureIgnoreCase)
                 .Take(OwnField.MaxChoices)];
         }
         await fields.SaveAsync(changed);
     }
+
+    /// <summary>Makes a Text field a link, or not. Values on plants are never changed.</summary>
+    public async Task SetLinkAsync(Guid id, bool isLink)
+    {
+        var field = await fields.GetAsync(id) ?? throw Gone();
+        if (field.IsLink == isLink)
+            return;
+        var changed = field.Copy();
+        changed.IsLink = isLink;
+        await fields.SaveAsync(changed);
+    }
+
+    /// <summary>Lets a Choice field take several picks, or one. Values on plants are never changed.</summary>
+    public async Task SetSeveralPicksAsync(Guid id, bool several)
+    {
+        var field = await fields.GetAsync(id) ?? throw Gone();
+        if (field.SeveralPicks == several)
+            return;
+        var changed = field.Copy();
+        changed.SeveralPicks = several;
+        await fields.SaveAsync(changed);
+    }
+
+    /// <summary>How many live plants have more than one pick in the field.</summary>
+    public async Task<int> SeveralPicksCountAsync(Guid id) =>
+        (await plants.GetAllAsync()).Count(p => p.OwnFields.TryGetValue(id, out var v) && OwnFieldValues.Picks(v).Count > 1);
 
     /// <summary>Adds a choice to a choice field. One that is already there (ignoring case) is left as it is.</summary>
     public async Task AddChoiceAsync(Guid id, string choice)
@@ -149,10 +177,17 @@ public sealed class OwnFieldService(IOwnFieldRepository fields, IPlantRepository
         var count = 0;
         foreach (var plant in await plants.GetAllAsync())
         {
-            if (!plant.OwnFields.TryGetValue(id, out var value) || !SameName(value, from) || value == spelling)
+            if (!plant.OwnFields.TryGetValue(id, out var value))
+                continue;
+            var lines = OwnFieldValues.Picks(value);
+            if (!lines.Any(l => SameName(l, from)))
+                continue;
+            // Every line that was the old choice becomes the new spelling, and a repeat is dropped
+            var rewrittenValue = OwnFieldValues.JoinPicks(lines.Select(l => SameName(l, from) ? spelling : l), changed.Choices);
+            if (rewrittenValue is null || rewrittenValue == value)
                 continue;
             var rewritten = plant.Copy();
-            rewritten.OwnFields[id] = spelling;
+            rewritten.OwnFields[id] = rewrittenValue;
             await plants.SaveAsync(rewritten);
             count++;
         }
@@ -178,7 +213,7 @@ public sealed class OwnFieldService(IOwnFieldRepository fields, IPlantRepository
     public async Task<int> SetValueAsync(IEnumerable<Guid> plantIds, Guid fieldId, string? value)
     {
         var field = await fields.GetAsync(fieldId) ?? throw Gone();
-        var stored = OwnFieldValues.Normalize(field.Kind, value, out var error);
+        var stored = OwnFieldValues.Normalize(field, value, out var error);
         if (error is not null)
             throw new InvalidOperationException(error);
 

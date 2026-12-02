@@ -135,12 +135,13 @@ public sealed class SpreadsheetImportService(
                 continue;
             var values = rowsToAdd
                 .Select(r => r.Draft.OwnFields.TryGetValue(target.PreviewId, out var v) ? v.Trim() : "")
-                .Where(v => v.Length > 0);
+                .Where(v => v.Length > 0)
+                .ToList();
 
             if (target.IsNew)
             {
                 var choices = target.Kind == OwnFieldKind.Choice ? FitChoices(values, []) : null;
-                var field = await ownFields.AddAsync(target.Name, target.Kind, choices);
+                var field = await ownFields.AddAsync(target.Name, target.Kind, choices, isLink: target.Kind == OwnFieldKind.Text && target.IsLink);
                 if (!liveBefore.ContainsKey(field.Id))
                     result.AddField(field.Id);
                 if (field.Id != target.PreviewId)
@@ -149,7 +150,9 @@ public sealed class SpreadsheetImportService(
             else if (liveBefore.TryGetValue(target.PreviewId, out var existing) && existing.Kind == OwnFieldKind.Choice)
             {
                 var known = new List<string>(existing.Choices);
-                foreach (var choice in FitChoices(values, known))
+                // The picks of a several-picks field are one to a line, and each one is a choice
+                var wanted = existing.SeveralPicks ? values.SelectMany(OwnFieldValues.Picks).ToList() : values;
+                foreach (var choice in FitChoices(wanted, known))
                 {
                     await ownFields.AddChoiceAsync(existing.Id, choice);
                     known.Add(choice);

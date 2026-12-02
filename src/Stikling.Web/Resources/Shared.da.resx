@@ -1448,4 +1448,31 @@ Måske</value>
   <data name="AllPhotosLoading" xml:space="preserve">
     <value>Henter…</value>
   </data>
+  <data name="OwnFieldsIsLink" xml:space="preserve">
+    <value>Det er et link</value>
+  </data>
+  <data name="OwnFieldsIsLinkHint" xml:space="preserve">
+    <value>Vises som et link der åbner i en ny fane.</value>
+  </data>
+  <data name="OwnFieldsSeveralPicks" xml:space="preserve">
+    <value>Tillad flere valg</value>
+  </data>
+  <data name="OwnFieldsSeveralPicksHint" xml:space="preserve">
+    <value>Fx de måneder en plante blomstrer i.</value>
+  </data>
+  <data name="OwnFieldsKindLink" xml:space="preserve">
+    <value>Link</value>
+  </data>
+  <data name="OwnFieldsSeveralList" xml:space="preserve">
+    <value>Flere valg: {0}</value>
+  </data>
+  <data name="OwnFieldsSeveralNote_One" xml:space="preserve">
+    <value>{0} plante har mere end ét valg. Den beholder valgene til du ændrer dem.</value>
+  </data>
+  <data name="OwnFieldsSeveralNote_Other" xml:space="preserve">
+    <value>{0} planter har mere end ét valg. De beholder valgene til du ændrer dem.</value>
+  </data>
+  <data name="OwnFieldsAllowOnePick" xml:space="preserve">
+    <value>Tillad ét valg</value>
+  </data>
 </root>

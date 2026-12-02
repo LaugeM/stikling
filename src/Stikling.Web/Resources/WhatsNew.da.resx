@@ -369,16 +369,19 @@
   <data name="Nov2026DescribePlant" xml:space="preserve">
     <value>Med "Beskriv min plante" under "Mere" på en plantes side får du en kort tekst om planten du kan sende til en ven eller sætte ind i et forum.</value>
   </data>
-  <data name="Dec2026Catalogue" xml:space="preserve">
-    <value>Print et katalog over dine planter, eller over ét rum, med billeder, numre og den dag hver plante kom. Du kan også tage planter med der er væk. Praktisk ved flytning eller til forsikringen.</value>
-  </data>
-  <data name="Dec2026ShareCards" xml:space="preserve">
-    <value>Delekort fås i 2:3 til Pinterest, og en stiklings kort viser hvordan du fik den til at slå rødder. "Kopiér som tekst" giver dig en linje du kan sætte ind hvor et billede ikke passer.</value>
+  <data name="Dec2026OwnFieldLinks" xml:space="preserve">
+    <value>Dine egne felter kan rumme et link der åbner i en ny fane, og i et valgfelt kan du vælge flere, fx de måneder en plante blomstrer i.</value>
   </data>
   <data name="Dec2026OpenedUseBy" xml:space="preserve">
     <value>Du kan skrive hvornår en vare blev åbnet og hvor mange måneder den holder, og hvor længe en gødning eller blanding til behandling holder når den er blandet. Udstyr viser så det der skal bruges snart.</value>
   </data>
   <data name="Dec2026DaysBeforeEating" xml:space="preserve">
     <value>På en behandling og en blanding til behandling kan du skrive hvor mange dage etiketten siger du skal vente med at spise af planten. Sagen, I dag og høst viser så hvilken dag du skal vente til. Slå &quot;Jeg spiser af den&quot; til på en plante for at se det på sagen og I dag.</value>
+  </data>
+  <data name="Dec2026Catalogue" xml:space="preserve">
+    <value>Print et katalog over dine planter, eller over ét rum, med billeder, numre og den dag hver plante kom. Du kan også tage planter med der er væk. Praktisk ved flytning eller til forsikringen.</value>
+  </data>
+  <data name="Dec2026ShareCards" xml:space="preserve">
+    <value>Delekort fås i 2:3 til Pinterest, og en stiklings kort viser hvordan du fik den til at slå rødder. "Kopiér som tekst" giver dig en linje du kan sætte ind hvor et billede ikke passer.</value>
   </data>
 </root>

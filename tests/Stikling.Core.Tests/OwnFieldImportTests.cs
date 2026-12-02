@@ -97,7 +97,8 @@ public class OwnFieldImportTests
         var guess = Guess("Name,sun\nBasil,Full\n", sun);
 
         Assert.Equal(ImportField.OwnField, guess.Matches[1]);
-        Assert.Equal(new ImportOwnField("Sun", OwnFieldKind.Choice, sun.Id), guess.Targets[1]);
+        Assert.Equal(sun.Id, guess.Targets[1]!.ExistingId);
+        Assert.Equal(["Full"], guess.Targets[1]!.Choices);
     }
 
     [Fact]

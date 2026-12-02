@@ -63,6 +63,27 @@ public sealed class OwnField : Entity
     /// <summary>What the field is on. Only plants for now.</summary>
     public OwnFieldSubject For { get; set; } = OwnFieldSubject.Plants;
 
+    /// <summary>
+    /// A Text field that holds a web address, shown as a link that opens in a new tab when it starts
+    /// with http or https. A flag and not a kind of its own, since a new <see cref="OwnFieldKind"/>
+    /// would stop older versions reading the field. Ignored for the other kinds.
+    /// </summary>
+    public bool IsLink { get; set; }
+
+    /// <summary>
+    /// A Choice field where a plant can have more than one of the choices. The picks are kept in the
+    /// same text value, one per line, so an older version shows them as plain text. Ignored for the other kinds.
+    /// </summary>
+    public bool SeveralPicks { get; set; }
+
+    /// <summary>True when this is a Text field that holds a link.</summary>
+    [JsonIgnore]
+    public bool HoldsLink => Kind == OwnFieldKind.Text && IsLink;
+
+    /// <summary>True when this is a Choice field that takes several picks.</summary>
+    [JsonIgnore]
+    public bool TakesSeveral => Kind == OwnFieldKind.Choice && SeveralPicks;
+
     /// <summary>The id a new field with this name gets. The same for "Clone name" and " clone name ".</summary>
     public static Guid IdFor(string name) => NameBasedId.For(IdNamespace, name.Trim().ToLowerInvariant());
 

@@ -190,3 +190,12 @@ a.plant-name:hover {
         max-width: 16rem;
     }
 }
+
+.own-field-link {
+    display: inline-block;
+    max-width: 18rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+}

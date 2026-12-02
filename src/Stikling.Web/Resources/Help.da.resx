@@ -325,7 +325,7 @@
     <value>Kan jeg tilføje et felt som appen ikke har?</value>
   </data>
   <data name="AddFieldAppDoesnTA1" xml:space="preserve">
-    <value>Ja. Åbn &lt;em&gt;Dine felter&lt;/em&gt; i Indstillinger, eller tryk på &lt;em&gt;Tilføj et felt af dine egne&lt;/em&gt; under &lt;em&gt;Flere detaljer&lt;/em&gt; i plantens formular. Et felt kan rumme tekst, et tal, en dato eller et valg fra en liste du selv laver, fx klonnavn, præmier eller luftfugtighed. Det vises på plantens side når du har udfyldt det, søgningen finder teksten og valgene, og regnearkseksporten har en kolonne til det. I plantetabellen kan hvert felt være en kolonne som du kan sortere efter. Et valgfelt og Hvordan den er dyrket kan bruges til at indsnævre plantelisten med menuen Felter ved siden af filtrene. Under Vælg kan du med &lt;em&gt;Angiv et felt&lt;/em&gt; udfylde et felt på flere planter på én gang. Fjerner du et felt, bliver det skjult. Værdierne bliver på dine planter og kommer tilbage hvis du tilføjer et felt med samme navn igen.</value>
+    <value>Ja. Åbn &lt;em&gt;Dine felter&lt;/em&gt; i Indstillinger, eller tryk på &lt;em&gt;Tilføj et felt af dine egne&lt;/em&gt; under &lt;em&gt;Flere detaljer&lt;/em&gt; i plantens formular. Et felt kan rumme tekst, et tal, en dato eller et valg fra en liste du selv laver, fx klonnavn, præmier eller luftfugtighed. Et tekstfelt kan rumme et link, fx til en sælgers opslag eller en plejeside, og linket åbner i en ny fane. I et valgfelt kan du vælge flere, fx de måneder en plante blomstrer i. Feltet vises på plantens side når du har udfyldt det, søgningen finder teksten og valgene, og regnearkseksporten har en kolonne til det. I plantetabellen kan hvert felt være en kolonne som du kan sortere efter. Et valgfelt og Hvordan den er dyrket kan bruges til at indsnævre plantelisten med menuen Felter ved siden af filtrene. Under Vælg kan du med &lt;em&gt;Angiv et felt&lt;/em&gt; udfylde et felt på flere planter på én gang. Fjerner du et felt, bliver det skjult. Værdierne bliver på dine planter og kommer tilbage hvis du tilføjer et felt med samme navn igen.</value>
   </data>
   <data name="WhereNoteTissueCultureSeedQ" xml:space="preserve">
     <value>Hvor noterer jeg vævskultur, frødyrket eller et samlernummer?</value>
@@ -1785,6 +1785,18 @@
   <data name="DescribePlantA2" xml:space="preserve">
     <value>Rummet, prisen, dens tags og hvor den kom fra er kun med hvis du sætter flueben ved dem. Det du sætter flueben ved, bliver ikke gemt, og intet forlader din enhed før du deler teksten eller sætter den ind. Vil du sende et billede med, så brug <b>Del</b> på plantens side.</value>
   </data>
+  <data name="OpenedUseByQ" xml:space="preserve">
+    <value>Hvordan holder jeg styr på hvornår noget blev åbnet?</value>
+  </data>
+  <data name="OpenedUseByA1" xml:space="preserve">
+    <value>En flaske gødning eller neemolie holder kun et stykke tid når den først er åbnet. På Lagersiden udfylder du &lt;em&gt;Åbnet den&lt;/em&gt; og &lt;em&gt;Holder efter åbning&lt;/em&gt; (i måneder) ved en vare, så står der under varen hvornår den skal være brugt. Lad felterne stå tomme hvis etiketten ikke siger det. En gemt gødning og en blanding til behandling har &lt;em&gt;Smid ud efter&lt;/em&gt;, som regnes fra den dag du sidst blandede en kande eller flaske af den. Tryk på &lt;em&gt;Blandet en kande&lt;/em&gt; ved en gødning eller &lt;em&gt;Blandet en flaske&lt;/em&gt; ved en blanding når du laver en. Under Udstyr samler &lt;em&gt;Skal bruges snart&lt;/em&gt; så det der har højst 14 dage tilbage eller er over tiden. Der kommer ikke noget på I dag.</value>
+  </data>
+  <data name="DaysBeforeEatingQ" xml:space="preserve">
+    <value>Hvor længe skal jeg vente med at spise af en behandlet plante?</value>
+  </data>
+  <data name="DaysBeforeEatingA1" xml:space="preserve">
+    <value>Siger etiketten på det du har brugt at du skal vente, skriver du antallet af dage i &lt;em&gt;Dage før spisning&lt;/em&gt; når du logger behandlingen. Du kan også skrive dem på &lt;em&gt;blandingen til behandling&lt;/em&gt; én gang, så følger de med alle de behandlinger du laver med den. Slå &lt;em&gt;Jeg spiser af den&lt;/em&gt; til på en plante du spiser af, fx en krydderurt. Så står der "Etiketten siger at du skal vente til 3. dec" på sagen, på I dag og når du høster (når du høster, står det ved alle planter). Appen gentager kun hvad etiketten siger, og den siger aldrig at en høst er sikker. En høst inden for ventetiden bliver stadig gemt.</value>
+  </data>
   <data name="PrintCatalogueQ" xml:space="preserve">
     <value>Kan jeg printe en liste over mine planter?</value>
   </data>
@@ -1799,17 +1811,5 @@
   </data>
   <data name="SharePlantOrCuttingA7" xml:space="preserve">
     <value>Hvor et billede ikke passer ind, kan du trykke på &lt;em&gt;Kopiér som tekst&lt;/em&gt; under knapperne når du deler en stikling. Så laver appen én enkel linje ud fra det den har gemt, fx "Stikling af Pothos, dag 19: rødder 4 cm, LECA. stikling.app", og &lt;em&gt;Kopiér&lt;/em&gt; lægger den på udklipsholderen. Du kan ændre linjen først. Det du ændrer, bliver ikke gemt.</value>
-  </data>
-  <data name="OpenedUseByQ" xml:space="preserve">
-    <value>Hvordan holder jeg styr på hvornår noget blev åbnet?</value>
-  </data>
-  <data name="OpenedUseByA1" xml:space="preserve">
-    <value>En flaske gødning eller neemolie holder kun et stykke tid når den først er åbnet. På Lagersiden udfylder du &lt;em&gt;Åbnet den&lt;/em&gt; og &lt;em&gt;Holder efter åbning&lt;/em&gt; (i måneder) ved en vare, så står der under varen hvornår den skal være brugt. Lad felterne stå tomme hvis etiketten ikke siger det. En gemt gødning og en blanding til behandling har &lt;em&gt;Smid ud efter&lt;/em&gt;, som regnes fra den dag du sidst blandede en kande eller flaske af den. Tryk på &lt;em&gt;Blandet en kande&lt;/em&gt; ved en gødning eller &lt;em&gt;Blandet en flaske&lt;/em&gt; ved en blanding når du laver en. Under Udstyr samler &lt;em&gt;Skal bruges snart&lt;/em&gt; så det der har højst 14 dage tilbage eller er over tiden. Der kommer ikke noget på I dag.</value>
-  </data>
-  <data name="DaysBeforeEatingQ" xml:space="preserve">
-    <value>Hvor længe skal jeg vente med at spise af en behandlet plante?</value>
-  </data>
-  <data name="DaysBeforeEatingA1" xml:space="preserve">
-    <value>Siger etiketten på det du har brugt at du skal vente, skriver du antallet af dage i &lt;em&gt;Dage før spisning&lt;/em&gt; når du logger behandlingen. Du kan også skrive dem på &lt;em&gt;blandingen til behandling&lt;/em&gt; én gang, så følger de med alle de behandlinger du laver med den. Slå &lt;em&gt;Jeg spiser af den&lt;/em&gt; til på en plante du spiser af, fx en krydderurt. Så står der "Etiketten siger at du skal vente til 3. dec" på sagen, på I dag og når du høster (når du høster, står det ved alle planter). Appen gentager kun hvad etiketten siger, og den siger aldrig at en høst er sikker. En høst inden for ventetiden bliver stadig gemt.</value>
   </data>
 </root>

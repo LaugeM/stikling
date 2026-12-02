@@ -429,7 +429,7 @@
     <comment>Question in the "Plants" part of the Help page.</comment>
   </data>
   <data name="AddFieldAppDoesnTA1" xml:space="preserve">
-    <value>Yes. Open &lt;em&gt;Your fields&lt;/em&gt; in Settings, or tap &lt;em&gt;Add a field of your own&lt;/em&gt; under &lt;em&gt;More details&lt;/em&gt; on the plant form. A field can hold text, a number, a date or a choice from a list you set, like clone name, awards or humidity. It shows on the plant's page once you've filled it in, the search finds the text and the choices, and the spreadsheet export has a column for it. In the plant table each field can be a column and sorted by. A choice field, and How it was raised, can narrow the plant list with the Fields menu next to the filters. In Select, &lt;em&gt;Set a field&lt;/em&gt; fills one in on several plants at once. Removing a field hides it. The values stay on your plants and come back if you add a field with the same name again.</value>
+    <value>Yes. Open &lt;em&gt;Your fields&lt;/em&gt; in Settings, or tap &lt;em&gt;Add a field of your own&lt;/em&gt; under &lt;em&gt;More details&lt;/em&gt; on the plant form. A field can hold text, a number, a date or a choice from a list you set, like clone name, awards or humidity. A text field can be a link, like a seller's listing or a care page, and opens in a new tab. A choice field can take several picks, like the months a plant blooms. A field shows on the plant's page once you've filled it in, the search finds the text and the choices, and the spreadsheet export has a column for it. In the plant table each field can be a column and sorted by. A choice field, and How it was raised, can narrow the plant list with the Fields menu next to the filters. In Select, &lt;em&gt;Set a field&lt;/em&gt; fills one in on several plants at once. Removing a field hides it. The values stay on your plants and come back if you add a field with the same name again.</value>
     <comment>Answer to "Can I add a field the app doesn't have?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="WhereNoteTissueCultureSeedQ" xml:space="preserve">
@@ -2355,6 +2355,22 @@
     <value>The room, the price, its tags and where it came from stay out unless you tick them. Nothing you tick is saved, and nothing leaves your device until you share or paste it. To send a photo too, use <b>Share</b> on the plant's page.</value>
     <comment>Second answer about Describe my plant on the Help page.</comment>
   </data>
+  <data name="OpenedUseByQ" xml:space="preserve">
+    <value>How do I keep track of when something was opened?</value>
+    <comment>Question in the "Pots, mixes and fertilisers" part of the Help page.</comment>
+  </data>
+  <data name="OpenedUseByA1" xml:space="preserve">
+    <value>A bottle of fertiliser or neem oil only keeps so long once opened. On the Stock page, fill in &lt;em&gt;Opened on&lt;/em&gt; and &lt;em&gt;Keeps once opened&lt;/em&gt; (in months) for a supply, and its row shows the day to use it by. Leave them empty if the label doesn't say. A saved feed and a treatment recipe have &lt;em&gt;Throw away after&lt;/em&gt;, counted from the day a can or bottle of it was last mixed: tap &lt;em&gt;Mixed a can&lt;/em&gt; on a feed, or &lt;em&gt;Mixed a bottle&lt;/em&gt; on a recipe, when you make one. Supplies then lists what is within 14 days of its day, or past it, under &lt;em&gt;Use up soon&lt;/em&gt;. Nothing is added to Today.</value>
+    <comment>Answer to "How do I keep track of when something was opened?" on the Help page. Keep the HTML tags where they are.</comment>
+  </data>
+  <data name="DaysBeforeEatingQ" xml:space="preserve">
+    <value>How long should I wait before eating from a treated plant?</value>
+    <comment>Question in the "Pests and problems" part of the Help page.</comment>
+  </data>
+  <data name="DaysBeforeEatingA1" xml:space="preserve">
+    <value>When the label on what you used says to wait, type the days under &lt;em&gt;Days before eating&lt;/em&gt; as you log the treatment, or put them on the &lt;em&gt;treatment recipe&lt;/em&gt; once so every treatment made with it carries them. Switch on &lt;em&gt;I eat this&lt;/em&gt; on a plant you eat from, like a herb. The case, Today and the harvest form then say "the label says to wait until 3 Dec" (the harvest form says it for any plant you log a harvest on). The app only repeats what the label says, and it never says a harvest is safe. A harvest that falls inside the wait is still saved.</value>
+    <comment>Answer to "How long should I wait before eating from a treated plant?" on the Help page. Keep the HTML tags where they are.</comment>
+  </data>
   <data name="PrintCatalogueQ" xml:space="preserve">
     <value>Can I print a list of my plants?</value>
     <comment>The question on the Help page about the plant catalogue.</comment>
@@ -2374,21 +2390,5 @@
   <data name="SharePlantOrCuttingA7" xml:space="preserve">
     <value>Where pictures don't fit, tap &lt;em&gt;Copy as text&lt;/em&gt; under the buttons on a cutting's Share sheet. It writes one plain line from what the app has kept, like "Pothos cutting, day 19: roots 4 cm, LECA. stikling.app", and &lt;em&gt;Copy&lt;/em&gt; puts it on the clipboard. You can change the line first. Nothing you change is saved.</value>
     <comment>Answer to "How do I share a plant or a cutting?" on the Help page. Keep the HTML tags where they are.</comment>
-  </data>
-  <data name="OpenedUseByQ" xml:space="preserve">
-    <value>How do I keep track of when something was opened?</value>
-    <comment>Question in the "Pots, mixes and fertilisers" part of the Help page.</comment>
-  </data>
-  <data name="OpenedUseByA1" xml:space="preserve">
-    <value>A bottle of fertiliser or neem oil only keeps so long once opened. On the Stock page, fill in &lt;em&gt;Opened on&lt;/em&gt; and &lt;em&gt;Keeps once opened&lt;/em&gt; (in months) for a supply, and its row shows the day to use it by. Leave them empty if the label doesn't say. A saved feed and a treatment recipe have &lt;em&gt;Throw away after&lt;/em&gt;, counted from the day a can or bottle of it was last mixed: tap &lt;em&gt;Mixed a can&lt;/em&gt; on a feed, or &lt;em&gt;Mixed a bottle&lt;/em&gt; on a recipe, when you make one. Supplies then lists what is within 14 days of its day, or past it, under &lt;em&gt;Use up soon&lt;/em&gt;. Nothing is added to Today.</value>
-    <comment>Answer to "How do I keep track of when something was opened?" on the Help page. Keep the HTML tags where they are.</comment>
-  </data>
-  <data name="DaysBeforeEatingQ" xml:space="preserve">
-    <value>How long should I wait before eating from a treated plant?</value>
-    <comment>Question in the "Pests and problems" part of the Help page.</comment>
-  </data>
-  <data name="DaysBeforeEatingA1" xml:space="preserve">
-    <value>When the label on what you used says to wait, type the days under &lt;em&gt;Days before eating&lt;/em&gt; as you log the treatment, or put them on the &lt;em&gt;treatment recipe&lt;/em&gt; once so every treatment made with it carries them. Switch on &lt;em&gt;I eat this&lt;/em&gt; on a plant you eat from, like a herb. The case, Today and the harvest form then say "the label says to wait until 3 Dec" (the harvest form says it for any plant you log a harvest on). The app only repeats what the label says, and it never says a harvest is safe. A harvest that falls inside the wait is still saved.</value>
-    <comment>Answer to "How long should I wait before eating from a treated plant?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
 </root>
