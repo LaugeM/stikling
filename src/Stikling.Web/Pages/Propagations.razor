@@ -530,7 +530,7 @@ else
         status = "";
         drawn = null;
         shareOpen = true;
-        format = await ShareCard.GetFormatAsync();
+        format = await ShareCard.GetPlainFormatAsync();
         await DrawAsync();
     }
 

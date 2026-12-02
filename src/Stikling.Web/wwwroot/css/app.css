@@ -3522,6 +3522,34 @@ main.app-content:has(.form-bar) {
     }
 }
 
+/* The plant catalogue prints only its paper, on the A4 set above. Its own rules are in Pages/Catalogue.razor.css. */
+@media print {
+    :root:has(.catalogue-page),
+    body:has(.catalogue-page) {
+        background: #ffffff !important;
+        color: #1d2520;
+    }
+
+    body:has(.catalogue-page) .app-header,
+    body:has(.catalogue-page) .app-nav,
+    body:has(.catalogue-page) .update-banner,
+    body:has(.catalogue-page) .first-sync-banner {
+        display: none !important;
+    }
+
+    body:has(.catalogue-page) .app-shell {
+        display: block !important;
+        min-height: 0 !important;
+    }
+
+    body:has(.catalogue-page) .app-content,
+    body:has(.catalogue-page) .page-wide {
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+}
+
 /* A plant's story prints only its page, on the A4 set above. */
 @media print {
     :root:has(.story-page),

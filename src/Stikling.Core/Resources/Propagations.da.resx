@@ -534,4 +534,43 @@
   <data name="WaterMoreThanWeek" xml:space="preserve">
     <value>Mere end en uge imellem</value>
   </data>
+  <data name="MediumNameSoil" xml:space="preserve">
+    <value>Jord</value>
+  </data>
+  <data name="MediumNameOrchidBark" xml:space="preserve">
+    <value>Orkidébark</value>
+  </data>
+  <data name="MediumNameLeca" xml:space="preserve">
+    <value>LECA</value>
+  </data>
+  <data name="MediumNamePon" xml:space="preserve">
+    <value>PON</value>
+  </data>
+  <data name="MediumNamePerlite" xml:space="preserve">
+    <value>Perlite</value>
+  </data>
+  <data name="MediumNameSphagnum" xml:space="preserve">
+    <value>Sphagnummos</value>
+  </data>
+  <data name="MediumNameWater" xml:space="preserve">
+    <value>Vand</value>
+  </data>
+  <data name="MediumNameCormRiser" xml:space="preserve">
+    <value>Knoldstativ</value>
+  </data>
+  <data name="PasteSubject" xml:space="preserve">
+    <value>{1} af {0}</value>
+  </data>
+  <data name="PasteDay" xml:space="preserve">
+    <value>{0}, dag {1}</value>
+  </data>
+  <data name="PasteFinished" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="PasteRoots" xml:space="preserve">
+    <value>rødder {0}</value>
+  </data>
+  <data name="PasteSeedsUp" xml:space="preserve">
+    <value>{0} af {1} er kommet op</value>
+  </data>
 </root>
