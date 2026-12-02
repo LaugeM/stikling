@@ -65,9 +65,6 @@
   <data name="ComingNextSeasons" xml:space="preserve">
     <value>Cold and the seasons: the lowest temperature a plant takes, a list of plants to bring in before frost, daylight hours where you live, and good months for repotting.</value>
   </data>
-  <data name="ComingNextSupplyDates" xml:space="preserve">
-    <value>When supplies and mixes were opened and when to use them by, and how long the label says to wait before eating from a plant after a treatment.</value>
-  </data>
   <data name="ComingNextSharing" xml:space="preserve">
     <value>A catalogue of your collection to print, more sizes for share cards, and a public page for just one genus or tag.</value>
   </data>
@@ -456,5 +453,13 @@
   <data name="Nov2026DescribePlant" xml:space="preserve">
     <value>Describe my plant, under More on a plant, writes a short text about it to send to a friend or paste into a forum.</value>
     <comment>A line in What&apos;s new, November 2026.</comment>
+  </data>
+  <data name="Dec2026OpenedUseBy" xml:space="preserve">
+    <value>Supplies can have the day they were opened and how many months they keep, and a feed or treatment recipe can have a throw-away-after. Supplies lists what to use up soon.</value>
+    <comment>A line in What&apos;s new, December 2026.</comment>
+  </data>
+  <data name="Dec2026DaysBeforeEating" xml:space="preserve">
+    <value>A treatment and a treatment recipe can carry the days the label says to wait before eating from the plant, and the case, Today and the harvest form say the day to wait until. Mark a plant with &quot;I eat this&quot; on its form to see it on the case and Today.</value>
+    <comment>A line in What&apos;s new, December 2026.</comment>
   </data>
 </root>

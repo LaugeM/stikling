@@ -314,6 +314,10 @@ else
                                 <div class="item-name">@Labels.For(view.Case.Pest)</div>
                                 <div class="item-meta">
                                     <span class="pest-due now">@Labels.Due(view)</span>
+                                    @if (EatingWait.Covers(view.EatingWaitUntil, Today))
+                                    {
+                                        <span>· @F(Strings.Pests.WaitUntil, Labels.Date(view.EatingWaitUntil!.Value))</span>
+                                    }
                                     @if (view.Step is { } step)
                                     {
                                         @if (PlanProgress.Repeats(view.Case))

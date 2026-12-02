@@ -329,6 +329,13 @@ else
                         </InputSelect>
                     </div>
                 }
+                <div class="form-check form-switch mb-1">
+                    <input class="form-check-input" type="checkbox" role="switch" id="eats-it"
+                           checked="@plant.EatsIt" aria-describedby="eats-it-help"
+                           @onchange="e => plant.EatsIt = e.Value is true" />
+                    <label class="form-check-label" for="eats-it">@Strings.PlantEdit.EatsIt</label>
+                </div>
+                <div class="form-text" id="eats-it-help">@Strings.PlantEdit.EatsItHelp</div>
             </FormSection>
 
             <FormSection Title="@Strings.PlantEdit.SectionPot" Summary="@PotSummary" Open="openPot">
@@ -850,7 +857,8 @@ else
         plant.LikesLight is { } light ? Labels.For(light) : null,
         plant.LikesWater is { } water ? Labels.For(water) : null,
         plant.LikesHumidity is { } humidity ? Labels.For(humidity) : null,
-        plant.GrowingSeason is { } season ? Labels.For(season) : null);
+        plant.GrowingSeason is { } season ? Labels.For(season) : null,
+        plant.EatsIt ? Strings.PlantEdit.EatsIt : null);
     private bool openPot;
     private bool openTags;
     private bool openHand;
@@ -975,7 +983,7 @@ else
 
         // All closed when adding, even from a copy, where the summaries show what was copied
         openLives = !isNew && (!string.IsNullOrWhiteSpace(form.Location) || plant.Light is not null);
-        openLikes = !isNew && CareLikes.HasAny(plant);
+        openLikes = !isNew && (CareLikes.HasAny(plant) || plant.EatsIt);
         openPot = !isNew && (plant.SoilMixId is not null || plant.InnerPotId is not null || plant.OuterPotId is not null);
         openTags = !isNew && plant.Tags.Count > 0;
         openHand = !isNew && plant.NeedsAHand.Count > 0;

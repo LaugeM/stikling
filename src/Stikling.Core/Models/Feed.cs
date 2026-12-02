@@ -16,6 +16,9 @@ public sealed class Feed : Entity
 
     public string? Notes { get; set; }
 
+    /// <summary>Months to keep a can of it after it is mixed, then throw it away. Null means it isn't tracked.</summary>
+    public int? KeepsMonths { get; set; }
+
     /// <summary>What goes in the water, in the order it goes in.</summary>
     public List<ProductDose> Products { get; set; } = [];
 
@@ -96,6 +99,9 @@ public sealed class Feed : Entity
 
         if (Products.Any(p => p.Per <= 0))
             errors.Add(Models.Doses.NoWater);
+
+        if (!KeepsMonths.IsValidKeeps())
+            errors.Add(Strings.Stock.KeepsMonthsRange);
 
         return errors;
     }
