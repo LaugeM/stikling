@@ -118,6 +118,12 @@
                       @bind="draft.Notes"></textarea>
         </div>
 
+        <div class="mb-3">
+            <label class="form-label" for="feed-keeps">@Strings.Supplies.FeedsKeeps</label>
+            <InputNumber id="feed-keeps" class="form-control" @bind-Value="draft.KeepsMonths" min="1" max="120" step="1" inputmode="numeric" aria-describedby="feed-keeps-help" />
+            <div class="form-text" id="feed-keeps-help">@Strings.Supplies.FeedsKeepsHint</div>
+        </div>
+
         <div class="form-actions">
             <button type="button" class="btn btn-primary" disabled="@busy" @onclick="SaveAsync">
                 @(editing ? Strings.Supplies.SaveChanges : Strings.Supplies.FeedsSubmitAdd)
@@ -191,6 +197,10 @@ else
                             <div class="feed-use">
                                 <button type="button" class="btn btn-link btn-sm link-action" aria-expanded="@(cansFor == use.Feed.Id)"
                                         @onclick="() => ToggleCansAsync(use.Feed)">@F(Strings.Supplies.CanLastMixed, Labels.Date(lastCan))</button>
+                                @if (use.Feed.KeepsMonths.UseByFrom(lastCan) is { } throwAway)
+                                {
+                                    <span class="@(throwAway < Time.Today() ? "text-danger" : null)">· @F(throwAway < Time.Today() ? Strings.Supplies.ThrowAwayPassed : Strings.Supplies.ThrowAwayDay, Labels.Date(throwAway))</span>
+                                }
                             </div>
                         }
                         @if (cansFor == use.Feed.Id)

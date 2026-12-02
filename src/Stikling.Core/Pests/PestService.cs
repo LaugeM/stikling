@@ -22,6 +22,7 @@ namespace Stikling.Core.Pests;
 /// <param name="StepCount">How many steps the plan on the case has.</param>
 /// <param name="PlanDoneOn">When the question after the last step is due, once every step is done.</param>
 /// <param name="PlanDone">Every step is done and <paramref name="PlanDoneOn"/> has come.</param>
+/// <param name="EatingWaitUntil">The day the label's wait before eating from the case's plants ends, when a treatment carries one. Null when none does.</param>
 public sealed record PestCaseView(
     PestCase Case,
     string? Room,
@@ -37,7 +38,8 @@ public sealed record PestCaseView(
     int StepCount = 0,
     DateOnly? PlanDoneOn = null,
     bool PlanDone = false,
-    int Round = 1)
+    int Round = 1,
+    DateOnly? EatingWaitUntil = null)
 {
     /// <summary>The weeks the count has to reach.</summary>
     public int CleanWeeks => CleanTarget / 7;
@@ -163,6 +165,7 @@ public static class PestService
         int? days = since is { } s ? today.DayNumber - s.DayNumber : null;
         var target = Math.Max(1, cleanWeeks) * 7;
 
+        var covered = PlantsIn(item, plants, places);
         var recent = since is { } from && TreatmentsFor(list, item.Id).Any(t =>
             (t.Kind == PestTreatmentKind.Checked || (t.Kind == PestTreatmentKind.TrapCount && t.OnTrap is not null))
             && t.OccurredOn >= from
@@ -172,7 +175,7 @@ public static class PestService
         return new PestCaseView(
             item,
             item.Scope == PestScope.Room ? places.NameOf(item.PlaceId) : null,
-            PlantsIn(item, plants, places),
+            covered,
             LastFor(item, list),
             next,
             next is { } due ? due.DayNumber - today.DayNumber : null,
@@ -184,7 +187,9 @@ public static class PestService
             item.PlanStartedOn is null ? 0 : item.PlanSteps.Count,
             doneOn,
             doneOn is { } d && today >= d,
-            PlanProgress.CurrentRound(item, list));
+            PlanProgress.CurrentRound(item, list),
+            // Only said for plants marked as eaten
+            covered.Any(p => p.EatsIt) ? EatingWait.Until(list, item.Id) : null);
     }
 
     /// <summary>
@@ -378,6 +383,7 @@ public static class PestService
         else
         {
             draft.What = last?.What;
+            draft.DaysBeforeEating = last?.DaysBeforeEating;
         }
 
         return draft;
@@ -436,7 +442,8 @@ public static class PestService
             !t.Skipped && (t.Kind != PestTreatmentKind.TrapCount
             || (item.Status == PestCaseStatus.Monitoring && t.OnTrap is not null)));
 
-    private static bool Covers(PestCase item, Plant plant, Places places) => IsFoundOn(item, plant.Id) || item.Scope switch
+    /// <summary>Whether the case covers the plant, open or not.</summary>
+    public static bool Covers(PestCase item, Plant plant, Places places) => IsFoundOn(item, plant.Id) || item.Scope switch
     {
         PestScope.Everywhere => true,
         PestScope.Room => places.IsIn(plant.PlaceId, item.PlaceId),

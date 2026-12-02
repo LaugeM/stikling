@@ -443,4 +443,10 @@
   <data name="ReservoirFillHelp" xml:space="preserve">
     <value>How high the water should come. Optional.</value>
   </data>
+  <data name="EatsIt" xml:space="preserve">
+    <value>I eat this</value>
+  </data>
+  <data name="EatsItHelp" xml:space="preserve">
+    <value>When you treat pests, the label&#39;s wait before eating is shown for this plant. Harvests always show it.</value>
+  </data>
 </root>

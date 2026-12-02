@@ -1500,7 +1500,7 @@
     <comment>Question in the "Pots, mixes and fertilisers" part of the Help page.</comment>
   </data>
   <data name="TreatmentRecipesA1" xml:space="preserve">
-    <value>Sprays and drenches you make up yourself against pests, like an alcohol spray. Save one under Supplies, and logging a treatment is then a tap. &lt;em&gt;Mix a batch&lt;/em&gt; works out the amounts for any size of bottle.</value>
+    <value>Sprays and drenches you make up yourself against pests, like an alcohol spray. Save one under Supplies, and logging a treatment is then a tap. &lt;em&gt;Mix a batch&lt;/em&gt; works out the amounts for any size of bottle, and &lt;em&gt;Mixed a bottle&lt;/em&gt; saves the day you made one, so the app can tell you when to throw it away.</value>
     <comment>Answer to "What are treatment recipes?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="FollowSetTreatmentsLikeSprayingQ" xml:space="preserve">
@@ -2354,5 +2354,21 @@
   <data name="DescribePlantA2" xml:space="preserve">
     <value>The room, the price, its tags and where it came from stay out unless you tick them. Nothing you tick is saved, and nothing leaves your device until you share or paste it. To send a photo too, use <b>Share</b> on the plant's page.</value>
     <comment>Second answer about Describe my plant on the Help page.</comment>
+  </data>
+  <data name="OpenedUseByQ" xml:space="preserve">
+    <value>How do I keep track of when something was opened?</value>
+    <comment>Question in the "Pots, mixes and fertilisers" part of the Help page.</comment>
+  </data>
+  <data name="OpenedUseByA1" xml:space="preserve">
+    <value>A bottle of fertiliser or neem oil only keeps so long once opened. On the Stock page, fill in &lt;em&gt;Opened on&lt;/em&gt; and &lt;em&gt;Keeps once opened&lt;/em&gt; (in months) for a supply, and its row shows the day to use it by. Leave them empty if the label doesn't say. A saved feed and a treatment recipe have &lt;em&gt;Throw away after&lt;/em&gt;, counted from the day a can or bottle of it was last mixed: tap &lt;em&gt;Mixed a can&lt;/em&gt; on a feed, or &lt;em&gt;Mixed a bottle&lt;/em&gt; on a recipe, when you make one. Supplies then lists what is within 14 days of its day, or past it, under &lt;em&gt;Use up soon&lt;/em&gt;. Nothing is added to Today.</value>
+    <comment>Answer to "How do I keep track of when something was opened?" on the Help page. Keep the HTML tags where they are.</comment>
+  </data>
+  <data name="DaysBeforeEatingQ" xml:space="preserve">
+    <value>How long should I wait before eating from a treated plant?</value>
+    <comment>Question in the "Pests and problems" part of the Help page.</comment>
+  </data>
+  <data name="DaysBeforeEatingA1" xml:space="preserve">
+    <value>When the label on what you used says to wait, type the days under &lt;em&gt;Days before eating&lt;/em&gt; as you log the treatment, or put them on the &lt;em&gt;treatment recipe&lt;/em&gt; once so every treatment made with it carries them. Switch on &lt;em&gt;I eat this&lt;/em&gt; on a plant you eat from, like a herb. The case, Today and the harvest form then say "the label says to wait until 3 Dec" (the harvest form says it for any plant you log a harvest on). The app only repeats what the label says, and it never says a harvest is safe. A harvest that falls inside the wait is still saved.</value>
+    <comment>Answer to "How long should I wait before eating from a treated plant?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
 </root>

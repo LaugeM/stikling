@@ -64,6 +64,14 @@ public sealed class FeedMixing : Entity
 
     public List<ProductDose> Doses { get; set; } = [];
 
+    /// <summary>
+    /// Set when this is a bottle of a treatment recipe that was mixed, not a can of a feed. Such a record has
+    /// an empty <see cref="FeedId"/>, the recipe's name in <see cref="FeedName"/> and no doses. Older versions
+    /// never match an empty FeedId to a feed, so they ignore these, the same way they ignore a
+    /// <see cref="PestTreatment.PlantId"/> they don't know.
+    /// </summary>
+    public Guid? RecipeId { get; set; }
+
     public FeedMixing Copy()
     {
         var copy = (FeedMixing)MemberwiseClone();
