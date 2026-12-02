@@ -54,6 +54,12 @@ public sealed class Plant : Entity
     /// <summary>How it rests. Only meaningful when <see cref="GrowingSeason"/> is Summer or Winter.</summary>
     public RestKind? RestHow { get; set; }
 
+    /// <summary>
+    /// True when the person eats from it, like a herb. Only then does the app repeat a pest
+    /// treatment's wait before eating. A new field, so every plant stored before it reads as false.
+    /// </summary>
+    public bool EatsIt { get; set; }
+
     public PlantOrigin Origin { get; set; } = PlantOrigin.Purchased;
 
     /// <summary>
@@ -515,7 +521,7 @@ public sealed class Plant : Entity
 
     /// <summary>
     /// A new plant to add alongside this one, e.g. a second basil pot. It gets the names, room,
-    /// light, origin, how it was raised, source, price paid, medium, soil mix, feed with the watering, how it is watered, what water it gets, tags and the values of its own fields. The nickname, the date it was got, pots, notes,
+    /// light, whether it is eaten, origin, how it was raised, source, price paid, medium, soil mix, feed with the watering, how it is watered, what water it gets, tags and the values of its own fields. The nickname, the date it was got, pots, notes,
     /// photos and anything about how this plant is doing right now stay behind.
     /// </summary>
     public Plant Duplicate() => new()
@@ -532,6 +538,7 @@ public sealed class Plant : Entity
         LikesHumidity = LikesHumidity,
         GrowingSeason = GrowingSeason,
         RestHow = RestHow,
+        EatsIt = EatsIt,
         Origin = Origin,
         RaisedAs = RaisedAs,
         Source = Source,

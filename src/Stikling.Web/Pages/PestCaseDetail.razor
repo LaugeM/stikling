@@ -342,6 +342,13 @@ else
 
             <dt>@Strings.Pests.CaseLast</dt>
             <dd>@(view.Last is { } last ? $"{Labels.Date(last.OccurredOn)} · {What(last)}" : Strings.Pests.CaseNoTreatments)</dd>
+
+            @* Only while the wait is still running: a day before the day it ends is inside it *@
+            @if (EatingWait.Covers(view.EatingWaitUntil, Today))
+            {
+                <dt>@Strings.Pests.CaseWaitBeforeEating</dt>
+                <dd>@F(Strings.Pests.WaitUntil, Labels.Date(view.EatingWaitUntil!.Value))</dd>
+            }
         </dl>
 
         @if (!string.IsNullOrWhiteSpace(view.Case.Notes))
@@ -436,6 +443,11 @@ else
                         {
                             @* The recipe as it was that day, not as it is now *@
                             <div class="treatment-recipe">@string.Join(" · ", treatment.Ingredients)</div>
+                        }
+                        @* Only for plants marked as eaten, and only while the wait runs *@
+                        @if (view.EatingWaitUntil is not null && treatment.EatingWaitUntil is { } waitUntil && EatingWait.Covers(waitUntil, Today))
+                        {
+                            <div class="treatment-recipe">@F(Strings.Pests.WaitUntil, Labels.Date(waitUntil))</div>
                         }
                         @if (treatment.TreatedPlantIds is not null)
                         {

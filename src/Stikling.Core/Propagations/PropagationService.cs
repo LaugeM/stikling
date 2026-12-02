@@ -312,7 +312,10 @@ public sealed class PropagationService(
         if (propagation.ParentPlantId is { } parentId && await plants.GetAsync(parentId) is { } parentPlant)
         {
             foreach (var plant in newPlants)
+            {
                 CareLikes.Copy(parentPlant, plant, Enum.GetValues<LikesField>());
+                plant.EatsIt = parentPlant.EatsIt;
+            }
         }
 
         // Check everything before saving anything

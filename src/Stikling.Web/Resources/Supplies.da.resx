@@ -999,4 +999,25 @@
   <data name="LinkNoSupplies" xml:space="preserve">
     <value>Du har ingen varer endnu. Tilføj dem først på siden Lager.</value>
   </data>
+  <data name="FeedsKeeps" xml:space="preserve">
+    <value>Smid ud efter (måneder)</value>
+  </data>
+  <data name="FeedsKeepsHint" xml:space="preserve">
+    <value>Måneder fra en kande er blandet. Lad feltet stå tomt hvis du ikke vil holde øje med det.</value>
+  </data>
+  <data name="UseByDay" xml:space="preserve">
+    <value>brug inden {0}</value>
+  </data>
+  <data name="UseByPassed" xml:space="preserve">
+    <value>skulle være brugt inden {0}</value>
+  </data>
+  <data name="ThrowAwayDay" xml:space="preserve">
+    <value>smid ud efter {0}</value>
+  </data>
+  <data name="ThrowAwayPassed" xml:space="preserve">
+    <value>skulle smides ud efter {0}</value>
+  </data>
+  <data name="UseUpSoonHeading" xml:space="preserve">
+    <value>Skal bruges snart · {0}</value>
+  </data>
 </root>

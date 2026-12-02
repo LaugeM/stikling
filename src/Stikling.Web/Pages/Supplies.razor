@@ -12,6 +12,7 @@
 @inject Stikling.Core.Orders.OrderService OrderService
 @inject ShelfService ShelfService
 @inject StockService StockService
+@inject UseUpSoonService UseUpSoonService
 
 <PageTitle>@Strings.Supplies.SuppliesPageTitle</PageTitle>
 <ReloadOnSync Reload="LoadDataAsync" />
@@ -21,6 +22,22 @@
 <p class="settings-hint">
     @Strings.Supplies.SuppliesIntro
 </p>
+
+@if (useUp.Count > 0)
+{
+    <h2 class="section-label">@F(Strings.Supplies.UseUpSoonHeading, useUp.Count)</h2>
+    <ul class="use-up-list">
+        @foreach (var line in useUp)
+        {
+            <li>
+                <a href="@UseUpHref(line)">
+                    <span class="use-up-name">@line.Name</span>
+                    <span class="use-up-when @(line.IsPast ? "text-danger" : null)">@UseUpText(line)</span>
+                </a>
+            </li>
+        }
+    </ul>
+}
 
 <div class="settings-rows">
     <SettingsRow Href="shopping-list" Title="@Strings.Stock.SuppliesShoppingList" Detail="@ShoppingDetail">
@@ -91,6 +108,7 @@
     private int openProblems;
     private int shelfPhotos;
     private StockView? stock;
+    private IReadOnlyList<UseUpLine> useUp = [];
 
     protected override async Task OnInitializedAsync() => await LoadDataAsync();
 
@@ -107,9 +125,30 @@
         pestCases = await PestCaseRepository.GetAllAsync();
         shelfPhotos = await ShelfService.CountAsync();
         stock = await StockService.GetAsync();
+        useUp = await UseUpSoonService.GetAsync();
         var plants = await PlantRepository.GetAllAsync();
         openProblems = (await ProblemService.AllAsync())
             .Count(p => p.IsOpen && plants.Any(x => x.Id == p.SubjectId && x.InCollection));
+    }
+
+    private static string UseUpHref(UseUpLine line) => line.Kind switch
+    {
+        UseUpKind.Supply => $"stock?show={line.Id}",
+        UseUpKind.Feed => $"feeds?show={line.Id}",
+        _ => $"treatment-recipes?show={line.Id}"
+    };
+
+    /// <summary>"use by 12 Dec", "throw away after 12 Dec", or the same with "has passed" when the day is behind.</summary>
+    private static string UseUpText(UseUpLine line)
+    {
+        var day = Labels.Date(line.Day);
+        return (line.Kind, line.IsPast) switch
+        {
+            (UseUpKind.Supply, false) => F(Strings.Supplies.UseByDay, day),
+            (UseUpKind.Supply, true) => F(Strings.Supplies.UseByPassed, day),
+            (_, false) => F(Strings.Supplies.ThrowAwayDay, day),
+            _ => F(Strings.Supplies.ThrowAwayPassed, day)
+        };
     }
 
     private string ShoppingDetail => stock is not { ToBuy.Count: > 0 }

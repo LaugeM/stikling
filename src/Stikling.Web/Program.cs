@@ -145,6 +145,7 @@ builder.Services.AddScoped<OwnFieldService>();
 builder.Services.AddScoped<OrderService>();
 builder.Services.AddScoped<LeafService>();
 builder.Services.AddScoped<StockService>();
+builder.Services.AddScoped<UseUpSoonService>();
 builder.Services.AddScoped<ShelfService>();
 builder.Services.AddScoped<PhotoMarkupService>();
 builder.Services.AddScoped<PlaceReadingService>();

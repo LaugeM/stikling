@@ -60,6 +60,9 @@
   <data name="TrapCountBelowZero" xml:space="preserve">
     <value>Antallet kan ikke være under nul.</value>
   </data>
+  <data name="DaysBeforeEatingRange" xml:space="preserve">
+    <value>Dage før spisning skal være mellem 0 og 365.</value>
+  </data>
   <data name="SkippedStepOnlyDateNotes" xml:space="preserve">
     <value>Et trin du har sprunget over, har kun en dato og noter.</value>
   </data>
