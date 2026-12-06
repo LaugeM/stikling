@@ -58,10 +58,11 @@ public static partial class ListTextReader
     [GeneratedRegex(@"\s*\([^)]*\)\s*$")]
     private static partial Regex EverydayRegex();
 
-    [GeneratedRegex("\\s+\u00D7\\s*\\d+\\s*$")]
+    // [0-9] rather than \d, which would take digits of other scripts too. ECMAScript would narrow \s as well.
+    [GeneratedRegex("\\s+\u00D7\\s*[0-9]+\\s*$")]
     private static partial Regex CountRegex();
 
-    [GeneratedRegex("^(?<name>.+?)\\s+\u00D7\\s*(?<count>\\d+)\\s*,\\s*(?<stage>.+)$")]
+    [GeneratedRegex("^(?<name>.+?)\\s+\u00D7\\s*(?<count>[0-9]+)\\s*,\\s*(?<stage>.+)$")]
     private static partial Regex CuttingLineRegex();
 
     [GeneratedRegex(@"^(?<before>[^']*?)\s*'(?<cultivar>[^']+)'$")]
@@ -145,7 +146,7 @@ public static partial class ListTextReader
                 if (CuttingLineRegex().Match(line) is { Success: true } m)
                 {
                     name = m.Groups["name"].Value;
-                    count = int.TryParse(m.Groups["count"].Value, out var n) && n > 0 ? n : 1;
+                    count = int.TryParse(m.Groups["count"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n > 0 ? n : 1;
                     var said = m.Groups["stage"].Value.Trim();
                     stage = stages.Where(s => IsOneOf(said, s.Words)).Select(s => (PropagationStage?)s.Stage).FirstOrDefault();
                 }

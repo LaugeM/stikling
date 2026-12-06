@@ -70,8 +70,41 @@ public class SearchTests
     [InlineData("Crème brûlée", "creme brulee")]
     [InlineData("é", "e")]
     [InlineData(null, "")]
+    [InlineData("", "")]
+    [InlineData("Blåbær", "blabaer")]
+    [InlineData("RØD", "rod")]
+    [InlineData("Æble", "aeble")]
+    [InlineData("Grön", "gron")]
+    [InlineData("Ålborg", "alborg")]
+    [InlineData("🌱 Hoya", "🌱 hoya")]
     public void Fold_drops_accents_and_capitals(string? text, string expected) =>
         Assert.Equal(expected, SearchText.Fold(text));
+
+    [Fact]
+    public async Task Danish_letters_find_their_plain_spelling_and_the_other_way()
+    {
+        AddPlant("Rød begonia");
+        AddPlant("Blåbær");
+        AddPlant("Æbletræ");
+
+        Assert.Equal(["Rød begonia"], Titles((await Find("rod")).Plants));
+        Assert.Equal(["Rød begonia"], Titles((await Find("RØD")).Plants));
+        Assert.Equal(["Blåbær"], Titles((await Find("blabaer")).Plants));
+        Assert.Equal(["Blåbær"], Titles((await Find("blåbær")).Plants));
+        Assert.Equal(["Æbletræ"], Titles((await Find("aebletrae")).Plants));
+    }
+
+    [Fact]
+    public async Task A_match_on_a_folded_danish_letter_is_marked_on_the_letter_as_written()
+    {
+        var plant = AddPlant("Monstera");
+        AddNote(plant.Id, "Ny blæst ved vinduet", Now);
+
+        var note = (await Find("blaest")).Notes.Single().Note!;
+
+        var range = Assert.Single(note.Ranges);
+        Assert.Equal("blæst", note.Snippet.Substring(range.Start, range.Length));
+    }
 
     [Fact]
     public async Task Accents_and_case_do_not_matter_on_either_side()

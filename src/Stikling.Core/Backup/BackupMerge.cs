@@ -5,9 +5,10 @@ namespace Stikling.Core.Backup;
 /// <summary>What a restore does to one kind of entity.</summary>
 /// <param name="ToSave">The items to write: the ones missing here, newer in the backup, or deleted here since.</param>
 /// <param name="BroughtBack">Items deleted on this device that the backup still had, so they return.</param>
-public sealed record MergeResult<T>(IReadOnlyList<T> ToSave, int Added, int Updated, int BroughtBack, int Skipped)
+public sealed record MergeResult<T>(IReadOnlyList<T> ToSave, int Added, int Updated, int BroughtBack, int Skipped, IReadOnlyList<Guid>? BroughtBackIds = null)
     where T : Entity
 {
+    public IReadOnlyList<Guid> RestoredIds => BroughtBackIds ?? [];
     public MergeCounts Counts => new(Added, Updated, BroughtBack, Skipped);
 }
 
@@ -17,14 +18,18 @@ public sealed record MergeResult<T>(IReadOnlyList<T> ToSave, int Added, int Upda
 /// since, without losing what was added in between.
 ///
 /// Deleting is the exception. A delete here is not treated as the newer change, because the
-/// point of restoring a backup is to get back what was deleted after it was made.
+/// point of restoring a backup is to get back what was deleted after it was made. What comes back
+/// gets a new updatedAt, later than the deletion, or sync would treat the deletion here and on the
+/// server as the newer change and delete it again.
 /// </summary>
 public static class BackupMerge
 {
-    public static MergeResult<T> Merge<T>(IEnumerable<T> existing, IEnumerable<T> incoming) where T : Entity
+    /// <param name="now">When the restore happens, which an item brought back is stamped with.</param>
+    public static MergeResult<T> Merge<T>(IEnumerable<T> existing, IEnumerable<T> incoming, DateTimeOffset now) where T : Entity
     {
         var mine = existing.ToDictionary(e => e.Id);
         var save = new List<T>();
+        var broughtBackIds = new List<Guid>();
         int added = 0, updated = 0, broughtBack = 0, skipped = 0;
 
         foreach (var item in Newest(incoming))
@@ -32,8 +37,12 @@ public static class BackupMerge
             if (!mine.TryGetValue(item.Id, out var current))
                 added++;
             else if (current.IsDeleted && !item.IsDeleted)
+            {
                 // Deleted here after the backup was made. The backup still has it, so it comes back
+                item.UpdatedAt = BroughtBackAt(item, current, now);
+                broughtBackIds.Add(item.Id);
                 broughtBack++;
+            }
             else if (item.UpdatedAt > current.UpdatedAt)
                 updated++;
             else
@@ -45,7 +54,17 @@ public static class BackupMerge
             save.Add(item);
         }
 
-        return new MergeResult<T>(save, added, updated, broughtBack, skipped);
+        return new MergeResult<T>(save, added, updated, broughtBack, skipped, broughtBackIds);
+    }
+
+    /// <summary>
+    /// The updatedAt of an item brought back: now, or just after the deletion when the device's clock
+    /// is behind it, so it is the newest version here and on the server.
+    /// </summary>
+    private static DateTimeOffset BroughtBackAt(Entity item, Entity deleted, DateTimeOffset now)
+    {
+        var at = now > deleted.UpdatedAt ? now : deleted.UpdatedAt.AddTicks(1);
+        return at > item.UpdatedAt ? at : item.UpdatedAt;
     }
 
     /// <summary>

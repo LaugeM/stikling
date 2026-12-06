@@ -169,12 +169,11 @@ public sealed class OwnFieldService(IOwnFieldRepository fields, IPlantRepository
                 changed.Choices.RemoveAt(index);
             else
                 changed.Choices[index] = target;
-            await fields.SaveAsync(changed);
         }
 
         // When the new name is already a choice, its own spelling is the one plants get
         var spelling = merge ? field.Choices[existing] : target;
-        var count = 0;
+        var rewrites = new List<Plant>();
         foreach (var plant in await plants.GetAllAsync())
         {
             if (!plant.OwnFields.TryGetValue(id, out var value))
@@ -186,12 +185,20 @@ public sealed class OwnFieldService(IOwnFieldRepository fields, IPlantRepository
             var rewrittenValue = OwnFieldValues.JoinPicks(lines.Select(l => SameName(l, from) ? spelling : l), changed.Choices);
             if (rewrittenValue is null || rewrittenValue == value)
                 continue;
+            // A longer name can take a plant with several picks over what a value may hold. Then
+            // nothing is renamed, rather than some plants keeping a choice that is no longer on the list.
+            if (rewrittenValue.Length > OwnFieldValues.MaxTextLength)
+                throw new InvalidOperationException(F(Strings.Shared.FieldChoiceRenameTooLong, OwnFieldValues.MaxTextLength));
             var rewritten = plant.Copy();
             rewritten.OwnFields[id] = rewrittenValue;
-            await plants.SaveAsync(rewritten);
-            count++;
+            rewrites.Add(rewritten);
         }
-        return count;
+
+        if (index >= 0)
+            await fields.SaveAsync(changed);
+        foreach (var rewritten in rewrites)
+            await plants.SaveAsync(rewritten);
+        return rewrites.Count;
     }
 
     /// <summary>Removes a field. The values on plants are kept, and show again if a field with this name is added.</summary>

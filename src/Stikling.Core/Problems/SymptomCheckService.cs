@@ -23,7 +23,7 @@ public sealed class SymptomCheckService(
     public async Task<SymptomContext> ForAsync(Plant plant)
     {
         var today = time.Today();
-        var hemisphere = Seasons.HemisphereOf(time.LocalTimeZone);
+        var hemisphere = Seasons.HemisphereOf(time);
         var allPlants = await plants.GetAllAsync();
         var allCare = await care.GetAllAsync();
         var changes = await timeline.GetPlantChangesAsync();

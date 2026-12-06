@@ -64,7 +64,9 @@ public static class SheetReader
 
     /// <summary>
     /// Reads cells separated by tabs, semicolons or commas, whichever the first lines use, in the
-    /// CSV way: quotes around a cell can hold separators and line breaks, and "" is a quote.
+    /// CSV way: quotes around a cell can hold separators and line breaks, and "" is a quote. A quote
+    /// only starts quoted text at the start of a cell, so one inside a cell, like 6" pot, is just a
+    /// quote.
     /// </summary>
     public static Sheet Read(string text, bool firstRowIsHeadings = true)
     {
@@ -103,6 +105,8 @@ public static class SheetReader
         var counts = new int[Candidates.Length];
         var blank = true;
         var inQuotes = false;
+        // Nothing but spaces since the start of the line or the last possible separator
+        var cellStart = true;
 
         void EndLine()
         {
@@ -110,18 +114,26 @@ public static class SheetReader
                 lines.Add(counts);
             counts = new int[Candidates.Length];
             blank = true;
+            cellStart = true;
         }
 
         for (var i = 0; i < text.Length && lines.Count < 10; i++)
         {
             var c = text[i];
-            if (c == '"')
+            if (inQuotes)
             {
-                inQuotes = !inQuotes;
+                blank = false;
+                if (c == '"' && i + 1 < text.Length && text[i + 1] == '"')
+                    i++;
+                else if (c == '"')
+                    inQuotes = false;
+            }
+            else if (c == '"' && cellStart)
+            {
+                inQuotes = true;
+                cellStart = false;
                 blank = false;
             }
-            else if (inQuotes)
-                blank = false;
             else if (c is '\n' or '\r')
                 EndLine();
             else
@@ -131,6 +143,10 @@ public static class SheetReader
                     counts[index]++;
                 if (!char.IsWhiteSpace(c) || index >= 0)
                     blank = false;
+                if (index >= 0)
+                    cellStart = true;
+                else if (!char.IsWhiteSpace(c))
+                    cellStart = false;
             }
         }
         if (lines.Count < 10)
@@ -166,8 +182,19 @@ public static class SheetReader
 
         void EndCell()
         {
-            row.Add(cell.ToString().Trim());
+            row.Add(WithoutFormulaGuard(cell.ToString().Trim()));
             cell.Clear();
+        }
+
+        // Only spaces so far, so a quote here opens quoted text
+        bool AtCellStart()
+        {
+            for (var k = 0; k < cell.Length; k++)
+            {
+                if (!char.IsWhiteSpace(cell[k]))
+                    return false;
+            }
+            return true;
         }
 
         void EndRow()
@@ -198,8 +225,9 @@ public static class SheetReader
                 else
                     cell.Append(c);
             }
-            else if (c == '"')
+            else if (c == '"' && AtCellStart())
             {
+                cell.Clear();
                 inQuotes = true;
                 pending = true;
             }
@@ -225,4 +253,11 @@ public static class SheetReader
 
         return (records, numbers);
     }
+
+    /// <summary>
+    /// A cell without the ' that <see cref="Backup.CsvExport"/> puts in front of text a spreadsheet
+    /// would read as a formula, like '=5 or '-water weekly. Anything else is left as it is.
+    /// </summary>
+    public static string WithoutFormulaGuard(string cell) =>
+        cell.Length > 1 && cell[0] == '\'' && Backup.CsvExport.FormulaStarts.Contains(cell[1]) ? cell[1..].Trim() : cell;
 }

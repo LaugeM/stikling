@@ -198,6 +198,31 @@ public class ReadablePagesTests
     }
 
     [Fact]
+    public void Plants_sharing_a_pot_or_living_elsewhere_are_listed_on_their_own_and_keep_their_pages()
+    {
+        var data = Collection(out var monstera, out _, out _);
+        var potMate = Plant("Pot mate", Kitchen);
+        potMate.PottedWithPlantId = monstera.Id;
+        var grandmas = Plant("Grandma's hoya", Hall);
+        grandmas.LivesElsewhere = true;
+        var died = Plant("Died plant", Kitchen);
+        died.Status = PlantStatus.Died;
+        data.Plants = [monstera, potMate, grandmas, died];
+
+        var groups = ReadableIndex.Plants(data, new Places(data.Places), English);
+
+        Assert.Equal(["Monstera"], groups[0].Plants.Select(p => p.DisplayName));
+        var notOwn = Assert.Single(groups, g => g.NotOwnPlant);
+        Assert.Equal(["Grandma's hoya", "Pot mate"], notOwn.Plants.Select(p => p.DisplayName));
+        Assert.True(groups[^1].Left);
+        Assert.Equal(4, groups.Sum(g => g.Plants.Count));
+
+        var pages = Build(data);
+        Assert.Contains("Sharing a pot or living elsewhere", pages["index.html"]);
+        Assert.Contains(ReadablePages.PlantAnchor(potMate.Id), string.Concat(pages.Values));
+    }
+
+    [Fact]
     public void Small_photos_are_said_on_every_page()
     {
         var data = Collection(out var monstera, out _, out _);

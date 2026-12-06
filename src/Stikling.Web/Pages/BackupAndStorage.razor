@@ -247,7 +247,7 @@
 
     private async Task ExportPlantsCsvAsync()
     {
-        var csv = CsvExport.Plants(await Plants.GetAllAsync(), await RoomService.GetPlacesAsync(), await OwnFieldBook.GetAllAsync());
+        var csv = CsvExport.Plants(await Plants.GetAllAsync(), await RoomService.GetPlacesAsync(), await OwnFieldBook.GetAllAsync(), Time);
         await Files.DownloadAsync($"stikling-plants-{TodayDate:yyyy-MM-dd}.csv", CsvExport.Encode(csv));
     }
 

@@ -59,6 +59,44 @@ public class PublicCollectionPageTests
     }
 
     [Fact]
+    public void A_plant_living_elsewhere_never_shows()
+    {
+        var mine = APlant("Monstera");
+        var grandmas = APlant("Grandma's hoya", change: p => { p.LivesElsewhere = true; p.LivesWith = "Grandma"; });
+
+        var subjects = Build(Settings(), [mine, grandmas]);
+
+        Assert.Equal(["Monstera"], subjects.Plants.Select(p => p.Name));
+        Assert.False(PublicCollectionPage.CouldShowPlant(grandmas));
+        Assert.False(PublicCollectionPage.ShowsPlant(grandmas));
+    }
+
+    [Fact]
+    public void A_plant_potted_in_with_another_never_shows()
+    {
+        var host = APlant("Monstera");
+        var potMate = APlant("Pothos", change: p => p.PottedWithPlantId = host.Id);
+
+        var subjects = Build(Settings(), [host, potMate]);
+
+        Assert.Equal(["Monstera"], subjects.Plants.Select(p => p.Name));
+        Assert.False(PublicCollectionPage.CouldShowPlant(potMate));
+    }
+
+    [Fact]
+    public void A_plant_living_elsewhere_has_no_story_and_is_never_offered_for_swap()
+    {
+        var grandmas = APlant("Grandma's hoya", change: p => { p.LivesElsewhere = true; p.Spare = SpareMark.UpForSwap; });
+        var potMate = APlant("Pothos", change: p => { p.PottedWithPlantId = Guid.NewGuid(); p.Spare = SpareMark.UpForSwap; });
+
+        var subjects = Build(Settings(swap: true), [grandmas, potMate]);
+
+        Assert.Empty(subjects.Swap);
+        Assert.Null(PublicCollectionPage.PlantStory(Settings(stories: true), grandmas, null, null, [], [], [], [], TimeZoneInfo.Utc, Today));
+        Assert.Null(PublicCollectionPage.PlantStory(Settings(stories: true), potMate, null, null, [], [], [], [], TimeZoneInfo.Utc, Today));
+    }
+
+    [Fact]
     public void Only_cuttings_that_are_going_and_not_hidden_show_and_only_while_the_part_is_on()
     {
         var going = ACutting("Going");

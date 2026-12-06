@@ -264,7 +264,7 @@
         span = AwayTime.Spans(stretches).FirstOrDefault(s => s.Kind == AwayKind.Away && s.Until > Today);
         view = SitterSheetBuilder.Build(
             sheet!, stretches, plants, propagations, logs, changes, id => pots.GetValueOrDefault(id), lights, places,
-            Seasons.HemisphereOf(TimeZoneInfo.Local), Time, Covers.ReferenceIds);
+            Seasons.HemisphereOf(Time), Time, Covers.ReferenceIds);
     }
 
     // Every choice is saved as it is made, and the sheet below follows

@@ -35,6 +35,21 @@ public class MoneyTests
     }
 
     [Fact]
+    public async Task Splitting_off_a_bought_plant_does_not_count_its_price_again()
+    {
+        var plants = new FakePlantRepository();
+        var service = new PlantService(plants, new FakeTimelineRepository(), new FixedTime(new DateTimeOffset(2026, 6, 1, 12, 0, 0, TimeSpan.Zero)));
+        var pot = new Plant { Nickname = "Aloe pups", Count = 4, PricePaid = 120, AcquiredOn = LooseDate.Of(2026, 3) };
+        await plants.SaveAsync(pot);
+
+        var made = await service.SplitOffAsync(pot, 3, "Pup", new DateOnly(2026, 5, 1));
+
+        var years = Of(plants: [pot, .. made]);
+        Assert.Equal(120, Year(years, 2026).Plants);
+        Assert.Equal(120, Year(years, 2026).Spent);
+    }
+
+    [Fact]
     public void A_plant_without_a_date_is_dated_by_when_it_was_added()
     {
         var plant = new Plant { Nickname = "Pothos", PricePaid = 30, CreatedAt = new DateTimeOffset(2024, 12, 31, 10, 0, 0, TimeSpan.Zero) };

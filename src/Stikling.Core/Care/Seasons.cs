@@ -1,3 +1,5 @@
+using Stikling.Core.Models;
+
 namespace Stikling.Core.Care;
 
 public enum Hemisphere
@@ -22,17 +24,20 @@ public static class Seasons
         "Indian/Mauritius", "Indian/Reunion", "Indian/Antananarivo"
     ];
 
+    /// <summary>The hemisphere of the clock's time zone, looked at in January of the clock's year.</summary>
+    public static Hemisphere HemisphereOf(TimeProvider time) => HemisphereOf(time.LocalTimeZone, time.Today().Year);
+
     /// <summary>
     /// Southern when the zone is on summer time in mid January, or is one of the southern zones
     /// without summer time. Northern otherwise, which includes the zones near the equator.
     /// </summary>
-    /// <param name="year">The year to look at in January. This year unless given, for tests.</param>
-    public static Hemisphere HemisphereOf(TimeZoneInfo zone, int? year = null)
+    /// <param name="year">The year to look at in January.</param>
+    public static Hemisphere HemisphereOf(TimeZoneInfo zone, int year)
     {
         if (SouthernZones.Any(prefix => zone.Id.StartsWith(prefix, StringComparison.Ordinal)))
             return Hemisphere.Southern;
 
-        var january = new DateTime(year ?? DateTime.UtcNow.Year, 1, 15, 12, 0, 0, DateTimeKind.Unspecified);
+        var january = new DateTime(year, 1, 15, 12, 0, 0, DateTimeKind.Unspecified);
         return zone.SupportsDaylightSavingTime && zone.IsDaylightSavingTime(january)
             ? Hemisphere.Southern
             : Hemisphere.Northern;

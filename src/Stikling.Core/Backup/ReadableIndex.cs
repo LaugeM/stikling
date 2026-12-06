@@ -5,7 +5,8 @@ using Stikling.Core.Rooms;
 namespace Stikling.Core.Backup;
 
 /// <summary>Plants in the index with the room they are listed under. <see cref="Room"/> is null for no room, and <see cref="Left"/> for plants that are gone.</summary>
-public sealed record ReadablePlantGroup(string? Room, bool Left, IReadOnlyList<Plant> Plants);
+/// <param name="NotOwnPlant">The group of plants potted in with another or living with someone else, which aren't in the collection on their own.</param>
+public sealed record ReadablePlantGroup(string? Room, bool Left, IReadOnlyList<Plant> Plants, bool NotOwnPlant = false);
 
 /// <summary>Cuttings in the index with the stage they are listed under.</summary>
 public sealed record ReadableCuttingGroup(PropagationStage Stage, IReadOnlyList<Propagation> Cuttings);
@@ -23,7 +24,8 @@ public static class ReadableIndex
         var living = data.Plants.Where(p => !p.IsDeleted).ToList();
 
         var groups = new List<ReadablePlantGroup>();
-        var here = living.Where(p => p.Status == PlantStatus.Active).ToList();
+        // The rooms list the plants in the collection on their own, as the catalogue does
+        var here = living.Where(p => p.InCollection).ToList();
         var roomOf = here.ToDictionary(p => p.Id, p => places.RoomOf(p.PlaceId));
 
         foreach (var room in places.CurrentRooms.Concat(places.RoomsFromBeforeMove))
@@ -36,6 +38,11 @@ public static class ReadableIndex
         var noRoom = here.Where(p => roomOf[p.Id] is null).ToList();
         if (noRoom.Count > 0)
             groups.Add(new ReadablePlantGroup(null, false, Sorted(noRoom, comparer)));
+
+        // Still kept, so they have pages in the backup, but listed on their own
+        var notOwn = living.Where(p => p.Status == PlantStatus.Active && !p.InCollection).ToList();
+        if (notOwn.Count > 0)
+            groups.Add(new ReadablePlantGroup(null, false, Sorted(notOwn, comparer), NotOwnPlant: true));
 
         var gone = living.Where(p => p.Status != PlantStatus.Active).ToList();
         if (gone.Count > 0)

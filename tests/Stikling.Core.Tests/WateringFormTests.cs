@@ -129,6 +129,16 @@ public class WateringFormTests
     }
 
     [Fact]
+    public void The_hemisphere_of_a_clock_is_the_one_of_its_time_zone()
+    {
+        var lima = TimeZoneInfo.CreateCustomTimeZone("America/Lima", TimeSpan.FromHours(-5), "Lima", "Lima");
+        var now = new DateTimeOffset(2026, 7, 1, 12, 0, 0, TimeSpan.Zero);
+
+        Assert.Equal(Hemisphere.Southern, Seasons.HemisphereOf(new FixedTime(now, zone: lima)));
+        Assert.Equal(Hemisphere.Northern, Seasons.HemisphereOf(new FixedTime(now)));
+    }
+
+    [Fact]
     public void A_southern_zone_without_summer_time_is_found_by_its_name()
     {
         var lima = TimeZoneInfo.CreateCustomTimeZone("America/Lima", TimeSpan.FromHours(-5), "Lima", "Lima");

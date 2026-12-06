@@ -284,18 +284,19 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
         var data = await ReadAsync(zip);
 
         var counts = new MergeCounts();
+        var now = time.GetUtcNow();
         MergeResult<Photo>? photoMeta = null;
         foreach (var list in BackupData.Lists)
         {
             if (ReferenceEquals(list, BackupData.PhotoList))
             {
-                photoMeta = await BackupData.PhotoList.MergeAsync(data, db);
+                photoMeta = await BackupData.PhotoList.MergeAsync(data, db, now);
                 counts += photoMeta.Counts;
             }
             else
             {
                 // A file the merge deleted frees its bytes when its record is written, in db.js
-                counts += await list.RestoreAsync(data, db);
+                counts += await list.RestoreAsync(data, db, now);
             }
         }
 
@@ -306,11 +307,17 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
         // saved just now. A restore that stopped halfway, e.g. when storage ran out, has already
         // saved the photo details, so restoring again would otherwise leave those photos blank.
         // A photo the backup has is never deleted here after the merge, since it comes back.
+        var broughtBackPhotos = photoMeta?.RestoredIds.ToHashSet() ?? [];
         var restoredPhotos = 0;
         foreach (var photo in BackupMerge.Newest(data.Photos).Where(p => !p.IsDeleted))
         {
             if (await photos.HasBytesAsync(photo.Id))
+            {
+                // A photo deleted within the last 30 days kept its local bytes, while the server dropped its copy
+                if (broughtBackPhotos.Contains(photo.Id))
+                    await photos.QueueUploadAsync(photo.Id);
                 continue;
+            }
             if (await ReadPhotoAsync(zip, photo.Id, thumbnail: false) is not { } full)
                 continue;
             var thumbnail = await ReadPhotoAsync(zip, photo.Id, thumbnail: true);

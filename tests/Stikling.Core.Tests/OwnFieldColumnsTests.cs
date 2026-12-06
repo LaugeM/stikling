@@ -230,6 +230,30 @@ public class OwnFieldColumnsTests
     // Set How it was raised on several plants
 
     [Fact]
+    public async Task SetRaisedAsync_and_SetSpareAsync_skip_plants_not_in_the_collection_on_their_own()
+    {
+        var plants = new FakePlantRepository();
+        var service = new PlantService(plants, new FakeTimelineRepository(), new FixedTime(Now));
+        var own = Plant("Own");
+        var potMate = Plant("Pot mate", p => p.PottedWithPlantId = own.Id);
+        var grandmas = Plant("Grandma's", p => p.LivesElsewhere = true);
+        var died = Plant("Died", p => p.Status = PlantStatus.Died);
+        foreach (var plant in new[] { own, potMate, grandmas, died })
+            plants.Plants[plant.Id] = plant;
+
+        Assert.Equal(1, await service.SetRaisedAsync([own, potMate, grandmas, died], RaisedAs.TissueCulture));
+        Assert.Equal(1, await service.SetSpareAsync([own, potMate, grandmas, died], SpareMark.UpForSwap));
+
+        Assert.Equal(RaisedAs.TissueCulture, plants.Plants[own.Id].RaisedAs);
+        Assert.Equal(SpareMark.UpForSwap, plants.Plants[own.Id].Spare);
+        foreach (var other in new[] { potMate, grandmas, died })
+        {
+            Assert.Null(plants.Plants[other.Id].RaisedAs);
+            Assert.Null(plants.Plants[other.Id].Spare);
+        }
+    }
+
+    [Fact]
     public async Task SetRaisedAsync_skips_plants_grown_from_seed_or_propagated_and_the_ones_already_so()
     {
         var plants = new FakePlantRepository();

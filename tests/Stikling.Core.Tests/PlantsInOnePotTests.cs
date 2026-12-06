@@ -291,6 +291,37 @@ public class PlantsInOnePotTests
     }
 
     [Fact]
+    public async Task A_plant_split_off_is_propagated_from_the_pot_plant_and_carries_none_of_its_purchase()
+    {
+        var seller = Guid.NewGuid();
+        var plant = Add("Pups", 3);
+        plant.Origin = PlantOrigin.Purchased;
+        plant.RaisedAs = RaisedAs.TissueCulture;
+        plant.Source = "Plantorama";
+        plant.SellerId = seller;
+        plant.PricePaid = 150;
+        plant.ParentPlantId = Guid.NewGuid();
+        plant.ParentIsGuess = true;
+        await plants.SaveAsync(plant);
+
+        var made = Assert.Single(await service.SplitOffAsync(plant, 1, "Pup", Today));
+
+        Assert.Equal(PlantOrigin.Propagated, made.Origin);
+        Assert.Equal(RaisedAs.Cutting, made.Raised);
+        Assert.Null(made.RaisedAs);
+        Assert.Null(made.PricePaid);
+        Assert.Null(made.Source);
+        Assert.Null(made.SellerId);
+        Assert.Equal(plant.Id, made.ParentPlantId);
+        Assert.False(made.ParentIsGuess);
+
+        // The pot plant keeps all of it
+        Assert.Equal(150, plant.PricePaid);
+        Assert.Equal(seller, plant.SellerId);
+        Assert.True(plant.ParentIsGuess);
+    }
+
+    [Fact]
     public async Task Splitting_off_one_without_a_nickname_leaves_it_unnamed_and_links_it_in_the_history()
     {
         var plant = Add("Pups", 2);
@@ -390,7 +421,7 @@ public class PlantsInOnePotTests
         c.PottedWithPlantId = gone.Id;
         gone.DeletedAt = Now;
 
-        var csv = Backup.CsvExport.Plants(plants.Plants.Values, Places.None, []);
+        var csv = Backup.CsvExport.Plants(plants.Plants.Values, Places.None, [], TimeProvider.System);
         var sheet = Import.SheetReader.Read(csv);
         var column = sheet.Headings.ToList().IndexOf("Potted with");
         var named = sheet.Rows.ToDictionary(r => r[0], r => r[column]);
@@ -404,7 +435,7 @@ public class PlantsInOnePotTests
     [Fact]
     public void Importing_keeps_potted_with_as_a_line_in_About_it_and_older_exports_still_import()
     {
-        var headings = Import.SheetReader.Read(Backup.CsvExport.Plants([], Places.None, [])).Headings;
+        var headings = Import.SheetReader.Read(Backup.CsvExport.Plants([], Places.None, [], TimeProvider.System)).Headings;
         var guess = Import.ImportFields.Guess(headings);
         Assert.Equal(Import.ImportField.PottedWith, guess[headings.ToList().IndexOf("Potted with")]);
 

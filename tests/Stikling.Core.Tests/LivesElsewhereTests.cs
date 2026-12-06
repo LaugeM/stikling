@@ -95,7 +95,7 @@ public class LivesElsewhereTests
     [Fact]
     public void The_plants_csv_leaves_them_out()
     {
-        var csv = CsvExport.Plants([new Plant { Nickname = "Basil", CreatedAt = Now }, Grandmas()], Places.None, []);
+        var csv = CsvExport.Plants([new Plant { Nickname = "Basil", CreatedAt = Now }, Grandmas()], Places.None, [], TimeProvider.System);
 
         Assert.Contains("Basil", csv);
         Assert.DoesNotContain("pothos", csv);

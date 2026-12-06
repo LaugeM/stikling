@@ -48,6 +48,59 @@ public class SheetReaderTests
     }
 
     [Fact]
+    public void A_quote_inside_a_cell_is_just_a_quote()
+    {
+        var sheet = SheetReader.Read("Name,Pot,Room\nMonstera,6\" pot,Kitchen\nHoya,4\" pot,Hall\n");
+
+        Assert.Equal(',', sheet.Separator);
+        Assert.Equal(2, sheet.Rows.Count);
+        Assert.Equal(["Monstera", "6\" pot", "Kitchen"], sheet.Rows[0]);
+        Assert.Equal(["Hoya", "4\" pot", "Hall"], sheet.Rows[1]);
+    }
+
+    [Fact]
+    public void A_quote_inside_a_tab_cell_is_just_a_quote()
+    {
+        var sheet = SheetReader.Read("Name\tPot\nMonstera\t12\" terracotta, glazed\nHoya\t4\"\n");
+
+        Assert.Equal('\t', sheet.Separator);
+        Assert.Equal(["Monstera", "12\" terracotta, glazed"], sheet.Rows[0]);
+        Assert.Equal(["Hoya", "4\""], sheet.Rows[1]);
+    }
+
+    [Fact]
+    public void A_quote_after_spaces_still_starts_quoted_text()
+    {
+        var sheet = SheetReader.Read("Name,Notes\nMonstera,  \"big, green\"\n");
+
+        Assert.Equal(["Monstera", "big, green"], sheet.Rows[0]);
+    }
+
+    [Fact]
+    public void A_mid_cell_quote_does_not_hide_the_separator_from_detection()
+    {
+        // Before, the lone quote swallowed the rest of the line and the semicolons went uncounted
+        var sheet = SheetReader.Read("Name;Pot;Room\nMonstera;6\" pot;Kitchen\nHoya;4\" pot;Hall\nPothos;5\" pot;Bath\n");
+
+        Assert.Equal(';', sheet.Separator);
+        Assert.Equal(3, sheet.Rows.Count);
+        Assert.Equal("Bath", sheet.Rows[2][2]);
+    }
+
+    [Theory]
+    [InlineData("'=1+1", "=1+1")]
+    [InlineData("'-water", "-water")]
+    [InlineData("'@x", "@x")]
+    [InlineData("'+5", "+5")]
+    [InlineData("'quoted", "'quoted")]
+    [InlineData("'", "'")]
+    [InlineData("plain", "plain")]
+    public void The_quote_put_in_front_of_a_formula_comes_off(string cell, string expected)
+    {
+        Assert.Equal(expected, SheetReader.WithoutFormulaGuard(cell));
+    }
+
+    [Fact]
     public void Quotes_can_hold_commas_quotes_and_line_breaks()
     {
         var sheet = SheetReader.Read("Name,Notes\n\"A, b\",\"say \"\"hi\"\"\"\n\"line 1\nline 2\",x\n");

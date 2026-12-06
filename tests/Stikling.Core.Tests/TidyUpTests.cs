@@ -84,6 +84,17 @@ public class TidyUpTests
     }
 
     [Fact]
+    public async Task A_plant_potted_in_with_another_is_not_checked()
+    {
+        var room = Room();
+        var host = await PlantAsync("Host", room: room);
+        var potMate = new Plant { Nickname = "Pot mate", PottedWithPlantId = host.Id };
+        await plants.SaveAsync(potMate);
+
+        Assert.DoesNotContain(potMate, (await service.GetAsync()).NoRoom);
+    }
+
+    [Fact]
     public async Task Propagations_whose_parent_plant_is_deleted_or_missing_are_listed()
     {
         var room = Room();

@@ -227,6 +227,8 @@ TURNSTILE = "https://challenges.cloudflare.com"
 GOOGLE_SIGN_IN = "https://accounts.google.com/gsi/"
 GOOGLE_PHOTOS = "https://photospicker.googleapis.com https://www.googleapis.com https://*.googleusercontent.com"
 PLANTNET = "https://my-api.plantnet.org"
+# The public pages of share links (shareDomain in infra/main.bicepparam). Compare shows a friend's cover photos from there.
+SHARE = "https://share.stikling.app"
 # The stylesheets load with media="print" and switch to all with this handler, which 'unsafe-hashes' lets run
 LINK_ONLOAD = "this.media='all'"
 
@@ -259,7 +261,8 @@ def content_security_policy(page):
         f"{CLERK} {TURNSTILE} {GOOGLE_SIGN_IN}client",
         # Blazor, Clerk and the app set styles on elements
         f"style-src 'self' 'unsafe-inline' {GOOGLE_SIGN_IN}style",
-        "img-src 'self' data: blob: https://img.clerk.com",
+        # The API serves the photos of a plant someone sent (Received), the share host a friend's covers (Compare)
+        f"img-src 'self' data: blob: https://img.clerk.com {API} {SHARE}",
         "font-src 'self' data:",
         "media-src 'self' blob:",
         f"connect-src 'self' {API} {CLERK} {SENTRY} {PLANTNET} {GOOGLE_PHOTOS} {GOOGLE_SIGN_IN}",

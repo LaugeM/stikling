@@ -65,7 +65,7 @@ public sealed class TidyService(
     public async Task<bool> RemoveTagAsync(string tag)
     {
         var all = await plants.GetAllAsync();
-        if (all.Any(p => !p.IsDeleted && p.Status == PlantStatus.Active && !p.LivesElsewhere && PlantTags.Has(p, tag)))
+        if (all.Any(p => !p.IsDeleted && p.InCollection && PlantTags.Has(p, tag)))
             return false;
 
         foreach (var plant in all.Where(p => !p.IsDeleted && PlantTags.Has(p, tag)))

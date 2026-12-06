@@ -37,7 +37,7 @@ public class SpreadsheetImportTests
     [Fact]
     public void Our_own_export_is_recognised()
     {
-        var headings = SheetReader.Read(CsvExport.Plants([], new Rooms.Places([]), [])).Headings;
+        var headings = SheetReader.Read(CsvExport.Plants([], new Rooms.Places([]), [], TimeProvider.System)).Headings;
         Assert.Equal(
         [
             ImportField.Skip, ImportField.Number, ImportField.Nickname, ImportField.Genus, ImportField.Species, ImportField.Cultivar, ImportField.NameSure, ImportField.NameNote,
@@ -50,7 +50,7 @@ public class SpreadsheetImportTests
     public void Our_own_export_with_columns_for_own_fields_is_recognised_and_the_extra_columns_are_kept_in_About_it()
     {
         var field = new OwnField { Name = "Clone name" };
-        var headings = SheetReader.Read(CsvExport.Plants([], new Rooms.Places([]), [field])).Headings;
+        var headings = SheetReader.Read(CsvExport.Plants([], new Rooms.Places([]), [field], TimeProvider.System)).Headings;
         var guess = ImportFields.Guess(headings);
 
         Assert.Equal(headings.Count, guess.Count);
@@ -444,7 +444,7 @@ public class SpreadsheetImportTests
         var basil = new Plant { Nickname = "Basil", AcquiredOn = LooseDate.Of(2023, 6), PlaceId = places.IdOf("Kitchen") };
         var bare = new Plant { Genus = "Alocasia" };
 
-        var csv = CsvExport.Plants([big, basil, bare], places.Current, []);
+        var csv = CsvExport.Plants([big, basil, bare], places.Current, [], TimeProvider.System);
         var sheet = SheetReader.Read(SheetReader.Decode(CsvExport.Encode(csv)));
         var rows = SpreadsheetImport.Preview(sheet, ImportFields.Guess(sheet.Headings), DateOrder.DayFirst, Dictionary, [], Today);
 

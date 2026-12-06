@@ -47,8 +47,8 @@ public static class TidyChecks
         return $"tidy:same:{low:D}:{high:D}";
     }
 
-    /// <summary>A plant that is in the collection's own list: not deleted, not gone, not one that lives with someone else.</summary>
-    private static bool IsMine(Plant p) => !p.IsDeleted && p.Status == PlantStatus.Active && !p.LivesElsewhere;
+    /// <summary>A plant that is in the collection's own list: not deleted, not gone, not potted in with another, not one that lives with someone else.</summary>
+    private static bool IsMine(Plant p) => !p.IsDeleted && p.InCollection;
 
     public static TidyReport Build(TidyInput input)
     {

@@ -213,7 +213,7 @@ public static partial class ImportValues
 
             return ReadWithMonthName(trimmed, today);
         }
-        catch (ArgumentOutOfRangeException)
+        catch (Exception e) when (e is ArgumentOutOfRangeException or OverflowException)
         {
             return null;
         }
@@ -259,7 +259,9 @@ public static partial class ImportValues
         }
     }
 
-    private static int Number(string digits) => int.Parse(digits, CultureInfo.InvariantCulture);
+    // Too many digits for an int is no date part either, and reads as a number Make refuses
+    private static int Number(string digits) =>
+        int.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : int.MaxValue;
 
     // Four digits as they are, two digits as 20yy or, when that is still to come, 19yy
     private static int? Year(string digits, DateOnly today) => digits.Length switch

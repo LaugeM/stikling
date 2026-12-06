@@ -399,6 +399,75 @@ public class PropagationServiceTests
     }
 
     [Fact]
+    public async Task Units_split_off_at_Started_take_none_of_the_batch_s_root_dates()
+    {
+        var corms = await StartCormsAsync(4);
+        corms.StartedOn = Today.AddDays(-20);
+        corms.FirstRootOn = Today.AddDays(-10);
+        corms.FirstLeafOn = Today.AddDays(-5);
+        corms.RootedOn = Today.AddDays(-2);
+        corms.Stage = PropagationStage.Rooted;
+
+        var split = await service.SplitOffAsync(corms, 1, PropagationStage.Started);
+
+        Assert.Equal(PropagationStage.Started, split.Stage);
+        Assert.Null(split.FirstRootOn);
+        Assert.Null(split.RootedOn);
+        Assert.Null(split.FirstGerminatedOn);
+        Assert.Equal(Today.AddDays(-5), split.FirstLeafOn);
+    }
+
+    [Fact]
+    public async Task Units_split_off_while_rooting_keep_the_first_root_but_are_not_rooted()
+    {
+        var corms = await StartCormsAsync(4);
+        corms.StartedOn = Today.AddDays(-20);
+        corms.FirstRootOn = Today.AddDays(-10);
+        corms.RootedOn = Today.AddDays(-2);
+        corms.Stage = PropagationStage.Rooted;
+
+        var split = await service.SplitOffAsync(corms, 1, PropagationStage.Rooting);
+
+        Assert.Equal(Today.AddDays(-10), split.FirstRootOn);
+        Assert.Null(split.RootedOn);
+    }
+
+    [Fact]
+    public async Task Units_split_off_rooted_keep_the_batch_s_dates()
+    {
+        var corms = await StartCormsAsync(4);
+        corms.StartedOn = Today.AddDays(-20);
+        corms.FirstRootOn = Today.AddDays(-10);
+        corms.RootedOn = Today.AddDays(-2);
+        corms.Stage = PropagationStage.Rooted;
+
+        var split = await service.SplitOffAsync(corms, 1, PropagationStage.Rooted);
+
+        Assert.Equal(Today.AddDays(-10), split.FirstRootOn);
+        Assert.Equal(Today.AddDays(-2), split.RootedOn);
+    }
+
+    [Fact]
+    public async Task Seeds_split_off_at_Rooting_have_come_up_rather_than_rooted()
+    {
+        var seeds = service.StartFrom(parent);
+        seeds.Type = PropagationType.Seed;
+        seeds.InitialCount = 10;
+        seeds.StartedOn = Today.AddDays(-14);
+        await service.CreateAsync(seeds, Label);
+
+        var split = await service.SplitOffAsync(seeds, 3, PropagationStage.Rooting);
+
+        Assert.Equal(Today, split.FirstGerminatedOn);
+        Assert.Null(split.FirstRootOn);
+
+        // A batch that already has a day the first seed came up passes it on
+        seeds.FirstGerminatedOn = Today.AddDays(-7);
+        var second = await service.SplitOffAsync(seeds, 2, PropagationStage.Rooting);
+        Assert.Equal(Today.AddDays(-7), second.FirstGerminatedOn);
+    }
+
+    [Fact]
     public async Task Splitting_one_off_makes_a_propagation_of_its_own_linked_to_the_batch()
     {
         var corms = await StartCormsAsync(2);

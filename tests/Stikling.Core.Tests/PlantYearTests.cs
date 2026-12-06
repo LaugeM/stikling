@@ -356,6 +356,20 @@ public class PlantYearTests
     }
 
     [Fact]
+    public void Quickest_never_shows_a_photo_that_came_with_a_plant_someone_sent()
+    {
+        var prop = Decided("Fast", GrowingMedium.Water, 1, 0, 7);
+        var own = Taken(prop, At(2026, 2, 1));
+        var theirs = Taken(prop, At(2026, 3, 1));
+        theirs.ReceivedHistoryId = Guid.NewGuid();
+        prop.CoverPhotoId = theirs.Id;
+
+        // The cover is theirs, so it falls back to the newest of its own
+        Assert.Equal(own.Id, Year(2026, props: [prop], photos: [own, theirs]).Quickest!.PhotoId);
+        Assert.Null(Year(2026, props: [prop], photos: [theirs]).Quickest!.PhotoId);
+    }
+
+    [Fact]
     public void Best_medium_compares_two_that_qualify()
     {
         var water = Decided("W", GrowingMedium.Water, 3, 1);

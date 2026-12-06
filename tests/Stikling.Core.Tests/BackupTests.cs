@@ -10,6 +10,9 @@ public class BackupTests
 {
     private static readonly DateTimeOffset Now = new(2026, 9, 20, 12, 0, 0, TimeSpan.Zero);
 
+    /// <summary>When a restore in these tests happens, the day after <see cref="Now"/>.</summary>
+    private static readonly DateTimeOffset RestoreTime = new(2026, 9, 21, 12, 0, 0, TimeSpan.Zero);
+
     private static Plant Plant(string name, DateTimeOffset updated, Guid? id = null) =>
         new() { Id = id ?? Guid.NewGuid(), Nickname = name, UpdatedAt = updated };
 
@@ -18,7 +21,7 @@ public class BackupTests
     {
         var incoming = Plant("Coleus", Now);
 
-        var result = BackupMerge.Merge<Plant>([], [incoming]);
+        var result = BackupMerge.Merge<Plant>([], [incoming], RestoreTime);
 
         Assert.Equal([incoming], result.ToSave);
         Assert.Equal(1, result.Added);
@@ -32,7 +35,7 @@ public class BackupTests
         var mine = Plant("Coleus", Now.AddDays(-2), id);
         var theirs = Plant("Coleus in the kitchen", Now, id);
 
-        var result = BackupMerge.Merge([mine], [theirs]);
+        var result = BackupMerge.Merge([mine], [theirs], RestoreTime);
 
         Assert.Equal([theirs], result.ToSave);
         Assert.Equal(1, result.Updated);
@@ -45,7 +48,7 @@ public class BackupTests
         var mine = Plant("Coleus in the kitchen", Now, id);
         var theirs = Plant("Coleus", Now.AddDays(-2), id);
 
-        var result = BackupMerge.Merge([mine], [theirs]);
+        var result = BackupMerge.Merge([mine], [theirs], RestoreTime);
 
         Assert.Empty(result.ToSave);
         Assert.Equal(1, result.Skipped);
@@ -58,7 +61,7 @@ public class BackupTests
         var older = Plant("Coleus", Now.AddDays(-1), id);
         var newer = Plant("Coleus cutting", Now, id);
 
-        var result = BackupMerge.Merge<Plant>([], [older, newer]);
+        var result = BackupMerge.Merge<Plant>([], [older, newer], RestoreTime);
 
         Assert.Equal([newer], result.ToSave);
         Assert.Equal(1, result.Added);
@@ -72,7 +75,7 @@ public class BackupTests
         var theirs = Plant("Coleus", Now, id);
         theirs.DeletedAt = Now;
 
-        var result = BackupMerge.Merge([mine], [theirs]);
+        var result = BackupMerge.Merge([mine], [theirs], RestoreTime);
 
         var saved = Assert.Single(result.ToSave);
         Assert.True(saved.IsDeleted);
@@ -86,12 +89,55 @@ public class BackupTests
         mine.DeletedAt = Now;
         var theirs = Plant("Coleus", Now.AddDays(-2), id);
 
-        var result = BackupMerge.Merge([mine], [theirs]);
+        var result = BackupMerge.Merge([mine], [theirs], RestoreTime);
 
         var saved = Assert.Single(result.ToSave);
         Assert.False(saved.IsDeleted);
         Assert.Equal(1, result.BroughtBack);
         Assert.Equal(0, result.Skipped);
+    }
+
+    [Fact]
+    public void A_plant_brought_back_is_stamped_with_the_time_of_the_restore()
+    {
+        var id = Guid.NewGuid();
+        var mine = Plant("Coleus", Now, id);
+        mine.DeletedAt = Now;
+        var theirs = Plant("Coleus", Now.AddDays(-2), id);
+
+        var saved = Assert.Single(BackupMerge.Merge([mine], [theirs], RestoreTime).ToSave);
+
+        Assert.Equal(RestoreTime, saved.UpdatedAt);
+        Assert.True(saved.UpdatedAt > mine.UpdatedAt);
+    }
+
+    [Fact]
+    public void A_plant_brought_back_beats_the_deletion_when_the_clock_is_behind_it()
+    {
+        // Deleted on a device whose clock was ahead, so the deletion looks newer than the restore
+        var id = Guid.NewGuid();
+        var mine = Plant("Coleus", RestoreTime.AddHours(3), id);
+        mine.DeletedAt = RestoreTime.AddHours(3);
+        var theirs = Plant("Coleus", Now.AddDays(-2), id);
+
+        var saved = Assert.Single(BackupMerge.Merge([mine], [theirs], RestoreTime).ToSave);
+
+        Assert.Equal(mine.UpdatedAt.AddTicks(1), saved.UpdatedAt);
+    }
+
+    [Fact]
+    public void Only_items_brought_back_get_a_new_time()
+    {
+        var addedId = Guid.NewGuid();
+        var added = Plant("Basil", Now.AddDays(-5), addedId);
+        var id = Guid.NewGuid();
+        var mine = Plant("Coleus", Now.AddDays(-2), id);
+        var theirs = Plant("Coleus in the kitchen", Now, id);
+
+        var result = BackupMerge.Merge([mine], [added, theirs], RestoreTime);
+
+        Assert.Equal(Now.AddDays(-5), result.ToSave.Single(p => p.Id == addedId).UpdatedAt);
+        Assert.Equal(Now, result.ToSave.Single(p => p.Id == id).UpdatedAt);
     }
 
     [Fact]
@@ -103,7 +149,7 @@ public class BackupTests
         var theirs = Plant("Coleus", Now.AddDays(-2), id);
         theirs.DeletedAt = Now.AddDays(-2);
 
-        var result = BackupMerge.Merge([mine], [theirs]);
+        var result = BackupMerge.Merge([mine], [theirs], RestoreTime);
 
         Assert.Empty(result.ToSave);
         Assert.Equal(1, result.Skipped);
@@ -235,8 +281,8 @@ public class BackupTests
         Assert.Equal(("Bottom watered", CareKind.Watered, true), (restored.Name, restored.CountsAs, restored.OnHistory));
         var log = Assert.Single(back.CareLogs);
         Assert.Equal((kind.Id, "Bottom watered"), (log.OwnKindId, log.OwnKindName));
-        Assert.Equal(1, BackupMerge.Merge<OwnCareKind>([], back.OwnCareKinds).Added);
-        Assert.Equal(0, BackupMerge.Merge([kind], back.OwnCareKinds).Added);
+        Assert.Equal(1, BackupMerge.Merge<OwnCareKind>([], back.OwnCareKinds, RestoreTime).Added);
+        Assert.Equal(0, BackupMerge.Merge([kind], back.OwnCareKinds, RestoreTime).Added);
     }
 
     [Fact]
@@ -259,8 +305,8 @@ public class BackupTests
         var restored = Assert.Single(back.Files);
         Assert.Equal((file.Id, FileSubject.Order, subject, "Invoice.pdf", "application/pdf", 48213L), (restored.Id, restored.SubjectType, restored.SubjectId, restored.Name, restored.ContentType, restored.Size));
         Assert.Equal(Now, restored.AddedAt);
-        Assert.Equal(1, BackupMerge.Merge<AttachedFile>([], back.Files).Added);
-        Assert.Equal(0, BackupMerge.Merge([file], back.Files).Added);
+        Assert.Equal(1, BackupMerge.Merge<AttachedFile>([], back.Files, RestoreTime).Added);
+        Assert.Equal(0, BackupMerge.Merge([file], back.Files, RestoreTime).Added);
     }
 
     [Fact]
@@ -269,7 +315,7 @@ public class BackupTests
         var file = new AttachedFile { Name = "Tag", UpdatedAt = Now };
         var deletedLater = new AttachedFile { Id = file.Id, Name = "Tag", UpdatedAt = Now.AddHours(1), DeletedAt = Now.AddHours(1) };
 
-        var merged = BackupMerge.Merge([file], [deletedLater]);
+        var merged = BackupMerge.Merge([file], [deletedLater], RestoreTime);
 
         Assert.Equal(1, merged.Updated);
         Assert.True(Assert.Single(merged.ToSave).IsDeleted);
@@ -293,7 +339,7 @@ public class BackupTests
         Assert.Equal(1, back.Counts.Files);
 
         var empty = new InMemoryRecordStore();
-        var counts = await BackupData.FileList.RestoreAsync(back, empty);
+        var counts = await BackupData.FileList.RestoreAsync(back, empty, RestoreTime);
         Assert.Equal(2, counts.Added);
         Assert.Equivalent(new[] { live.Id, gone.Id }, empty.IdsOf(RecordKinds.Files));
     }
@@ -318,8 +364,8 @@ public class BackupTests
         Assert.Equal((2, IntervalUnit.Weeks, 10, 3, CareScope.Tag, "Semi-hydro"),
             (restored.Every, restored.Unit, restored.FromMonth, restored.ToMonth, restored.Scope, restored.Tag));
         Assert.Equal(new DateOnly(2026, 10, 1), restored.StartsOn);
-        Assert.Equal(1, BackupMerge.Merge<CareInterval>([], back.CareIntervals).Added);
-        Assert.Equal(0, BackupMerge.Merge([interval], back.CareIntervals).Added);
+        Assert.Equal(1, BackupMerge.Merge<CareInterval>([], back.CareIntervals, RestoreTime).Added);
+        Assert.Equal(0, BackupMerge.Merge([interval], back.CareIntervals, RestoreTime).Added);
     }
 
     [Fact]
@@ -345,7 +391,7 @@ public class BackupTests
         Assert.Equal(plan.Steps.Select(s => s.Id), restoredCase.PlanSteps.Select(s => s.Id));
         Assert.Equal(new DateOnly(2026, 9, 18), restoredCase.PlanStartedOn);
         Assert.True(Assert.Single(back.PestTreatments).Skipped);
-        Assert.Equal(1, BackupMerge.Merge<TreatmentPlan>([], back.TreatmentPlans).Added);
+        Assert.Equal(1, BackupMerge.Merge<TreatmentPlan>([], back.TreatmentPlans, RestoreTime).Added);
 
         var old = JsonSerializer.Deserialize<PestCase>("""{"id":"7d2d5a2e-0c63-4b5e-8a4c-5e1c0b9a1111","intervalDays":4}""", options)!;
         Assert.Empty(old.PlanSteps);
@@ -377,8 +423,8 @@ public class BackupTests
         var restored = Assert.Single(back.Plants);
         Assert.Equal((seller.Id, ArrivalRating.Poor, "Leaves were limp"), (restored.SellerId, restored.ArrivedIn, restored.ArrivalNote));
         Assert.Equal([ArrivalProblem.Pests, ArrivalProblem.RootRot], restored.ArrivalProblems);
-        Assert.Equal(2, BackupMerge.Merge<Seller>([], back.Sellers).Added);
-        Assert.Equal(0, BackupMerge.Merge([seller, merged], back.Sellers).Added);
+        Assert.Equal(2, BackupMerge.Merge<Seller>([], back.Sellers, RestoreTime).Added);
+        Assert.Equal(0, BackupMerge.Merge([seller, merged], back.Sellers, RestoreTime).Added);
     }
 
     [Fact]
@@ -406,9 +452,9 @@ public class BackupTests
         Assert.Equal((item.PlantId, 20m, item.ArrivedOn), (back.OrderItems[0].PlantId, back.OrderItems[0].Price, back.OrderItems[0].ArrivedOn));
         Assert.Equal(1, back.Counts.Orders);
         Assert.Equal(1, back.Counts.OrderItems);
-        Assert.Equal(1, BackupMerge.Merge<Order>([], back.Orders).Added);
-        Assert.Equal(2, BackupMerge.Merge<OrderItem>([], back.OrderItems).Added);
-        Assert.Equal(0, BackupMerge.Merge([order], back.Orders).Added);
+        Assert.Equal(1, BackupMerge.Merge<Order>([], back.Orders, RestoreTime).Added);
+        Assert.Equal(2, BackupMerge.Merge<OrderItem>([], back.OrderItems, RestoreTime).Added);
+        Assert.Equal(0, BackupMerge.Merge([order], back.Orders, RestoreTime).Added);
     }
 
     [Fact]
@@ -429,8 +475,8 @@ public class BackupTests
         Assert.Equal((leaf.SubjectId, leaf.On, Variegation.AllWhite, "Big one", leaf.TimelineEntryId),
             (restored.SubjectId, restored.On, restored.Rating, restored.Note, restored.TimelineEntryId));
         Assert.Equal(1, back.Counts.Leaves);
-        Assert.Equal(1, BackupMerge.Merge<Leaf>([], back.Leaves).Added);
-        Assert.Equal(0, BackupMerge.Merge([leaf], back.Leaves).Added);
+        Assert.Equal(1, BackupMerge.Merge<Leaf>([], back.Leaves, RestoreTime).Added);
+        Assert.Equal(0, BackupMerge.Merge([leaf], back.Leaves, RestoreTime).Added);
 
         var later = JsonSerializer.Deserialize<BackupData>(json.Replace("AllWhite", "Sparkly"), options)!;
         Assert.Null(Assert.Single(later.Leaves).Rating);
@@ -461,10 +507,10 @@ public class BackupTests
             (restoredEntry.SupplyId, restoredEntry.Kind, restoredEntry.Amount, restoredEntry.Price, restoredEntry.SellerId));
         Assert.Equal("Sticky traps", Assert.Single(back.ShoppingItems).Text);
         Assert.Equal((1, 1, 1), (back.Counts.Supplies, back.Counts.SupplyEntries, back.Counts.ShoppingItems));
-        Assert.Equal(1, BackupMerge.Merge<Supply>([], back.Supplies).Added);
-        Assert.Equal(0, BackupMerge.Merge([supply], back.Supplies).Added);
-        Assert.Equal(1, BackupMerge.Merge<SupplyEntry>([], back.SupplyEntries).Added);
-        Assert.Equal(1, BackupMerge.Merge<ShoppingItem>([], back.ShoppingItems).Added);
+        Assert.Equal(1, BackupMerge.Merge<Supply>([], back.Supplies, RestoreTime).Added);
+        Assert.Equal(0, BackupMerge.Merge([supply], back.Supplies, RestoreTime).Added);
+        Assert.Equal(1, BackupMerge.Merge<SupplyEntry>([], back.SupplyEntries, RestoreTime).Added);
+        Assert.Equal(1, BackupMerge.Merge<ShoppingItem>([], back.ShoppingItems, RestoreTime).Added);
 
         // A kind or unit a later version adds reads as null here, so the supply still opens
         var later = JsonSerializer.Deserialize<BackupData>(
@@ -497,8 +543,8 @@ public class BackupTests
         Assert.Equal((photo.Id, SubjectType.Propagation, mark.SubjectId, 0.1234, 0.9),
             (restored.PhotoId, restored.SubjectType, restored.SubjectId, restored.X, restored.Y));
         Assert.Equal(1, back.Counts.PhotoMarks);
-        Assert.Equal(2, BackupMerge.Merge<PhotoMark>([], back.PhotoMarks).Added);
-        Assert.Equal(0, BackupMerge.Merge([mark], [restored]).Added);
+        Assert.Equal(2, BackupMerge.Merge<PhotoMark>([], back.PhotoMarks, RestoreTime).Added);
+        Assert.Equal(0, BackupMerge.Merge([mark], [restored], RestoreTime).Added);
     }
 
     [Fact]
@@ -547,8 +593,8 @@ public class BackupTests
         Assert.Contains("\"on\":\"2025-05\"", json);
         var restored = Assert.Single(back.FloweringMarks);
         Assert.Equal(LooseDate.Of(2025, 5), restored.On);
-        Assert.Equal(1, BackupMerge.Merge<FloweringMark>([], back.FloweringMarks).Added);
-        Assert.Equal(0, BackupMerge.Merge([mark], back.FloweringMarks).Added);
+        Assert.Equal(1, BackupMerge.Merge<FloweringMark>([], back.FloweringMarks, RestoreTime).Added);
+        Assert.Equal(0, BackupMerge.Merge([mark], back.FloweringMarks, RestoreTime).Added);
     }
 
     [Fact]
@@ -574,10 +620,10 @@ public class BackupTests
         Assert.Equal(["YellowLeaves", "Thrips"], Assert.Single(back.Problems).Signs);
         Assert.Equal(["MovedIt", "Misted"], Assert.Single(back.ProblemUpdates).Did);
         Assert.Equal(ProblemTrend.Better, back.ProblemUpdates[0].Trend);
-        Assert.Equal(1, BackupMerge.Merge<Problem>([], back.Problems).Added);
-        Assert.Equal(0, BackupMerge.Merge([problem], back.Problems).Added);
-        Assert.Equal(1, BackupMerge.Merge<ProblemUpdate>([], back.ProblemUpdates).Added);
-        Assert.Equal(0, BackupMerge.Merge([update], back.ProblemUpdates).Added);
+        Assert.Equal(1, BackupMerge.Merge<Problem>([], back.Problems, RestoreTime).Added);
+        Assert.Equal(0, BackupMerge.Merge([problem], back.Problems, RestoreTime).Added);
+        Assert.Equal(1, BackupMerge.Merge<ProblemUpdate>([], back.ProblemUpdates, RestoreTime).Added);
+        Assert.Equal(0, BackupMerge.Merge([update], back.ProblemUpdates, RestoreTime).Added);
     }
 
     [Fact]
@@ -619,8 +665,8 @@ public class BackupTests
 
         var restored = Assert.Single(back.Wishes);
         Assert.Equal((wish.Id, 150.5m, wish.PlantId, wish.GotOn), (restored.Id, restored.MostToPay, restored.PlantId, restored.GotOn));
-        Assert.Equal(1, BackupMerge.Merge<Wish>([], back.Wishes).Added);
-        Assert.Equal(0, BackupMerge.Merge([wish], back.Wishes).Added);
+        Assert.Equal(1, BackupMerge.Merge<Wish>([], back.Wishes, RestoreTime).Added);
+        Assert.Equal(0, BackupMerge.Merge([wish], back.Wishes, RestoreTime).Added);
     }
 
     [Fact]
@@ -657,7 +703,7 @@ public class BackupTests
         // Stored as text, so reordering the kinds can't change what old data means
         Assert.Contains("\"MoistureReading\"", json);
         Assert.Equal(1, back.Counts.PropagationCareEntries);
-        Assert.Equal(1, BackupMerge.Merge<PropagationCareLog>([], back.PropagationCareLogs).Added);
+        Assert.Equal(1, BackupMerge.Merge<PropagationCareLog>([], back.PropagationCareLogs, RestoreTime).Added);
     }
 
     [Fact]
@@ -698,8 +744,8 @@ public class BackupTests
 
         // A restore merges them like any record: the newest wins
         var older = new SitterSheet { Layout = SheetLayout.Visits, UpdatedAt = Now.AddDays(-2) };
-        Assert.Equal(SheetLayout.Chart, Assert.Single(BackupMerge.Merge([older], back.SitterSheets).ToSave).Layout);
-        Assert.Equal(1, BackupMerge.Merge<AwayStretch>([], back.AwayStretches).Added);
+        Assert.Equal(SheetLayout.Chart, Assert.Single(BackupMerge.Merge([older], back.SitterSheets, RestoreTime).ToSave).Layout);
+        Assert.Equal(1, BackupMerge.Merge<AwayStretch>([], back.AwayStretches, RestoreTime).Added);
     }
 
     [Fact]
@@ -732,8 +778,8 @@ public class BackupTests
         var theirs = new PestCase { Id = caseId, UpdatedAt = Now, Status = PestCaseStatus.Resolved };
         var treatment = new PestTreatment { CaseId = caseId, UpdatedAt = Now, What = "Alcohol spray" };
 
-        var cases = BackupMerge.Merge([mine], [theirs]);
-        var treatments = BackupMerge.Merge<PestTreatment>([], [treatment]);
+        var cases = BackupMerge.Merge([mine], [theirs], RestoreTime);
+        var treatments = BackupMerge.Merge<PestTreatment>([], [treatment], RestoreTime);
 
         Assert.Equal(PestCaseStatus.Resolved, Assert.Single(cases.ToSave).Status);
         Assert.Equal(caseId, Assert.Single(treatments.ToSave).CaseId);
@@ -747,12 +793,12 @@ public class BackupTests
         var framedHere = new Photo { Id = id, UpdatedAt = Now, Frame = new PhotoFrame(0.3, 0.5, 2) };
         var inOldBackup = new Photo { Id = id, UpdatedAt = Now.AddDays(-3) };
 
-        Assert.Empty(BackupMerge.Merge([framedHere], [inOldBackup]).ToSave);
+        Assert.Empty(BackupMerge.Merge([framedHere], [inOldBackup], RestoreTime).ToSave);
 
         var centredHere = new Photo { Id = id, UpdatedAt = Now.AddDays(-3) };
         var framedInBackup = new Photo { Id = id, UpdatedAt = Now, Frame = new PhotoFrame(0.3, 0.5, 2) };
 
-        Assert.Equal(framedInBackup.Frame, Assert.Single(BackupMerge.Merge([centredHere], [framedInBackup]).ToSave).Frame);
+        Assert.Equal(framedInBackup.Frame, Assert.Single(BackupMerge.Merge([centredHere], [framedInBackup], RestoreTime).ToSave).Frame);
     }
 
     [Fact]
@@ -775,7 +821,7 @@ public class BackupTests
         var old = JsonSerializer.Deserialize<Plant>("""{"id":"7d2d5a2e-0c63-4b5e-8a4c-5e1c0b9a1111","nickname":"Old"}""", options)!;
         Assert.False(old.HiddenFromPublicPage);
 
-        var merged = BackupMerge.Merge([new Plant { Id = plant.Id, UpdatedAt = Now.AddDays(-3) }], back.Plants.Where(p => p.Id == plant.Id));
+        var merged = BackupMerge.Merge([new Plant { Id = plant.Id, UpdatedAt = Now.AddDays(-3) }], back.Plants.Where(p => p.Id == plant.Id), RestoreTime);
         Assert.True(Assert.Single(merged.ToSave).HiddenFromPublicPage);
     }
 
@@ -792,7 +838,7 @@ public class BackupTests
             Ingredients = [new RecipeIngredient { Name = "Isopropyl alcohol", Amount = 250 }]
         };
 
-        var merged = BackupMerge.Merge([mine], [theirs]);
+        var merged = BackupMerge.Merge([mine], [theirs], RestoreTime);
 
         Assert.Equal("Isopropyl alcohol", Assert.Single(Assert.Single(merged.ToSave).Ingredients).Name);
         Assert.Equal(1, merged.Updated);
@@ -804,15 +850,15 @@ public class BackupTests
         var mine = new UserSettings { Theme = ThemeMode.Light, UpdatedAt = Now.AddDays(-3) };
         var theirs = new UserSettings { Theme = ThemeMode.Dark, PhotoReminder = true, GooglePhotos = true, UpdatedAt = Now };
 
-        var merged = BackupMerge.Merge([mine], [theirs]);
-        var older = BackupMerge.Merge([theirs], [mine]);
+        var merged = BackupMerge.Merge([mine], [theirs], RestoreTime);
+        var older = BackupMerge.Merge([theirs], [mine], RestoreTime);
 
         var saved = Assert.Single(merged.ToSave);
         Assert.Equal(ThemeMode.Dark, saved.Theme);
         Assert.True(saved.PhotoReminder);
         Assert.True(saved.GooglePhotos);
         Assert.Empty(older.ToSave);
-        Assert.Equal(1, BackupMerge.Merge<UserSettings>([], [theirs]).Added);
+        Assert.Equal(1, BackupMerge.Merge<UserSettings>([], [theirs], RestoreTime).Added);
     }
 
     [Fact]
@@ -821,12 +867,12 @@ public class BackupTests
         var mine = new PutOff { Id = PutOff.IdFor("photos"), Key = "photos", Until = new DateOnly(2026, 10, 1), UpdatedAt = Now.AddDays(-1) };
         var theirs = new PutOff { Id = PutOff.IdFor("photos"), Key = "photos", Until = new DateOnly(2026, 10, 8), UpdatedAt = Now };
 
-        var merged = BackupMerge.Merge([mine], [theirs]);
-        var older = BackupMerge.Merge([theirs], [mine]);
+        var merged = BackupMerge.Merge([mine], [theirs], RestoreTime);
+        var older = BackupMerge.Merge([theirs], [mine], RestoreTime);
 
         Assert.Equal(new DateOnly(2026, 10, 8), Assert.Single(merged.ToSave).Until);
         Assert.Empty(older.ToSave);
-        Assert.Equal(1, BackupMerge.Merge<PutOff>([], [theirs]).Added);
+        Assert.Equal(1, BackupMerge.Merge<PutOff>([], [theirs], RestoreTime).Added);
     }
 
     [Fact]
@@ -836,7 +882,7 @@ public class BackupTests
         var mine = new Pot { Id = id, Name = "Clear nursery pot", Owned = 5, UpdatedAt = Now.AddDays(-3) };
         var theirs = new Pot { Id = id, Name = "Clear nursery pot", Owned = 6, UpdatedAt = Now, TopCm = 13 };
 
-        var merged = BackupMerge.Merge([mine], [theirs]);
+        var merged = BackupMerge.Merge([mine], [theirs], RestoreTime);
 
         var restored = Assert.Single(merged.ToSave);
         Assert.Equal(6, restored.Owned);
@@ -851,7 +897,7 @@ public class BackupTests
         var renamed = new Place { Id = living.Id, Name = "Living room", UpdatedAt = Now };
         var stue = new Place { Name = "Stue", MergedIntoId = living.Id, DeletedAt = Now, UpdatedAt = Now };
 
-        var merged = BackupMerge.Merge([living], [renamed, stue]);
+        var merged = BackupMerge.Merge([living], [renamed, stue], RestoreTime);
 
         Assert.Equal("Living room", merged.ToSave.Single(p => p.Id == living.Id).Name);
         Assert.Equal(living.Id, merged.ToSave.Single(p => p.Id == stue.Id).MergedIntoId);
@@ -875,7 +921,7 @@ public class BackupTests
             ]
         };
 
-        var merged = BackupMerge.Merge([mine], [theirs]);
+        var merged = BackupMerge.Merge([mine], [theirs], RestoreTime);
 
         var restored = Assert.Single(merged.ToSave);
         Assert.Equal(["Potting soil", "Bark", "Perlite"], restored.Ingredients.Select(i => i.Name));
