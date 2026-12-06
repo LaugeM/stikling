@@ -52,6 +52,8 @@ public static class SharePageEndpoints
                 return Gone(status);
             var (link, zone, _, model) = looked.Page!;
 
+            // The token as it is stored, never as it was typed, since SQL Server matches it with trailing spaces
+            token = link.Token;
             var shown = model.Items.SelectMany(i => i.Photos).Select(p => p.Id).ToHashSet();
             var smallOnes = await db.PhotoImages.AsNoTracking()
                 .Where(i => i.CollectionId == link.CollectionId && i.Size == PhotoSize.Thumbnail && shown.Contains(i.PhotoId))
@@ -268,6 +270,16 @@ public static class SharePageEndpoints
     internal static async Task<List<T>> ByPropertyAsync<T>(StiklingDbContext db, Guid collectionId, string kind, string property, Guid value)
         where T : Entity
     {
+        // The one most pages look up has a column of its own with an index, so its JSON isn't read
+        if (property == "subjectId")
+        {
+            var subject = await db.Records.AsNoTracking()
+                .Where(r => r.CollectionId == collectionId && r.Kind == kind && r.DeletedAt == null && r.SubjectId == value)
+                .Select(r => r.Data)
+                .ToListAsync();
+            return subject.Select(Read<T>).OfType<T>().Where(r => !r.IsDeleted).ToList();
+        }
+
         var path = $"$.{property}";
         var wanted = value.ToString();
         var rows = await db.Records

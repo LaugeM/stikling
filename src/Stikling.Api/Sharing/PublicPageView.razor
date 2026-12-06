@@ -19,7 +19,7 @@
                 <a class="pp-compare" href="@Context.CompareUrl">@PublicPageText.CompareWithMine</a>
                 @if (Context.SwapContact is { } contact)
                 {
-                    <span class="pp-swap">@PublicPageText.OpenToSwapRequests <a href="@PublicPageText.ContactHref(contact)">@PublicPageText.GetInTouch</a></span>
+                    <span class="pp-swap">@PublicPageText.OpenToSwapRequests <a href="@PublicPageText.ContactHref(contact)" rel="noopener noreferrer nofollow ugc">@PublicPageText.GetInTouch</a></span>
                 }
             </p>
         </header>

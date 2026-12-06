@@ -74,15 +74,23 @@ public static class SyncRules
     public static readonly IReadOnlyList<string> KeptWhenDeleted = ["id", "createdAt", "updatedAt", "deletedAt"];
 
     /// <summary>
-    /// The record as the server keeps it: stripped to <see cref="KeptWhenDeleted"/> when it's
-    /// deleted. A room or spot merged into another is deleted too, but kept whole. Devices follow
-    /// it to where things went, and when two devices merge the same places in opposite directions,
-    /// one of the merged places is the one that stays.
+    /// The kinds whose records can be merged into another of the same kind, and point at it with
+    /// <c>mergedIntoId</c>: places (rooms and spots) and sellers.
     /// </summary>
-    public static string AsStored(JsonElement data)
+    public static readonly IReadOnlyList<string> MergeableKinds = ["places", "sellers"];
+
+    /// <summary>
+    /// The record as the server keeps it: stripped to <see cref="KeptWhenDeleted"/> when it's
+    /// deleted. A place or seller merged into another is deleted too, but kept whole. Devices follow
+    /// it to where things went, and when two devices merge the same places in opposite directions,
+    /// one of the merged places is the one that stays. Any other kind is stripped even when it has a
+    /// <c>mergedIntoId</c>, so a deleted plant can't keep its notes on the server that way.
+    /// </summary>
+    public static string AsStored(string kind, JsonElement data)
     {
         if (!RecordStamp.TryRead(data, out var stamp) || stamp.DeletedAt is null
-            || (data.TryGetProperty("mergedIntoId", out var merged) && merged.ValueKind != JsonValueKind.Null))
+            || (MergeableKinds.Contains(kind, StringComparer.Ordinal)
+                && data.TryGetProperty("mergedIntoId", out var merged) && merged.ValueKind != JsonValueKind.Null))
             return data.GetRawText();
 
         using var stream = new MemoryStream();

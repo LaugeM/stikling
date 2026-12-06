@@ -310,6 +310,10 @@ namespace Stikling.Api.Data.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<string>("BlobName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<long>("Bytes")
                         .HasColumnType("bigint");
 
@@ -385,7 +389,8 @@ namespace Stikling.Api.Data.Migrations
                         .HasColumnType("bit");
 
                     b.Property<string>("SwapContact")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<bool>("SwapRequests")
                         .HasColumnType("bit");
@@ -517,6 +522,10 @@ namespace Stikling.Api.Data.Migrations
                     b.Property<Guid>("FileId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("BlobName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<long>("Bytes")
                         .HasColumnType("bigint");
 
@@ -600,6 +609,11 @@ namespace Stikling.Api.Data.Migrations
                     b.Property<DateTimeOffset?>("DeletedAt")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<Guid?>("SubjectId")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("uniqueidentifier")
+                        .HasComputedColumnSql("TRY_CAST(JSON_VALUE([Data], '$.subjectId') AS uniqueidentifier)", true);
+
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("datetimeoffset");
 
@@ -610,6 +624,8 @@ namespace Stikling.Api.Data.Migrations
 
                     b.HasIndex("CollectionId", "Version")
                         .IsUnique();
+
+                    b.HasIndex("CollectionId", "Kind", "SubjectId");
 
                     b.ToTable("Records");
                 });

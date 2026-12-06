@@ -59,7 +59,7 @@ Signed-in devices sync through the API, and the app stays fully usable without a
 - Expect what a merge can produce: two pots with the same name, a record whose parent was deleted on another device, records arriving in any order. Checking uniqueness when saving isn't enough.
 - Anything the app creates on its own, like defaults or starter data, needs a fixed id. Otherwise every device makes its own copy.
 - Code that only works in a browser stays behind a service like `DeviceFiles` or `PhotoService`, never in a page.
-- The server strips a record that arrives deleted to its id and dates (`SyncRules.AsStored`), so the app must never need other fields of a deleted record. Places merged into another are the one exception, and are kept whole.
+- The server strips a record that arrives deleted to its id and dates (`SyncRules.AsStored`), so the app must never need other fields of a deleted record. Places and sellers merged into another are the exceptions, and are kept whole.
 - Lists and detail pages have `<ReloadOnSync Reload="..." />`, which reloads their data when changes arrive from another device. Edit pages don't, so nothing changes under someone filling in a form.
 
 ## Text people see

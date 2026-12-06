@@ -266,7 +266,7 @@ public class PlantFactsTests(ApiFactory api)
     }
 
     [Fact]
-    public async Task A_signed_in_person_keeps_the_per_person_bucket()
+    public async Task Signing_in_does_not_get_around_the_facts_limit()
     {
         var server = api.InEnvironment("Testing", new()
         {
@@ -277,8 +277,12 @@ public class PlantFactsTests(ApiFactory api)
         client.DefaultRequestHeaders.Authorization = new("Bearer", api.TokenFor(ApiFactory.NewClerkUserId()));
         var genus = NewGenus();
 
+        var responses = new List<HttpResponseMessage>();
         for (var i = 0; i < 4; i++)
-            Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"/plant-facts?genus={genus}")).StatusCode);
+            responses.Add(await client.GetAsync($"/plant-facts?genus={genus}"));
+
+        Assert.Equal(HttpStatusCode.OK, responses[0].StatusCode);
+        Assert.Contains(responses, r => r.StatusCode == HttpStatusCode.TooManyRequests);
     }
 }
 

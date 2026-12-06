@@ -77,8 +77,29 @@ public class PublicPageRulesTests
     [InlineData("fern @example.com", false)]
     [InlineData("https://example.com/a b", false)]
     [InlineData("", false)]
+    [InlineData("fern.friend+swap@example.co.uk", true)]
+    [InlineData("bregne@bøgeskov.dk", true)]
+    [InlineData("fern@example.com?subject=Hi", false)]
+    [InlineData("fern@example.com?cc=someone@else.com", false)]
+    [InlineData("fern@example.com&body=x", false)]
+    [InlineData("fern@example.com#x", false)]
+    [InlineData("fern%3F@example.com", false)]
+    [InlineData("fern,other@example.com", false)]
+    [InlineData("fern@example.com\t", false)]
+    [InlineData("fern@exa_mple.com", false)]
+    [InlineData("fern@-example.com", false)]
+    [InlineData("fern@example..com", false)]
+    [InlineData("<fern>@example.com", false)]
+    [InlineData("https://example.com/\u0007", false)]
     public void A_contact_is_an_https_link_or_an_email_address(string contact, bool expected) =>
         Assert.Equal(expected, PublicPageRules.IsContact(contact));
+
+    [Theory]
+    [InlineData("fern@example.com\u0000")]
+    [InlineData("fern@example.com\r\nBcc: x@y.com")]
+    [InlineData("https://example.com/\u0001")]
+    public void A_contact_with_a_control_character_is_refused(string contact) =>
+        Assert.False(PublicPageRules.IsContact(contact));
 
     [Fact]
     public void A_contact_is_not_longer_than_the_limit()

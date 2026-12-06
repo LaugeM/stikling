@@ -70,6 +70,18 @@ public static class TestSignIn
 
         var handler = new JsonWebTokenHandler();
         var token = header["Bearer ".Length..].Trim();
-        return handler.CanReadToken(token) && handler.ReadJsonWebToken(token).Issuer == Issuer;
+        if (!handler.CanReadToken(token))
+            return false;
+
+        // CanReadToken only looks at the shape, so a token with a header or payload that isn't JSON still throws here.
+        // It is Clerk's scheme's to turn away, with a 401, and not a 500 from here
+        try
+        {
+            return handler.ReadJsonWebToken(token).Issuer == Issuer;
+        }
+        catch (Exception e) when (e is ArgumentException or SecurityTokenException or System.Text.Json.JsonException or FormatException)
+        {
+            return false;
+        }
     }
 }

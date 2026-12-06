@@ -701,4 +701,149 @@ public class RecordTests(ApiFactory api)
         Assert.Equal(HttpStatusCode.Forbidden, push.StatusCode);
         Assert.Empty((await Pull(owner.Client, owner.CollectionId)).Records);
     }
+
+    [Fact]
+    public async Task A_deleted_record_of_a_kind_that_isnt_merged_is_stripped_even_with_a_merged_into_id()
+    {
+        var me = await SignIn();
+        var plant = JsonSerializer.SerializeToElement(
+            new { id = Guid.NewGuid(), createdAt = Monday, updatedAt = Monday, deletedAt = Monday, nickname = "Monstera", mergedIntoId = Guid.NewGuid() },
+            ApiFactory.Json);
+
+        await PushOk(me.Client, me.CollectionId, new SyncRecord("plants", plant));
+        var record = Assert.Single((await Pull(me.Client, me.CollectionId)).Records);
+
+        Assert.Equal(["id", "createdAt", "updatedAt", "deletedAt"], record.Data.EnumerateObject().Select(p => p.Name));
+    }
+
+    [Fact]
+    public async Task A_merged_seller_is_kept_whole()
+    {
+        var me = await SignIn();
+        var seller = JsonSerializer.SerializeToElement(
+            new { id = Guid.NewGuid(), createdAt = Monday, updatedAt = Monday, deletedAt = Monday, name = "Old name", mergedIntoId = Guid.NewGuid() },
+            ApiFactory.Json);
+
+        await PushOk(me.Client, me.CollectionId, new SyncRecord("sellers", seller));
+        var record = Assert.Single((await Pull(me.Client, me.CollectionId)).Records);
+
+        Assert.Equal("Old name", record.Data.GetProperty("name").GetString());
+    }
+
+    [Fact]
+    public async Task A_plant_that_loses_doesnt_save_a_deleted_photo_with_the_same_id_from_losing_its_images()
+    {
+        var me = await SignIn();
+        var id = Guid.NewGuid();
+        await PushOk(me.Client, me.CollectionId,
+            Plant(id, Monday.AddDays(2)),
+            new SyncRecord(SyncKinds.Photos, JsonSerializer.SerializeToElement(
+                new { id, createdAt = Monday, updatedAt = Monday, subjectType = "Plant", subjectId = Guid.NewGuid() }, ApiFactory.Json)));
+        await api.WithDbAsync(async db =>
+        {
+            db.PhotoImages.Add(new PhotoImage { CollectionId = me.CollectionId, PhotoId = id, Size = PhotoSize.Full, Bytes = 10, UploadedAt = Monday });
+            await db.SaveChangesAsync();
+        });
+
+        // The photo is deleted, and an older version of the plant with the same id is sent alongside and loses
+        var response = await PushOk(me.Client, me.CollectionId,
+            new SyncRecord(SyncKinds.Photos, JsonSerializer.SerializeToElement(
+                new { id, createdAt = Monday, updatedAt = Monday.AddDays(1), deletedAt = Monday.AddDays(1) }, ApiFactory.Json)),
+            Plant(id, Monday.AddDays(1)));
+
+        Assert.Single(response.Newer);
+        await api.WithDbAsync(async db =>
+            Assert.False(await db.PhotoImages.AnyAsync(i => i.CollectionId == me.CollectionId && i.PhotoId == id)));
+    }
+
+    [Fact]
+    public async Task Someone_removed_while_their_push_is_on_its_way_gets_403_and_nothing_is_kept()
+    {
+        var owner = await SignIn();
+        var editor = await SignIn();
+        await AddMember(owner.CollectionId, editor.PersonId, MemberRole.Editor);
+        var id = Guid.NewGuid();
+        var json = JsonSerializer.SerializeToUtf8Bytes(new PushRequest([Plant(id, Monday)]), ApiFactory.Json);
+        var body = new PausedContent(json, "application/json");
+
+        var sending = editor.Client.PostAsync($"/collections/{owner.CollectionId}/records", body);
+        await body.StartedAsync();
+        await api.WithDbAsync(db => db.Memberships
+            .Where(m => m.CollectionId == owner.CollectionId && m.PersonId == editor.PersonId)
+            .ExecuteDeleteAsync());
+        body.Release();
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await sending).StatusCode);
+        Assert.Empty((await Pull(owner.Client, owner.CollectionId)).Records);
+    }
+
+    [Fact]
+    public async Task An_editor_made_a_helper_while_their_push_is_on_its_way_is_held_to_the_helpers_rules()
+    {
+        var owner = await SignIn();
+        var editor = await SignIn();
+        await AddMember(owner.CollectionId, editor.PersonId, MemberRole.Editor);
+        var json = JsonSerializer.SerializeToUtf8Bytes(new PushRequest([Plant(Guid.NewGuid(), Monday)]), ApiFactory.Json);
+        var body = new PausedContent(json, "application/json");
+
+        var sending = editor.Client.PostAsync($"/collections/{owner.CollectionId}/records", body);
+        await body.StartedAsync();
+        await api.WithDbAsync(db => db.Memberships
+            .Where(m => m.CollectionId == owner.CollectionId && m.PersonId == editor.PersonId)
+            .ExecuteUpdateAsync(set => set.SetProperty(m => m.Role, MemberRole.Helper)));
+        body.Release();
+
+        var response = await sending;
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        // A helper can't add plants
+        Assert.Single((await response.Content.ReadFromJsonAsync<PushResponse>(ApiFactory.Json))!.Refused);
+        Assert.Empty((await Pull(owner.Client, owner.CollectionId)).Records);
+    }
+
+    [Fact]
+    public async Task The_server_keeps_a_records_subject_in_a_column_of_its_own()
+    {
+        var me = await SignIn();
+        var subject = Guid.NewGuid();
+        var photo = Guid.NewGuid();
+        var entry = Guid.NewGuid();
+        var odd = Guid.NewGuid();
+        var plain = Guid.NewGuid();
+
+        await PushOk(me.Client, me.CollectionId,
+            new SyncRecord(SyncKinds.Photos, JsonSerializer.SerializeToElement(new { id = photo, updatedAt = Monday, subjectType = "Plant", subjectId = subject }, ApiFactory.Json)),
+            // Written in capitals by some other client: still the same id
+            new SyncRecord("timeline", JsonSerializer.SerializeToElement(new { id = entry, updatedAt = Monday, subjectId = subject.ToString().ToUpperInvariant() }, ApiFactory.Json)),
+            // Not an id at all: kept, with no subject
+            new SyncRecord("timeline", JsonSerializer.SerializeToElement(new { id = odd, updatedAt = Monday, subjectId = "not-an-id" }, ApiFactory.Json)),
+            Plant(plain, Monday));
+
+        await api.WithDbAsync(async db =>
+        {
+            var subjects = await db.Records.AsNoTracking()
+                .Where(r => r.CollectionId == me.CollectionId)
+                .ToDictionaryAsync(r => r.Id, r => r.SubjectId);
+            Assert.Equal(subject, subjects[photo]);
+            Assert.Equal(subject, subjects[entry]);
+            Assert.Null(subjects[odd]);
+            Assert.Null(subjects[plain]);
+        });
+    }
+
+    [Fact]
+    public async Task A_change_to_a_records_subject_moves_it_in_the_column_too()
+    {
+        var me = await SignIn();
+        var photo = Guid.NewGuid();
+        var before = Guid.NewGuid();
+        var after = Guid.NewGuid();
+
+        await PushOk(me.Client, me.CollectionId,
+            new SyncRecord(SyncKinds.Photos, JsonSerializer.SerializeToElement(new { id = photo, updatedAt = Monday, subjectType = "Plant", subjectId = before }, ApiFactory.Json)));
+        await PushOk(me.Client, me.CollectionId,
+            new SyncRecord(SyncKinds.Photos, JsonSerializer.SerializeToElement(new { id = photo, updatedAt = Monday.AddDays(1), subjectType = "Plant", subjectId = after }, ApiFactory.Json)));
+
+        await api.WithDbAsync(async db =>
+            Assert.Equal(after, await db.Records.Where(r => r.CollectionId == me.CollectionId && r.Id == photo).Select(r => r.SubjectId).SingleAsync()));
+    }
 }

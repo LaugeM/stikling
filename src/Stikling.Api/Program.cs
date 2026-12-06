@@ -33,11 +33,9 @@ if (args.Contains(NotificationJob.Command))
 var builder = WebApplication.CreateBuilder(args);
 
 // Error reports. Off while Sentry:Dsn is empty, as it is locally and in the tests.
-builder.WebHost.UseSentry(options => ErrorReporting.Configure(options, builder.Configuration["Sentry:Dsn"]));
+builder.WebHost.UseSentry(options => ErrorReporting.Configure(options, builder.Configuration, builder.Environment));
 
-builder.Services.AddDbContext<StiklingDbContext>((services, options) =>
-    options.UseSqlServer(services.GetRequiredService<IConfiguration>().GetConnectionString("Stikling")
-        ?? throw new InvalidOperationException("ConnectionStrings:Stikling is not set.")));
+builder.Services.AddStiklingDatabase();
 
 builder.Services.AddSingleton(services =>
 {
@@ -63,10 +61,12 @@ builder.Services.AddClerkAuthentication();
 builder.Services.AddTestSignIn();
 builder.Services.AddCollectionAuthorization();
 builder.Services.AddRequestLimits(builder.Configuration);
-builder.Services.AddMemoryCache();
+// Every entry says how much room it takes (Size), and the cache stops at this many, so anonymous
+// requests that fill it can't grow the server's memory without end
+builder.Services.AddMemoryCache(cache => cache.SizeLimit = 10_000);
 builder.Services.Configure<ShareOptions>(builder.Configuration.GetSection(ShareOptions.Section));
 builder.Services.Configure<NotificationOptions>(builder.Configuration.GetSection(NotificationOptions.Section));
-builder.Services.AddSingleton<IPushSender, WebPushSender>();
+builder.Services.AddWebPush();
 builder.Services.AddIdentification(builder.Configuration);
 
 // The plant facts card: Wikipedia, and Trefle when a token is set. Neither client logs its requests,
@@ -91,7 +91,8 @@ builder.Services.AddCors(cors => cors.AddDefaultPolicy(policy => policy
     .AllowAnyHeader()
     .AllowAnyMethod()));
 
-builder.Services.AddHealthChecks().AddDbContextCheck<StiklingDbContext>();
+builder.Services.AddSingleton<DatabaseHealthCheck>();
+builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
 builder.Services.AddHsts(hsts => hsts.MaxAge = TimeSpan.FromDays(365));
@@ -142,10 +143,25 @@ app.Use((context, next) =>
     return next(context);
 });
 
-// A deleted account answers 410 Gone, and anything else that goes wrong 500 with no details
+// Anything that goes wrong answers 500 with no details
 app.UseExceptionHandler(new ExceptionHandlerOptions
 {
-    StatusCodeSelector = e => e is AccountDeletedException ? StatusCodes.Status410Gone : StatusCodes.Status500InternalServerError,
+    StatusCodeSelector = _ => StatusCodes.Status500InternalServerError,
+});
+
+// A deleted account answers 410 Gone. It is an answer, not an error, so it is caught here before the
+// exception handler would log it as one
+app.Use(async (context, next) =>
+{
+    try
+    {
+        await next(context);
+    }
+    catch (AccountDeletedException) when (!context.Response.HasStarted)
+    {
+        context.Response.Clear();
+        await Results.Problem("This account has been deleted.", statusCode: StatusCodes.Status410Gone).ExecuteAsync(context);
+    }
 });
 
 // The share host serves its pages from the root, and the routes are under /s. This has to run before
@@ -157,8 +173,12 @@ app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
+app.UseJsonBodyLimits();
 
+// /health asks the database (kept for a few seconds, and limited per address), which is what the deploy
+// waits for. /health/live only says the API is running, and asks nothing
 app.MapHealthChecks("/health");
+app.MapHealthChecks("/health/live", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions { Predicate = _ => false });
 app.MapMe();
 app.MapExport();
 app.MapSettings();

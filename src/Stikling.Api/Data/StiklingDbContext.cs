@@ -35,6 +35,33 @@ public class StiklingDbContext(DbContextOptions<StiklingDbContext> options) : Db
             .Where(c => c.Id == collectionId)
             .ExecuteUpdateAsync(set => set.SetProperty(c => c.LastVersion, c => c.LastVersion));
 
+    /// <summary>
+    /// Runs work that opens its own transaction, the way the retrying execution strategy needs it:
+    /// when SQL Server drops the connection for a moment, the whole of it runs again from the start.
+    /// So the work keeps everything it collects (lists of what to delete afterwards and so on) inside
+    /// itself, and anything tracked from a failed try is forgotten before the next one. Work that
+    /// isn't in a transaction of its own doesn't need this.
+    /// </summary>
+    public Task<T> RetryingAsync<T>(Func<Task<T>> work)
+    {
+        var first = true;
+        return Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            if (!first)
+                ChangeTracker.Clear();
+            first = false;
+            return await work();
+        });
+    }
+
+    /// <inheritdoc cref="RetryingAsync{T}(Func{Task{T}})"/>
+    public Task RetryingAsync(Func<Task> work) =>
+        RetryingAsync(async () =>
+        {
+            await work();
+            return true;
+        });
+
     protected override void OnModelCreating(ModelBuilder model)
     {
         model.Entity<Person>(person =>
@@ -92,6 +119,13 @@ public class StiklingDbContext(DbContextOptions<StiklingDbContext> options) : Db
             record.Property(r => r.Kind).HasMaxLength(30);
             record.HasIndex(r => new { r.CollectionId, r.Version }).IsUnique();
             record.HasOne<Collection>().WithMany().HasForeignKey(r => r.CollectionId);
+
+            // Photos, timeline entries and received histories point at their plant or propagation by
+            // subjectId. Persisted, so the index is kept on writes and reading it never parses JSON.
+            // TRY_CAST, so a record whose subjectId isn't an id gets null instead of failing the write.
+            record.Property(r => r.SubjectId)
+                .HasComputedColumnSql("TRY_CAST(JSON_VALUE([Data], '$.subjectId') AS uniqueidentifier)", stored: true);
+            record.HasIndex(r => new { r.CollectionId, r.Kind, r.SubjectId });
         });
 
         model.Entity<PersonSettings>(settings =>
@@ -104,6 +138,7 @@ public class StiklingDbContext(DbContextOptions<StiklingDbContext> options) : Db
         {
             image.HasKey(i => new { i.CollectionId, i.PhotoId, i.Size });
             image.Property(i => i.Size).HasConversion<string>().HasMaxLength(20);
+            image.Property(i => i.BlobName).HasMaxLength(200);
             image.HasOne<Collection>().WithMany().HasForeignKey(i => i.CollectionId);
         });
 
@@ -111,6 +146,7 @@ public class StiklingDbContext(DbContextOptions<StiklingDbContext> options) : Db
         {
             file.HasKey(f => new { f.CollectionId, f.FileId });
             file.Property(f => f.ContentType).HasMaxLength(50);
+            file.Property(f => f.BlobName).HasMaxLength(200);
             file.HasOne<Collection>().WithMany().HasForeignKey(f => f.CollectionId);
         });
 
@@ -153,6 +189,7 @@ public class StiklingDbContext(DbContextOptions<StiklingDbContext> options) : Db
             page.Property(p => p.Order).HasConversion<string>().HasMaxLength(20).HasDefaultValue(PublicPageOrder.Newest);
             page.Property(p => p.ShowPropagations).HasDefaultValue(true);
             page.Property(p => p.Language).HasMaxLength(10);
+            page.Property(p => p.SwapContact).HasMaxLength(PublicPageRules.MaxContactLength);
             page.Property(p => p.TimeZone).HasMaxLength(100);
             page.Property(p => p.NameClaims)
                 .HasConversion(

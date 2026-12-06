@@ -45,8 +45,7 @@ public class AccountDeletionTests(ApiFactory api)
     private async Task<bool> ImageIsStored(Guid collectionId, Guid photoId)
     {
         await using var scope = api.Services.CreateAsyncScope();
-        await using var image = await scope.ServiceProvider.GetRequiredService<PhotoStorage>().OpenAsync(collectionId, photoId, PhotoSize.Thumbnail);
-        return image is not null;
+        return await scope.ServiceProvider.GetRequiredService<PhotoStorage>().AnyAsync(collectionId, photoId, PhotoSize.Thumbnail);
     }
 
     [Fact]
@@ -313,7 +312,10 @@ public class AccountDeletionTests(ApiFactory api)
 
         await api.WithDbAsync(async db =>
         {
-            Assert.Null((await db.Invites.SingleAsync(i => i.Id == invite.Id)).CreatedBy);
+            var stored = await db.Invites.SingleAsync(i => i.Id == invite.Id);
+            Assert.Null(stored.CreatedBy);
+            // A link from someone who is gone no longer lets anyone in
+            Assert.NotNull(stored.RevokedAt);
             Assert.False(await db.FormerMembers.AnyAsync(f => f.PersonId == guest.PersonId));
         });
     }
@@ -336,5 +338,57 @@ public class AccountDeletionTests(ApiFactory api)
         var response = await api.CreateClient().DeleteAsync("/me");
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task An_invite_made_by_a_deleted_person_can_no_longer_be_used()
+    {
+        var people = new PeopleSupport(api);
+        var owner = await people.SignIn();
+        var manager = await people.Join(owner, MemberRole.Editor, managesPeople: true);
+        var invite = await people.InviteOk(manager, MemberRole.Editor);
+        var guest = await people.SignIn();
+
+        Assert.Equal(HttpStatusCode.NoContent, (await manager.Client.DeleteAsync("/me")).StatusCode);
+
+        Assert.Equal(HttpStatusCode.Gone, (await people.Accept(guest, invite.Token!)).StatusCode);
+        Assert.DoesNotContain((await people.Collection(owner)).Members, m => m.PersonId == guest.PersonId);
+    }
+
+    [Fact]
+    public async Task What_a_deleted_person_made_in_a_collection_they_had_left_loses_their_name()
+    {
+        var people = new PeopleSupport(api);
+        var owner = await people.SignIn();
+        var helper = await people.Join(owner, MemberRole.Helper);
+        var careLog = Guid.NewGuid();
+        await people.PushOk(helper, PeopleSupport.CareLog(careLog, Monday));
+        Assert.Equal(HttpStatusCode.NoContent, (await people.Leave(helper)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await helper.Client.DeleteAsync("/me")).StatusCode);
+
+        await api.WithDbAsync(async db =>
+        {
+            Assert.Null((await db.Records.SingleAsync(r => r.CollectionId == owner.CollectionId && r.Id == careLog)).CreatedBy);
+            Assert.False(await db.People.AnyAsync(p => p.Id == helper.PersonId));
+        });
+    }
+
+    [Fact]
+    public async Task Two_devices_deleting_the_same_shared_account_at_once_both_finish()
+    {
+        var people = new PeopleSupport(api);
+        var owner = await people.SignIn();
+        var editor = await people.Join(owner, MemberRole.Editor);
+        await people.PushOk(owner, PeopleSupport.Plant(Guid.NewGuid(), Monday));
+
+        var both = await Task.WhenAll(owner.Client.DeleteAsync("/me"), owner.Client.DeleteAsync("/me"));
+
+        Assert.All(both, r => Assert.Equal(HttpStatusCode.NoContent, r.StatusCode));
+        await api.WithDbAsync(async db =>
+        {
+            Assert.False(await db.People.AnyAsync(p => p.Id == owner.PersonId));
+            Assert.Equal(editor.PersonId, (await db.Collections.SingleAsync(c => c.Id == owner.CollectionId)).OwnerPersonId);
+        });
     }
 }

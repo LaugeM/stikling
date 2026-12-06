@@ -69,15 +69,25 @@ public static class PublicPagePages
                 return Results.NotFound();
             Asked(http);
 
-            // Building it reads every listed collection, so it is kept for a while instead of built on every request
-            var now = clock.GetUtcNow();
+            // Building it reads every listed collection, so it is kept for a while instead of built on every request,
+            // and only one request builds it while the others wait for that one
+            var keptFor = TimeSpan.FromMinutes(options.Value.SitemapCacheMinutes);
             var kept = sitemap;
-            if (kept is null || now - kept.Value.At >= TimeSpan.FromMinutes(options.Value.SitemapCacheMinutes))
+            if (kept is null || clock.GetUtcNow() - kept.At >= keptFor)
             {
-                kept = (await SitemapAsync(db, options.Value), now);
-                sitemap = kept;
+                await sitemapBuilding.WaitAsync(http.RequestAborted);
+                try
+                {
+                    kept = sitemap;
+                    if (kept is null || clock.GetUtcNow() - kept.At >= keptFor)
+                        sitemap = kept = new KeptSitemap(await SitemapAsync(db, options.Value, http.RequestAborted), clock.GetUtcNow());
+                }
+                finally
+                {
+                    sitemapBuilding.Release();
+                }
             }
-            return Results.Text(kept.Value.Xml, "application/xml", Encoding.UTF8);
+            return Results.Text(kept.Xml, "application/xml", Encoding.UTF8);
         });
 
         foreach (var (segment, kind) in new[]
@@ -161,7 +171,11 @@ public static class PublicPagePages
             http.Response.Headers.Remove("X-Robots-Tag");
 
         var zone = page.TimeZone is not null && TimeZoneInfo.TryFindSystemTimeZoneById(page.TimeZone, out var found) ? found : TimeZoneInfo.Utc;
-        return (new Live(page, address, options, http, zone, CultureOf(page.Language)), null);
+
+        // The address as the page knows it, never as it was typed, so whatever else was in the request
+        // (spaces SQL Server ignores, capitals in a name) never ends up in a link on the page
+        var canonical = address.StartsWith('@') && page.Name is not null ? $"@{page.Name}" : page.Token;
+        return (new Live(page, canonical, options, http, zone, CultureOf(page.Language)), null);
     }
 
     private static CultureInfo CultureOf(string language)
@@ -176,21 +190,33 @@ public static class PublicPagePages
         }
     }
 
-    // RazorComponentResult runs after the handler has returned, so the culture set while the handler ran is gone by then
+    // RazorComponentResult runs after the handler has returned, so the culture set while the handler ran is gone by then.
+    // It is put back afterwards, so nothing later in the request runs in the page's language
     private sealed class InCulture(IResult inner, CultureInfo culture) : IResult
     {
-        public Task ExecuteAsync(HttpContext httpContext)
+        public async Task ExecuteAsync(HttpContext httpContext)
         {
-            CultureInfo.CurrentCulture = culture;
-            CultureInfo.CurrentUICulture = culture;
-            return inner.ExecuteAsync(httpContext);
+            using (Speak(culture))
+                await inner.ExecuteAsync(httpContext);
         }
     }
 
-    private static void Speak(CultureInfo culture)
+    /// <summary>Works in the page's language until the result is disposed, which puts the culture from before back.</summary>
+    private static SpokenCulture Speak(CultureInfo culture)
     {
+        var before = new SpokenCulture(CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
         CultureInfo.CurrentCulture = culture;
         CultureInfo.CurrentUICulture = culture;
+        return before;
+    }
+
+    private sealed class SpokenCulture(CultureInfo culture, CultureInfo uiCulture) : IDisposable
+    {
+        public void Dispose()
+        {
+            CultureInfo.CurrentCulture = culture;
+            CultureInfo.CurrentUICulture = uiCulture;
+        }
     }
 
     private static IResult Written<T>(CultureInfo culture, object parameters) where T : Microsoft.AspNetCore.Components.IComponent =>
@@ -229,10 +255,10 @@ public static class PublicPagePages
         if (subjectIds.Count == 0)
             return [];
 
-        var ids = JsonSerializer.Serialize(subjectIds.Select(i => i.ToString()));
-        var rows = await db.Records
-            .FromSql($"SELECT * FROM [Records] WHERE [CollectionId] = {collectionId} AND [Kind] = {SyncKinds.Photos} AND [DeletedAt] IS NULL AND JSON_VALUE([Data], '$.subjectId') IN (SELECT value FROM OPENJSON({ids}))")
-            .AsNoTracking()
+        // By the indexed SubjectId column, so the JSON of the collection's photos is never scanned
+        var ids = subjectIds.Select(id => (Guid?)id).ToList();
+        var rows = await db.Records.AsNoTracking()
+            .Where(r => r.CollectionId == collectionId && r.Kind == SyncKinds.Photos && r.DeletedAt == null && ids.Contains(r.SubjectId))
             .Select(r => r.Data)
             .ToListAsync();
         var photos = rows.Select(SharePageEndpoints.Read<Photo>).OfType<Photo>().Where(p => !p.IsDeleted).ToList();
@@ -255,8 +281,12 @@ public static class PublicPagePages
     private static PublicPageContext ContextFor(Live live, string title, string path, DateTimeOffset updated, IReadOnlyList<PublicPartLink> links, HashSet<Guid> thumbnails) =>
         new(live.Page.Language, title, live.LinkPrefix, live.Url(path), live.RootUrl, live.Canonical(path), live.Page.Searchable,
             SharePageEndpoints.DayIn(updated, live.Zone), live.Page.Layout, live.Page.ShowStories, links, thumbnails,
-            $"{live.Options.AppUrl.TrimEnd('/')}/compare/{(live.Address.StartsWith('@') ? live.Address.ToLowerInvariant() : live.Address)}",
-            live.Page.SwapRequests ? live.Page.SwapContact : null);
+            $"{live.Options.AppUrl.TrimEnd('/')}/compare/{live.Address}",
+            ShownContact(live.Page));
+
+    // A contact saved before the rules were tightened is left as it is, but not shown unless it still passes them
+    private static string? ShownContact(PublicPage page) =>
+        page.SwapRequests && page.SwapContact is { } contact && PublicPageRules.IsContact(contact) ? contact : null;
 
     // The front page
 
@@ -265,7 +295,7 @@ public static class PublicPagePages
         var (live, failure) = await ResolveAsync(http, db, options, address);
         if (live is null)
             return failure!;
-        Speak(live.Culture);
+        using var speaking = Speak(live.Culture);
 
         var subjects = await SubjectsAsync(db, live);
         var photos = await PhotosOfAsync(db, live.Page.CollectionId, PublicCollectionPage.FrontIds(subjects));
@@ -285,7 +315,7 @@ public static class PublicPagePages
         var (live, failure) = await ResolveAsync(http, db, options, address);
         if (live is null)
             return failure!;
-        Speak(live.Culture);
+        using var speaking = Speak(live.Culture);
 
         var number = 1;
         if (http.Request.Query.TryGetValue("page", out var asked) && !int.TryParse(asked.ToString(), NumberStyles.None, CultureInfo.InvariantCulture, out number))
@@ -316,19 +346,18 @@ public static class PublicPagePages
         var (live, failure) = await ResolveAsync(http, db, options, address);
         if (live is null)
             return failure!;
-        Speak(live.Culture);
+        using var speaking = Speak(live.Culture);
 
         var subjects = await SubjectsAsync(db, live);
         var photos = await PhotosOfAsync(db, live.Page.CollectionId, PublicCollectionPage.CompareIds(subjects));
-        var list = PublicCollectionPage.ForCompare(subjects, photos, live.Page.SwapRequests, live.Page.SwapContact)
+        var list = PublicCollectionPage.ForCompare(subjects, photos, live.Page.SwapRequests, ShownContact(live.Page))
             with { Title = PublicCollectionPage.TitleOf(live.Page.Title) };
 
         var covers = list.Plants.Select(p => p.Cover?.Id).OfType<Guid>().Distinct().ToList();
         var thumbnails = await ThumbnailsAsync(db, live.Page.CollectionId, covers);
         var urls = covers.ToDictionary(id => id, id => live.Url($"/photos/{id}/{(thumbnails.Contains(id) ? "thumb" : "full")}"));
 
-        var asked = address.StartsWith('@') ? address.ToLowerInvariant() : address;
-        return Results.Ok(new FriendPageResponse(list, asked, urls));
+        return Results.Ok(new FriendPageResponse(list, live.Address, urls));
     }
 
     // A story: what a plant's or a cutting's page shows, for a collection that has stories on
@@ -339,7 +368,7 @@ public static class PublicPagePages
         var (live, failure) = await ResolveAsync(http, db, options, address);
         if (live is null)
             return failure!;
-        Speak(live.Culture);
+        using var speaking = Speak(live.Culture);
 
         var settings = live.Settings;
         if (!settings.ShowStories)
@@ -454,10 +483,14 @@ public static class PublicPagePages
 
     // The sitemap: the pages that asked to be listed, with their parts and, with stories on, every story
 
-    // The last sitemap built and when. Two requests at once may both build it, which is harmless
-    private static (string Xml, DateTimeOffset At)? sitemap;
+    // The last sitemap built and when. A class, so a request reads the text and the time of one build
+    // together, and the gate lets one request build it while the rest wait for it
+    private sealed record KeptSitemap(string Xml, DateTimeOffset At);
 
-    private static async Task<string> SitemapAsync(StiklingDbContext db, ShareOptions options)
+    private static volatile KeptSitemap? sitemap;
+    private static readonly SemaphoreSlim sitemapBuilding = new(1, 1);
+
+    private static async Task<string> SitemapAsync(StiklingDbContext db, ShareOptions options, CancellationToken cancellationToken)
     {
         XNamespace ns = "http://www.sitemaps.org/schemas/sitemap/0.9";
         var urlset = new XElement(ns + "urlset");
@@ -474,7 +507,7 @@ public static class PublicPagePages
         var pages = await db.PublicPages.AsNoTracking()
             .Where(p => p.TurnedOffAt == null && p.Searchable)
             .OrderBy(p => p.CreatedAt)
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
         foreach (var page in pages)
         {
