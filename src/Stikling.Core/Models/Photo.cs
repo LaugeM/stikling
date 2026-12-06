@@ -1,3 +1,6 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
 namespace Stikling.Core.Models;
 
 /// <summary>
@@ -59,6 +62,10 @@ public sealed class Photo : Entity, IHasCreatedBy
 public sealed record PhotoFrame(double X, double Y, double Zoom)
 {
     public const double MaxZoom = 4;
+
+    /// <summary>Fields this version of the app doesn't know, kept so saving doesn't erase what a newer version added.</summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? ExtensionData { get; set; }
 
     /// <summary>
     /// The frame for these numbers, kept in range, or null when it comes out centred and not zoomed,

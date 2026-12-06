@@ -103,8 +103,11 @@ export async function write(fileName, bytes) {
         const writable = await file.createWritable();
         try {
             await writable.write(bytes);
-        } finally {
             await writable.close();
+        } catch (error) {
+            // A half-written file is removed, not left in the folder
+            await writable.abort().catch(() => {});
+            throw error;
         }
         return name;
     } catch {

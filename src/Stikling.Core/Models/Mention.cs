@@ -1,3 +1,6 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
 namespace Stikling.Core.Models;
 
 /// <summary>
@@ -13,4 +16,8 @@ public sealed record Mention
 
     /// <summary>The name as it was put in the text, after the @. It doesn't follow a rename of the record.</summary>
     public string Name { get; set; } = "";
+
+    /// <summary>Fields this version of the app doesn't know, kept so saving doesn't erase what a newer version added.</summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? ExtensionData { get; set; }
 }

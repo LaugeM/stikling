@@ -640,26 +640,27 @@ public sealed class StiklingApi(AccountSettings settings, AccountService account
 
     // The images go between the device database and the API in photos.js, so they never pass through .NET
 
-    public async Task<UploadOutcome> UploadAsync(Guid collectionId, Guid photoId, PhotoSize size)
+    public async Task<UploadOutcome> UploadAsync(Guid collectionId, Guid photoId, PhotoSize size, CancellationToken cancellationToken = default)
     {
         var status = await UntilNotTooManyAsync(async () =>
-            await photos.UploadAsync(ImageAddress(collectionId, photoId, size), await TokenAsync(), photoId, size == PhotoSize.Thumbnail));
+            await photos.UploadAsync(ImageAddress(collectionId, photoId, size), await TokenAsync(), photoId, size == PhotoSize.Thumbnail), cancellationToken);
         return status switch
         {
             0 => UploadOutcome.NotHere,
             >= 200 and < 300 => UploadOutcome.Uploaded,
             404 => UploadOutcome.NotYet,
             410 => UploadOutcome.Gone,
+            403 => UploadOutcome.Forbidden,
             507 => UploadOutcome.Full,
             413 or 415 => UploadOutcome.Refused,
             _ => throw Failed(status),
         };
     }
 
-    public async Task<bool> DownloadAsync(Guid collectionId, Guid photoId, PhotoSize size)
+    public async Task<bool> DownloadAsync(Guid collectionId, Guid photoId, PhotoSize size, CancellationToken cancellationToken = default)
     {
         var status = await UntilNotTooManyAsync(async () =>
-            await photos.DownloadAsync(ImageAddress(collectionId, photoId, size), await TokenAsync(), photoId, size == PhotoSize.Thumbnail));
+            await photos.DownloadAsync(ImageAddress(collectionId, photoId, size), await TokenAsync(), photoId, size == PhotoSize.Thumbnail), cancellationToken);
         return status switch
         {
             200 => true,
@@ -670,26 +671,27 @@ public sealed class StiklingApi(AccountSettings settings, AccountService account
 
     // Attached files go the same way, in attachments.js
 
-    public async Task<UploadOutcome> UploadFileAsync(Guid collectionId, Guid fileId)
+    public async Task<UploadOutcome> UploadFileAsync(Guid collectionId, Guid fileId, CancellationToken cancellationToken = default)
     {
         var status = await UntilNotTooManyAsync(async () =>
-            await attachments.UploadAsync(FileAddress(collectionId, fileId), await TokenAsync(), fileId));
+            await attachments.UploadAsync(FileAddress(collectionId, fileId), await TokenAsync(), fileId), cancellationToken);
         return status switch
         {
             0 => UploadOutcome.NotHere,
             >= 200 and < 300 => UploadOutcome.Uploaded,
             404 => UploadOutcome.NotYet,
             410 => UploadOutcome.Gone,
+            403 => UploadOutcome.Forbidden,
             507 => UploadOutcome.Full,
             400 or 413 or 415 => UploadOutcome.Refused,
             _ => throw Failed(status),
         };
     }
 
-    public async Task<bool> DownloadFileAsync(Guid collectionId, Guid fileId)
+    public async Task<bool> DownloadFileAsync(Guid collectionId, Guid fileId, CancellationToken cancellationToken = default)
     {
         var status = await UntilNotTooManyAsync(async () =>
-            await attachments.DownloadAsync(FileAddress(collectionId, fileId), await TokenAsync(), fileId));
+            await attachments.DownloadAsync(FileAddress(collectionId, fileId), await TokenAsync(), fileId), cancellationToken);
         return status switch
         {
             200 => true,
@@ -701,23 +703,37 @@ public sealed class StiklingApi(AccountSettings settings, AccountService account
     private Uri FileAddress(Guid collectionId, Guid fileId) =>
         new(http.BaseAddress!, $"collections/{collectionId}/files/{fileId}");
 
-    /// <summary>How long a photo waits when the server says this account has sent too much at once.</summary>
+    /// <summary>How long a send waits when the server says this account has sent too much at once, at least.</summary>
     private static readonly TimeSpan TooManyWait = TimeSpan.FromSeconds(10);
 
-    /// <summary>How many times it is sent before the sync gives up until next time.</summary>
-    private const int TooManyTries = 30;
+    /// <summary>The longest wait between tries, so a server that keeps answering 429 is backed off from.</summary>
+    private static readonly TimeSpan TooManyMaxWait = TimeSpan.FromMinutes(1);
+
+    /// <summary>How many times it is sent again before the sync gives up until next time.</summary>
+    private const int TooManyRetries = 6;
 
     // A first sync with a lot of photos can go past what the server takes from one account at
-    // once (RequestLimits in the API). It answers 429, and the photos carry on more slowly.
-    private static async Task<int> UntilNotTooManyAsync(Func<Task<int>> send)
+    // once (RequestLimits in the API). It answers 429, usually with a Retry-After, and the photos
+    // carry on more slowly, backing off further while the server keeps saying no.
+    private static async Task<int> UntilNotTooManyAsync(Func<Task<SendStatus>> send, CancellationToken cancellationToken = default)
     {
-        var status = await send();
-        for (var tries = 1; status == 429 && tries < TooManyTries; tries++)
+        var result = await send();
+        for (var tries = 1; result.Status == 429 && tries <= TooManyRetries; tries++)
         {
-            await Task.Delay(TooManyWait);
-            status = await send();
+            await Task.Delay(WaitFor(tries, result.RetryAfter), cancellationToken);
+            result = await send();
         }
-        return status;
+        return result.Status;
+    }
+
+    // The server's Retry-After when it sent one, else a wait that doubles each try, capped, and
+    // both with a little jitter so devices don't all retry at the same moment
+    private static TimeSpan WaitFor(int tries, int retryAfterSeconds)
+    {
+        var baseMs = retryAfterSeconds > 0
+            ? retryAfterSeconds * 1000
+            : TooManyWait.TotalMilliseconds * Math.Pow(2, tries - 1);
+        return TimeSpan.FromMilliseconds(Math.Min(baseMs, TooManyMaxWait.TotalMilliseconds) + Random.Shared.Next(0, 1000));
     }
 
     private Uri ImageAddress(Guid collectionId, Guid photoId, PhotoSize size) =>

@@ -43,6 +43,8 @@ public sealed class IndexedDb(IJSRuntime js) : JsModule(js, ModulePath), IRecord
 
     public Task PutAsync<T>(RecordKind<T> kind, T value) where T : Entity => PutAsync(kind.Name, value);
 
+    public Task PutManyAsync<T>(RecordKind<T> kind, IReadOnlyList<T> values) where T : Entity => PutManyAsync(kind.Name, values);
+
     public async Task<T?> GetAsync<T>(string store, Guid id) where T : class =>
         await (await Module).InvokeAsync<T?>("get", store, id);
 
@@ -52,14 +54,24 @@ public sealed class IndexedDb(IJSRuntime js) : JsModule(js, ModulePath), IRecord
         Changed?.Invoke();
     }
 
+    /// <summary>Puts many values in one store in one transaction, e.g. a restore writing a whole list at once.</summary>
+    public async Task PutManyAsync<T>(string store, IReadOnlyList<T> values)
+    {
+        if (values.Count == 0)
+            return;
+        await (await Module).InvokeVoidAsync("putMany", store, values);
+        Changed?.Invoke();
+    }
+
     public async Task DeleteAsync(string store, Guid id)
     {
         await (await Module).InvokeVoidAsync("remove", store, id);
         Changed?.Invoke();
     }
 
-    public async Task<bool> RequestPersistenceAsync() =>
-        await (await Module).InvokeAsync<bool>("requestPersistence");
+    /// <param name="force">True to ask even when nothing is saved yet, like the button on the backup page.</param>
+    public async Task<bool> RequestPersistenceAsync(bool force = false) =>
+        await (await Module).InvokeAsync<bool>("requestPersistence", force);
 
     public async Task<StorageEstimate?> EstimateAsync() =>
         await (await Module).InvokeAsync<StorageEstimate?>("estimate");

@@ -24,6 +24,10 @@ public sealed class DeviceFiles(IJSRuntime js) : JsModule(js, ModulePath)
     public async Task DownloadAsync(string fileName, byte[] bytes) =>
         await (await Module).InvokeVoidAsync("download", fileName, bytes);
 
+    /// <summary>Offers the stream to the browser as a download, read there, so a large file doesn't pass through .NET as one block.</summary>
+    public async Task DownloadAsync(string fileName, Stream content) =>
+        await (await Module).InvokeVoidAsync("downloadStream", fileName, new DotNetStreamReference(content));
+
     /// <summary>
     /// POSTs the body to the address and offers what comes back as a download. The file goes
     /// straight from the response to the download in JavaScript, so it can be large.
@@ -44,16 +48,18 @@ public sealed class DeviceFiles(IJSRuntime js) : JsModule(js, ModulePath)
 
     /// <summary>
     /// The key for something kept per database, like when it last synced or was backed up. The main database
-    /// keeps the plain key, and a shared collection's database gets its id added.
+    /// keeps the plain key, and a shared collection's database gets its id added. The open id is passed in
+    /// from the cached <see cref="CollectionsService.OpenId"/>, not read from storage here, so every reader
+    /// in one run agrees on the same database even when another tab switched collections meanwhile.
     /// </summary>
-    public async Task<string> KeyForOpenAsync(string key) =>
-        OpenCollection.KeyFor(key, await GetOpenCollectionAsync());
+    public Task<string> KeyForOpenAsync(string key, Guid? openId) =>
+        Task.FromResult(OpenCollection.KeyFor(key, openId));
 
-    public async Task<DateOnly?> GetLastBackupAsync() =>
-        DateOnly.TryParse(await GetAsync(await KeyForOpenAsync(LastBackupKey)), out var date) ? date : null;
+    public async Task<DateOnly?> GetLastBackupAsync(Guid? openId) =>
+        DateOnly.TryParse(await GetAsync(await KeyForOpenAsync(LastBackupKey, openId)), out var date) ? date : null;
 
-    public async Task SetLastBackupAsync(DateOnly date) =>
-        await SetAsync(await KeyForOpenAsync(LastBackupKey), date.ToString("yyyy-MM-dd"));
+    public async Task SetLastBackupAsync(DateOnly date, Guid? openId) =>
+        await SetAsync(await KeyForOpenAsync(LastBackupKey, openId), date.ToString("yyyy-MM-dd"));
 
     /// <summary>The choices on the backup page. They belong to this device, like when it last took a backup.</summary>
     public async Task<BackupOptions> GetBackupOptionsAsync() =>

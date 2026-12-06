@@ -62,7 +62,9 @@ async function onShareTarget(request) {
         const form = await request.formData();
         const cache = await caches.open('stikling-share-inbox');
         for (const file of form.getAll('photos')) {
-            if (!(file instanceof File) || !file.type.startsWith('image/')) continue;
+            // A share with no type is still taken when the name ends in a known image extension
+            const knownImage = /\.(jpe?g|png|webp|heic|avif)$/i.test(file.name ?? '');
+            if (!(file instanceof File) || (!file.type.startsWith('image/') && !(file.type === '' && knownImage))) continue;
             // One file that can't be kept (a full disk, say) must not drop the ones after it
             try {
                 await cache.put(`${scope}share-inbox/${crypto.randomUUID()}`, new Response(file, {
@@ -90,12 +92,13 @@ const isShareTarget = request =>
 const cacheNamePrefix = 'offline-cache-';
 const cacheName = `${cacheNamePrefix}${self.assetsManifest.version}`;
 const offlineAssetsInclude = [ /\.dll$/, /\.pdb$/, /\.wasm/, /\.html/, /\.js$/, /\.mjs$/, /\.json$/, /\.css$/, /\.woff2?$/, /\.png$/, /\.jpe?g$/, /\.gif$/, /\.webp$/, /\.ico$/, /\.blat$/, /\.dat$/, /\.webmanifest$/ ];
-// The link preview picture is only for other sites, so the app has no use for it offline
-const offlineAssetsExclude = [ /^service-worker\.js$/, /^img\/preview\.png$/, /^example\// ];
-// Files only some devices use, like the Danish plant names and the libraries that make a time-lapse
-// video. Each is cached the first time the device fetches it, and a new version of the app caches it
-// straight away if the old one had it.
-const onDemandAssets = [ /^data\/everyday-names\.(?!en\.)[a-z]+\.json$/, /^lib\/mediabunny\//, /^lib\/h264-mp4-encoder\// ];
+// The link preview picture is only for other sites, and the intro pictures only show before the first
+// record, so the app has no use for them offline
+const offlineAssetsExclude = [ /^service-worker\.js$/, /^img\/preview\.png$/, /^example\//, /^img\/intro-/ ];
+// Files only some devices use, like the Danish plant names, the QR code reader, the growing guides and
+// the plant regions, and the libraries that make a time-lapse video. Each is cached the first time the
+// device fetches it, and a new version of the app caches it straight away if the old one had it.
+const onDemandAssets = [ /^data\/everyday-names\.(?!en\.)[a-z]+\.json$/, /^data\/plant-regions\.json$/, /^lib\/mediabunny\//, /^lib\/h264-mp4-encoder\//, /^lib\/jsqr\//, /^img\/guides\// ];
 const isOnDemand = url => onDemandAssets.some(pattern => pattern.test(url));
 
 // The registration scope is the folder the app is served from (e.g. /stikling/ on GitHub Pages),
@@ -196,7 +199,13 @@ async function onFetch(event) {
         return fetch(event.request);
 
     const response = await fetch(event.request);
-    if (response.ok)
-        await (await caches.open(cacheName)).put(event.request, response.clone());
+    if (response.ok) {
+        try {
+            await (await caches.open(cacheName)).put(event.request, response.clone());
+        } catch (error) {
+            // A full cache (QuotaExceededError) must not break the fetch that already worked
+            console.warn('Service worker: could not cache an on-demand file', error);
+        }
+    }
     return response;
 }

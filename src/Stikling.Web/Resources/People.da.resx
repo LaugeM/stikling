@@ -399,4 +399,7 @@
   <data name="JoinGoToday" xml:space="preserve">
     <value>Gå til I dag</value>
   </data>
+  <data name="RemoveFromDeviceFailed" xml:space="preserve">
+    <value>Samlingen kunne ikke fjernes fra denne enhed. Luk andre faner med Stikling, og prøv igen.</value>
+  </data>
 </root>

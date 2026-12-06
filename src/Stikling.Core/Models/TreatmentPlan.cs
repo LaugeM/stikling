@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Stikling.Core.Text;
 using Strings = Stikling.Core.Resources;
 using static Stikling.Core.Text.Format;
@@ -107,6 +109,10 @@ public sealed class PlanStep
     public Guid? RecipeId { get; set; }
 
     public string? Notes { get; set; }
+
+    /// <summary>Fields this version of the app doesn't know, kept so saving doesn't erase what a newer version added.</summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? ExtensionData { get; set; }
 
     public PlanStep Copy() => (PlanStep)MemberwiseClone();
 }

@@ -22,7 +22,9 @@ public sealed record ImportSummary(int Added, int Updated, int BroughtBack, int 
 /// <param name="Folder">The name of the folder the backup was saved in, or null when it was downloaded.</param>
 /// <param name="FirstFile">The name the first file was saved or downloaded as, which is what the folder gave it when an old one was already there.</param>
 /// <param name="FolderFailed">True when a folder is set but couldn't be written to, so the backup was downloaded instead.</param>
-public sealed record BackupExport(BackupCounts Counts, int Parts, bool Small, string? Folder = null, bool FolderFailed = false, string? FirstFile = null);
+/// <param name="MissingPhotos">Photos whose images weren't on this device, so they aren't in the backup.</param>
+/// <param name="MissingFiles">Attached files whose bytes weren't on this device, so they aren't in the backup.</param>
+public sealed record BackupExport(BackupCounts Counts, int Parts, bool Small, string? Folder = null, bool FolderFailed = false, string? FirstFile = null, int MissingPhotos = 0, int MissingFiles = 0);
 
 /// <summary>How many photos went into the photo folders download, and how many couldn't be found on this device.</summary>
 public sealed record PhotoFolderSummary(int Added, int Skipped);
@@ -32,7 +34,7 @@ public sealed record PhotoFolderSummary(int Added, int Skipped);
 /// stores, plus the photos as ordinary .webp or .jpg files, whichever each was saved as, so the pictures are usable on their own,
 /// and the attached files under files/ as the PDFs and images they are.
 /// </summary>
-public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentService attachments, SyncRunner sync, DeviceFiles files, BackupFolder folder, TimeProvider time)
+public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentService attachments, SyncRunner sync, DeviceFiles files, BackupFolder folder, CollectionsService collections, TimeProvider time)
 {
     internal const string DataFile = "data.json";
 
@@ -90,6 +92,8 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
             : BackupParts.Plan(data, places, culture: culture);
         var covers = options.Readable ? await ThumbnailUrisAsync(ReadableIndex.CoverPhotoIds(data).Values) : new Dictionary<Guid, string>();
         var today = time.Today();
+        var missingPhotos = 0;
+        var missingFiles = 0;
 
         foreach (var part in plan.Parts)
         {
@@ -107,7 +111,8 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
                         partPhotoIds.Add(photo.Id);
                     if (small)
                     {
-                        await AddPhotoAsync(zip, photo.Id, thumbnail: true);
+                        if (await AddPhotoAsync(zip, photo.Id, thumbnail: true) is null)
+                            missingPhotos++;
                         continue;
                     }
 
@@ -115,8 +120,11 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
                     if (!await photos.HasBytesAsync(photo.Id))
                         await sync.FetchPhotoAsync(photo.Id, PhotoSize.Full);
 
-                    await AddPhotoAsync(zip, photo.Id, thumbnail: false);
-                    await AddPhotoAsync(zip, photo.Id, thumbnail: true);
+                    var missing = await AddPhotoAsync(zip, photo.Id, thumbnail: false) is null;
+                    if (await AddPhotoAsync(zip, photo.Id, thumbnail: true) is null)
+                        missing = true;
+                    if (missing)
+                        missingPhotos++;
                 }
 
                 foreach (var file in data.Files.Where(f => !f.IsDeleted && part.FileIds.Contains(f.Id)))
@@ -126,7 +134,8 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
                     if (!await attachments.HasBytesAsync(file.Id))
                         await sync.FetchFileAsync(file.Id);
 
-                    await AddFileAsync(zip, file.Id);
+                    if (!await AddFileAsync(zip, file.Id))
+                        missingFiles++;
                 }
 
                 if (options.Readable)
@@ -151,16 +160,17 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
                     foreach (var page in ReadablePages.Build(data, places, pageOptions, plan, part.Number, images))
                     {
                         await using var entry = zip.CreateEntry(page.Path, CompressionLevel.Optimal).Open();
-                        await entry.WriteAsync(new UTF8Encoding(false).GetBytes(page.Content));
+                        // Written through a StreamWriter, so the page isn't held as text and as bytes at once
+                        await using (var writer = new StreamWriter(entry, new UTF8Encoding(false)))
+                            await writer.WriteAsync(page.Content);
                     }
                 }
             }
 
             var fileName = BackupParts.FileName(filePrefix, today, part.Number, plan.Count, small);
-            var bytes = buffer.ToArray();
             if (useFolder)
             {
-                if (await folder.WriteAsync(fileName, bytes) is { } writtenAs)
+                if (await folder.WriteAsync(fileName, buffer.ToArray()) is { } writtenAs)
                 {
                     firstFile ??= writtenAs;
                     savedInFolder = true;
@@ -172,14 +182,17 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
                 folderFailed = true;
             }
             firstFile ??= fileName;
-            await files.DownloadAsync(fileName, bytes);
+            // The buffer is streamed to the browser, so the whole part isn't copied as one block of bytes
+            buffer.Position = 0;
+            await files.DownloadAsync(fileName, buffer);
         }
 
-        // A backup without the full size photos can't bring them back, so it doesn't count as the last one
-        if (!small)
-            await files.SetLastBackupAsync(today);
+        // A backup without the full size photos can't bring them back, and one that couldn't include every photo
+        // or file isn't complete either, so neither counts as the last one
+        if (!small && missingPhotos == 0 && missingFiles == 0)
+            await files.SetLastBackupAsync(today, collections.OpenId);
 
-        return new BackupExport(data.Counts, plan.Count, small, savedInFolder ? await folder.GetNameAsync() : null, folderFailed, firstFile);
+        return new BackupExport(data.Counts, plan.Count, small, savedInFolder ? await folder.GetNameAsync() : null, folderFailed, firstFile, missingPhotos, missingFiles);
     }
 
     // What a thumbnail is counted as when working out the parts of a backup that only has those
@@ -222,34 +235,47 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
         var skipped = 0;
         progress?.Report((0, plan.Count));
 
-        using var buffer = new MemoryStream();
-        using (var zip = new ZipArchive(buffer, ZipArchiveMode.Create, leaveOpen: true))
+        // A large collection is split into several ZIPs, so no single one is too big to hold in memory
+        var parts = (plan.Count + PhotosPerZip - 1) / PhotosPerZip;
+        var done = 0;
+        for (var part = 0; part < parts; part++)
         {
-            var done = 0;
-            foreach (var (photoId, path) in plan)
+            using var buffer = new MemoryStream();
+            using (var zip = new ZipArchive(buffer, ZipArchiveMode.Create, leaveOpen: true))
             {
-                if (!await photos.HasBytesAsync(photoId))
-                    await sync.FetchPhotoAsync(photoId, PhotoSize.Full);
+                foreach (var (photoId, path) in plan.Skip(part * PhotosPerZip).Take(PhotosPerZip))
+                {
+                    if (!await photos.HasBytesAsync(photoId))
+                        await sync.FetchPhotoAsync(photoId, PhotoSize.Full);
 
-                if (await photos.GetBytesAsync(photoId, thumbnail: false) is { } bytes)
-                {
-                    // The format is only known from the bytes, since photos are WebP or JPEG
-                    var extension = (PhotoRules.FormatOf(bytes) ?? ImageFormat.Jpeg).Extension;
-                    await using var entry = zip.CreateEntry($"{path}.{extension}", CompressionLevel.NoCompression).Open();
-                    await entry.WriteAsync(bytes);
-                    added++;
+                    if (await photos.GetBytesAsync(photoId, thumbnail: false) is { } bytes)
+                    {
+                        // The format is only known from the bytes, since photos are WebP or JPEG
+                        var extension = (PhotoRules.FormatOf(bytes) ?? ImageFormat.Jpeg).Extension;
+                        await using var entry = zip.CreateEntry($"{path}.{extension}", CompressionLevel.NoCompression).Open();
+                        await entry.WriteAsync(bytes);
+                        added++;
+                    }
+                    else
+                    {
+                        skipped++;
+                    }
+                    progress?.Report((++done, plan.Count));
                 }
-                else
-                {
-                    skipped++;
-                }
-                progress?.Report((++done, plan.Count));
             }
-        }
 
-        await files.DownloadAsync($"stikling-photos-{time.Today():yyyy-MM-dd}.zip", buffer.ToArray());
+            var date = time.Today();
+            var fileName = parts > 1
+                ? $"stikling-photos-{date:yyyy-MM-dd}-{part + 1}-of-{parts}.zip"
+                : $"stikling-photos-{date:yyyy-MM-dd}.zip";
+            buffer.Position = 0;
+            await files.DownloadAsync(fileName, buffer);
+        }
         return new PhotoFolderSummary(added, skipped);
     }
+
+    // How many photos go into one ZIP of the photo folders download
+    private const int PhotosPerZip = 500;
 
     /// <summary>Reads a backup without changing anything, so it can be described before restoring.</summary>
     public static async Task<BackupData> ReadAsync(Stream zipStream)
@@ -263,15 +289,46 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
         var entry = zip.GetEntry(DataFile)
             ?? throw new InvalidOperationException("This doesn't look like a Stikling backup: data.json is missing.");
 
-        await using var stream = entry.Open();
-        var data = await JsonSerializer.DeserializeAsync<BackupData>(stream, Json)
+        var bytes = await ReadEntryAsync(entry, DataMaxBytes);
+        // Some ZIP tools write a UTF-8 byte order mark, which the JSON reader refuses
+        if (bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF)
+            bytes = bytes[3..];
+        var data = JsonSerializer.Deserialize<BackupData>(bytes, Json)
             ?? throw new InvalidOperationException("The backup is empty.");
+
+        if (!string.Equals(data.App, "Stikling", StringComparison.Ordinal))
+            throw new InvalidOperationException("This doesn't look like a Stikling backup.");
+
+        if (data.Version < 1)
+            throw new InvalidOperationException("This doesn't look like a Stikling backup: the version is missing.");
 
         if (data.Version > BackupData.CurrentVersion)
             throw new InvalidOperationException("This backup was made with a newer version of Stikling. Update the app and try again.");
 
+        foreach (var list in BackupData.Lists)
+        {
+            var records = list.ListOrNull(data)
+                ?? throw new InvalidOperationException("The backup is missing one of its lists.");
+            foreach (var record in records)
+                if (record.Id == Guid.Empty)
+                    throw new InvalidOperationException("The backup holds a record without an id.");
+        }
+
         return data;
     }
+
+    /// <summary>True when the backup has any full size photos, false for one saved with the thumbnails only.</summary>
+    public static bool HasFullSizePhotos(Stream zipStream)
+    {
+        using var zip = new ZipArchive(zipStream, ZipArchiveMode.Read, leaveOpen: true);
+        return zip.Entries.Any(e =>
+            e.FullName.StartsWith("photos/", StringComparison.Ordinal) && !e.FullName.Contains("-small", StringComparison.Ordinal));
+    }
+
+    // Read caps, so a damaged or hostile ZIP can't make the device read hundreds of MB into memory at once
+    private const long DataMaxBytes = 100L * 1024 * 1024;
+    private const long PhotoMaxBytes = 32L * 1024 * 1024;
+    private const long FileMaxBytes = FileRules.MaxFileBytes + 1024L * 1024;
 
     /// <summary>
     /// Restores a backup. Anything already here is kept unless the backup has a newer version
@@ -282,7 +339,67 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
     {
         using var zip = new ZipArchive(zipStream, ZipArchiveMode.Read, leaveOpen: true);
         var data = await ReadAsync(zip);
+        // Before anything is written, so one oversized entry can't leave half a restore behind
+        await CheckEntrySizesAsync(zip, data);
 
+        // Sync is paused while the restore writes, so the two never write the same records at once
+        try
+        {
+            await sync.PauseAsync();
+            return await ImportCoreAsync(zip, data);
+        }
+        finally
+        {
+            sync.Resume();
+        }
+    }
+
+    // Every photo and file the restore could read is checked against its cap. The size the ZIP gives
+    // for an entry can't be trusted to be too small, so an entry that claims to fit is also read
+    // through, without keeping it
+    internal static async Task CheckEntrySizesAsync(ZipArchive zip, BackupData data)
+    {
+        foreach (var photo in BackupMerge.Newest(data.Photos).Where(p => !p.IsDeleted))
+        {
+            foreach (var thumbnail in new[] { false, true })
+            {
+                await CheckEntrySizeAsync(zip, PhotoPath(photo.Id, thumbnail, ImageFormat.WebP.Extension), PhotoMaxBytes);
+                await CheckEntrySizeAsync(zip, PhotoPath(photo.Id, thumbnail, ImageFormat.Jpeg.Extension), PhotoMaxBytes);
+            }
+        }
+
+        foreach (var file in BackupMerge.Newest(data.Files).Where(f => !f.IsDeleted))
+        {
+            await CheckEntrySizeAsync(zip, FilePath(file.Id, ImageFormat.Pdf.Extension), FileMaxBytes);
+            await CheckEntrySizeAsync(zip, FilePath(file.Id, ImageFormat.WebP.Extension), FileMaxBytes);
+            await CheckEntrySizeAsync(zip, FilePath(file.Id, ImageFormat.Jpeg.Extension), FileMaxBytes);
+        }
+    }
+
+    private static async Task CheckEntrySizeAsync(ZipArchive zip, string path, long maxBytes)
+    {
+        if (zip.GetEntry(path) is not { } entry)
+            return;
+        if (entry.Length > maxBytes)
+            throw TooBig(entry);
+
+        await using var stream = entry.Open();
+        var chunk = new byte[64 * 1024];
+        long total = 0;
+        int read;
+        while ((read = await stream.ReadAsync(chunk)) > 0)
+        {
+            total += read;
+            if (total > maxBytes)
+                throw TooBig(entry);
+        }
+    }
+
+    private static InvalidOperationException TooBig(ZipArchiveEntry entry) =>
+        new($"The backup holds something too big to restore: {entry.FullName}.");
+
+    private async Task<ImportSummary> ImportCoreAsync(ZipArchive zip, BackupData data)
+    {
         var counts = new MergeCounts();
         var now = time.GetUtcNow();
         MergeResult<Photo>? photoMeta = null;
@@ -320,7 +437,12 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
             }
             if (await ReadPhotoAsync(zip, photo.Id, thumbnail: false) is not { } full)
                 continue;
+            // Only bytes the app can read as an image are stored, so a damaged entry isn't kept
+            if (PhotoRules.FormatOf(full) is null)
+                continue;
             var thumbnail = await ReadPhotoAsync(zip, photo.Id, thumbnail: true);
+            if (thumbnail is not null && PhotoRules.FormatOf(thumbnail) is null)
+                thumbnail = null;
             await photos.PutBytesAsync(photo.Id, full, thumbnail);
             restoredPhotos++;
         }
@@ -332,6 +454,9 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
             if (await attachments.HasBytesAsync(file.Id))
                 continue;
             if (await ReadFileAsync(zip, file.Id) is not { } bytes)
+                continue;
+            // Only bytes the app can read as a PDF or an image are stored, so a damaged entry isn't kept
+            if (FileRules.FormatOf(bytes) is null)
                 continue;
             await attachments.PutBytesAsync(file.Id, bytes);
         }
@@ -354,39 +479,55 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
         return path;
     }
 
-    private async Task AddFileAsync(ZipArchive zip, Guid id)
+    /// <summary>Adds the file and returns true, or false when its bytes aren't on this device.</summary>
+    private async Task<bool> AddFileAsync(ZipArchive zip, Guid id)
     {
         if (await attachments.GetBytesAsync(id) is not { } bytes)
-            return;
+            return false;
 
         // PDFs and images are already compressed
         var extension = (FileRules.FormatOf(bytes) ?? ImageFormat.Jpeg).Extension;
         await using var entry = zip.CreateEntry(FilePath(id, extension), CompressionLevel.NoCompression).Open();
         await entry.WriteAsync(bytes);
+        return true;
     }
 
     private static async Task<byte[]?> ReadFileAsync(ZipArchive zip, Guid id) =>
-        await ReadEntryAsync(zip, FilePath(id, ImageFormat.Pdf.Extension))
-        ?? await ReadEntryAsync(zip, FilePath(id, ImageFormat.WebP.Extension))
-        ?? await ReadEntryAsync(zip, FilePath(id, ImageFormat.Jpeg.Extension));
+        await ReadEntryAsync(zip, FilePath(id, ImageFormat.Pdf.Extension), FileMaxBytes)
+        ?? await ReadEntryAsync(zip, FilePath(id, ImageFormat.WebP.Extension), FileMaxBytes)
+        ?? await ReadEntryAsync(zip, FilePath(id, ImageFormat.Jpeg.Extension), FileMaxBytes);
 
     private static string FilePath(Guid id, string extension) => $"files/{id}.{extension}";
 
-    private static async Task<byte[]?> ReadEntryAsync(ZipArchive zip, string path)
+    private static async Task<byte[]?> ReadEntryAsync(ZipArchive zip, string path, long maxBytes)
     {
         if (zip.GetEntry(path) is not { } entry)
             return null;
+        return await ReadEntryAsync(entry, maxBytes);
+    }
 
+    // Reads at most maxBytes of the entry, so a ZIP that claims to be small but isn't can't fill the memory
+    private static async Task<byte[]> ReadEntryAsync(ZipArchiveEntry entry, long maxBytes)
+    {
+        await using var stream = entry.Open();
         using var buffer = new MemoryStream();
-        await using (var stream = entry.Open())
-            await stream.CopyToAsync(buffer);
+        var chunk = new byte[64 * 1024];
+        long total = 0;
+        int read;
+        while ((read = await stream.ReadAsync(chunk)) > 0)
+        {
+            total += read;
+            if (total > maxBytes)
+                throw TooBig(entry);
+            await buffer.WriteAsync(chunk.AsMemory(0, read));
+        }
         return buffer.ToArray();
     }
 
     /// <summary>The photo's file in the backup, whichever of the two formats it was saved as. Older backups only have .jpg.</summary>
     private static async Task<byte[]?> ReadPhotoAsync(ZipArchive zip, Guid id, bool thumbnail) =>
-        await ReadEntryAsync(zip, PhotoPath(id, thumbnail, ImageFormat.WebP.Extension))
-        ?? await ReadEntryAsync(zip, PhotoPath(id, thumbnail, ImageFormat.Jpeg.Extension));
+        await ReadEntryAsync(zip, PhotoPath(id, thumbnail, ImageFormat.WebP.Extension), PhotoMaxBytes)
+        ?? await ReadEntryAsync(zip, PhotoPath(id, thumbnail, ImageFormat.Jpeg.Extension), PhotoMaxBytes);
 
     private static string PhotoPath(Guid id, bool thumbnail, string extension) =>
         thumbnail ? $"photos/{id}-small.{extension}" : $"photos/{id}.{extension}";

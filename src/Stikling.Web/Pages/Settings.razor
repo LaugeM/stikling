@@ -12,6 +12,7 @@
 @inject RoomService RoomService
 @inject IPlantRepository Plants
 @inject DeviceFiles Files
+@inject CollectionsService Collections
 @inject SettingsService SettingsService
 @inject GooglePhotosService Google
 @inject IdentificationService Identification
@@ -662,7 +663,7 @@
         // Clerk is only loaded on a device where someone signed in, so it stays out of the way otherwise
         accountChecking = Account.IsAvailable && await Account.WasSignedInAsync();
         accountHintRead = true;
-        lastBackup = await Files.GetLastBackupAsync();
+        lastBackup = await Files.GetLastBackupAsync(Collections.OpenId);
         plantNetKey = await Identification.GetKeyAsync();
         await LoadDataAsync();
     }
@@ -1144,15 +1145,24 @@
 
     private void OnSyncChanged() => _ = InvokeAsync(StateHasChanged);
 
-    private async void OnAccountChanged(AccountState state)
-    {
-        // Clerk also reports each renewed token, which changes nothing shown here
-        if (state == account)
-            return;
+    private void OnAccountChanged(AccountState state) => _ = OnAccountChangedAsync(state);
 
-        account = state;
-        accountUnreachable = false;
-        await InvokeAsync(StateHasChanged);
+    private async Task OnAccountChangedAsync(AccountState state)
+    {
+        try
+        {
+            // Clerk also reports each renewed token, which changes nothing shown here
+            if (state == account)
+                return;
+
+            account = state;
+            accountUnreachable = false;
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (Exception e) when (e is HttpRequestException or JSException or TaskCanceledException or InvalidOperationException)
+        {
+            // The page can be on its way out when the account changes, and then there is nothing to update
+        }
     }
 
     /// <summary>"Off", or the address of the page without https://.</summary>

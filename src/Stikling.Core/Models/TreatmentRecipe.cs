@@ -1,3 +1,6 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
 using Strings = Stikling.Core.Resources;
 
 namespace Stikling.Core.Models;
@@ -85,6 +88,10 @@ public sealed class RecipeIngredient
     public decimal Per { get; set; } = 1;
 
     public WaterUnit PerUnit { get; set; } = WaterUnit.Litres;
+
+    /// <summary>Fields this version of the app doesn't know, kept so saving doesn't erase what a newer version added.</summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? ExtensionData { get; set; }
 
     public RecipeIngredient Copy() => (RecipeIngredient)MemberwiseClone();
 

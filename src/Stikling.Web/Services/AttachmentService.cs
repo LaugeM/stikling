@@ -50,8 +50,10 @@ public sealed class AttachmentService(IJSRuntime js, FileService files) : JsModu
             }
             catch
             {
-                // The record couldn't be written, so the bytes are let go instead of left without one
-                await DiscardAsync(kept.Id);
+                // The record couldn't be written. The bytes of this file and the ones after it have no record,
+                // while the ones before it do and are kept
+                foreach (var rest in result.Saved.Skip(added.Count))
+                    await DiscardAsync(rest.Id);
                 throw;
             }
         }
@@ -92,18 +94,18 @@ public sealed class AttachmentService(IJSRuntime js, FileService files) : JsModu
         await (await Module).InvokeVoidAsync("remove", id);
 
     /// <summary>
-    /// Sends the bytes kept here to <paramref name="address"/>. Returns the HTTP status, 0 when they
-    /// aren't on this device, or -1 when the address couldn't be reached.
+    /// Sends the bytes kept here to <paramref name="address"/>. The status is 0 when they aren't on
+    /// this device, or -1 when the address couldn't be reached.
     /// </summary>
-    public async Task<int> UploadAsync(Uri address, string token, Guid id) =>
-        await (await Module).InvokeAsync<int>("upload", address.ToString(), token, id);
+    public async Task<SendStatus> UploadAsync(Uri address, string token, Guid id) =>
+        await (await Module).InvokeAsync<SendStatus>("upload", address.ToString(), token, id);
 
     /// <summary>
-    /// Fetches the bytes from <paramref name="address"/> and keeps them here. Returns the HTTP status,
-    /// or -1 when the address couldn't be reached.
+    /// Fetches the bytes from <paramref name="address"/> and keeps them here. The status is -1 when
+    /// the address couldn't be reached.
     /// </summary>
-    public async Task<int> DownloadAsync(Uri address, string token, Guid id) =>
-        await (await Module).InvokeAsync<int>("download", address.ToString(), token, id);
+    public async Task<SendStatus> DownloadAsync(Uri address, string token, Guid id) =>
+        await (await Module).InvokeAsync<SendStatus>("download", address.ToString(), token, id);
 }
 
 /// <summary>What <see cref="AttachmentActions"/> did.</summary>

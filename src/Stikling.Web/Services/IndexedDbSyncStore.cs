@@ -22,8 +22,8 @@ public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.M
     public async Task ForgetStateAsync() =>
         await (await Module).InvokeVoidAsync("forgetSyncState");
 
-    public async Task<IReadOnlyList<PendingRecord>> GetPendingAsync(IReadOnlyCollection<string> kinds, int max) =>
-        await (await Module).InvokeAsync<List<PendingRecord>>("getPending", kinds, max);
+    public async Task<IReadOnlyList<PendingRecord>> GetPendingAsync(IReadOnlyCollection<string> kinds, int max, string? after = null) =>
+        await (await Module).InvokeAsync<List<PendingRecord>>("getPending", kinds, max, after);
 
     /// <summary>How many changes here haven't reached the server yet.</summary>
     public async Task<int> CountPendingAsync() =>

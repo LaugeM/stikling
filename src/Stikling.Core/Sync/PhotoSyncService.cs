@@ -40,6 +40,9 @@ public enum UploadOutcome
 
     /// <summary>The server will never take this image, e.g. it isn't a WebP or a JPEG. Sending it again wouldn't help.</summary>
     Refused,
+
+    /// <summary>The server turned the image away for good, e.g. the person's role no longer lets them send photos. It comes off the list.</summary>
+    Forbidden,
 }
 
 /// <summary>
@@ -51,10 +54,10 @@ public interface IPhotoServer
     Task<IReadOnlyList<StoredPhoto>> GetStoredAsync(Guid collectionId, IReadOnlyList<Guid> ids);
 
     /// <summary>Sends the image kept on this device.</summary>
-    Task<UploadOutcome> UploadAsync(Guid collectionId, Guid photoId, PhotoSize size);
+    Task<UploadOutcome> UploadAsync(Guid collectionId, Guid photoId, PhotoSize size, CancellationToken cancellationToken = default);
 
     /// <summary>Fetches the image and keeps it on this device. False when the server doesn't have it.</summary>
-    Task<bool> DownloadAsync(Guid collectionId, Guid photoId, PhotoSize size);
+    Task<bool> DownloadAsync(Guid collectionId, Guid photoId, PhotoSize size, CancellationToken cancellationToken = default);
 }
 
 /// <param name="Uploaded">Photos whose images reached the server.</param>
@@ -77,19 +80,20 @@ public sealed class PhotoSyncService(IPhotoSyncStore store, IPhotoServer server)
     /// The person's place in the collection. An editor sends every photo's images, a helper only those of the
     /// photos they added, and a viewer none. They all fetch.
     /// </param>
-    public async Task<PhotoSyncResult> SyncAsync(Guid collectionId, MemberAccess me)
+    public async Task<PhotoSyncResult> SyncAsync(Guid collectionId, MemberAccess me, CancellationToken cancellationToken = default)
     {
-        var (uploaded, full) = me.CanLog ? await UploadAsync(collectionId, me) : (0, false);
-        var downloaded = await DownloadAsync(collectionId);
+        var (uploaded, full) = me.CanLog ? await UploadAsync(collectionId, me, cancellationToken) : (0, false);
+        var downloaded = await DownloadAsync(collectionId, cancellationToken);
         return new PhotoSyncResult(uploaded, downloaded, full);
     }
 
-    private async Task<(int Uploaded, bool Full)> UploadAsync(Guid collectionId, MemberAccess me)
+    private async Task<(int Uploaded, bool Full)> UploadAsync(Guid collectionId, MemberAccess me, CancellationToken cancellationToken)
     {
         var uploaded = 0;
         Guid? after = null;
         while (true)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var batch = await store.GetUploadsAsync(after, PhotoRules.BatchSize);
             if (batch.Count == 0)
                 break;
@@ -103,7 +107,8 @@ public sealed class PhotoSyncService(IPhotoSyncStore store, IPhotoServer server)
             {
                 var by = await store.GetCreatedByAsync(batch);
                 ours = [.. batch.Where(id => by.TryGetValue(id, out var who) && who == me.PersonId)];
-                done.AddRange(batch.Except(ours));
+                // One without a record yet is still being added, so it stays until the next sync
+                done.AddRange(batch.Where(id => by.TryGetValue(id, out var who) && who != me.PersonId));
             }
 
             // A photo whose images are already there only comes off the list
@@ -120,17 +125,24 @@ public sealed class PhotoSyncService(IPhotoSyncStore store, IPhotoServer server)
                     if (isThere)
                         continue;
 
-                    var outcome = await server.UploadAsync(collectionId, id, size);
+                    var outcome = await server.UploadAsync(collectionId, id, size, cancellationToken);
                     if (outcome == UploadOutcome.Full)
                     {
                         await store.RemoveUploadsAsync(done);
                         return (uploaded, true);
                     }
 
-                    if (outcome == UploadOutcome.Gone)
+                    if (outcome == UploadOutcome.Gone || outcome == UploadOutcome.Forbidden)
                         break;
                     if (outcome == UploadOutcome.NotYet)
+                    {
                         keep = true;
+
+                        // The server takes the record before the images, so while it doesn't have the
+                        // thumbnail yet there's no point trying the full size too
+                        if (size == PhotoSize.Thumbnail)
+                            break;
+                    }
                     else if (outcome == UploadOutcome.Uploaded)
                         sent = true;
                 }
@@ -149,12 +161,13 @@ public sealed class PhotoSyncService(IPhotoSyncStore store, IPhotoServer server)
         return (uploaded, false);
     }
 
-    private async Task<int> DownloadAsync(Guid collectionId)
+    private async Task<int> DownloadAsync(Guid collectionId, CancellationToken cancellationToken)
     {
         var downloaded = 0;
         Guid? after = null;
         while (true)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var batch = await store.GetDownloadsAsync(after, PhotoRules.BatchSize);
             if (batch.Count == 0)
                 break;
@@ -167,7 +180,7 @@ public sealed class PhotoSyncService(IPhotoSyncStore store, IPhotoServer server)
             foreach (var group in there.Chunk(DownloadsAtOnce))
             {
                 var fetched = await Task.WhenAll(group.Select(async photo =>
-                    (photo.Id, Ok: await server.DownloadAsync(collectionId, photo.Id, PhotoSize.Thumbnail))));
+                    (photo.Id, Ok: await server.DownloadAsync(collectionId, photo.Id, PhotoSize.Thumbnail, cancellationToken))));
                 foreach (var (id, ok) in fetched)
                 {
                     if (ok)

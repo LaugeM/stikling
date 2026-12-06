@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using Strings = Stikling.Core.Resources;
 using static Stikling.Core.Text.Format;
@@ -190,6 +191,10 @@ public sealed class ProductDose
     public decimal Per { get; set; } = 1;
 
     public WaterUnit PerUnit { get; set; } = WaterUnit.Litres;
+
+    /// <summary>Fields this version of the app doesn't know, kept so saving doesn't erase what a newer version added.</summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? ExtensionData { get; set; }
 
     /// <summary>A product at its default dose, ready to change for this one entry.</summary>
     public static ProductDose From(Product product) => new()

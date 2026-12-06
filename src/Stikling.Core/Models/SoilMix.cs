@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using Strings = Stikling.Core.Resources;
 
@@ -28,6 +29,10 @@ public sealed class MixIngredient
     /// linking one is not an edit of the mix. A supply that is gone is ignored.
     /// </summary>
     public Guid? SupplyId { get; set; }
+
+    /// <summary>Fields this version of the app doesn't know, kept so saving doesn't erase what a newer version added.</summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? ExtensionData { get; set; }
 }
 
 /// <summary>One ingredient and how many litres of it go into a batch.</summary>

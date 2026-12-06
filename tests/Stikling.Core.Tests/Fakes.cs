@@ -652,9 +652,12 @@ internal sealed class FakeSyncStore : ISyncStore
         return Task.CompletedTask;
     }
 
-    public Task<IReadOnlyList<PendingRecord>> GetPendingAsync(IReadOnlyCollection<string> kinds, int max) =>
+    public Task<IReadOnlyList<PendingRecord>> GetPendingAsync(IReadOnlyCollection<string> kinds, int max, string? after = null) =>
         Task.FromResult<IReadOnlyList<PendingRecord>>(Pending
             .Where(p => kinds.Contains(p.Key.Kind))
+            // The change list is read in key order, skipping what the cursor already passed
+            .Where(p => after is null || string.CompareOrdinal($"{p.Key.Kind}/{p.Key.Id}", after) > 0)
+            .OrderBy(p => $"{p.Key.Kind}/{p.Key.Id}", StringComparer.Ordinal)
             .Take(max)
             .Select(p => new PendingRecord(p.Key.Kind, p.Key.Id, Records.TryGetValue(p.Key, out var data) ? data : null, p.Value))
             .ToList());
@@ -902,7 +905,7 @@ internal sealed class FakePhotoServer(FakePhotoSyncStore device) : IPhotoServer
         return Task.FromResult(stored);
     }
 
-    public Task<UploadOutcome> UploadAsync(Guid collectionId, Guid photoId, PhotoSize size)
+    public Task<UploadOutcome> UploadAsync(Guid collectionId, Guid photoId, PhotoSize size, CancellationToken cancellationToken = default)
     {
         UploadOutcome outcome;
         if (!device.Images.Contains((photoId, size)))
@@ -923,7 +926,7 @@ internal sealed class FakePhotoServer(FakePhotoSyncStore device) : IPhotoServer
         return Task.FromResult(outcome);
     }
 
-    public Task<bool> DownloadAsync(Guid collectionId, Guid photoId, PhotoSize size)
+    public Task<bool> DownloadAsync(Guid collectionId, Guid photoId, PhotoSize size, CancellationToken cancellationToken = default)
     {
         if (!Images.Contains((photoId, size)))
             return Task.FromResult(false);
@@ -1354,7 +1357,7 @@ internal sealed class FakeFileServer(FakeFileSyncStore device) : IFileServer
         return Task.FromResult<IReadOnlyList<Guid>>(ids.Where(Files.Contains).ToList());
     }
 
-    public Task<UploadOutcome> UploadFileAsync(Guid collectionId, Guid fileId)
+    public Task<UploadOutcome> UploadFileAsync(Guid collectionId, Guid fileId, CancellationToken cancellationToken = default)
     {
         UploadOutcome outcome;
         if (!device.Bytes.Contains(fileId))
@@ -1377,7 +1380,7 @@ internal sealed class FakeFileServer(FakeFileSyncStore device) : IFileServer
         return Task.FromResult(outcome);
     }
 
-    public Task<bool> DownloadFileAsync(Guid collectionId, Guid fileId)
+    public Task<bool> DownloadFileAsync(Guid collectionId, Guid fileId, CancellationToken cancellationToken = default)
     {
         if (!Files.Contains(fileId))
             return Task.FromResult(false);

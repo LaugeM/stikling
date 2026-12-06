@@ -44,7 +44,10 @@ public abstract class IndexedDbEntityRepository<T>(IndexedDb db, TimeProvider ti
             await BeforeFirstSaveAsync(entity);
             entity.CreatedAt = now;
         }
-        entity.UpdatedAt = now;
+
+        // Never earlier than one tick past the version already stored, so a small clock skew can't
+        // make this edit lose to its own previous timestamp
+        entity.TouchUpdatedAt(now);
 
         await db.PutAsync(kind, entity);
     }
@@ -55,7 +58,8 @@ public abstract class IndexedDbEntityRepository<T>(IndexedDb db, TimeProvider ti
         if (entity is null || entity.IsDeleted)
             return;
 
-        entity.DeletedAt = entity.UpdatedAt = time.GetUtcNow();
+        entity.TouchUpdatedAt(time.GetUtcNow());
+        entity.DeletedAt = entity.UpdatedAt;
         await db.PutAsync(kind, entity);
     }
 }

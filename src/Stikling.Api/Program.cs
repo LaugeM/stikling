@@ -89,7 +89,9 @@ var appOrigins = new AppOrigins { Origins = AppOrigins.From(builder.Configuratio
 builder.Services.AddCors(cors => cors.AddDefaultPolicy(policy => policy
     .SetIsOriginAllowed(appOrigins.Allows)
     .AllowAnyHeader()
-    .AllowAnyMethod()));
+    .AllowAnyMethod()
+    // The app is on another origin, and reads how long to wait after a 429
+    .WithExposedHeaders("Retry-After")));
 
 builder.Services.AddSingleton<DatabaseHealthCheck>();
 builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
