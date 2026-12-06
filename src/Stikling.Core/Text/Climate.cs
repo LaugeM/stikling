@@ -14,7 +14,17 @@ public static class Climate
 {
     private const decimal LuxPerFootCandle = 10.764m;
 
-    public static TemperatureUnit TemperatureUnit { get; set; } = TemperatureUnit.Celsius;
+    private static readonly ScopedValue<TemperatureUnit> TemperatureUnitValue = new(TemperatureUnit.Celsius);
+
+    /// <summary>The unit temperatures are shown and typed in. Setting it changes the app-wide default, like a plain static field did.</summary>
+    public static TemperatureUnit TemperatureUnit
+    {
+        get => TemperatureUnitValue.Value;
+        set => TemperatureUnitValue.Value = value;
+    }
+
+    /// <summary>Shows temperatures in the given unit in the current async flow only, until disposed. The app-wide <see cref="TemperatureUnit"/> is untouched.</summary>
+    public static IDisposable Scope(TemperatureUnit unit) => TemperatureUnitValue.Scope(unit);
 
     public static bool IsFahrenheit => TemperatureUnit == TemperatureUnit.Fahrenheit;
 

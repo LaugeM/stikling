@@ -1,6 +1,8 @@
 using System.Text.Json.Serialization;
 using Strings = Stikling.Core.Resources;
 
+using Stikling.Core.Models.Json;
+
 namespace Stikling.Core.Models;
 
 /// <summary>
@@ -13,7 +15,7 @@ public sealed class ProblemUpdate : Entity
 
     public DateOnly OccurredOn { get; set; }
 
-    [JsonConverter(typeof(TolerantProblemTrendConverter))]
+    [JsonConverter(typeof(TolerantNullableEnumConverter<ProblemTrend>))]
     public ProblemTrend? Trend { get; set; }
 
     /// <summary>

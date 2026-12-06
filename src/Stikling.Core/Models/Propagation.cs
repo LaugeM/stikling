@@ -3,6 +3,8 @@ using Stikling.Core.Text;
 using Strings = Stikling.Core.Resources;
 using static Stikling.Core.Text.Format;
 
+using Stikling.Core.Models.Json;
+
 namespace Stikling.Core.Models;
 
 /// <summary>
@@ -25,7 +27,7 @@ public sealed class Propagation : Entity
     public string? Cultivar { get; set; }
 
     /// <summary>How sure the name is: cf., aff., sp. or lost. Null when it is sure.</summary>
-    [JsonConverter(typeof(TolerantNameQualifierConverter))]
+    [JsonConverter(typeof(TolerantNullableEnumConverter<NameQualifier>))]
     public NameQualifier? NameQualifier { get; set; }
 
     /// <summary>A locality or collector code that goes with the name, like "Sumatra EPC 123".</summary>

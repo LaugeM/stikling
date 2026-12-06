@@ -26,14 +26,32 @@ public static class TextCulture
     public static CultureInfo ForDates =>
         CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "en" ? CultureInfo.InvariantCulture : CultureInfo.CurrentCulture;
 
+    private static readonly ScopedValue<DateStyle> StyleValue = new(DateStyle.DayFirst);
+    private static readonly ScopedValue<ClockStyle> ClockValue = new(ClockStyle.TwentyFourHour);
+
     /// <summary>
     /// How dates are written. Set from the person's settings in the web project only, so the server keeps
-    /// the default, the language's own pattern.
+    /// the default, the language's own pattern. Setting it changes the app-wide default, like a plain static
+    /// field did; <see cref="ScopeStyle"/> changes it for the current async flow only.
     /// </summary>
-    public static DateStyle Style { get; set; } = DateStyle.DayFirst;
+    public static DateStyle Style
+    {
+        get => StyleValue.Value;
+        set => StyleValue.Value = value;
+    }
 
     /// <summary>The clock times are shown on. Set the same way as <see cref="Style"/>.</summary>
-    public static ClockStyle Clock { get; set; } = ClockStyle.TwentyFourHour;
+    public static ClockStyle Clock
+    {
+        get => ClockValue.Value;
+        set => ClockValue.Value = value;
+    }
+
+    /// <summary>Writes dates in the given style in the current async flow only, until disposed. The app-wide <see cref="Style"/> is untouched.</summary>
+    public static IDisposable ScopeStyle(DateStyle style) => StyleValue.Scope(style);
+
+    /// <summary>Shows times on the given clock in the current async flow only, until disposed. The app-wide <see cref="Clock"/> is untouched.</summary>
+    public static IDisposable ScopeClock(ClockStyle clock) => ClockValue.Scope(clock);
 
     /// <summary>Writes a date with a pattern from the resource files, in the chosen date style.</summary>
     public static string Date(DateOnly date, string pattern) => date.ToString(Styled(pattern), ForDates);

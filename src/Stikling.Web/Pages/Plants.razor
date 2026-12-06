@@ -484,7 +484,7 @@ else
         <ul class="item-list">
             @foreach (var wish in wishMatches)
             {
-                <li>
+                <li @key="wish.Id">
                     <a class="item-card" href="wishlist/@wish.Id/edit">
                         <div class="item-text">
                             <div class="item-name">
@@ -852,6 +852,11 @@ else
     private IReadOnlyList<CareLog> careLogs = [];
     private IReadOnlyDictionary<Guid, Pot> pots = new Dictionary<Guid, Pot>();
     private IReadOnlyList<PestCase> pestCases = [];
+    // Per-plant lookups for the rows, computed once per load instead of scanning the logs and cases while rendering
+    private Dictionary<Guid, MoistureReading?> latestMoisture = [];
+    private Dictionary<Guid, LastCare?> lastWater = [];
+    private Dictionary<Guid, IReadOnlyList<PestCase>> pestsByPlant = [];
+    private Dictionary<Guid, Plant> plantById = [];
     private string? bulkNote;
     private string? bulkMessage;
     private bool busy;
@@ -950,7 +955,25 @@ else
 
     private async Task LoadAsync()
     {
-        fields = await OwnFieldBook.GetAllAsync();
+        // Every store is read once, all at the same time
+        var fieldsTask = OwnFieldBook.GetAllAsync();
+        var everydayTask = Names.GetEverydayNamesAsync();
+        var dictionaryTask = Names.GetDictionaryAsync();
+        var wishesTask = WishService.GetAllAsync();
+        var shelfPlaceIdsTask = ShelfService.PhotoPlaceIdsAsync();
+        var everyPlantTask = Repository.GetAllAsync();
+        var placesTask = RoomService.GetPlacesAsync();
+        var lampsTask = LightService.GetAllAsync();
+        var careLogsTask = CareLogRepository.GetAllAsync();
+        var potsTask = PotRepository.GetAllAsync();
+        var pestCasesTask = PestCaseRepository.GetAllAsync();
+        var problemsTask = ProblemService.AllAsync();
+        var marksTask = FloweringRepository.GetAllAsync();
+        var latestTask = Entries.GetLatestPerSubjectAsync();
+        await Task.WhenAll(fieldsTask, everydayTask, dictionaryTask, wishesTask, shelfPlaceIdsTask, everyPlantTask,
+            placesTask, lampsTask, careLogsTask, potsTask, pestCasesTask, problemsTask, marksTask, latestTask);
+
+        fields = fieldsTask.Result;
         choiceFields = [.. fields.Where(f => f.Kind == OwnFieldKind.Choice && f.Choices.Count > 0)];
         textFields = [.. fields.Where(f => f.Kind is OwnFieldKind.Text or OwnFieldKind.Choice)];
         // A field removed on another device leaves its column, its sort and its picks
@@ -958,24 +981,24 @@ else
         if (tableSort.Column.IsField && !columns.Contains(tableSort.Column))
             tableSort = new();
         picks.RemoveAll(p => p.FieldId is { } id && !fields.Any(f => f.Id == id));
-        everyday = await Names.GetEverydayNamesAsync();
-        dictionary = await Names.GetDictionaryAsync();
-        wishes = await WishService.GetAllAsync();
-        shelfPlaceIds = await ShelfService.PhotoPlaceIdsAsync();
-        var everyPlant = await Repository.GetAllAsync();
+        everyday = everydayTask.Result;
+        dictionary = dictionaryTask.Result;
+        wishes = wishesTask.Result;
+        shelfPlaceIds = shelfPlaceIdsTask.Result;
+        var everyPlant = everyPlantTask.Result;
         all = [.. everyPlant.Where(p => !p.LivesElsewhere)];  // ones that live with someone else are only parents, not in this list
-        places = await RoomService.GetPlacesAsync();
-        var lamps = await LightService.GetAllAsync();
+        places = placesTask.Result;
+        var lamps = lampsTask.Result;
         litIds = (all ?? []).Where(p => GrowLights.IsLit(p, lamps, places)).Select(p => p.Id).ToHashSet();
         rooms = Room.List(places, all, []);
         roomsInUse = Room.InUse(rooms);
         tags = PlantTags.InUse(all);
-        careLogs = await CareLogRepository.GetAllAsync();
-        pots = (await PotRepository.GetAllAsync()).ToDictionary(p => p.Id);
-        pestCases = await PestCaseRepository.GetAllAsync();
-        problemPlants = (await ProblemService.AllAsync()).Where(p => p.IsOpen).Select(p => p.SubjectId).ToHashSet();
+        careLogs = careLogsTask.Result;
+        pots = potsTask.Result.ToDictionary(p => p.Id);
+        pestCases = pestCasesTask.Result;
+        problemPlants = problemsTask.Result.Where(p => p.IsOpen).Select(p => p.SubjectId).ToHashSet();
         var today = Time.Today();
-        var marks = (await FloweringRepository.GetAllAsync()).ToLookup(m => m.PlantId);
+        var marks = marksTask.Result.ToLookup(m => m.PlantId);
         flowering = all
             .Select(p => (p.Id, Now: FloweringNow.Of(Flowerings.Of(marks[p.Id], p.Id, today), today)))
             .Where(f => f.Now is not null)
@@ -983,7 +1006,13 @@ else
         tableValues = CoreTable.Rows(all, careLogs, today, places.NameOf,
                 p => everyday?.For(p.Genus, Stikling.Core.Models.PlantNames.SpeciesToLookUp(p.Species, p.NameQualifier), p.Cultivar), FloweringFor, everyPlant)
             .ToDictionary(r => r.Plant.Id);
-        lastActivity = PlantActivity.Latest(await Entries.GetLatestPerSubjectAsync(), careLogs);
+        lastActivity = PlantActivity.Latest(latestTask.Result, careLogs);
+        // The per-plant values the rows show, worked out once here rather than per row while rendering
+        var logsByPlant = careLogs.Where(l => !l.IsDeleted).ToLookup(l => l.PlantId);
+        latestMoisture = all.ToDictionary(p => p.Id, p => CareSummary.LatestMoisture(logsByPlant[p.Id], p.Id, today));
+        lastWater = all.ToDictionary(p => p.Id, p => CareSummary.LastWater(logsByPlant[p.Id], p.Id, today));
+        pestsByPlant = all.ToDictionary(p => p.Id, p => PestService.CasesFor(p, pestCases, places));
+        plantById = all.ToDictionary(p => p.Id);
         Refresh();
     }
 
@@ -1002,7 +1031,9 @@ else
     /// <summary>The needs dropdown is worth showing once some plant has said what it likes.</summary>
     // The plant a plant is potted with, one step only: a merge can leave two potted with each other
     private string? PottedWithName(Plant plant) =>
-        plant.PottedWithPlantId is { } id ? (all ?? []).FirstOrDefault(p => p.Id == id && !p.IsDeleted)?.DisplayName : null;
+        plant.PottedWithPlantId is { } id && plantById.TryGetValue(id, out var potted) && !potted.IsDeleted
+            ? potted.DisplayName
+            : null;
 
     private bool HasLikesChoice => (all ?? []).Any(p => !p.IsDeleted && p.InCollection && CareLikes.HasAny(p));
 
@@ -1192,13 +1223,13 @@ else
     // A long list in an order that has letters gets a strip down the side to jump through it
     private bool ShowLetters => view != PlantView.Table && (sort is PlantSort.Name or PlantSort.Genus) && visible.Count >= 30;
 
-    private RenderFragment<Plant> ListRow => plant => @<li id="@(ShowLetters ? letterAnchors.GetValueOrDefault(plant.Id) : null)">
+    private RenderFragment<Plant> ListRow => plant => @<li @key="plant.Id" id="@(ShowLetters ? letterAnchors.GetValueOrDefault(plant.Id) : null)">
         <PlantCard Plant="plant" Selectable="selecting" Selected="selected.Contains(plant.Id)"
                    Open="@(HasPane && plant.Id == Open)" OnToggle="Toggle" Moisture="@MoistureFor(plant)" LastWater="@LastWaterFor(plant)" Pests="@PestsFor(plant)" Flowering="@FloweringFor(plant)"
                    OpenProblem="@problemPlants.Contains(plant.Id)" Location="@places.NameOf(plant.PlaceId)" PottedWith="@PottedWithName(plant)" QuickActions="true" />
     </li>;
 
-    private RenderFragment<Plant> GridRow => plant => @<li id="@(ShowLetters ? letterAnchors.GetValueOrDefault(plant.Id) : null)">
+    private RenderFragment<Plant> GridRow => plant => @<li @key="plant.Id" id="@(ShowLetters ? letterAnchors.GetValueOrDefault(plant.Id) : null)">
         <PlantTile Plant="plant" Selectable="selecting" Selected="selected.Contains(plant.Id)" Open="@(HasPane && plant.Id == Open)"
                    OnToggle="Toggle" Pests="@PestsFor(plant)" Flowering="@FloweringFor(plant)" OpenProblem="@problemPlants.Contains(plant.Id)" PottedWith="@PottedWithName(plant)" QuickActions="true" />
     </li>;
@@ -1442,16 +1473,15 @@ else
 
     private FloweringNow? FloweringFor(Plant plant) => flowering.GetValueOrDefault(plant.Id);
 
-    private IReadOnlyList<PestCase> PestsFor(Plant plant) => PestService.CasesFor(plant, pestCases, places);
+    private IReadOnlyList<PestCase> PestsFor(Plant plant) => pestsByPlant.GetValueOrDefault(plant.Id) ?? [];
 
     /// <summary>The spot when one is picked, otherwise the room.</summary>
     private Guid? PickedPlace => spot ?? PickedRoom?.Id;
 
-    private MoistureReading? MoistureFor(Plant plant) =>
-        CareSummary.LatestMoisture(careLogs, plant.Id, Time.Today());
+    private MoistureReading? MoistureFor(Plant plant) => latestMoisture.GetValueOrDefault(plant.Id);
 
     private string? LastWaterFor(Plant plant) =>
-        plant.InCollection && CareSummary.LastWater(careLogs, plant.Id, Time.Today()) is { } last
+        plant.InCollection && lastWater.GetValueOrDefault(plant.Id) is { } last
             ? WateringText.LastWater(last, WateringForms.Of(plant, id => pots.GetValueOrDefault(id)))
             : null;
 

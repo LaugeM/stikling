@@ -52,6 +52,9 @@ public interface IPhotoRepository
     /// <summary>Every photo of one kind of subject, excluding deleted ones, e.g. all pot photos for the pot library.</summary>
     Task<IReadOnlyList<Photo>> GetOfKindAsync(SubjectType subjectType);
 
+    /// <summary>Every photo, excluding deleted ones.</summary>
+    Task<IReadOnlyList<Photo>> GetAllAsync();
+
     /// <summary>The newest photo of each subject, by when it was taken, for the photo reminder. Reference photos don't count.</summary>
     Task<IReadOnlyDictionary<Guid, Photo>> GetNewestPerSubjectAsync();
 

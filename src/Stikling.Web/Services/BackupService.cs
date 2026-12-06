@@ -47,12 +47,9 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
     /// </summary>
     public async Task<bool> HasAnythingToSaveAsync()
     {
-        foreach (var kind in RecordKinds.All.Where(k => k.IsContent))
-        {
-            if ((await db.GetAllAsync<JsonElement>(kind.Name)).Count > 0)
-                return true;
-        }
-        return false;
+        // Counted in the store itself, so no record is read and deserialised just to see that there is one
+        var counts = await Task.WhenAll(RecordKinds.All.Where(k => k.IsContent).Select(k => db.CountAsync(k.Name)));
+        return counts.Any(count => count > 0);
     }
 
     /// <summary>

@@ -940,7 +940,7 @@ else
                 <ArrivedNote SubjectId="plant.Id" />
             }
 
-            <Timeline @key="historyVersion" @ref="timeline" SubjectType="SubjectType.Plant" SubjectId="plant.Id"
+            <Timeline @key="(plant.Id, historyVersion)" @ref="timeline" SubjectType="SubjectType.Plant" SubjectId="plant.Id"
                       CoverPhotoId="ShownCover" OnCoverChanged="SetCoverAsync" PhotoAge="day => PhotoDayCount.PlantAge(plant, day)"
                       EarlierPropagationId="@(earlierUntil is null ? null : fromPropagation?.Id)" EarlierUntil="earlierUntil"
                       EmptyText="@Strings.PlantDetail.TimelineEmpty" OnBeforeAfter="OpenShareBeforeAfter" OnMeasurementsChanged="() => growthVersion++" />
@@ -1858,6 +1858,7 @@ else
     private bool scrollToFamily;
     private More more;
     private int historyVersion;
+    private int loadGeneration; // bumped on every parameter set, so a load that finishes late is dropped
 
     // Counts up when a correction or a deletion in the history changes the measurements, so the growth curves are drawn again
     private int growthVersion;
@@ -1880,7 +1881,11 @@ else
 
     private async Task RefreshGhostAsync()
     {
-        hasGhostPhotos = plant is not null && PhotoKinds.GhostChoices(await PhotoRepository.GetForAsync(plant.Id)).Count > 0;
+        var gen = loadGeneration;
+        IReadOnlyList<Photo> photos = plant is null ? [] : await PhotoRepository.GetForAsync(plant.Id);
+        if (gen != loadGeneration)
+            return;
+        hasGhostPhotos = PhotoKinds.GhostChoices(photos).Count > 0;
     }
 
     private async Task AddedAsync()
@@ -2091,8 +2096,11 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
+        var gen = ++loadGeneration;
         googleOn = await Google.IsEnabledAsync();
         cameraAvailable = await Camera.IsAvailableAsync();
+        if (gen != loadGeneration)
+            return;
         if (plant?.Id != Id)
         {
             confirmDelete = false;
@@ -2106,6 +2114,8 @@ else
         careOpen |= Tab == "care";
         await LoadAsync();
         await RefreshGhostAsync();
+        if (gen != loadGeneration)
+            return;
         loaded = true;
         if (Track && trackOpenedFor != Id && plant is { TransitionSince: null })
         {
@@ -2324,11 +2334,19 @@ else
 
     private async Task LoadAsync()
     {
-        identifyOffered = await Identification.IsOfferedAsync();
-        everyday = await Names.GetEverydayNamesAsync();
-        careBook = await CommonCare.GetBookAsync();
-        await Covers.EnsureLoadedAsync();
-        var all = await Repository.GetAllAsync();
+        var gen = loadGeneration;
+        var identifyTask = Identification.IsOfferedAsync();
+        var everydayTask = Names.GetEverydayNamesAsync();
+        var careBookTask = CommonCare.GetBookAsync();
+        var coversTask = Covers.EnsureLoadedAsync();
+        var allTask = Repository.GetAllAsync();
+        await Task.WhenAll(identifyTask, everydayTask, careBookTask, coversTask, allTask);
+        if (gen != loadGeneration)
+            return;
+        identifyOffered = identifyTask.Result;
+        everyday = everydayTask.Result;
+        careBook = careBookTask.Result;
+        var all = allTask.Result;
         plant = all.FirstOrDefault(p => p.Id == Id);
         if (plant is not null)
         {
@@ -2341,40 +2359,69 @@ else
             generation = PlantLineage.GenerationOf(plant, all);
             offspring = PlantLineage.Offspring(plant, all);
 
-            var allPropagations = await PropagationRepository.GetAllAsync();
+            // Every store is read once, all at the same time
+            var allPropagationsTask = PropagationRepository.GetAllAsync();
+            var crossBookTask = CrossService.GetBookAsync();
+            var plantEntriesTask = TimelineRepository.GetForAsync(plant.Id);
+            var originTask = FindOriginAsync();
+            var placesTask = RoomService.GetPlacesAsync();
+            var sellersTask = SellerService.GetSellersAsync();
+            var ownFieldsTask = OwnFieldBook.GetAllAsync();
+            var allCasesTask = PestCaseRepository.GetAllAsync();
+            var pestTreatmentsTask = PestTreatmentRepository.GetAllAsync();
+            var potsTask = PotRepository.GetAllAsync();
+            var potCoversTask = PotService.GetCoversAsync();
+            var mixesTask = MixRepository.GetAllAsync();
+            var batchesTask = BatchService.GetOptionsAsync();
+            var feedsTask = FeedRepository.GetAllAsync();
+            await Task.WhenAll(allPropagationsTask, crossBookTask, plantEntriesTask, originTask, placesTask, sellersTask,
+                ownFieldsTask, allCasesTask, pestTreatmentsTask, potsTask, potCoversTask, mixesTask, batchesTask, feedsTask);
+            if (gen != loadGeneration)
+                return;
+
+            var allPropagations = allPropagationsTask.Result;
             var givenEntries = new List<TimelineEntry>();
-            foreach (var own in allPropagations.Where(p => !p.IsDeleted && p.ParentPlantId == plant.Id))
-                givenEntries.AddRange(await TimelineRepository.GetForAsync(own.Id));
+            var ownEntriesTasks = allPropagations.Where(p => !p.IsDeleted && p.ParentPlantId == plant.Id)
+                .Select(own => TimelineRepository.GetForAsync(own.Id)).ToList();
+            await Task.WhenAll(ownEntriesTasks);
+            if (gen != loadGeneration)
+                return;
+            foreach (var ownEntries in ownEntriesTasks)
+                givenEntries.AddRange(ownEntries.Result);
             given = PlantLineage.Given(plant, all, allPropagations, givenEntries);
             numberClashes = CollectionNumbers.Clashes(plant.CollectionNumber, plant.Id, all, allPropagations);
             propagations = new PropagationFilter(Progress: ProgressFilter.All)
                 .Apply(allPropagations.Where(p => p.ParentPlantId == plant.Id))
                 .ToList();
             fromPropagation = allPropagations.FirstOrDefault(p => p.Id == plant.FromPropagationId);
-            var crossBook = await CrossService.GetBookAsync();
+            var crossBook = crossBookTask.Result;
             crossOrigin = crossBook.OriginOf(plant);
             plantCrosses = [.. crossBook.CrossesOf(plant, asPollenParent: false), .. crossBook.CrossesOf(plant, asPollenParent: true).Where(c => !c.IsSelf)];
-            earlierUntil = fromPropagation is null ? null : CarriedPhotos.PotUpDay(plant, await TimelineRepository.GetForAsync(plant.Id), Time);
+            earlierUntil = fromPropagation is null ? null : CarriedPhotos.PotUpDay(plant, plantEntriesTask.Result, Time);
 
             careFor = careBook.Find(plant.Genus, plant.Species, plant.NameQualifier);
-            origin = await FindOriginAsync();
+            origin = originTask.Result;
             showAllAreas = false;
-            places = await RoomService.GetPlacesAsync();
+            places = placesTask.Result;
             standingPlace = places.Find(plant.PlaceId)?.Id;
             standing = standingPlace is { } standsAt ? await ReadingService.ConditionsForAsync(standsAt) : null;
-            sellers = await SellerService.GetSellersAsync();
-            ownFields = await OwnFieldBook.GetAllAsync();
-            var allCases = await PestCaseRepository.GetAllAsync();
+            if (gen != loadGeneration)
+                return;
+            sellers = sellersTask.Result;
+            ownFields = ownFieldsTask.Result;
+            var allCases = allCasesTask.Result;
             pests = PestService.CasesFor(plant, allCases, places);
-            pestTreatments = await PestTreatmentRepository.GetAllAsync();
+            pestTreatments = pestTreatmentsTask.Result;
             openCases = allCases.Where(c => !c.IsDeleted && c.IsOpen).OrderByDescending(c => c.StartedOn).ToList();
             lastChecked = PestService.LastChecked(plant, allCases, pestTreatments, places);
-            pots = await PotRepository.GetAllAsync();
-            potCovers = await PotService.GetCoversAsync();
-            mixes = await MixRepository.GetAllAsync();
-            batches = await BatchService.GetOptionsAsync();
-            feeds = await FeedRepository.GetAllAsync();
+            pots = potsTask.Result;
+            potCovers = potCoversTask.Result;
+            mixes = mixesTask.Result;
+            batches = batchesTask.Result;
+            feeds = feedsTask.Result;
 
+            if (gen != loadGeneration)
+                return;
             await ReloadCareAsync();
             await ReloadFloweringAsync();
             await ReloadLeavesAsync();
@@ -2389,7 +2436,10 @@ else
         if (plant is null)
             return;
 
+        var gen = loadGeneration;
         var mine = await ProblemService.ForPlantAsync(plant.Id);
+        if (gen != loadGeneration)
+            return;
         var ids = mine.Select(p => p.Id).ToHashSet();
         problemUpdates = (await ProblemService.AllUpdatesAsync()).Where(u => ids.Contains(u.ProblemId)).ToLookup(u => u.ProblemId);
         openProblems = mine.Where(p => p.IsOpen).ToList();
@@ -2432,7 +2482,10 @@ else
         if (plant is null)
             return;
 
+        var gen = loadGeneration;
         leaves = await LeafBook.ForPlantAsync(plant);
+        if (gen != loadGeneration)
+            return;
         var photos = new Dictionary<Guid, Guid>();
         foreach (var subjectId in leaves.Select(l => l.Leaf.SubjectId).Distinct())
         {
@@ -2442,6 +2495,8 @@ else
                     photos[entry.Id] = entry.PhotoIds[0];
             }
         }
+        if (gen != loadGeneration)
+            return;
         leafPhotos = photos;
 
         // The sheet for a leaf follows it, and goes if it is gone
@@ -2472,7 +2527,10 @@ else
         if (plant is null)
             return;
 
+        var gen = loadGeneration;
         var marks = await FloweringService.ForPlantAsync(plant.Id);
+        if (gen != loadGeneration)
+            return;
         flowerings = Flowerings.Of(marks, plant.Id, Today);
         floweringNow = FloweringNow.Of(flowerings, Today);
         usualStart = UsualStart.Of(flowerings, Today);
@@ -2668,7 +2726,10 @@ else
         if (plant is null)
             return;
 
+        var gen = loadGeneration;
         var all = await CareLogRepository.GetAllAsync();
+        if (gen != loadGeneration)
+            return;
         lostTrackOffered = LostTrack.Offered(plant, all, await AwayService.GetAllAsync(), Today);
         care = CareSummary.For(all, plant.Id);
         ownKindLookup = CareLabels.Lookup(await OwnKindRepository.GetAllAsync());
@@ -2692,6 +2753,8 @@ else
         reservoir = CareSummary.LatestReservoir(all, plant.Id, Today);
         careCalendar = CareCalendar.Build(all, plant.Id, Today);
         await ReloadWateringLineAsync(all);
+        if (gen != loadGeneration)
+            return;
         recentChanges = RecentChanges.Of(
             plant, all, await TimelineRepository.GetPlantChangesAsync(), Today,
             RecentChanges.DaysOf((await SettingsService.GetAsync()).RecentChangesDays), Time.LocalDay);

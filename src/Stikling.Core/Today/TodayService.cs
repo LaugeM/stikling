@@ -42,44 +42,73 @@ public sealed class TodayService(
     public async Task<TodayData> LoadAsync(int days = 1)
     {
         var today = time.Today();
-        var stretches = await away.GetAllAsync();
+
+        // Every store is read once, all at the same time
+        var stretchesTask = away.GetAllAsync();
+        var plantsTask = plants.GetAllAsync();
+        var propagationsTask = propagations.GetAllAsync();
+        var settingsTask = settings.GetAsync();
+        var putOffsTask = putOffs.GetAsync(today);
+        var latestTask = entries.GetLatestPerSubjectAsync();
+        var propagationCareTask = propagationCareLogs.GetAllAsync();
+        var problemsTask = problems.AllAsync();
+        var problemUpdatesTask = problems.AllUpdatesAsync();
+        var placesTask = rooms.GetPlacesAsync();
+        var careIntervalsTask = careIntervals.GetAllAsync();
+        var careLogsTask = careLogs.GetAllAsync();
+        var ownKindsTask = ownKinds.GetAllAsync();
+        var feedsTask = feeds.GetAllAsync();
+        var newestPhotosTask = photos.GetNewestPerSubjectAsync();
+        var lastActivityTask = entries.GetLastActivityBeforeAsync(time.MomentAt(today.ToDateTime(TimeOnly.MinValue)));
+        var comingBackTask = entries.GetComingBackAsync();
+        var plantChangesTask = entries.GetPlantChangesAsync();
+        var lightsTask = lights.GetAllAsync();
+        var potsTask = pots.GetAllAsync();
+        var pestCasesTask = pestCases.GetAllAsync();
+        var pestTreatmentsTask = pestTreatments.GetAllAsync();
+        await Task.WhenAll(stretchesTask, plantsTask, propagationsTask, settingsTask, putOffsTask, latestTask,
+            propagationCareTask, problemsTask, problemUpdatesTask, placesTask, careIntervalsTask, careLogsTask, ownKindsTask,
+            feedsTask, newestPhotosTask, lastActivityTask, comingBackTask, plantChangesTask, lightsTask, potsTask,
+            pestCasesTask, pestTreatmentsTask);
+
+        var stretches = stretchesTask.Result;
+        var propagationCare = propagationCareTask.Result;
 
         // The list on the day back reads the timeline from the day back, so each distinct day back is read once
-        var backTimelines = new Dictionary<DateOnly, IReadOnlyList<TimelineEntry>>();
+        var backDayTasks = new Dictionary<DateOnly, Task<IReadOnlyList<TimelineEntry>>>();
         for (var i = 0; i < Math.Max(days, 1); i++)
-        {
-            if (AwayTime.BackDay(stretches, today.AddDays(i)) is { } backDay && !backTimelines.ContainsKey(backDay))
-                backTimelines[backDay] = await BackTimeline.LoadAsync(entries, backDay, time);
-        }
+            if (AwayTime.BackDay(stretches, today.AddDays(i)) is { } backDay && !backDayTasks.ContainsKey(backDay))
+                backDayTasks[backDay] = BackTimeline.LoadAsync(entries, backDay, time);
+        await Task.WhenAll(backDayTasks.Values);
+        var backTimelines = backDayTasks.ToDictionary(kv => kv.Key, kv => kv.Value.Result);
 
-        var propagationCare = await propagationCareLogs.GetAllAsync();
         return new TodayData
         {
-            Plants = await plants.GetAllAsync(),
-            Propagations = await propagations.GetAllAsync(),
-            Settings = await settings.GetAsync(),
-            PutOffs = await putOffs.GetAsync(today),
-            Latest = await entries.GetLatestPerSubjectAsync(),
+            Plants = plantsTask.Result,
+            Propagations = propagationsTask.Result,
+            Settings = settingsTask.Result,
+            PutOffs = putOffsTask.Result,
+            Latest = latestTask.Result,
             // Logging care on a propagation is looking at it too
             PropagationCareDays = PropagationCareService.NewestDays(propagationCare),
             PropagationCareLogs = propagationCare,
-            Problems = await problems.AllAsync(),
-            ProblemUpdates = await problems.AllUpdatesAsync(),
-            Places = await rooms.GetPlacesAsync(),
-            CareIntervals = await careIntervals.GetAllAsync(),
-            CareLogs = await careLogs.GetAllAsync(),
-            OwnCareKinds = await ownKinds.GetAllAsync(),
-            Feeds = await feeds.GetAllAsync(),
-            NewestPhotos = await photos.GetNewestPerSubjectAsync(),
+            Problems = problemsTask.Result,
+            ProblemUpdates = problemUpdatesTask.Result,
+            Places = placesTask.Result,
+            CareIntervals = careIntervalsTask.Result,
+            CareLogs = careLogsTask.Result,
+            OwnCareKinds = ownKindsTask.Result,
+            Feeds = feedsTask.Result,
+            NewestPhotos = newestPhotosTask.Result,
             Stretches = stretches,
-            LastActivity = await entries.GetLastActivityBeforeAsync(time.MomentAt(today.ToDateTime(TimeOnly.MinValue))),
-            ComingBack = await entries.GetComingBackAsync(),
-            PlantChanges = await entries.GetPlantChangesAsync(),
-            Lights = await lights.GetAllAsync(),
-            PotsById = (await pots.GetAllAsync()).ToDictionary(p => p.Id),
-            PestCases = await pestCases.GetAllAsync(),
-            PestTreatments = await pestTreatments.GetAllAsync(),
-            Orders = await orders.GetAllAsync(),
+            LastActivity = lastActivityTask.Result,
+            ComingBack = comingBackTask.Result,
+            PlantChanges = plantChangesTask.Result,
+            Lights = lightsTask.Result,
+            PotsById = potsTask.Result.ToDictionary(p => p.Id),
+            PestCases = pestCasesTask.Result,
+            PestTreatments = pestTreatmentsTask.Result,
+            Orders = await orders.GetAllAsync(plantsTask.Result),
             BackTimelines = backTimelines
         };
     }

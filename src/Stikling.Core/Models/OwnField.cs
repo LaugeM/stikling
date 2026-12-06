@@ -3,10 +3,12 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using static Stikling.Core.Text.Format;
 
+using Stikling.Core.Models.Json;
+
 namespace Stikling.Core.Models;
 
 /// <summary>What a field of the person's own holds.</summary>
-[JsonConverter(typeof(TolerantEnumOrDefaultConverter<OwnFieldKind>))]
+[JsonConverter(typeof(TolerantEnumConverter<OwnFieldKind>))]
 public enum OwnFieldKind
 {
     Text,
@@ -16,27 +18,10 @@ public enum OwnFieldKind
 }
 
 /// <summary>What a field of the person's own is on. Only plants for now, so propagations can be added later without changing what is stored.</summary>
-[JsonConverter(typeof(TolerantEnumOrDefaultConverter<OwnFieldSubject>))]
+[JsonConverter(typeof(TolerantEnumConverter<OwnFieldSubject>))]
 public enum OwnFieldSubject
 {
     Plants
-}
-
-/// <summary>Writes an enum as text and reads a name this version doesn't know as the first value.</summary>
-public sealed class TolerantEnumOrDefaultConverter<T> : JsonConverter<T> where T : struct, Enum
-{
-    public override T Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-    {
-        if (reader.TokenType == JsonTokenType.String
-            && Enum.TryParse<T>(reader.GetString(), out var value)
-            && Enum.IsDefined(value))
-            return value;
-        reader.TrySkip();
-        return default;
-    }
-
-    public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options) =>
-        writer.WriteStringValue(value.ToString());
 }
 
 /// <summary>

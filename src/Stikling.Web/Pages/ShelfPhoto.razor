@@ -46,7 +46,7 @@ else
                         {
                             var isOpen = openMarkId == m.Mark.Id;
                             var picked = MarkSubject == m.Subject.Id;
-                            <div class="shelf-mark @(m.Faded ? "faded" : null) @(isOpen ? "open" : null)"
+                            <div @key="m.Mark.Id" class="shelf-mark @(m.Faded ? "faded" : null) @(isOpen ? "open" : null)"
                                  style="left:@Percent(m.Mark.X)%;top:@Percent(m.Mark.Y)%">
                                 <button type="button" id="@MarkId(m)" class="shelf-dot @(picked ? "picked" : null)" aria-label="@m.Name" title="@m.Name"
                                         aria-expanded="@(isOpen ? "true" : "false")" @onclick="() => ToggleLabel(m)" @onclick:stopPropagation>
@@ -120,7 +120,7 @@ else
                     <div class="settings-rows shelf-list">
                         @foreach (var m in listed)
                         {
-                            <a class="item-card" href="@SubjectThumb.LinkTo(m.Subject)">
+                            <a @key="m.Subject.Id" class="item-card" href="@SubjectThumb.LinkTo(m.Subject)">
                                 <SubjectThumb Subject="m.Subject" />
                                 <span class="item-text">
                                     <span class="item-name d-block">@m.Name</span>
@@ -165,7 +165,7 @@ else
         <ul class="shelf-pick">
             @foreach (var item in pickItems)
             {
-                <li>
+                <li @key="item.Subject.Id">
                     <button type="button" class="shelf-pick-row" @onclick="() => PickAsync(item)">
                         <SubjectThumb Subject="item.Subject" />
                         <span class="shelf-pick-name">@item.Name</span>
