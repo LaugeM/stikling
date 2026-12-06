@@ -1,6 +1,8 @@
 using System.Text.Json.Serialization;
 using Stikling.Core.Models;
 
+using Stikling.Core.Models.Json;
+
 namespace Stikling.Core.Sharing;
 
 /// <summary>
@@ -26,7 +28,7 @@ public sealed record ShareCopy(
     ShareCopyPropagation? Propagation,
     Guid? CoverPhotoId,
     IReadOnlyList<ShareCopyItem> Items,
-    [property: JsonConverter(typeof(TolerantNameQualifierConverter))] NameQualifier? NameQualifier = null,
+    [property: JsonConverter(typeof(TolerantNullableEnumConverter<NameQualifier>))] NameQualifier? NameQualifier = null,
     string? NameNote = null)
 {
     public const int CurrentVersion = 1;

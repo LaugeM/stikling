@@ -392,30 +392,6 @@ public enum NameQualifier
     Unknown
 }
 
-/// <summary>Writes the qualifier as text and reads one this version doesn't know as null.</summary>
-public sealed class TolerantNameQualifierConverter : JsonConverter<NameQualifier?>
-{
-    public override bool HandleNull => true;
-
-    public override NameQualifier? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-    {
-        if (reader.TokenType == JsonTokenType.String
-            && Enum.TryParse<NameQualifier>(reader.GetString(), out var value)
-            && Enum.IsDefined(value))
-            return value;
-        reader.TrySkip();
-        return null;
-    }
-
-    public override void Write(Utf8JsonWriter writer, NameQualifier? value, JsonSerializerOptions options)
-    {
-        if (value is { } v)
-            writer.WriteStringValue(v.ToString());
-        else
-            writer.WriteNullValue();
-    }
-}
-
 /// <summary>
 /// What a measurement on a plant or cutting measures, apart from the kinds people add themselves.
 /// Stored as text. A kind added later reads as null on older versions, see <see cref="Measurement.Kind"/>.

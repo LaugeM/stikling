@@ -1,6 +1,8 @@
 using System.Text.Json.Serialization;
 using Strings = Stikling.Core.Resources;
 
+using Stikling.Core.Models.Json;
+
 namespace Stikling.Core.Models;
 
 /// <summary>What a loose supply is for. Stored as text, and an unknown name reads as null, which counts as Other.</summary>

@@ -35,7 +35,7 @@
             {
                 var plant = row.Plant;
                 var selected = Selected.Contains(plant.Id);
-                <tr data-drop-subject="plants/@plant.Id" class="@(selected ? "selected" : null)" @onclick="e => Clicked(plant, e)">
+                <tr @key="plant.Id" data-drop-subject="plants/@plant.Id" class="@(selected ? "selected" : null)" @onclick="e => Clicked(plant, e)">
                     @if (Selectable)
                     {
                         <td class="check-col">

@@ -1,6 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
+using Stikling.Core.Models.Json;
+
 namespace Stikling.Core.Models;
 
 /// <summary>What a timeline entry or photo belongs to.</summary>
@@ -83,31 +85,6 @@ public enum TimelineEvent
     MovedHouse
 }
 
-/// <summary>Writes the event as text and reads a name this version doesn't know as null.</summary>
-public sealed class TolerantTimelineEventConverter : JsonConverter<TimelineEvent?>
-{
-    public override bool HandleNull => true;
-
-    public override TimelineEvent? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-    {
-        if (reader.TokenType == JsonTokenType.String
-            && Enum.TryParse<TimelineEvent>(reader.GetString(), out var value)
-            && Enum.IsDefined(value))
-            return value;
-        // Skip throws when a backup is read from a stream in parts. A converter always gets the whole value, so TrySkip is enough.
-        reader.TrySkip();
-        return null;
-    }
-
-    public override void Write(Utf8JsonWriter writer, TimelineEvent? value, JsonSerializerOptions options)
-    {
-        if (value is { } v)
-            writer.WriteStringValue(v.ToString());
-        else
-            writer.WriteNullValue();
-    }
-}
-
 /// <summary>Why units of a propagation didn't make it. Picked when marking them failed, and never required.</summary>
 public enum FailReason
 {
@@ -117,30 +94,6 @@ public enum FailReason
     Mould,
     NeverRooted,
     DontKnow
-}
-
-/// <summary>Writes the reason as text and reads one this version doesn't know as null.</summary>
-public sealed class TolerantFailReasonConverter : JsonConverter<FailReason?>
-{
-    public override bool HandleNull => true;
-
-    public override FailReason? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-    {
-        if (reader.TokenType == JsonTokenType.String
-            && Enum.TryParse<FailReason>(reader.GetString(), out var value)
-            && Enum.IsDefined(value))
-            return value;
-        reader.TrySkip();
-        return null;
-    }
-
-    public override void Write(Utf8JsonWriter writer, FailReason? value, JsonSerializerOptions options)
-    {
-        if (value is { } v)
-            writer.WriteStringValue(v.ToString());
-        else
-            writer.WriteNullValue();
-    }
 }
 
 /// <summary>
@@ -182,11 +135,11 @@ public sealed class TimelineEntry : Entity, IHasCreatedBy
     /// What a change entry was about (a pot-up, a failure or a look over). Null on entries from before this was
     /// kept; <see cref="Timeline.TimelineEvents.Of"/> recognises those from their text.
     /// </summary>
-    [JsonConverter(typeof(TolerantTimelineEventConverter))]
+    [JsonConverter(typeof(TolerantNullableEnumConverter<TimelineEvent>))]
     public TimelineEvent? Event { get; set; }
 
     /// <summary>Why the units failed. Only on a <see cref="TimelineEvent.Failed"/> entry, and null when none was picked or on older entries.</summary>
-    [JsonConverter(typeof(TolerantFailReasonConverter))]
+    [JsonConverter(typeof(TolerantNullableEnumConverter<FailReason>))]
     public FailReason? FailReason { get; set; }
 
     /// <summary>How many units the entry is about. Only on a failed entry, and null on older ones.</summary>

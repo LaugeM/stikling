@@ -65,12 +65,23 @@ else
     private OwnedCounts owned = new();
     private DictionaryGroup? found;
 
-    protected override async Task OnParametersSetAsync() => await LoadAsync();
+    private int loadGeneration; // bumped on every parameter set, so a load that finishes late is dropped
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var gen = ++loadGeneration;
+        await LoadAsync();
+        if (gen != loadGeneration)
+            return;
+    }
 
     private async Task LoadAsync()
     {
+        var gen = loadGeneration;
         found = Enum.TryParse<DictionaryGroup>(Group, ignoreCase: true, out var group) && Enum.IsDefined(group) ? group : null;
         browser = await Dictionary.GetBrowserAsync();
+        if (gen != loadGeneration)
+            return;
         owned = await Dictionary.GetOwnedCountsAsync();
     }
 }

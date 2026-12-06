@@ -32,7 +32,13 @@ public sealed class RecentlyRemovedService(
 {
     public async Task<RemovedReport> GetAsync()
     {
-        var photoList = await store.GetAllAsync(RecordKinds.Photos);
+        var photosTask = store.GetAllAsync(RecordKinds.Photos);
+        var plantsTask = store.GetAllAsync(RecordKinds.Plants);
+        var propagationsTask = store.GetAllAsync(RecordKinds.Propagations);
+        var timelineTask = store.GetAllAsync(RecordKinds.Timeline);
+        await Task.WhenAll(photosTask, plantsTask, propagationsTask, timelineTask);
+
+        var photoList = photosTask.Result;
         var recent = photoList.Where(p => p.DeletedAt is { } at && RemovedRules.IsRecent(at, time.GetUtcNow()) && RemovedRules.IsFull(p));
         var withImages = new HashSet<Guid>();
         foreach (var photo in recent)
@@ -42,10 +48,10 @@ public sealed class RecentlyRemovedService(
         }
 
         return RemovedRules.Build(
-            await store.GetAllAsync(RecordKinds.Plants),
-            await store.GetAllAsync(RecordKinds.Propagations),
+            plantsTask.Result,
+            propagationsTask.Result,
             photoList,
-            await store.GetAllAsync(RecordKinds.Timeline),
+            timelineTask.Result,
             withImages,
             time.GetUtcNow());
     }
@@ -64,7 +70,7 @@ public sealed class RecentlyRemovedService(
 
     private async Task<bool> PutBackPlantAsync(Guid id)
     {
-        var plant = (await store.GetAllAsync(RecordKinds.Plants)).FirstOrDefault(p => p.Id == id);
+        var plant = await store.GetAsync(RecordKinds.Plants, id);
         if (plant is null || !plant.IsDeleted || !RemovedRules.IsFull(plant))
             return false;
 
@@ -75,7 +81,7 @@ public sealed class RecentlyRemovedService(
 
     private async Task<bool> PutBackPropagationAsync(Guid id)
     {
-        var propagation = (await store.GetAllAsync(RecordKinds.Propagations)).FirstOrDefault(p => p.Id == id);
+        var propagation = await store.GetAsync(RecordKinds.Propagations, id);
         if (propagation is null || !propagation.IsDeleted || !RemovedRules.IsFull(propagation))
             return false;
 
@@ -94,7 +100,7 @@ public sealed class RecentlyRemovedService(
 
     private async Task<bool> PutBackPhotoAsync(Guid id)
     {
-        var photo = (await store.GetAllAsync(RecordKinds.Photos)).FirstOrDefault(p => p.Id == id);
+        var photo = await store.GetAsync(RecordKinds.Photos, id);
         if (photo is null || !photo.IsDeleted || !RemovedRules.IsFull(photo) || !await images.HasBytesAsync(id))
             return false;
 
@@ -121,7 +127,7 @@ public sealed class RecentlyRemovedService(
 
     private async Task<bool> PutBackNoteAsync(Guid id)
     {
-        var entry = (await store.GetAllAsync(RecordKinds.Timeline)).FirstOrDefault(e => e.Id == id);
+        var entry = await store.GetAsync(RecordKinds.Timeline, id);
         if (entry is null || !entry.IsDeleted || !RemovedRules.IsFull(entry))
             return false;
 

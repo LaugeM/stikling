@@ -142,7 +142,8 @@ public static class TidyChecks
             .OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)];
     }
 
-    private static IReadOnlyList<SoilMix> UnusedMixes(TidyInput input)
+    /// <summary>The mixes no plant or propagation is in.</summary>
+    public static IReadOnlyList<SoilMix> UnusedMixes(TidyInput input)
     {
         var used = input.Plants.Where(p => !p.IsDeleted).Select(p => p.SoilMixId)
             .Concat(input.Propagations.Where(p => !p.IsDeleted).Select(p => p.SoilMixId))

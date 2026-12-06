@@ -2,6 +2,8 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Strings = Stikling.Core.Resources;
 
+using Stikling.Core.Models.Json;
+
 namespace Stikling.Core.Models;
 
 /// <summary>
@@ -22,31 +24,6 @@ public enum Variegation
     AllWhite
 }
 
-/// <summary>Writes the rating as text and reads a name this version doesn't know as null.</summary>
-public sealed class TolerantVariegationConverter : JsonConverter<Variegation?>
-{
-    public override bool HandleNull => true;
-
-    public override Variegation? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-    {
-        if (reader.TokenType == JsonTokenType.String
-            && Enum.TryParse<Variegation>(reader.GetString(), out var value)
-            && Enum.IsDefined(value))
-            return value;
-        // Skip throws when a backup is read from a stream in parts. A converter always gets the whole value, so TrySkip is enough.
-        reader.TrySkip();
-        return null;
-    }
-
-    public override void Write(Utf8JsonWriter writer, Variegation? value, JsonSerializerOptions options)
-    {
-        if (value is { } v)
-            writer.WriteStringValue(v.ToString());
-        else
-            writer.WriteNullValue();
-    }
-}
-
 /// <summary>
 /// A new leaf on a plant or a cutting, with how variegated it is. Each leaf is a record of its own,
 /// so two devices logging leaves only add records and never overwrite each other.
@@ -64,7 +41,7 @@ public sealed class Leaf : Entity
     /// Null when a later version wrote a rating this one doesn't know. Such a leaf is kept but
     /// ignored by the log and the trend, so it isn't lost and doesn't stop anything loading.
     /// </summary>
-    [JsonConverter(typeof(TolerantVariegationConverter))]
+    [JsonConverter(typeof(TolerantNullableEnumConverter<Variegation>))]
     public Variegation? Rating { get; set; }
 
     public string? Note { get; set; }

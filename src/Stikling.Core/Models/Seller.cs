@@ -2,6 +2,8 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Strings = Stikling.Core.Resources;
 
+using Stikling.Core.Models.Json;
+
 namespace Stikling.Core.Models;
 
 /// <summary>What sort of place or person something came from. Stored as text.</summary>
@@ -16,22 +18,10 @@ public enum SellerKind
 }
 
 /// <summary>Writes the kind as text and reads a name this version doesn't know as Other.</summary>
-public sealed class TolerantSellerKindConverter : JsonConverter<SellerKind>
+public sealed class TolerantSellerKindConverter : TolerantEnumConverter<SellerKind>
 {
-    public override SellerKind Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-    {
-        if (reader.TokenType == JsonTokenType.String
-            && Enum.TryParse<SellerKind>(reader.GetString(), out var value)
-            && Enum.IsDefined(value))
-            return value;
-        reader.TrySkip();
-        return SellerKind.Other;
-    }
-
-    public override void Write(Utf8JsonWriter writer, SellerKind value, JsonSerializerOptions options) =>
-        writer.WriteStringValue(value.ToString());
+    protected override SellerKind Unknown => SellerKind.Other;
 }
-
 /// <summary>
 /// Anyone a plant came from: a shop, an online seller, a friend, a swap event. Plants and
 /// propagations point at one by id, and keep its name in their Source text too, so older

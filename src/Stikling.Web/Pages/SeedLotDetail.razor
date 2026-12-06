@@ -115,15 +115,23 @@ else
     [Inject]
     private SellerService Sellers { get; set; } = default!;
 
+    private int loadGeneration; // bumped on every parameter set, so a load that finishes late is dropped
+
     protected override async Task OnParametersSetAsync()
     {
+        var gen = ++loadGeneration;
         await LoadAsync();
+        if (gen != loadGeneration)
+            return;
         loaded = true;
     }
 
     private async Task LoadAsync()
     {
+        var gen = loadGeneration;
         book = await Crosses.GetBookAsync();
+        if (gen != loadGeneration)
+            return;
         view = book.FindLot(Id) is { } lot ? book.LotView(lot) : null;
         sellerName = view?.Lot.SellerId is { } sellerId ? (await Sellers.GetSellersAsync()).Find(sellerId)?.Name : null;
     }

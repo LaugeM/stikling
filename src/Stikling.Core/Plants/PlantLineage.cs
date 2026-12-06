@@ -101,12 +101,13 @@ public static class PlantLineage
     // Plants descended from the child in any generation, each counted once. The focus plant is left out so a cycle can't count it.
     private static int Descendants(Plant child, Plant focus, List<Plant> list)
     {
+        var byParent = list.ToLookup(p => p.ParentPlantId);
         var seen = new HashSet<Guid> { focus.Id, child.Id };
         var count = 0;
         var queue = new Queue<Guid>([child.Id]);
         while (queue.TryDequeue(out var id))
         {
-            foreach (var next in list.Where(p => p.ParentPlantId == id))
+            foreach (var next in byParent[id])
             {
                 if (seen.Add(next.Id))
                 {
@@ -127,12 +128,13 @@ public static class PlantLineage
     {
         var list = all.Where(p => !p.IsDeleted).ToList();
         var excluded = new HashSet<Guid> { plant.Id };
+        var byParent = list.ToLookup(p => p.ParentPlantId);
 
         // Walk down the family tree, collecting every descendant
         var queue = new Queue<Guid>([plant.Id]);
         while (queue.TryDequeue(out var id))
         {
-            foreach (var child in list.Where(p => p.ParentPlantId == id))
+            foreach (var child in byParent[id])
             {
                 if (excluded.Add(child.Id))
                     queue.Enqueue(child.Id);
@@ -165,7 +167,8 @@ public static class PlantLineage
         var list = all.Where(p => !p.IsDeleted).ToList();
         var taken = propagations.Where(p => !p.IsDeleted && p.ParentPlantId == plant.Id).ToList();
 
-        var offspring = list.Where(p => p.ParentPlantId == plant.Id && p.Id != plant.Id).ToList();
+        var byParent = list.ToLookup(p => p.ParentPlantId);
+        var offspring = byParent[plant.Id].Where(p => p.Id != plant.Id).ToList();
         var seen = new HashSet<Guid> { plant.Id };
         foreach (var child in offspring)
             seen.Add(child.Id);
@@ -175,7 +178,7 @@ public static class PlantLineage
         var queue = new Queue<Guid>(offspring.Select(p => p.Id));
         while (queue.TryDequeue(out var id))
         {
-            foreach (var child in list.Where(p => p.ParentPlantId == id))
+            foreach (var child in byParent[id])
             {
                 if (seen.Add(child.Id))
                 {

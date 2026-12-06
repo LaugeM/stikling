@@ -78,12 +78,26 @@ else
     private CultivarEntry? entry;
     private Yours? yours;
 
-    protected override async Task OnParametersSetAsync() => await LoadAsync();
+    private int loadGeneration; // bumped on every parameter set, so a load that finishes late is dropped
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var gen = ++loadGeneration;
+        await LoadAsync();
+        if (gen != loadGeneration)
+            return;
+    }
 
     private async Task LoadAsync()
     {
+        var gen = loadGeneration;
         browser = await Dictionary.GetBrowserAsync();
+        if (gen != loadGeneration)
+            return;
         entry = browser.Cultivar(Genus ?? "", Name ?? "", SpeciesName);
-        yours = entry is null ? null : await Dictionary.GetYoursAsync(entry.Genus, entry.Species, entry.Name);
+        var nextYours = entry is null ? null : await Dictionary.GetYoursAsync(entry.Genus, entry.Species, entry.Name);
+        if (gen != loadGeneration)
+            return;
+        yours = nextYours;
     }
 }

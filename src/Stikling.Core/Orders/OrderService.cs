@@ -27,15 +27,22 @@ public sealed class OrderService(
     /// Every order with its items, newest first. An item whose order is deleted or missing is left out,
     /// and so is a deleted item.
     /// </summary>
-    public async Task<IReadOnlyList<OrderView>> GetAllAsync()
+    /// <param name="loadedPlants">Plants already read by the caller, so they aren't read again.</param>
+    public async Task<IReadOnlyList<OrderView>> GetAllAsync(IReadOnlyList<Plant>? loadedPlants = null)
     {
-        var allOrders = await orders.GetAllAsync();
+        var ordersTask = orders.GetAllAsync();
+        var itemsTask = items.GetAllAsync();
+        var sellersTask = sellers.GetSellersAsync();
+        var plantsTask = loadedPlants is { } loaded ? Task.FromResult(loaded) : plants.GetAllAsync();
+        await Task.WhenAll(ordersTask, itemsTask, sellersTask, plantsTask);
+
+        var allOrders = ordersTask.Result;
         if (allOrders.Count == 0)
             return [];
 
-        var byOrder = (await items.GetAllAsync()).ToLookup(i => i.OrderId);
-        var sellerList = await sellers.GetSellersAsync();
-        var plantPrices = (await plants.GetAllAsync()).ToDictionary(p => p.Id, p => p.PricePaid);
+        var byOrder = itemsTask.Result.ToLookup(i => i.OrderId);
+        var sellerList = sellersTask.Result;
+        var plantPrices = plantsTask.Result.ToDictionary(p => p.Id, p => p.PricePaid);
 
         return allOrders
             .OrderByDescending(o => o.OrderedOn).ThenByDescending(o => o.CreatedAt).ThenBy(o => o.Id)
@@ -44,8 +51,24 @@ public sealed class OrderService(
     }
 
     /// <summary>One order with its items, or null when it is gone.</summary>
-    public async Task<OrderView?> GetAsync(Guid id) =>
-        (await GetAllAsync()).FirstOrDefault(v => v.Order.Id == id);
+    public async Task<OrderView?> GetAsync(Guid id)
+    {
+        if (await orders.GetAsync(id) is not { } order)
+            return null;
+
+        var itemsTask = items.GetAllAsync();
+        var sellersTask = sellers.GetSellersAsync();
+        await Task.WhenAll(itemsTask, sellersTask);
+
+        var orderItems = itemsTask.Result.Where(i => i.OrderId == id).ToList();
+        var priceTasks = orderItems.Where(i => i.PlantId is { }).Select(i => i.PlantId!.Value).Distinct()
+            .ToDictionary(plantId => plantId, plantId => plants.GetAsync(plantId));
+        await Task.WhenAll(priceTasks.Values);
+        var plantPrices = priceTasks.Where(kv => kv.Value.Result is { })
+            .ToDictionary(kv => kv.Key, kv => kv.Value.Result!.PricePaid);
+
+        return ViewOf(order, orderItems, sellersTask.Result, plantPrices);
+    }
 
     private static OrderView ViewOf(Order order, IEnumerable<OrderItem> orderItems, SellerList sellerList, Dictionary<Guid, decimal?> plantPrices)
     {

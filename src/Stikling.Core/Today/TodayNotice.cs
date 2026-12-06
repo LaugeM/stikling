@@ -26,10 +26,11 @@ public static class TodayNotice
     {
         var today = time.Today();
         var result = new List<NoticeDay>();
+        var seasonFactors = new Dictionary<int, double?>();
         for (var i = 0; i < days; i++)
         {
             var day = today.AddDays(i);
-            if (Text(TodaySections.For(data, day, time)) is { } text)
+            if (Text(TodaySections.For(data, day, time, seasonFactors: seasonFactors)) is { } text)
                 result.Add(new NoticeDay(day, text));
         }
         return result;

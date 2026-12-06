@@ -126,9 +126,12 @@ public sealed class CareService(
 
         // A plant set to get a feed with the watering gets it as well, by its own setting
         var all = IsWatering(kind) ? await logs.GetAllAsync() : null;
+        // The product and own-kind lists are read once for the whole batch, not once per entry
+        var productsOnce = new Lazy<Task<IReadOnlyList<Product>>>(AllProductsAsync);
+        var ownKindsOnce = new Lazy<Task<IReadOnlyList<OwnCareKind>>>(() => ownKinds.GetAllAsync());
         var extras = new List<CareLog>();
         foreach (var entry in entries)
-            if (await PlanFeedAsync(entry, all) is { } extra && extra.Validate(Today).Count == 0)
+            if (await PlanFeedAsync(entry, all, productsOnce) is { } extra && extra.Validate(Today).Count == 0)
                 extras.Add(extra);
 
         // Check everything before saving anything, the way potting up does
@@ -138,11 +141,11 @@ public sealed class CareService(
         foreach (var entry in entries)
         {
             await logs.SaveAsync(entry);
-            await RecordAsync(entry, label);
+            await RecordAsync(entry, label, ownKindsOnce);
             foreach (var extra in extras.Where(x => x.PlantId == entry.PlantId))
             {
                 await logs.SaveAsync(extra);
-                await RecordAsync(extra, label);
+                await RecordAsync(extra, label, ownKindsOnce);
             }
         }
 
@@ -159,6 +162,7 @@ public sealed class CareService(
     public async Task<int> LogWateringsAsync(IReadOnlyList<PassWatering> items, Func<Enum, string> label)
     {
         var allProducts = items.Any(i => i.Feed is { Products.Count: > 0 }) ? await products.GetAllAsync() : [];
+        var ownKindsOnce = new Lazy<Task<IReadOnlyList<OwnCareKind>>>(() => ownKinds.GetAllAsync());
 
         var planned = new List<(CareLog Entry, CareLog? Extra)>();
         foreach (var item in items)
@@ -203,11 +207,11 @@ public sealed class CareService(
         foreach (var (entry, extra) in planned)
         {
             await logs.SaveAsync(entry);
-            await RecordAsync(entry, label);
+            await RecordAsync(entry, label, ownKindsOnce);
             if (extra is not null)
             {
                 await logs.SaveAsync(extra);
-                await RecordAsync(extra, label);
+                await RecordAsync(extra, label, ownKindsOnce);
             }
         }
 
@@ -293,7 +297,10 @@ public sealed class CareService(
     /// is due. A ToppedUp entry without products of its own gets the feed's products itself and
     /// null is returned. For Watered the separate Fertilised entry to save is returned.
     /// </summary>
-    private async Task<CareLog?> PlanFeedAsync(CareLog entry, IReadOnlyList<CareLog>? all)
+    // All products, named so a method with its own products parameter can still share one load
+    private Task<IReadOnlyList<Product>> AllProductsAsync() => products.GetAllAsync();
+
+    private async Task<CareLog?> PlanFeedAsync(CareLog entry, IReadOnlyList<CareLog>? all, Lazy<Task<IReadOnlyList<Product>>>? productsOnce = null)
     {
         if (!IsWatering(entry.Kind))
             return null;
@@ -309,11 +316,14 @@ public sealed class CareService(
         if (!FeedWithWatering.IsDue(all.Where(l => l.PlantId == entry.PlantId), entry, plant.WateringFeedEvery))
             return null;
 
+        // The products are read once for the caller's whole batch when it passes a shared loader
+        Task<IReadOnlyList<Product>> AllProducts() => productsOnce is not null ? productsOnce.Value : AllProductsAsync();
+
         if (entry.Kind == CareKind.ToppedUp)
         {
             if (entry.Products.Count == 0)
             {
-                entry.Products = feed.Doses(await products.GetAllAsync());
+                entry.Products = feed.Doses(await AllProducts());
                 entry.FeedId = feed.Id;
                 entry.FeedName = Clean(feed.Name);
             }
@@ -325,7 +335,7 @@ public sealed class CareService(
             PlantId = entry.PlantId,
             Kind = CareKind.Fertilised,
             OccurredOn = entry.OccurredOn,
-            Products = feed.Doses(await products.GetAllAsync()),
+            Products = feed.Doses(await AllProducts()),
             FeedId = feed.Id,
             FeedName = Clean(feed.Name)
         };
@@ -351,13 +361,13 @@ public sealed class CareService(
     public async Task<HarvestUnit> LastHarvestUnitAsync(Guid plantId) =>
         Harvests.LastUnit(await logs.GetAllAsync(), plantId);
 
-    private async Task RecordAsync(CareLog entry, Func<Enum, string> label)
+    private async Task RecordAsync(CareLog entry, Func<Enum, string> label, Lazy<Task<IReadOnlyList<OwnCareKind>>>? ownKindsOnce = null)
     {
         IReadOnlyDictionary<Guid, OwnCareKind>? own = null;
         var onHistory = false;
         if (entry.OwnKindId is { } ownId)
         {
-            own = CareLabels.Lookup(await ownKinds.GetAllAsync());
+            own = CareLabels.Lookup(ownKindsOnce is not null ? await ownKindsOnce.Value : await ownKinds.GetAllAsync());
             onHistory = own.TryGetValue(ownId, out var kind) && kind.OnHistory;
         }
 

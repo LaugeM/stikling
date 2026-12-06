@@ -7,14 +7,25 @@ namespace Stikling.Core.Text;
 /// <summary>
 /// Shows lengths in cm or inches and converts what is typed. Sizes are always stored in cm and mm, so
 /// only what is shown and typed changes. The unit is set from the person's settings in the web project
-/// only, so the server keeps centimetres.
+/// only, so the server keeps centimetres. The setter changes it app-wide; <see cref="Scope"/> changes it
+/// for the current async flow only, so parallel requests or tests don't clobber each other.
 /// </summary>
 public static class Lengths
 {
     private const decimal MmPerInch = 25.4m;
     private const decimal CmPerInch = 2.54m;
 
-    public static LengthUnit Unit { get; set; } = LengthUnit.Centimetres;
+    private static readonly ScopedValue<LengthUnit> UnitValue = new(LengthUnit.Centimetres);
+
+    /// <summary>The unit shown and typed in. Setting it changes the app-wide default, like a plain static field did.</summary>
+    public static LengthUnit Unit
+    {
+        get => UnitValue.Value;
+        set => UnitValue.Value = value;
+    }
+
+    /// <summary>Shows lengths in the given unit in the current async flow only, until disposed. The app-wide <see cref="Unit"/> is untouched.</summary>
+    public static IDisposable Scope(LengthUnit unit) => UnitValue.Scope(unit);
 
     public static bool IsInches => Unit == LengthUnit.Inches;
 

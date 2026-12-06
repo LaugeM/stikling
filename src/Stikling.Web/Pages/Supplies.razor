@@ -114,21 +114,38 @@
 
     private async Task LoadDataAsync()
     {
-        pots = await PotService.GetAllAsync();
-        mixes = await MixService.GetAllAsync();
-        products = await ProductService.GetAllAsync();
-        sellers = (await SellerService.GetSellersAsync()).Live.Count();
-        ordersOnTheWay = await OrderService.OnTheWayCountAsync();
-        feeds = (await FeedRepository.GetAllAsync()).Count;
-        recipes = (await RecipeRepository.GetAllAsync()).Count;
-        treatmentPlans = (await PlanRepository.GetAllAsync()).Count;
-        pestCases = await PestCaseRepository.GetAllAsync();
-        shelfPhotos = await ShelfService.CountAsync();
-        stock = await StockService.GetAsync();
-        useUp = await UseUpSoonService.GetAsync();
-        var plants = await PlantRepository.GetAllAsync();
-        openProblems = (await ProblemService.AllAsync())
-            .Count(p => p.IsOpen && plants.Any(x => x.Id == p.SubjectId && x.InCollection));
+        // Every store is read once, all at the same time
+        var potsTask = PotService.GetAllAsync();
+        var mixesTask = MixService.GetAllAsync();
+        var productsTask = ProductService.GetAllAsync();
+        var sellersTask = SellerService.GetSellersAsync();
+        var ordersTask = OrderService.OnTheWayCountAsync();
+        var feedsTask = FeedRepository.GetAllAsync();
+        var recipesTask = RecipeRepository.GetAllAsync();
+        var plansTask = PlanRepository.GetAllAsync();
+        var pestCasesTask = PestCaseRepository.GetAllAsync();
+        var shelfTask = ShelfService.CountAsync();
+        var stockTask = StockService.GetAsync();
+        var useUpTask = UseUpSoonService.GetAsync();
+        var plantsTask = PlantRepository.GetAllAsync();
+        var problemsTask = ProblemService.AllAsync();
+        await Task.WhenAll(potsTask, mixesTask, productsTask, sellersTask, ordersTask, feedsTask, recipesTask,
+            plansTask, pestCasesTask, shelfTask, stockTask, useUpTask, plantsTask, problemsTask);
+
+        pots = potsTask.Result;
+        mixes = mixesTask.Result;
+        products = productsTask.Result;
+        sellers = sellersTask.Result.Live.Count();
+        ordersOnTheWay = ordersTask.Result;
+        feeds = feedsTask.Result.Count;
+        recipes = recipesTask.Result.Count;
+        treatmentPlans = plansTask.Result.Count;
+        pestCases = pestCasesTask.Result;
+        shelfPhotos = shelfTask.Result;
+        stock = stockTask.Result;
+        useUp = useUpTask.Result;
+        openProblems = problemsTask.Result
+            .Count(p => p.IsOpen && plantsTask.Result.Any(x => x.Id == p.SubjectId && x.InCollection));
     }
 
     private static string UseUpHref(UseUpLine line) => line.Kind switch

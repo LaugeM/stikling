@@ -121,17 +121,28 @@ else
     private IReadOnlyList<string> areaNames = [];
     private bool showAllAreas;
 
+    private int loadGeneration; // bumped on every parameter set, so a load that finishes late is dropped
+
     protected override async Task OnParametersSetAsync()
     {
+        var gen = ++loadGeneration;
         showAllAreas = false;
         await LoadAsync();
+        if (gen != loadGeneration)
+            return;
     }
 
     private async Task LoadAsync()
     {
+        var gen = loadGeneration;
         browser = await Dictionary.GetBrowserAsync();
+        if (gen != loadGeneration)
+            return;
         entry = browser.Species(Genus ?? "", Species ?? "");
-        yours = entry is null ? null : await Dictionary.GetYoursAsync(entry.Genus, entry.Name);
+        var nextYours = entry is null ? null : await Dictionary.GetYoursAsync(entry.Genus, entry.Name);
+        if (gen != loadGeneration)
+            return;
+        yours = nextYours;
         cultivars = entry is null ? [] : [.. entry.Cultivars];
         areaNames = [];
     }
