@@ -83,6 +83,34 @@ public sealed class WeighingTests : IDisposable
         Assert.Equal((decimal)grams, parsed);
     }
 
+    [Theory]
+    [InlineData("1,320", 1320)]
+    [InlineData("1.320", 1.32)]
+    [InlineData("1,5", 1.5)]
+    [InlineData("1.5", 1.5)]
+    [InlineData("0,250", 0.25)]
+    [InlineData("1,25", 1.25)]
+    [InlineData("1,320.5", 1320.5)]
+    [InlineData("1.320,5", 1320.5)]
+    [InlineData("12,345", 12345)]
+    [InlineData("1.320.000", 1320000)]
+    [InlineData(".5", 0.5)]
+    public void A_comma_before_three_digits_separates_thousands_and_a_point_is_always_decimal(string text, double grams)
+    {
+        Assert.True(Weights.TryParse(text, out var parsed));
+        Assert.Equal((decimal)grams, parsed);
+    }
+
+    [Theory]
+    [InlineData("1e5")]
+    [InlineData("1E5")]
+    [InlineData("1,2,3")]
+    [InlineData("1.320,000.5")]
+    [InlineData("5 g")]
+    [InlineData(",")]
+    public void Exponents_and_numbers_that_do_not_hold_together_are_refused(string text) =>
+        Assert.False(Weights.TryParse(text, out _));
+
     [Fact]
     public void An_empty_box_is_no_weight_and_text_that_is_not_a_number_is_refused()
     {

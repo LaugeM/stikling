@@ -430,14 +430,15 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
 
     /// <summary>
     /// Marks several plants as offered for swap, or clears the mark with null. Returns how many
-    /// changed. Plants that are gone are left alone.
+    /// changed. Plants that aren't in the collection on their own (gone, potted in with another, or
+    /// living elsewhere) are left alone.
     /// </summary>
     public async Task<int> SetSpareAsync(IEnumerable<Plant> selected, SpareMark? mark)
     {
         var changed = 0;
         foreach (var plant in selected)
         {
-            if (plant.IsDeleted || plant.Spare == mark)
+            if (plant.IsDeleted || !plant.InCollection || plant.Spare == mark)
                 continue;
             plant.Spare = mark;
             await plants.SaveAsync(plant);
@@ -450,14 +451,14 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
     /// <summary>
     /// Sets how several plants were raised, or clears it with null. Plants grown from seed or
     /// propagated here are left as they are, since how they were raised follows from that, and so are
-    /// plants that are gone. Returns how many changed.
+    /// plants that aren't in the collection on their own. Returns how many changed.
     /// </summary>
     public async Task<int> SetRaisedAsync(IEnumerable<Plant> selected, RaisedAs? raised)
     {
         var changed = 0;
         foreach (var plant in selected)
         {
-            if (plant.IsDeleted || !plant.AsksHowRaised || plant.RaisedAs == raised)
+            if (plant.IsDeleted || !plant.InCollection || !plant.AsksHowRaised || plant.RaisedAs == raised)
                 continue;
             plant.RaisedAs = raised;
             await plants.SaveAsync(plant);
@@ -639,8 +640,16 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
         {
             var split = plant.Duplicate();
             split.Nickname = name;
-            split.ParentPlantId = plant.Id;
             split.AcquiredOn = LooseDate.Of(date);
+            // It came from this plant, not from where this plant was bought, so what was paid stays
+            // with this plant and isn't counted again in what was spent
+            split.ParentPlantId = plant.Id;
+            split.ParentIsGuess = false;
+            split.Origin = PlantOrigin.Propagated;
+            split.RaisedAs = null;
+            split.Source = null;
+            split.SellerId = null;
+            split.PricePaid = null;
             return split;
         }).ToList();
         if (newPlants.SelectMany(p => p.Validate(time.Today())).FirstOrDefault() is { } error)

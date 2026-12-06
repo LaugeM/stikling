@@ -1335,7 +1335,7 @@ else
             {
                 RaisedAs? value = set && Enum.TryParse<RaisedAs>(bulkRaised, out var raised) ? raised : null;
                 var changed = await PlantService.SetRaisedAsync(plants, value);
-                var leftAlone = plants.Count(p => !p.AsksHowRaised);
+                var leftAlone = plants.Count(p => !p.AsksHowRaised || !p.InCollection);
                 bulkMessage = F(set ? Strings.Plants.ListRaisedSet : Strings.Plants.ListRaisedCleared, Labels.Plants(changed))
                     + (leftAlone > 0 ? " " + F(leftAlone, Strings.Plants.ListRaisedLeftAlone_One, Strings.Plants.ListRaisedLeftAlone_Other, leftAlone) : "");
             }
@@ -1367,13 +1367,15 @@ else
     {
         busy = true;
         var plants = SelectedPlants;
+        var eligible = plants.Count(p => p.InCollection);
         var changed = await PlantService.SetSpareAsync(plants, mark);
+        var already = Math.Max(0, eligible - changed);
         var what = mark is { } m ? SwapLists.MarkText(m).ToLower(System.Globalization.CultureInfo.CurrentCulture) : Strings.Plants.ListMarkNotOffered;
-        bulkMessage = changed == plants.Count
+        bulkMessage = already == 0
             ? F(Strings.Plants.ListMarked, Labels.Plants(changed), what)
             : changed == 0
-                ? F(plants.Count, Strings.Plants.ListAlreadyMarked_One, Strings.Plants.ListAlreadyMarked_Other, Labels.Plants(plants.Count), what)
-                : F(plants.Count - changed, Strings.Plants.ListMarkedSome_One, Strings.Plants.ListMarkedSome_Other, Labels.Plants(changed), what, Labels.Plants(plants.Count - changed));
+                ? F(already, Strings.Plants.ListAlreadyMarked_One, Strings.Plants.ListAlreadyMarked_Other, Labels.Plants(already), what)
+                : F(already, Strings.Plants.ListMarkedSome_One, Strings.Plants.ListMarkedSome_Other, Labels.Plants(changed), what, Labels.Plants(already));
         bulkSwapOpen = false;
         selected.Clear();
         await LoadAsync();

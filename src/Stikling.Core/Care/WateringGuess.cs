@@ -207,16 +207,32 @@ public sealed record WateringGuess(
             return on;
 
         // Falling over several readings: when the line through them reaches the watering level
-        if (cycle.Count >= 2 && Slope(cycle) is { } slope and < 0)
-        {
-            var daysToGo = (int)Math.Ceiling((value - waterAt) / -slope);
-            return on.AddDays(Math.Max(1, daysToGo));
-        }
+        if (cycle.Count >= 2 && Slope(cycle) is { } slope && ByTrend(on, value, waterAt, slope) is { } byTrend)
+            return byTrend;
 
         // Still wet and no trend to go by: the usual time to dry, and not before a while from now
         var usual = last.AddDays(dryDays);
         var later = on.AddDays(StillWetWait(dryDays));
         return usual > later ? usual : later;
+    }
+
+    /// <summary>The most days ahead a falling trend is trusted to say when the meter reaches the watering level.</summary>
+    public const int MaxTrendDays = 365;
+
+    /// <summary>
+    /// The day a line falling by <paramref name="slope"/> points a day from <paramref name="value"/> on
+    /// <paramref name="on"/> reaches the watering level, and never before the day after. Null when it
+    /// isn't falling, or so slowly it would take more than <see cref="MaxTrendDays"/>: a slope that is
+    /// almost flat, or only off zero by rounding, says nothing about when it will be dry.
+    /// </summary>
+    public static DateOnly? ByTrend(DateOnly on, int value, int waterAt, double slope)
+    {
+        if (!(slope < 0) || double.IsNaN(slope))
+            return null;
+        var daysToGo = Math.Ceiling((value - waterAt) / -slope);
+        if (double.IsNaN(daysToGo) || daysToGo > MaxTrendDays)
+            return null;
+        return on.AddDays(Math.Max(1, (int)daysToGo));
     }
 
     // Reading points per day, by least squares. Null with only one day to go by.

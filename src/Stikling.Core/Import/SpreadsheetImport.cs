@@ -225,12 +225,15 @@ public static class SpreadsheetImport
                 if (column >= cells.Count || cells[column].Trim() is not { Length: > 0 } cell)
                     continue;
                 var stored = ReadOwnValue(target, cell, order, today, out var problem);
-                if (stored is not null)
+                if (stored is { Length: > 0 })
                 {
                     draft.OwnFields[target.PreviewId] = stored;
                     continue;
                 }
-                problems.Add(problem!);
+                // Nothing to store and nothing wrong: the field is left empty rather than holding ""
+                if (problem is null)
+                    continue;
+                problems.Add(problem);
                 unread.Add((column, cell));
             }
 
@@ -265,7 +268,8 @@ public static class SpreadsheetImport
         return rows;
     }
 
-    // The text a plant stores for a cell, or null with the problem to show when it can't be read as the field's kind
+    // The text a plant stores for a cell, or null with the problem to show when it can't be read as the field's kind.
+    // Null without a problem when there is nothing to store, like a cell of only commas for a field of several picks.
     private static string? ReadOwnValue(ImportOwnField target, string cell, DateOrder order, DateOnly today, out string? problem)
     {
         problem = null;
@@ -303,7 +307,11 @@ public static class SpreadsheetImport
                 return joined;
             default:
                 if (target.HoldsLink)
-                    cell = OwnFieldValues.TidyLink(cell) ?? "";
+                {
+                    if (OwnFieldValues.TidyLink(cell) is not { } link)
+                        return null;
+                    cell = link;
+                }
                 if (cell.Length > OwnFieldValues.MaxTextLength)
                 {
                     problem = F(Strings.Account.ProblemOwnTooLong, cell, target.Name);

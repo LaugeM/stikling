@@ -97,10 +97,11 @@ public sealed class DictionaryService(
             return c.Length == 0 || NameKey.Of(recordCultivar) == c;
         }
 
-        var mine = (await plants.GetAllAsync())
-            .Where(p => p.Status == PlantStatus.Active && Matches(p.Genus, p.KnownSpecies, p.Cultivar))
+        var all = await plants.GetAllAsync();
+        var mine = all
+            .Where(p => p.InCollection && Matches(p.Genus, p.KnownSpecies, p.Cultivar))
             .OrderBy(p => p.DisplayName, StringComparer.CurrentCultureIgnoreCase).ToList();
-        var had = (await plants.GetAllAsync())
+        var had = all
             .Where(p => p.Status != PlantStatus.Active && Matches(p.Genus, p.KnownSpecies, p.Cultivar))
             .OrderBy(p => p.DisplayName, StringComparer.CurrentCultureIgnoreCase).ToList();
         var ofName = (await propagations.GetAllAsync())
@@ -133,7 +134,7 @@ public sealed class DictionaryService(
                 counts.Add(now, nowSpecies ?? "");
         }
 
-        foreach (var plant in (await plants.GetAllAsync()).Where(p => p.Status == PlantStatus.Active))
+        foreach (var plant in (await plants.GetAllAsync()).Where(p => p.InCollection))
             Count(plant.Genus, plant.KnownSpecies);
         foreach (var propagation in (await propagations.GetAllAsync()).Where(p => p.IsActive))
             Count(propagation.Genus, propagation.KnownSpecies);

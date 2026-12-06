@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Stikling.Core.Models;
 using Stikling.Core.Timeline;
@@ -141,9 +142,10 @@ public static partial class FailureResults
     {
         if (entry.Count is { } count)
             return Math.Max(0, count);
-        return entry.Text is { } text && LeadingCount().Match(text) is { Success: true } m ? int.Parse(m.Groups[1].Value) : 1;
+        return entry.Text is { } text && LeadingCount().Match(text) is { Success: true } m
+            && int.TryParse(m.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var units) ? units : 1;
     }
 
-    [GeneratedRegex(@"^(\d+) failed")]
+    [GeneratedRegex(@"^(\d+) failed", RegexOptions.ECMAScript)]
     private static partial Regex LeadingCount();
 }

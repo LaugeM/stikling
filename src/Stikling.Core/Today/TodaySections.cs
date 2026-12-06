@@ -124,7 +124,7 @@ public sealed record TodaySections
         var places = data.Places;
         var roundDays = settings.RoundDays;
         var cleanWeeks = settings.CleanWeeks ?? PestService.DefaultCleanWeeks;
-        var hemisphere = Seasons.HemisphereOf(clock.LocalTimeZone);
+        var hemisphere = Seasons.HemisphereOf(clock);
         Pot? PotOf(Guid id) => data.PotsById.GetValueOrDefault(id);
 
         var checks = TodayBoard.NeedsChecking(propagations, data.Latest, clock, careDays: data.PropagationCareDays, roundDays: roundDays, putOffs: putOffs);

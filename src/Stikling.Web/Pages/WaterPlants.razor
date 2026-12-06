@@ -524,7 +524,7 @@ else
             var guess = WateringRound.GuessFor(
                 row.Plant, plants, careLogs, await TimelineRepository.GetPlantChangesAsync(),
                 id => pots.GetValueOrDefault(id), await LightService.GetAllAsync(), places,
-                await AwayService.GetAllAsync(), Seasons.HemisphereOf(TimeZoneInfo.Local), Time);
+                await AwayService.GetAllAsync(), Seasons.HemisphereOf(Time), Time);
             if (await Answers.NotYetAsync(row.Plant, guess, null, logReading: false, Labels.For) is { } wait)
                 putOffs.PutOff(wait.Key, wait.Until);
             dryByFeel.Remove(row.Plant.Id);

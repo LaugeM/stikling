@@ -73,6 +73,35 @@ public class SyncServiceTests
     }
 
     [Fact]
+    public async Task A_plant_a_backup_brings_back_beats_the_deletion_on_the_server()
+    {
+        // Added and synced, then deleted, and the deletion synced too
+        var plant = Plant("Monstera", Monday);
+        phone.Save(Plants, plant);
+        await Sync(phone);
+        var deleted = Plant("Monstera", Monday.AddDays(1), plant.Id);
+        deleted.DeletedAt = Monday.AddDays(1);
+        phone.Save(Plants, deleted);
+        await Sync(phone);
+
+        // A backup from before the deletion is restored, and what it wrote is synced
+        var fromBackup = Plant("Monstera", Monday, plant.Id);
+        var merged = Backup.BackupMerge.Merge([phone.Get<Plant>(Plants, plant.Id)!], [fromBackup], Monday.AddDays(2));
+        foreach (var item in merged.ToSave)
+            phone.Save(Plants, item);
+        var result = await Sync(phone);
+
+        Assert.Equal(1, result.Sent);
+        var onServer = server.Find(collectionId, Plants, plant.Id)!.Value;
+        Assert.True(onServer.GetProperty("deletedAt").ValueKind == JsonValueKind.Null || !onServer.TryGetProperty("deletedAt", out _));
+        Assert.Equal("Monstera", onServer.GetProperty("nickname").GetString());
+
+        // And another device gets it back too
+        await Sync(computer);
+        Assert.False(computer.Get<Plant>(Plants, plant.Id)!.IsDeleted);
+    }
+
+    [Fact]
     public async Task After_the_first_sync_only_changes_are_sent()
     {
         phone.Keep(Plants, Plant("Monstera", Monday));

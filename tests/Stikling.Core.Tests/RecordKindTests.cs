@@ -13,6 +13,8 @@ namespace Stikling.Core.Tests;
 /// </summary>
 public class RecordKindTests
 {
+    private static readonly DateTimeOffset RestoreTime = new(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);
+
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private static readonly DateTimeOffset Now = new(2026, 11, 1, 12, 0, 0, TimeSpan.Zero);
 
@@ -122,7 +124,7 @@ public class RecordKindTests
         var empty = new InMemoryRecordStore();
         var first = new MergeCounts();
         foreach (var list in BackupData.Lists)
-            first += await list.RestoreAsync(data, empty);
+            first += await list.RestoreAsync(data, empty, RestoreTime);
 
         Assert.Equal(new MergeCounts(48, 0, 0, 0), first);
         foreach (var kind in RecordKinds.All)
@@ -130,7 +132,7 @@ public class RecordKindTests
 
         var second = new MergeCounts();
         foreach (var list in BackupData.Lists)
-            second += await list.RestoreAsync(data, empty);
+            second += await list.RestoreAsync(data, empty, RestoreTime);
 
         Assert.Equal(new MergeCounts(0, 0, 0, 48), second);
     }

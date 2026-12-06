@@ -78,6 +78,14 @@ public class CollectionNumberTests
     public void Shapes_that_are_not_valid(string code) => Assert.False(CollectionNumbers.IsValid(code));
 
     [Fact]
+    public void Digits_of_other_scripts_are_not_a_number_the_app_writes()
+    {
+        // 117 in Arabic-Indic digits
+        Assert.False(CollectionNumbers.IsValid("١١٧"));
+        Assert.True(CollectionNumbers.IsValid("117"));
+    }
+
+    [Fact]
     public void A_plant_or_propagation_with_a_bad_number_does_not_validate()
     {
         Assert.Contains(CollectionNumbers.NotValidText, Numbered("abc").Validate(Today));
@@ -412,7 +420,7 @@ public class CollectionNumberTests
     [Fact]
     public void The_export_has_the_number()
     {
-        var csv = CsvExport.Plants([Numbered("117", "Basil")], Rooms.Places.None, []);
+        var csv = CsvExport.Plants([Numbered("117", "Basil")], Rooms.Places.None, [], TimeProvider.System);
 
         Assert.Contains("Basil,117,Basil", csv);
     }

@@ -2710,7 +2710,7 @@ else
         var timeline = await TimelineRepository.GetPlantChangesAsync();
         var lights = await LightService.GetAllAsync();
         var stretches = await AwayService.GetAllAsync();
-        var hemisphere = Seasons.HemisphereOf(TimeZoneInfo.Local);
+        var hemisphere = Seasons.HemisphereOf(Time);
 
         var guess = WateringRound.GuessFor(
             plant, await Repository.GetAllAsync(), allCare, timeline,

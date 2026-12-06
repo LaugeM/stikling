@@ -10,6 +10,8 @@ namespace Stikling.Core.Tests;
 
 public class OwnFieldTests
 {
+    private static readonly DateTimeOffset RestoreTime = new(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);
+
     private static readonly DateTimeOffset Now = new(2026, 10, 18, 12, 0, 0, TimeSpan.Zero);
 
     private static readonly Names.PlantDictionary Dictionary = new(new Names.PlantNameData());
@@ -426,8 +428,8 @@ public class OwnFieldTests
         Assert.Equal(["Yes", "No"], restored.Choices);
         Assert.Equal("Yes", back.Plants[0].OwnFields[field.Id]);
         Assert.Equal(RaisedAs.WildCollected, back.Plants[0].RaisedAs);
-        Assert.Equal(1, BackupMerge.Merge<OwnField>([], back.OwnFields).Added);
-        Assert.Equal(0, BackupMerge.Merge([field], back.OwnFields).Added);
+        Assert.Equal(1, BackupMerge.Merge<OwnField>([], back.OwnFields, RestoreTime).Added);
+        Assert.Equal(0, BackupMerge.Merge([field], back.OwnFields, RestoreTime).Added);
     }
 
     [Fact]
@@ -452,7 +454,7 @@ public class OwnFieldTests
         plant.OwnFields[field.Id] = "Clone, 7";
         var seed = new Plant { Nickname = "Seedling", Origin = PlantOrigin.GrownFromSeed, CreatedAt = Now };
 
-        var lines = CsvExport.Plants([plant, seed], Places.None, [field, empty]).Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
+        var lines = CsvExport.Plants([plant, seed], Places.None, [field, empty], TimeProvider.System).Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
 
         Assert.EndsWith(",Added,Clone name,Awards", lines[0]);
         Assert.Contains(",Purchased,TissueCulture,", lines[1]);
@@ -468,7 +470,7 @@ public class OwnFieldTests
         var plant = new Plant { Nickname = "Basil", Origin = PlantOrigin.Purchased, RaisedAs = RaisedAs.WildCollected, CreatedAt = Now };
         plant.OwnFields[field.Id] = "Clone 7";
 
-        var sheet = SheetReader.Read(CsvExport.Plants([plant], Places.None, [field]));
+        var sheet = SheetReader.Read(CsvExport.Plants([plant], Places.None, [field], TimeProvider.System));
         var row = SpreadsheetImport.Preview(sheet, ImportFields.Guess(sheet.Headings), DateOrder.DayFirst,
             Dictionary, [], DateOnly.FromDateTime(Now.UtcDateTime)).Single();
 

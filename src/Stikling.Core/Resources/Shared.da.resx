@@ -90,6 +90,9 @@
   <data name="FieldNotDate" xml:space="preserve">
     <value>Det er ikke en dato.</value>
   </data>
+  <data name="FieldChoiceRenameTooLong" xml:space="preserve">
+    <value>Med det navn ville de valg en plante har i feltet, fylde mere end {0} tegn. Prøv et kortere navn.</value>
+  </data>
   <data name="FieldTextLong" xml:space="preserve">
     <value>Brug færre end {0} tegn.</value>
   </data>

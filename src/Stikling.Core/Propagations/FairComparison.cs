@@ -1,3 +1,4 @@
+using System.Globalization;
 using Stikling.Core.Models;
 using Stikling.Core.Rooms;
 using static Stikling.Core.Text.Format;
@@ -104,7 +105,8 @@ public static class FairComparison
         foreach (var thing in Enum.GetValues<ComparedThing>().Where(t => t != about && t != ComparedThing.WaterChanges))
         {
             var differs = thing == ComparedThing.StartMonth
-                ? MostCommonDiffer(filled, p => p.StartedOn.Month.ToString(), (a, b) => MonthsApart(int.Parse(a), int.Parse(b)) <= 1)
+                ? MostCommonDiffer(filled, p => p.StartedOn.Month.ToString(CultureInfo.InvariantCulture),
+                    (a, b) => MonthsApart(int.Parse(a, CultureInfo.InvariantCulture), int.Parse(b, CultureInfo.InvariantCulture)) <= 1)
                 : MostCommonDiffer(filled, KeyFor(thing, places), (a, b) => a == b);
             if (differs)
                 differing.Add(thing);

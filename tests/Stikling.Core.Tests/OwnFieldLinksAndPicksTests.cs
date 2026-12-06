@@ -269,6 +269,27 @@ public class OwnFieldLinksAndPicksTests
     }
 
     [Fact]
+    public async Task Renaming_a_choice_that_would_make_a_value_too_long_renames_nothing()
+    {
+        // Four picks of 40 characters and one of 35 come to 199 with the line breaks
+        string[] choices = [new('a', 40), new('b', 40), new('c', 40), new('d', 40), new('e', 35)];
+        var field = await service.AddAsync("Long", OwnFieldKind.Choice, choices, severalPicks: true);
+        var full = AddPlant("Full", (field.Id, string.Join("\n", choices)));
+        var few = AddPlant("Few", (field.Id, choices[4]));
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => service.RenameChoiceAsync(field.Id, choices[4], new string('f', 40)));
+
+        Assert.Contains(OwnFieldValues.MaxTextLength.ToString(), error.Message);
+        Assert.Equal(choices, fields.Fields[field.Id].Choices);
+        Assert.Equal(string.Join("\n", choices), ValueOn(full, field.Id));
+        Assert.Equal(choices[4], ValueOn(few, field.Id));
+
+        // A name that still fits goes through
+        Assert.Equal(2, await service.RenameChoiceAsync(field.Id, choices[4], new string('f', 36)));
+        Assert.Equal(200, ValueOn(full, field.Id)!.Length);
+    }
+
+    [Fact]
     public async Task Becoming_a_choice_gathers_the_picks_from_the_lines_of_the_values()
     {
         var field = await service.AddAsync("Blooms", OwnFieldKind.Text);
@@ -439,7 +460,7 @@ public class OwnFieldLinksAndPicksTests
         var months = await service.AddAsync("Blooms", OwnFieldKind.Choice, ["May", "June", "July"], severalPicks: true);
         var plant = new Plant { Nickname = "Basil", CreatedAt = Now };
         plant.OwnFields[months.Id] = "May\nJuly";
-        var csv = CsvExport.Plants([plant], Places.None, [fields.Fields[months.Id]]);
+        var csv = CsvExport.Plants([plant], Places.None, [fields.Fields[months.Id]], TimeProvider.System);
         var guess = Guess(csv, fields.Fields[months.Id]);
         Assert.Equal(months.Id, guess.Targets[20]!.ExistingId);
 

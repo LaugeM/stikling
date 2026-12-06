@@ -166,7 +166,9 @@ public static class ReadablePages
                     .Append(Encode(Plural(count, Strings.BackupPages.PlantCount_One, Strings.BackupPages.PlantCount_Other))).Append("</span></h2>\n");
                 foreach (var group in plantGroups)
                 {
-                    var heading = group.Left ? Strings.BackupPages.LeftCollection : group.Room ?? Strings.BackupPages.NoRoom;
+                    var heading = group.Left ? Strings.BackupPages.LeftCollection
+                        : group.NotOwnPlant ? Strings.BackupPages.NotOwnPlant
+                        : group.Room ?? Strings.BackupPages.NoRoom;
                     b.Append("<section>\n<h3>").Append(Encode(heading)).Append("</h3>\n<ul class=\"list\">\n");
                     foreach (var plant in group.Plants)
                         ListItem(b, plant.Id, Link(plant.Id, SubjectType.Plant), plant.DisplayName, PlantDetails(plant));

@@ -7,6 +7,8 @@ namespace Stikling.Core.Tests;
 
 public class PhotoMarkupTests
 {
+    private static readonly DateTimeOffset RestoreTime = new(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);
+
     private static readonly DateTimeOffset Now = new(2026, 11, 1, 12, 0, 0, TimeSpan.Zero);
 
     private readonly FakePhotoMarkupRepository repo = new();
@@ -149,8 +151,8 @@ public class PhotoMarkupTests
         Assert.Equal((photo, MarkupShape.Circle, 0.5, 0.4, 0.6, 0.4, "node"),
             (restored.PhotoId, restored.Shape, restored.X1, restored.Y1, restored.X2, restored.Y2, restored.Label));
         Assert.Equal(2, back.Counts.PhotoMarkups);
-        Assert.Equal(3, BackupMerge.Merge<PhotoMarkup>([], back.PhotoMarkups).Added);
-        Assert.Equal(0, BackupMerge.Merge([circle], [restored]).Added);
+        Assert.Equal(3, BackupMerge.Merge<PhotoMarkup>([], back.PhotoMarkups, RestoreTime).Added);
+        Assert.Equal(0, BackupMerge.Merge([circle], [restored], RestoreTime).Added);
     }
 
     [Fact]

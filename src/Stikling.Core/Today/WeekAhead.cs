@@ -37,7 +37,7 @@ public static class WeekAhead
 
         var water = settings.WateringReminder
             ? WateringRound.Due(data.Plants, data.CareLogs, data.PlantChanges, id => data.PotsById.GetValueOrDefault(id),
-                data.Lights, data.Places, data.Stretches, Seasons.HemisphereOf(clock.LocalTimeZone), clock, putOffs,
+                data.Lights, data.Places, data.Stretches, Seasons.HemisphereOf(clock), clock, putOffs,
                 settings.RoundDays, Days)
             : [];
 

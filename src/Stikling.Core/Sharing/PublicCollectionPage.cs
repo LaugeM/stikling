@@ -137,7 +137,10 @@ public static class PublicCollectionPage
     // The name parts of a card don't depend on the day, so any day will do
     private static readonly DateOnly AnyDay = new(2000, 1, 1);
 
-    /// <summary>A plant is on the page when it is here, active and not hidden. The example plants never are.</summary>
+    /// <summary>
+    /// A plant is on the page when it is in the collection as a plant of its own and not hidden. A plant
+    /// potted in with another or living with someone else never is, and nor are the example plants.
+    /// </summary>
     public static bool ShowsPlant(Plant plant) => CouldShowPlant(plant) && !plant.HiddenFromPublicPage;
 
     /// <summary>A cutting is on the page when it is still going and not hidden. This ignores whether the Cuttings part is on.</summary>
@@ -148,7 +151,7 @@ public static class PublicCollectionPage
 
     /// <summary>Whether the page could show the plant if it were not hidden. The app lists these for the owner to hide.</summary>
     public static bool CouldShowPlant(Plant plant) =>
-        !plant.IsDeleted && plant.Status == PlantStatus.Active && !ExampleFamily.PlantIds.Contains(plant.Id);
+        !plant.IsDeleted && plant.InCollection && !ExampleFamily.PlantIds.Contains(plant.Id);
 
     /// <summary>Whether the page could show the cutting if it were not hidden.</summary>
     public static bool CouldShowPropagation(Propagation propagation) =>

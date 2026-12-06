@@ -146,6 +146,21 @@ public class DictionaryTests
     }
 
     [Fact]
+    public async Task Yours_leaves_out_plants_potted_with_another_or_living_elsewhere()
+    {
+        var own = new Plant { Genus = "Hoya", Species = "carnosa" };
+        await plants.SaveAsync(own);
+        await plants.SaveAsync(new Plant { Genus = "Hoya", Species = "carnosa", PottedWithPlantId = own.Id });
+        await plants.SaveAsync(new Plant { Genus = "Hoya", Species = "carnosa", LivesElsewhere = true });
+
+        var yours = await Service().GetYoursAsync("Hoya", "carnosa");
+
+        Assert.Equal([own.Id], yours.Plants.Select(p => p.Id));
+        // They aren't gone either, so they aren't among the ones you had
+        Assert.Empty(yours.Had);
+    }
+
+    [Fact]
     public async Task Yours_species_covers_varieties_and_subspecies_and_cultivar_narrows()
     {
         await plants.SaveAsync(new Plant { Genus = "Hoya", Species = "carnosa" });

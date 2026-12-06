@@ -22,7 +22,8 @@ public abstract class BackupList
     public abstract Task ExportAsync(BackupData data, IRecordStore store);
 
     /// <summary>Merges the backup's records of the kind into the device (see <see cref="BackupMerge"/>).</summary>
-    public abstract Task<MergeCounts> RestoreAsync(BackupData data, IRecordStore store);
+    /// <param name="now">When the restore happens, which records brought back are stamped with.</param>
+    public abstract Task<MergeCounts> RestoreAsync(BackupData data, IRecordStore store, DateTimeOffset now);
 }
 
 public sealed class BackupList<T>(RecordKind<T> kind, Func<BackupData, List<T>> get, Action<BackupData, List<T>> set)
@@ -36,13 +37,13 @@ public sealed class BackupList<T>(RecordKind<T> kind, Func<BackupData, List<T>> 
     public override async Task ExportAsync(BackupData data, IRecordStore store) =>
         set(data, await store.GetAllAsync(kind));
 
-    public override async Task<MergeCounts> RestoreAsync(BackupData data, IRecordStore store) =>
-        (await MergeAsync(data, store)).Counts;
+    public override async Task<MergeCounts> RestoreAsync(BackupData data, IRecordStore store, DateTimeOffset now) =>
+        (await MergeAsync(data, store, now)).Counts;
 
     /// <summary>Like <see cref="RestoreAsync"/>, with what was written, for a kind that has more to do afterwards.</summary>
-    public async Task<MergeResult<T>> MergeAsync(BackupData data, IRecordStore store)
+    public async Task<MergeResult<T>> MergeAsync(BackupData data, IRecordStore store, DateTimeOffset now)
     {
-        var result = BackupMerge.Merge(await store.GetAllAsync(kind), get(data));
+        var result = BackupMerge.Merge(await store.GetAllAsync(kind), get(data), now);
         foreach (var item in result.ToSave)
             await store.PutAsync(kind, item);
         return result;

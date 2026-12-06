@@ -9,8 +9,9 @@ namespace Stikling.Core.Lights;
 
 /// <summary>Grow lights, and the quick way of saying a room or spot has one.</summary>
 /// <remarks>
-/// With the repositories for plants, propagations, places and the timeline, adding, removing or moving a light also
-/// writes a line on the history of each plant and propagation it starts or stops lighting. Without them it only saves.
+/// With the repositories for plants, propagations, places and the timeline, and the clock, adding, removing or moving a
+/// light also writes a line on the history of each plant and propagation it starts or stops lighting. Without them it
+/// only saves.
 /// </remarks>
 public sealed class GrowLightService(
     IGrowLightRepository lights,
@@ -78,7 +79,7 @@ public sealed class GrowLightService(
     // One entry on every active plant and propagation standing where the light shines
     private async Task WriteAsync(Guid? placeId, string key, string name, IReadOnlySet<Guid>? skip = null)
     {
-        if (placeId is null || plants is null || propagations is null || places is null || timeline is null)
+        if (placeId is null || plants is null || propagations is null || places is null || timeline is null || time is null)
             return;
 
         var known = await places.GetPlacesAsync();
@@ -87,12 +88,12 @@ public sealed class GrowLightService(
 
         // A light on a room shines on its spots too
         var here = known.IdsIn(place.Id);
-        var at = (time ?? TimeProvider.System).GetUtcNow();
+        var at = time.GetUtcNow();
         var line = new[] { HistoryText.Line(key, HistoryArg.Of(name)) };
 
         foreach (var plant in await plants.GetAllAsync())
         {
-            if (plant.IsDeleted || plant.Status != PlantStatus.Active || plant.PlaceId is not { } id || !here.Contains(id) || skip?.Contains(id) == true)
+            if (plant.IsDeleted || !plant.InCollection || plant.PlaceId is not { } id || !here.Contains(id) || skip?.Contains(id) == true)
                 continue;
             await AddEntryAsync(SubjectType.Plant, plant.Id, at, line);
         }
