@@ -19,7 +19,7 @@ public static class ShareHost
                 var path = context.Request.Path;
                 if (!path.HasValue || path.Value == "/")
                 {
-                    context.Response.Redirect(ShareStyles.AppUrl);
+                    context.Response.Redirect(options.AppUrl);
                     return;
                 }
 

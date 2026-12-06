@@ -13,32 +13,44 @@ public sealed class PhotoOptions
 }
 
 /// <summary>
-/// The photo images in Blob Storage, one blob per image, named by collection, photo and size.
-/// Locally that's Azurite in Docker. <see cref="PhotoImage"/> rows say which images are there.
+/// The photo images in Blob Storage, one blob per image, under the collection's id. <see cref="PhotoImage"/>
+/// rows say which images are there and which blob each is in. Each upload goes to a blob of its own
+/// (<see cref="NewBlobName"/>), so an upload that is turned away never overwrites the image already
+/// kept. Images sent before that are in the blob <see cref="LegacyBlobName"/> names, which is what a
+/// row without a <see cref="PhotoImage.BlobName"/> points at. Locally that's Azurite in Docker.
 /// </summary>
-public sealed class PhotoStorage(BlobServiceClient blobs)
+public sealed class PhotoStorage(BlobServiceClient blobs, ILogger<PhotoStorage> logger)
 {
     public const string ContainerName = "photos";
 
     private readonly BlobContainerClient container = blobs.GetBlobContainerClient(ContainerName);
-    private bool ready;
+    private volatile bool ready;
 
-    public static string BlobName(Guid collectionId, Guid photoId, PhotoSize size) =>
+    /// <summary>Where an image was kept before each upload got a blob of its own.</summary>
+    public static string LegacyBlobName(Guid collectionId, Guid photoId, PhotoSize size) =>
         $"{collectionId}/{photoId}/{size.PathName()}";
 
-    public async Task SaveAsync(Guid collectionId, Guid photoId, PhotoSize size, BinaryData image)
+    /// <summary>A blob nobody has used, for one upload of an image. It starts like the legacy name, under the collection's id.</summary>
+    public static string NewBlobName(Guid collectionId, Guid photoId, PhotoSize size) =>
+        $"{LegacyBlobName(collectionId, photoId, size)}-{Guid.NewGuid():N}";
+
+    /// <summary>The blob the row's image is in.</summary>
+    public static string BlobNameOf(PhotoImage image) =>
+        image.BlobName ?? LegacyBlobName(image.CollectionId, image.PhotoId, image.Size);
+
+    public async Task SaveAsync(string blobName, BinaryData image, CancellationToken cancellationToken = default)
     {
-        await ReadyAsync();
-        await container.GetBlobClient(BlobName(collectionId, photoId, size)).UploadAsync(image, overwrite: true);
+        await ReadyAsync(cancellationToken);
+        await container.GetBlobClient(blobName).UploadAsync(image, overwrite: true, cancellationToken);
     }
 
     /// <summary>The image, or null when it isn't there.</summary>
-    public async Task<Stream?> OpenAsync(Guid collectionId, Guid photoId, PhotoSize size)
+    public async Task<Stream?> OpenAsync(string blobName, CancellationToken cancellationToken = default)
     {
-        await ReadyAsync();
+        await ReadyAsync(cancellationToken);
         try
         {
-            var download = await container.GetBlobClient(BlobName(collectionId, photoId, size)).DownloadStreamingAsync();
+            var download = await container.GetBlobClient(blobName).DownloadStreamingAsync(cancellationToken: cancellationToken);
             return download.Value.Content;
         }
         catch (RequestFailedException e) when (e.Status == StatusCodes.Status404NotFound)
@@ -47,46 +59,56 @@ public sealed class PhotoStorage(BlobServiceClient blobs)
         }
     }
 
-    public async Task DeleteAsync(Guid collectionId, Guid photoId, PhotoSize size)
+    /// <summary>Whether any blob of this image is kept, under its legacy name or an upload's own.</summary>
+    public async Task<bool> AnyAsync(Guid collectionId, Guid photoId, PhotoSize size, CancellationToken cancellationToken = default)
     {
-        await ReadyAsync();
-        await container.GetBlobClient(BlobName(collectionId, photoId, size)).DeleteIfExistsAsync();
+        await ReadyAsync(cancellationToken);
+        await foreach (var _ in container.GetBlobsAsync(new GetBlobsOptions { Prefix = LegacyBlobName(collectionId, photoId, size) }, cancellationToken))
+            return true;
+        return false;
     }
 
     /// <summary>
-    /// Deletes the images whose rows were just removed. One that can't be deleted now is left
-    /// behind rather than failing a change that is already saved. Without its row it no longer
-    /// counts towards the collection's space.
+    /// Deletes blobs that no row points at any more. One that can't be deleted now is logged and
+    /// left behind rather than failing a change that is already saved. Without a row it no longer
+    /// counts towards the collection's space, and the collection's prefix is erased with it.
+    /// Never call it while the collection is locked, since it waits on Blob Storage.
     /// </summary>
-    public async Task DeleteAsync(IEnumerable<PhotoImage> images)
+    public async Task DeleteAsync(IEnumerable<string> blobNames)
     {
-        foreach (var image in images)
+        foreach (var name in blobNames)
         {
             try
             {
-                await DeleteAsync(image.CollectionId, image.PhotoId, image.Size);
+                await ReadyAsync(CancellationToken.None);
+                await container.GetBlobClient(name).DeleteIfExistsAsync();
             }
-            catch (RequestFailedException)
+            catch (RequestFailedException e)
             {
+                // The name has only ids in it, never anything a person typed
+                logger.LogWarning("A photo image could not be deleted from Blob Storage ({Status}). It is left behind.", e.Status);
             }
         }
     }
 
-    /// <summary>Deletes every image of the collection, whether or not it still has a row.</summary>
+    /// <summary>Deletes the images whose rows were just removed.</summary>
+    public Task DeleteAsync(IEnumerable<PhotoImage> images) => DeleteAsync(images.Select(BlobNameOf).ToList());
+
+    /// <summary>Deletes every blob of the collection, images and files, whether or not it still has a row.</summary>
     public async Task DeleteCollectionAsync(Guid collectionId)
     {
-        await ReadyAsync();
+        await ReadyAsync(CancellationToken.None);
         await foreach (var blob in container.GetBlobsAsync(new GetBlobsOptions { Prefix = $"{collectionId}/" }))
             await container.GetBlobClient(blob.Name).DeleteIfExistsAsync();
     }
 
     // The container is made the first time it's needed, so the API starts even if storage can't be reached
-    private async Task ReadyAsync()
+    private async Task ReadyAsync(CancellationToken cancellationToken)
     {
         if (ready)
             return;
 
-        await container.CreateIfNotExistsAsync();
+        await container.CreateIfNotExistsAsync(cancellationToken: cancellationToken);
         ready = true;
     }
 }

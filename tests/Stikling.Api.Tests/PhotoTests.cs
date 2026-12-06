@@ -2,6 +2,10 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Azure.Storage.Blobs;
+using Azure.Storage.Blobs.Models;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Stikling.Api.Data;
 using Stikling.Core.Sync;
 using static Stikling.Api.People.MeEndpoints;
@@ -364,5 +368,123 @@ public class PhotoTests(ApiFactory api)
         var response = await Upload(new SignedIn(viewer.Client, viewer.PersonId, viewer.CollectionId), id, "full", Jpeg(100));
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    // Blobs of their own, and nothing changed before the checks under the lock
+
+    private async Task<List<string>> BlobsOf(Guid collectionId, Guid photoId, PhotoSize size)
+    {
+        var container = api.Services.GetRequiredService<BlobServiceClient>().GetBlobContainerClient(Photos.PhotoStorage.ContainerName);
+        var names = new List<string>();
+        await foreach (var blob in container.GetBlobsAsync(new GetBlobsOptions { Prefix = Photos.PhotoStorage.LegacyBlobName(collectionId, photoId, size) }))
+            names.Add(blob.Name);
+        return names;
+    }
+
+    [Fact]
+    public async Task A_refused_overwrite_leaves_the_stored_image_as_it_was()
+    {
+        var me = await SignIn();
+        var id = await AddPhoto(me);
+        var other = await AddPhoto(me);
+        var kept = Jpeg((int)(ApiFactory.PhotoLimit / 2), fill: 0x11);
+        Assert.Equal(HttpStatusCode.NoContent, (await Upload(me, id, "full", kept)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Upload(me, other, "full", Jpeg((int)(ApiFactory.PhotoLimit / 3)))).StatusCode);
+
+        // Replacing it with a larger one would go past the collection's space
+        var refused = await Upload(me, id, "full", Jpeg((int)(ApiFactory.PhotoLimit * 3 / 4), fill: 0x22));
+
+        Assert.Equal(HttpStatusCode.InsufficientStorage, refused.StatusCode);
+        Assert.Equal(kept, await (await me.Client.GetAsync($"/collections/{me.CollectionId}/photos/{id}/full")).Content.ReadAsByteArrayAsync());
+        Assert.Single(await BlobsOf(me.CollectionId, id, PhotoSize.Full));
+    }
+
+    [Fact]
+    public async Task Each_upload_goes_to_a_blob_of_its_own_and_the_one_it_replaced_is_deleted()
+    {
+        var me = await SignIn();
+        var id = await AddPhoto(me);
+
+        await Upload(me, id, "full", Jpeg(100, fill: 0x01));
+        var first = Assert.Single(await BlobsOf(me.CollectionId, id, PhotoSize.Full));
+        await Upload(me, id, "full", Jpeg(200, fill: 0x02));
+        var second = Assert.Single(await BlobsOf(me.CollectionId, id, PhotoSize.Full));
+
+        Assert.NotEqual(first, second);
+        Assert.NotEqual(Photos.PhotoStorage.LegacyBlobName(me.CollectionId, id, PhotoSize.Full), second);
+        Assert.Equal(Jpeg(200, fill: 0x02), await (await me.Client.GetAsync($"/collections/{me.CollectionId}/photos/{id}/full")).Content.ReadAsByteArrayAsync());
+    }
+
+    [Fact]
+    public async Task An_image_sent_before_blobs_had_names_of_their_own_is_still_served_and_replaced_cleanly()
+    {
+        var me = await SignIn();
+        var id = await AddPhoto(me);
+        var old = Jpeg(300, fill: 0x33);
+        var legacy = Photos.PhotoStorage.LegacyBlobName(me.CollectionId, id, PhotoSize.Full);
+
+        // As an older version of the API kept it: the blob under the legacy name and a row with no name
+        await using (var scope = api.Services.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<Photos.PhotoStorage>().SaveAsync(legacy, BinaryData.FromBytes(old));
+        await api.WithDbAsync(async db =>
+        {
+            db.PhotoImages.Add(new PhotoImage { CollectionId = me.CollectionId, PhotoId = id, Size = PhotoSize.Full, Bytes = old.Length, UploadedAt = Monday });
+            await db.SaveChangesAsync();
+        });
+
+        Assert.Equal(old, await (await me.Client.GetAsync($"/collections/{me.CollectionId}/photos/{id}/full")).Content.ReadAsByteArrayAsync());
+
+        Assert.Equal(HttpStatusCode.NoContent, (await Upload(me, id, "full", Jpeg(100, fill: 0x44))).StatusCode);
+
+        Assert.Equal(Jpeg(100, fill: 0x44), await (await me.Client.GetAsync($"/collections/{me.CollectionId}/photos/{id}/full")).Content.ReadAsByteArrayAsync());
+        Assert.DoesNotContain(legacy, await BlobsOf(me.CollectionId, id, PhotoSize.Full));
+    }
+
+    [Fact]
+    public async Task A_helper_removed_while_their_image_is_on_its_way_gets_403_and_nothing_is_kept()
+    {
+        var (owner, helper) = await OwnerAndHelper();
+        var id = await AddPhoto(helper);
+        var body = new PausedContent(Jpeg(1000), "image/jpeg");
+
+        var sending = helper.Client.PutAsync($"/collections/{helper.CollectionId}/photos/{id}/full", body);
+        await body.StartedAsync();
+        await api.WithDbAsync(db => db.Memberships
+            .Where(m => m.CollectionId == owner.CollectionId && m.PersonId == helper.PersonId)
+            .ExecuteDeleteAsync());
+        body.Release();
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await sending).StatusCode);
+        Assert.Empty(await Stored(owner, id));
+        Assert.Empty(await BlobsOf(owner.CollectionId, id, PhotoSize.Full));
+    }
+
+    [Fact]
+    public async Task A_photo_given_to_someone_else_while_a_helper_sends_its_image_is_refused()
+    {
+        var (owner, helper) = await OwnerAndHelper();
+        var id = await AddPhoto(helper);
+        var body = new PausedContent(Jpeg(1000), "image/jpeg");
+
+        var sending = helper.Client.PutAsync($"/collections/{helper.CollectionId}/photos/{id}/full", body);
+        await body.StartedAsync();
+        await api.WithDbAsync(db => db.Records
+            .Where(r => r.CollectionId == owner.CollectionId && r.Kind == SyncKinds.Photos && r.Id == id)
+            .ExecuteUpdateAsync(set => set.SetProperty(r => r.CreatedBy, owner.PersonId)));
+        body.Release();
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await sending).StatusCode);
+        Assert.Empty(await Stored(owner, id));
+    }
+
+    [Fact]
+    public async Task The_stored_list_takes_a_small_body_only()
+    {
+        var me = await SignIn();
+        var huge = new StringContent("{\"ids\":[\"" + new string('a', 200_000) + "\"]}", System.Text.Encoding.UTF8, "application/json");
+
+        var response = await me.Client.PostAsync($"/collections/{me.CollectionId}/photos/stored", huge);
+
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
     }
 }

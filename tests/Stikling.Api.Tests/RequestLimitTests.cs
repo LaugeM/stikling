@@ -99,11 +99,78 @@ public class RequestLimitTests(ApiFactory api)
     }
 
     [Fact]
-    public async Task The_health_check_is_never_limited()
+    public async Task The_health_check_has_a_bucket_of_its_own_and_the_live_check_is_never_limited()
     {
-        var client = Limited().CreateClient();
+        var server = api.InEnvironment("Testing", new()
+        {
+            ["RequestLimits:HealthBurst"] = "3",
+            ["RequestLimits:HealthPerMinute"] = "1",
+        });
+        var client = server.CreateClient();
 
-        for (var i = 0; i < Burst + 5; i++)
-            Assert.NotEqual(HttpStatusCode.TooManyRequests, (await client.GetAsync("/health")).StatusCode);
+        var responses = new List<HttpResponseMessage>();
+        for (var i = 0; i < 6; i++)
+            responses.Add(await client.GetAsync("/health"));
+
+        Assert.All(responses.Take(3), r => Assert.Equal(HttpStatusCode.OK, r.StatusCode));
+        Assert.Contains(responses, r => r.StatusCode == HttpStatusCode.TooManyRequests);
+        for (var i = 0; i < 10; i++)
+            Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health/live")).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_person_signed_in_gets_the_tighter_bucket_of_a_costly_path_too()
+    {
+        var server = api.InEnvironment("Testing", new()
+        {
+            ["RequestLimits:InviteBurst"] = "2",
+            ["RequestLimits:InvitePerMinute"] = "1",
+        });
+        var client = ClientFor(server, ApiFactory.NewClerkUserId());
+        var wrong = $"/invites/{new string('b', 22)}";
+
+        var responses = new List<HttpResponseMessage>();
+        for (var i = 0; i < 5; i++)
+            responses.Add(await client.GetAsync(wrong));
+
+        Assert.All(responses.Take(2), r => Assert.Equal(HttpStatusCode.NotFound, r.StatusCode));
+        Assert.Contains(responses, r => r.StatusCode == HttpStatusCode.TooManyRequests);
+        // Everything else they send still has room
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/me")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Downloads_of_data_have_a_bucket_for_each_person()
+    {
+        var server = api.InEnvironment("Testing", new()
+        {
+            ["RequestLimits:ExportBurst"] = "1",
+            ["RequestLimits:ExportPerMinute"] = "1",
+        });
+        var client = ClientFor(server, ApiFactory.NewClerkUserId());
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/me")).StatusCode);
+
+        var first = await client.PostAsync("/me/export", null);
+        var second = await client.PostAsync("/me/export", null);
+
+        Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+        Assert.Equal(HttpStatusCode.TooManyRequests, second.StatusCode);
+    }
+
+    [Theory]
+    [InlineData(90, 1, 0.667)]
+    [InlineData(60, 1, 1.0)]
+    [InlineData(300, 1, 0.2)]
+    [InlineData(600, 1, 0.1)]
+    [InlineData(1200, 2, 0.1)]
+    [InlineData(1, 1, 60.0)]
+    public void A_rate_a_minute_is_kept_without_rounding_to_whole_seconds(int perMinute, int tokens, double seconds)
+    {
+        var bucket = Stikling.Api.Auth.RequestLimits.Bucket(10, perMinute);
+
+        Assert.Equal(tokens, bucket.TokensPerPeriod);
+        Assert.Equal(seconds, bucket.ReplenishmentPeriod.TotalSeconds, precision: 3);
+        // What it adds up to in a minute is the rate asked for
+        Assert.Equal(perMinute, tokens * 60 / bucket.ReplenishmentPeriod.TotalSeconds, precision: 0);
     }
 }

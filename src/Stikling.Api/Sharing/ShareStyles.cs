@@ -7,8 +7,6 @@ namespace Stikling.Api.Sharing;
 /// </summary>
 public static class ShareStyles
 {
-    public const string AppUrl = "https://stikling.app/";
-
     public const string Css = """
         @font-face {
           font-family: "Bricolage Grotesque";

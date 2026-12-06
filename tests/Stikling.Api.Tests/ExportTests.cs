@@ -287,4 +287,30 @@ public class ExportTests(ApiFactory api)
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
+
+    [Fact]
+    public async Task Someone_who_joins_later_doesnt_get_a_page_someone_else_turned_off_before()
+    {
+        var people = new PeopleSupport(api);
+        var owner = await people.SignIn();
+        var path = $"/collections/{owner.CollectionId}/public-page";
+        Assert.Equal(HttpStatusCode.Created, (await owner.Client.PostAsJsonAsync(path, new { language = "en" }, ApiFactory.Json)).StatusCode);
+        var settings = new
+        {
+            layout = "Shelves", order = "Newest", showPropagations = true, showSwap = false, showWishlist = false, showStories = false,
+            searchable = false, swapRequests = true, swapContact = "old-address@example.com",
+        };
+        Assert.Equal(HttpStatusCode.OK, (await owner.Client.PutAsJsonAsync(path, settings, ApiFactory.Json)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await owner.Client.DeleteAsync(path)).StatusCode);
+
+        var viewer = await people.Join(owner, Stikling.Api.Data.MemberRole.Viewer);
+        var theirs = await Export(new SignedIn(viewer.Client, viewer.PersonId, viewer.OwnCollectionId));
+        var ownersOwn = await Export(new SignedIn(owner.Client, owner.PersonId, owner.CollectionId));
+
+        Assert.Null(theirs.GetEntry($"collections/{owner.CollectionId}/publicPages.json"));
+        var kept = ownersOwn.GetEntry($"collections/{owner.CollectionId}/publicPages.json");
+        Assert.NotNull(kept);
+        using var reader = new StreamReader(kept.Open());
+        Assert.Contains("old-address@example.com", await reader.ReadToEndAsync());
+    }
 }

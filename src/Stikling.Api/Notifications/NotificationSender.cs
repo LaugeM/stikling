@@ -7,37 +7,49 @@ namespace Stikling.Api.Notifications;
 /// <summary>
 /// One run of the job that sends the daily notifications. The job is started every 15 minutes, and
 /// sends each person's text for the day when their time has come. The server only sends text the
-/// device made, and nothing here looks at the person's records.
+/// device made, and nothing here looks at the person's records. People are sent to
+/// <see cref="Parallelism"/> at a time, each with a database context of their own, so one push service
+/// that is slow to answer can't hold up everyone after them until their day counts as missed.
 /// </summary>
-public class NotificationSender(StiklingDbContext db, IPushSender push, TimeProvider clock, ILogger<NotificationSender> logger)
+public class NotificationSender(IServiceScopeFactory scopes, IPushSender push, TimeProvider clock, ILogger<NotificationSender> logger)
 {
+    /// <summary>How many people are sent to at the same time.</summary>
+    public const int Parallelism = 12;
+
     public async Task RunAsync(CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
-        var due = await db.NotificationSchedules.AsNoTracking()
-            .Where(s => s.NextSendAt <= now)
-            .Select(s => s.PersonId)
-            .ToListAsync(cancellationToken);
-
-        foreach (var personId in due)
+        List<Guid> due;
+        await using (var scope = scopes.CreateAsyncScope())
         {
-            try
-            {
-                await SendToAsync(personId, now, cancellationToken);
-            }
-            catch (Exception e) when (e is not OperationCanceledException)
-            {
-                // Each person is saved on their own, so the others are not sent twice. This one was claimed before it failed, so it isn't tried again
-                logger.LogError(e, "Sending a person's notification failed.");
-            }
-            finally
-            {
-                db.ChangeTracker.Clear();
-            }
+            due = await scope.ServiceProvider.GetRequiredService<StiklingDbContext>().NotificationSchedules.AsNoTracking()
+                .Where(s => s.NextSendAt <= now)
+                .Select(s => s.PersonId)
+                .ToListAsync(cancellationToken);
         }
+
+        await Parallel.ForEachAsync(
+            due,
+            new ParallelOptions { MaxDegreeOfParallelism = Parallelism, CancellationToken = cancellationToken },
+            async (personId, cancel) =>
+            {
+                // A DbContext is for one thing at a time, so each person gets their own
+                await using var scope = scopes.CreateAsyncScope();
+                var db = scope.ServiceProvider.GetRequiredService<StiklingDbContext>();
+                try
+                {
+                    await SendToAsync(db, personId, now, cancel);
+                }
+                catch (Exception e) when (e is not OperationCanceledException)
+                {
+                    // Each person is saved on their own, so the others are not sent twice. This one was claimed before it failed, so it isn't tried again.
+                    // Only the kind of error is logged, since a message from deeper down could quote a push endpoint
+                    logger.LogError("Sending a person's notification failed ({Error}).", e.GetType().Name);
+                }
+            });
     }
 
-    private async Task SendToAsync(Guid personId, DateTimeOffset now, CancellationToken cancellationToken)
+    private async Task SendToAsync(StiklingDbContext db, Guid personId, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var schedule = await db.NotificationSchedules.AsNoTracking().SingleOrDefaultAsync(s => s.PersonId == personId, cancellationToken);
         if (schedule?.NextSendAt is not { } due || due > now)

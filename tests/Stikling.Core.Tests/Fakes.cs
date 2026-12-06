@@ -787,7 +787,7 @@ internal sealed class FakeSyncServer : ISyncServer
 
             Pushed.Add(record);
             RecordStamp.TryRead(record.Data, out var stamp);
-            var stored = JsonSerializer.Deserialize<JsonElement>(SyncRules.AsStored(record.Data));
+            var stored = JsonSerializer.Deserialize<JsonElement>(SyncRules.AsStored(record.Kind, record.Data));
             var key = (collectionId, record.Kind, stamp.Id);
             if (!records.TryGetValue(key, out var current))
                 records[key] = (++lastVersion, stored, Caller);

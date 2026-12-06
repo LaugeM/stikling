@@ -1,3 +1,4 @@
+using Stikling.Api.Auth;
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
@@ -18,7 +19,7 @@ public static class ShareLinkEndpoints
 {
     public static IEndpointRouteBuilder MapShareLinks(this IEndpointRouteBuilder app)
     {
-        var shares = app.MapGroup("/collections/{collectionId:guid}/shares");
+        var shares = app.MapGroup("/collections/{collectionId:guid}/shares").WithJsonBodyLimit(JsonBodyLimits.Medium);
 
         shares.MapGet("", async (Guid collectionId, StiklingDbContext db, IOptions<ShareOptions> options) =>
         {
@@ -51,62 +52,65 @@ public static class ShareLinkEndpoints
                 return Results.NotFound();
 
             var now = clock.GetUtcNow();
-            await using var transaction = await db.Database.BeginTransactionAsync();
-
-            // Two devices can ask at once, so the checks and the insert take turns
-            await db.LockCollectionAsync(collectionId);
-
-            var kind = KindOf(request.SubjectType);
-            var subject = await db.Records
-                .Where(r => r.CollectionId == collectionId && r.Kind == kind && r.Id == request.SubjectId)
-                .Select(r => new { r.DeletedAt })
-                .SingleOrDefaultAsync();
-            if (subject is null || subject.DeletedAt is not null)
+            return await db.RetryingAsync(async () =>
             {
-                return Results.Problem(
-                    "It isn't on the server yet. Sync and try again.",
-                    statusCode: StatusCodes.Status409Conflict);
-            }
+                await using var transaction = await db.Database.BeginTransactionAsync();
 
-            var existing = await db.ShareLinks.AsNoTracking().SingleOrDefaultAsync(l =>
-                l.CollectionId == collectionId && l.SubjectId == request.SubjectId && l.TurnedOffAt == null);
-            if (existing is not null)
-                return Results.Ok(Info(existing, options.Value));
+                // Two devices can ask at once, so the checks and the insert take turns
+                await db.LockCollectionAsync(collectionId);
 
-            var active = await db.ShareLinks.CountAsync(l => l.CollectionId == collectionId && l.TurnedOffAt == null);
-            if (active >= ShareLinkRules.MaxActivePerCollection)
-            {
-                return Results.Problem(
-                    $"This collection already has {ShareLinkRules.MaxActivePerCollection} shared pages. Turn one off to share another.",
-                    statusCode: StatusCodes.Status409Conflict);
-            }
+                var kind = KindOf(request.SubjectType);
+                var subject = await db.Records
+                    .Where(r => r.CollectionId == collectionId && r.Kind == kind && r.Id == request.SubjectId)
+                    .Select(r => new { r.DeletedAt })
+                    .SingleOrDefaultAsync();
+                if (subject is null || subject.DeletedAt is not null)
+                {
+                    return Results.Problem(
+                        "It isn't on the server yet. Sync and try again.",
+                        statusCode: StatusCodes.Status409Conflict);
+                }
 
-            var since = now.AddDays(-1);
-            var recent = await db.ShareLinks.CountAsync(l => l.CreatedBy == person.Id && l.CreatedAt > since);
-            if (recent >= ShareLinkRules.MaxCreatedPerPersonPerDay)
-            {
-                return Results.Problem(
-                    $"You have turned on {ShareLinkRules.MaxCreatedPerPersonPerDay} shared pages today. Try again tomorrow.",
-                    statusCode: StatusCodes.Status429TooManyRequests);
-            }
+                var existing = await db.ShareLinks.AsNoTracking().SingleOrDefaultAsync(l =>
+                    l.CollectionId == collectionId && l.SubjectId == request.SubjectId && l.TurnedOffAt == null);
+                if (existing is not null)
+                    return Results.Ok(Info(existing, options.Value));
 
-            var link = new ShareLink
-            {
-                Token = NewToken(),
-                CollectionId = collectionId,
-                SubjectType = request.SubjectType,
-                SubjectId = request.SubjectId,
-                CreatedBy = person.Id,
-                CreatedAt = now,
-                UpdatedAt = now,
-                ShowNotes = request.ShowNotes,
-                TimeZone = KnownZone(request.TimeZone),
-            };
-            db.ShareLinks.Add(link);
-            await db.SaveChangesAsync();
-            await transaction.CommitAsync();
+                var active = await db.ShareLinks.CountAsync(l => l.CollectionId == collectionId && l.TurnedOffAt == null);
+                if (active >= ShareLinkRules.MaxActivePerCollection)
+                {
+                    return Results.Problem(
+                        $"This collection already has {ShareLinkRules.MaxActivePerCollection} shared pages. Turn one off to share another.",
+                        statusCode: StatusCodes.Status409Conflict);
+                }
 
-            return Results.Created($"/collections/{collectionId}/shares/{link.Id}", Info(link, options.Value));
+                var since = now.AddDays(-1);
+                var recent = await db.ShareLinks.CountAsync(l => l.CreatedBy == person.Id && l.CreatedAt > since);
+                if (recent >= ShareLinkRules.MaxCreatedPerPersonPerDay)
+                {
+                    return Results.Problem(
+                        $"You have turned on {ShareLinkRules.MaxCreatedPerPersonPerDay} shared pages today. Try again tomorrow.",
+                        statusCode: StatusCodes.Status429TooManyRequests);
+                }
+
+                var link = new ShareLink
+                {
+                    Token = NewToken(),
+                    CollectionId = collectionId,
+                    SubjectType = request.SubjectType,
+                    SubjectId = request.SubjectId,
+                    CreatedBy = person.Id,
+                    CreatedAt = now,
+                    UpdatedAt = now,
+                    ShowNotes = request.ShowNotes,
+                    TimeZone = KnownZone(request.TimeZone),
+                };
+                db.ShareLinks.Add(link);
+                await db.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                return Results.Created($"/collections/{collectionId}/shares/{link.Id}", Info(link, options.Value));
+            });
         })
         .RequireAuthorization(CollectionPolicies.Edit);
 

@@ -55,10 +55,29 @@ public class AuthenticationTests(ApiFactory api)
     }
 
     [Fact]
-    public async Task A_token_without_an_authorized_party_is_accepted()
+    public async Task A_token_without_an_authorized_party_is_turned_away()
     {
-        // Clerk only sets azp for requests made from a browser, so its docs check it when present
-        Assert.Equal(HttpStatusCode.OK, await GetMeWith(api.TokenFor(ApiFactory.NewClerkUserId(), authorizedParty: null)));
+        // The audience isn't checked, so azp is what ties a token to the app. Clerk sets it on every
+        // token made in a browser, which is the only place the app runs
+        Assert.Equal(HttpStatusCode.Unauthorized, await GetMeWith(api.TokenFor(ApiFactory.NewClerkUserId(), authorizedParty: null)));
+    }
+
+    [Theory]
+    [InlineData("not-a-token")]
+    [InlineData("e30.e30.e30")]
+    [InlineData("eyJ.eyJ.sig")]
+    [InlineData("!!!.###.$$$")]
+    public async Task A_malformed_token_is_a_401_and_never_a_500(string token)
+    {
+        Assert.Equal(HttpStatusCode.Unauthorized, await GetMeWith(token));
+    }
+
+    [Fact]
+    public async Task Health_live_answers_without_the_database()
+    {
+        var response = await api.CreateClient().GetAsync("/health/live");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
     [Fact]

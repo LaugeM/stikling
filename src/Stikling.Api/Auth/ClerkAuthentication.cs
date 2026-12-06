@@ -34,7 +34,7 @@ public static class ClerkAuthentication
                 jwt.Authority = clerk.Value.Authority;
                 jwt.MapInboundClaims = false;
 
-                // Clerk's session tokens have no audience. The azp check below does that job.
+                // Clerk's session tokens have no audience. The azp check below does that job, and requires it.
                 jwt.TokenValidationParameters.ValidateAudience = false;
                 jwt.TokenValidationParameters.NameClaimType = "sub";
 
@@ -51,11 +51,17 @@ public static class ClerkAuthentication
         return services;
     }
 
-    /// <summary>Turns the token away if it was issued to a site that isn't one of the app's origins.</summary>
+    /// <summary>
+    /// Turns the token away unless it was issued to one of the app's origins. The audience isn't checked,
+    /// so this is what ties a token to the app: one without <c>azp</c> is turned away too. Clerk sets it on
+    /// every token made in a browser, which is the only place the app runs.
+    /// </summary>
     public static void CheckAuthorizedParty(TokenValidatedContext context, AppOrigins origins)
     {
         var party = context.Principal?.FindFirstValue(AuthorizedPartyClaim);
-        if (party is not null && !origins.Allows(party))
-            context.Fail($"The token was issued to {party}, which is not one of the app's origins.");
+        if (party is null)
+            context.Fail("The token doesn't say which site it was issued to.");
+        else if (!origins.Allows(party))
+            context.Fail("The token was issued to a site that is not one of the app's origins.");
     }
 }

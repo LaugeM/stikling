@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Stikling.Api.Auth;
 using Stikling.Api.Collections;
 using Stikling.Api.Data;
 using Stikling.Core.Sync;
@@ -17,7 +18,7 @@ public static class PhotoEndpoints
         var photos = app.MapGroup("/collections/{collectionId:guid}/photos");
 
         // POST: which of these photos have images here. A POST, since a list of ids is too long for an address
-        photos.MapPost("/stored", async (Guid collectionId, StoredPhotosRequest request, StiklingDbContext db) =>
+        photos.MapPost("/stored", async (Guid collectionId, StoredPhotosRequest request, StiklingDbContext db, CancellationToken cancellation) =>
         {
             var ids = request.Ids ?? [];
             if (ids.Count > PhotoRules.BatchSize)
@@ -31,14 +32,15 @@ public static class PhotoEndpoints
             var images = await db.PhotoImages
                 .Where(i => i.CollectionId == collectionId && ids.Contains(i.PhotoId))
                 .Select(i => new { i.PhotoId, i.Size })
-                .ToListAsync();
+                .ToListAsync(cancellation);
 
             return Results.Ok(new StoredPhotosResponse(images
                 .GroupBy(i => i.PhotoId)
                 .Select(g => new StoredPhoto(g.Key, g.Any(i => i.Size == PhotoSize.Full), g.Any(i => i.Size == PhotoSize.Thumbnail)))
                 .ToList()));
         })
-        .RequireAuthorization(CollectionPolicies.View);
+        .RequireAuthorization(CollectionPolicies.View)
+        .WithJsonBodyLimit(JsonBodyLimits.Small);
 
         photos.MapGet("/usage", async (Guid collectionId, StiklingDbContext db, IOptions<PhotoOptions> options) =>
             new PhotoUsage(await UsedAsync(db, collectionId), options.Value.MaxBytesPerCollection))
@@ -52,7 +54,7 @@ public static class PhotoEndpoints
             // Only the app reads these, with a token. The share and public pages serve theirs inline, to be opened in a tab.
             http.Response.Headers.ContentDisposition = "attachment";
 
-            return await ImageAsync(db, storage, collectionId, photoId, which);
+            return await ImageAsync(db, storage, collectionId, photoId, which, http.RequestAborted);
         })
         .RequireAuthorization(CollectionPolicies.View);
 
@@ -64,23 +66,17 @@ public static class PhotoEndpoints
             if (ParseSize(size) is not { } which)
                 return Results.NotFound();
 
-            // A helper may only send images for a photo they added themselves
+            // A helper may only send images for a photo they added themselves. Checked here so an image
+            // that would be refused isn't read or stored, and again below with the collection locked
             var caller = http.Rights();
-            if (!caller.Allows(CollectionRight.Edit))
-            {
-                var owner = await db.Records
-                    .Where(r => r.CollectionId == collectionId && r.Kind == SyncKinds.Photos && r.Id == photoId)
-                    .Select(r => new { r.CreatedBy })
-                    .SingleOrDefaultAsync();
-                if (owner is not null && owner.CreatedBy != caller.PersonId)
-                    return Results.Problem(PeopleRules.HelperOwnershipProblem, statusCode: StatusCodes.Status403Forbidden);
-            }
+            if (await HelperProblemAsync(db, collectionId, photoId, caller) is { } refused)
+                return refused;
 
             // The record says whether the photo is still wanted
             if (await PhotoProblemAsync(db, collectionId, photoId) is { } problem)
                 return problem;
 
-            if (await ReadImageAsync(request) is not { } image)
+            if (await ReadImageAsync(request, http.RequestAborted) is not { } image)
                 return Results.Problem($"An image can be at most {PhotoRules.MaxImageBytes} bytes.", statusCode: StatusCodes.Status413PayloadTooLarge);
             if (PhotoRules.FormatOf(image) is null)
                 return Results.Problem("The image needs to be a WebP or a JPEG.", statusCode: StatusCodes.Status415UnsupportedMediaType);
@@ -89,44 +85,82 @@ public static class PhotoEndpoints
             if (await UsedAfterAsync(db, collectionId, photoId, which, image.Length) > limit)
                 return Full(limit);
 
-            await storage.SaveAsync(collectionId, photoId, which, BinaryData.FromBytes(image));
+            // A blob of its own, so an image that is refused below never overwrites the one already kept
+            var blobName = PhotoStorage.NewBlobName(collectionId, photoId, which);
+            await storage.SaveAsync(blobName, BinaryData.FromBytes(image), http.RequestAborted);
 
-            // Checked again while no other change to the collection can happen, since two devices
-            // can send images at once, and the photo may have been deleted in the meantime
-            await using var transaction = await db.Database.BeginTransactionAsync();
-            await db.LockCollectionAsync(collectionId);
-
-            var existing = await db.PhotoImages.FindAsync(collectionId, photoId, which);
-            var nowProblem = await PhotoProblemAsync(db, collectionId, photoId);
-            var tooBig = await UsedAfterAsync(db, collectionId, photoId, which, image.Length) > limit;
-            if (nowProblem is not null || tooBig)
+            (IResult Result, string? Unused) outcome;
+            try
             {
-                // The one just saved only replaced an image here when there was a row for it
-                if (existing is null)
-                    await storage.DeleteAsync(collectionId, photoId, which);
-                return nowProblem ?? Full(limit);
-            }
-
-            if (existing is null)
-            {
-                db.PhotoImages.Add(new PhotoImage
+                outcome = await db.RetryingAsync(async () =>
                 {
-                    CollectionId = collectionId,
-                    PhotoId = photoId,
-                    Size = which,
-                    Bytes = image.Length,
-                    UploadedAt = clock.GetUtcNow(),
+                    // Checked again while no other change to the collection can happen, since two devices can
+                    // send images at once, the photo may have been deleted, and the caller may have been
+                    // removed or made a viewer since the request came in
+                    await using var transaction = await db.Database.BeginTransactionAsync();
+                    await db.LockCollectionAsync(collectionId);
+
+                    var existing = await db.PhotoImages.FindAsync(collectionId, photoId, which);
+                    // A retry after a dropped commit reply sees the row already pointing at this upload
+                    if (existing?.BlobName == blobName)
+                        return (Results.NoContent(), (string?)null);
+
+                    if (await db.RightsNowAsync(collectionId, caller.PersonId) is not { } rights || !rights.Allows(CollectionRight.Help))
+                        return (CollectionPolicies.NoLongerAllowed(), (string?)blobName);
+                    if (await HelperProblemAsync(db, collectionId, photoId, rights) is { } nowRefused)
+                        return (nowRefused, blobName);
+                    if (await PhotoProblemAsync(db, collectionId, photoId) is { } nowProblem)
+                        return (nowProblem, blobName);
+                    if (await UsedAfterAsync(db, collectionId, photoId, which, image.Length) > limit)
+                        return (Full(limit), blobName);
+
+                    string? replaced = null;
+                    if (existing is null)
+                    {
+                        db.PhotoImages.Add(new PhotoImage
+                        {
+                            CollectionId = collectionId,
+                            PhotoId = photoId,
+                            Size = which,
+                            Bytes = image.Length,
+                            UploadedAt = clock.GetUtcNow(),
+                            BlobName = blobName,
+                        });
+                    }
+                    else
+                    {
+                        replaced = PhotoStorage.BlobNameOf(existing);
+                        existing.Bytes = image.Length;
+                        existing.UploadedAt = clock.GetUtcNow();
+                        existing.BlobName = blobName;
+                    }
+
+                    await db.SaveChangesAsync();
+                    await transaction.CommitAsync();
+                    return (Results.NoContent(), replaced);
                 });
             }
-            else
+            catch
             {
-                existing.Bytes = image.Length;
-                existing.UploadedAt = clock.GetUtcNow();
+                try
+                {
+                    var kept = await db.PhotoImages.AsNoTracking()
+                        .AnyAsync(i => i.CollectionId == collectionId && i.PhotoId == photoId && i.Size == which && i.BlobName == blobName);
+                    if (!kept)
+                        await storage.DeleteAsync([blobName]);
+                }
+                catch
+                {
+                    // If the database cannot confirm whether the commit landed, leave the blob rather than risking a dangling row
+                }
+                throw;
             }
 
-            await db.SaveChangesAsync();
-            await transaction.CommitAsync();
-            return Results.NoContent();
+            // The blob nothing points at now: the one just sent when it was refused, or the image it
+            // replaced. Deleted after the transaction, so the collection isn't locked while storage answers
+            if (outcome.Unused is { } unused)
+                await storage.DeleteAsync([unused]);
+            return outcome.Result;
         })
         .RequireAuthorization(CollectionPolicies.Help);
 
@@ -142,21 +176,52 @@ public static class PhotoEndpoints
 
     /// <summary>
     /// The image with the content type it was saved as, or 404 when it isn't there. The share page
-    /// serves its images through this too, after it has decided the photo may be seen.
+    /// serves its images through this too, after it has decided the photo may be seen. Only the first
+    /// bytes are read to tell what kind it is, and the rest goes straight from storage to the response.
     /// </summary>
-    internal static async Task<IResult> ImageAsync(StiklingDbContext db, PhotoStorage storage, Guid collectionId, Guid photoId, PhotoSize which)
+    internal static async Task<IResult> ImageAsync(
+        StiklingDbContext db, PhotoStorage storage, Guid collectionId, Guid photoId, PhotoSize which, CancellationToken cancellationToken = default)
     {
-        var there = await db.PhotoImages.AnyAsync(i => i.CollectionId == collectionId && i.PhotoId == photoId && i.Size == which);
-        if (!there || await storage.OpenAsync(collectionId, photoId, which) is not { } stream)
+        var row = await db.PhotoImages.AsNoTracking()
+            .Where(i => i.CollectionId == collectionId && i.PhotoId == photoId && i.Size == which)
+            .Select(i => new { i.BlobName })
+            .SingleOrDefaultAsync(cancellationToken);
+        if (row is null)
             return Results.NotFound();
 
-        // An image is at most MaxImageBytes, so it can be read whole to tell what kind it is
-        using var memory = new MemoryStream();
-        await using (stream)
-            await stream.CopyToAsync(memory);
-        var bytes = memory.ToArray();
+        var blobName = row.BlobName ?? PhotoStorage.LegacyBlobName(collectionId, photoId, which);
+        if (await storage.OpenAsync(blobName, cancellationToken) is not { } stream)
+            return Results.NotFound();
 
-        return Results.Bytes(bytes, (PhotoRules.FormatOf(bytes) ?? ImageFormat.Jpeg).ContentType);
+        return await StreamedAsync(stream, head => (PhotoRules.FormatOf(head) ?? ImageFormat.Jpeg).ContentType, cancellationToken);
+    }
+
+    /// <summary>
+    /// Sends a stream from storage on to the response, with a content type told from its first bytes.
+    /// Nothing but those bytes is held in memory.
+    /// </summary>
+    internal static async Task<IResult> StreamedAsync(Stream stream, Func<ReadOnlySpan<byte>, string> contentTypeOf, CancellationToken cancellationToken)
+    {
+        var head = new byte[16];
+        int read;
+        try
+        {
+            read = await stream.ReadAtLeastAsync(head, head.Length, throwOnEndOfStream: false, cancellationToken);
+        }
+        catch
+        {
+            await stream.DisposeAsync();
+            throw;
+        }
+
+        return Results.Stream(async body =>
+        {
+            await using (stream)
+            {
+                await body.WriteAsync(head.AsMemory(0, read));
+                await stream.CopyToAsync(body);
+            }
+        }, contentTypeOf(head.AsSpan(0, read)));
     }
 
     /// <summary>The space the collection's photo images and attached files take together. They share one limit.</summary>
@@ -171,6 +236,21 @@ public static class PhotoEndpoints
             .Where(i => i.CollectionId == collectionId && i.PhotoId == photoId && i.Size == size)
             .SumAsync(i => i.Bytes);
         return await UsedAsync(db, collectionId) - replaced + bytes;
+    }
+
+    /// <summary>Why someone who isn't an editor can't send images for this photo, or null when they can: only for a photo they added themselves.</summary>
+    private static async Task<IResult?> HelperProblemAsync(StiklingDbContext db, Guid collectionId, Guid photoId, MemberRights rights)
+    {
+        if (rights.Allows(CollectionRight.Edit))
+            return null;
+
+        var owner = await db.Records
+            .Where(r => r.CollectionId == collectionId && r.Kind == SyncKinds.Photos && r.Id == photoId)
+            .Select(r => new { r.CreatedBy })
+            .SingleOrDefaultAsync();
+        return owner is not null && owner.CreatedBy != rights.PersonId
+            ? Results.Problem(PeopleRules.HelperOwnershipProblem, statusCode: StatusCodes.Status403Forbidden)
+            : null;
     }
 
     /// <summary>Why the photo can't have images, or null when it can.</summary>
@@ -194,7 +274,7 @@ public static class PhotoEndpoints
             statusCode: StatusCodes.Status507InsufficientStorage);
 
     /// <summary>The body, or null when it's larger than an image may be.</summary>
-    private static async Task<byte[]?> ReadImageAsync(HttpRequest request)
+    private static async Task<byte[]?> ReadImageAsync(HttpRequest request, CancellationToken cancellationToken)
     {
         if (request.ContentLength > PhotoRules.MaxImageBytes)
             return null;
@@ -202,7 +282,7 @@ public static class PhotoEndpoints
         using var image = new MemoryStream();
         var chunk = new byte[81920];
         int read;
-        while ((read = await request.Body.ReadAsync(chunk)) > 0)
+        while ((read = await request.Body.ReadAsync(chunk, cancellationToken)) > 0)
         {
             image.Write(chunk, 0, read);
             if (image.Length > PhotoRules.MaxImageBytes)

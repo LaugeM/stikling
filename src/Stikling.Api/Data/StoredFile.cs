@@ -15,4 +15,11 @@ public class StoredFile
     public string ContentType { get; set; } = "";
 
     public DateTimeOffset StoredAt { get; set; }
+
+    /// <summary>
+    /// The blob the bytes are in. Each upload goes to a new blob, so one that is turned away can't
+    /// overwrite the bytes already here. Null for files sent before this was kept, which are in the
+    /// blob named by <see cref="Files.FileStorage.LegacyBlobName"/>.
+    /// </summary>
+    public string? BlobName { get; set; }
 }

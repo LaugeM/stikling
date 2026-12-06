@@ -1,5 +1,7 @@
+using Stikling.Api.Auth;
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Stikling.Api.Collections;
@@ -17,7 +19,7 @@ public static class PublicPageEndpoints
 {
     public static IEndpointRouteBuilder MapPublicPageSettings(this IEndpointRouteBuilder app)
     {
-        var pages = app.MapGroup("/collections/{collectionId:guid}/public-page");
+        var pages = app.MapGroup("/collections/{collectionId:guid}/public-page").WithJsonBodyLimit(JsonBodyLimits.Small);
 
         pages.MapGet("", async (Guid collectionId, StiklingDbContext db, IOptions<ShareOptions> options) =>
         {
@@ -38,39 +40,42 @@ public static class PublicPageEndpoints
                 return Results.NotFound();
 
             var now = clock.GetUtcNow();
-            await using var transaction = await db.Database.BeginTransactionAsync();
-
-            // Two devices can ask at once, so the checks and the insert take turns
-            await db.LockCollectionAsync(collectionId);
-
-            var existing = await db.PublicPages.AsNoTracking().SingleOrDefaultAsync(p => p.CollectionId == collectionId && p.TurnedOffAt == null);
-            if (existing is not null)
-                return Results.Ok(Info(existing, options.Value));
-
-            var since = now.AddDays(-1);
-            var recent = await db.PublicPages.CountAsync(p => p.CreatedBy == person.Id && p.CreatedAt > since);
-            if (recent >= PublicPageRules.MaxTurnedOnPerPersonPerDay)
+            return await db.RetryingAsync(async () =>
             {
-                return Results.Problem(
-                    $"You have turned on {PublicPageRules.MaxTurnedOnPerPersonPerDay} public pages today. Try again tomorrow.",
-                    statusCode: StatusCodes.Status429TooManyRequests);
-            }
+                await using var transaction = await db.Database.BeginTransactionAsync();
 
-            var page = new PublicPage
-            {
-                Token = NewToken(),
-                CollectionId = collectionId,
-                CreatedBy = person.Id,
-                CreatedAt = now,
-                UpdatedAt = now,
-                Language = PublicPageLanguages.Normalize(request?.Language),
-                TimeZone = ShareLinkEndpoints.KnownZone(request?.TimeZone),
-            };
-            db.PublicPages.Add(page);
-            await db.SaveChangesAsync();
-            await transaction.CommitAsync();
+                // Two devices can ask at once, so the checks and the insert take turns
+                await db.LockCollectionAsync(collectionId);
 
-            return Results.Created($"/collections/{collectionId}/public-page", Info(page, options.Value));
+                var existing = await db.PublicPages.AsNoTracking().SingleOrDefaultAsync(p => p.CollectionId == collectionId && p.TurnedOffAt == null);
+                if (existing is not null)
+                    return Results.Ok(Info(existing, options.Value));
+
+                var since = now.AddDays(-1);
+                var recent = await db.PublicPages.CountAsync(p => p.CreatedBy == person.Id && p.CreatedAt > since);
+                if (recent >= PublicPageRules.MaxTurnedOnPerPersonPerDay)
+                {
+                    return Results.Problem(
+                        $"You have turned on {PublicPageRules.MaxTurnedOnPerPersonPerDay} public pages today. Try again tomorrow.",
+                        statusCode: StatusCodes.Status429TooManyRequests);
+                }
+
+                var page = new PublicPage
+                {
+                    Token = NewToken(),
+                    CollectionId = collectionId,
+                    CreatedBy = person.Id,
+                    CreatedAt = now,
+                    UpdatedAt = now,
+                    Language = PublicPageLanguages.Normalize(request?.Language),
+                    TimeZone = ShareLinkEndpoints.KnownZone(request?.TimeZone),
+                };
+                db.PublicPages.Add(page);
+                await db.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                return Results.Created($"/collections/{collectionId}/public-page", Info(page, options.Value));
+            });
         })
         .RequireAuthorization(CollectionPolicies.Edit);
 
@@ -146,61 +151,64 @@ public static class PublicPageEndpoints
             }
 
             var now = clock.GetUtcNow();
-            await using var transaction = await db.Database.BeginTransactionAsync();
-
-            // Names are claimed one collection at a time, and the page's own limit is read and written here
-            await db.LockCollectionAsync(collectionId);
-
-            var page = await db.PublicPages.SingleOrDefaultAsync(p => p.CollectionId == collectionId && p.TurnedOffAt == null);
-            if (page is null)
-                return Results.NotFound();
-
-            // Giving the name up keeps its hash, so nobody can take it, and the old address answers "turned off"
-            if (name is null)
+            return await db.RetryingAsync(async () =>
             {
-                if (page.Name is not null)
+                await using var transaction = await db.Database.BeginTransactionAsync();
+
+                // Names are claimed one collection at a time, and the page's own limit is read and written here
+                await db.LockCollectionAsync(collectionId);
+
+                var page = await db.PublicPages.SingleOrDefaultAsync(p => p.CollectionId == collectionId && p.TurnedOffAt == null);
+                if (page is null)
+                    return Results.NotFound();
+
+                // Giving the name up keeps its hash, so nobody can take it, and the old address answers "turned off"
+                if (name is null)
                 {
-                    page.Name = null;
-                    page.UpdatedAt = now;
+                    if (page.Name is not null)
+                    {
+                        page.Name = null;
+                        page.UpdatedAt = now;
+                        await db.SaveChangesAsync();
+                        await transaction.CommitAsync();
+                    }
+                    return Results.Ok(Info(page, options.Value));
+                }
+
+                if (page.Name == name)
+                    return Results.Ok(Info(page, options.Value));
+
+                var hash = PublicPageRules.NameHash(name);
+                if (await db.PublicPageNames.AnyAsync(n => n.NameHash == hash))
+                    return Taken();
+
+                var since = now.AddDays(-1);
+                var claims = page.NameClaims.Where(c => c > since).ToList();
+                if (claims.Count >= PublicPageRules.MaxNamesPerPagePerDay)
+                {
+                    return Results.Problem(
+                        $"The name of a page can be changed {PublicPageRules.MaxNamesPerPagePerDay} times a day. Try again tomorrow.",
+                        statusCode: StatusCodes.Status429TooManyRequests);
+                }
+
+                db.PublicPageNames.Add(new PublicPageName { NameHash = hash });
+                claims.Add(now);
+                page.NameClaims = claims;
+                page.Name = name;
+                page.UpdatedAt = now;
+                try
+                {
                     await db.SaveChangesAsync();
                     await transaction.CommitAsync();
                 }
+                catch (DbUpdateException e) when (e.InnerException is SqlException { Number: 2601 or 2627 })
+                {
+                    // Someone else claimed the same name at the same moment, in another collection
+                    return Taken();
+                }
+
                 return Results.Ok(Info(page, options.Value));
-            }
-
-            if (page.Name == name)
-                return Results.Ok(Info(page, options.Value));
-
-            var hash = PublicPageRules.NameHash(name);
-            if (await db.PublicPageNames.AnyAsync(n => n.NameHash == hash))
-                return Taken();
-
-            var since = now.AddDays(-1);
-            var claims = page.NameClaims.Where(c => c > since).ToList();
-            if (claims.Count >= PublicPageRules.MaxNamesPerPagePerDay)
-            {
-                return Results.Problem(
-                    $"The name of a page can be changed {PublicPageRules.MaxNamesPerPagePerDay} times a day. Try again tomorrow.",
-                    statusCode: StatusCodes.Status429TooManyRequests);
-            }
-
-            db.PublicPageNames.Add(new PublicPageName { NameHash = hash });
-            claims.Add(now);
-            page.NameClaims = claims;
-            page.Name = name;
-            page.UpdatedAt = now;
-            try
-            {
-                await db.SaveChangesAsync();
-                await transaction.CommitAsync();
-            }
-            catch (DbUpdateException)
-            {
-                // Someone else claimed the same name at the same moment, in another collection
-                return Taken();
-            }
-
-            return Results.Ok(Info(page, options.Value));
+            });
         })
         .RequireAuthorization(CollectionPolicies.Edit);
 

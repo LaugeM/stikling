@@ -98,8 +98,7 @@ public class FileTests(ApiFactory api)
     private async Task<bool> BytesAreStored(Guid collectionId, Guid fileId)
     {
         await using var scope = api.Services.CreateAsyncScope();
-        await using var bytes = await scope.ServiceProvider.GetRequiredService<FileStorage>().OpenAsync(collectionId, fileId);
-        return bytes is not null;
+        return await scope.ServiceProvider.GetRequiredService<FileStorage>().AnyAsync(collectionId, fileId);
     }
 
     // Sending and fetching

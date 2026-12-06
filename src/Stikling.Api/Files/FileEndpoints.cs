@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Stikling.Api.Auth;
 using Stikling.Api.Collections;
 using Stikling.Api.Data;
 using Stikling.Api.Photos;
@@ -37,38 +38,35 @@ public static class FileEndpoints
 
             return Results.Ok(new StoredFilesResponse(there));
         })
-        .RequireAuthorization(CollectionPolicies.View);
+        .RequireAuthorization(CollectionPolicies.View)
+        .WithJsonBodyLimit(JsonBodyLimits.Small);
 
         files.MapGet("/{fileId:guid}", async (Guid collectionId, Guid fileId, HttpContext http, StiklingDbContext db, FileStorage storage) =>
         {
             var row = await db.StoredFiles.AsNoTracking()
                 .Where(f => f.CollectionId == collectionId && f.FileId == fileId)
-                .Select(f => new { f.ContentType })
-                .SingleOrDefaultAsync();
-            if (row is null || await storage.OpenAsync(collectionId, fileId) is not { } stream)
+                .Select(f => new { f.ContentType, f.BlobName })
+                .SingleOrDefaultAsync(http.RequestAborted);
+            if (row is null || await storage.OpenAsync(row.BlobName ?? FileStorage.LegacyBlobName(collectionId, fileId), http.RequestAborted) is not { } stream)
                 return Results.NotFound();
 
-            // At most MaxFileBytes, so it can be read whole
-            using var memory = new MemoryStream();
-            await using (stream)
-                await stream.CopyToAsync(memory);
             // The app fetches the bytes and opens them itself. A PDF opened straight from this address is
-            // downloaded instead of shown on the API's own origin.
+            // downloaded instead of shown on the API's own origin. They go straight from storage to the response.
             http.Response.Headers.ContentDisposition = "attachment";
-            return Results.Bytes(memory.ToArray(), row.ContentType);
+            return Results.Stream(stream, row.ContentType);
         })
         .RequireAuthorization(CollectionPolicies.View);
 
         // PUT: the bytes as they are stored on the device, a PDF, a WebP or a JPEG, as the body
         files.MapPut("/{fileId:guid}", async (
-            Guid collectionId, Guid fileId, HttpRequest request,
+            Guid collectionId, Guid fileId, HttpRequest request, HttpContext http,
             StiklingDbContext db, FileStorage storage, IOptions<PhotoOptions> options, TimeProvider clock) =>
         {
             // The record says whether the file is still wanted
             if (await FileProblemAsync(db, collectionId, fileId) is { } problem)
                 return problem;
 
-            if (await ReadAsync(request) is not { } bytes)
+            if (await ReadAsync(request, http.RequestAborted) is not { } bytes)
                 return Results.Problem($"A file can be at most {FileRules.MaxFileBytes} bytes.", statusCode: StatusCodes.Status413PayloadTooLarge);
             if (FileRules.FormatOf(bytes) is not { } format)
                 return Results.Problem("The file needs to be a PDF, a WebP or a JPEG.", statusCode: StatusCodes.Status415UnsupportedMediaType);
@@ -77,45 +75,80 @@ public static class FileEndpoints
             if (await UsedAfterAsync(db, collectionId, fileId, bytes.Length) > limit)
                 return Full(limit);
 
-            await storage.SaveAsync(collectionId, fileId, BinaryData.FromBytes(bytes));
+            // A blob of its own, so bytes that are refused below never overwrite the ones already kept
+            var callerId = http.Rights().PersonId;
+            var blobName = FileStorage.NewBlobName(collectionId, fileId);
+            await storage.SaveAsync(blobName, BinaryData.FromBytes(bytes), http.RequestAborted);
 
-            // Checked again while no other change to the collection can happen, since two devices
-            // can send at once, and the file may have been deleted in the meantime
-            await using var transaction = await db.Database.BeginTransactionAsync();
-            await db.LockCollectionAsync(collectionId);
-
-            var existing = await db.StoredFiles.FindAsync(collectionId, fileId);
-            var nowProblem = await FileProblemAsync(db, collectionId, fileId);
-            var tooBig = await UsedAfterAsync(db, collectionId, fileId, bytes.Length) > limit;
-            if (nowProblem is not null || tooBig)
+            (IResult Result, string? Unused) outcome;
+            try
             {
-                // The one just saved only replaced bytes here when there was a row for them
-                if (existing is null)
-                    await storage.DeleteAsync(collectionId, fileId);
-                return nowProblem ?? Full(limit);
-            }
-
-            if (existing is null)
-            {
-                db.StoredFiles.Add(new StoredFile
+                outcome = await db.RetryingAsync(async () =>
                 {
-                    CollectionId = collectionId,
-                    FileId = fileId,
-                    Bytes = bytes.Length,
-                    ContentType = format.ContentType,
-                    StoredAt = clock.GetUtcNow(),
+                    // Checked again while no other change to the collection can happen, since two devices
+                    // can send at once, the file may have been deleted, and the caller may no longer be an editor
+                    await using var transaction = await db.Database.BeginTransactionAsync();
+                    await db.LockCollectionAsync(collectionId);
+
+                    var existing = await db.StoredFiles.FindAsync(collectionId, fileId);
+                    // A retry after a dropped commit reply sees the row already pointing at this upload
+                    if (existing?.BlobName == blobName)
+                        return (Results.NoContent(), (string?)null);
+
+                    if (await db.RightsNowAsync(collectionId, callerId) is not { } rights || !rights.Allows(CollectionRight.Edit))
+                        return (CollectionPolicies.NoLongerAllowed(), (string?)blobName);
+                    if (await FileProblemAsync(db, collectionId, fileId) is { } nowProblem)
+                        return (nowProblem, blobName);
+                    if (await UsedAfterAsync(db, collectionId, fileId, bytes.Length) > limit)
+                        return (Full(limit), blobName);
+
+                    string? replaced = null;
+                    if (existing is null)
+                    {
+                        db.StoredFiles.Add(new StoredFile
+                        {
+                            CollectionId = collectionId,
+                            FileId = fileId,
+                            Bytes = bytes.Length,
+                            ContentType = format.ContentType,
+                            StoredAt = clock.GetUtcNow(),
+                            BlobName = blobName,
+                        });
+                    }
+                    else
+                    {
+                        replaced = FileStorage.BlobNameOf(existing);
+                        existing.Bytes = bytes.Length;
+                        existing.ContentType = format.ContentType;
+                        existing.StoredAt = clock.GetUtcNow();
+                        existing.BlobName = blobName;
+                    }
+
+                    await db.SaveChangesAsync();
+                    await transaction.CommitAsync();
+                    return (Results.NoContent(), replaced);
                 });
             }
-            else
+            catch
             {
-                existing.Bytes = bytes.Length;
-                existing.ContentType = format.ContentType;
-                existing.StoredAt = clock.GetUtcNow();
+                try
+                {
+                    var kept = await db.StoredFiles.AsNoTracking()
+                        .AnyAsync(f => f.CollectionId == collectionId && f.FileId == fileId && f.BlobName == blobName);
+                    if (!kept)
+                        await storage.DeleteAsync([blobName]);
+                }
+                catch
+                {
+                    // If the database cannot confirm whether the commit landed, leave the blob rather than risking a dangling row
+                }
+                throw;
             }
 
-            await db.SaveChangesAsync();
-            await transaction.CommitAsync();
-            return Results.NoContent();
+            // The blob nothing points at now, deleted once the collection is no longer locked
+            if (outcome.Unused is { } unused)
+                await storage.DeleteAsync([unused]);
+            return outcome.Result;
         })
         .RequireAuthorization(CollectionPolicies.Edit);
 
@@ -152,7 +185,7 @@ public static class FileEndpoints
             statusCode: StatusCodes.Status507InsufficientStorage);
 
     /// <summary>The body, or null when it's larger than a file may be.</summary>
-    private static async Task<byte[]?> ReadAsync(HttpRequest request)
+    private static async Task<byte[]?> ReadAsync(HttpRequest request, CancellationToken cancellationToken)
     {
         if (request.ContentLength > FileRules.MaxFileBytes)
             return null;
@@ -160,7 +193,7 @@ public static class FileEndpoints
         using var bytes = new MemoryStream();
         var chunk = new byte[81920];
         int read;
-        while ((read = await request.Body.ReadAsync(chunk)) > 0)
+        while ((read = await request.Body.ReadAsync(chunk, cancellationToken)) > 0)
         {
             bytes.Write(chunk, 0, read);
             if (bytes.Length > FileRules.MaxFileBytes)

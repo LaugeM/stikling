@@ -38,23 +38,24 @@ public static class DatabaseStartup
     /// between the two migrations, while the column is there. The hash is set again from C#, though the
     /// migration computed the same in SQL.
     /// </summary>
-    public static async Task EncryptPlainTokensAsync(StiklingDbContext db, InviteTokens tokens)
-    {
-        await using var transaction = await db.Database.BeginTransactionAsync();
-        var plain = await db.Database
-            .SqlQuery<PlainToken>($"SELECT Id, Token FROM Invites WHERE Token IS NOT NULL")
-            .ToListAsync();
-
-        foreach (var row in plain)
+    public static Task EncryptPlainTokensAsync(StiklingDbContext db, InviteTokens tokens) =>
+        db.RetryingAsync(async () =>
         {
-            var hash = InviteTokens.Hash(row.Token);
-            var ciphertext = tokens.Encrypt(row.Id, row.Token);
-            await db.Database.ExecuteSqlAsync(
-                $"UPDATE Invites SET TokenHash = {hash}, TokenCiphertext = {ciphertext}, Token = NULL WHERE Id = {row.Id}");
-        }
+            await using var transaction = await db.Database.BeginTransactionAsync();
+            var plain = await db.Database
+                .SqlQuery<PlainToken>($"SELECT Id, Token FROM Invites WHERE Token IS NOT NULL")
+                .ToListAsync();
 
-        await transaction.CommitAsync();
-    }
+            foreach (var row in plain)
+            {
+                var hash = InviteTokens.Hash(row.Token);
+                var ciphertext = tokens.Encrypt(row.Id, row.Token);
+                await db.Database.ExecuteSqlAsync(
+                    $"UPDATE Invites SET TokenHash = {hash}, TokenCiphertext = {ciphertext}, Token = NULL WHERE Id = {row.Id}");
+            }
+
+            await transaction.CommitAsync();
+        });
 
     /// <summary>
     /// Reads the newest open invite's token with the key, so a key that was changed or mistyped stops the API

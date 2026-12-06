@@ -28,4 +28,11 @@ public class SyncedRecord
     public Guid? CreatedBy { get; set; }
 
     public required string Data { get; set; }
+
+    /// <summary>
+    /// The record's <c>subjectId</c>, read from <see cref="Data"/> by SQL Server and kept in a computed
+    /// column with an index, so the share and public pages find a plant's photos and entries without
+    /// reading every record's JSON. Null when the record has none. Never written from here.
+    /// </summary>
+    public Guid? SubjectId { get; private set; }
 }

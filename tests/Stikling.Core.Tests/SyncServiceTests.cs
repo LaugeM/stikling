@@ -203,7 +203,7 @@ public class SyncServiceTests
         var plant = Plant("Monstera", Monday);
         plant.DeletedAt = Monday;
 
-        var stored = JsonSerializer.Deserialize<JsonElement>(SyncRules.AsStored(Json(plant)));
+        var stored = JsonSerializer.Deserialize<JsonElement>(SyncRules.AsStored(Plants, Json(plant)));
 
         Assert.Equal(["id", "createdAt", "updatedAt", "deletedAt"], stored.EnumerateObject().Select(p => p.Name));
         Assert.Equal(plant.Id, stored.GetProperty("id").GetGuid());
@@ -218,7 +218,7 @@ public class SyncServiceTests
         // stripped one, which is the case where the tie would otherwise go to the stripped copy.
         phone.Records[(Plants, plant.Id)] = JsonSerializer.Deserialize<JsonElement>(
             $$"""{"createdAt":"{{plant.CreatedAt:O}}","deletedAt":"{{plant.DeletedAt:O}}","id":"{{plant.Id}}","nickname":"Monstera","updatedAt":"{{plant.UpdatedAt:O}}"}""");
-        var stripped = JsonSerializer.Deserialize<JsonElement>(SyncRules.AsStored(Json(plant)));
+        var stripped = JsonSerializer.Deserialize<JsonElement>(SyncRules.AsStored(Plants, Json(plant)));
         server.Add(collectionId, Plants, stripped);
 
         await Sync(phone);
@@ -235,7 +235,7 @@ public class SyncServiceTests
         phone.Keep(Plants, plant);
         var deleted = Plant("Monstera", Monday.AddDays(1), plant.Id);
         deleted.DeletedAt = deleted.UpdatedAt;
-        server.Add(collectionId, Plants, JsonSerializer.Deserialize<JsonElement>(SyncRules.AsStored(Json(deleted))));
+        server.Add(collectionId, Plants, JsonSerializer.Deserialize<JsonElement>(SyncRules.AsStored(Plants, Json(deleted))));
 
         await Sync(phone);
 
@@ -248,7 +248,7 @@ public class SyncServiceTests
     {
         var json = Json(Plant("Monstera", Monday));
 
-        Assert.Equal(json.GetRawText(), SyncRules.AsStored(json));
+        Assert.Equal(json.GetRawText(), SyncRules.AsStored(Plants, json));
     }
 
     [Fact]
@@ -257,7 +257,29 @@ public class SyncServiceTests
         var place = new Place { Id = Guid.NewGuid(), Name = "Kitchen", MergedIntoId = Guid.NewGuid(), CreatedAt = Monday, UpdatedAt = Monday, DeletedAt = Monday };
         var json = Json(place);
 
-        Assert.Equal(json.GetRawText(), SyncRules.AsStored(json));
+        Assert.Equal(json.GetRawText(), SyncRules.AsStored("places", json));
+    }
+
+    [Fact]
+    public void A_merged_seller_is_kept_whole_too()
+    {
+        var seller = new Seller { Id = Guid.NewGuid(), Name = "Old name", MergedIntoId = Guid.NewGuid(), CreatedAt = Monday, UpdatedAt = Monday, DeletedAt = Monday };
+        var json = Json(seller);
+
+        Assert.Equal(json.GetRawText(), SyncRules.AsStored("sellers", json));
+    }
+
+    [Fact]
+    public void A_deleted_record_of_another_kind_is_stripped_even_with_a_merged_into_id()
+    {
+        var plant = Plant("Monstera", Monday);
+        plant.DeletedAt = Monday;
+        var json = JsonSerializer.Deserialize<JsonElement>(
+            $$"""{"id":"{{plant.Id}}","createdAt":"{{Monday:O}}","updatedAt":"{{Monday:O}}","deletedAt":"{{Monday:O}}","nickname":"Monstera","mergedIntoId":"{{Guid.NewGuid()}}"}""");
+
+        var stored = JsonSerializer.Deserialize<JsonElement>(SyncRules.AsStored(Plants, json));
+
+        Assert.Equal(["id", "createdAt", "updatedAt", "deletedAt"], stored.EnumerateObject().Select(p => p.Name));
     }
 
     [Fact]

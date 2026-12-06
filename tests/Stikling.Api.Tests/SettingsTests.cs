@@ -103,4 +103,17 @@ public class SettingsTests(ApiFactory api)
         Assert.Equal(HttpStatusCode.BadRequest, put.StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await client.GetAsync("/me/settings")).StatusCode);
     }
+
+    [Fact]
+    public async Task Settings_larger_than_any_record_can_be_are_turned_away_before_they_are_read()
+    {
+        var client = api.ClientFor(ApiFactory.NewClerkUserId());
+        var huge = new StringContent(
+            $$"""{"id":"{{SettingsId}}","updatedAt":"{{Monday:O}}","theme":"{{new string('a', 2 * 1024 * 1024)}}"}""",
+            System.Text.Encoding.UTF8, "application/json");
+
+        var response = await client.PutAsync("/me/settings", huge);
+
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
+    }
 }

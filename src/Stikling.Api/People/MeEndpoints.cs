@@ -1,3 +1,4 @@
+using Stikling.Api.Auth;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Stikling.Api.Data;
@@ -61,7 +62,8 @@ public static class MeEndpoints
             await db.People.Where(p => p.Id == person.Id).ExecuteUpdateAsync(set => set.SetProperty(p => p.Name, name));
             return Results.NoContent();
         })
-        .RequireAuthorization();
+        .RequireAuthorization()
+        .WithJsonBodyLimit(JsonBodyLimits.Small);
 
         app.MapDelete("/me", async (CurrentPerson current, StiklingDbContext db, PhotoStorage photos, TimeProvider clock) =>
         {
@@ -103,10 +105,12 @@ public static class MeEndpoints
         // The collections nobody else is in. Their open invites are withdrawn while the collection is
         // locked, which is also what accepting one waits for, so nobody can join one of them between
         // here and it being deleted.
-        var alone = new List<Guid>();
-        await using (var transaction = await db.Database.BeginTransactionAsync())
+        var alone = await db.RetryingAsync(async () =>
         {
-// In the same order for everyone, so two accounts deleted at once can't wait for each other
+            var found = new List<Guid>();
+            await using var transaction = await db.Database.BeginTransactionAsync();
+
+            // In the same order for everyone, so two accounts deleted at once can't wait for each other
             var mine = await db.Memberships.Where(m => m.PersonId == person.Id).Select(m => m.CollectionId).OrderBy(id => id).ToListAsync();
             var now = clock.GetUtcNow();
             foreach (var collectionId in mine)
@@ -118,11 +122,12 @@ public static class MeEndpoints
                 await db.Invites
                     .Where(i => i.CollectionId == collectionId && i.UsedAt == null && i.RevokedAt == null)
                     .ExecuteUpdateAsync(set => set.SetProperty(i => i.RevokedAt, now));
-                alone.Add(collectionId);
+                found.Add(collectionId);
             }
 
             await transaction.CommitAsync();
-        }
+            return found;
+        });
 
         // The images go before the rows, so if deleting them fails, asking again still finds the collections
         foreach (var collectionId in alone)
@@ -130,31 +135,57 @@ public static class MeEndpoints
 
         // Deleting a collection takes its records, photo rows and memberships with it, and deleting
         // the person takes their settings, the memberships left and their rows as a former member
-        await using (var transaction = await db.Database.BeginTransactionAsync())
+        var emptied = await db.RetryingAsync(async () =>
         {
+            await using var transaction = await db.Database.BeginTransactionAsync();
+            var now = clock.GetUtcNow();
+
+            // Every collection this touches is locked first, in the same order as everywhere else, so a
+            // second DELETE /me, an invite being accepted or a push can't interleave with it
+            var mine = await db.Memberships.Where(m => m.PersonId == person.Id).Select(m => m.CollectionId).ToListAsync();
+            var owned = await db.Collections.Where(c => c.OwnerPersonId == person.Id).Select(c => c.Id).ToListAsync();
+            foreach (var collectionId in alone.Concat(mine).Concat(owned).Distinct().Order())
+                await db.LockCollectionAsync(collectionId);
+
             // The collections go first, since a collection points at its owner
             await db.Collections.Where(c => alone.Contains(c.Id)).ExecuteDeleteAsync();
 
             // One whose last other member left since the first pass has nobody to take it over
-            var emptied = await HandOverOwnedCollectionsAsync(db, person.Id);
-            await db.Collections.Where(c => emptied.Contains(c.Id)).ExecuteDeleteAsync();
-            alone.AddRange(emptied);
+            var nobodyLeft = await HandOverOwnedCollectionsAsync(db, person.Id);
+            await db.Collections.Where(c => nobodyLeft.Contains(c.Id)).ExecuteDeleteAsync();
 
-            // What the person made in the collections that stay is kept, with no one named
+            // A link the person made must not let anyone in once they are gone. Without this the invite
+            // would stay open with no one named as its maker
+            await db.Invites
+                .Where(i => i.CreatedBy == person.Id && i.UsedAt == null && i.RevokedAt == null)
+                .ExecuteUpdateAsync(set => set.SetProperty(i => i.RevokedAt, now));
+
+            // What the person made in the collections that stay is kept, with no one named. That covers
+            // the ones they left earlier too, where the records they logged still carry their id
             var staying = await db.Memberships
                 .Where(m => m.PersonId == person.Id)
                 .Select(m => m.CollectionId)
                 .ToListAsync();
-            await db.Records
-                .Where(r => staying.Contains(r.CollectionId) && r.CreatedBy == person.Id)
-                .ExecuteUpdateAsync(set => set.SetProperty(r => r.CreatedBy, (Guid?)null));
+            var leftEarlier = await db.FormerMembers
+                .Where(f => f.PersonId == person.Id)
+                .Select(f => f.CollectionId)
+                .ToListAsync();
+            var named = staying.Concat(leftEarlier).Distinct().ToList();
+            if (named.Count > 0)
+            {
+                await db.Records
+                    .Where(r => named.Contains(r.CollectionId) && r.CreatedBy == person.Id)
+                    .ExecuteUpdateAsync(set => set.SetProperty(r => r.CreatedBy, (Guid?)null));
+            }
             await db.Invites
                 .Where(i => i.UsedBy == person.Id)
                 .ExecuteUpdateAsync(set => set.SetProperty(i => i.UsedBy, (Guid?)null));
 
             await db.People.Where(p => p.Id == person.Id).ExecuteDeleteAsync();
             await transaction.CommitAsync();
-        }
+            return nobodyLeft;
+        });
+        alone.AddRange(emptied);
 
         // An image that was on its way while the first pass ran
         foreach (var collectionId in alone)
@@ -178,7 +209,11 @@ public static class MeEndpoints
         foreach (var collectionId in owned)
         {
             await db.LockCollectionAsync(collectionId);
-            var collection = await db.Collections.SingleAsync(c => c.Id == collectionId);
+
+            // Another DELETE /me for the same person may have handed it over or deleted it a moment ago
+            var collection = await db.Collections.SingleOrDefaultAsync(c => c.Id == collectionId && c.OwnerPersonId == personId);
+            if (collection is null)
+                continue;
             var others = (await db.Memberships
                     .Where(m => m.CollectionId == collectionId && m.PersonId != personId)
                     .ToListAsync())

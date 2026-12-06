@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -261,5 +262,65 @@ public partial class PublicPageTests
         // With a contact stored, turning requests on needs none sent
         await Change(me, Settings() with { SwapContact = "fern@example.com" });
         Assert.True((await Change(me, Settings() with { SwapRequests = true })).SwapRequests);
+    }
+
+    [Fact]
+    public async Task A_contact_link_is_marked_as_one_the_visitor_follows_on_their_own()
+    {
+        var me = await SignIn();
+        var page = await On(me);
+        await Change(me, Settings() with { SwapRequests = true, SwapContact = "fern@example.com" });
+
+        var (_, html, _) = await Front(page);
+
+        Assert.Contains("href=\"mailto:fern@example.com\" rel=\"noopener noreferrer nofollow ugc\"", html);
+    }
+
+    [Fact]
+    public async Task An_email_contact_that_would_fill_in_the_message_is_refused()
+    {
+        var me = await SignIn();
+        await On(me);
+
+        var response = await me.Client.PutAsJsonAsync(Path(me), Settings() with { SwapRequests = true, SwapContact = "fern@example.com?subject=Hi&body=Visit" }, ApiFactory.Json);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task A_contact_stored_before_the_rules_were_tightened_is_kept_but_not_shown()
+    {
+        var me = await SignIn();
+        var page = await On(me);
+        await Change(me, Settings() with { SwapRequests = true, SwapContact = "fern@example.com" });
+        await api.WithDbAsync(db => db.PublicPages
+            .Where(p => p.CollectionId == me.CollectionId && p.TurnedOffAt == null)
+            .ExecuteUpdateAsync(set => set.SetProperty(p => p.SwapContact, "fern@example.com?cc=someone@else.com")));
+
+        var (_, html, _) = await Front(page);
+        var (_, compare, _) = await Compare(TokenOf(page));
+
+        Assert.DoesNotContain("someone@else.com", html);
+        Assert.Equal(JsonValueKind.Null, compare.GetProperty("list").GetProperty("swapContact").ValueKind);
+        // Still stored, so nothing the person entered is lost
+        Assert.Equal("fern@example.com?cc=someone@else.com", (await Get(me)).SwapContact);
+    }
+
+    [Fact]
+    public async Task What_else_was_in_the_address_never_ends_up_in_the_links_of_the_page()
+    {
+        var me = await SignIn();
+        var page = await On(me);
+        var token = TokenOf(page);
+
+        // SQL Server ignores trailing spaces when it compares, so this finds the page
+        var (status, html, _) = await Fetch($"/s/{token}%20");
+        var (_, compare, _) = await Compare($"{token}%20");
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.DoesNotContain($"{token} ", html);
+        Assert.DoesNotContain($"{token}%20", html);
+        Assert.Contains($"/compare/{token}\"", html);
+        Assert.Equal(token, compare.GetProperty("address").GetString());
     }
 }
