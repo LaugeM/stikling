@@ -31,18 +31,25 @@ public sealed class TidyService(
 {
     public async Task<TidyReport> GetAsync() => TidyChecks.Build(await ReadAsync());
 
-    private async Task<TidyInput> ReadAsync() => new(
-        await plants.GetAllAsync(),
-        await propagations.GetAllAsync(),
-        await photos.GetOfKindAsync(SubjectType.Plant),
-        await places.GetPlacesAsync(),
-        await products.GetAllAsync(),
-        await careLogs.GetAllAsync(),
-        await propagationCareLogs.GetAllAsync(),
-        await feeds.GetAllAsync(),
-        await supplies.GetAllAsync(),
-        await mixes.GetAllAsync(),
-        await putOffs.GetAllAsync());
+    private async Task<TidyInput> ReadAsync()
+    {
+        var plantsTask = plants.GetAllAsync();
+        var propagationsTask = propagations.GetAllAsync();
+        var plantPhotosTask = photos.GetOfKindAsync(SubjectType.Plant);
+        var placesTask = places.GetPlacesAsync();
+        var productsTask = products.GetAllAsync();
+        var careLogsTask = careLogs.GetAllAsync();
+        var propagationCareLogsTask = propagationCareLogs.GetAllAsync();
+        var feedsTask = feeds.GetAllAsync();
+        var suppliesTask = supplies.GetAllAsync();
+        var mixesTask = mixes.GetAllAsync();
+        var putOffsTask = putOffs.GetAllAsync();
+        await Task.WhenAll(plantsTask, propagationsTask, plantPhotosTask, placesTask, productsTask, careLogsTask,
+            propagationCareLogsTask, feedsTask, suppliesTask, mixesTask, putOffsTask);
+        return new TidyInput(plantsTask.Result, propagationsTask.Result, plantPhotosTask.Result, placesTask.Result,
+            productsTask.Result, careLogsTask.Result, propagationCareLogsTask.Result, feedsTask.Result, suppliesTask.Result,
+            mixesTask.Result, putOffsTask.Result);
+    }
 
     /// <summary>
     /// Says the two plants are not the same one, for good. It is a put-off with a fixed id, so two
@@ -79,7 +86,15 @@ public sealed class TidyService(
     /// <summary>Deletes a product nothing points at. Read again first, so one used since the page loaded stays.</summary>
     public async Task<bool> RemoveProductAsync(Guid id)
     {
-        var input = await ReadAsync();
+        // Only the stores the "in use" check reads are loaded, not all eleven
+        var productsTask = products.GetAllAsync();
+        var careLogsTask = careLogs.GetAllAsync();
+        var propagationCareLogsTask = propagationCareLogs.GetAllAsync();
+        var feedsTask = feeds.GetAllAsync();
+        var suppliesTask = supplies.GetAllAsync();
+        await Task.WhenAll(productsTask, careLogsTask, propagationCareLogsTask, feedsTask, suppliesTask);
+        var input = new TidyInput([], [], [], Places.None, productsTask.Result, careLogsTask.Result,
+            propagationCareLogsTask.Result, feedsTask.Result, suppliesTask.Result, [], []);
         if (TidyChecks.ProductsInUse(input).Contains(id) || input.Products.All(p => p.Id != id))
             return false;
         await products.DeleteAsync(id);
@@ -89,8 +104,13 @@ public sealed class TidyService(
     /// <summary>Deletes a soil mix no plant or propagation is in. Read again first, like a product.</summary>
     public async Task<bool> RemoveMixAsync(Guid id)
     {
-        var input = await ReadAsync();
-        if (!TidyChecks.Build(input).UnusedMixes.Any(m => m.Id == id))
+        // Only the stores the "unused mix" check reads are loaded, not all eleven
+        var plantsTask = plants.GetAllAsync();
+        var propagationsTask = propagations.GetAllAsync();
+        var mixesTask = mixes.GetAllAsync();
+        await Task.WhenAll(plantsTask, propagationsTask, mixesTask);
+        var input = new TidyInput(plantsTask.Result, propagationsTask.Result, [], Places.None, [], [], [], [], [], mixesTask.Result, []);
+        if (!TidyChecks.UnusedMixes(input).Any(m => m.Id == id))
             return false;
         await mixes.DeleteAsync(id);
         return true;

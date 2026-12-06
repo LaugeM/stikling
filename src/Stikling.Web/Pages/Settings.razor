@@ -271,8 +271,8 @@
                 </p>
             }
             <label class="form-label mt-4" for="plantnet-key">@Strings.Settings.PlantNetKey</label>
-            <input id="plantnet-key" class="form-control" value="@plantNetKey" autocomplete="off" autocapitalize="off" spellcheck="false"
-                   @onchange="SetPlantNetKeyAsync" />
+            <input id="plantnet-key" class="form-control" value="@(plantNetKeyEditing ? plantNetKeyDraft : plantNetKey)" autocomplete="off" autocapitalize="off" spellcheck="false"
+                   @onfocus="PlantNetKeyFocus" @oninput="PlantNetKeyInput" @onblur="PlantNetKeyBlur" @onchange="SetPlantNetKeyAsync" />
             <p class="settings-hint">
                 @Strings.Settings.PlantNetKeyHint
             </p>
@@ -716,9 +716,23 @@
 
     // On this device only: it is not a setting that follows the person, so it is not in UserSettings
     private string? plantNetKey;
+    // While the key box has focus, a sync reload must not write the stored value back over what is being typed
+    private bool plantNetKeyEditing;
+    private string? plantNetKeyDraft;
+
+    private void PlantNetKeyFocus()
+    {
+        plantNetKeyEditing = true;
+        plantNetKeyDraft = plantNetKey;
+    }
+
+    private void PlantNetKeyInput(ChangeEventArgs e) => plantNetKeyDraft = e.Value?.ToString();
+
+    private void PlantNetKeyBlur() => plantNetKeyEditing = false;
 
     private async Task SetPlantNetKeyAsync(ChangeEventArgs e)
     {
+        plantNetKeyEditing = false;
         plantNetKey = string.IsNullOrWhiteSpace(e.Value?.ToString()) ? null : e.Value!.ToString()!.Trim();
         await Identification.SetKeyAsync(plantNetKey);
     }

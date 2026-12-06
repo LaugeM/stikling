@@ -7,6 +7,7 @@
 @inject RoomService RoomService
 @inject IPlantRepository PlantRepository
 @inject CrossService CrossService
+@inject PollenService Pollens
 @inject TimeProvider Time
 @inject PlantNameService Names
 @inject NavigationManager Navigation
@@ -46,7 +47,7 @@
 </div>
 <OpenCollectionLine />
 
-<CrossesSection />
+<CrossesSection Book="crossBook" PollenCount="pollenCount" />
 
 @if (all is { Count: > 0 })
 {
@@ -174,7 +175,7 @@ else
     @foreach (var experiment in experiments.Where(_ => !selecting))
     {
         var longest = Math.Max(1, experiment.Entries.Max(e => BarDays(e) ?? 0));
-        <section class="stage-group">
+        <section class="stage-group" @key="(experiment.Name, experiment.StartedOn)">
             <div class="experiment-heading">
                 <h2>@experiment.Name <span class="text-body-secondary">(@Plural.Of(experiment.Entries.Count, Strings.Propagations.ListBatches_One, Strings.Propagations.ListBatches_Other))</span></h2>
                 @if (ExperimentCardService.CanShare(experiment))
@@ -192,7 +193,7 @@ else
             <ul class="item-list experiment-list">
                 @foreach (var entry in experiment.Entries)
                 {
-                    <li>
+                    <li @key="entry.Propagation.Id">
                         <a class="experiment-row" href="propagations/@entry.Propagation.Id" aria-current="@(HasPane && entry.Propagation.Id == Open ? "true" : null)"
                            aria-label="@F(Strings.Propagations.ListRowLabel, entry.Propagation.DisplayName, Labels.For(entry.Propagation.Medium))">
                             <span class="experiment-medium">@Labels.For(entry.Propagation.Medium)</span>
@@ -237,7 +238,7 @@ else
         <ul class="item-list list-grid">
             @foreach (var propagation in experiments.SelectMany(e => e.Entries).Select(e => e.Propagation))
             {
-                <li>
+                <li @key="propagation.Id">
                     <PropagationCard Propagation="propagation" ParentName="@ParentName(propagation)" ShowStage="true" Pace="@Pace(propagation)" Open="@(HasPane && propagation.Id == Open)"
                                      Selectable="true" Selected="selected.Contains(propagation.Id)" OnToggle="Toggle" />
                 </li>
@@ -249,12 +250,12 @@ else
     {
         @foreach (var (stage, items) in PropagationFilter.ByStage(ungrouped))
         {
-            <section class="stage-group">
+            <section class="stage-group" @key="stage">
                 <h2>@Labels.Stage(stage) <span class="text-body-secondary">(@items.Count)</span></h2>
                 <ul class="item-list list-grid">
                     @foreach (var propagation in items)
                     {
-                        <li>
+                        <li @key="propagation.Id">
                             <PropagationCard Propagation="propagation" ParentName="@ParentName(propagation)" Pace="@Pace(propagation)" Open="@(HasPane && propagation.Id == Open)"
                                              Selectable="selecting" Selected="selected.Contains(propagation.Id)" OnToggle="Toggle" />
                         </li>
@@ -268,7 +269,7 @@ else
         <ul class="item-list list-grid">
             @foreach (var propagation in ungrouped)
             {
-                <li>
+                <li @key="propagation.Id">
                     <PropagationCard Propagation="propagation" ParentName="@ParentName(propagation)" ShowStage="true" Pace="@Pace(propagation)"
                                      Selectable="selecting" Selected="selected.Contains(propagation.Id)" OnToggle="Toggle" />
                 </li>
@@ -287,7 +288,18 @@ else
     </SidePaneScope>
 }
 
-<CrossesSection OnlyStart="true" />
+@if (crossBook is { Any: false } && pollenCount == 0)
+{
+    @* Before the first cross or seed lot, a quiet line at the bottom is the way in *@
+    <IfCan Edit>
+        <p class="crosses-start">
+            @Strings.Crosses.StartLine
+            <a class="link-action" href="crosses/new">@Strings.Crosses.RecordCross</a>
+            <span aria-hidden="true"> · </span>
+            <a class="link-action" href="seedlots/new">@Strings.Crosses.AddLot</a>
+        </p>
+    </IfCan>
+}
 
 @if (selecting)
 {
@@ -412,14 +424,24 @@ else
     private EverydayNameBook? everyday;
 
     private CrossBook? crossBook;
+    private int pollenCount;
 
     private async Task LoadAsync()
     {
-        everyday = await Names.GetEverydayNamesAsync();
-        plants = (await PlantRepository.GetAllAsync()).ToDictionary(p => p.Id);
-        all = await Repository.GetAllAsync();
-        crossBook = await CrossService.GetBookAsync();
-        places = await RoomService.GetPlacesAsync();
+        var everydayTask = Names.GetEverydayNamesAsync();
+        var plantsTask = PlantRepository.GetAllAsync();
+        var allTask = Repository.GetAllAsync();
+        var crossBookTask = CrossService.GetBookAsync();
+        var pollensTask = Pollens.GetAllAsync();
+        var placesTask = RoomService.GetPlacesAsync();
+        await Task.WhenAll(everydayTask, plantsTask, allTask, crossBookTask, pollensTask, placesTask);
+
+        everyday = everydayTask.Result;
+        plants = plantsTask.Result.ToDictionary(p => p.Id);
+        all = allTask.Result;
+        crossBook = crossBookTask.Result;
+        pollenCount = pollensTask.Result.Count(p => !p.Pollen.IsUsedUp);
+        places = placesTask.Result;
         Refresh();
     }
 

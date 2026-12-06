@@ -2,6 +2,8 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Strings = Stikling.Core.Resources;
 
+using Stikling.Core.Models.Json;
+
 namespace Stikling.Core.Models;
 
 /// <summary>
@@ -61,56 +63,6 @@ public enum ProblemOutcome
     Died
 }
 
-/// <summary>Writes the trend as text and reads a name this version doesn't know as null.</summary>
-public sealed class TolerantProblemTrendConverter : JsonConverter<ProblemTrend?>
-{
-    public override bool HandleNull => true;
-
-    public override ProblemTrend? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-    {
-        if (reader.TokenType == JsonTokenType.String
-            && Enum.TryParse<ProblemTrend>(reader.GetString(), out var value)
-            && Enum.IsDefined(value))
-            return value;
-        // Skip throws when a backup is read from a stream in parts. A converter always gets the whole value, so TrySkip is enough.
-        reader.TrySkip();
-        return null;
-    }
-
-    public override void Write(Utf8JsonWriter writer, ProblemTrend? value, JsonSerializerOptions options)
-    {
-        if (value is { } v)
-            writer.WriteStringValue(v.ToString());
-        else
-            writer.WriteNullValue();
-    }
-}
-
-/// <summary>Writes the outcome as text and reads a name this version doesn't know as null.</summary>
-public sealed class TolerantProblemOutcomeConverter : JsonConverter<ProblemOutcome?>
-{
-    public override bool HandleNull => true;
-
-    public override ProblemOutcome? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-    {
-        if (reader.TokenType == JsonTokenType.String
-            && Enum.TryParse<ProblemOutcome>(reader.GetString(), out var value)
-            && Enum.IsDefined(value))
-            return value;
-        // Skip throws when a backup is read from a stream in parts. A converter always gets the whole value, so TrySkip is enough.
-        reader.TrySkip();
-        return null;
-    }
-
-    public override void Write(Utf8JsonWriter writer, ProblemOutcome? value, JsonSerializerOptions options)
-    {
-        if (value is { } v)
-            writer.WriteStringValue(v.ToString());
-        else
-            writer.WriteNullValue();
-    }
-}
-
 /// <summary>
 /// Something wrong on a plant, from when it was seen until it was closed. What happened since is
 /// kept as <see cref="ProblemUpdate"/> records, so two devices adding to the same problem only
@@ -140,7 +92,7 @@ public sealed class Problem : Entity
     /// <summary>The day it ended. Open while null.</summary>
     public DateOnly? ClosedOn { get; set; }
 
-    [JsonConverter(typeof(TolerantProblemOutcomeConverter))]
+    [JsonConverter(typeof(TolerantNullableEnumConverter<ProblemOutcome>))]
     public ProblemOutcome? Outcome { get; set; }
 
     /// <summary>The history line written when it was opened.</summary>

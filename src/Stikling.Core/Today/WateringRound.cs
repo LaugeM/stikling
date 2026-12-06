@@ -53,12 +53,14 @@ public static class WateringRound
         TimeProvider time,
         PutOffs putOffs,
         IReadOnlyList<Weekday>? roundDays = null,
-        int? lookAheadDays = null)
+        int? lookAheadDays = null,
+        TodayIndex? index = null,
+        IDictionary<int, double?>? seasonFactors = null)
     {
         var today = time.Today();
         var nextRound = RoundSchedule.Next(roundDays, today);
-        var logList = logs.Where(l => !l.IsDeleted).ToList();
-        var setup = new Setup(plants, logList, timeline, lights, places, stretches, time);
+        var idx = index ?? new TodayIndex(logs, timeline);
+        var setup = new Setup(plants, logs, timeline, lights, places, stretches, time, idx, seasonFactors);
 
         var due = new List<WateringDue>();
         foreach (var plant in setup.Active.Where(p => p.WateringReminder))
@@ -75,7 +77,7 @@ public static class WateringRound
             if (roundDays is { Count: > 0 })
             {
                 gathered = !(guess.UsualDays is { } usual && usual < RoundSchedule.LongestGap(roundDays));
-                showOn = RoundSchedule.ShowOn(roundDays, checkOn, Earliest(plant, guess, logList, putOffs), guess.UsualDays);
+                showOn = RoundSchedule.ShowOn(roundDays, checkOn, Earliest(plant, guess, idx.CareLogsByPlant[plant.Id], putOffs), guess.UsualDays);
             }
 
             if (lookAheadDays is { } ahead)
@@ -102,13 +104,13 @@ public static class WateringRound
 
     // The first day a check may come up: after the plant was last watered, read with the meter or
     // answered "Still wet", which logs nothing and only leaves its put-off
-    private static DateOnly Earliest(Plant plant, WateringGuess guess, List<CareLog> logs, PutOffs putOffs)
+    private static DateOnly Earliest(Plant plant, WateringGuess guess, IEnumerable<CareLog> plantLogs, PutOffs putOffs)
     {
         var earliest = DateOnly.MinValue;
         if (guess.LastWatered is { } watered)
             earliest = Later(earliest, watered.AddDays(1));
-        var reading = logs
-            .Where(l => l.PlantId == plant.Id && l.Kind == CareKind.MoistureReading)
+        var reading = plantLogs
+            .Where(l => !l.IsDeleted && l.Kind == CareKind.MoistureReading)
             .Select(l => (DateOnly?)l.OccurredOn)
             .Max();
         if (reading is { } read)
@@ -187,44 +189,54 @@ public static class WateringRound
     // What every guess is made from, worked out once: the other plants shift this month's pace
     private sealed class Setup
     {
-        private readonly List<CareLog> logs;
-        private readonly List<TimelineEntry> history;
+        private readonly TodayIndex index;
         private readonly List<GrowLight> lights;
         private readonly Dictionary<Guid, bool> lit;
         private readonly Places places;
         private readonly IReadOnlyList<AwayStretch> stretches;
         private readonly TimeProvider time;
+        private readonly IDictionary<int, double?>? seasonFactors;
         private readonly double? factor;
 
         public Setup(
             IEnumerable<Plant> plants, IEnumerable<CareLog> logs, IEnumerable<TimelineEntry> timeline,
-            IEnumerable<GrowLight> lights, Places places, IReadOnlyList<AwayStretch> stretches, TimeProvider time)
+            IEnumerable<GrowLight> lights, Places places, IReadOnlyList<AwayStretch> stretches, TimeProvider time,
+            TodayIndex? index = null, IDictionary<int, double?>? seasonFactors = null)
         {
             Active = plants.Where(p => !p.IsDeleted && p.InCollection).ToList();
-            this.logs = logs.Where(l => !l.IsDeleted).ToList();
-            history = timeline.ToList();
+            this.index = index ?? new TodayIndex(logs, timeline);
             this.lights = lights.ToList();
             this.places = places;
             this.stretches = stretches;
             this.time = time;
+            this.seasonFactors = seasonFactors;
             lit = Active.ToDictionary(p => p.Id, p => GrowLights.IsLit(p, this.lights, places));
 
-            // The plants without a light, while awake
-            factor = WateringSeasonFactor.For(
-                Active.Where(p => !lit[p.Id]).Select(p => (p, Gaps(p))),
-                time.Today().Month);
+            // The plants without a light, while awake. The gaps depend on the month only, not the
+            // day, so a feed over many days works the factor out once per month.
+            factor = FactorFor(time.Today().Month);
         }
+
+        private double? FactorFor(int month) =>
+            seasonFactors is { } cache
+                ? cache.TryGetValue(month, out var cached) ? cached : cache[month] = SeasonFactor(month)
+                : SeasonFactor(month);
+
+        private double? SeasonFactor(int month) =>
+            WateringSeasonFactor.For(
+                Active.Where(p => !lit[p.Id]).Select(p => (p, Gaps(p))),
+                month);
 
         public List<Plant> Active { get; }
 
         public WateringGuess GuessOf(Plant plant, Func<Guid, Pot?>? pot, Hemisphere hemisphere) =>
             WateringGuess.Of(
-                plant, logs, history, WateringForms.Of(plant, pot),
+                plant, index.CareLogsByPlant[plant.Id], index.PlantChangesBySubject[plant.Id], WateringForms.Of(plant, pot),
                 lit.TryGetValue(plant.Id, out var isLit) ? isLit : GrowLights.IsLit(plant, lights, places),
                 hemisphere, time.Today(), factor, stretches, time);
 
         private IReadOnlyList<(DateOnly start, int days)> Gaps(Plant plant) =>
-            [.. WateringGuess.Gaps(plant, logs, DormantPeriods.Of(plant, history, time), dormant: false, stretches)
+            [.. WateringGuess.Gaps(plant, index.CareLogsByPlant[plant.Id], DormantPeriods.Of(plant, index.PlantChangesBySubject[plant.Id], time), dormant: false, stretches)
                 .Select(g => (g.Start, g.Days))];
     }
 }

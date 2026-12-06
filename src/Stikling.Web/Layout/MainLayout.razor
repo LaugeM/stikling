@@ -129,16 +129,17 @@
 
     // Pests only has a tab while a case is open, or a problem on a plant that is still here, so
     // someone who never has either isn't shown one. Its label stays Pests, since the page's whole
-    // name is too long for a tab. It is worked out again when the page changes, when sync brings
-    // changes and when a backup is restored. Saving a case or a problem goes to a page or back to
-    // the plant, so that covers opening and closing them.
+    // name is too long for a tab. It is worked out again when a store that can change it is written,
+    // when sync brings changes and when a backup is restored. Saving a case or a problem goes to a
+    // page or back to the plant, so that covers opening and closing them.
     private bool pestTab;
 
     private const string CoversCarriedKey = "covers-carried";
 
     private bool OnPestsPage =>
         Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0] is var path
-        && (path == "pests" || path.StartsWith("pests/", StringComparison.Ordinal));
+        && (path == "pests" || path.StartsWith("pests/", StringComparison.Ordinal)
+            || path == "problems" || path.StartsWith("problems/", StringComparison.Ordinal));
 
     protected override async Task OnInitializedAsync()
     {
@@ -147,7 +148,7 @@
         Backup.Restored += OnReceived;
         Covers.Changed += OnCoversChanged;
         Tour.Changed += OnTourChanged;
-        Navigation.LocationChanged += OnLocationChanged;
+        Db.StoreChanged += OnStoreChanged;
         await AdoptSellersAsync();
         await CheckPestsAsync();
         await FreeOldPhotoImagesAsync();
@@ -230,15 +231,40 @@
 
     private void OnCoversChanged() => _ = InvokeAsync(StateHasChanged);
 
-    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => _ = InvokeAsync(CheckPestsAsync);
+    // The stores whose writes can change the pest tab. Sync received and a restored backup already
+    // work it out through OnReceived, so this only covers writes made here.
+    private static readonly HashSet<string> PestStores =
+    [
+        Stikling.Core.Sync.RecordKinds.Plants.Name,
+        Stikling.Core.Sync.RecordKinds.PestCases.Name,
+        Stikling.Core.Sync.RecordKinds.PestTreatments.Name,
+        Stikling.Core.Sync.RecordKinds.Problems.Name,
+        Stikling.Core.Sync.RecordKinds.ProblemUpdates.Name
+    ];
+
+    private void OnStoreChanged(string store)
+    {
+        if (PestStores.Contains(store))
+            _ = InvokeAsync(CheckPestsAsync);
+    }
+
+    private int pestCheckGen;
 
     private async Task CheckPestsAsync()
     {
-        var open = (await PestCases.GetAllAsync()).Any(c => c.IsOpen);
+        var gen = ++pestCheckGen;
+        var casesTask = PestCases.GetAllAsync();
+        var plantsTask = Plants.GetAllAsync();
+        var problemsTask = Problems.AllAsync();
+        await Task.WhenAll(casesTask, plantsTask, problemsTask);
+        if (gen != pestCheckGen)
+            return;
+
+        var open = casesTask.Result.Any(c => c.IsOpen);
         if (!open)
         {
-            var plants = await Plants.GetAllAsync();
-            open = (await Problems.AllAsync()).Any(p => p.IsOpen && plants.Any(x => x.Id == p.SubjectId && x.InCollection));
+            var inCollection = plantsTask.Result.Where(x => x.InCollection).Select(x => x.Id).ToHashSet();
+            open = problemsTask.Result.Any(p => p.IsOpen && inCollection.Contains(p.SubjectId));
         }
         if (open != pestTab)
         {
@@ -273,7 +299,8 @@
         Sync.StatusChanged -= OnSyncChanged;
         Sync.Received -= OnReceived;
         Backup.Restored -= OnReceived;
-        Navigation.LocationChanged -= OnLocationChanged;
+        Covers.Changed -= OnCoversChanged;
+        Db.StoreChanged -= OnStoreChanged;
         Tour.Changed -= OnTourChanged;
         try
         {

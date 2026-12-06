@@ -310,6 +310,10 @@ export async function get(storeName, key) {
     return (await run(storeName, "readonly", store => store.get(key))) ?? null;
 }
 
+export function count(storeName) {
+    return run(storeName, "readonly", store => store.count());
+}
+
 export async function put(storeName, value) {
     if (NOT_RECORDS.has(storeName)) {
         await run(storeName, "readwrite", store => store.put(value));

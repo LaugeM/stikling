@@ -83,6 +83,12 @@ public sealed class IndexedDbPhotoRepository(IndexedDb db, TimeProvider time, Co
             .OrderByDescending(p => p.TakenAt)
             .ToList();
 
+    public async Task<IReadOnlyList<Photo>> GetAllAsync() =>
+        (await db.GetAllAsync(RecordKinds.Photos))
+            .Where(p => !p.IsDeleted)
+            .OrderByDescending(p => p.TakenAt)
+            .ToList();
+
     public async Task<IReadOnlyDictionary<Guid, Photo>> GetNewestPerSubjectAsync() =>
         (await db.GetAllAsync(RecordKinds.Photos))
             .Where(p => !p.IsDeleted && !p.IsReference)

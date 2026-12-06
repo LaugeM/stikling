@@ -34,6 +34,9 @@ public sealed class IndexedDb(IJSRuntime js) : JsModule(js, ModulePath), IRecord
     /// <summary>Raised after something is saved or deleted here, so sync can send it.</summary>
     public event Action? Changed;
 
+    /// <summary>Raised with the store name after a record in it is saved or deleted, for listeners that watch one store.</summary>
+    public event Action<string>? StoreChanged;
+
     public async Task<List<T>> GetAllAsync<T>(string store) =>
         await (await Module).InvokeAsync<List<T>>("getAll", store);
 
@@ -52,6 +55,7 @@ public sealed class IndexedDb(IJSRuntime js) : JsModule(js, ModulePath), IRecord
     {
         await (await Module).InvokeVoidAsync("put", store, value);
         Changed?.Invoke();
+        StoreChanged?.Invoke(store);
     }
 
     /// <summary>Puts many values in one store in one transaction, e.g. a restore writing a whole list at once.</summary>
@@ -61,13 +65,20 @@ public sealed class IndexedDb(IJSRuntime js) : JsModule(js, ModulePath), IRecord
             return;
         await (await Module).InvokeVoidAsync("putMany", store, values);
         Changed?.Invoke();
+        StoreChanged?.Invoke(store);
     }
 
     public async Task DeleteAsync(string store, Guid id)
     {
         await (await Module).InvokeVoidAsync("remove", store, id);
         Changed?.Invoke();
+        StoreChanged?.Invoke(store);
     }
+
+    public async Task<long> CountAsync(string store) =>
+        await (await Module).InvokeAsync<long>("count", store);
+
+    public Task<long> CountAsync<T>(RecordKind<T> kind) where T : Entity => CountAsync(kind.Name);
 
     /// <param name="force">True to ask even when nothing is saved yet, like the button on the backup page.</param>
     public async Task<bool> RequestPersistenceAsync(bool force = false) =>

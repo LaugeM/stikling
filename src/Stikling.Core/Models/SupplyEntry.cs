@@ -1,6 +1,8 @@
 using System.Text.Json.Serialization;
 using Strings = Stikling.Core.Resources;
 
+using Stikling.Core.Models.Json;
+
 namespace Stikling.Core.Models;
 
 /// <summary>What happened to a supply. An unknown name reads as null and is ignored when working out the level.</summary>

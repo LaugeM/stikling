@@ -238,11 +238,22 @@ else
 
     private Guid? mergeId;
 
-    protected override async Task OnParametersSetAsync() => await LoadAsync();
+    private int loadGeneration; // bumped on every parameter set, so a load that finishes late is dropped
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var gen = ++loadGeneration;
+        await LoadAsync();
+        if (gen != loadGeneration)
+            return;
+    }
 
     private async Task LoadAsync()
     {
+        var gen = loadGeneration;
         var sellers = await SellerService.GetSellersAsync();
+        if (gen != loadGeneration)
+            return;
         var found = sellers.Find(Id);
         if (found is not null && found.Id != Id)
         {
@@ -254,12 +265,18 @@ else
         seller = found;
         if (found is not null)
         {
-            summary = SellerSummary.For(
+            var nextSummary = SellerSummary.For(
                 found, sellers,
                 await PlantRepository.GetAllAsync(),
                 await PropagationRepository.GetAllAsync(),
                 await PestCaseRepository.GetAllAsync());
-            orders = await OrderService.ForSellerAsync(found.Id);
+            if (gen != loadGeneration)
+                return;
+            summary = nextSummary;
+            var nextOrders = await OrderService.ForSellerAsync(found.Id);
+            if (gen != loadGeneration)
+                return;
+            orders = nextOrders;
             others = sellers.Live.Where(s => s.Id != found.Id).OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
 
             if (loadedFor != found.Id)

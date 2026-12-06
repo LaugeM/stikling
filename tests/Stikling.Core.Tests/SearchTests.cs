@@ -539,6 +539,54 @@ public class SearchTests
         Assert.Equal("2 plants", tag.Meta);
         Assert.Equal("plants?tag=Rare", tag.Href);
     }
+
+    [Fact]
+    public async Task Several_care_logs_on_one_day_are_all_checked_against_a_history_line()
+    {
+        var plant = AddPlant("Monstera");
+        var day = new DateOnly(2026, 10, 14);
+        careLogs.Logs.Add(new CareLog { PlantId = plant.Id, Kind = CareKind.Repotted, OccurredOn = day, Notes = "into fresh aroid mix" });
+        careLogs.Logs.Add(new CareLog { PlantId = plant.Id, Kind = CareKind.Watered, OccurredOn = day, Notes = "soaked after repotting" });
+        AddNote(plant.Id, "Repotted: into fresh aroid mix", new DateTimeOffset(2026, 10, 14, 12, 0, 0, TimeSpan.Zero), kind: TimelineKind.Change);
+
+        var notes = (await Find("fresh aroid mix")).Notes;
+
+        var hit = Assert.Single(notes).Note!;
+        Assert.Equal(NoteSource.PlantCare, hit.Source);
+        Assert.StartsWith("plants/" + plant.Id, notes[0].Href);
+
+        var other = (await Find("soaked after repotting")).Notes.Single().Note!;
+        Assert.Equal(NoteSource.PlantCare, other.Source);
+    }
+
+    [Fact]
+    public async Task A_history_line_is_kept_when_the_care_log_it_repeats_was_deleted()
+    {
+        var plant = AddPlant("Monstera");
+        var day = new DateOnly(2026, 10, 14);
+        careLogs.Logs.Add(new CareLog { PlantId = plant.Id, Kind = CareKind.Repotted, OccurredOn = day, Notes = "into fresh aroid mix", DeletedAt = Now });
+        AddNote(plant.Id, "Repotted: into fresh aroid mix", new DateTimeOffset(2026, 10, 14, 12, 0, 0, TimeSpan.Zero), kind: TimelineKind.Change);
+
+        var hit = (await Find("fresh aroid mix")).Notes.Single().Note!;
+
+        Assert.Equal(NoteSource.Timeline, hit.Source);
+    }
+
+    [Fact]
+    public async Task A_history_line_is_only_matched_against_logs_of_the_same_plant_on_the_same_day()
+    {
+        var a = AddPlant("A");
+        var b = AddPlant("B");
+        var day = new DateOnly(2026, 10, 14);
+        careLogs.Logs.Add(new CareLog { PlantId = b.Id, Kind = CareKind.Repotted, OccurredOn = day, Notes = "into fresh aroid mix" });
+        AddNote(a.Id, "Repotted: into fresh aroid mix", new DateTimeOffset(2026, 10, 14, 12, 0, 0, TimeSpan.Zero), kind: TimelineKind.Change);
+
+        var notes = (await Find("fresh aroid mix")).Notes;
+
+        Assert.Equal(2, notes.Count);
+        Assert.Single(notes, n => n.Note!.Source == NoteSource.PlantCare);
+        Assert.Single(notes, n => n.Note!.Source == NoteSource.Timeline);
+    }
 }
 
 public class RecentSearchesTests

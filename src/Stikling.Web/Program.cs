@@ -184,6 +184,7 @@ builder.Services.AddScoped<SearchService>();
 builder.Services.AddScoped<SpreadsheetImportService>();
 builder.Services.AddScoped<PropagationCareService>();
 builder.Services.AddScoped<PhotoService>();
+builder.Services.AddScoped<PhotoMetadataCache>();
 builder.Services.AddScoped<Stikling.Core.Tidy.IRemovedPhotoImages>(sp => sp.GetRequiredService<PhotoService>());
 builder.Services.AddScoped<Stikling.Core.Tidy.RecentlyRemovedService>();
 builder.Services.AddScoped<AttachmentService>();

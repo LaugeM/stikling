@@ -114,7 +114,8 @@ public sealed record TodaySections
 
     /// <summary>The sections for the day, worked out from the records the way Today shows them.</summary>
     /// <param name="careItems">The care plan to use again, so a page that has changed nothing in it needn't plan twice.</param>
-    public static TodaySections For(TodayData data, DateOnly day, TimeProvider time, IReadOnlyList<IntervalItem>? careItems = null)
+    /// <param name="seasonFactors">A cache for the watering season factor per month, shared across the days of a feed.</param>
+    public static TodaySections For(TodayData data, DateOnly day, TimeProvider time, IReadOnlyList<IntervalItem>? careItems = null, IDictionary<int, double?>? seasonFactors = null)
     {
         var clock = DayClock.On(time, day);
         var settings = data.Settings;
@@ -158,7 +159,7 @@ public sealed record TodaySections
         var winterLight = WinterLight.Plants(plants, data.Lights, places, day, hemisphere, putOffs);
 
         var wateringDue = settings.WateringReminder
-            ? WateringRound.Due(plants, data.CareLogs, data.PlantChanges, PotOf, data.Lights, places, data.Stretches, hemisphere, clock, putOffs, roundDays)
+            ? WateringRound.Due(plants, data.CareLogs, data.PlantChanges, PotOf, data.Lights, places, data.Stretches, hemisphere, clock, putOffs, roundDays, index: data.Index, seasonFactors: seasonFactors)
             : [];
 
         var described = PestService.Describe(data.PestCases, plants, data.PestTreatments, places, day, cleanWeeks, putOffs);

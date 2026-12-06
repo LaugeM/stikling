@@ -305,6 +305,10 @@ internal sealed class FakePhotoRepository : IPhotoRepository
         Task.FromResult<IReadOnlyList<Photo>>(
             Photos.Values.Where(p => p.SubjectType == subjectType && !p.IsDeleted).OrderByDescending(p => p.TakenAt).ToList());
 
+    public Task<IReadOnlyList<Photo>> GetAllAsync() =>
+        Task.FromResult<IReadOnlyList<Photo>>(
+            Photos.Values.Where(p => !p.IsDeleted).OrderByDescending(p => p.TakenAt).ToList());
+
     public Task<IReadOnlyDictionary<Guid, Photo>> GetNewestPerSubjectAsync() =>
         Task.FromResult<IReadOnlyDictionary<Guid, Photo>>(
             Photos.Values.Where(p => !p.IsDeleted && !p.IsReference)

@@ -117,9 +117,16 @@ else
     private readonly string filesInputId = $"order-files-{Guid.NewGuid():N}";
     private Guid? openedFor;
 
+    private int loadGeneration; // bumped on every parameter set, so a load that finishes late is dropped
+
     protected override async Task OnParametersSetAsync()
     {
+        var gen = ++loadGeneration;
+        if (view?.Order.Id != Id)
+            loading = true;
         await LoadAsync();
+        if (gen != loadGeneration)
+            return;
         if (Unpack == 1 && view is { IsOnTheWay: true } && openedFor != Id)
         {
             unpackOpen = true;
@@ -133,8 +140,13 @@ else
 
     private async Task LoadAsync()
     {
+        var gen = loadGeneration;
         view = await OrderService.GetAsync(Id);
+        if (gen != loadGeneration)
+            return;
         plants = (await PlantRepository.GetAllAsync()).ToDictionary(p => p.Id);
+        if (gen != loadGeneration)
+            return;
         propagations = (await PropagationRepository.GetAllAsync()).ToDictionary(p => p.Id);
         loading = false;
     }

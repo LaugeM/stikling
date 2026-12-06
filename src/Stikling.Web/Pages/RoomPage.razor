@@ -312,8 +312,11 @@ else
     private ElementReference cameraInput;
     private ElementReference galleryInput;
 
+    private int loadGeneration; // bumped on every parameter set, so a load that finishes late is dropped
+
     protected override async Task OnParametersSetAsync()
     {
+        ++loadGeneration;
         // Another room or spot, from a link on this page, starts without what was half done here
         if (loadedFor != Id)
         {
@@ -369,7 +372,10 @@ else
 
     private async Task LoadAsync()
     {
+        var gen = loadGeneration;
         view = await RoomService.GetPageAsync(Id);
+        if (gen != loadGeneration)
+            return;
         if (view is { } here)
         {
             photos = await Shelf.GetForPlaceAsync(here.Place.Id);
@@ -377,7 +383,11 @@ else
         else
             photos = [];
 
+        if (gen != loadGeneration)
+            return;
         back = await BackAsync();
+        if (gen != loadGeneration)
+            return;
         loaded = true;
     }
 
