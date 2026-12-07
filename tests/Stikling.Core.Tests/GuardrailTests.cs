@@ -1,0 +1,178 @@
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Xml.Linq;
+
+namespace Stikling.Core.Tests;
+
+/// <summary>
+/// Rules that are easy to break without noticing and cheap to check by reading the source: what the Content
+/// Security Policy allows, CSS tokens, which plants count as gone, code that can't be awaited or tested
+/// against a fixed clock, the order of text keys, and links that open a new tab.
+/// </summary>
+public class GuardrailTests
+{
+    [Fact]
+    public void The_content_security_policy_allows_every_outside_address_the_app_fetches()
+    {
+        var sources = PolicySources();
+        var missing = OutsideAddresses()
+            .Where(address => !sources.Any(source => Allows(source, address)))
+            .ToList();
+
+        Assert.True(missing.Count == 0,
+            "Not allowed by img-src, connect-src, script-src or frame-src in .github/scripts/prepare-pages.py: " + string.Join(", ", missing));
+    }
+
+    [Fact]
+    public void Every_pa_token_used_in_css_is_defined()
+    {
+        var css = SourceFiles("src/Stikling.Web", "*.css").Select(File.ReadAllText).ToList();
+        var defined = css.SelectMany(text => Regex.Matches(text, @"(--pa-[\w-]+)\s*:").Select(m => m.Groups[1].Value)).ToHashSet();
+        var used = css.SelectMany(text => Regex.Matches(text, @"var\(\s*(--pa-[\w-]+)").Select(m => m.Groups[1].Value)).ToHashSet();
+
+        Assert.Empty(used.Except(defined).Order());
+    }
+
+    [Fact]
+    public void Only_the_plant_itself_compares_its_status_with_active()
+    {
+        // Plant.InCollection and Plant.IsGone say what the status means. Anything else picks one of those, so a
+        // plant potted in with another or living with someone else isn't counted by mistake.
+        var allowed = new[] { Path.Combine("src", "Stikling.Core", "Models", "Plant.cs") };
+        var pattern = new Regex(@"Status\s*[!=]=\s*PlantStatus\.Active|PlantStatus\.Active\s*[!=]=");
+
+        var hits = Matches(SourceFiles("src", "*.cs", "*.razor"), pattern).Where(hit => !allowed.Any(hit.StartsWith)).ToList();
+
+        Assert.Empty(hits);
+    }
+
+    [Fact]
+    public void Nothing_in_src_is_async_void()
+    {
+        Assert.Empty(Matches(SourceFiles("src", "*.cs", "*.razor"), new Regex(@"\basync\s+void\b")));
+    }
+
+    [Fact]
+    public void Core_reads_the_time_from_a_time_provider()
+    {
+        Assert.Empty(Matches(SourceFiles("src/Stikling.Core", "*.cs"), new Regex(@"\bDateTime(Offset)?\.(Now|UtcNow)\b")));
+    }
+
+    [Fact]
+    public void Each_danish_text_file_has_the_keys_in_the_english_order()
+    {
+        var pairs = SourceFiles("src", "*.resx")
+            .Where(path => Path.GetFileName(path).Count(c => c == '.') == 1)
+            .Select(english => (english, danish: Path.ChangeExtension(english, ".da.resx")))
+            .Where(pair => File.Exists(pair.danish))
+            .ToList();
+        Assert.NotEmpty(pairs);
+
+        foreach (var (english, danish) in pairs)
+            Assert.True(Keys(english).SequenceEqual(Keys(danish)), $"{Path.GetFileName(danish)} has its keys in another order than {Path.GetFileName(english)}");
+    }
+
+    [Fact]
+    public void A_link_that_opens_a_new_tab_says_so()
+    {
+        var links = new Regex(@"<a\b.*?</a>", RegexOptions.Singleline);
+        var missing = SourceFiles("src/Stikling.Web", "*.razor")
+            .SelectMany(path => links.Matches(File.ReadAllText(path))
+                .Where(link => link.Value.Contains("_blank") && !link.Value.Contains("OpensInNewTab"))
+                .Select(link => $"{Relative(path)}: {link.Value[..Math.Min(80, link.Value.Length)]}"))
+            .ToList();
+
+        Assert.Empty(missing);
+    }
+
+    [Fact]
+    public void Sheets_use_the_dialog_element_instead_of_a_dialog_role()
+    {
+        Assert.Empty(Matches(SourceFiles("src/Stikling.Web", "*.razor", "*.html", "*.js", "*.cs"), new Regex(@"role\s*=\s*\\?[""']dialog")));
+    }
+
+    // The sources the policy allows for what the app fetches or shows, with the script's constants filled in
+    private static IReadOnlyList<string> PolicySources()
+    {
+        var script = File.ReadAllText(RepoFile(".github", "scripts", "prepare-pages.py"));
+        var constants = Regex.Matches(script, @"^([A-Z_]+) = ""([^""]*)""", RegexOptions.Multiline)
+            .ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value);
+
+        using var settings = JsonDocument.Parse(File.ReadAllText(RepoFile("src", "Stikling.Web", "wwwroot", "appsettings.Production.json")));
+        constants["CLERK"] = Origin(settings.RootElement.GetProperty("Clerk").GetProperty("FrontendApi").GetString()!);
+        constants["API"] = Origin(settings.RootElement.GetProperty("Api").GetProperty("Address").GetString()!);
+        constants["SENTRY"] = Origin(settings.RootElement.GetProperty("Sentry").GetProperty("Dsn").GetString()!);
+
+        var sources = new List<string>();
+        foreach (var directive in new[] { "img-src", "connect-src", "script-src", "frame-src" })
+        {
+            var line = Regex.Match(script, $@"f?""{directive} ([^""]*)""(?:\s*f?""([^""]*)"")?");
+            Assert.True(line.Success, $"No {directive} directive found in prepare-pages.py");
+            var text = Regex.Replace(line.Groups[1].Value + line.Groups[2].Value, @"\{([A-Z_]+)\}",
+                m => constants.TryGetValue(m.Groups[1].Value, out var value) ? value : m.Value);
+            sources.AddRange(text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(s => s.StartsWith("https://")));
+        }
+        Assert.NotEmpty(sources);
+        return sources;
+    }
+
+    // Every https address in the app's scripts and production settings. Links in pages open in the browser and
+    // aren't fetched, so they don't need the policy.
+    private static IEnumerable<string> OutsideAddresses()
+    {
+        var scripts = SourceFiles("src/Stikling.Web/wwwroot/js", "*.js", "*.mjs").Select(File.ReadAllText);
+        var settings = File.ReadAllText(RepoFile("src", "Stikling.Web", "wwwroot", "appsettings.Production.json"));
+        return scripts.Append(settings)
+            .SelectMany(text => Regex.Matches(text, @"[""'`](https://[^""'`\s$]+)").Select(m => m.Groups[1].Value))
+            .Select(address => Regex.Replace(address, @"^https://[^/@]*@", "https://"))
+            .Distinct()
+            .Order();
+    }
+
+    // CSP source matching for an https source: the host, with *. for any subdomain, and a path that is either
+    // a folder (ending in /) the address is under or the exact path
+    private static bool Allows(string source, string address)
+    {
+        var sourceUri = new Uri(source.Replace("*.", "wildcard."));
+        var addressUri = new Uri(address);
+        var hostMatches = source.Contains("://*.")
+            ? addressUri.Host.EndsWith(sourceUri.Host["wildcard".Length..], StringComparison.OrdinalIgnoreCase)
+            : string.Equals(addressUri.Host, sourceUri.Host, StringComparison.OrdinalIgnoreCase);
+        if (!hostMatches)
+            return false;
+        var path = sourceUri.AbsolutePath;
+        return path == "/" || (path.EndsWith('/') ? addressUri.AbsolutePath.StartsWith(path) : addressUri.AbsolutePath == path);
+    }
+
+    private static IReadOnlyList<string> Keys(string path) =>
+        [.. XDocument.Load(path).Root!.Elements("data").Select(e => (string)e.Attribute("name")!)];
+
+    // "path:line: text" for each line in the files that matches
+    private static IEnumerable<string> Matches(IEnumerable<string> files, Regex pattern) =>
+        files.SelectMany(path => File.ReadLines(path)
+            .Select((line, index) => (line, index))
+            .Where(x => pattern.IsMatch(x.line))
+            .Select(x => $"{Relative(path)}:{x.index + 1}: {x.line.Trim()}"));
+
+    private static IEnumerable<string> SourceFiles(string folder, params string[] patterns)
+    {
+        var root = RepoFile(folder.Split('/'));
+        var skipped = new[] { "bin", "obj", "lib", "node_modules" };
+        return patterns
+            .SelectMany(pattern => Directory.EnumerateFiles(root, pattern, SearchOption.AllDirectories))
+            .Where(path => !Path.GetRelativePath(root, path).Split(Path.DirectorySeparatorChar).Any(skipped.Contains))
+            .Order();
+    }
+
+    private static string Relative(string path) => Path.GetRelativePath(RepoFile(), path);
+
+    private static string Origin(string address) => "https://" + Regex.Match(address, @"^https://(?:[^@/]*@)?([^/]+)").Groups[1].Value;
+
+    private static string RepoFile(params string[] path)
+    {
+        var folder = new DirectoryInfo(AppContext.BaseDirectory);
+        while (folder is not null && !File.Exists(Path.Combine(folder.FullName, "Stikling.slnx")))
+            folder = folder.Parent;
+        return Path.Combine([folder?.FullName ?? throw new InvalidOperationException("Stikling.slnx not found."), .. path]);
+    }
+}

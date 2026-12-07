@@ -89,7 +89,7 @@ public sealed class CrossBook
             sowings.Sum(p => p.InitialCount),
             sowings.Sum(p => p.SeedsGerminated ?? 0),
             growing,
-            made.Count(p => p.Status == PlantStatus.Active) + growing);
+            made.Count(p => !p.IsGone) + growing);
     }
 
     /// <summary>The cross a seed propagation was sown from, through its lot.</summary>

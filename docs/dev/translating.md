@@ -168,7 +168,7 @@ Text people see never goes in a Razor page or a C# file. Add it to the file for 
 
 ### Checking the translations
 
-The tests check placeholders, plural pairs, that every key exists in English and the always-wrong list. They can't tell whether a sentence reads well, so the `translator` agent (`.claude/agents/translator.md`) goes over every text a branch adds or changes:
+The tests check placeholders, plural pairs, that every key exists in English and the always-wrong list. They can't tell whether a sentence reads well, so every text a branch adds or changes gets a read-through:
 
 - **Danish pass**, for a branch that changed English or Danish text. It rewrites the Danish that sounds translated, by the rules in "Danish" above, and lists each line it changed with the English, the old Danish and the new, for the owner to read over.
 - **Check mode**, for a pull request from Weblate in a language the owner can't read. It changes nothing, and gives an English back-translation of every changed line, flagging meaning that drifted, text in the wrong language, spam and translated names.

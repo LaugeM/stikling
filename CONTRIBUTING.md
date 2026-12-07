@@ -13,7 +13,7 @@ Thanks for taking a look. Bug reports, questions, ideas and pull requests all go
 Small fixes, like a typo, a broken link or an obvious bug, can go straight to a pull request. For a new feature or a bigger change, open an issue first, so we can agree on how it should work before you spend time on it.
 
 1. Fork the repository and make a branch, e.g. `feature/moisture-reminders` or `fix/photo-rotation`.
-2. Make the change, with tests for any new rules in `Stikling.Core`.
+2. Make the change, with tests for any new rules in `Stikling.Core`. [CODING_STANDARDS.md](CODING_STANDARDS.md) has what a change is reviewed against.
 3. Run the build and the tests (see below). For a change to the interface, try it at phone width in the browser.
 4. Open a pull request against `main` that says what the change does and why, and links the issue.
 
@@ -23,7 +23,7 @@ By contributing, you agree that your contribution is licensed under the [AGPL-3.
 
 ## Running it locally
 
-You need the [.NET 10 SDK](https://dotnet.microsoft.com/download).
+You need the .NET SDK that `global.json` names (the [.NET 11 SDK](https://dotnet.microsoft.com/download), or a later feature band of it). The projects target .NET 10, which that SDK builds. The build treats warnings as errors, set for every project in `Directory.Build.props`.
 
 ```bash
 dotnet run --project src/Stikling.Web
@@ -35,9 +35,11 @@ Run the tests:
 
 ```bash
 dotnet test Stikling.slnx
+node --test
+python -m unittest
 ```
 
-The API tests start SQL Server and Azurite (a local stand-in for Azure Blob Storage) in containers, so [Docker Desktop](https://www.docker.com/products/docker-desktop/) has to be running.
+The API tests start SQL Server and Azurite (a local stand-in for Azure Blob Storage) in containers, so [Docker Desktop](https://www.docker.com/products/docker-desktop/) has to be running. `node --test` runs the tests of the JavaScript modules in `tests/js`, and `python -m unittest` the tests of the scripts in `.github/scripts` and `tools/git`, both from the repository root. The same checks run on every pull request, with a scan for secrets, a build of the Bicep and a check for NuGet packages with known vulnerabilities.
 
 ### The sync API
 
@@ -47,7 +49,7 @@ The API, its database and Azurite for the photos run in Docker:
 docker compose up --build
 ```
 
-The API is then on http://localhost:5180, with `/health` to check it's up. It creates the database on the first start. To run the API from Visual Studio or with `dotnet run` instead, start only the database and Azurite with `docker compose up sql azurite`.
+The API is then on http://localhost:5180, with `/health` to check it's up. Keys for notifications, plant identification and Trefle go in an uncommitted `.env` next to `compose.yaml` (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `PLANTNET_API_KEY`, `TREFLE_TOKEN`), and the features that need them answer 503 or fall back without them. It creates the database on the first start. To run the API from Visual Studio or with `dotnet run` instead, start only the database and Azurite with `docker compose up sql azurite`.
 
 ### Signing in
 
@@ -66,29 +68,12 @@ To try the signed-in screens without a Clerk account, use "Sign in as a test per
 - `src/Stikling.Core`: models, rules, and the services the pages call. No browser or UI code. Anything worth testing belongs here.
 - `src/Stikling.Web`: pages, components, and the IndexedDB side. Each repository interface in Core has its implementation in `Services/IndexedDbRepositories.cs`, which goes through the JavaScript modules in `wwwroot/js`.
 - `src/Stikling.Api`: the ASP.NET Core API for accounts and sync.
-- `tests/`: xUnit tests. The Core services are tested against the in-memory repositories in `tests/Stikling.Core.Tests/Fakes.cs`.
+- `tests/`: xUnit tests for Core and the API, bUnit tests for components in `Stikling.Web.Tests`, and the JS and Python tests. The Core services are tested against the in-memory repositories in `tests/Stikling.Core.Tests/Fakes.cs`.
 - `tools/plant-names`: builds the plant names the app suggests. Don't edit `plant-names.json` by hand; its README says how to add names.
 
 ## Rules for data
 
-The app keeps everything on the device and syncs it between devices when someone signs in, so data has to survive being merged from two places.
-
-- Ids are made on the device, and deletes are soft (`DeletedAt`). Nothing is removed outright.
-- Enums are stored as text, so backups stay readable and reordering values can't change old data.
-- Records point at each other by id, never by name or by position in a list.
-- All writes go through the repositories, so `UpdatedAt` is always set.
-- When two devices can change the same thing, prefer adding a record, like a log entry, over changing a total or a list inside another record.
-- Anything the app creates on its own, like starter data, needs a fixed id, or every device makes its own copy.
-- Code that only works in a browser stays behind a service like `PhotoService`, never in a page.
-
-A new kind of record touches more places than the model and its page, and missing one quietly leaves the records out of backups or sync:
-
-- the model in `Core/Models` and a repository interface next to its service
-- a new `if (event.oldVersion < N)` block in `wwwroot/js/db.js` with `DB_VERSION` raised (never change an old block)
-- the store name in `Stores` in `Services/IndexedDb.cs`, the implementation in `IndexedDbRepositories.cs`, and the registration in `Program.cs`
-- the store name in `SyncKinds` in `Core/Sync` (a test checks this list against `BackupData`)
-- `BackupData` and its counts, export and restore in `BackupService`, and the restore summary in `Pages/Settings.razor`
-- a fake in `tests/Stikling.Core.Tests/Fakes.cs`, and `BackupTests`
+The app keeps everything on the device and syncs it between devices when someone signs in, so data has to survive being merged from two places and every later version of the app. The rules are in [CODING_STANDARDS.md](CODING_STANDARDS.md). A new kind of record touches more places than the model and its page, and [docs/dev/new-record.md](docs/dev/new-record.md) lists every step, since a missed one quietly leaves the records out of backups or sync.
 
 ## The interface
 

@@ -89,7 +89,7 @@ public static class PlantChanges
             changes.Add(Line(after.InQuarantine ? "PutInQuarantine" : "OutOfQuarantine"));
 
         // A plant that died or left stops being dormant, and the status change already says so
-        if (before.IsDormant != after.IsDormant && after.Status == PlantStatus.Active)
+        if (before.IsDormant != after.IsDormant && !after.IsGone)
             changes.Add(DormancyLine(after.IsDormant));
 
         AddTransition(changes, before, after);

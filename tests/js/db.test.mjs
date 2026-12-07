@@ -273,3 +273,62 @@ test("persistence can be asked for directly", async () => {
     assert.equal(await db.requestPersistence(true), true);
     assert.equal(fake.storage.persistCalls, 1);
 });
+
+// The upgrade blocks in db.js, read from its source: the version each one is for and the stores it makes
+async function upgradeBlocks() {
+    const { readFile } = await import("node:fs/promises");
+    const source = await readFile(new URL(DB, import.meta.url), "utf8");
+    const version = Number(source.match(/const DB_VERSION = (\d+);/)[1]);
+    const firstStores = JSON.parse(source.match(/const STORES_V1 = (\[[^\]]*\]);/)[1]);
+    const parts = source.split(/if \(event\.oldVersion < (\d+)\) \{/);
+    const blocks = [];
+    for (let i = 1; i < parts.length; i += 2) {
+        const number = Number(parts[i]);
+        const stores = number === 1
+            ? firstStores
+            : [...parts[i + 1].matchAll(/createObjectStore\("(\w+)"/g)].map(m => m[1]);
+        blocks.push({ number, stores });
+    }
+    return { version, blocks };
+}
+
+test("there is one upgrade block for each version, in order, up to DB_VERSION", async () => {
+    const { version, blocks } = await upgradeBlocks();
+
+    assert.deepEqual(blocks.map(b => b.number), Array.from({ length: version }, (_, i) => i + 1));
+});
+
+test("a new device gets every store", async () => {
+    const { blocks } = await upgradeBlocks();
+    const fake = install();
+    const db = await importFresh(DB, "fresh");
+
+    await db.get("plants", "x");
+
+    const made = fake.indexedDB.dbs.get("stikling").objectStoreNames;
+    assert.deepEqual([...made].sort(), blocks.flatMap(b => b.stores).sort());
+});
+
+test("a database from every older version upgrades without losing a store or a record", async () => {
+    const { version, blocks } = await upgradeBlocks();
+    const every = blocks.flatMap(b => b.stores).sort();
+
+    for (let old = 1; old < version; old++) {
+        const fake = install();
+        const seeded = fake.seed("stikling", old);
+        const before = blocks.filter(b => b.number <= old).flatMap(b => b.stores);
+        for (const name of before) {
+            seeded.createObjectStore(name, name.endsWith("Blobs") ? undefined : { keyPath: "id" });
+            fake.storeData("stikling", name).set("kept", { id: "kept" });
+        }
+        const db = await importFresh(DB, `upgrade-from-${old}`);
+
+        await db.get("plants", "x");
+
+        const upgraded = fake.indexedDB.dbs.get("stikling");
+        assert.equal(upgraded.version, version, `from version ${old}`);
+        assert.deepEqual([...upgraded.objectStoreNames].sort(), every, `from version ${old}`);
+        for (const name of before)
+            assert.deepEqual(fake.storeData("stikling", name).get("kept"), { id: "kept" }, `${name} from version ${old}`);
+    }
+});

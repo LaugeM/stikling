@@ -178,9 +178,9 @@ app.UseRateLimiter();
 app.UseJsonBodyLimits();
 
 // /health asks the database (kept for a few seconds, and limited per address), which is what the deploy
-// waits for. /health/live only says the API is running, and asks nothing
-app.MapHealthChecks("/health");
-app.MapHealthChecks("/health/live", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions { Predicate = _ => false });
+// waits for. /health/live only says the API is running, and asks nothing. Both name the commit in a header.
+app.MapHealthChecks("/health", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions { ResponseWriter = HealthAnswer.WriteAsync });
+app.MapHealthChecks("/health/live", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions { Predicate = _ => false, ResponseWriter = HealthAnswer.WriteAsync });
 app.MapMe();
 app.MapExport();
 app.MapSettings();

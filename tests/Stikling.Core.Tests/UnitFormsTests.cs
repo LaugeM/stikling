@@ -91,7 +91,7 @@ public class UnitFormsTests
         Assert.Null(result.LaterError);
         Assert.Empty(result.Plants);
         Assert.Equal(2, propagation.FailedCount);
-        Assert.Contains(timeline.Entries, e => e.SubjectId == propagation.Id && e.Text.StartsWith("2 failed: "));
+        Assert.Contains(timeline.Entries, e => e.SubjectId == propagation.Id && e.Text != null && e.Text.StartsWith("2 failed: "));
     }
 
     [Fact]

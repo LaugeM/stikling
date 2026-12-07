@@ -67,3 +67,34 @@ public sealed class DatabaseHealthCheck(IServiceScopeFactory scopes, TimeProvide
         }
     }
 }
+
+/// <summary>
+/// What <c>/health</c> and <c>/health/live</c> answer: the status as plain text, as before, and the commit the
+/// running API was built from in the <see cref="CommitHeader"/> header. The deploy waits until that header
+/// names the commit it deployed, so it knows the new revision is the one answering.
+/// </summary>
+public static class HealthAnswer
+{
+    public const string CommitHeader = "X-Stikling-Commit";
+
+    /// <summary>The commit from the build's SourceRevisionId, which the SDK adds after a + in the informational version. Empty for a local build without one.</summary>
+    public static string Commit { get; } = CommitOf(
+        typeof(HealthAnswer).Assembly
+            .GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
+            .OfType<System.Reflection.AssemblyInformationalVersionAttribute>()
+            .FirstOrDefault()?.InformationalVersion);
+
+    public static string CommitOf(string? informationalVersion)
+    {
+        var plus = informationalVersion?.IndexOf('+') ?? -1;
+        return plus < 0 ? "" : informationalVersion![(plus + 1)..];
+    }
+
+    public static Task WriteAsync(HttpContext context, HealthReport report)
+    {
+        if (Commit.Length > 0)
+            context.Response.Headers[CommitHeader] = Commit;
+        context.Response.ContentType = "text/plain";
+        return context.Response.WriteAsync(report.Status.ToString());
+    }
+}

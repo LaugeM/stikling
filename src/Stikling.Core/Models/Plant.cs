@@ -148,11 +148,18 @@ public sealed class Plant : Entity
     public string? LivesWith { get; set; }
 
     /// <summary>
+    /// Died, given away or sold. A plant that isn't gone can still be outside the collection, potted in with
+    /// another plant or living with someone else, so lists and counts go by <see cref="InCollection"/>.
+    /// </summary>
+    [JsonIgnore]
+    public bool IsGone => Status != PlantStatus.Active;
+
+    /// <summary>
     /// In the collection as a plant of its own, which is what lists, counts, Today and pots go by:
     /// not died or gone, not potted in with another plant, and not one that lives with someone else.
     /// </summary>
     [JsonIgnore]
-    public bool InCollection => Status == PlantStatus.Active && PottedWithPlantId is null && !LivesElsewhere;
+    public bool InCollection => !IsGone && PottedWithPlantId is null && !LivesElsewhere;
 
     /// <summary>Who it lives with, trimmed, or null when not said.</summary>
     [JsonIgnore]

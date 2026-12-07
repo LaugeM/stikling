@@ -102,7 +102,7 @@ public sealed class DictionaryService(
             .Where(p => p.InCollection && Matches(p.Genus, p.KnownSpecies, p.Cultivar))
             .OrderBy(p => p.DisplayName, StringComparer.CurrentCultureIgnoreCase).ToList();
         var had = all
-            .Where(p => p.Status != PlantStatus.Active && Matches(p.Genus, p.KnownSpecies, p.Cultivar))
+            .Where(p => p.IsGone && Matches(p.Genus, p.KnownSpecies, p.Cultivar))
             .OrderBy(p => p.DisplayName, StringComparer.CurrentCultureIgnoreCase).ToList();
         var ofName = (await propagations.GetAllAsync())
             .Where(p => Matches(p.Genus, p.KnownSpecies, p.Cultivar)).ToList();

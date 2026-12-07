@@ -297,6 +297,14 @@ Arrows are icons too: the back links and the photo viewer use a stroked chevron,
 
 **The Hairline Rule.** Borders are 1px. A thicker border has to mean something specific, and these do: the 2px underline on an active tab, the 2px Potting Green edge of a picked tile (a pot in the picker, a photo that is shown on the public page), the 2px ring of a dot that sits on a photo or a track (a shelf dot, a sitter's visit), the 2px Ink rule under the title of a printed sheet, the 2px Border line down the left of a room's spots in the room picker, which sets them under their room, and the 2px focus outline. Tick boxes, badges and cards stay at 1px.
 
+## Rules the Tests Check
+
+A few rules are checked by `GuardrailTests` in `tests/Stikling.Core.Tests`, so breaking one fails the build instead of a screen:
+
+- **Tokens are defined.** Every `var(--pa-*)` in a stylesheet under `src/Stikling.Web` has a definition somewhere in those stylesheets. A typo in a token name otherwise falls back silently to nothing.
+- **A new tab says so.** A link with `target="_blank"` carries the visually hidden "opens in a new tab" text (`Strings.Common.OpensInNewTab`) inside it, so a screen reader announces it.
+- **Sheets and overlays are `<dialog>` elements.** The `Sheet` component and the full-screen views (photo viewer, camera, compare, label scan) use the native element, which gives focus handling, Escape and the modal state. Nothing in the app uses `role="dialog"` on another element.
+
 ## Components
 
 ### Buttons

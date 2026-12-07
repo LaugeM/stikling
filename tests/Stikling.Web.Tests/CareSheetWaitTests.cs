@@ -15,14 +15,24 @@ using Stikling.Web.Components;
 
 namespace Stikling.Web.Tests;
 
-/// <summary>An empty repository that answers some calls with what the test puts in it.</summary>
+/// <summary>
+/// An empty repository that answers some calls with what the test puts in it. Each proxy gets its
+/// answers from <see cref="Of{T}"/>, so tests running at the same time can't see each other's.
+/// </summary>
 public class StubRepository : EmptyRepository
 {
-    public static Dictionary<(Type, string), Func<object?[]?, object?>> Answers { get; } = [];
+    private IReadOnlyDictionary<(Type, string), Func<object?[]?, object?>> answers = new Dictionary<(Type, string), Func<object?[]?, object?>>();
+
+    public static T Of<T>(IReadOnlyDictionary<(Type, string), Func<object?[]?, object?>> answers) where T : class
+    {
+        var proxy = Create<T, StubRepository>();
+        ((StubRepository)(object)proxy).answers = answers;
+        return proxy;
+    }
 
     protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
     {
-        if (Answers.TryGetValue((targetMethod!.DeclaringType!, targetMethod.Name), out var answer))
+        if (answers.TryGetValue((targetMethod!.DeclaringType!, targetMethod.Name), out var answer))
             return answer(args);
         return base.Invoke(targetMethod, args);
     }
@@ -38,12 +48,14 @@ public class CareSheetWaitTests : BunitContext
         var item = new PestCase { Scope = PestScope.PickedPlants, PlantIds = [basil.Id], Status = status, StartedOn = treatedOn };
         var spray = new PestTreatment { CaseId = item.Id, OccurredOn = treatedOn, DaysBeforeEating = days };
 
-        StubRepository.Answers.Clear();
-        StubRepository.Answers[(typeof(IRepository<Plant>), nameof(IRepository<Plant>.GetAsync))] = _ => Task.FromResult<Plant?>(basil);
-        StubRepository.Answers[(typeof(IRepository<PestCase>), nameof(IRepository<PestCase>.GetAllAsync))] = _ => Task.FromResult<IReadOnlyList<PestCase>>([item]);
-        StubRepository.Answers[(typeof(IRepository<PestTreatment>), nameof(IRepository<PestTreatment>.GetAllAsync))] = _ => Task.FromResult<IReadOnlyList<PestTreatment>>([spray]);
+        var answers = new Dictionary<(Type, string), Func<object?[]?, object?>>
+        {
+            [(typeof(IRepository<Plant>), nameof(IRepository<Plant>.GetAsync))] = _ => Task.FromResult<Plant?>(basil),
+            [(typeof(IRepository<PestCase>), nameof(IRepository<PestCase>.GetAllAsync))] = _ => Task.FromResult<IReadOnlyList<PestCase>>([item]),
+            [(typeof(IRepository<PestTreatment>), nameof(IRepository<PestTreatment>.GetAllAsync))] = _ => Task.FromResult<IReadOnlyList<PestTreatment>>([spray]),
+        };
 
-        T Repo<T>() where T : class => DispatchProxy.Create<T, StubRepository>();
+        T Repo<T>() where T : class => StubRepository.Of<T>(answers);
         var plants = Repo<IPlantRepository>();
         var kinds = Repo<IOwnCareKindRepository>();
         var logs = Repo<ICareLogRepository>();

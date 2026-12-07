@@ -64,7 +64,7 @@ Found a bug, or have a question or an idea? [Open an issue](https://github.com/L
 - Bootstrap 5
 - Mediabunny (MPL-2.0), and h264-mp4-encoder (MIT, with libmp4v2 under MPL 1.1 inside it), to make the time-lapse video. They are only loaded when someone makes one, and their licences are in `src/Stikling.Web/wwwroot/lib`
 - IndexedDB for on-device storage (via a small JS interop module)
-- xUnit for the domain logic
+- xUnit for the domain logic and the API, bUnit for components, `node --test` for the JavaScript modules and Python's unittest for the build scripts
 - The sync API: ASP.NET Core minimal API with EF Core on SQL Server, photos in Azure Blob Storage, sign-in through Clerk, run locally with Docker Compose
 - The app on GitHub Pages, the API on Azure Container Apps with Azure SQL, described in Bicep and deployed with GitHub Actions
 
@@ -76,16 +76,21 @@ The app runs entirely in the browser, so it can work offline and keep data on th
 src/Stikling.Core/          Models and domain rules (no browser dependencies, unit tested)
 src/Stikling.Web/           Blazor WebAssembly PWA
 src/Stikling.Api/           The sync API for accounts, records and photos
-tests/Stikling.Core.Tests/  xUnit tests for Core
+tests/Stikling.Core.Tests/  xUnit tests for Core, and guardrail tests that read the source
+tests/Stikling.Web.Tests/   bUnit tests for components
 tests/Stikling.Api.Tests/   xUnit tests for the API, against SQL Server and Azurite in Docker
+tests/js/                   Tests for the JavaScript modules, run with node --test
+tests/python/               Tests for the build and merge scripts, run with python -m unittest
 tools/plant-names/          Builds the plant names the app suggests while you type
-infra/                     The Azure resources for the hosted API, in Bicep
-.github/                   Build/test/deploy workflow and GitHub Pages prep script
+tools/static-pages/         Renders the front page, Help, Privacy and Deletion as plain HTML
+tools/git/                  A merge driver for .resx files and What's new
+infra/                      The Azure resources for the hosted API, in Bicep
+.github/                    Build, test and deploy workflow, Dependabot and the GitHub Pages prep script
 ```
 
 ### Running locally
 
-Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download).
+Requires the .NET SDK named in `global.json` (the [.NET 11 SDK](https://dotnet.microsoft.com/download)). The projects target .NET 10.
 
 ```bash
 dotnet run --project src/Stikling.Web
@@ -95,7 +100,7 @@ dotnet run --project src/Stikling.Web
 
 ### Deployment
 
-Every push to `main` runs the tests, deploys the app to GitHub Pages and the API to Azure. In the repo settings under Pages, the source needs to be set to GitHub Actions, and the custom domain to stikling.app.
+Every pull request and every push to `main` runs the tests, a scan for secrets, a build of the Bicep and a check for vulnerable packages. A push to `main` then deploys the API to Azure, waits until the new version answers, and deploys the app to GitHub Pages after it. In the repo settings under Pages, the source needs to be set to GitHub Actions, and the custom domain to stikling.app.
 
 [`prepare-pages.py`](.github/scripts/prepare-pages.py) sets the `<base href>`, updates the service worker's hash for `index.html`, and adds a `404.html` copy so deep links work. It also writes the pages search engines and AI tools read without running the app: the front page, `help.html`, `privacy.html` and `deletion.html`, which [`tools/static-pages/render.cs`](tools/static-pages/render.cs) renders from the app's own pages for each ready language (the others under `/da/` and so on), the sitemap, and `llms.txt`.
 

@@ -39,16 +39,14 @@ In the order I would build them, with the ones that belong together built togeth
 
 1. **Translating**: a way for others to help translate Stikling, through Hosted Weblate once the Libre plan can be applied for on 19 December 2026. Your own words goes with it, since both are about the words the app uses. It starts when the date allows, whichever group is being built then.
 2. **Android APK**: a signed APK on GitHub Releases, which Obtainium can install and update, and an own F-Droid repository on GitHub Pages, so Stikling can be installed as an app without a paid store account. F-Droid's main repository builds every app from source on its own servers and has no .NET SDK, so it can't build Stikling as things stand. The research points to Capacitor with the web files bundled in the APK, which would also give most of an iPhone app later. How the app is wrapped is decided when the group starts.
-3. **Easier to use**: keeping the screen on during a round, text size, contrast, reduced motion and large buttons, a screen reader pass over Go round, Water plants and Today, and a line describing a photo, which the screen reader pass uses.
-4. **When something is wrong, the rest**: what changed in the 30 days before a problem, and repots, moves and feeds drawn on a growth curve.
-5. **When a plant leaves**: more ways to leave (lost track of, culled, thrown out for pests), Would you get it again?, and a stocktake room by room, which uses the new ways to leave for the plants it can't find.
-6. **Collector records**: wild origin carried down the lineage, Name checked for plants with an unsure name, a note on protected plants on the swap list and in the share text, and priority on the wishlist.
-7. **Breeding and swaps**: keep or pass on seedlings, pair history, testing a seed lot, promised and reserved, and a rest between cuttings. A Pass leads on to Culled from When a plant leaves, so that group comes first.
-8. **A big collection**: saved views on the Plants list, a page with all photos, and links and several choices in your own fields.
-9. **Cold and the seasons**: lowest temperature and the Cold night sheet, bring in and put out by the frost dates, daylight hours from a latitude, and good months for cuttings and repotting.
-10. **Dates on supplies**: opened on and use by for supplies and mixes, and days before eating on a treatment.
-11. **Sharing and printing**: a catalogue of the collection to print, the 2:3 share card and a line to paste, and a public page for one genus or tag. The public page needs a server table and migration, so the API and the app change together.
-12. **Usual days to root**: the range growers report for a group as a starting point, until there are rooted batches of your own. It comes last, since it is mostly writing cited ranges into `tools/plant-names`.
+3. **When something is wrong, the rest**: what changed in the 30 days before a problem, and repots, moves and feeds drawn on a growth curve.
+4. **When a plant leaves**: more ways to leave (lost track of, culled, thrown out for pests), Would you get it again?, and a stocktake room by room, which uses the new ways to leave for the plants it can't find.
+5. **Collector records**: wild origin carried down the lineage, Name checked for plants with an unsure name, and a note on protected plants on the swap list and in the share text.
+6. **Breeding and swaps**: keep or pass on seedlings, testing a seed lot, and promised and reserved. A Pass leads on to Culled from When a plant leaves, so that group comes first.
+7. **A big collection**: saved views on the Plants list.
+8. **Cold and the seasons**: lowest temperature and the Cold night sheet, bring in and put out by the frost dates, daylight hours from a latitude, and good months for cuttings and repotting.
+9. **Sharing**: a public page for one genus or tag. It needs a server table and migration, so the API and the app change together.
+10. **Usual days to root**: the range growers report for a group as a starting point, until there are rooted batches of your own. It comes last, since it is mostly writing cited ranges into `tools/plant-names`.
 
 ---
 

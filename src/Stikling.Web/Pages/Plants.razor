@@ -1047,11 +1047,12 @@ else
         wishes = wishesTask.Result;
         shelfPlaceIds = shelfPlaceIdsTask.Result;
         var everyPlant = everyPlantTask.Result;
-        all = [.. everyPlant.Where(p => !p.LivesElsewhere)];  // ones that live with someone else are only parents, not in this list
+        IReadOnlyList<Plant> loadedPlants = [.. everyPlant.Where(p => !p.LivesElsewhere)];  // ones that live with someone else are only parents, not in this list
+        all = loadedPlants;
         places = placesTask.Result;
         var lamps = lampsTask.Result;
-        litIds = (all ?? []).Where(p => GrowLights.IsLit(p, lamps, places)).Select(p => p.Id).ToHashSet();
-        rooms = Room.List(places, all, []);
+        litIds = loadedPlants.Where(p => GrowLights.IsLit(p, lamps, places)).Select(p => p.Id).ToHashSet();
+        rooms = Room.List(places, loadedPlants, []);
         roomsInUse = Room.InUse(rooms);
         tags = PlantTags.InUse(all);
         careLogs = careLogsTask.Result;

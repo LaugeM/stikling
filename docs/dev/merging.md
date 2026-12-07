@@ -15,7 +15,7 @@ GitHub's own merge doesn't run the driver. A pull request that GitHub says has c
 
 ## Turning it on
 
-The project's SessionStart hook in `.claude/settings.json` sets it up in every Claude Code session. In a clone without it, run this once (worktrees share the setting):
+Run this once in a clone (worktrees share the setting):
 
 ```
 git config merge.keep-both.name "Keep both sides of added resx keys and WhatsNew lines"
@@ -23,6 +23,8 @@ git config merge.keep-both.driver "python tools/git/merge-keep-both.py %O %A %B 
 ```
 
 Without the setting git ignores the attribute and merges these files the normal way.
+
+`tests/python/test_scripts.py` tests the driver, and runs with `python -m unittest` from the repository root.
 
 ## After a merge
 

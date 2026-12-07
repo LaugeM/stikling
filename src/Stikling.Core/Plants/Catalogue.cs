@@ -126,7 +126,7 @@ public static class CatalogueBuilder
             choices.IncludeGone ? 0 : gone.Count);
     }
 
-    private static bool IsGone(Plant plant) => plant.Status != PlantStatus.Active;
+    private static bool IsGone(Plant plant) => plant.IsGone;
 
     // A group is its room or genus. Plants without one share the group with no name, which comes last.
     private static (string Id, string? Name) GroupKey(Plant plant, Places places, CatalogueGrouping grouping)

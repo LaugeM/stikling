@@ -8,7 +8,7 @@ namespace Stikling.Core.Propagations;
 public sealed record OutcomePlant(Plant Plant, string? Room)
 {
     /// <summary>Still in the collection, so not died, given away or sold.</summary>
-    public bool StillHere => Plant.Status == PlantStatus.Active;
+    public bool StillHere => !Plant.IsGone;
 }
 
 /// <summary>

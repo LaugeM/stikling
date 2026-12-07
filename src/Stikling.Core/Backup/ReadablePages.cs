@@ -236,7 +236,7 @@ public static class ReadablePages
             if (plant.AcquiredOn is { } on)
                 Fact(facts, Strings.BackupPages.Received, o.LooseDate(on));
             Fact(facts, Strings.BackupPages.Source, Clean(plant.Source));
-            if (plant.StatusSince is { } since && plant.Status != PlantStatus.Active)
+            if (plant.StatusSince is { } since && plant.IsGone)
                 Fact(facts, o.Label(plant.Status), o.Date(since));
             if (CareSummary.Latest(data.CareLogs, plant.Id, CareKind.Watered, o.Today) is { } watered)
                 Fact(facts, Strings.BackupPages.LastWatered, o.Date(watered.On));

@@ -272,8 +272,8 @@ public class EatingWaitTests
 
         Assert.Contains("The days to wait before eating have to be between 0 and 365.", Treated(item, Today, -1).Validate(Today));
         Assert.Contains("The days to wait before eating have to be between 0 and 365.", Treated(item, Today, 366).Validate(Today));
-        Assert.Empty(Treated(item, Today, 0).Validate(Today).Where(e => e.Contains("days to wait")));
-        Assert.Empty(Treated(item, Today, 365).Validate(Today).Where(e => e.Contains("days to wait")));
+        Assert.DoesNotContain(Treated(item, Today, 0).Validate(Today), e => e.Contains("days to wait"));
+        Assert.DoesNotContain(Treated(item, Today, 365).Validate(Today), e => e.Contains("days to wait"));
     }
 
     [Fact]

@@ -1,7 +1,8 @@
 // The API, its database and its photo storage, all in one resource group. Nothing here has a
 // password: the API reaches the database and storage with its own managed identity, and GitHub
-// Actions deploys with another one that trusts the repository's main branch. The one secret is the
-// private key for push notifications, which is in the Key Vault and read through the API's identity.
+// Actions deploys with another one that trusts the repository's main branch. The secrets, like the
+// private key for push notifications, are in the Key Vault and read through the identities. The
+// notification job has an identity of its own that can read only the database and that one key.
 
 param location string
 param appDomain string
@@ -17,6 +18,9 @@ param sentryDsn string
 param vapidPublicKey string
 param plantFactsTrefleOn bool = false
 param identificationOn bool
+param notifyOwnIdentity bool = false
+param sqlAdminGroupName string = ''
+param sqlAdminGroupId string = ''
 
 // Storage account and SQL server names are global, so they get a part that is fixed per resource group
 var suffix = uniqueString(resourceGroup().id)
@@ -33,6 +37,13 @@ var vaultReaderRole = '4633458b-17de-408a-b874-0445c86b69e6'
 
 resource apiIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
   name: 'id-stikling-api'
+  location: location
+}
+
+// The notification job's own identity. It may read the vapid-private-key secret and, through a contained user
+// made by hand (docs/ops/hosting.md), the database. Nothing else: no storage, no other secrets.
+resource notifyIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
+  name: 'id-stikling-notify'
   location: location
 }
 
@@ -114,6 +125,9 @@ resource vault 'Microsoft.KeyVault/vaults@2024-11-01' = {
       name: 'standard'
     }
     enableRbacAuthorization: true
+    // A deleted vault or secret can be recovered for 90 days and not purged before that, not even by an
+    // owner. Once on, this can't be turned off again.
+    enablePurgeProtection: true
   }
 }
 
@@ -127,6 +141,22 @@ resource apiCanReadSecrets 'Microsoft.Authorization/roleAssignments@2022-04-01' 
   }
 }
 
+// Only the one secret the notification job needs, read through its own identity
+resource vapidSecret 'Microsoft.KeyVault/vaults/secrets@2024-11-01' existing = if (notificationsOn) {
+  parent: vault
+  name: 'vapid-private-key'
+}
+
+resource notifyCanReadVapidKey 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (notificationsOn) {
+  name: guid(vault.id, 'vapid-private-key', notifyIdentity.id, vaultReaderRole)
+  scope: vapidSecret
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', vaultReaderRole)
+    principalId: notifyIdentity.properties.principalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
 // Database
 
 resource sql 'Microsoft.Sql/servers@2023-08-01' = {
@@ -135,16 +165,27 @@ resource sql 'Microsoft.Sql/servers@2023-08-01' = {
   properties: {
     minimalTlsVersion: '1.2'
     publicNetworkAccess: 'Enabled'
-    // Only Microsoft Entra sign-ins, with the API as the admin. The API applies its own migrations
-    // when it starts, and nothing else is in this database.
-    administrators: {
-      administratorType: 'ActiveDirectory'
-      azureADOnlyAuthentication: true
-      login: apiIdentity.name
-      principalType: 'Application'
-      sid: apiIdentity.properties.clientId
-      tenantId: subscription().tenantId
-    }
+    // Only Microsoft Entra sign-ins. The admin is the API's identity, which applies its own migrations
+    // when it starts, until an Entra group is set as the admin instead (docs/ops/hosting.md). Then the
+    // API signs in as a user in the database, and a person in the group can look at it without
+    // taking the API offline.
+    administrators: empty(sqlAdminGroupId)
+      ? {
+          administratorType: 'ActiveDirectory'
+          azureADOnlyAuthentication: true
+          login: apiIdentity.name
+          principalType: 'Application'
+          sid: apiIdentity.properties.clientId
+          tenantId: subscription().tenantId
+        }
+      : {
+          administratorType: 'ActiveDirectory'
+          azureADOnlyAuthentication: true
+          login: sqlAdminGroupName
+          principalType: 'Group'
+          sid: sqlAdminGroupId
+          tenantId: subscription().tenantId
+        }
   }
 
   // Container Apps on the consumption plan have no fixed address, so the server lets Azure's own
@@ -205,9 +246,8 @@ resource logs 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
   }
 }
 
-// A newer API version than the rest, since it's the one that takes environmentMode. Bicep has no
-// types for it yet, so it warns that it can't check the properties.
-#disable-next-line BCP081
+// Every Microsoft.App resource here and in cost-stop.bicep uses the same API version, the first that takes
+// environmentMode. Bicep 0.49 has its types, so the properties are checked.
 resource environment 'Microsoft.App/managedEnvironments@2026-07-01' = {
   name: 'cae-stikling'
   location: location
@@ -260,26 +300,48 @@ var shareDomains = empty(shareDomain)
       }
     ]
 
-// What the API and the notification job both get. Written once so the two can't drift.
+// The notification job runs as its own identity once its database user exists (notifyOwnIdentity), and as
+// the API's until then
+var jobIdentityId = notifyOwnIdentity ? notifyIdentity.id : apiIdentity.id
+var jobClientId = notifyOwnIdentity ? notifyIdentity.properties.clientId : apiIdentity.properties.clientId
+
+// Opening a connection retries for a minute, which covers short drops like Azure's maintenance. {0} is the
+// client id of the identity that signs in.
+var connectionString = 'Server=tcp:${sql.properties.fullyQualifiedDomainName},1433;Database=${sql::database.name};Authentication=Active Directory Managed Identity;User Id={0};Encrypt=True;Connect Retry Count=6;Connect Retry Interval=10'
+
+// What the API and the notification job both get, each with its own identity. Written once so the two can't drift.
 var sharedEnv = [
-  {
-    // Opening a connection retries for a minute, which covers short drops like Azure's maintenance
-    name: 'ConnectionStrings__Stikling'
-    value: 'Server=tcp:${sql.properties.fullyQualifiedDomainName},1433;Database=${sql::database.name};Authentication=Active Directory Managed Identity;User Id=${apiIdentity.properties.clientId};Encrypt=True;Connect Retry Count=6;Connect Retry Interval=10'
-  }
   {
     // Where error reports are sent. Empty sends none
     name: 'Sentry__Dsn'
     value: sentryDsn
   }
   {
-    // Which identity the storage client and the Key Vault sign in as, and that they only try that one
+    name: 'AZURE_TOKEN_CREDENTIALS'
+    value: 'ManagedIdentityCredential'
+  }
+]
+
+// The database, and which identity the storage client and the Key Vault sign in as, so they only try that one
+var apiIdentityEnv = [
+  {
+    name: 'ConnectionStrings__Stikling'
+    value: format(connectionString, apiIdentity.properties.clientId)
+  }
+  {
     name: 'AZURE_CLIENT_ID'
     value: apiIdentity.properties.clientId
   }
+]
+
+var jobIdentityEnv = [
   {
-    name: 'AZURE_TOKEN_CREDENTIALS'
-    value: 'ManagedIdentityCredential'
+    name: 'ConnectionStrings__Stikling'
+    value: format(connectionString, jobClientId)
+  }
+  {
+    name: 'AZURE_CLIENT_ID'
+    value: jobClientId
   }
 ]
 
@@ -355,6 +417,16 @@ var notificationSecrets = notificationsOn
     ]
   : []
 
+var jobNotificationSecrets = notificationsOn
+  ? [
+      {
+        name: 'vapid-private-key'
+        keyVaultUrl: '${vault.properties.vaultUri}secrets/vapid-private-key'
+        identity: jobIdentityId
+      }
+    ]
+  : []
+
 // The plant facts card asks Trefle too once its token is in the vault. Without it the card is Wikipedia only.
 var plantFactsEnv = plantFactsTrefleOn
   ? [
@@ -395,7 +467,7 @@ var identificationSecrets = identificationOn
     ]
   : []
 
-resource api 'Microsoft.App/containerApps@2024-03-01' = {
+resource api 'Microsoft.App/containerApps@2026-07-01' = {
   name: 'stikling-api'
   location: location
   identity: {
@@ -426,7 +498,44 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = {
             cpu: json('0.25')
             memory: '0.5Gi'
           }
-          env: concat(sharedEnv, apiEnv, inviteEnv, notificationEnv, plantFactsEnv, identificationEnv)
+          env: concat(sharedEnv, apiIdentityEnv, apiEnv, inviteEnv, notificationEnv, plantFactsEnv, identificationEnv)
+          // Startup and liveness ask /health/live, which only says the process answers, so a database that
+          // is away for a moment doesn't restart the API. Readiness asks /health, which also asks the
+          // database, so a copy that can't reach it gets no requests. Startup allows about 3 minutes, since
+          // the API applies its migrations and waits for the database before it listens.
+          probes: [
+            {
+              type: 'Startup'
+              httpGet: {
+                path: '/health/live'
+                port: 8080
+              }
+              initialDelaySeconds: 5
+              periodSeconds: 15
+              timeoutSeconds: 5
+              failureThreshold: 10
+            }
+            {
+              type: 'Liveness'
+              httpGet: {
+                path: '/health/live'
+                port: 8080
+              }
+              periodSeconds: 30
+              timeoutSeconds: 5
+              failureThreshold: 3
+            }
+            {
+              type: 'Readiness'
+              httpGet: {
+                path: '/health'
+                port: 8080
+              }
+              periodSeconds: 15
+              timeoutSeconds: 10
+              failureThreshold: 3
+            }
+          ]
         }
       ]
       scale: {
@@ -444,13 +553,13 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = {
 
 // Sends the daily notifications. The same image as the API, started every 15 minutes with an
 // argument that makes it send what is due and exit. It only exists once notifications are on.
-resource notifyJob 'Microsoft.App/jobs@2024-03-01' = if (notificationsOn) {
+resource notifyJob 'Microsoft.App/jobs@2026-07-01' = if (notificationsOn) {
   name: 'stikling-notify'
   location: location
   identity: {
     type: 'UserAssigned'
     userAssignedIdentities: {
-      '${apiIdentity.id}': {}
+      '${jobIdentityId}': {}
     }
   }
   properties: {
@@ -465,7 +574,7 @@ resource notifyJob 'Microsoft.App/jobs@2024-03-01' = if (notificationsOn) {
         parallelism: 1
         replicaCompletionCount: 1
       }
-      secrets: notificationSecrets
+      secrets: jobNotificationSecrets
     }
     template: {
       containers: [
@@ -480,18 +589,18 @@ resource notifyJob 'Microsoft.App/jobs@2024-03-01' = if (notificationsOn) {
             cpu: json('0.25')
             memory: '0.5Gi'
           }
-          env: concat(sharedEnv, notificationEnv)
+          env: concat(sharedEnv, jobIdentityEnv, notificationEnv)
         }
       ]
     }
   }
   dependsOn: [
-    apiCanUseStorage
     apiCanReadSecrets
+    notifyCanReadVapidKey
   ]
 }
 
-resource certificate 'Microsoft.App/managedEnvironments/managedCertificates@2024-03-01' = if (!empty(apiDomain)) {
+resource certificate 'Microsoft.App/managedEnvironments/managedCertificates@2026-07-01' = if (!empty(apiDomain)) {
   parent: environment
   name: certificateName
   location: location
@@ -504,7 +613,7 @@ resource certificate 'Microsoft.App/managedEnvironments/managedCertificates@2024
   ]
 }
 
-resource shareCertificate 'Microsoft.App/managedEnvironments/managedCertificates@2024-03-01' = if (!empty(shareDomain)) {
+resource shareCertificate 'Microsoft.App/managedEnvironments/managedCertificates@2026-07-01' = if (!empty(shareDomain)) {
   parent: environment
   name: shareCertificateName
   location: location
@@ -560,6 +669,17 @@ resource deployCanAssignApiIdentity 'Microsoft.Authorization/roleAssignments@202
   }
 }
 
+// The workflow hands the notification job its identity again when it moves it to a new image
+resource deployCanAssignNotifyIdentity 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(notifyIdentity.id, deployIdentity.id, managedIdentityOperator)
+  scope: notifyIdentity
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', managedIdentityOperator)
+    principalId: deployIdentity.properties.principalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
 resource deployCanReadGroup 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   name: guid(resourceGroup().id, deployIdentity.id, reader)
   properties: {
@@ -575,6 +695,10 @@ output apiDomainVerificationId string = api.properties.customDomainVerificationI
 output deployClientId string = deployIdentity.properties.clientId
 output apiName string = api.name
 output apiIdentityName string = apiIdentity.name
+output notifyIdentityName string = notifyIdentity.name
 output environmentName string = environment.name
 output keyVaultName string = vault.name
+output sqlServerName string = sql.name
+output apiIdentityClientId string = apiIdentity.properties.clientId
+output notifyIdentityClientId string = notifyIdentity.properties.clientId
 output notifyJobName string = notificationsOn ? notifyJob.name : ''

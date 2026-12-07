@@ -1,0 +1,27 @@
+# Weekly pull requests for new versions of the NuGet packages and of the actions in .github/workflows,
+# which are pinned to commits.
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directories:
+      - /src/*
+      - /tests/*
+    schedule:
+      interval: weekly
+    groups:
+      # The ASP.NET Core and EF Core packages move together
+      dotnet:
+        patterns:
+          - "Microsoft.*"
+          - "System.*"
+      tests:
+        patterns:
+          - "xunit*"
+          - "coverlet*"
+          - "bunit"
+          - "Testcontainers*"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
