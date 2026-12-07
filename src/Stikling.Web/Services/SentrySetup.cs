@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using Microsoft.JSInterop;
 using Sentry;
 using Stikling.Core.ErrorReports;
@@ -16,7 +17,7 @@ public static class SentrySetup
     /// </summary>
     public static IJSInProcessRuntime? Runtime { get; set; }
 
-    public static void Configure(SentryOptions options, string? dsn)
+    public static void Configure(SentryBlazorOptions options, string? dsn)
     {
         // An empty address turns the SDK off. Leaving it unset makes the SDK throw on start.
         options.Dsn = string.IsNullOrWhiteSpace(dsn) ? string.Empty : dsn;
@@ -27,6 +28,15 @@ public static class SentrySetup
         options.AutoSessionTracking = false;
         options.SetBeforeBreadcrumb(StripBreadcrumb);
         options.SetBeforeSend(Scrub);
+
+        // Errors logged through ILogger become reports, and warnings become breadcrumbs on them
+        options.MinimumEventLevel = LogLevel.Error;
+        options.MinimumBreadcrumbLevel = LogLevel.Warning;
+
+        // Sentry's structured logs would send log lines with their values in them, and they don't go
+        // through Scrub or the person's switch, so none are sent
+        options.EnableLogs = false;
+        options.SetBeforeSendLog(_ => null);
     }
 
     private static bool Allowed()

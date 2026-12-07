@@ -53,12 +53,6 @@ builder.RootComponents.Add<HeadOutlet>("head::after");
 // Error reports. With no address in appsettings.Production.json the SDK is off. SentrySetup has the
 // rest: anonymous, no query strings, and nothing sent once the person has turned reports off.
 builder.UseSentry(options => SentrySetup.Configure(options, builder.Configuration["Sentry:Dsn"]));
-builder.Logging.AddSentry(options =>
-{
-    options.InitializeSdk = false;
-    options.MinimumEventLevel = LogLevel.Error;
-    options.MinimumBreadcrumbLevel = LogLevel.Warning;
-});
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped(_ => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });

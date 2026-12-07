@@ -1,3 +1,4 @@
+using Sentry;
 using Stikling.Api.Data;
 using Stikling.Api.Reports;
 
@@ -17,8 +18,11 @@ public static class NotificationJob
     {
         var builder = Host.CreateApplicationBuilder(args);
 
-        // The same reports as the API sends: scrubbed, and in the environment the host runs in
-        builder.Logging.AddSentry(options => ErrorReporting.ConfigureShared(options, builder.Configuration, builder.Environment));
+        // The same reports as the API sends: scrubbed, and in the environment the host runs in. The
+        // logging integration only passes errors on to the SDK, so the SDK is started here, and it
+        // stays open until the job returns so the report of a failure is sent before the job exits.
+        using var sentry = SentrySdk.Init(options => ErrorReporting.ConfigureShared(options, builder.Configuration, builder.Environment));
+        builder.Logging.AddSentry();
 
         builder.Services.AddStiklingDatabase();
         builder.Services.AddSingleton(TimeProvider.System);
