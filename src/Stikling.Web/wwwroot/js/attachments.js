@@ -2,7 +2,7 @@
 // image. Like photos, the bytes stay in the browser. They are prepared, stored in fileBlobs, opened,
 // saved, backed up and sent to and fetched from the sync API here, and only the details reach .NET.
 
-import { getFileBlob, hasFileBlob, putFileBytes, putFetchedFile, removeFileBytes } from "./db.js";
+import { getFileBlob, hasFileBlob, putFileBytes, putFetchedFile, removeFileBytes, onForgetData } from "./db.js";
 import { resize } from "./photos.js";
 import { download as saveToDevice } from "./files.js";
 
@@ -11,7 +11,13 @@ const MAX_NAME = 200;               // the same as AttachedFile.MaxNameLength
 const LONG_SIDE = 2400;             // images are shrunk to this many pixels on the long side, never enlarged
 const QUALITY = 0.85;               // WebP, and JPEG in a browser that can't make WebP
 
+// Object URLs of opened files. A tab showing one needs it for as long as it is open, so a URL stays
+// good until its file is removed or another collection's data takes over
 const urlCache = new Map();
+onForgetData(() => {
+    for (const url of urlCache.values()) URL.revokeObjectURL(url);
+    urlCache.clear();
+});
 
 const startsWith = (bytes, text) => [...text].every((c, i) => bytes[i] === c.charCodeAt(0));
 
@@ -67,7 +73,9 @@ export async function prepare(file) {
         const id = crypto.randomUUID();
         await putFileBytes(id, blob);
         return { ok: true, id, name: cleanName(file.name), contentType: blob.type, size: blob.size };
-    } catch {
+    } catch (e) {
+        // Running out of room isn't an unreadable file, so it isn't counted as one
+        if (e && e.name === "QuotaExceededError") throw e;
         return { ok: false, error: "unsupported" };
     }
 }
@@ -182,12 +190,16 @@ export async function remove(id) {
 }
 
 // Sync. SyncRunner and StiklingApi give the address and a fresh sign-in token, and the bytes go straight
-// between the device database and the API. Each returns the HTTP status, 0 when the bytes aren't on this
-// device, or -1 when the API couldn't be reached.
+// between the device database and the API. Each returns the HTTP status and the Retry-After the API sent
+// (0 when it didn't), 0 status when the bytes aren't on this device, or -1 when the API couldn't be reached.
+
+function answered(response) {
+    return { status: response.status, retryAfter: Number(response.headers.get("Retry-After")) || 0 };
+}
 
 export async function upload(address, token, id) {
     const blob = await getFileBlob(id);
-    if (!blob) return 0;
+    if (!blob) return { status: 0, retryAfter: 0 };
 
     try {
         const response = await fetch(address, {
@@ -195,9 +207,9 @@ export async function upload(address, token, id) {
             headers: { "Authorization": `Bearer ${token}`, "Content-Type": blob.type || "application/octet-stream" },
             body: blob
         });
-        return response.status;
+        return answered(response);
     } catch {
-        return -1;
+        return { status: -1, retryAfter: 0 };
     }
 }
 
@@ -206,14 +218,14 @@ export async function download(address, token, id) {
     let blob;
     try {
         const response = await fetch(address, { headers: { "Authorization": `Bearer ${token}` } });
-        if (!response.ok) return response.status;
+        if (!response.ok) return answered(response);
         const bytes = new Uint8Array(await response.arrayBuffer());
         blob = new Blob([bytes], { type: typeOf(bytes) });
     } catch {
-        return -1;
+        return { status: -1, retryAfter: 0 };
     }
 
     await putFetchedFile(id, blob);
     forgetUrl(id);
-    return 200;
+    return { status: 200, retryAfter: 0 };
 }

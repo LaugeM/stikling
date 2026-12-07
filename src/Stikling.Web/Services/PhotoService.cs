@@ -9,6 +9,9 @@ using Strings = Stikling.Web.Resources;
 
 namespace Stikling.Web.Services;
 
+/// <summary>What a send to the API answered: the HTTP status, and the Retry-After in seconds when it sent one.</summary>
+public sealed record SendStatus(int Status, int RetryAfter);
+
 /// <param name="Undated">Photos with no date of their own, whose day is only a guess.</param>
 public sealed record PhotoSaveResult(IReadOnlyList<Photo> Saved, int Failed, int Undated)
 {
@@ -48,7 +51,9 @@ public sealed class PhotoService(IJSRuntime js, IPhotoRepository photos, TimePro
     public async Task<PhotoSaveResult> SaveFromInputAsync(
         ElementReference input, SubjectType subjectType, Guid subjectId, bool reference = false, bool record = true)
     {
-        var response = await (await Module).InvokeAsync<SaveResponse>("saveFromInput", input);
+        // With record off the images aren't put on the list to send yet, since there is no record
+        // to send them for: RecordSavedAsync does that once the record is written
+        var response = await (await Module).InvokeAsync<SaveResponse>("saveFromInput", input, record);
         return await RecordAsync(response, subjectType, subjectId, reference, record);
     }
 
@@ -107,7 +112,12 @@ public sealed class PhotoService(IJSRuntime js, IPhotoRepository photos, TimePro
     public async Task RecordSavedAsync(IEnumerable<Photo> saved)
     {
         foreach (var photo in saved)
+        {
             await photos.AddAsync(photo);
+
+            // The images were stored without being queued to send, so queue them now that the record is there
+            await QueueUploadAsync(photo.Id);
+        }
     }
 
     /// <summary>An address usable in &lt;img src&gt;, or null if the photo is missing.</summary>
@@ -161,18 +171,18 @@ public sealed class PhotoService(IJSRuntime js, IPhotoRepository photos, TimePro
         await (await Module).InvokeVoidAsync("putBytes", id, bytes, thumbnail);
 
     /// <summary>
-    /// Sends the image kept here to <paramref name="address"/>. Returns the HTTP status, 0 when the
-    /// image isn't on this device, or -1 when the address couldn't be reached.
+    /// Sends the image kept here to <paramref name="address"/>. The status is 0 when the image isn't
+    /// on this device, or -1 when the address couldn't be reached.
     /// </summary>
-    public async Task<int> UploadAsync(Uri address, string token, Guid id, bool thumbnail) =>
-        await (await Module).InvokeAsync<int>("upload", address.ToString(), token, id, thumbnail);
+    public async Task<SendStatus> UploadAsync(Uri address, string token, Guid id, bool thumbnail) =>
+        await (await Module).InvokeAsync<SendStatus>("upload", address.ToString(), token, id, thumbnail);
 
     /// <summary>
-    /// Fetches the image from <paramref name="address"/> and keeps it here. Returns the HTTP status,
-    /// or -1 when the address couldn't be reached.
+    /// Fetches the image from <paramref name="address"/> and keeps it here. The status is -1 when the
+    /// address couldn't be reached.
     /// </summary>
-    public async Task<int> DownloadAsync(Uri address, string token, Guid id, bool thumbnail) =>
-        await (await Module).InvokeAsync<int>("download", address.ToString(), token, id, thumbnail);
+    public async Task<SendStatus> DownloadAsync(Uri address, string token, Guid id, bool thumbnail) =>
+        await (await Module).InvokeAsync<SendStatus>("download", address.ToString(), token, id, thumbnail);
 
     /// <summary>
     /// Fetches the image of a photo on a public share link from <paramref name="address"/>, makes its

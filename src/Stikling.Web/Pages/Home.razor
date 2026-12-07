@@ -1832,7 +1832,7 @@ else
         if (Account.IsAvailable && await Account.WasSignedInAsync())
             return null;
 
-        var last = await Files.GetLastBackupAsync();
+        var last = await Files.GetLastBackupAsync(Collections.OpenId);
         return TodayBoard.DaysSinceBackup(last, Today) switch
         {
             null => Strings.Care.TodayNoBackup,

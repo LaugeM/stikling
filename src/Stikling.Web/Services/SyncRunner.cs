@@ -49,6 +49,12 @@ public sealed class SyncRunner(
     private bool started;
     private bool signedIn;
     private bool again;
+    private bool offline;
+    private bool paused;
+    private bool missed;
+    private bool busy;
+    // Cancelled to cut short what is running, e.g. a wait after the server said too much at once, and then replaced
+    private CancellationTokenSource stopping = new();
     private CancellationTokenSource? waiting;
     private Task current = Task.CompletedTask;
     private readonly Dictionary<(Guid, PhotoSize), Task<bool>> fetching = [];
@@ -78,14 +84,20 @@ public sealed class SyncRunner(
     /// <summary>Changes the server wouldn't keep in the last sync. They are tried again next time.</summary>
     public int Refused { get; private set; }
 
+    /// <summary>
+    /// Changes taken off the change list in the last sync because the person's role no longer lets them send
+    /// them. The records stay on the device, and only their entry on the list is gone.
+    /// </summary>
+    public int Dropped { get; private set; }
+
     /// <summary>Changes here that haven't reached the server yet.</summary>
     public int Pending { get; private set; }
 
     /// <summary>True when the last sync couldn't send photos because the collection's space on the server is used up.</summary>
     public bool PhotosFull { get; private set; }
 
-    /// <summary>True when the last sync left something the person should look at, for the dot on the settings gear.</summary>
-    public bool HasProblem => !Running && (Problem is not null || Refused > 0 || PhotosFull);
+    /// <summary>True when the last sync left something the person should look at, for the dot on the settings gear. Nothing counts as a problem while the browser is offline.</summary>
+    public bool HasProblem => !Running && !offline && (Problem is not null || Refused > 0 || Dropped > 0 || PhotosFull);
 
     private Guid? CollectionId { get; set; }
 
@@ -113,7 +125,7 @@ public sealed class SyncRunner(
         started = true;
         db.Changed += OnLocalChange;
         account.Changed += OnAccountChanged;
-        LastSynced = DateTimeOffset.TryParse(await files.GetAsync(await files.KeyForOpenAsync(LastSyncKey)), out var at) ? at : null;
+        LastSynced = DateTimeOffset.TryParse(await files.GetAsync(await files.KeyForOpenAsync(LastSyncKey, collections.OpenId)), out var at) ? at : null;
 
         self = DotNetObjectReference.Create(this);
         await (await Module).InvokeVoidAsync("watch", self);
@@ -134,17 +146,129 @@ public sealed class SyncRunner(
     /// <summary>Syncs now, or once more after the sync that is running. Never throws.</summary>
     public Task SyncNowAsync()
     {
-        // Also keeps a sync from starting while signing out
+        // Also keeps a sync from starting while signing out, or while a restore writes into the database
         if (!signedIn)
             return current;
 
-        if (Running)
+        if (paused)
+        {
+            missed = true;
+            return current;
+        }
+
+        // Counts from before the wait for the lock, so another call can't start a second one meanwhile
+        if (busy)
         {
             again = true;
             return current;
         }
 
-        return current = RunAsync();
+        busy = true;
+        var done = new TaskCompletionSource();
+        current = done.Task;
+        _ = RunUntilCaughtUpAsync(done);
+        return done.Task;
+    }
+
+    private async Task RunUntilCaughtUpAsync(TaskCompletionSource done)
+    {
+        try
+        {
+            // Asked for again while the lock was being given back, so it goes once more
+            do
+            {
+                again = false;
+                await RunLockedAsync();
+            }
+            while (again && signedIn && !paused);
+        }
+        catch (Exception e)
+        {
+            logger.LogError(e, "Starting a sync failed");
+            Problem = F(Strings.Account.SyncSomethingWrong, e.Message);
+            StatusChanged?.Invoke();
+        }
+        finally
+        {
+            busy = false;
+            done.SetResult();
+        }
+    }
+
+    /// <summary>Runs the sync through the Web Lock in sync.js, so tabs on the same collection take turns.</summary>
+    private async Task RunLockedAsync()
+    {
+        if (self is null)
+        {
+            await RunAsync();
+            return;
+        }
+
+        var module = await Module;
+        if (signedIn && !paused)
+            await module.InvokeVoidAsync("runLocked", self, nameof(RunAsync));
+    }
+
+    // Cuts short the sync that is running and one still waiting for another tab's lock, and waits for it
+    // to be over. The caller has already stopped new ones from starting
+    private async Task HaltAsync()
+    {
+        waiting?.Cancel();
+        var halted = stopping;
+        halted.Cancel();
+        try
+        {
+            await IfLoadedAsync(m => m.InvokeVoidAsync("cancelWaiting"));
+        }
+        catch (JSException e)
+        {
+            logger.LogWarning(e, "Giving up the wait for the sync lock failed");
+        }
+
+        await current;
+        if (stopping == halted)
+            stopping = new CancellationTokenSource();
+    }
+
+    /// <summary>
+    /// Stops syncing and waits for any sync that is running, so the open collection's database can be
+    /// deleted safely. Used when the open collection is taken off this device, before the app reloads.
+    /// </summary>
+    public async Task StopAsync()
+    {
+        signedIn = false;
+        await HaltAsync();
+    }
+
+    /// <summary>Carries on after <see cref="StopAsync"/>, when what it was stopped for didn't happen.</summary>
+    public void StartAgain(bool wasSignedIn)
+    {
+        signedIn = wasSignedIn;
+        if (signedIn)
+            _ = SyncNowAsync();
+    }
+
+    /// <summary>
+    /// Stops syncs from starting while a restore writes into the database, and ends the one that is
+    /// running, so the two don't race. What it didn't get to is synced after <see cref="Resume"/>.
+    /// </summary>
+    public async Task PauseAsync()
+    {
+        paused = true;
+        if (!current.IsCompleted || waiting is not null)
+            missed = true;
+        await HaltAsync();
+    }
+
+    /// <summary>Syncs may start again, after <see cref="PauseAsync"/>. One asked for meanwhile starts now.</summary>
+    public void Resume()
+    {
+        paused = false;
+        if (!missed)
+            return;
+
+        missed = false;
+        _ = SyncNowAsync();
     }
 
     /// <summary>How much would be lost by removing the data from this device right now. Photos counts attached files too.</summary>
@@ -183,12 +307,12 @@ public sealed class SyncRunner(
             if (!signedIn || await CollectionIdAsync() is not { } collectionId)
                 return false;
 
-            var fetched = await api.DownloadAsync(collectionId, photoId, size);
+            var fetched = await api.DownloadAsync(collectionId, photoId, size, stopping.Token);
             if (!fetched)
                 notOnServer.Add((photoId, size));
             return fetched;
         }
-        catch (Exception e) when (e is HttpRequestException or AccountUnavailableException or JSException or TaskCanceledException)
+        catch (Exception e) when (e is HttpRequestException or AccountUnavailableException or JSException or OperationCanceledException)
         {
             return false;
         }
@@ -225,12 +349,12 @@ public sealed class SyncRunner(
             if (!signedIn || await CollectionIdAsync() is not { } collectionId)
                 return false;
 
-            var fetched = await api.DownloadFileAsync(collectionId, fileId);
+            var fetched = await api.DownloadFileAsync(collectionId, fileId, stopping.Token);
             if (!fetched)
                 filesNotOnServer.Add(fileId);
             return fetched;
         }
-        catch (Exception e) when (e is HttpRequestException or AccountUnavailableException or JSException or TaskCanceledException)
+        catch (Exception e) when (e is HttpRequestException or AccountUnavailableException or JSException or OperationCanceledException)
         {
             return false;
         }
@@ -276,12 +400,7 @@ public sealed class SyncRunner(
     public async Task SignOutAsync(bool keepData, string redirectUrl)
     {
         signedIn = false;
-        waiting?.Cancel();
-        await current;
-
-        // While the sign-in still lets the server be asked. Never throws
-        await notifications.TurnOffAsync();
-        await calendar.ForgetDeviceAsync();
+        await HaltAsync();
 
         try
         {
@@ -292,6 +411,11 @@ public sealed class SyncRunner(
             signedIn = true;
             throw;
         }
+
+        // Only now that the sign-out went through. Without a session the server can't be asked, so
+        // only this device is told. Never throws
+        await notifications.TurnOffAsync(fromServer: false);
+        await calendar.ForgetDeviceAsync();
 
         await ForgetAsync();
         await LeaveSharedAsync(keepData);
@@ -308,8 +432,7 @@ public sealed class SyncRunner(
     public async Task DeleteAccountAsync(bool keepData)
     {
         signedIn = false;
-        waiting?.Cancel();
-        await current;
+        await HaltAsync();
 
         try
         {
@@ -347,7 +470,11 @@ public sealed class SyncRunner(
         if (!keepData || accountDeleted)
             await collections.ForgetAllSharedAsync();
         if (!keepData)
+        {
             await store.ClearAllAsync();
+            // Files shared to the app through the share target go with the rest of the data
+            await IfLoadedAsync(m => m.InvokeVoidAsync("clearShareInbox"));
+        }
 
         if (wasShared)
             await collections.SwitchToAsync(null);
@@ -357,8 +484,15 @@ public sealed class SyncRunner(
     private async Task<Guid?> CollectionIdAsync() =>
         CollectionId ?? (await store.GetStateAsync())?.CollectionId;
 
-    private async Task RunAsync()
+    /// <summary>One sync run, called through the Web Lock in sync.js. Never throws.</summary>
+    [JSInvokable]
+    public async Task RunAsync()
     {
+        // The lock can be given after signing out or a restore began
+        if (!signedIn || paused)
+            return;
+
+        var token = stopping.Token;
         Running = true;
         StatusChanged?.Invoke();
         try
@@ -368,12 +502,12 @@ public sealed class SyncRunner(
             do
             {
                 again = false;
-                await SyncOnceAsync();
+                await SyncOnceAsync(token);
                 if (LastSynced is null && Problem is not null)
                     firstSyncFailed = true;
                 Pending = await store.CountPendingAsync();
             }
-            while (again && signedIn);
+            while (again && signedIn && !paused);
 
             // The records are as they will be for a while, so the notification text is worked out from them
             if (Problem is null && signedIn)
@@ -381,6 +515,10 @@ public sealed class SyncRunner(
                 _ = notifications.UploadAsync();
                 _ = calendar.UploadAsync();
             }
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            // The app is closing, signing out or restoring: not a problem to show
         }
         catch (Exception e)
         {
@@ -397,7 +535,7 @@ public sealed class SyncRunner(
         }
     }
 
-    private async Task SyncOnceAsync()
+    private async Task SyncOnceAsync(CancellationToken token)
     {
         try
         {
@@ -443,15 +581,17 @@ public sealed class SyncRunner(
             if (collection.Gone)
             {
                 Refused = 0;
+                Dropped = 0;
                 return;
             }
 
             var access = collection.AccessFor(me.PersonId);
-            var result = await new SyncService(store, api).SyncAsync(collection.Id, access);
+            var result = await new SyncService(store, api).SyncAsync(collection.Id, access, token);
             Refused = result.Refused;
+            Dropped = result.Dropped;
 
             LastSynced = time.GetUtcNow();
-            await files.SetAsync(await files.KeyForOpenAsync(LastSyncKey), LastSynced.Value.ToString("O"));
+            await files.SetAsync(await files.KeyForOpenAsync(LastSyncKey, collections.OpenId), LastSynced.Value.ToString("O"));
 
             // Never throws, so a problem with the links can't stop the photos
             await shares.RefreshAsync(collection.Id);
@@ -473,19 +613,24 @@ public sealed class SyncRunner(
 
             // After the records, since the server only takes a photo's images once it has its record.
             // If this fails, the records have still synced, and the problem shows on its own.
-            var photos = await new PhotoSyncService(store, api).SyncAsync(collection.Id, access);
+            var photos = await new PhotoSyncService(store, api).SyncAsync(collection.Id, access, token);
             PhotosFull = photos.CollectionFull;
             notOnServer.Clear();
             if (photos.Downloaded > 0)
                 PhotosArrived?.Invoke();
 
             // The same for the files' bytes. A full collection is the same problem as full photo space.
-            var attached = await new FileSyncService(store, api).SyncAsync(collection.Id, access);
+            var attached = await new FileSyncService(store, api).SyncAsync(collection.Id, access, token);
             PhotosFull |= attached.CollectionFull;
             filesNotOnServer.Clear();
 
             // Last, and it never throws, so the names can't hold up anything else
             await RefreshPeopleAsync(registry, collection.Id);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            // Cut short on purpose, which isn't a server that can't be reached
+            throw;
         }
         catch (HttpRequestException e) when (e.StatusCode == HttpStatusCode.Gone)
         {
@@ -541,26 +686,50 @@ public sealed class SyncRunner(
         }
     }
 
-    private async void OnLocalChange()
+    private void OnLocalChange()
     {
         if (!signedIn)
             return;
 
-        waiting?.Cancel();
+        _ = OnLocalChangeAsync();
+    }
+
+    private async Task OnLocalChangeAsync()
+    {
+        var old = waiting;
         var mine = waiting = new CancellationTokenSource();
+        if (old is not null)
+        {
+            old.Cancel();
+            old.Dispose();
+        }
+
         try
         {
             await Task.Delay(AfterChange, mine.Token);
+            await SyncNowAsync();
         }
-        catch (TaskCanceledException)
+        catch (OperationCanceledException)
         {
-            return;
+            // Another change came in, or the app is closing
         }
-
-        await SyncNowAsync();
+        catch (Exception e)
+        {
+            // Nothing waits for this, so it mustn't stop the app
+            logger.LogError(e, "Syncing after a change failed");
+        }
+        finally
+        {
+            // A disposed one can't be cancelled, so it isn't left for the next change to find
+            if (waiting == mine)
+                waiting = null;
+            mine.Dispose();
+        }
     }
 
-    private async void OnAccountChanged(AccountState state)
+    private void OnAccountChanged(AccountState state) => _ = OnAccountChangedAsync(state);
+
+    private async Task OnAccountChangedAsync(AccountState state)
     {
         // Clerk also reports each renewed token
         if (state.SignedIn == signedIn)
@@ -573,10 +742,10 @@ public sealed class SyncRunner(
             return;
         }
 
-        // Signed out in another tab. The data stays, like choosing to keep it
-        await current;
         try
         {
+            // Signed out in another tab. The data stays, like choosing to keep it
+            await HaltAsync();
             await notifications.TurnOffAsync(fromServer: false);
             await calendar.ForgetDeviceAsync();
             await ForgetAsync();
@@ -585,25 +754,30 @@ public sealed class SyncRunner(
             if (collections.IsSharedOpen)
                 await collections.SwitchToAsync(null);
         }
-        catch (JSException)
+        catch (Exception e) when (e is JSException or HttpRequestException or TaskCanceledException)
         {
             // Nothing waits for this, so it mustn't stop the app
+            logger.LogWarning(e, "Forgetting the device after a sign-out in another tab failed");
         }
     }
 
     private async Task ForgetAsync()
     {
         await store.ForgetStateAsync();
-        await files.SetAsync(await files.KeyForOpenAsync(LastSyncKey), null);
+        await files.SetAsync(await files.KeyForOpenAsync(LastSyncKey, collections.OpenId), null);
         LastSynced = null;
         firstSyncFailed = false;
         Problem = null;
         Refused = 0;
+        Dropped = 0;
         PhotosFull = false;
         CollectionId = null;
         notOnServer.Clear();
+        filesNotOnServer.Clear();
         shares.Clear();
         publicPage.Clear();
+        // Files shared to the app through the share target go with the sign-out
+        await IfLoadedAsync(m => m.InvokeVoidAsync("clearShareInbox"));
         StatusChanged?.Invoke();
     }
 
@@ -615,11 +789,29 @@ public sealed class SyncRunner(
             _ = SyncNowAsync();
     }
 
+    /// <summary>Another tab on the same collection finished a sync, so what it got is worth reloading for here.</summary>
+    [JSInvokable]
+    public void OnSyncedElsewhere()
+    {
+        if (!Running)
+            Received?.Invoke();
+    }
+
+    /// <summary>The browser went offline or came back. While offline, no problem is shown.</summary>
+    [JSInvokable]
+    public void OnConnectionChanged(bool online)
+    {
+        offline = !online;
+        StatusChanged?.Invoke();
+    }
+
     public override async ValueTask DisposeAsync()
     {
         db.Changed -= OnLocalChange;
         account.Changed -= OnAccountChanged;
         waiting?.Cancel();
+        waiting = null;
+        stopping.Cancel();
         await IfLoadedAsync(m => m.InvokeVoidAsync("forget"));
         await base.DisposeAsync();
 

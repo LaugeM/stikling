@@ -483,4 +483,7 @@
     <value>Go to Today</value>
     <comment>Button on the page an invite link opens when the person is already in the collection that is open now.</comment>
   </data>
+  <data name="RemoveFromDeviceFailed" xml:space="preserve">
+    <value>Couldn't remove the collection from this device. Close other tabs with Stikling and try again.</value>
+  </data>
 </root>

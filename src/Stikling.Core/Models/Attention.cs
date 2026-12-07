@@ -1,3 +1,6 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
 namespace Stikling.Core.Models;
 
 /// <summary>
@@ -7,6 +10,10 @@ namespace Stikling.Core.Models;
 /// </summary>
 public sealed record Attention(string Reason, DateOnly Since)
 {
+    /// <summary>Fields this version of the app doesn't know, kept so saving doesn't erase what a newer version added.</summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? ExtensionData { get; set; }
+
     /// <summary>Days since it was flagged, counting that day as day 0.</summary>
     public int DaysSince(DateOnly today) => Math.Max(0, today.DayNumber - Since.DayNumber);
 
@@ -32,6 +39,10 @@ public sealed record Attention(string Reason, DateOnly Since)
 /// </summary>
 public sealed record AttentionLater(DateOnly FlagSince, LooseDate From)
 {
+    /// <summary>Fields this version of the app doesn't know, kept so saving doesn't erase what a newer version added.</summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? ExtensionData { get; set; }
+
     /// <summary>The day the flag starts to show, or null when it has no start.</summary>
     public static DateOnly? StartsOn(Attention? flag, AttentionLater? later) =>
         flag is not null && later is not null && later.FlagSince == flag.Since ? later.From.Start : null;

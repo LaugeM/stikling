@@ -3,14 +3,20 @@
 // and sending to and fetching from the sync API. Full-size camera photos (often 5-10 MB)
 // never cross into .NET.
 
-import { getBlob, hasBlob, putPhotoImages, putFetchedImage, removePhotoImages, queuePhotoUpload, freeDeletedPhotoImages } from "./db.js";
+import { getBlob, hasBlob, putPhotoImages, putFetchedImage, removePhotoImages, queuePhotoUpload, freeDeletedPhotoImages, onForgetData } from "./db.js";
 
 const FULL_SIZE = 1600;   // longest side in pixels
 const THUMB_SIZE = 360;
 const WEBP_QUALITY = 0.8;  // WebP quality: about the same look as JPEG at 0.82, in a smaller file
 const JPEG_QUALITY = 0.82; // JPEG quality, for browsers that can't make WebP: small files, no visible loss on a phone
 
+// Object URLs for <img src>. An image further down a long page is only loaded once it is scrolled
+// to, so a URL stays good until its photo is removed or another collection's data takes over
 const urlCache = new Map();
+onForgetData(() => {
+    for (const url of urlCache.values()) URL.revokeObjectURL(url);
+    urlCache.clear();
+});
 
 const thumbKey = id => `${id}:thumb`;
 
@@ -108,17 +114,22 @@ function readExifDate(view, tiff) {
 }
 
 // Stores a compressed copy and a thumbnail of one image file and returns its details, or null
-// when the file isn't a readable image.
-export async function saveFile(file) {
+// when the file isn't a readable image. With queue off the images are kept without going on the
+// list to send, until a record is written for them.
+export async function saveFile(file, queue = true) {
     try {
         // "from-image" applies the camera's rotation info so photos aren't sideways
         const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-        const full = await resize(bitmap, FULL_SIZE);
-        const thumb = await resize(bitmap, THUMB_SIZE);
-        bitmap.close();
+        let full, thumb;
+        try {
+            full = await resize(bitmap, FULL_SIZE);
+            thumb = await resize(bitmap, THUMB_SIZE);
+        } finally {
+            bitmap.close();
+        }
 
         const id = crypto.randomUUID();
-        await putPhotoImages(id, full.blob, thumb.blob);
+        await putPhotoImages(id, full.blob, thumb.blob, queue);
 
         // The date is picked in .NET from these three
         return {
@@ -129,19 +140,22 @@ export async function saveFile(file) {
             fileName: file.name,
             fileDate: new Date(file.lastModified || Date.now()).toISOString()
         };
-    } catch {
+    } catch (e) {
+        // Running out of room isn't an unreadable file, so it isn't counted as one
+        if (e && e.name === "QuotaExceededError") throw e;
         return null;
     }
 }
 
 // Reads the files chosen in an <input type="file"> and saves each one with saveFile. Files that
-// aren't readable images are skipped and counted in "failed".
-export async function saveFromInput(input) {
+// aren't readable images are skipped and counted in "failed". With queue off the images are kept
+// without being put on the list to send, until a record is written for them.
+export async function saveFromInput(input, queue = true) {
     const saved = [];
     let failed = 0;
 
     for (const file of Array.from(input.files ?? [])) {
-        const details = await saveFile(file);
+        const details = await saveFile(file, queue);
         if (details) saved.push(details);
         else failed++;
     }
@@ -176,6 +190,8 @@ export async function getUrl(id, thumb) {
     const blob = await getBlob(key);
     if (!blob) return null;
 
+    // Another call may have made one while the image was read
+    if (urlCache.has(key)) return urlCache.get(key);
     const url = URL.createObjectURL(blob);
     urlCache.set(key, url);
     return url;
@@ -224,12 +240,17 @@ export async function putBytes(id, bytes, thumbBytes) {
 }
 
 // Sync. SyncRunner and StiklingApi give the address and a fresh sign-in token, and the image
-// goes straight between the device database and the API. Each returns the HTTP status, 0 when
-// the image isn't on this device, or -1 when the API couldn't be reached.
+// goes straight between the device database and the API. Each returns the HTTP status and the
+// Retry-After the API sent (0 when it didn't), 0 status when the image isn't on this device, or
+// -1 when the API couldn't be reached.
+
+function answered(response) {
+    return { status: response.status, retryAfter: Number(response.headers.get("Retry-After")) || 0 };
+}
 
 export async function upload(address, token, id, thumbnail) {
     const blob = await getBlob(thumbnail ? thumbKey(id) : id);
-    if (!blob) return 0;
+    if (!blob) return { status: 0, retryAfter: 0 };
 
     try {
         const response = await fetch(address, {
@@ -237,9 +258,9 @@ export async function upload(address, token, id, thumbnail) {
             headers: { "Authorization": `Bearer ${token}`, "Content-Type": imageType(new Uint8Array(await blob.slice(0, 12).arrayBuffer())) },
             body: blob
         });
-        return response.status;
+        return answered(response);
     } catch {
-        return -1;
+        return { status: -1, retryAfter: 0 };
     }
 }
 
@@ -248,16 +269,16 @@ export async function download(address, token, id, thumbnail) {
     let blob;
     try {
         const response = await fetch(address, { headers: { "Authorization": `Bearer ${token}` } });
-        if (!response.ok) return response.status;
+        if (!response.ok) return answered(response);
         const bytes = new Uint8Array(await response.arrayBuffer());
         blob = new Blob([bytes], { type: imageType(bytes) });
     } catch {
-        return -1;
+        return { status: -1, retryAfter: 0 };
     }
 
     await putFetchedImage(id, thumbnail ? thumbKey(id) : id, blob);
     forgetUrls(id);
-    return 200;
+    return { status: 200, retryAfter: 0 };
 }
 
 // An image fetched from a public share link, when someone keeps a copy of a plant's history. The

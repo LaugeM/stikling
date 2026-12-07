@@ -314,10 +314,14 @@ public sealed class NotificationService(
         await UploadAsync();
     }
 
-    private async void OnLocalChange()
+    private void OnLocalChange() => _ = OnLocalChangeAsync();
+
+    private async Task OnLocalChangeAsync()
     {
-        waiting?.Cancel();
+        var previous = waiting;
         var mine = waiting = new CancellationTokenSource();
+        previous?.Cancel();
+        previous?.Dispose();
         try
         {
             await Task.Delay(AfterChange, mine.Token);
@@ -369,6 +373,7 @@ public sealed class NotificationService(
     {
         db.Changed -= OnLocalChange;
         waiting?.Cancel();
+        waiting?.Dispose();
         await base.DisposeAsync();
     }
 

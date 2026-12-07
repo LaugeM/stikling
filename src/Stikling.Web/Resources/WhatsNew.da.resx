@@ -387,4 +387,7 @@
   <data name="Dec2026ShareCards" xml:space="preserve">
     <value>Delekort fås i 2:3 til Pinterest, og en stiklings kort viser hvordan du fik den til at slå rødder. "Kopiér som tekst" giver dig en linje du kan sætte ind hvor et billede ikke passer.</value>
   </data>
+  <data name="Dec2026BackupWarnings" xml:space="preserve">
+    <value>En sikkerhedskopi fortæller nu når der mangler billeder eller filer i den, eller når den er lavet uden billederne i fuld størrelse. Synkronisering og brug uden net er blevet mere stabile.</value>
+  </data>
 </root>

@@ -179,4 +179,10 @@ public interface IRecordStore
 
     /// <summary>Writes the record as it is, without touching its dates.</summary>
     Task PutAsync<T>(RecordKind<T> kind, T value) where T : Entity;
+
+    /// <summary>Writes many records of the kind in one go, without touching their dates. The default writes them one by one.</summary>
+    Task PutManyAsync<T>(RecordKind<T> kind, IReadOnlyList<T> values) where T : Entity
+    {
+        return Task.WhenAll(values.Select(v => PutAsync(kind, v)));
+    }
 }

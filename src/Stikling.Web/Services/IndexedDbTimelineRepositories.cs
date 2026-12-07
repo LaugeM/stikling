@@ -38,7 +38,8 @@ public sealed class IndexedDbTimelineRepository(IndexedDb db, TimeProvider time,
 
     public async Task AddAsync(TimelineEntry entry)
     {
-        entry.CreatedAt = entry.UpdatedAt = time.GetUtcNow();
+        entry.CreatedAt = time.GetUtcNow();
+        entry.TouchUpdatedAt(entry.CreatedAt);
         entry.CreatedBy ??= await people.GetPersonIdAsync();
         if (entry.OccurredAt == default)
             entry.OccurredAt = entry.CreatedAt;
@@ -47,7 +48,7 @@ public sealed class IndexedDbTimelineRepository(IndexedDb db, TimeProvider time,
 
     public async Task UpdateAsync(TimelineEntry entry)
     {
-        entry.UpdatedAt = time.GetUtcNow();
+        entry.TouchUpdatedAt(time.GetUtcNow());
         await db.PutAsync(RecordKinds.Timeline, entry);
     }
 
@@ -56,7 +57,8 @@ public sealed class IndexedDbTimelineRepository(IndexedDb db, TimeProvider time,
         var entry = await db.GetAsync(RecordKinds.Timeline, id);
         if (entry is null || entry.IsDeleted)
             return;
-        entry.DeletedAt = entry.UpdatedAt = time.GetUtcNow();
+        entry.TouchUpdatedAt(time.GetUtcNow());
+        entry.DeletedAt = entry.UpdatedAt;
         await db.PutAsync(RecordKinds.Timeline, entry);
     }
 }
@@ -95,14 +97,15 @@ public sealed class IndexedDbPhotoRepository(IndexedDb db, TimeProvider time, Co
 
     public async Task AddAsync(Photo photo)
     {
-        photo.CreatedAt = photo.UpdatedAt = time.GetUtcNow();
+        photo.CreatedAt = time.GetUtcNow();
+        photo.TouchUpdatedAt(photo.CreatedAt);
         photo.CreatedBy ??= await people.GetPersonIdAsync();
         await db.PutAsync(RecordKinds.Photos, photo);
     }
 
     public async Task UpdateAsync(Photo photo)
     {
-        photo.UpdatedAt = time.GetUtcNow();
+        photo.TouchUpdatedAt(time.GetUtcNow());
         await db.PutAsync(RecordKinds.Photos, photo);
     }
 
@@ -111,7 +114,8 @@ public sealed class IndexedDbPhotoRepository(IndexedDb db, TimeProvider time, Co
         var photo = await db.GetAsync(RecordKinds.Photos, id);
         if (photo is null || photo.IsDeleted)
             return;
-        photo.DeletedAt = photo.UpdatedAt = time.GetUtcNow();
+        photo.TouchUpdatedAt(time.GetUtcNow());
+        photo.DeletedAt = photo.UpdatedAt;
         await db.PutAsync(RecordKinds.Photos, photo);
     }
 }

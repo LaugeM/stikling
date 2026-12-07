@@ -66,9 +66,48 @@ public static class SyncRules
             ? incoming.UpdatedAt > current.UpdatedAt
             : string.CompareOrdinal(Normalised(incomingJson), Normalised(currentJson)) > 0;
 
-    // The browser and the server can write the same record with different spacing or escaping
-    private static string Normalised(string json) =>
-        JsonSerializer.Serialize(JsonSerializer.Deserialize<JsonElement>(json));
+    // The browser and the server can write the same record with different spacing, escaping or key
+    // order. The keys are sorted, at every level, so logically identical objects always compare the same.
+    // A key written twice counts once, with its last value, as it does when the record is read
+    private static string Normalised(string json)
+    {
+        using var document = JsonDocument.Parse(json);
+        using var stream = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(stream))
+            WriteCanonical(writer, document.RootElement);
+        return System.Text.Encoding.UTF8.GetString(stream.ToArray());
+    }
+
+    private static void WriteCanonical(Utf8JsonWriter writer, JsonElement element)
+    {
+        switch (element.ValueKind)
+        {
+            case JsonValueKind.Object:
+                var properties = new SortedDictionary<string, JsonElement>(StringComparer.Ordinal);
+                foreach (var property in element.EnumerateObject())
+                    properties[property.Name] = property.Value;
+
+                writer.WriteStartObject();
+                foreach (var (name, value) in properties)
+                {
+                    writer.WritePropertyName(name);
+                    WriteCanonical(writer, value);
+                }
+                writer.WriteEndObject();
+                break;
+
+            case JsonValueKind.Array:
+                writer.WriteStartArray();
+                foreach (var item in element.EnumerateArray())
+                    WriteCanonical(writer, item);
+                writer.WriteEndArray();
+                break;
+
+            default:
+                element.WriteTo(writer);
+                break;
+        }
+    }
 
     /// <summary>What a deleted record keeps on the server. The rest, like names and notes, is dropped when the deletion arrives.</summary>
     public static readonly IReadOnlyList<string> KeptWhenDeleted = ["id", "createdAt", "updatedAt", "deletedAt"];

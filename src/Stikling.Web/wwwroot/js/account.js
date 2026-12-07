@@ -71,8 +71,8 @@ export function load(frontendApi, publishableKey, dotnet) {
             ui: { ClerkUI: window.__internal_ClerkUICtor },
             appearance,
             // Clerk moves between pages through Blazor's router, so the app isn't reloaded
-            routerPush: url => app.invokeMethodAsync("Navigate", url, false),
-            routerReplace: url => app.invokeMethodAsync("Navigate", url, true),
+            routerPush: url => app?.invokeMethodAsync("Navigate", url, false),
+            routerReplace: url => app?.invokeMethodAsync("Navigate", url, true),
         });
 
         window.Clerk.addListener(() => app?.invokeMethodAsync("OnChanged", state()), { skipInitialEmit: true });

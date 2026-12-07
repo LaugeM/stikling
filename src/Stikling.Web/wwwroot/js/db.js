@@ -22,6 +22,18 @@ const NOT_RECORDS = new Set(["photoBlobs", "changes", "syncState", "photoUploads
 let dbPromise;
 let openName;
 
+// What the other modules keep of a database's contents, like image addresses, is let go when
+// another database is opened or the data is removed. They register here
+const forgetters = new Set();
+
+export function onForgetData(forget) {
+    forgetters.add(forget);
+}
+
+function forgetData() {
+    for (const forget of forgetters) forget();
+}
+
 // The name of the database in use. It stays the same for as long as the app runs.
 export function openDatabaseName() {
     if (openName) return openName;
@@ -46,6 +58,7 @@ function openDb() {
 function openNamed(name) {
     return new Promise((resolve, reject) => {
         const request = indexedDB.open(name, DB_VERSION);
+        let blocked = false;
 
         // Runs when the database is created or DB_VERSION goes up. Each version's changes
         // go in their own "if (event.oldVersion < N)" block, and the blocks run in order:
@@ -212,11 +225,31 @@ function openNamed(name) {
 
         request.onsuccess = () => {
             const db = request.result;
-            // Another tab upgraded the database: close so it isn't blocked
-            db.onversionchange = () => db.close();
+            // The block lifted after this had already failed: nothing waits for the connection
+            if (blocked) {
+                db.close();
+                return;
+            }
+            // Another tab upgraded the database: close so it isn't blocked, and forget the
+            // connection, so the next one opens the upgraded database
+            db.onversionchange = () => {
+                db.close();
+                dbPromise = undefined;
+            };
+            // The connection was closed (by the browser or by that handler): forget it, so the
+            // next one opens fresh instead of reusing a dead connection
+            db.onclose = () => {
+                dbPromise = undefined;
+            };
             resolve(db);
         };
         request.onerror = () => reject(request.error);
+        // Another tab keeps the database open, so the upgrade can't go through. Failing here is
+        // better than waiting for the block to lift forever
+        request.onblocked = () => {
+            blocked = true;
+            reject(new Error(`The "${name}" database is open in another tab, so it can't be upgraded`));
+        };
     });
 }
 
@@ -228,8 +261,8 @@ async function transact(storeNames, mode, work) {
         const tx = db.transaction(storeNames, mode);
         const result = work(tx);
         tx.oncomplete = () => resolve(result?.());
-        tx.onerror = () => reject(tx.error);
-        tx.onabort = () => reject(tx.error);
+        tx.onerror = () => reject(tx.error ?? new Error("IndexedDB transaction failed"));
+        tx.onabort = () => reject(tx.error ?? new Error("IndexedDB transaction aborted"));
     });
 }
 
@@ -241,10 +274,31 @@ function run(storeName, mode, action) {
     });
 }
 
+// Set once any record is saved. The browser is only asked to keep the data after that, not on a
+// cold first visit, since Firefox asks the user every time it is called
+const HAS_RECORDS_KEY = "has-records";
+
+function hasRecords() {
+    try {
+        return localStorage.getItem("stikling-" + HAS_RECORDS_KEY) === "1";
+    } catch {
+        return false; // no storage: the page's own button can still ask
+    }
+}
+
 // Puts a record on the change list. The mark is new on every change, so a record changed again
 // while a sync is sending it stays on the list.
 function noteChange(tx, kind, id) {
     tx.objectStore("changes").put({ key: `${kind}/${id}`, kind, id, mark: crypto.randomUUID() });
+    try {
+        if (localStorage.getItem("stikling-" + HAS_RECORDS_KEY) !== "1") {
+            localStorage.setItem("stikling-" + HAS_RECORDS_KEY, "1");
+            // The first record is what makes keeping the data worth asking about
+            navigator.storage?.persist?.().catch(() => {});
+        }
+    } catch {
+        // No storage: nothing to remember, and asking is left to the page's own button
+    }
 }
 
 export function getAll(storeName) {
@@ -287,6 +341,30 @@ export async function put(storeName, value) {
     });
 }
 
+// Puts many values in one store in a single transaction. Record stores put each one on the
+// change list too, like put does
+export async function putMany(storeName, values) {
+
+    if (!values || values.length === 0) return;
+
+    if (NOT_RECORDS.has(storeName)) {
+        await run(storeName, "readwrite", store => {
+            let request;
+            for (const value of values) request = store.put(value);
+            return request;
+        });
+        return;
+    }
+
+    await transact([storeName, "changes"], "readwrite", tx => {
+        const store = tx.objectStore(storeName);
+        for (const value of values) {
+            store.put(value);
+            noteChange(tx, storeName, value.id);
+        }
+    });
+}
+
 export async function remove(storeName, key) {
     if (NOT_RECORDS.has(storeName)) {
         await run(storeName, "readwrite", store => store.delete(key));
@@ -309,13 +387,21 @@ export async function hasBlob(key) {
     return (await run("photoBlobs", "readonly", store => store.count(key))) > 0;
 }
 
-// A photo's images, stored together with its place on the list to send to the server. The
+// Puts an id on one of the upload lists, with when it was put there. One already listed keeps its time
+function addUpload(tx, storeName, id) {
+    const store = tx.objectStore(storeName);
+    const request = store.get(id);
+    request.onsuccess = () => store.put({ id, queuedAt: request.result?.queuedAt ?? Date.now() });
+}
+
+// A photo's images, stored together with its place on the list to send to the server, unless
+// queue is off: then only the images are kept, for a record that isn't written yet. The
 // thumbnail is under "<id>:thumb", the key photos.js keeps it by.
-export async function putPhotoImages(id, full, thumb) {
-    await transact(["photoBlobs", "photoUploads"], "readwrite", tx => {
+export async function putPhotoImages(id, full, thumb, queue = true) {
+    await transact(queue ? ["photoBlobs", "photoUploads"] : ["photoBlobs"], "readwrite", tx => {
         tx.objectStore("photoBlobs").put(full, id);
         if (thumb) tx.objectStore("photoBlobs").put(thumb, `${id}:thumb`);
-        tx.objectStore("photoUploads").put({ id });
+        if (queue) addUpload(tx, "photoUploads", id);
     });
 }
 
@@ -340,7 +426,7 @@ export async function queuePhotoUpload(id) {
     await transact(["photoBlobs", "photoUploads"], "readwrite", tx => {
         const request = tx.objectStore("photoBlobs").count(id);
         request.onsuccess = () => {
-            if (request.result > 0) tx.objectStore("photoUploads").put({ id });
+            if (request.result > 0) addUpload(tx, "photoUploads", id);
         };
     });
 }
@@ -379,7 +465,7 @@ export async function hasFileBlob(id) {
 export async function putFileBytes(id, blob) {
     await transact(["fileBlobs", "fileUploads"], "readwrite", tx => {
         tx.objectStore("fileBlobs").put(blob, id);
-        tx.objectStore("fileUploads").put({ id });
+        addUpload(tx, "fileUploads", id);
     });
 }
 
@@ -404,10 +490,12 @@ function forgetFile(tx, id) {
 }
 
 // Asks the browser not to clear our data when the device is low on space.
-// Installed PWAs usually get this automatically. Returns true when granted.
-export async function requestPersistence() {
+// Installed PWAs usually get this automatically. Returns true when granted. Without force, it
+// doesn't ask until a record has been saved, so a cold first visit isn't prompted.
+export async function requestPersistence(force = false) {
     if (!navigator.storage?.persist) return false;
     if (await navigator.storage.persisted()) return true;
+    if (!force && !hasRecords()) return false;
     return navigator.storage.persist();
 }
 
@@ -433,8 +521,9 @@ export async function forgetSyncState() {
 }
 
 // Up to max entries from the change list, of the given kinds, each with the record as it is now,
-// or null when it is no longer here
-export function getPending(kinds, max) {
+// or null when it is no longer here. Entries up to and including "after" (a "kind/id" key) are
+// skipped, so a sync can walk past records that were refused without starting over each time
+export function getPending(kinds, max, after) {
     const wanted = new Set(kinds);
     return transact(["changes", ...wanted], "readonly", tx => {
         const found = [];
@@ -442,6 +531,11 @@ export function getPending(kinds, max) {
         cursorRequest.onsuccess = () => {
             const cursor = cursorRequest.result;
             if (!cursor || found.length >= max) return;
+
+            if (after && cursor.key <= after) {
+                cursor.continue();
+                return;
+            }
 
             const { kind, id, mark } = cursor.value;
             if (wanted.has(kind)) {
@@ -546,7 +640,7 @@ function queuePhotos(tx) {
     const keys = tx.objectStore("photoBlobs").getAllKeys();
     keys.onsuccess = () => {
         for (const key of keys.result)
-            if (!String(key).endsWith(":thumb")) tx.objectStore("photoUploads").put({ id: key });
+            if (!String(key).endsWith(":thumb")) addUpload(tx, "photoUploads", key);
     };
 
     const photos = tx.objectStore("photos").getAll();
@@ -560,7 +654,7 @@ function queuePhotos(tx) {
 function queueFiles(tx) {
     const keys = tx.objectStore("fileBlobs").getAllKeys();
     keys.onsuccess = () => {
-        for (const key of keys.result) tx.objectStore("fileUploads").put({ id: key });
+        for (const key of keys.result) addUpload(tx, "fileUploads", key);
     };
 }
 
@@ -580,12 +674,43 @@ async function unlistPhotos(storeName, ids) {
     });
 }
 
-export const getPhotoUploads = (after, max) => listPhotos("photoUploads", after, max);
+// How long an upload may wait for its record. Images and files are listed before their record is
+// saved (the camera, several photos at once, Google Photos, the share inbox, attachments), so one
+// without a record is not an orphan yet
+const ORPHAN_AFTER = 15 * 60 * 1000;
+
+// Up to max ids from one of the upload lists, in key order, after the given id. Ids whose record
+// has been missing for longer than ORPHAN_AFTER are taken off the list in the same step, so they
+// don't pile up. An entry from before the time was kept gets it now.
+function listUploads(uploadStore, recordStore, after, max) {
+    return transact([uploadStore, recordStore], "readwrite", tx => {
+        const uploads = tx.objectStore(uploadStore);
+        const range = after ? IDBKeyRange.lowerBound(after, true) : null;
+        const request = uploads.getAllKeys(range, max);
+        request.onsuccess = () => {
+            for (const id of request.result) {
+                const check = tx.objectStore(recordStore).count(id);
+                check.onsuccess = () => {
+                    if (check.result > 0) return;
+                    const entry = uploads.get(id);
+                    entry.onsuccess = () => {
+                        const queuedAt = entry.result?.queuedAt;
+                        if (queuedAt === undefined) uploads.put({ id, queuedAt: Date.now() });
+                        else if (Date.now() - queuedAt > ORPHAN_AFTER) uploads.delete(id);
+                    };
+                };
+            }
+        };
+        return () => request.result;
+    });
+}
+
+export const getPhotoUploads = (after, max) => listUploads("photoUploads", "photos", after, max);
 export const removePhotoUploads = ids => unlistPhotos("photoUploads", ids);
 export const getPhotoDownloads = (after, max) => listPhotos("photoDownloads", after, max);
 export const removePhotoDownloads = ids => unlistPhotos("photoDownloads", ids);
 
-export const getFileUploads = (after, max) => listPhotos("fileUploads", after, max);
+export const getFileUploads = (after, max) => listUploads("fileUploads", "files", after, max);
 export const removeFileUploads = ids => unlistPhotos("fileUploads", ids);
 
 // How many photos taken or restored here haven't reached the server yet
@@ -604,19 +729,27 @@ export async function clearAll() {
     const inUse = openDatabaseName() === MAIN_DB;
     const db = inUse ? await openDb() : await openNamed(MAIN_DB);
     const names = Array.from(db.objectStoreNames);
-    await new Promise((resolve, reject) => {
-        const tx = db.transaction(names, "readwrite");
-        for (const name of names) tx.objectStore(name).clear();
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
-        tx.onabort = () => reject(tx.error);
-    });
-    if (!inUse) db.close();
+    try {
+        await new Promise((resolve, reject) => {
+            const tx = db.transaction(names, "readwrite");
+            for (const name of names) tx.objectStore(name).clear();
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error ?? new Error("IndexedDB transaction failed"));
+            tx.onabort = () => reject(tx.error ?? new Error("IndexedDB transaction aborted"));
+        });
+    } finally {
+        // A database that isn't the one in use is closed again, also when clearing failed
+        if (!inUse) db.close();
+    }
+    forgetData();
 }
 
-// Deletes the database of a collection, with everything in it. Never the main one. Resolves when it is
-// done, or when another tab keeps it open, which closes its connection by itself and lets it go after.
-// If it is the one open here, the app goes on with the main database until it is reloaded.
+// Deletes the database of a collection, with everything in it. Never the main one. Rejects when
+// the delete itself fails; when another tab keeps it open, that tab closes its connection by
+// itself (onversionchange) and the delete goes through after. The connection open here is
+// closed, but the name in use is NOT switched back: the caller does that with openCollection,
+// once any sync on the collection has been stopped, so a sync that is still running can never
+// write into the main database by mistake.
 export async function deleteCollectionDatabase(collectionId) {
     const id = String(collectionId).toLowerCase();
     if (!GUID.test(id)) return;
@@ -626,11 +759,32 @@ export async function deleteCollectionDatabase(collectionId) {
         const db = await dbPromise?.catch(() => null);
         db?.close();
         dbPromise = undefined;
-        openName = MAIN_DB;
     }
 
-    await new Promise(resolve => {
+    await new Promise((resolve, reject) => {
         const request = indexedDB.deleteDatabase(name);
-        request.onsuccess = request.onerror = request.onblocked = () => resolve();
+        request.onsuccess = () => resolve();
+        request.onerror = () => reject(request.error ?? new Error(`Could not delete the "${name}" database`));
+        request.onblocked = () => resolve();
     });
+}
+
+// Switches the database in use: the id goes in localStorage for the next load, the open
+// connection is closed and the next one opens under the new name. Until the app reloads,
+// this is what openDatabaseName() reports.
+export async function openCollection(collectionId) {
+    const id = typeof collectionId === "string" && GUID.test(collectionId) ? collectionId : null;
+    const name = id ? `${MAIN_DB}-${id}` : MAIN_DB;
+    try {
+        if (id) localStorage.setItem(OPEN_KEY, id);
+        else localStorage.removeItem(OPEN_KEY);
+    } catch {
+        // Blocked storage means the choice only lasts until the reload
+    }
+    if (openName === name) return;
+    const db = await dbPromise?.catch(() => null);
+    db?.close();
+    dbPromise = undefined;
+    openName = name;
+    forgetData();
 }
