@@ -30,7 +30,7 @@ public class PlantsInOnePotTests
         return plant;
     }
 
-    private IEnumerable<string> Texts(Plant plant) => timeline.Entries.Where(e => e.SubjectId == plant.Id).Select(e => e.Text);
+    private IEnumerable<string> Texts(Plant plant) => timeline.Entries.Where(e => e.SubjectId == plant.Id).Select(e => e.Text ?? "");
 
     [Fact]
     public async Task Potting_with_a_plant_takes_its_fill_line_and_keeps_its_own_when_it_has_none()

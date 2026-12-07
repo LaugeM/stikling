@@ -58,6 +58,8 @@ public sealed class GooglePhotosService(IJSRuntime js, GoogleSettings settings, 
         // which ends as "failed" like any other popup that can't open.
         if (loaded is null && !await PrepareAsync())
             return new GooglePhotosStart("failed");
+        if (loaded is null)
+            return new GooglePhotosStart("failed");
         try
         {
             return await loaded.InvokeAsync<GooglePhotosStart>("start", settings.ClientId, MaxItems);

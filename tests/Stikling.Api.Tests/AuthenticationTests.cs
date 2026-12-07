@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using Microsoft.IdentityModel.Tokens;
+using Stikling.Api.Data;
 
 namespace Stikling.Api.Tests;
 
@@ -86,6 +87,28 @@ public class AuthenticationTests(ApiFactory api)
         var response = await api.CreateClient().GetAsync("/health");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("/health")]
+    [InlineData("/health/live")]
+    public async Task Health_answers_its_status_and_the_commit_it_was_built_from(string path)
+    {
+        var response = await api.CreateClient().GetAsync(path);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("Healthy", await response.Content.ReadAsStringAsync());
+        Assert.NotEmpty(HealthAnswer.Commit);
+        Assert.Equal(HealthAnswer.Commit, Assert.Single(response.Headers.GetValues(HealthAnswer.CommitHeader)));
+    }
+
+    [Theory]
+    [InlineData("2026.12.07+0123456789abcdef0123456789abcdef01234567", "0123456789abcdef0123456789abcdef01234567")]
+    [InlineData("1.0.0", "")]
+    [InlineData(null, "")]
+    public void The_commit_is_what_follows_the_plus_in_the_version(string? version, string commit)
+    {
+        Assert.Equal(commit, HealthAnswer.CommitOf(version));
     }
 
     [Fact]

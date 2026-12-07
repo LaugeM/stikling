@@ -12,15 +12,79 @@ permissions:
 env:
   API_IMAGE: ghcr.io/laugem/stikling-api
 
+# Every action is pinned to the commit of a release, with the release in the comment. Dependabot
+# (.github/dependabot.yml) proposes new ones.
 jobs:
+  # Checks that don't need a build: secrets, the Bicep, known vulnerable packages, and the JS and Python tests
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      # Every file in the checkout, with the allowlist in .gitleaks.toml
+      - name: Look for secrets
+        run: >
+          docker run --rm --volume "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1
+          dir /repo --config /repo/.gitleaks.toml --redact --no-banner
+
+      # The Bicep version that has types for every API version in infra/, so a build without warnings means
+      # the properties were checked. Builds only, nothing is deployed.
+      - name: Build the Bicep
+        run: |
+          az bicep install --version v0.49.2
+          az bicep build --file infra/main.bicep --stdout > /dev/null 2> bicep-warnings.txt || { cat bicep-warnings.txt; exit 1; }
+          if grep -E "Warning|Error" bicep-warnings.txt; then exit 1; fi
+
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          global-json-file: global.json
+
+      # Fails on any package, direct or transitive, with a known vulnerability, and when the check itself
+      # couldn't ask the package source
+      - name: Check for vulnerable packages
+        run: |
+          dotnet restore Stikling.slnx
+          dotnet list Stikling.slnx package --vulnerable --include-transitive --format json > vulnerable.json
+          python3 - vulnerable.json <<'EOF'
+          import json, sys
+          report = json.load(open(sys.argv[1], encoding="utf-8"))
+          found = [
+              f'{project["path"]}: {package["id"]} {package.get("resolvedVersion", "")}'
+              for project in report.get("projects", [])
+              for framework in project.get("frameworks", [])
+              for package in framework.get("topLevelPackages", []) + framework.get("transitivePackages", [])
+          ]
+          problems = [problem.get("text", str(problem)) for problem in report.get("problems", [])]
+          print("\n".join(found + problems) or "No vulnerable packages")
+          sys.exit(1 if found or problems else 0)
+          EOF
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+
+      - name: JS tests
+        run: node --test
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+
+      - name: Python tests
+        run: python -m unittest
+
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          dotnet-version: 10.0.x
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          global-json-file: global.json
 
       - name: Test
         run: dotnet test Stikling.slnx --configuration Release
@@ -40,18 +104,36 @@ jobs:
       - name: Prepare for GitHub Pages
         run: python3 .github/scripts/prepare-pages.py release/wwwroot "/" release/static-pages
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         if: github.event_name != 'pull_request'
         with:
           path: release/wwwroot
 
+  # Pull requests only check that the API's image builds, so they get no permission to push packages
+  api-image-check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Build the API's container image
+        run: >
+          docker build --file src/Stikling.Api/Dockerfile
+          --build-arg SOURCE_REVISION_ID=${{ github.sha }}
+          --tag "$API_IMAGE:${{ github.sha }}" .
+
   api-image:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Build the API's container image
         run: >
@@ -60,30 +142,16 @@ jobs:
           --build-arg SOURCE_REVISION_ID=${{ github.sha }}
           --tag "$API_IMAGE:${{ github.sha }}" .
 
-      # Pull requests only check that it builds. The main tag is moved by deploy-api, so an older run can't move it back.
+      # The main tag is moved by deploy-api, so an older run can't move it back
       - name: Push it to GitHub's container registry
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io --username "${{ github.actor }}" --password-stdin
           docker push "$API_IMAGE:${{ github.sha }}"
 
-  deploy:
-    needs: build
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
-
   # Needs the Azure resources, and their ids as repository secrets. See docs/ops/hosting.md.
+  # Runs before the Pages deploy, so the app never reaches people before the API it expects.
   deploy-api:
-    needs: [build, api-image]
+    needs: [checks, build, api-image]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -95,13 +163,14 @@ jobs:
     concurrency: deploy-api
     steps:
       # The whole history, to tell whether the running image is newer than this commit
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       # Signs in as the deploy identity, which trusts this repository's main branch, so no password
       # is stored. The ids aren't passwords either, but as secrets they're hidden in the public logs.
-      - uses: azure/login@v2
+      - uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2.3.1
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
@@ -130,8 +199,26 @@ jobs:
           az containerapp update --resource-group rg-stikling --name stikling-api
           --image "$API_IMAGE:${{ github.sha }}" --output none
 
-      # The job that sends the daily notifications runs the same image. It only exists once the Bicep
-      # has been deployed with the notification keys, so this does nothing before that.
+      # The new revision takes a moment to start and apply its migrations. /health names the commit it was
+      # built from in X-Stikling-Commit, so this waits until the new one answers, not the old one.
+      - name: Check that the new revision answers
+        if: steps.newer.outputs.skip == 'false'
+        run: |
+          for attempt in $(seq 1 30); do
+            commit=$(curl --silent --fail --max-time 30 --dump-header - --output /dev/null https://api.stikling.app/health \
+              | tr -d '\r' | awk -F': ' 'tolower($1) == "x-stikling-commit" { print $2 }') || true
+            if [ "$commit" = "$GITHUB_SHA" ]; then
+              echo "The API answers healthy from $commit."
+              exit 0
+            fi
+            echo "Attempt $attempt: answered by ${commit:-no healthy revision with a commit yet}, waiting."
+            sleep 10
+          done
+          echo "The new revision didn't answer healthy in time."
+          exit 1
+
+      # The job that sends the daily notifications runs the same image. It only moves once the API is healthy
+      # on it, and only exists once the Bicep has been deployed with the notification keys.
       - name: Move the notification job to the new image
         if: steps.newer.outputs.skip == 'false'
         run: |
@@ -142,14 +229,50 @@ jobs:
             echo "No notification job yet, skipping."
           fi
 
-      # The new copy of the API takes a moment to start and apply its migrations
-      - name: Check that it answers
-        if: steps.newer.outputs.skip == 'false'
-        run: curl --fail --silent --show-error --retry 10 --retry-delay 10 --retry-all-errors --max-time 60 https://api.stikling.app/health
-
       # infra/main.bicepparam deploys the main tag, so it follows what the API runs. Retags in the registry without pulling.
       - name: Point the main tag at the new image
         if: steps.newer.outputs.skip == 'false'
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io --username "${{ github.actor }}" --password-stdin
           docker buildx imagetools create --tag "$API_IMAGE:main" "$API_IMAGE:${{ github.sha }}"
+
+  deploy:
+    needs: [build, deploy-api]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    # One Pages deploy at a time. A newer run that queues replaces an older one still waiting.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      # The whole history, to tell whether the site already serves a newer commit
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # The front page names its commit in the stikling-release meta tag (prepare-pages.py). A run that got
+      # here after a newer one leaves the newer site in place, like deploy-api does with the API.
+      - name: Check that the site doesn't serve a newer commit
+        id: newer
+        run: |
+          served=$(curl --silent --fail --max-time 30 "https://stikling.app/?run=${GITHUB_RUN_ID}" \
+            | grep -oE '<meta name="stikling-release" content="[0-9a-f]{40}"' | grep -oE '[0-9a-f]{40}') || true
+          echo "The site serves ${served:-an unknown commit}"
+          if [[ -n "$served" && "$served" != "$GITHUB_SHA" ]] && git merge-base --is-ancestor "$GITHUB_SHA" "$served"; then
+            echo "That is newer than $GITHUB_SHA, so this run leaves it alone."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - id: deployment
+        if: steps.newer.outputs.skip == 'false'
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5

@@ -259,8 +259,8 @@ public class ExportTests(ApiFactory api)
 
         var everything = string.Join("\n", zip.Entries.Where(e => e.FullName.EndsWith(".json") || e.FullName.EndsWith(".txt"))
             .Select(e => Encoding.UTF8.GetString(Bytes(zip, e.FullName))));
-        Assert.DoesNotContain(used.Token, everything);
-        Assert.DoesNotContain(open.Token, everything);
+        Assert.DoesNotContain(used.Token!, everything);
+        Assert.DoesNotContain(open.Token!, everything);
         Assert.DoesNotContain("Bo-Secret", everything);
         Assert.DoesNotContain(guest.PersonId.ToString(), everything);
     }

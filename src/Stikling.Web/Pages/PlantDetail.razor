@@ -1339,7 +1339,7 @@ else
                                 </a>
                             </li>
                         }
-                        else if (plant.Status == PlantStatus.Active)
+                        else if (!plant.IsGone)
                         {
                             <li>
                                 <a class="sheet-action" href="labels?plants=@plant.Id">

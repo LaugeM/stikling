@@ -40,11 +40,11 @@ public static class ReadableIndex
             groups.Add(new ReadablePlantGroup(null, false, Sorted(noRoom, comparer)));
 
         // Still kept, so they have pages in the backup, but listed on their own
-        var notOwn = living.Where(p => p.Status == PlantStatus.Active && !p.InCollection).ToList();
+        var notOwn = living.Where(p => !p.IsGone && !p.InCollection).ToList();
         if (notOwn.Count > 0)
             groups.Add(new ReadablePlantGroup(null, false, Sorted(notOwn, comparer), NotOwnPlant: true));
 
-        var gone = living.Where(p => p.Status != PlantStatus.Active).ToList();
+        var gone = living.Where(p => p.IsGone).ToList();
         if (gone.Count > 0)
             groups.Add(new ReadablePlantGroup(null, true, Sorted(gone, comparer)));
 

@@ -182,6 +182,12 @@ class FakeDB {
     }
 
     createObjectStore(name, opts) {
+        // Like a real database, a store can only be made once, so an upgrade block that runs twice fails
+        if (this._stores.has(name)) {
+            const e = new Error(`The object store "${name}" already exists`);
+            e.name = "ConstraintError";
+            throw e;
+        }
         this._stores.set(name, { keyPath: opts?.keyPath ?? null, map: new Map() });
         this.objectStoreNames = [...this._stores.keys()];
         return {};

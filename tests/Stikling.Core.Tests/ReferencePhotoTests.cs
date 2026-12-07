@@ -127,7 +127,7 @@ public class ReferencePhotoTests
     }
 
     [Fact]
-    public void The_photo_round_does_not_count_a_reference_photo()
+    public async Task The_photo_round_does_not_count_a_reference_photo()
     {
         var plantId = Guid.NewGuid();
         var photos = new FakePhotoRepository();
@@ -135,7 +135,7 @@ public class ReferencePhotoTests
         var recent = PhotoOf(plantId, At(10, 10), reference: true);
         photos.Photos.Add(recent.Id, recent);
 
-        var newest = photos.GetNewestPerSubjectAsync().Result;
+        var newest = await photos.GetNewestPerSubjectAsync();
 
         Assert.Equal(At(9, 1), newest[plantId].TakenAt);
     }

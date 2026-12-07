@@ -21,7 +21,11 @@ import subprocess
 import sys
 import xml.dom.minidom
 
-DATA = re.compile(r'^[ \t]*<data name="([^"]+)"[^>]*>.*?</data>[ \t]*\r?\n', re.M | re.S)
+# One <data> entry and the line break after it. An entry can be self-closing, and the last one can end the
+# file or have </root> right after it on the same line, so the line break is optional there.
+DATA = re.compile(
+    r'^[ \t]*<data name="([^"]+)"(?:[^>]*?/>|[^>]*(?<!/)>.*?</data>)[ \t]*(?:\r?\n|(?=<)|\Z)', re.M | re.S
+)
 WHATS_NEW_LINE = re.compile(r"^\s*Translated\(Strings\.WhatsNew\.\w+\),\s*$")
 
 
@@ -154,6 +158,8 @@ def settle_whats_new(text):
             elif part == "theirs":
                 theirs.append(lines[i])
             i += 1
+        if i >= len(lines):  # a conflict with no end marker is left to git
+            return None
         i += 1
         both = ours + theirs
         if not all(WHATS_NEW_LINE.match(line) for line in both):

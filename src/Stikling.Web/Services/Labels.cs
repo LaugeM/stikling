@@ -31,7 +31,7 @@ public static class Labels
     public static string StatusOf(Plant plant, string? pottedWith = null) =>
         plant.LivesElsewhere
             ? (plant.LivesWithName is { } owner ? F(Strings.Labels.StatusLivesWith, owner) : Strings.Labels.StatusNotYours)
-            : plant.Status == PlantStatus.Active && plant.PottedWithPlantId is not null
+            : !plant.IsGone && plant.PottedWithPlantId is not null
             ? (string.IsNullOrWhiteSpace(pottedWith) ? Strings.Labels.StatusPottedWithOther : F(Strings.Labels.StatusPottedWith, pottedWith))
             : For(plant.Status);
 

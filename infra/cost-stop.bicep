@@ -19,17 +19,20 @@ param jobName string
 @description('The Container Apps environment, which updating the job joins it to again.')
 param environmentName string
 
-@description('The API\'s identity, which updating the job hands to it again.')
+@description('The API\'s identity, which updating the job hands to it again while the job runs as it.')
 param apiIdentityName string
+
+@description('The notification job\'s own identity, which updating the job hands to it again once it runs as it.')
+param notifyIdentityName string
 
 @description('Who gets an email when the cost stop changes something.')
 param emails array
 
-resource api 'Microsoft.App/containerApps@2024-03-01' existing = {
+resource api 'Microsoft.App/containerApps@2026-07-01' existing = {
   name: apiName
 }
 
-resource appEnvironment 'Microsoft.App/managedEnvironments@2024-03-01' existing = {
+resource appEnvironment 'Microsoft.App/managedEnvironments@2026-07-01' existing = {
   name: environmentName
 }
 
@@ -37,10 +40,14 @@ resource apiIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-3
   name: apiIdentityName
 }
 
+resource notifyIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' existing = {
+  name: notifyIdentityName
+}
+
 var hasJob = !empty(jobName)
 
 // Never read while there is no job, but a resource has to have a name
-resource job 'Microsoft.App/jobs@2024-03-01' existing = {
+resource job 'Microsoft.App/jobs@2026-07-01' existing = {
   name: hasJob ? jobName : 'none'
 }
 
@@ -118,6 +125,16 @@ resource canAssignApiIdentity 'Microsoft.Authorization/roleAssignments@2022-04-0
   }
 }
 
+resource canAssignNotifyIdentity 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(notifyIdentity.id, identity.id, stopAndStartApi.id)
+  scope: notifyIdentity
+  properties: {
+    roleDefinitionId: stopAndStartApi.id
+    principalId: identity.properties.principalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
 // What the Logic Apps send to Azure's management API
 
 var authentication = {
@@ -127,9 +144,11 @@ var authentication = {
 }
 
 var apiAddress = '${environment().resourceManager}${skip(api.id, 1)}'
-var apiVersion = '?api-version=2024-03-01'
+// The same API version as the Microsoft.App resources in resources.bicep
+var apiVersion = '?api-version=2026-07-01'
 
-// The job's address, and what switches it between the two ways it can be started
+// The job's address, and what switches it between the two ways it can be started. A PATCH merges, so the
+// switch to manual clears the schedule explicitly instead of leaving it next to the manual trigger.
 var jobAddress = hasJob ? '${environment().resourceManager}${skip(job.id, 1)}' : ''
 
 var jobToManual = {
@@ -140,6 +159,7 @@ var jobToManual = {
         parallelism: 1
         replicaCompletionCount: 1
       }
+      scheduleTriggerConfig: null
     }
   }
 }
@@ -231,7 +251,8 @@ resource stopApi 'Microsoft.Logic/workflows@2019-05-01' = {
   }
 }
 
-// Only starts the API when it isn't running, so a month without a stop sends no email. It also
+// Only starts the API when it is stopped, so a month without a stop sends no email, and an API that is
+// in the middle of something else (starting, updating, failed) isn't started on top of it. It also
 // undoes a stop made by hand. The job is put back on its schedule every month, whether or not the
 // API was stopped, so a deploy by hand can't leave it on manual for long. Doing it when it already
 // is on its schedule changes nothing.
@@ -269,16 +290,13 @@ resource monthStart 'Microsoft.Logic/workflows@2019-05-01' = {
           }
           runAfter: {}
         }
-        // Stopped shows as "Stopped", but anything other than running is worth a start
-        If_the_API_isnt_running: {
+        If_the_API_is_stopped: {
           type: 'If'
           expression: {
-            not: {
-              equals: [
-                '@body(\'Get_the_API\')?[\'properties\']?[\'runningStatus\']'
-                'Running'
-              ]
-            }
+            equals: [
+              '@body(\'Get_the_API\')?[\'properties\']?[\'runningStatus\']'
+              'Stopped'
+            ]
           }
           actions: {
             Start_the_API: {
@@ -433,6 +451,46 @@ resource jobSwitchFailed 'Microsoft.Insights/activityLogAlerts@2020-10-01' = if 
         }
       ]
     }
+  }
+}
+
+// A run of either Logic App that fails sends an email too. The activity log alerts above only see the calls
+// that reached Azure's management API, not a run that failed before that, like a sign-in that didn't work.
+resource logicAppRunFailed 'Microsoft.Insights/metricAlerts@2018-03-01' = {
+  name: 'stikling-cost-stop-run-failed'
+  location: 'global'
+  properties: {
+    enabled: true
+    description: 'A run of the cost stop or the month start Logic App failed.'
+    severity: 1
+    scopes: [
+      stopApi.id
+      monthStart.id
+    ]
+    targetResourceType: 'Microsoft.Logic/workflows'
+    targetResourceRegion: location
+    evaluationFrequency: 'PT15M'
+    windowSize: 'PT15M'
+    autoMitigate: false
+    criteria: {
+      'odata.type': 'Microsoft.Azure.Monitor.MultipleResourceMultipleMetricCriteria'
+      allOf: [
+        {
+          criterionType: 'StaticThresholdCriterion'
+          name: 'runs-failed'
+          metricNamespace: 'Microsoft.Logic/workflows'
+          metricName: 'RunsFailed'
+          operator: 'GreaterThan'
+          threshold: 0
+          timeAggregation: 'Total'
+        }
+      ]
+    }
+    actions: [
+      {
+        actionGroupId: emailGroup.id
+      }
+    ]
   }
 }
 
