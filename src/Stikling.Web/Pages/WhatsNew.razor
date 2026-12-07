@@ -17,7 +17,7 @@
         <text>@F(Strings.WhatsNew.YoureOnVersion, date)</text>
         @if (AppVersion.Commit is { } commit)
         {
-            <text> </text><a class="whats-new-commit" href="https://github.com/LaugeM/stikling/commit/@commit" target="_blank" rel="noopener">(@AppVersion.ShortCommit)</a>
+            <text> </text><a class="whats-new-commit" href="https://github.com/LaugeM/stikling/commit/@commit" target="_blank" rel="noopener">(@AppVersion.ShortCommit)<span class="visually-hidden"> @Strings.Common.OpensInNewTab</span></a>
         }
     }
     else
@@ -113,6 +113,7 @@
     [
         new(LooseDate.Of(2026, 12),
         [
+            Translated(Strings.WhatsNew.Dec2026TidierMenus),
             Translated(Strings.WhatsNew.Dec2026BackupWarnings),
             Translated(Strings.WhatsNew.Dec2026DataAndPhotoFixes),
             Translated(Strings.WhatsNew.Dec2026OwnFieldLinks),

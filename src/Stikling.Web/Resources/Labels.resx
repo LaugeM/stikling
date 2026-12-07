@@ -392,6 +392,22 @@
     <value>day {0}</value>
     <comment>How old a propagation is. {0} is the number of days since it was started.</comment>
   </data>
+  <data name="SizeBytes" xml:space="preserve">
+    <value>{0} B</value>
+    <comment>A file size under a kilobyte, on the storage line in Settings. {0} is the number of bytes.</comment>
+  </data>
+  <data name="SizeKilobytes" xml:space="preserve">
+    <value>{0:0.#} KB</value>
+    <comment>A file size in kilobytes, on the storage line in Settings. {0} is the size, with one decimal at most.</comment>
+  </data>
+  <data name="SizeMegabytes" xml:space="preserve">
+    <value>{0:0.#} MB</value>
+    <comment>A file size in megabytes, on the storage line in Settings. {0} is the size, with one decimal at most.</comment>
+  </data>
+  <data name="SizeGigabytes" xml:space="preserve">
+    <value>{0:0.##} GB</value>
+    <comment>A file size in gigabytes, on the storage line in Settings. {0} is the size, with two decimals at most.</comment>
+  </data>
   <data name="StageStarted" xml:space="preserve">
     <value>Started</value>
     <comment>Where a propagation is.</comment>

@@ -71,6 +71,11 @@
     --pa-border: #dde3dc;
     --pa-text: #1d2520;
     --pa-muted: #5f6b63;
+    --pa-bg: #f6f7f4;
+    --pa-clay: #b85c38;
+    --pa-clay-soft: #f6e6dc;
+    --pa-alert: #b3261e;
+    --pa-alert-soft: #fbe3e0;
 
     container-type: inline-size;
     color-scheme: light;

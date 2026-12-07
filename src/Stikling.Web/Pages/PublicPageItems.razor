@@ -1,6 +1,5 @@
 @page "/settings/public-page/{Kind}"
 @attribute [NeedsAccess(AccessLevel.Edit)]
-@using System.Globalization
 @inject IPlantRepository PlantRepository
 @inject IPropagationRepository PropagationRepository
 @inject IPhotoRepository PhotoRepository
@@ -51,7 +50,7 @@ else
                     </button>
                     <div class="form-check form-switch ppi-switch">
                         <input class="form-check-input" type="checkbox" role="switch" checked="@(!IsHidden(item))"
-                               aria-label="@string.Format(CultureInfo.CurrentCulture, Strings.PublicPage.ShowOnPage, NameOf(item))"
+                               aria-label="@F(Strings.PublicPage.ShowOnPage, NameOf(item))"
                                @onchange="e => SetShownAsync(item, e.Value is true)" />
                     </div>
                 </li>
@@ -75,7 +74,7 @@ else
                 {
                     var shown = !photo.HiddenFromPublicPage;
                     <button type="button" role="checkbox" aria-checked="@(shown ? "true" : "false")"
-                            aria-label="@string.Format(CultureInfo.CurrentCulture, Strings.PublicPage.PhotoFrom, Labels.Date(DateOnly.FromDateTime(photo.TakenAt.ToLocalTime().DateTime)))"
+                            aria-label="@F(Strings.PublicPage.PhotoFrom, Labels.Date(DateOnly.FromDateTime(photo.TakenAt.ToLocalTime().DateTime)))"
                             class="ppi-photo @(shown ? "shown" : "left-out")" @onclick="() => TogglePhotoAsync(photo)">
                         <PhotoImage PhotoId="photo.Id" Framed="false" />
                         @if (shown)

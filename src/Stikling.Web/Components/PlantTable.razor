@@ -127,7 +127,7 @@
             {
                 // The click is the link's own, so it doesn't select the row or open the plant
                 return @<a href="@address.AbsoluteUri" target="_blank" rel="noopener noreferrer" title="@address.AbsoluteUri" class="own-field-link"
-                           @onclick:stopPropagation>@OwnFieldValues.ShortAddress(address)</a>;
+                           @onclick:stopPropagation>@OwnFieldValues.ShortAddress(address)<span class="visually-hidden"> @Strings.Common.OpensInNewTab</span></a>;
             }
             var shown = hasValue ? OwnFieldValues.Display(field!, stored!) : null;
             return @<text>@shown</text>;

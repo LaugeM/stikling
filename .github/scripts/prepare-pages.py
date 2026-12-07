@@ -164,6 +164,15 @@ def make_page(code, name, title, description, body):
     # like the release the .NET side reports.
     page = fill(r'(<meta name="stikling-release" content=")[^"]*(" />)', attribute(os.environ.get("GITHUB_SHA", "")), page)
 
+    # The shell text of every language, so the icon and the error bar follow the language the person uses. The
+    # static pages (help, privacy, deletion) start the app too, so they need it as much as the front page.
+    shell = {
+        c: {key[len("shell"):].lower(): value for key, value in texts[c].items() if key.startswith("shell")}
+        for c in codes
+    }
+    page = fill(r'(<script type="application/json" id="shell-text">)[^<]*(</script>)',
+                json.dumps(shell, ensure_ascii=False).replace("</", "<\\/"), page)
+
     body = keep_in_language(plain_characters(body), code)
     if name == "":
         # What a first visit sees while the app downloads, with the other languages in the footer
@@ -178,13 +187,6 @@ def make_page(code, name, title, description, body):
         page, count = re.subn(r"<!-- intro:.*?<!-- /intro -->", lambda m: body, page, count=1, flags=re.S)
         if count != 1:
             sys.exit("Expected exactly one <!-- intro: --> ... <!-- /intro --> block in index.html")
-        # The shell text of every language, so the icon and the error bar follow the language the person uses
-        shell = {
-            c: {key[len("shell"):].lower(): value for key, value in texts[c].items() if key.startswith("shell")}
-            for c in codes
-        }
-        page = fill(r'(<script type="application/json" id="shell-text">)[^<]*(</script>)',
-                    json.dumps(shell, ensure_ascii=False).replace("</", "<\\/"), page)
     else:
         # A page the app also has, as plain HTML with its text in place of the front page. Pages serves name.html
         # for /name with a 200, and search engines, AI tools and Meta's check for the deletion page read it

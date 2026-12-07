@@ -1,7 +1,6 @@
 @page "/propagations/import"
 @attribute [NeedsAccess(AccessLevel.Edit)]
 @layout WideLayout
-@using System.Globalization
 @using System.Text.RegularExpressions
 @using Stikling.Core.Import
 @inject IPlantRepository PlantRepository
@@ -526,10 +525,9 @@ else if (sheet is not null)
 
     private static string MetaLine(PropagationImportRow row)
     {
-        var culture = CultureInfo.CurrentCulture;
-        var parts = new List<string> { string.Format(culture, Strings.Account.ImportRowLine, row.Line), Labels.For(row.Draft.Type), Labels.For(row.Draft.Medium) };
+        var parts = new List<string> { F(Strings.Account.ImportRowLine, row.Line), Labels.For(row.Draft.Type), Labels.For(row.Draft.Medium) };
         if (row.Draft.InitialCount > 1)
-            parts.Add(string.Format(culture, Strings.Tidy.ImportCount, row.Draft.InitialCount));
+            parts.Add(F(Strings.Tidy.ImportCount, row.Draft.InitialCount));
         if (!string.IsNullOrWhiteSpace(row.Place))
             parts.Add(row.Place);
         parts.Add(Labels.Date(row.Draft.StartedOn));

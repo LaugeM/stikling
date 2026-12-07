@@ -49,10 +49,10 @@
             {
                 <div class="alert alert-secondary py-2 px-3 mb-0">
                     <p class="mb-1">@Strings.Identify.NeedsAccount</p>
-                    @* Opened apart, so a form that is half filled in stays as it is *@
-                    <a class="link-action" href="sign-in" target="_blank" rel="noopener">@Strings.Identify.NeedsAccountSignIn</a>
+                    @* In the same tab: an installed app has no tabs, and a second copy of the app would open beside this one *@
+                    <a class="link-action" href="sign-in">@Strings.Identify.NeedsAccountSignIn</a>
                     &middot;
-                    <a class="link-action" href="settings?section=plants" target="_blank" rel="noopener">@Strings.Identify.NeedsAccountSettings</a>
+                    <a class="link-action" href="settings?section=plants">@Strings.Identify.NeedsAccountSettings</a>
                 </div>
             }
             else if (outcome is { Succeeded: false } failed)
@@ -98,7 +98,7 @@
             @{
                 var at = Strings.Identify.Credit.IndexOf("{0}", StringComparison.Ordinal);
             }
-            @Strings.Identify.Credit[..at]<a href="https://plantnet.org" target="_blank" rel="noopener">@Strings.Identify.CreditName</a>@Strings.Identify.Credit[(at + 3)..]
+            @Strings.Identify.Credit[..at]<a href="https://plantnet.org" target="_blank" rel="noopener">@Strings.Identify.CreditName<span class="visually-hidden"> @Strings.Common.OpensInNewTab</span></a>@Strings.Identify.Credit[(at + 3)..]
         </p>
     </div>
 </Sheet>

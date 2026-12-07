@@ -576,12 +576,12 @@ else
         @if (confirmDelete)
         {
             <p class="mb-2">@Strings.Pests.CaseDeleteConfirm</p>
-            <button class="btn btn-danger btn-sm" @onclick="DeleteAsync">@Strings.Common.Delete</button>
-            <button class="btn btn-link btn-sm" @onclick="() => confirmDelete = false">@Strings.Common.Cancel</button>
+            <button type="button" class="btn btn-danger btn-sm" @onclick="DeleteAsync">@Strings.Common.Delete</button>
+            <button type="button" class="btn btn-link btn-sm" @onclick="() => confirmDelete = false">@Strings.Common.Cancel</button>
         }
         else
         {
-            <button class="btn btn-link btn-sm text-danger link-action" @onclick="() => confirmDelete = true">@Strings.Pests.CaseDelete</button>
+            <button type="button" class="btn btn-link btn-sm text-danger link-action" @onclick="() => confirmDelete = true">@Strings.Pests.CaseDelete</button>
         }
     </section>
     </IfCan>

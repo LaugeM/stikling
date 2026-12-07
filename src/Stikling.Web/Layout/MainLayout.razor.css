@@ -14,7 +14,7 @@
     padding: 0.75rem 1rem;
     padding-top: calc(0.75rem + env(safe-area-inset-top));
     /* On a wide screen the title and toggle line up with the 48rem content column */
-    padding-inline: max(1rem, calc((100% - 48rem) / 2 + 1rem));
+    padding-inline: max(var(--pa-gutter), calc((100% - 48rem) / 2 + 1rem));
     background: var(--pa-surface);
     border-bottom: 1px solid var(--pa-border);
 }
@@ -55,7 +55,7 @@
     background: var(--pa-surface);
     border-top: 1px solid var(--pa-border);
     padding-bottom: env(safe-area-inset-bottom);
-    padding-inline: max(0px, calc((100% - 48rem) / 2));
+    padding-inline: max(var(--pa-safe-x), calc((100% - 48rem) / 2));
 }
 
 /* The name and the links to Help and Settings are in the header on a phone */

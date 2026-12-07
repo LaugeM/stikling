@@ -21,6 +21,8 @@
 <PageTitle>@Strings.Compare.PageTitle</PageTitle>
 <ReloadOnSync Reload="ReloadAsync" />
 
+<BackLink Href="wishlist" Text="@Strings.Shared.WishlistTitle" />
+
 @if (view == View.Result && friend is not null && result is not null)
 {
     <div class="compare-page">
@@ -255,6 +257,12 @@ else
     [Parameter]
     public string? Address { get; set; }
 
+    /// <summary>Where Compare was opened from (Wishlist or Swap), kept as the friend's list is opened so Back still goes there.</summary>
+    [SupplyParameterFromQuery(Name = "from")]
+    public string? From { get; set; }
+
+    private string FromQuery => BackLink.Known(From) is null ? "" : $"?from={From}";
+
     private View view = View.Input;
     private string text = "";
     private string? error;
@@ -380,7 +388,7 @@ else
 
         if (FriendAddress.Of(text) is { } address)
         {
-            Navigation.NavigateTo($"compare/{address}");
+            Navigation.NavigateTo($"compare/{address}{FromQuery}");
             return;
         }
 
@@ -427,7 +435,7 @@ else
     {
         replyOpen = false;
         if (!string.IsNullOrEmpty(Address))
-            Navigation.NavigateTo("compare");
+            Navigation.NavigateTo($"compare{FromQuery}");
         else
             Reset();
     }

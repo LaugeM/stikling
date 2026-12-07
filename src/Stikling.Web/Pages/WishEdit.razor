@@ -112,12 +112,12 @@ else
             @if (confirmDelete)
             {
                 <p class="mb-2">@Strings.Shared.WishEditDeleteConfirm@(wish.IsGot ? " " + Strings.Shared.WishEditDeleteGotNote : "")</p>
-                <button class="btn btn-danger btn-sm" disabled="@saving" @onclick="DeleteAsync">@Strings.Common.Delete</button>
-                <button class="btn btn-link btn-sm" @onclick="() => confirmDelete = false">@Strings.Common.Cancel</button>
+                <button type="button" class="btn btn-danger btn-sm" disabled="@saving" @onclick="DeleteAsync">@Strings.Common.Delete</button>
+                <button type="button" class="btn btn-link btn-sm" @onclick="() => confirmDelete = false">@Strings.Common.Cancel</button>
             }
             else
             {
-                <button class="btn btn-link btn-sm text-danger link-action" @onclick="() => confirmDelete = true">@Strings.Common.Delete</button>
+                <button type="button" class="btn btn-link btn-sm text-danger link-action" @onclick="() => confirmDelete = true">@Strings.Common.Delete</button>
             }
         </section>
     }

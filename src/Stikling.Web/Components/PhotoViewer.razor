@@ -3,10 +3,13 @@
 @using Stikling.Core.Photos
 @inject PhotoMarkupService Markups
 @inject CollectionsService Collections
+@inject IJSRuntime JS
+@implements IAsyncDisposable
 
+@* A native dialog, opened with showModal once there is a photo to show (OverlayDialog) *@
+<dialog class="viewer overlay-dialog" aria-label="@Strings.Shared.PhotoViewerLabel" @onkeydown="OnKeyDown" tabindex="-1" @ref="dialog">
 @if (Current is { } photo)
 {
-    <div class="viewer" role="dialog" aria-modal="true" aria-label="@Strings.Shared.PhotoViewerLabel" @onkeydown="OnKeyDown" tabindex="-1" @ref="dialog">
         <div class="viewer-bar">
             <span class="viewer-count">@(Index + 1) / @PhotoList.Count · @Labels.Date(DateOnly.FromDateTime(photo.TakenAt.LocalDateTime))@PhotoDayCount.Suffix(PhotoAge?.Invoke(DateOnly.FromDateTime(photo.TakenAt.LocalDateTime)))@(Caption?.Invoke(photo) is { Length: > 0 } caption ? $" · {caption}" : null)@(Collections.LoggedBy(photo.CreatedBy) is { } by ? $" · {F(Strings.People.ByName, by)}" : null)</span>
             <button type="button" class="viewer-close" @onclick="CloseAsync" aria-label="@Strings.Common.Close" title="@Strings.Common.Close"><svg class="x-icon" viewBox="0 0 24 24" aria-hidden="true">@Icons.Close</svg></button>
@@ -14,7 +17,7 @@
 
         @if (marking)
         {
-            <PhotoMarker @key="photo.Id" Photo="photo" OnDone="list => MarkingDone(photo, list)" />
+            <PhotoMarker @ref="marker" @key="photo.Id" Photo="photo" OnDone="list => MarkingDone(photo, list)" />
         }
         else if (framing)
         {
@@ -110,8 +113,8 @@
                 </div>
             }
         }
-    </div>
 }
+</dialog>
 
 @code {
     [CascadingParameter]
@@ -172,6 +175,8 @@
     private bool Kept(Photo photo) => KeptPhotoIds?.Contains(photo.Id) == true;
 
     private ElementReference dialog;
+    private OverlayDialog? overlay;
+    private PhotoMarker? marker;
     private bool confirmDelete;
     private bool framing;
     private bool describing;
@@ -201,6 +206,12 @@
         OnCompare.HasDelegate && !photo.IsReference && PhotoList.Count(p => !p.IsReference) >= 2;
 
     private Photo? Current => Index is { } i && i >= 0 && i < PhotoList.Count ? PhotoList[i] : null;
+
+    protected override void OnInitialized() =>
+        overlay = new OverlayDialog(JS,
+            // The back gesture steps back like Escape: out of marking or framing first, then closed
+            () => InvokeAsync(async () => { await StepBackAsync(); StateHasChanged(); }),
+            () => InvokeAsync(CloseAsync));
 
     protected override async Task OnParametersSetAsync()
     {
@@ -251,8 +262,11 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (overlay is not null)
+            await overlay.SyncAsync(dialog, Current is not null);
+
         // Focus the dialog so arrow keys and Escape work straight away
-        if (focusPending && Current is not null)
+        if (focusPending && Current is not null && overlay is { IsOpen: true })
         {
             focusPending = false;
             await dialog.FocusAsync();
@@ -335,10 +349,41 @@
         {
             // Marking has its own keys, and Escape there leaves marking, not the viewer
             case var _ when marking: break;
-            case "Escape" when framing: framing = false; break;
-            case "Escape": await CloseAsync(); break;
+            case "Escape": await StepBackAsync(); break;
             case "ArrowLeft" when PhotoList.Count > 1 && !framing: await Move(-1); break;
             case "ArrowRight" when PhotoList.Count > 1 && !framing: await Move(1); break;
         }
+    }
+
+    // Escape, or the back gesture: leaves what is open inside the viewer first, then the viewer
+    private async Task StepBackAsync()
+    {
+        if (marking)
+        {
+            if (marker is not null)
+                await marker.EscapeAsync();
+            else
+            {
+                marking = false;
+                focusPending = true;
+            }
+        }
+        else if (framing)
+        {
+            framing = false;
+            focusPending = true;
+        }
+        else if (describing)
+            CancelDescribe();
+        else if (confirmDelete)
+            confirmDelete = false;
+        else
+            await CloseAsync();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (overlay is not null)
+            await overlay.DisposeAsync();
     }
 }

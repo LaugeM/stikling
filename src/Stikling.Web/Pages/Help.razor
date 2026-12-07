@@ -12,7 +12,7 @@
 
 <PageTitle>@Strings.Help.PageTitle</PageTitle>
 
-<a class="back-link" href="settings?section=about">@Strings.Help.BackToSettings</a>
+<BackLink Href="settings?section=about" Text="@Strings.Help.BackToSettings" />
 <h1>@Strings.Help.Title</h1>
 
 <div class="help-layout">
@@ -38,7 +38,7 @@
 <nav class="help-toc" aria-label="@Strings.Help.TopicsNav">
     @foreach (var (id, title) in topics)
     {
-        <a class="chip" href="help#@id">@title</a>
+        <a class="chip" href="@TopicHref(id)">@title</a>
     }
 </nav>
 
@@ -1362,6 +1362,12 @@
     /// <summary>A search to start on, from the Search page.</summary>
     [SupplyParameterFromQuery(Name = "q")]
     public string? Query { get; set; }
+
+    /// <summary>Where Help was opened from, kept in the topic links so Back still goes there after a jump.</summary>
+    [SupplyParameterFromQuery(Name = "from")]
+    public string? From { get; set; }
+
+    private string TopicHref(string id) => BackLink.Known(From) is null ? $"help#{id}" : $"help?from={From}#{id}";
 
     private static string[] NoMatchParts => Strings.Help.NoMatch.Split("{0}", 2);
 

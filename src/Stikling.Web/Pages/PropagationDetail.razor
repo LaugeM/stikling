@@ -38,7 +38,7 @@
 
 @if (!InPane)
 {
-    <a class="back-link" href="propagations">@Strings.Propagations.ListTitle</a>
+    <BackLink Href="propagations" Text="@Strings.Propagations.ListTitle" />
 }
 
 @if (propagation is null)
@@ -416,13 +416,13 @@ else
                             <dd>
                                 @ToxicityText.Pets(careFor)@if (careFor?.PetsFrom is { } petsUrl)
                                 {
-                                    <text> · <a href="@petsUrl" target="_blank" rel="noopener">@careBook.SourceName(petsUrl)</a></text>
+                                    <text> · <a href="@petsUrl" target="_blank" rel="noopener">@careBook.SourceName(petsUrl)<span class="visually-hidden"> @Strings.Common.OpensInNewTab</span></a></text>
                                 }
                                 @if (ToxicityText.People(careFor) is { } peopleText)
                                 {
                                     <div class="detail-sub">@peopleText@if (careFor?.PeopleFrom is { } peopleUrl)
                                     {
-                                        <text> · <a href="@peopleUrl" target="_blank" rel="noopener">@careBook.SourceName(peopleUrl)</a></text>
+                                        <text> · <a href="@peopleUrl" target="_blank" rel="noopener">@careBook.SourceName(peopleUrl)<span class="visually-hidden"> @Strings.Common.OpensInNewTab</span></a></text>
                                     }</div>
                                 }
                             </dd>
@@ -543,12 +543,12 @@ else
                         <p class="mb-2">
                             @((MarkupString)F(Strings.Propagations.DetConfirmDelete, System.Net.WebUtility.HtmlEncode(propagation.DisplayName)))
                         </p>
-                        <button class="btn btn-danger btn-sm" @onclick="DeleteAsync">@Strings.Common.Delete</button>
-                        <button class="btn btn-link btn-sm" @onclick="() => confirmDelete = false">@Strings.Common.Cancel</button>
+                        <button type="button" class="btn btn-danger btn-sm" @onclick="DeleteAsync">@Strings.Common.Delete</button>
+                        <button type="button" class="btn btn-link btn-sm" @onclick="() => confirmDelete = false">@Strings.Common.Cancel</button>
                     }
                     else
                     {
-                        <button class="btn btn-link btn-sm text-danger link-action" @onclick="() => confirmDelete = true">@Strings.Propagations.DetDelete</button>
+                        <button type="button" class="btn btn-link btn-sm text-danger link-action" @onclick="() => confirmDelete = true">@Strings.Propagations.DetDelete</button>
                     }
                 </section>
                 </IfCan>

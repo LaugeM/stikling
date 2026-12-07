@@ -351,8 +351,6 @@ else
         }
     }
 
-    private static System.Globalization.CultureInfo culture => System.Globalization.CultureInfo.CurrentCulture;
-
     private static string Money(decimal amount) =>
         amount.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture);
 
@@ -363,17 +361,17 @@ else
             if (summary!.Plants.Count == 0)
                 return Strings.Supplies.SellerNone;
             var parts = new List<string>();
-            if (summary.StillHere > 0) parts.Add(string.Format(culture, Strings.Supplies.SellerStillHere, summary.StillHere));
-            if (summary.Died > 0) parts.Add(string.Format(culture, Strings.Supplies.SellerDied, summary.Died));
-            if (summary.GivenAway > 0) parts.Add(string.Format(culture, Strings.Supplies.SellerGivenAway, summary.GivenAway));
-            if (summary.Sold > 0) parts.Add(string.Format(culture, Strings.Supplies.SellerSold, summary.Sold));
-            return string.Format(culture, Strings.Supplies.SellerPlantsBreakdown, Labels.Plants(summary.Plants.Count), string.Join(", ", parts));
+            if (summary.StillHere > 0) parts.Add(F(Strings.Supplies.SellerStillHere, summary.StillHere));
+            if (summary.Died > 0) parts.Add(F(Strings.Supplies.SellerDied, summary.Died));
+            if (summary.GivenAway > 0) parts.Add(F(Strings.Supplies.SellerGivenAway, summary.GivenAway));
+            if (summary.Sold > 0) parts.Add(F(Strings.Supplies.SellerSold, summary.Sold));
+            return F(Strings.Supplies.SellerPlantsBreakdown, Labels.Plants(summary.Plants.Count), string.Join(", ", parts));
         }
     }
 
     private string PestsText => summary!.PestCases == 0
-        ? string.Format(culture, Strings.Supplies.SellerNoPestCases, SellerSummary.PestWindowDays)
-        : string.Format(culture, Strings.Supplies.SellerPestCases,
+        ? F(Strings.Supplies.SellerNoPestCases, SellerSummary.PestWindowDays)
+        : F(Strings.Supplies.SellerPestCases,
             Plural.Of(summary.PestCases, Strings.Supplies.PestCase_One, Strings.Supplies.PestCase_Other),
             SellerSummary.PestWindowDays, Labels.Plants(summary.PlantsWithPests));
 
@@ -384,15 +382,15 @@ else
             if (!summary!.HasArrivals)
                 return Strings.Supplies.SellerNotRated;
             var parts = new List<string>();
-            if (summary.ArrivedGood > 0) parts.Add(string.Format(culture, Strings.Supplies.SellerArrivedGood, summary.ArrivedGood));
-            if (summary.ArrivedOk > 0) parts.Add(string.Format(culture, Strings.Supplies.SellerArrivedOk, summary.ArrivedOk));
-            if (summary.ArrivedPoor > 0) parts.Add(string.Format(culture, Strings.Supplies.SellerArrivedPoor, summary.ArrivedPoor));
+            if (summary.ArrivedGood > 0) parts.Add(F(Strings.Supplies.SellerArrivedGood, summary.ArrivedGood));
+            if (summary.ArrivedOk > 0) parts.Add(F(Strings.Supplies.SellerArrivedOk, summary.ArrivedOk));
+            if (summary.ArrivedPoor > 0) parts.Add(F(Strings.Supplies.SellerArrivedPoor, summary.ArrivedPoor));
             return string.Join(", ", parts);
         }
     }
 
     private string PaidText =>
-        string.Format(culture, Strings.Supplies.SellerPaidText, Money(summary!.PaidTotal), Money(summary.PaidAverage ?? 0), Labels.Plants(summary.PaidCount));
+        F(Strings.Supplies.SellerPaidText, Money(summary!.PaidTotal), Money(summary.PaidAverage ?? 0), Labels.Plants(summary.PaidCount));
 
     private static string ThingNote(Plant plant) =>
         string.Join(" · ", new[]

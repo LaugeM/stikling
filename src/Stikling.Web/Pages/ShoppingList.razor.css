@@ -108,3 +108,8 @@
     color: var(--pa-muted);
     font-weight: 400;
 }
+
+/* White on the lighter dark-theme green is too faint, so the tick takes the near-black ink of the add button */
+:root[data-bs-theme="dark"] .shop-tick.ticked {
+    color: #0f1a13;
+}

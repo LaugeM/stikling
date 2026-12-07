@@ -482,4 +482,8 @@
     <value>A backup now says when photos or files are missing from it, or when it was made without the full size photos. Syncing and working offline are more reliable.</value>
     <comment>A line in What&apos;s new, December 2026.</comment>
   </data>
+  <data name="Dec2026TidierMenus" xml:space="preserve">
+    <value>A plant's More menu and Supplies are sorted into groups, Plants on a phone keeps its extra links under More and its extra filters under Filters, Settings on a phone has chips that jump to each part, and the photo viewer, the cameras and shelf photos work better with a keyboard and in the dark theme.</value>
+    <comment>A line on the list of changes. New lines are added here, in English and Danish, with a key named for the month and what changed.</comment>
+  </data>
 </root>

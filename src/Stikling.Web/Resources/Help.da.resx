@@ -295,7 +295,7 @@
     <value>Hvor mange planter har jeg af hver slags?</value>
   </data>
   <data name="ManyPlantsHaveEachKindA1" xml:space="preserve">
-    <value>&lt;em&gt;Samling&lt;/em&gt; øverst på Planter viser hvor mange planter, arter og slægter du har, hvilken du har haft længst, og hvor mange der er af hver slægt og i hvert rum. Tryk på en slægt eller et rum for at se de planter.</value>
+    <value>&lt;em&gt;Samling&lt;/em&gt; øverst på Planter, under &lt;em&gt;Mere&lt;/em&gt; på en telefon, viser hvor mange planter, arter og slægter du har, hvilken du har haft længst, og hvor mange der er af hver slægt og i hvert rum. Tryk på en slægt eller et rum for at se planterne.</value>
   </data>
   <data name="KeepSeveralPlantsOnePotQ" xml:space="preserve">
     <value>Kan jeg have flere planter i én potte?</value>
@@ -325,7 +325,7 @@
     <value>Kan jeg tilføje et felt som appen ikke har?</value>
   </data>
   <data name="AddFieldAppDoesnTA1" xml:space="preserve">
-    <value>Ja. Åbn &lt;em&gt;Dine felter&lt;/em&gt; i Indstillinger, eller tryk på &lt;em&gt;Tilføj et felt af dine egne&lt;/em&gt; under &lt;em&gt;Flere detaljer&lt;/em&gt; i plantens formular. Et felt kan rumme tekst, et tal, en dato eller et valg fra en liste du selv laver, fx klonnavn, præmier eller luftfugtighed. Et tekstfelt kan rumme et link, fx til en sælgers opslag eller en plejeside, og linket åbner i en ny fane. I et valgfelt kan du vælge flere, fx de måneder en plante blomstrer i. Feltet vises på plantens side når du har udfyldt det, søgningen finder teksten og valgene, og regnearkseksporten har en kolonne til det. I plantetabellen kan hvert felt være en kolonne som du kan sortere efter. Et valgfelt og Hvordan den er dyrket kan bruges til at indsnævre plantelisten med menuen Felter ved siden af filtrene. Under Vælg kan du med &lt;em&gt;Angiv et felt&lt;/em&gt; udfylde et felt på flere planter på én gang. Fjerner du et felt, bliver det skjult. Værdierne bliver på dine planter og kommer tilbage hvis du tilføjer et felt med samme navn igen.</value>
+    <value>Ja. Åbn &lt;em&gt;Dine felter&lt;/em&gt; i Indstillinger, eller tryk på &lt;em&gt;Tilføj et felt af dine egne&lt;/em&gt; under &lt;em&gt;Flere detaljer&lt;/em&gt; i plantens formular. Et felt kan rumme tekst, et tal, en dato eller et valg fra en liste du selv laver, fx klonnavn, præmier eller luftfugtighed. Et tekstfelt kan rumme et link, fx til en sælgers opslag eller en plejeside, og linket åbner i en ny fane. I et valgfelt kan du vælge flere, fx de måneder en plante blomstrer i. Feltet vises på plantens side når du har udfyldt det, søgningen finder teksten og valgene, og regnearkseksporten har en kolonne til det. I plantetabellen kan hvert felt være en kolonne som du kan sortere efter. Et valgfelt og Hvordan den er dyrket kan bruges til at indsnævre plantelisten med menuen Felter ved siden af filtrene. På en telefon ligger den bag &lt;em&gt;Filtre&lt;/em&gt;. Under Vælg kan du med &lt;em&gt;Angiv et felt&lt;/em&gt; udfylde et felt på flere planter på én gang. Fjerner du et felt, bliver det skjult. Værdierne bliver på dine planter og kommer tilbage hvis du tilføjer et felt med samme navn igen.</value>
   </data>
   <data name="WhereNoteTissueCultureSeedQ" xml:space="preserve">
     <value>Hvor noterer jeg vævskultur, frødyrket eller et samlernummer?</value>
@@ -496,7 +496,7 @@
     <value>Hvad viser blomstringskalenderen?</value>
   </data>
   <data name="FloweringCalendarShowA1" xml:space="preserve">
-    <value>Du åbner den fra linket &lt;em&gt;Blomstring&lt;/em&gt; på siden Planter. Den viser hvad der blomstrer nu, hvad der plejer at blomstre næste måned ud fra dine egne noter, og hele året måned for måned. Efter to år med blomstringer står der på plantens side hvornår den plejer at begynde, fx inden april, og der står det også hvis den ikke er begyndt endnu i år. Den siger aldrig hvad du skal gøre ved det.</value>
+    <value>Du åbner den fra linket &lt;em&gt;Blomstring&lt;/em&gt; på siden Planter, under &lt;em&gt;Mere&lt;/em&gt; på en telefon. Den viser hvad der blomstrer nu, hvad der plejer at blomstre næste måned ud fra dine egne noter, og hele året måned for måned. Efter to år med blomstringer står der på plantens side hvornår den plejer at begynde, fx inden april, og der står det også hvis den ikke er begyndt endnu i år. Den siger aldrig hvad du skal gøre ved det.</value>
   </data>
   <data name="HappensWhenGetPlantFromQ" xml:space="preserve">
     <value>Hvad sker der når jeg får en plante fra min ønskeliste?</value>
@@ -826,7 +826,7 @@
     <value>Hvad er der på en plantes side?</value>
   </data>
   <data name="OnPlantSPageA1" xml:space="preserve">
-    <value>Først og fremmest dens historik, som siden starter med. Alt hvad der er sket med en plante eller stikling, nyeste først: dine noter, dine billeder og ændringer som appen selv har skrevet ned, fx et nyt trin eller en flytning til et andet rum. Tryk på et billede for at se det i fuld skærm, vælge hvilket der skal være profilbillede, og beskære det. Vil du bladre gennem billederne af alle dine planter og stiklinger måned for måned, åbner du &lt;em&gt;Alle billeder&lt;/em&gt; fra siden Planter. Hvor den kom fra, hvor den står, og hvad den vokser i, finder du under &lt;em&gt;Detaljer&lt;/em&gt;, og med &lt;em&gt;Rediger&lt;/em&gt; kan du ændre det.</value>
+    <value>Først og fremmest dens historik, som siden starter med. Alt hvad der er sket med en plante eller stikling, nyeste først: dine noter, dine billeder og ændringer som appen selv har skrevet ned, fx et nyt trin eller en flytning til et andet rum. Tryk på et billede for at se det i fuld skærm, vælge hvilket der skal være profilbillede, og beskære det. Vil du bladre gennem billederne af alle dine planter og stiklinger måned for måned, åbner du &lt;em&gt;Alle billeder&lt;/em&gt; fra siden Planter, under &lt;em&gt;Mere&lt;/em&gt; på en telefon. Hvor den kom fra, hvor den står, og hvad den vokser i, finder du under &lt;em&gt;Detaljer&lt;/em&gt;, og med &lt;em&gt;Rediger&lt;/em&gt; kan du ændre det.</value>
   </data>
   <data name="AddPhotosFromGooglePhotosQ" xml:space="preserve">
     <value>Kan jeg tilføje billeder fra Google Fotos?</value>
@@ -1198,7 +1198,7 @@
     <value>Hvad er et samlingsnummer?</value>
   </data>
   <data name="CollectionNumberA1" xml:space="preserve">
-    <value>Det korte nummer som nogle skriver på hver potte, fx 117. Det er valgfrit. Du sætter det i feltet &lt;em&gt;Samlingsnummer&lt;/em&gt; i plantens redigeringsformular, hvor det næste ledige nummer er et tryk væk. En stikling af plante 117 får 117a og så 117b, så dens etiket viser hvor den kommer fra. Når en stikling bliver pottet op, beholder planten sit nummer. Bliver flere pottet op samtidig, får de 117c1, 117c2 og så videre. Vil du nummerere de planter du allerede har, med de ældste først, åbner du &lt;em&gt;Samlingsnumre&lt;/em&gt; i Indstillinger. Har to planter samme nummer, bliver det vist, men Stikling ændrer aldrig et nummer for dig.</value>
+    <value>Det korte nummer som nogle skriver på hver potte, fx 117. Det er valgfrit. Du sætter det i feltet &lt;em&gt;Samlingsnummer&lt;/em&gt; i plantens redigeringsformular, hvor det næste ledige nummer er et tryk væk. Feltet ligger under &lt;em&gt;Flere detaljer&lt;/em&gt; indtil en af dine planter har et nummer, og derefter ved siden af navnet. En stikling af plante 117 får 117a og så 117b, så dens etiket viser hvor den kommer fra. Når en stikling bliver pottet op, beholder planten sit nummer. Bliver flere pottet op samtidig, får de 117c1, 117c2 og så videre. Vil du nummerere de planter du allerede har, med de ældste først, åbner du &lt;em&gt;Samlingsnumre&lt;/em&gt; i Indstillinger. Har to planter samme nummer, bliver det vist, men Stikling ændrer aldrig et nummer for dig.</value>
   </data>
   <data name="PrintStoryQ" xml:space="preserve">
     <value>Kan jeg skrive en plantes historie ud?</value>
@@ -1213,7 +1213,7 @@
     <value>Hvordan udskriver jeg etiketter?</value>
   </data>
   <data name="PrintLabelsA1" xml:space="preserve">
-    <value>Vælg først planterne eller stiklingerne. På siden Planter eller Stiklinger trykker du på &lt;em&gt;Vælg&lt;/em&gt;, sætter hak ved dem og trykker på &lt;em&gt;Etiketter&lt;/em&gt;. For en enkelt plante eller stikling åbner du &lt;em&gt;Mere&lt;/em&gt; på dens side og vælger &lt;em&gt;Udskriv en etiket&lt;/em&gt;. Når du har startet en stikling eller pottet en op, tilbyder siden også en etiket. Hver etiket har samlingsnummeret med stort og navnet ved siden af. Du kan tilføje det botaniske navn og datoen, og du kan fjerne en etiket med krydset i hjørnet uden at det påvirker planten.</value>
+    <value>Vælg først planterne eller stiklingerne. På siden Planter eller Stiklinger trykker du på &lt;em&gt;Vælg&lt;/em&gt;, sætter hak ved dem og trykker på &lt;em&gt;Etiketter&lt;/em&gt;. På en telefon ligger &lt;em&gt;Vælg&lt;/em&gt; under &lt;em&gt;Mere&lt;/em&gt; på siden Planter. For en enkelt plante eller stikling åbner du &lt;em&gt;Mere&lt;/em&gt; på dens side og vælger &lt;em&gt;Udskriv en etiket&lt;/em&gt;. Når du har startet en stikling eller pottet en op, tilbyder siden også en etiket. Hver etiket har samlingsnummeret med stort og navnet ved siden af. Du kan tilføje det botaniske navn og datoen, og du kan fjerne en etiket med krydset i hjørnet uden at det påvirker planten.</value>
   </data>
   <data name="PrintLabelsA2" xml:space="preserve">
     <value>Der er tre måder at få dem ud på. &lt;em&gt;Etiketmaskine-app&lt;/em&gt; er til en etiketmaskine til telefonen, fx en Niimbot eller en Phomemo: vælg dens etiketstørrelse, så sendes etiketterne til delemenuen som billeder, og der vælger du maskinens app. En browser der ikke kan dele billeder, fx Firefox på Android, gemmer dem i stedet, og så åbner du dem i appen. &lt;em&gt;Tapeprinter&lt;/em&gt; er til en tapeprinter som en Brother P-touch eller en Dymo der er installeret på en computer. Vælg tapen og længden, tryk på Print, og vælg printeren i printvinduet. &lt;em&gt;Ark&lt;/em&gt; er til en almindelig printer, på A4- eller Letter-papir, med små mærker til potter eller lange strimler til plantepinde, begge med klippelinjer.</value>
@@ -1261,7 +1261,7 @@
     <value>Hvordan deler jeg min planteliste?</value>
   </data>
   <data name="SharePlantListA1" xml:space="preserve">
-    <value>Tryk på Del som tekst på siden Planter. Den deler det der vises, så søgning og filtre gælder, eller kun de planter du har valgt under Vælg. Hver plante skrives med sit botaniske navn og sit populærnavn i parentes, flere af den samme plante skrives én gang med ×2, og en plante der er markeret til bytte, står som til bytte. En plante uden botanisk navn bruger sit kælenavn, og ellers er kælenavne ikke med medmindre du slår dem til. Rum, priser, hvor en plante kom fra, og tags kommer aldrig med. Den sidste linje, "Samlet i Stikling, stikling.app", kan du slå fra før du deler. På en telefon går teksten til delemenuen, og på en computer bliver den kopieret.</value>
+    <value>Tryk på Del som tekst på siden Planter. På en telefon ligger den under Mere. Den deler det der vises, så søgning og filtre gælder, eller kun de planter du har valgt under Vælg. Hver plante skrives med sit botaniske navn og sit populærnavn i parentes, flere af den samme plante skrives én gang med ×2, og en plante der er markeret til bytte, står som til bytte. En plante uden botanisk navn bruger sit kælenavn, og ellers er kælenavne ikke med medmindre du slår dem til. Rum, priser, hvor en plante kom fra, og tags kommer aldrig med. Den sidste linje, "Samlet i Stikling, stikling.app", kan du slå fra før du deler. På en telefon går teksten til delemenuen, og på en computer bliver den kopieret.</value>
   </data>
   <data name="LikesForQ" xml:space="preserve">
     <value>Hvad bruger jeg "Hvad den kan lide" til?</value>
@@ -1297,7 +1297,7 @@
     <value>Hvordan laver jeg en liste over planter jeg gerne vil have?</value>
   </data>
   <data name="KeepListPlantsWantA1" xml:space="preserve">
-    <value>Åbn linket &lt;em&gt;Ønskeliste&lt;/em&gt; på siden Planter, og tryk på &lt;em&gt;Tilføj et ønske&lt;/em&gt;. Søg efter planten ligesom når du tilføjer en, eller skriv bare dit eget navn, fx "den lyserøde syngonium". Du kan skrive hvor den kan findes, hvad du højst vil betale, og hvad du godt kunne lide ved den. Et ønske viser når du allerede har planten, fx "Du har 2", eller en anden af samme art. Et ønske kan også have billeder, fx af planten i en butik eller i en annonce. Når du får planten, flytter de over på den som referencebilleder. Du kan også markere et ønske som "Skal have", "Vil have" eller "Måske". Så står dem du skal have, øverst på ønskelisten, og du kan filtrere listen efter niveau.</value>
+    <value>Åbn linket &lt;em&gt;Ønskeliste&lt;/em&gt; på siden Planter, under &lt;em&gt;Mere&lt;/em&gt; på en telefon, og tryk på &lt;em&gt;Tilføj et ønske&lt;/em&gt;. Søg efter planten ligesom når du tilføjer en, eller skriv bare dit eget navn, fx "den lyserøde syngonium". Du kan skrive hvor den kan findes, hvad du højst vil betale, og hvad du godt kunne lide ved den. Et ønske viser når du allerede har planten, fx "Du har 2", eller en anden af samme art. Et ønske kan også have billeder, fx af planten i en butik eller i en annonce. Når du får planten, flytter de over på den som referencebilleder. Du kan også markere et ønske som "Skal have", "Vil have" eller "Måske". Så står dem du skal have, øverst på ønskelisten, og du kan filtrere listen efter niveau.</value>
   </data>
   <data name="GetNotificationEachDayQ" xml:space="preserve">
     <value>Hvordan får jeg en notifikation hver dag?</value>
@@ -1603,7 +1603,7 @@
     <value>Klistermærkearkene findes til A4 med 21 etiketter og Letter med 30. Udskriv dem i faktisk størrelse. Med &lt;em&gt;Start ved klistermærke&lt;/em&gt; kan du bruge resten af et ark du allerede er begyndt på.</value>
   </data>
   <data name="LabelQrA3" xml:space="preserve">
-    <value>Scan den med telefonens kamera, så åbner Stikling planten eller stiklingen. Åbner kameraet en browser der ikke har dine planter, kan du i stedet trykke på &lt;em&gt;Scan en etiket&lt;/em&gt; på Planter eller Stiklinger i appen eller logge ind i den browser. På en telefon der ikke har planten, står der bare at etiketten er fra Stikling.</value>
+    <value>Scan den med telefonens kamera, så åbner Stikling planten eller stiklingen. Åbner kameraet en browser der ikke har dine planter, kan du i stedet trykke på &lt;em&gt;Scan en etiket&lt;/em&gt; på Planter (under &lt;em&gt;Mere&lt;/em&gt; på en telefon) eller på Stiklinger i appen, eller logge ind i den browser. På en telefon der ikke har planten, står der bare at etiketten er fra Stikling.</value>
   </data>
   <data name="ShareCollectionQ" xml:space="preserve">
     <value>Hvordan deler jeg mine planter med en anden?</value>

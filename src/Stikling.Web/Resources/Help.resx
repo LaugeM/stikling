@@ -389,7 +389,7 @@
     <comment>Question in the "Plants" part of the Help page.</comment>
   </data>
   <data name="ManyPlantsHaveEachKindA1" xml:space="preserve">
-    <value>&lt;em&gt;Collection&lt;/em&gt; at the top of Plants shows how many plants, species and genera you have, the one you've had longest, and how many there are of each genus and in each room. Tap a genus or a room to see those plants.</value>
+    <value>&lt;em&gt;Collection&lt;/em&gt; at the top of Plants, under &lt;em&gt;More&lt;/em&gt; on a phone, shows how many plants, species and genera you have, the one you've had longest, and how many there are of each genus and in each room. Tap a genus or a room to see those plants.</value>
     <comment>Answer to "How many plants do I have of each kind?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="KeepSeveralPlantsOnePotQ" xml:space="preserve">
@@ -429,7 +429,7 @@
     <comment>Question in the "Plants" part of the Help page.</comment>
   </data>
   <data name="AddFieldAppDoesnTA1" xml:space="preserve">
-    <value>Yes. Open &lt;em&gt;Your fields&lt;/em&gt; in Settings, or tap &lt;em&gt;Add a field of your own&lt;/em&gt; under &lt;em&gt;More details&lt;/em&gt; on the plant form. A field can hold text, a number, a date or a choice from a list you set, like clone name, awards or humidity. A text field can be a link, like a seller's listing or a care page, and opens in a new tab. A choice field can take several picks, like the months a plant blooms. A field shows on the plant's page once you've filled it in, the search finds the text and the choices, and the spreadsheet export has a column for it. In the plant table each field can be a column and sorted by. A choice field, and How it was raised, can narrow the plant list with the Fields menu next to the filters. In Select, &lt;em&gt;Set a field&lt;/em&gt; fills one in on several plants at once. Removing a field hides it. The values stay on your plants and come back if you add a field with the same name again.</value>
+    <value>Yes. Open &lt;em&gt;Your fields&lt;/em&gt; in Settings, or tap &lt;em&gt;Add a field of your own&lt;/em&gt; under &lt;em&gt;More details&lt;/em&gt; on the plant form. A field can hold text, a number, a date or a choice from a list you set, like clone name, awards or humidity. A text field can be a link, like a seller's listing or a care page, and opens in a new tab. A choice field can take several picks, like the months a plant blooms. A field shows on the plant's page once you've filled it in, the search finds the text and the choices, and the spreadsheet export has a column for it. In the plant table each field can be a column and sorted by. A choice field, and How it was raised, can narrow the plant list with the Fields menu next to the filters, which a phone keeps behind &lt;em&gt;Filters&lt;/em&gt;. In Select, &lt;em&gt;Set a field&lt;/em&gt; fills one in on several plants at once. Removing a field hides it. The values stay on your plants and come back if you add a field with the same name again.</value>
     <comment>Answer to "Can I add a field the app doesn't have?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="WhereNoteTissueCultureSeedQ" xml:space="preserve">
@@ -657,7 +657,7 @@
     <comment>Question in the "Plants" part of the Help page.</comment>
   </data>
   <data name="FloweringCalendarShowA1" xml:space="preserve">
-    <value>Open it from the &lt;em&gt;Flowering&lt;/em&gt; link on the Plants page. It shows what is in flower now, what usually flowers next month going by your own records, and the whole year month by month. After two years with flowerings, a plant's page says when it usually starts, like by April, and says so if nothing has started yet this year. It never says what to do about it.</value>
+    <value>Open it from the &lt;em&gt;Flowering&lt;/em&gt; link on the Plants page, under &lt;em&gt;More&lt;/em&gt; on a phone. It shows what is in flower now, what usually flowers next month going by your own records, and the whole year month by month. After two years with flowerings, a plant's page says when it usually starts, like by April, and says so if nothing has started yet this year. It never says what to do about it.</value>
     <comment>Answer to "What does the flowering calendar show?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="HappensWhenGetPlantFromQ" xml:space="preserve">
@@ -1096,7 +1096,7 @@
     <comment>Question in the "Photos and history" part of the Help page.</comment>
   </data>
   <data name="OnPlantSPageA1" xml:space="preserve">
-    <value>Its history, which is what the page opens on. Everything that happened to a plant or propagation, newest first: your notes, your photos, and changes the app wrote down by itself, like a new stage or a move to another room. Tap a photo to see it full screen, choose which one is the cover and frame it. To scroll through the photos of all your plants and cuttings by month, open &lt;em&gt;All photos&lt;/em&gt; from the Plants page. Where it came from, where it stands and what it grows in are under &lt;em&gt;Details&lt;/em&gt;, and &lt;em&gt;Edit&lt;/em&gt; changes them.</value>
+    <value>Its history, which is what the page opens on. Everything that happened to a plant or propagation, newest first: your notes, your photos, and changes the app wrote down by itself, like a new stage or a move to another room. Tap a photo to see it full screen, choose which one is the cover and frame it. To scroll through the photos of all your plants and cuttings by month, open &lt;em&gt;All photos&lt;/em&gt; from the Plants page, under &lt;em&gt;More&lt;/em&gt; on a phone. Where it came from, where it stands and what it grows in are under &lt;em&gt;Details&lt;/em&gt;, and &lt;em&gt;Edit&lt;/em&gt; changes them.</value>
     <comment>Answer to "What is on a plant's page?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="AddPhotosFromGooglePhotosQ" xml:space="preserve">
@@ -1592,7 +1592,7 @@
     <comment>Question in the "Plants" part of the Help page.</comment>
   </data>
   <data name="CollectionNumberA1" xml:space="preserve">
-    <value>The short number some people write on each pot, like 117. It is optional. Set it in the &lt;em&gt;Collection number&lt;/em&gt; field on the plant's edit form, where the next free number is one tap away. A cutting from plant 117 gets 117a, then 117b, so its label says where it came from. When a cutting is potted up, the plant keeps its number. If several are potted up together, they get 117c1, 117c2 and so on. To number the plants you already have, oldest first, open &lt;em&gt;Collection numbers&lt;/em&gt; in Settings. Two plants with the same number are pointed out, but Stikling never changes a number for you.</value>
+    <value>The short number some people write on each pot, like 117. It is optional. Set it in the &lt;em&gt;Collection number&lt;/em&gt; field on the plant's edit form, where the next free number is one tap away. It is under &lt;em&gt;More details&lt;/em&gt; until one of your plants has a number, and next to the name from then on. A cutting from plant 117 gets 117a, then 117b, so its label says where it came from. When a cutting is potted up, the plant keeps its number. If several are potted up together, they get 117c1, 117c2 and so on. To number the plants you already have, oldest first, open &lt;em&gt;Collection numbers&lt;/em&gt; in Settings. Two plants with the same number are pointed out, but Stikling never changes a number for you.</value>
     <comment>Answer to "What is a collection number?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="PrintStoryQ" xml:space="preserve">
@@ -1610,7 +1610,7 @@
     <comment>Question in the "Plants" part of the Help page.</comment>
   </data>
   <data name="PrintLabelsA1" xml:space="preserve">
-    <value>Pick the plants or cuttings first. On the Plants or Propagations page, tap &lt;em&gt;Select&lt;/em&gt;, tick them and tap &lt;em&gt;Labels&lt;/em&gt;. For one plant or cutting, open &lt;em&gt;More&lt;/em&gt; on its page and choose &lt;em&gt;Print a label&lt;/em&gt;. After you start a propagation or pot one up, the page offers a label too. Each label has the collection number, large, with the name beside it. You can add the botanical name and the date, and remove a label with the cross on its corner without touching the plant.</value>
+    <value>Pick the plants or cuttings first. On the Plants or Propagations page, tap &lt;em&gt;Select&lt;/em&gt;, tick them and tap &lt;em&gt;Labels&lt;/em&gt;. On a phone, the Plants page has &lt;em&gt;Select&lt;/em&gt; under &lt;em&gt;More&lt;/em&gt;. For one plant or cutting, open &lt;em&gt;More&lt;/em&gt; on its page and choose &lt;em&gt;Print a label&lt;/em&gt;. After you start a propagation or pot one up, the page offers a label too. Each label has the collection number, large, with the name beside it. You can add the botanical name and the date, and remove a label with the cross on its corner without touching the plant.</value>
     <comment>Answer to "How do I print labels?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="PrintLabelsA2" xml:space="preserve">
@@ -1674,7 +1674,7 @@
     <comment>Question in the "Plants" part of the Help page.</comment>
   </data>
   <data name="SharePlantListA1" xml:space="preserve">
-    <value>On the Plants page, tap Share as text. It shares what is shown, so the search and filters apply, or only the plants you selected in Select. Each plant is written with its botanical name and its everyday name in brackets, the same plant twice is written once with ×2, and a plant marked for swap says so. A plant without a botanical name uses its nickname, and other nicknames are left out unless you switch them on. Rooms, prices, where a plant came from and tags are never in it. The last line, "Kept in Stikling, stikling.app", can be switched off before you share. On a phone the text goes to the share menu, and on a computer it is copied.</value>
+    <value>On the Plants page, tap Share as text, which is under More on a phone. It shares what is shown, so the search and filters apply, or only the plants you selected in Select. Each plant is written with its botanical name and its everyday name in brackets, the same plant twice is written once with ×2, and a plant marked for swap says so. A plant without a botanical name uses its nickname, and other nicknames are left out unless you switch them on. Rooms, prices, where a plant came from and tags are never in it. The last line, "Kept in Stikling, stikling.app", can be switched off before you share. On a phone the text goes to the share menu, and on a computer it is copied.</value>
     <comment>Answer to "How do I share my plant list?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="LikesForQ" xml:space="preserve">
@@ -1722,7 +1722,7 @@
     <comment>Question in the "Plants" part of the Help page.</comment>
   </data>
   <data name="KeepListPlantsWantA1" xml:space="preserve">
-    <value>Open the &lt;em&gt;Wishlist&lt;/em&gt; link on the Plants page and tap &lt;em&gt;Add a wish&lt;/em&gt;. Search for the plant like when you add one, or just write a name of your own, like "that pink syngonium". You can add where to find it, the most you would pay and what you liked about it. A wish says when you already have the plant, like "You have 2", or another of the same species. A wish can have photos too, like the plant at a shop or a listing. When you get the plant, they move to it as reference photos. You can also mark a wish as Must have, Want or Maybe, and the wishlist shows the must-haves first and can be filtered by level.</value>
+    <value>Open the &lt;em&gt;Wishlist&lt;/em&gt; link on the Plants page, under &lt;em&gt;More&lt;/em&gt; on a phone, and tap &lt;em&gt;Add a wish&lt;/em&gt;. Search for the plant like when you add one, or just write a name of your own, like "that pink syngonium". You can add where to find it, the most you would pay and what you liked about it. A wish says when you already have the plant, like "You have 2", or another of the same species. A wish can have photos too, like the plant at a shop or a listing. When you get the plant, they move to it as reference photos. You can also mark a wish as Must have, Want or Maybe, and the wishlist shows the must-haves first and can be filtered by level.</value>
     <comment>Answer to "How do I keep a list of plants I want?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="GetNotificationEachDayQ" xml:space="preserve">
@@ -2112,7 +2112,7 @@
     <comment>Answer to "Can a label open the plant when I scan it?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="LabelQrA3" xml:space="preserve">
-    <value>Scan it with the phone's camera and the plant or cutting opens. If the camera opens a browser that doesn't have your plants, tap &lt;em&gt;Scan a label&lt;/em&gt; on Plants or Propagations in the app instead, or sign in in that browser. On a phone that doesn't have the plant, the label just says it is from Stikling.</value>
+    <value>Scan it with the phone's camera and the plant or cutting opens. If the camera opens a browser that doesn't have your plants, tap &lt;em&gt;Scan a label&lt;/em&gt; on Plants (under &lt;em&gt;More&lt;/em&gt; on a phone) or on Propagations in the app instead, or sign in in that browser. On a phone that doesn't have the plant, the label just says it is from Stikling.</value>
     <comment>Answer to "Can a label open the plant when I scan it?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="ShareCollectionQ" xml:space="preserve">

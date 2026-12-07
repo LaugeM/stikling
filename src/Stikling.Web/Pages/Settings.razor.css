@@ -18,6 +18,32 @@
     color: var(--pa-muted);
 }
 
+/* A phone has every section on one long page, with chips at the top that jump to each, like Help's topics */
+.settings-jump {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-bottom: 1.75rem;
+}
+
+.settings-jump .chip {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+}
+
+.settings-jump .chip:hover,
+.settings-jump .chip:focus-visible {
+    border-color: var(--pa-green);
+    color: var(--pa-green-dark);
+}
+
+@media (min-width: 64rem) {
+    .settings-jump {
+        display: none;
+    }
+}
+
 /* The list of sections is only for a wide screen. A phone keeps one long page. */
 .settings-nav {
     display: none;

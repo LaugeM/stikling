@@ -284,3 +284,27 @@
         box-shadow: none;
     }
 }
+
+/* While marking, the photo takes the keyboard: a clear ring when it has focus, and a cross where Enter marks */
+.shelf-box.marking:focus-visible {
+    outline: 3px solid var(--pa-green-dark);
+    outline-offset: 3px;
+}
+
+/* On a photo in both themes, so its colours are the light ones, as the dots have them */
+.shelf-cursor {
+    position: absolute;
+    box-sizing: border-box;
+    width: 1.5rem;
+    height: 1.5rem;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    border: 2px solid #ffffff;
+    box-shadow: 0 0 0 2px #1f5a37;
+    background:
+        linear-gradient(#1f5a37, #1f5a37) center / 2px 60% no-repeat,
+        linear-gradient(#1f5a37, #1f5a37) center / 60% 2px no-repeat,
+        rgb(255 255 255 / 0.35);
+    pointer-events: none;
+    z-index: 2;
+}

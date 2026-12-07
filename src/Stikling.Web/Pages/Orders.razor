@@ -1,6 +1,5 @@
 @page "/orders"
 @layout WideLayout
-@using System.Globalization
 @using Stikling.Core.Orders
 @inject OrderService OrderService
 
@@ -100,17 +99,16 @@ else
 
     private static string Meta(OrderView order)
     {
-        var culture = CultureInfo.CurrentCulture;
         if (order.IsOnTheWay || order.ItemCount == 0)
         {
             return order.Order.ExpectedOn is { } expected
-                ? string.Format(culture, Strings.Orders.MetaExpected, Labels.Plants(order.ItemCount), Labels.Day(expected))
-                : string.Format(culture, Strings.Orders.MetaOrdered, Labels.Plants(order.ItemCount), Labels.DayMonth(order.Order.OrderedOn));
+                ? F(Strings.Orders.MetaExpected, Labels.Plants(order.ItemCount), Labels.Day(expected))
+                : F(Strings.Orders.MetaOrdered, Labels.Plants(order.ItemCount), Labels.DayMonth(order.Order.OrderedOn));
         }
 
         var arrivedOn = Labels.DayMonth(order.ArrivedOn ?? order.Order.OrderedOn);
         return order.CameCount == order.ItemCount
-            ? string.Format(culture, Strings.Orders.MetaArrived, arrivedOn, Labels.Plants(order.ItemCount))
-            : string.Format(culture, Strings.Orders.MetaArrivedSome, arrivedOn, order.CameCount, order.ItemCount);
+            ? F(Strings.Orders.MetaArrived, arrivedOn, Labels.Plants(order.ItemCount))
+            : F(Strings.Orders.MetaArrivedSome, arrivedOn, order.CameCount, order.ItemCount);
     }
 }

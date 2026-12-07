@@ -595,6 +595,30 @@
   <data name="MenuPropagateHint" xml:space="preserve">
     <value>Took a cutting, a pup or a leaf</value>
   </data>
+  <data name="MenuGroupCare" xml:space="preserve">
+    <value>Care and health</value>
+    <comment>Quiet heading over the care, pest and quarantine actions in a plant's More sheet.</comment>
+  </data>
+  <data name="MenuGroupGrowth" xml:space="preserve">
+    <value>Growth and propagation</value>
+    <comment>Quiet heading over propagating, flowering, leaves and swapping in a plant's More sheet.</comment>
+  </data>
+  <data name="MenuGroupShare" xml:space="preserve">
+    <value>Share and print</value>
+    <comment>Quiet heading over the label, link, description, story and file actions in a plant's More sheet.</comment>
+  </data>
+  <data name="MenuGroupStatus" xml:space="preserve">
+    <value>Status and pot</value>
+    <comment>Quiet heading over moving to semi-hydro, potting together, giving away and dying in a plant's More sheet.</comment>
+  </data>
+  <data name="MenuCrossing" xml:space="preserve">
+    <value>Crossing and pollen</value>
+    <comment>A row in a plant's More sheet that opens the three crossing actions. It starts open once the plant has a cross.</comment>
+  </data>
+  <data name="MenuCrossingHint" xml:space="preserve">
+    <value>Record a cross with this plant, or collect its pollen</value>
+    <comment>The small line under Crossing and pollen in a plant's More sheet.</comment>
+  </data>
   <data name="FlagIt" xml:space="preserve">
     <value>Flag it</value>
   </data>

@@ -6,7 +6,7 @@
 @if (Links.For(SubjectId) is { } link)
 {
     <dt>@Strings.Plants.PublicPage</dt>
-    <dd><a class="link-action" href="@link.Url" target="_blank" rel="noopener">@Strings.PlantDetail.Open</a></dd>
+    <dd><a class="link-action" href="@link.Url" target="_blank" rel="noopener">@Strings.PlantDetail.Open<span class="visually-hidden"> @Strings.Common.OpensInNewTab</span></a></dd>
 }
 
 @code {
