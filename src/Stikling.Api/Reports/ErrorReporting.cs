@@ -16,6 +16,7 @@ public static class ErrorReporting
     public static void Configure(SentryAspNetCoreOptions options, IConfiguration configuration, IHostEnvironment environment)
     {
         ConfigureShared(options, configuration, environment);
+        options.EnableLogs = false;
         options.MaxRequestBodySize = RequestSize.None;
     }
 
@@ -46,6 +47,10 @@ public static class ErrorReporting
 
         options.SetBeforeSend(Scrub);
         options.SetBeforeBreadcrumb(ScrubBreadcrumb);
+
+        // Sentry's structured logs would send log lines with their values in them, and they don't go
+        // through Scrub, so none are sent
+        options.SetBeforeSendLog(_ => null);
     }
 
     /// <summary>

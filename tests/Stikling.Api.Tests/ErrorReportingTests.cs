@@ -1,4 +1,10 @@
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting.Internal;
 using Sentry;
+using Sentry.AspNetCore;
+using Sentry.Extensibility;
 using Sentry.Protocol;
 using Stikling.Api.Reports;
 
@@ -65,4 +71,55 @@ public class ErrorReportingTests
         Assert.Equal("Removing {Place} failed", scrubbed.Message!.Message);
         Assert.Null(scrubbed.Message.Formatted);
     }
+
+    [Fact]
+    public void The_options_send_no_structured_logs_and_keep_the_scrubbing()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Sentry:Dsn"] = "https://key@o0.ingest.sentry.io/0" })
+            .Build();
+        var options = new SentryAspNetCoreOptions();
+
+        ErrorReporting.Configure(options, configuration, new HostingEnvironment { EnvironmentName = "Production" });
+
+        Assert.Equal("https://key@o0.ingest.sentry.io/0", options.Dsn);
+        Assert.Equal("production", options.Environment);
+        Assert.False(options.SendDefaultPii);
+        Assert.False(options.EnableLogs);
+        Assert.Equal(RequestSize.None, options.MaxRequestBodySize);
+        Assert.Null(BeforeSendLog(options)(SomeLog()));
+
+        var e = new SentryEvent { User = new SentryUser { Email = "a@example.com" } };
+        Assert.Null(ErrorReporting.Scrub(e, new SentryHint())!.User.Email);
+    }
+
+    [Fact]
+    public void No_address_turns_the_reports_off()
+    {
+        var options = new SentryAspNetCoreOptions();
+
+        ErrorReporting.ConfigureShared(options, new ConfigurationBuilder().Build(), new HostingEnvironment { EnvironmentName = "Development" });
+
+        Assert.Equal(string.Empty, options.Dsn);
+        Assert.Equal("development", options.Environment);
+        Assert.Null(BeforeSendLog(options)(SomeLog()));
+    }
+
+    // Sentry keeps the callback to itself, so it is found by its type
+    internal static Func<SentryLog, SentryLog?> BeforeSendLog(SentryOptions options)
+    {
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+        for (var type = options.GetType(); type is not null; type = type.BaseType)
+        {
+            var value = type.GetFields(flags | BindingFlags.DeclaredOnly).Where(f => f.FieldType == typeof(Func<SentryLog, SentryLog?>)).Select(f => f.GetValue(options))
+                .Concat(type.GetProperties(flags | BindingFlags.DeclaredOnly).Where(p => p.PropertyType == typeof(Func<SentryLog, SentryLog?>) && p.GetIndexParameters().Length == 0).Select(p => p.GetValue(options)))
+                .OfType<Func<SentryLog, SentryLog?>>().FirstOrDefault();
+            if (value is not null)
+                return value;
+        }
+
+        throw new InvalidOperationException("No callback for structured logs is set.");
+    }
+
+    internal static SentryLog SomeLog() => (SentryLog)RuntimeHelpers.GetUninitializedObject(typeof(SentryLog));
 }
