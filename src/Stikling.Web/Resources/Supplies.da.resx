@@ -139,7 +139,16 @@
     <value>Behandlingsplaner</value>
   </data>
   <data name="SuppliesPestsHeading" xml:space="preserve">
-    <value>Skadedyr og problemer</value>
+    <value>Skadedyr og behandlinger</value>
+  </data>
+  <data name="SuppliesGroupShopping" xml:space="preserve">
+    <value>Indkøb og udgifter</value>
+  </data>
+  <data name="SuppliesGroupPotting" xml:space="preserve">
+    <value>Potter, jord og gødning</value>
+  </data>
+  <data name="SuppliesGroupReference" xml:space="preserve">
+    <value>Guider og opslag</value>
   </data>
   <data name="SuppliesPestsRow" xml:space="preserve">
     <value>Sager og problemer</value>

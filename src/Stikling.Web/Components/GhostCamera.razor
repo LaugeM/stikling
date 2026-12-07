@@ -8,11 +8,13 @@
 @inject IPhotoRepository PhotoRepository
 @inject SettingsService SettingsService
 @inject ILogger<GhostCamera> Logger
+@inject IJSRuntime JS
 @implements IAsyncDisposable
 
+@* A native dialog, opened with showModal while Open is true (OverlayDialog) *@
+<dialog class="camera overlay-dialog" aria-label="@Strings.Camera.DialogLabel" @onkeydown="OnKeyDown" tabindex="-1" @ref="dialog">
 @if (Open)
 {
-    <div class="camera" role="dialog" aria-modal="true" aria-label="@Strings.Camera.DialogLabel" @onkeydown="OnKeyDown" tabindex="-1" @ref="dialog">
         <div class="camera-stage">
             <video class="camera-video" @ref="video" autoplay muted playsinline></video>
             @if (ghostOn && Selected is { } ghost)
@@ -93,8 +95,8 @@
                         disabled="@(busy || result != CameraStart.Ok)" @onclick="TakeAsync"><span aria-hidden="true"></span></button>
             }
         </div>
-    </div>
 }
+</dialog>
 
 @code {
     [Parameter, EditorRequired]
@@ -133,10 +135,15 @@
     private string? error;
     private ElementReference video;
     private ElementReference dialog;
+    private OverlayDialog? overlay;
 
     private Photo? Selected => choices.FirstOrDefault(p => p.Id == selectedId);
 
     private string Fraction => (opacity / 100.0).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+
+    // The back gesture, or the browser closing the dialog itself, closes the camera as Escape does
+    protected override void OnInitialized() =>
+        overlay = new OverlayDialog(JS, () => InvokeAsync(CloseAsync), () => InvokeAsync(CloseAsync));
 
     protected override async Task OnParametersSetAsync()
     {
@@ -161,6 +168,9 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (overlay is not null)
+            await overlay.SyncAsync(dialog, Open);
+
         if (!startPending || !Open)
             return;
 
@@ -205,6 +215,9 @@
     private async Task UsePickerAsync()
     {
         await CloseAsync();
+        // The page behind is inert until the dialog closes, so it closes now rather than after the next render
+        if (overlay is not null)
+            await overlay.SyncAsync(dialog, false);
         if (!string.IsNullOrEmpty(PickerInputId))
             await Camera.ClickInputAsync(PickerInputId);
     }
@@ -274,5 +287,7 @@
         {
             // The page is going away, and the camera with it
         }
+        if (overlay is not null)
+            await overlay.DisposeAsync();
     }
 }

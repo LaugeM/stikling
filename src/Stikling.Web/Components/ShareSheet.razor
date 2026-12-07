@@ -1165,7 +1165,7 @@
                     {
                         <button type="button" class="btn btn-primary" @onclick="CopyLinkAsync">@Strings.Propagations.ShCopyLink</button>
                     }
-                    <a class="btn btn-link link-action" href="@link.Url" target="_blank" rel="noopener">@Strings.Propagations.ShOpenPage</a>
+                    <a class="btn btn-link link-action" href="@link.Url" target="_blank" rel="noopener">@Strings.Propagations.ShOpenPage<span class="visually-hidden"> @Strings.Common.OpensInNewTab</span></a>
                 </div>
                 @if (copied)
                 {

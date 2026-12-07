@@ -36,6 +36,14 @@
 
 <h1>@Strings.Settings.Title</h1>
 
+@* A phone shows every section on one long page, so chips at the top jump to each one *@
+<nav class="settings-jump" aria-label="@Strings.Settings.SectionsNav">
+    @foreach (var (id, title) in Sections)
+    {
+        <a class="chip" href="settings?section=@id" @onclick="() => JumpAsync(id)" @onclick:preventDefault>@title</a>
+    }
+</nav>
+
 <div class="settings-layout">
     <nav class="settings-nav" aria-label="@Strings.Settings.SectionsNav">
         @foreach (var (id, title) in Sections)
@@ -90,7 +98,7 @@
                 </select>
                 <p class="settings-hint">
                     @Strings.Settings.LanguageRestartHint
-                    <a href="https://github.com/LaugeM/stikling/blob/main/docs/dev/translating.md" target="_blank" rel="noopener">@Strings.Settings.HelpTranslate</a>
+                    <a href="https://github.com/LaugeM/stikling/blob/main/docs/dev/translating.md" target="_blank" rel="noopener">@Strings.Settings.HelpTranslate<span class="visually-hidden"> @Strings.Common.OpensInNewTab</span></a>
                 </p>
                 @if (Translators is { } translators)
                 {
@@ -1101,6 +1109,22 @@
     private string? Closed(string id) => id == OpenSection ? null : "settings-closed";
 
     private void Open(string id) => Navigation.NavigateTo($"settings?section={id}", replace: true);
+
+    // A chip on a phone: the section goes in the address like a wide screen's list, and the page scrolls to
+    // it straight away, also when the same chip is tapped again
+    private async Task JumpAsync(string id)
+    {
+        scrolledFor = id;
+        Open(id);
+        try
+        {
+            await Scripts.ScrollToSectionOnPhoneAsync(id);
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is going away
+        }
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

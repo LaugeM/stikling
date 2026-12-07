@@ -14,7 +14,7 @@
             @foreach (var source in nameSources)
             {
                 <li>
-                    <a href="@source.Url" target="_blank" rel="noopener">@source.Name</a>@(source.Version is null ? "" : $" ({source.Version})"):
+                    <a href="@source.Url" target="_blank" rel="noopener">@source.Name<span class="visually-hidden"> @Strings.Common.OpensInNewTab</span></a>@(source.Version is null ? "" : $" ({source.Version})"):
                     @source.Covers. @source.Licence.
                 </li>
             }

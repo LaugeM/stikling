@@ -136,6 +136,10 @@
     <value>Tap a plant in the photo</value>
     <comment>Shown in the bar at the bottom of a shelf photo's page while marking.</comment>
   </data>
+  <data name="MarkKeysLabel" xml:space="preserve">
+    <value>Photo to mark. Move the cross with the arrow keys, then press Enter to mark a plant there.</value>
+    <comment>Read out for the photo on a shelf photo's page while marking, when it has the keyboard. The arrow keys move a cross over the photo, and Enter marks a plant at the cross.</comment>
+  </data>
   <data name="MarkedHeading" xml:space="preserve">
     <value>Marked in this photo</value>
     <comment>Heading over the list of plants marked on a shelf photo.</comment>

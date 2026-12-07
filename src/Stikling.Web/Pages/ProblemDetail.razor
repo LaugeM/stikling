@@ -204,16 +204,16 @@ else
         @if (confirmDelete)
         {
             <p class="mb-2">@(deletePhotos > 0 ? Strings.Pests.ProblemDeleteConfirmPhotos : Strings.Pests.ProblemDeleteConfirm)</p>
-            <button class="btn btn-danger btn-sm" disabled="@busy" @onclick="DeleteAsync">@Strings.Common.Delete</button>
-            <button class="btn btn-link btn-sm" @onclick="() => confirmDelete = false">@Strings.Common.Cancel</button>
+            <button type="button" class="btn btn-danger btn-sm" disabled="@busy" @onclick="DeleteAsync">@Strings.Common.Delete</button>
+            <button type="button" class="btn btn-link btn-sm" @onclick="() => confirmDelete = false">@Strings.Common.Cancel</button>
         }
         else
         {
             @if (Here)
             {
-                <button class="btn btn-link btn-sm link-action" @onclick="OpenEdit">@Strings.Pests.ProblemChangeWhatYouSaw</button>
+                <button type="button" class="btn btn-link btn-sm link-action" @onclick="OpenEdit">@Strings.Pests.ProblemChangeWhatYouSaw</button>
             }
-            <button class="btn btn-link btn-sm text-danger link-action" @onclick="AskDeleteAsync">@Strings.Pests.ProblemDelete</button>
+            <button type="button" class="btn btn-link btn-sm text-danger link-action" @onclick="AskDeleteAsync">@Strings.Pests.ProblemDelete</button>
         }
     </section>
     </IfCan>

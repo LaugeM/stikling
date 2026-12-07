@@ -9,7 +9,8 @@
 <PageTitle>@Strings.Shelf.PhotoPageTitle</PageTitle>
 <ReloadOnSync Reload="LoadAsync" />
 
-<a class="back-link" href="shelf">@Strings.Shelf.BackToList</a>
+@* Back goes to the plant or cutting the photo was opened for, or the room, when the link said so *@
+<BackLink Href="shelf" Text="@Strings.Shelf.BackToList" Context="BackContext" />
 
 @if (!loaded)
 {
@@ -29,8 +30,8 @@ else
     var aspect = photo.Width > 0 && photo.Height > 0 ? (double)photo.Width / photo.Height : 4.0 / 3;
     var ratio = FormattableString.Invariant($"{aspect:0.####}");
 
-    @* A tap anywhere that isn't a dot closes the label that is open *@
-    <div class="shelf-page page-full" @onclick="CloseLabel">
+    @* A tap anywhere that isn't a dot closes the label that is open, and so does Escape *@
+    <div class="shelf-page page-full" @onclick="CloseLabel" @onkeydown="OnPageKey">
         <h1>@placeName</h1>
         <p class="shelf-date">@Labels.Date(Time.LocalDay(photo.TakenAt))</p>
 
@@ -38,7 +39,10 @@ else
             <div class="shelf-photo-col">
                 <div class="shelf-scroll">
                     <div class="shelf-box @(aspect >= 1 ? "landscape" : "portrait") @(markMode ? "marking" : null)"
-                         style="--ar:@ratio" @ref="box" @onclick="TapPhotoAsync">
+                         style="--ar:@ratio" @ref="box" @onclick="TapPhotoAsync"
+                         tabindex="@(markMode ? "0" : null)" role="@(markMode ? "application" : null)"
+                         aria-label="@(markMode ? Strings.Shelf.MarkKeysLabel : null)"
+                         @onkeydown="OnBoxKeyAsync" @onfocus="() => cursorShown = markMode" @onblur="() => cursorShown = false">
                         <PhotoImage PhotoId="photo.Id" Thumbnail="false" Framed="false" Class="shelf-image"
                                     Alt="@F(Strings.Shelf.PhotoAlt, placeName)" />
 
@@ -49,12 +53,14 @@ else
                             <div @key="m.Mark.Id" class="shelf-mark @(m.Faded ? "faded" : null) @(isOpen ? "open" : null)"
                                  style="left:@Percent(m.Mark.X)%;top:@Percent(m.Mark.Y)%">
                                 <button type="button" id="@MarkId(m)" class="shelf-dot @(picked ? "picked" : null)" aria-label="@m.Name" title="@m.Name"
-                                        aria-expanded="@(isOpen ? "true" : "false")" @onclick="() => ToggleLabel(m)" @onclick:stopPropagation>
+                                        aria-expanded="@(isOpen ? "true" : "false")" @onclick="() => ToggleLabel(m)" @onclick:stopPropagation
+                                        @onkeydown="OnPageKey" @onkeydown:stopPropagation>
                                     <span class="shelf-dot-ring"></span>
                                 </button>
                                 @if (isOpen)
                                 {
-                                    <div class="shelf-label @LabelSide(m)" role="group" aria-label="@m.Name" @onclick:stopPropagation>
+                                    <div class="shelf-label @LabelSide(m)" role="group" aria-label="@m.Name" @onclick:stopPropagation
+                                         @onkeydown="OnPageKey" @onkeydown:stopPropagation>
                                         <span class="shelf-label-name">@m.Name</span>
                                         @if (markMode)
                                         {
@@ -73,6 +79,12 @@ else
                                     </div>
                                 }
                             </div>
+                        }
+
+                        @* Where Enter will mark, while the photo has the keyboard *@
+                        @if (markMode && cursorShown && provisional is null)
+                        {
+                            <span class="shelf-cursor" style="left:@Percent(cursor.X)%;top:@Percent(cursor.Y)%" aria-hidden="true"></span>
                         }
 
                         @if (provisional is { } spot)
@@ -194,6 +206,10 @@ else
     [SupplyParameterFromQuery(Name = "mark")]
     public Guid? MarkSubject { get; set; }
 
+    /// <summary>"room" when opened from a room or spot's page, so Back goes to that page.</summary>
+    [SupplyParameterFromQuery(Name = "from")]
+    public string? From { get; set; }
+
     /// <summary>Opens ready for marking, for a photo that was just added.</summary>
     [SupplyParameterFromQuery(Name = "marking")]
     public bool Marking { get; set; }
@@ -206,6 +222,9 @@ else
     private Guid? openMarkId;
     private bool focusPending;
     private (double X, double Y)? provisional;
+    private (double X, double Y) cursor = (0.5, 0.5);
+    private bool cursorShown;
+    private bool markKeysPending;
     private ElementReference box;
     private bool pickOpen;
     private string? search;
@@ -226,6 +245,7 @@ else
         loadedFor = PhotoId;
         await LoadAsync();
         markMode = Marking;
+        markKeysPending = markMode;
         if (MarkSubject is { } subject && view?.Marks.FirstOrDefault(m => m.Subject.Id == subject) is { } shown)
         {
             openMarkId = shown.Mark.Id;
@@ -235,6 +255,19 @@ else
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (markKeysPending && markMode && view is not null)
+        {
+            markKeysPending = false;
+            try
+            {
+                await Page.HoldMarkKeysAsync(box);
+            }
+            catch (JSDisconnectedException)
+            {
+                // The page is going away
+            }
+        }
+
         if (!focusPending || view is null || openMarkId is not { } id || view.Marks.FirstOrDefault(m => m.Mark.Id == id) is not { } shown)
             return;
 
@@ -256,6 +289,14 @@ else
         if (openMarkId is { } open && view?.Marks.All(m => m.Mark.Id != open) != false)
             openMarkId = null;
     }
+
+    private (string Href, string Text)? BackContext =>
+        view is null ? null
+        : MarkSubject is { } subject && view.Marks.FirstOrDefault(m => m.Subject.Id == subject) is { } marked
+            ? (SubjectThumb.LinkTo(marked.Subject), marked.Name)
+        : From == "room" && view.Place is { } place
+            ? ($"rooms/{place.Id}", view.PlaceName ?? Strings.Shelf.PlaceRemoved)
+        : null;
 
     private static string MarkId(ShownMark m) => $"shelf-mark-{m.Mark.Id:N}";
 
@@ -279,6 +320,7 @@ else
     private void StartMarking()
     {
         markMode = true;
+        markKeysPending = true;
         openMarkId = null;
     }
 
@@ -310,6 +352,45 @@ else
         search = null;
         await LoadPickAsync();
         pickOpen = true;
+    }
+
+    // Escape closes the open label first, then stops marking
+    private void OnPageKey(KeyboardEventArgs e)
+    {
+        if (e.Key != "Escape" || pickOpen)
+            return;
+        if (openMarkId is not null)
+            openMarkId = null;
+        else if (markMode)
+            StopMarking();
+    }
+
+    // The keyboard's way to mark: the arrow keys move a cross over the photo, a little at a time or further
+    // with Shift, and Enter or Space marks a plant where it is, as a tap there would
+    private async Task OnBoxKeyAsync(KeyboardEventArgs e)
+    {
+        if (!markMode || view is null)
+            return;
+
+        var step = e.ShiftKey ? 0.1 : 0.02;
+        var (x, y) = cursor;
+        switch (e.Key)
+        {
+            case "ArrowLeft": x -= step; break;
+            case "ArrowRight": x += step; break;
+            case "ArrowUp": y -= step; break;
+            case "ArrowDown": y += step; break;
+            case "Enter" or " ":
+                provisional = cursor;
+                search = null;
+                await LoadPickAsync();
+                pickOpen = true;
+                return;
+            default:
+                return;
+        }
+        cursorShown = true;
+        cursor = (Math.Clamp(x, 0, 1), Math.Clamp(y, 0, 1));
     }
 
     private async Task LoadPickAsync()

@@ -48,7 +48,7 @@
 
 @if (!InPane)
 {
-    <a class="back-link" href="plants">@Strings.Plants.ListTitle</a>
+    <BackLink Href="plants" Text="@Strings.Plants.ListTitle" />
 }
 
 @if (plant is null)
@@ -534,13 +534,13 @@ else
                             <dd>
                                 @ToxicityText.Pets(careFor)@if (careFor?.PetsFrom is { } petsUrl)
                                 {
-                                    <text> · <a href="@petsUrl" target="_blank" rel="noopener">@careBook.SourceName(petsUrl)</a></text>
+                                    <text> · <a href="@petsUrl" target="_blank" rel="noopener">@careBook.SourceName(petsUrl)<span class="visually-hidden"> @Strings.Common.OpensInNewTab</span></a></text>
                                 }
                                 @if (ToxicityText.People(careFor) is { } peopleText)
                                 {
                                     <div class="detail-sub">@peopleText@if (careFor?.PeopleFrom is { } peopleUrl)
                                     {
-                                        <text> · <a href="@peopleUrl" target="_blank" rel="noopener">@careBook.SourceName(peopleUrl)</a></text>
+                                        <text> · <a href="@peopleUrl" target="_blank" rel="noopener">@careBook.SourceName(peopleUrl)<span class="visually-hidden"> @Strings.Common.OpensInNewTab</span></a></text>
                                     }</div>
                                 }
                             </dd>
@@ -656,7 +656,7 @@ else
                                 <dd>
                                     @if (field.HoldsLink && OwnFieldValues.LinkAddress(fieldValue) is { } address)
                                     {
-                                        <a href="@address.AbsoluteUri" target="_blank" rel="noopener noreferrer" title="@address.AbsoluteUri" class="own-field-link">@OwnFieldValues.ShortAddress(address)</a>
+                                        <a href="@address.AbsoluteUri" target="_blank" rel="noopener noreferrer" title="@address.AbsoluteUri" class="own-field-link">@OwnFieldValues.ShortAddress(address)<span class="visually-hidden"> @Strings.Common.OpensInNewTab</span></a>
                                     }
                                     else
                                     {
@@ -879,12 +879,12 @@ else
                         {
                             <p class="mb-2">@F(Strings.PlantDetail.DeletePottedIn, string.Join(", ", pottedInHere.Select(p => p.DisplayName)))</p>
                         }
-                        <button class="btn btn-danger btn-sm" @onclick="DeleteAsync">@Strings.Common.Delete</button>
-                        <button class="btn btn-link btn-sm" @onclick="() => confirmDelete = false">@Strings.Common.Cancel</button>
+                        <button type="button" class="btn btn-danger btn-sm" @onclick="DeleteAsync">@Strings.Common.Delete</button>
+                        <button type="button" class="btn btn-link btn-sm" @onclick="() => confirmDelete = false">@Strings.Common.Cancel</button>
                     }
                     else
                     {
-                        <button class="btn btn-link btn-sm text-danger link-action" @onclick="() => confirmDelete = true">@Strings.PlantDetail.DeletePlant</button>
+                        <button type="button" class="btn btn-link btn-sm text-danger link-action" @onclick="() => confirmDelete = true">@Strings.PlantDetail.DeletePlant</button>
                     }
                 </section>
                 </IfCan>
@@ -1131,39 +1131,10 @@ else
                     </ul>
                     break;
                 }
-                <ul class="sheet-actions">
-                    <li>
-                        <label class="sheet-action" for="@filesInputId">
-                            <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Document</svg>
-                            <span class="sheet-action-text"><b>@Strings.Files.Add</b><small>@Strings.Files.AddHint</small></span>
-                        </label>
-                    </li>
-                    @if (plant.InCollection)
-                    {
-                        <li>
-                            <a class="sheet-action" href="propagations/new?parent=@plant.Id">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Scissors</svg>
-                                <span class="sheet-action-text"><b>@Strings.PlantDetail.MenuPropagate</b><small>@Strings.PlantDetail.MenuPropagateHint</small></span>
-                            </a>
-                        </li>
-                        <li>
-                            <a class="sheet-action" href="crosses/new?pod=@plant.Id">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Sprout</svg>
-                                <span class="sheet-action-text"><b>@Strings.Crosses.MenuAsPod</b><small>@Strings.Crosses.MenuAsPodHint</small></span>
-                            </a>
-                        </li>
-                        <li>
-                            <a class="sheet-action" href="pollen/new?plant=@plant.Id">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Sprout</svg>
-                                <span class="sheet-action-text"><b>@Strings.Crosses.MenuCollectPollen</b><small>@Strings.Crosses.MenuCollectPollenHint</small></span>
-                            </a>
-                        </li>
-                        <li>
-                            <a class="sheet-action" href="crosses/new?pollen=@plant.Id">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Sprout</svg>
-                                <span class="sheet-action-text"><b>@Strings.Crosses.MenuAsPollen</b><small>@Strings.Crosses.MenuAsPollenHint</small></span>
-                            </a>
-                        </li>
+                @if (plant.InCollection)
+                {
+                    <h3 class="section-label sheet-group-label">@Strings.PlantDetail.MenuGroupCare</h3>
+                    <ul class="sheet-actions">
                         <li>
                             <button type="button" class="sheet-action" @onclick="() => more = More.Flag">
                                 <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Flag</svg>
@@ -1171,88 +1142,9 @@ else
                             </button>
                         </li>
                         <li>
-                            @if (plant.IsDormant)
-                            {
-                                <button type="button" class="sheet-action" disabled="@busy" @onclick="EndDormancyAsync">
-                                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Sun</svg>
-                                    <span class="sheet-action-text"><b>@Strings.PlantDetail.WokenUp</b><small>@F(Strings.PlantDetail.DormantFor, DaysLabel(plant.DaysDormant(Today)))</small></span>
-                                </button>
-                            }
-                            else
-                            {
-                                <button type="button" class="sheet-action" @onclick="OpenDormant">
-                                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Moon</svg>
-                                    <span class="sheet-action-text"><b>@Strings.Plants.ListDormant</b><small>@Strings.PlantDetail.DormantHint</small></span>
-                                </button>
-                            }
-                        </li>
-                        <li>
-                            <button type="button" class="sheet-action" @onclick="() => more = More.Swap">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Repeat</svg>
-                                <span class="sheet-action-text"><b>@Strings.Plants.ListForSwap</b><small>@(plant.Spare is { } offered ? SwapLists.MarkText(offered) : Strings.PlantDetail.OfferSwapHint)</small></span>
-                            </button>
-                        </li>
-                        <li>
-                            <a class="sheet-action" href="labels?plants=@plant.Id">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Tag</svg>
-                                <span class="sheet-action-text"><b>@Strings.PlantDetail.PrintLabel</b><small>@Strings.PlantDetail.PrintLabelHint</small></span>
-                            </a>
-                        </li>
-                        @CopyLinkAction
-                        @DescribeAction
-                        <li>
-                            <a class="sheet-action" href="plants/@plant.Id/story">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Document</svg>
-                                <span class="sheet-action-text"><b>@Strings.PlantStory.MenuTitle</b><small>@Strings.PlantStory.MenuHint</small></span>
-                            </a>
-                        </li>
-                        <li>
-                            <button type="button" class="sheet-action" @onclick="OpenFlowering">
-                                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.2" /><path d="M12 9.800C10.600 7.500 10.600 5 12 3.500c1.400 1.500 1.400 4 0 6.300Z" /><path d="M12 14.200c1.400 2.300 1.400 4.800 0 6.300-1.400-1.500-1.400-4 0-6.300Z" /><path d="M9.800 12C7.500 10.600 5 10.600 3.500 12c1.500 1.400 4 1.400 6.300 0Z" /><path d="M14.200 12c2.300 1.400 4.800 1.400 6.300 0-1.500-1.400-4-1.400-6.300 0Z" /></svg>
-                                <span class="sheet-action-text"><b>@Strings.Plants.ListFlowering</b><small>@FloweringText.MenuHint(floweringNow, Today.Year)</small></span>
-                            </button>
-                        </li>
-                        <li>
-                            <button type="button" class="sheet-action" @onclick="() => more = More.Leaf">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Seedling</svg>
-                                <span class="sheet-action-text"><b>@Strings.Shared.LeafMenuTitle</b><small>@Strings.Shared.LeafMenuHint</small></span>
-                            </button>
-                        </li>
-                        <li>
-                            @if (plant.InQuarantine)
-                            {
-                                <button type="button" class="sheet-action" disabled="@busy" @onclick="EndQuarantineAsync">
-                                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" /><path d="m8.5 12 2.5 2.5 4.5-5" /></svg>
-                                    <span class="sheet-action-text"><b>@Strings.PlantDetail.EndQuarantine</b><small>@F(Strings.PlantDetail.InQuarantineFor, DaysLabel(plant.DaysInQuarantine(Today)))</small></span>
-                                </button>
-                            }
-                            else
-                            {
-                                <button type="button" class="sheet-action" @onclick="OpenQuarantine">
-                                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" stroke-dasharray="3 2.5" /></svg>
-                                    <span class="sheet-action-text"><b>@Strings.Plants.ListQuarantine</b><small>@Strings.PlantDetail.QuarantineHint</small></span>
-                                </button>
-                            }
-                        </li>
-                        @if (!plant.InTransition)
-                        {
-                            <li>
-                                <button type="button" class="sheet-action" @onclick="OpenTransition">
-                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14l-1.500 8.500a1.500 1.500 0 0 1-1.500 1.200H8a1.500 1.500 0 0 1-1.500-1.200Z" /><circle cx="9" cy="7.500" r="1.800" /><circle cx="14.500" cy="7" r="1.800" /><circle cx="12" cy="3.800" r="1.200" /></svg>
-                                    <span class="sheet-action-text"><b>@Strings.PlantDetail.MovingToSemiHydro</b><small>@Strings.PlantDetail.MovingToSemiHydroHint</small></span>
-                                </button>
-                            </li>
-                        }
-                        <li>
                             <button type="button" class="sheet-action" @onclick="OpenPestCheck">
                                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" /><path d="m15 15 5 5" /><path d="m8 10.5 2 2 3.5-4" /></svg>
                                 <span class="sheet-action-text"><b>@Strings.PlantDetail.CheckForPests</b><small>@Strings.PlantDetail.CheckForPestsHint</small></span>
-                            </button>
-                        </li>
-                        <li>
-                            <button type="button" class="sheet-action" @onclick="OpenProblem">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">@ProblemIcons.WiltingLeaf</svg>
-                                <span class="sheet-action-text"><b>@Strings.PlantDetail.SomethingWrong</b><small>@Strings.PlantDetail.SomethingWrongHint</small></span>
                             </button>
                         </li>
                         <li>
@@ -1271,6 +1163,135 @@ else
                                 </a>
                             }
                         </li>
+                        <li>
+                            <button type="button" class="sheet-action" @onclick="OpenProblem">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">@ProblemIcons.WiltingLeaf</svg>
+                                <span class="sheet-action-text"><b>@Strings.PlantDetail.SomethingWrong</b><small>@Strings.PlantDetail.SomethingWrongHint</small></span>
+                            </button>
+                        </li>
+                        <li>
+                            @if (plant.InQuarantine)
+                            {
+                                <button type="button" class="sheet-action" disabled="@busy" @onclick="EndQuarantineAsync">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" /><path d="m8.5 12 2.5 2.5 4.5-5" /></svg>
+                                    <span class="sheet-action-text"><b>@Strings.PlantDetail.EndQuarantine</b><small>@F(Strings.PlantDetail.InQuarantineFor, DaysLabel(plant.DaysInQuarantine(Today)))</small></span>
+                                </button>
+                            }
+                            else
+                            {
+                                <button type="button" class="sheet-action" @onclick="OpenQuarantine">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" stroke-dasharray="3 2.5" /></svg>
+                                    <span class="sheet-action-text"><b>@Strings.Plants.ListQuarantine</b><small>@Strings.PlantDetail.QuarantineHint</small></span>
+                                </button>
+                            }
+                        </li>
+                        <li>
+                            @if (plant.IsDormant)
+                            {
+                                <button type="button" class="sheet-action" disabled="@busy" @onclick="EndDormancyAsync">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Sun</svg>
+                                    <span class="sheet-action-text"><b>@Strings.PlantDetail.WokenUp</b><small>@F(Strings.PlantDetail.DormantFor, DaysLabel(plant.DaysDormant(Today)))</small></span>
+                                </button>
+                            }
+                            else
+                            {
+                                <button type="button" class="sheet-action" @onclick="OpenDormant">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Moon</svg>
+                                    <span class="sheet-action-text"><b>@Strings.Plants.ListDormant</b><small>@Strings.PlantDetail.DormantHint</small></span>
+                                </button>
+                            }
+                        </li>
+                    </ul>
+                    <h3 class="section-label sheet-group-label">@Strings.PlantDetail.MenuGroupGrowth</h3>
+                    <ul class="sheet-actions">
+                        <li>
+                            <a class="sheet-action" href="propagations/new?parent=@plant.Id">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Scissors</svg>
+                                <span class="sheet-action-text"><b>@Strings.PlantDetail.MenuPropagate</b><small>@Strings.PlantDetail.MenuPropagateHint</small></span>
+                            </a>
+                        </li>
+                        <li>
+                            <button type="button" class="sheet-action" @onclick="OpenFlowering">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.2" /><path d="M12 9.800C10.600 7.500 10.600 5 12 3.500c1.400 1.500 1.400 4 0 6.300Z" /><path d="M12 14.200c1.400 2.300 1.400 4.800 0 6.300-1.400-1.500-1.400-4 0-6.300Z" /><path d="M9.800 12C7.500 10.600 5 10.600 3.500 12c1.500 1.400 4 1.400 6.300 0Z" /><path d="M14.200 12c2.300 1.400 4.800 1.400 6.300 0-1.500-1.400-4-1.400-6.300 0Z" /></svg>
+                                <span class="sheet-action-text"><b>@Strings.Plants.ListFlowering</b><small>@FloweringText.MenuHint(floweringNow, Today.Year)</small></span>
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" class="sheet-action" @onclick="() => more = More.Leaf">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Seedling</svg>
+                                <span class="sheet-action-text"><b>@Strings.Shared.LeafMenuTitle</b><small>@Strings.Shared.LeafMenuHint</small></span>
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" class="sheet-action" @onclick="() => more = More.Swap">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Repeat</svg>
+                                <span class="sheet-action-text"><b>@Strings.Plants.ListForSwap</b><small>@(plant.Spare is { } offered ? SwapLists.MarkText(offered) : Strings.PlantDetail.OfferSwapHint)</small></span>
+                            </button>
+                        </li>
+                        @* Crossing is for the few who breed, so it waits behind one row until this plant has a cross *@
+                        <li>
+                        <details class="sheet-more" open="@(plantCrosses.Count > 0 || crossOrigin is not null)">
+                            <summary class="sheet-action">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Sprout</svg>
+                                <span class="sheet-action-text"><b>@Strings.PlantDetail.MenuCrossing</b><small>@Strings.PlantDetail.MenuCrossingHint</small></span>
+                            </summary>
+                            <ul class="sheet-actions">
+                                <li>
+                                    <a class="sheet-action" href="crosses/new?pod=@plant.Id">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Sprout</svg>
+                                        <span class="sheet-action-text"><b>@Strings.Crosses.MenuAsPod</b><small>@Strings.Crosses.MenuAsPodHint</small></span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="sheet-action" href="pollen/new?plant=@plant.Id">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Sprout</svg>
+                                        <span class="sheet-action-text"><b>@Strings.Crosses.MenuCollectPollen</b><small>@Strings.Crosses.MenuCollectPollenHint</small></span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="sheet-action" href="crosses/new?pollen=@plant.Id">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Sprout</svg>
+                                        <span class="sheet-action-text"><b>@Strings.Crosses.MenuAsPollen</b><small>@Strings.Crosses.MenuAsPollenHint</small></span>
+                                    </a>
+                                </li>
+                            </ul>
+                        </details>
+                        </li>
+                    </ul>
+                    <h3 class="section-label sheet-group-label">@Strings.PlantDetail.MenuGroupShare</h3>
+                    <ul class="sheet-actions">
+                        <li>
+                            <a class="sheet-action" href="labels?plants=@plant.Id">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Tag</svg>
+                                <span class="sheet-action-text"><b>@Strings.PlantDetail.PrintLabel</b><small>@Strings.PlantDetail.PrintLabelHint</small></span>
+                            </a>
+                        </li>
+                        @CopyLinkAction
+                        @DescribeAction
+                        <li>
+                            <a class="sheet-action" href="plants/@plant.Id/story">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Document</svg>
+                                <span class="sheet-action-text"><b>@Strings.PlantStory.MenuTitle</b><small>@Strings.PlantStory.MenuHint</small></span>
+                            </a>
+                        </li>
+                        <li>
+                        <label class="sheet-action" for="@filesInputId">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Document</svg>
+                            <span class="sheet-action-text"><b>@Strings.Files.Add</b><small>@Strings.Files.AddHint</small></span>
+                        </label>
+                        </li>
+                    </ul>
+                    <h3 class="section-label sheet-group-label">@Strings.PlantDetail.MenuGroupStatus</h3>
+                    <ul class="sheet-actions">
+                        @if (!plant.InTransition)
+                        {
+                            <li>
+                                <button type="button" class="sheet-action" @onclick="OpenTransition">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14l-1.500 8.500a1.500 1.500 0 0 1-1.500 1.200H8a1.500 1.500 0 0 1-1.500-1.200Z" /><circle cx="9" cy="7.500" r="1.800" /><circle cx="14.500" cy="7" r="1.800" /><circle cx="12" cy="3.800" r="1.200" /></svg>
+                                    <span class="sheet-action-text"><b>@Strings.PlantDetail.MovingToSemiHydro</b><small>@Strings.PlantDetail.MovingToSemiHydroHint</small></span>
+                                </button>
+                            </li>
+                        }
                         <li>
                             <button type="button" class="sheet-action" @onclick="OpenPotTogether">
                                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16l-1.5 9h-13Z" /><path d="M9 11V8M15 11V8" /><path d="M9 8c0-2 1.5-3 3-4M15 8c0-2-1.5-3-3-4" /></svg>
@@ -1298,69 +1319,80 @@ else
                                 <span class="sheet-action-text"><b>@Strings.PlantDetail.ItDied</b><small>@Strings.PlantDetail.ItDiedHint</small></span>
                             </button>
                         </li>
-                    }
-                    else if (plant.LivesElsewhere)
-                    {
+                    </ul>
+                }
+                else
+                {
+                    <ul class="sheet-actions">
                         <li>
-                            <a class="sheet-action" href="plants/@plant.Id/edit">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Pencil</svg>
-                                <span class="sheet-action-text"><b>@Strings.PlantDetail.ItsMineNow</b><small>@Strings.PlantDetail.ItsMineNowHint</small></span>
-                            </a>
-                        </li>
-                    }
-                    else if (plant.Status == PlantStatus.Active)
-                    {
-                        <li>
-                            <a class="sheet-action" href="labels?plants=@plant.Id">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Tag</svg>
-                                <span class="sheet-action-text"><b>@Strings.PlantDetail.PrintLabel</b><small>@Strings.PlantDetail.PrintLabelHint</small></span>
-                            </a>
-                        </li>
-                        @CopyLinkAction
-                        @DescribeAction
-                        <li>
-                            <a class="sheet-action" href="plants/@plant.Id/story">
+                            <label class="sheet-action" for="@filesInputId">
                                 <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Document</svg>
-                                <span class="sheet-action-text"><b>@Strings.PlantStory.MenuTitle</b><small>@Strings.PlantStory.MenuHint</small></span>
-                            </a>
+                                <span class="sheet-action-text"><b>@Strings.Files.Add</b><small>@Strings.Files.AddHint</small></span>
+                            </label>
                         </li>
-                        <li>
-                            <button type="button" class="sheet-action" @onclick="OpenTakeOut">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.ArrowToStart</svg>
-                                <span class="sheet-action-text"><b>@Strings.PlantDetail.TakeOutAgain</b><small>@Strings.PlantDetail.TakeOutAgainHint</small></span>
-                            </button>
-                        </li>
-                    }
-                    else
-                    {
-                        <li>
-                            <a class="sheet-action" href="labels?plants=@plant.Id">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Tag</svg>
-                                <span class="sheet-action-text"><b>@Strings.PlantDetail.PrintLabel</b><small>@Strings.PlantDetail.PrintLabelHint</small></span>
-                            </a>
-                        </li>
-                        @CopyLinkAction
-                        @DescribeAction
-                        <li>
-                            <a class="sheet-action" href="plants/@plant.Id/story">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Document</svg>
-                                <span class="sheet-action-text"><b>@Strings.PlantStory.MenuTitle</b><small>@Strings.PlantStory.MenuHint</small></span>
-                            </a>
-                        </li>
-                        <li>
-                            <button type="button" class="sheet-action" @onclick="() => OpenStatus(plant.Status)">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Pencil</svg>
-                                <span class="sheet-action-text"><b>@Strings.PlantDetail.ChangeWhatHappened</b><small>@Labels.For(plant.Status)</small></span>
-                            </button>
-                        </li>
-                        <li>
-                            <button type="button" class="sheet-action" disabled="@busy" @onclick="BackInCollectionAsync">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.ArrowToStart</svg>
-                                <span class="sheet-action-text"><b>@Strings.PlantDetail.BackInCollection</b><small>@Strings.PlantDetail.BackInCollectionHint</small></span>
-                            </button>
-                        </li>
-                    }
-                </ul>
+                        @if (plant.LivesElsewhere)
+                        {
+                            <li>
+                                <a class="sheet-action" href="plants/@plant.Id/edit">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Pencil</svg>
+                                    <span class="sheet-action-text"><b>@Strings.PlantDetail.ItsMineNow</b><small>@Strings.PlantDetail.ItsMineNowHint</small></span>
+                                </a>
+                            </li>
+                        }
+                        else if (plant.Status == PlantStatus.Active)
+                        {
+                            <li>
+                                <a class="sheet-action" href="labels?plants=@plant.Id">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Tag</svg>
+                                    <span class="sheet-action-text"><b>@Strings.PlantDetail.PrintLabel</b><small>@Strings.PlantDetail.PrintLabelHint</small></span>
+                                </a>
+                            </li>
+                            @CopyLinkAction
+                            @DescribeAction
+                            <li>
+                                <a class="sheet-action" href="plants/@plant.Id/story">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Document</svg>
+                                    <span class="sheet-action-text"><b>@Strings.PlantStory.MenuTitle</b><small>@Strings.PlantStory.MenuHint</small></span>
+                                </a>
+                            </li>
+                            <li>
+                                <button type="button" class="sheet-action" @onclick="OpenTakeOut">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.ArrowToStart</svg>
+                                    <span class="sheet-action-text"><b>@Strings.PlantDetail.TakeOutAgain</b><small>@Strings.PlantDetail.TakeOutAgainHint</small></span>
+                                </button>
+                            </li>
+                        }
+                        else
+                        {
+                            <li>
+                                <a class="sheet-action" href="labels?plants=@plant.Id">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Tag</svg>
+                                    <span class="sheet-action-text"><b>@Strings.PlantDetail.PrintLabel</b><small>@Strings.PlantDetail.PrintLabelHint</small></span>
+                                </a>
+                            </li>
+                            @CopyLinkAction
+                            @DescribeAction
+                            <li>
+                                <a class="sheet-action" href="plants/@plant.Id/story">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Document</svg>
+                                    <span class="sheet-action-text"><b>@Strings.PlantStory.MenuTitle</b><small>@Strings.PlantStory.MenuHint</small></span>
+                                </a>
+                            </li>
+                            <li>
+                                <button type="button" class="sheet-action" @onclick="() => OpenStatus(plant.Status)">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Pencil</svg>
+                                    <span class="sheet-action-text"><b>@Strings.PlantDetail.ChangeWhatHappened</b><small>@Labels.For(plant.Status)</small></span>
+                                </button>
+                            </li>
+                            <li>
+                                <button type="button" class="sheet-action" disabled="@busy" @onclick="BackInCollectionAsync">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.ArrowToStart</svg>
+                                    <span class="sheet-action-text"><b>@Strings.PlantDetail.BackInCollection</b><small>@Strings.PlantDetail.BackInCollectionHint</small></span>
+                                </button>
+                            </li>
+                        }
+                    </ul>
+                }
                 break;
 
             case More.Describe:

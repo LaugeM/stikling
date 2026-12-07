@@ -21,17 +21,22 @@
                         <noscript><p>@Strings.FrontPage.NoJavaScript</p></noscript>
                     </div>
                 </div>
+                @* Each screen in both themes. The CSS shows the one that matches the theme the app is set to, or the
+                   system's without scripts, and a lazy picture that isn't shown is never downloaded. A <picture>
+                   could only follow the system, not the app's own setting. *@
                 <div class="intro-shots">
-                    <picture>
-                        <source srcset="img/intro-cutting-dark.webp" media="(prefers-color-scheme: dark)" />
-                        <img src="img/intro-cutting-light.webp" width="520" height="1085" decoding="async"
-                             alt="@Strings.FrontPage.ShotCuttingAlt" />
-                    </picture>
-                    <picture>
-                        <source srcset="img/intro-plant-dark.webp" media="(prefers-color-scheme: dark)" />
-                        <img src="img/intro-plant-light.webp" width="520" height="1085" decoding="async"
-                             alt="@Strings.FrontPage.ShotPlantAlt" />
-                    </picture>
+                    <span class="intro-shot">
+                        <img class="intro-shot-light" src="img/intro-cutting-light.webp" width="520" height="1085" decoding="async"
+                             loading="lazy" alt="@Strings.FrontPage.ShotCuttingAlt" />
+                        <img class="intro-shot-dark" src="img/intro-cutting-dark.webp" width="520" height="1085" decoding="async"
+                             loading="lazy" alt="@Strings.FrontPage.ShotCuttingAlt" />
+                    </span>
+                    <span class="intro-shot">
+                        <img class="intro-shot-light" src="img/intro-plant-light.webp" width="520" height="1085" decoding="async"
+                             loading="lazy" alt="@Strings.FrontPage.ShotPlantAlt" />
+                        <img class="intro-shot-dark" src="img/intro-plant-dark.webp" width="520" height="1085" decoding="async"
+                             loading="lazy" alt="@Strings.FrontPage.ShotPlantAlt" />
+                    </span>
                 </div>
             </div>
         </div>

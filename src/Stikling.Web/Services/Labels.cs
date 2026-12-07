@@ -414,10 +414,10 @@ public static class Labels
     /// <summary>"12.4 MB", for the storage line in Settings.</summary>
     public static string Bytes(long bytes) => bytes switch
     {
-        < 1024 => F("{0} B", bytes),
-        < 1024 * 1024 => F("{0:0.#} KB", bytes / 1024d),
-        < 1024L * 1024 * 1024 => F("{0:0.#} MB", bytes / (1024d * 1024)),
-        _ => F("{0:0.##} GB", bytes / (1024d * 1024 * 1024))
+        < 1024 => F(Strings.Labels.SizeBytes, bytes),
+        < 1024 * 1024 => F(Strings.Labels.SizeKilobytes, bytes / 1024d),
+        < 1024L * 1024 * 1024 => F(Strings.Labels.SizeMegabytes, bytes / (1024d * 1024)),
+        _ => F(Strings.Labels.SizeGigabytes, bytes / (1024d * 1024 * 1024))
     };
 
     /// <summary>"soil" in the middle of a line, but LECA and PON stay in capitals.</summary>

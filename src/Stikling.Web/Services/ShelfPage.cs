@@ -18,4 +18,8 @@ public sealed class ShelfPage(IJSRuntime js) : JsModule(js, "./js/shelf.js")
     /// <summary>Scrolls the element with this id into view, also sideways inside a box that scrolls.</summary>
     public async Task BringIntoViewAsync(string elementId) =>
         await (await Module).InvokeVoidAsync("bringIntoView", elementId);
+
+    /// <summary>Stops the keys that move and place the marking cross from also scrolling the page.</summary>
+    public async Task HoldMarkKeysAsync(ElementReference element) =>
+        await (await Module).InvokeVoidAsync("holdMarkKeys", element);
 }

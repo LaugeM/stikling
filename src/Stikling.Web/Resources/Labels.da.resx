@@ -300,6 +300,18 @@
   <data name="AgeDay" xml:space="preserve">
     <value>dag {0}</value>
   </data>
+  <data name="SizeBytes" xml:space="preserve">
+    <value>{0} B</value>
+  </data>
+  <data name="SizeKilobytes" xml:space="preserve">
+    <value>{0:0.#} kB</value>
+  </data>
+  <data name="SizeMegabytes" xml:space="preserve">
+    <value>{0:0.#} MB</value>
+  </data>
+  <data name="SizeGigabytes" xml:space="preserve">
+    <value>{0:0.##} GB</value>
+  </data>
   <data name="StageStarted" xml:space="preserve">
     <value>Startet</value>
   </data>

@@ -8,10 +8,13 @@
 @inject LabelScanner Scanner
 @inject NavigationManager Navigation
 @inject ILogger<ScanLabel> Logger
+@inject IJSRuntime JS
 
 <PageTitle>@Strings.QrLabels.ScanPageTitle</PageTitle>
 
-<div class="scan" role="dialog" aria-modal="true" aria-label="@Strings.QrLabels.ScanDialogLabel" @onkeydown="OnKeyDown" tabindex="-1" @ref="dialog">
+@* A native dialog, opened with showModal when the page shows (OverlayDialog) *@
+<dialog class="scan overlay-dialog" aria-labelledby="scan-title" @onkeydown="OnKeyDown" tabindex="-1" @ref="dialog">
+    <h1 id="scan-title" class="visually-hidden">@Strings.QrLabels.ScanDialogLabel</h1>
     <div class="scan-stage">
         <video class="scan-video" @ref="video" autoplay muted playsinline></video>
         <div class="scan-frame" aria-hidden="true"></div>
@@ -41,7 +44,7 @@
             <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Close</svg>
         </button>
     </div>
-</div>
+</dialog>
 
 @code {
     private static readonly TimeSpan NoticeFor = TimeSpan.FromSeconds(3);
@@ -53,8 +56,10 @@
     private CancellationTokenSource? noticeTimer;
     private bool running;
     private bool disposed;
+    private bool leaving;
     private ElementReference video;
     private ElementReference dialog;
+    private OverlayDialog? overlay;
 
     private string FailureText => result switch
     {
@@ -63,11 +68,17 @@
         _ => Strings.QrLabels.ScanFailed
     };
 
+    // The back gesture, or the browser closing the dialog itself, leaves the scanner as Escape does
+    protected override void OnInitialized() =>
+        overlay = new OverlayDialog(JS, () => InvokeAsync(CloseAsync), () => InvokeAsync(CloseAsync));
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender)
             return;
 
+        if (overlay is not null)
+            await overlay.SyncAsync(dialog, true);
         await dialog.FocusAsync();
         await StartAsync();
     }
@@ -142,6 +153,10 @@
 
     private async Task CloseAsync()
     {
+        // Escape and the browser closing the dialog can both arrive, and Back must only be taken once
+        if (leaving)
+            return;
+        leaving = true;
         await StopAsync();
         if (!await Scanner.GoBackAsync())
             Navigation.NavigateTo("plants", replace: true);
@@ -165,5 +180,7 @@
         {
             // The page is going away, and the camera with it
         }
+        if (overlay is not null)
+            await overlay.DisposeAsync();
     }
 }

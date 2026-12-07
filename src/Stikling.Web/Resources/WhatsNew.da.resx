@@ -318,9 +318,6 @@
   <data name="Nov2026Crosses" xml:space="preserve">
     <value>Nu kan du registrere krydsninger. Skriv frøforælder, pollenforælder, dag og hvordan du gjorde det, og bagefter hvad der kom ud af det. Frøene samler du i frøpartier du kan så fra, en frøplante beholder begge forældre i slægtstræet, og krydsningsloggen viser hvad der kom ud af hver krydsning.</value>
   </data>
-  <data name="Nov2026Pollen" xml:space="preserve">
-    <value>Nu er resten af krydsningsdelen her. Gem pollen med hvor det kommer fra, hvornår du samlede det og hvor du opbevarer det. Når en plante begynder at blomstre, viser I dag den sammen med det pollen du har gemt fra andre planter af samme slægt. Du kan også give planter og frøplanter egenskaber og sammenligne frøplanterne fra én krydsning side om side.</value>
-  </data>
   <data name="Nov2026ReadablePages" xml:space="preserve">
     <value>Sikkerhedskopier kan nu også åbnes som sider i en hvilken som helst browser, uden appen.</value>
   </data>
@@ -329,6 +326,9 @@
   </data>
   <data name="Nov2026OutsideLinks" xml:space="preserve">
     <value>Guider slutter nu med en kort liste over sider på andre websteder, og en sag om skadedyr, en plante og en slægt i planteordbogen linker til siden om skadedyret eller plantegruppen. Siderne åbner i en ny fane og kræver forbindelse.</value>
+  </data>
+  <data name="Nov2026Pollen" xml:space="preserve">
+    <value>Nu er resten af krydsningsdelen her. Gem pollen med hvor det kommer fra, hvornår du samlede det og hvor du opbevarer det. Når en plante begynder at blomstre, viser I dag den sammen med det pollen du har gemt fra andre planter af samme slægt. Du kan også give planter og frøplanter egenskaber og sammenligne frøplanterne fra én krydsning side om side.</value>
   </data>
   <data name="Nov2026WriteToMe" xml:space="preserve">
     <value>Med "Skriv til mig" i Indstillinger og under hvert svar i Hjælp kan du melde en fejl eller komme med en idé.</value>
@@ -389,5 +389,8 @@
   </data>
   <data name="Dec2026BackupWarnings" xml:space="preserve">
     <value>En sikkerhedskopi fortæller nu når der mangler billeder eller filer i den, eller når den er lavet uden billederne i fuld størrelse. Synkronisering og brug uden net er blevet mere stabile.</value>
+  </data>
+  <data name="Dec2026TidierMenus" xml:space="preserve">
+    <value>Menuen Mere på en plante og Udstyr er delt op i grupper, Planter på en telefon samler de ekstra links under Mere og de ekstra filtre under Filtre, Indstillinger på en telefon har knapper der springer til hver del, og billedviseren, kameraerne og hyldebillederne er nemmere at bruge med tastatur og med mørkt tema.</value>
   </data>
 </root>

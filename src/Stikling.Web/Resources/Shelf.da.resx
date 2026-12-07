@@ -105,6 +105,9 @@
   <data name="MarkHint" xml:space="preserve">
     <value>Tryk på en plante i billedet</value>
   </data>
+  <data name="MarkKeysLabel" xml:space="preserve">
+    <value>Billede til markering. Flyt krydset med piletasterne, og tryk på Enter for at markere en plante der.</value>
+  </data>
   <data name="MarkedHeading" xml:space="preserve">
     <value>Markeret på billedet</value>
   </data>

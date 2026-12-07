@@ -37,3 +37,23 @@
 .use-up-when.text-danger {
     color: var(--pa-alert);
 }
+
+/* The rows in four groups, each under a quiet label. A wide screen sets them two by two, so the page
+   reads as a board of what is on the bench rather than one long list. */
+.supplies-groups {
+    display: grid;
+    gap: 1.75rem;
+    margin-top: 1rem;
+}
+
+.supplies-groups .section-label {
+    margin-top: 0;
+}
+
+@media (min-width: 64rem) {
+    .supplies-groups {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.75rem 1.5rem;
+        align-items: start;
+    }
+}

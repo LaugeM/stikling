@@ -521,6 +521,24 @@
   <data name="MenuPropagateHint" xml:space="preserve">
     <value>Du har taget en stikling, en aflægger eller et blad</value>
   </data>
+  <data name="MenuGroupCare" xml:space="preserve">
+    <value>Pleje og sundhed</value>
+  </data>
+  <data name="MenuGroupGrowth" xml:space="preserve">
+    <value>Vækst og stiklinger</value>
+  </data>
+  <data name="MenuGroupShare" xml:space="preserve">
+    <value>Del og udskriv</value>
+  </data>
+  <data name="MenuGroupStatus" xml:space="preserve">
+    <value>Status og potte</value>
+  </data>
+  <data name="MenuCrossing" xml:space="preserve">
+    <value>Krydsning og pollen</value>
+  </data>
+  <data name="MenuCrossingHint" xml:space="preserve">
+    <value>Registrer en krydsning med planten, eller saml dens pollen</value>
+  </data>
   <data name="FlagIt" xml:space="preserve">
     <value>Markér den</value>
   </data>

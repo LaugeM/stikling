@@ -197,8 +197,9 @@
         }
     }
 
+    // "80%" in English and "80 %" in Danish: the culture knows where the sign goes
     private static string Percent(double rate) =>
-        $"{Math.Round(rate * 100, MidpointRounding.AwayFromZero):0}%";
+        rate.ToString("P0", System.Globalization.CultureInfo.CurrentCulture);
 
     private static int Days(double average) => (int)Math.Round(average, MidpointRounding.AwayFromZero);
 }

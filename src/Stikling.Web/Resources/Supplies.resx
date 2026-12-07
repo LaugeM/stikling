@@ -152,7 +152,19 @@
     <comment>A row on the Supplies page.</comment>
   </data>
   <data name="SuppliesPestsHeading" xml:space="preserve">
-    <value>Pests and problems</value>
+    <value>Pests and treatments</value>
+  </data>
+  <data name="SuppliesGroupShopping" xml:space="preserve">
+    <value>Shopping and spending</value>
+    <comment>Quiet heading on Supplies over the shopping list, stock, orders, sellers and money.</comment>
+  </data>
+  <data name="SuppliesGroupPotting" xml:space="preserve">
+    <value>Pots, soil and feeds</value>
+    <comment>Quiet heading on Supplies over pots, soil mixes, products and feeds.</comment>
+  </data>
+  <data name="SuppliesGroupReference" xml:space="preserve">
+    <value>Guides and reference</value>
+    <comment>Quiet heading on Supplies over the guides and the shelf photos.</comment>
   </data>
   <data name="SuppliesPestsRow" xml:space="preserve">
     <value>Pest cases and problems</value>

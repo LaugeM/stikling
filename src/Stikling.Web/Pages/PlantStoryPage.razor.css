@@ -416,3 +416,12 @@
         columns: 2;
     }
 }
+
+/* White on the lighter dark-theme green is too faint, so a picked photo's tick takes the near-black ink of the add button */
+:root[data-bs-theme="dark"] .story-pick.on .story-tick {
+    border-color: #0f1a13;
+}
+
+:root[data-bs-theme="dark"] .story-pick.on .story-tick svg {
+    stroke: #0f1a13;
+}

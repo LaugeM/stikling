@@ -234,8 +234,28 @@
             background: var(--intro-surface);
         }
 
-        .intro-shots picture + picture img {
+        .intro-shots .intro-shot + .intro-shot img {
             margin-top: 2rem;
+        }
+
+        /* The screens in the theme in use: the app's own setting once theme.js has run, the system's without it */
+        .intro-shots .intro-shot-dark,
+        :root[data-bs-theme="dark"] .intro-shots .intro-shot-light {
+            display: none;
+        }
+
+        :root[data-bs-theme="dark"] .intro-shots .intro-shot-dark {
+            display: block;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root:not([data-bs-theme]) .intro-shots .intro-shot-light {
+                display: none;
+            }
+
+            :root:not([data-bs-theme]) .intro-shots .intro-shot-dark {
+                display: block;
+            }
         }
 
         @media (min-width: 56rem) {
@@ -265,7 +285,7 @@
                 padding: 2rem 2rem 0;
             }
 
-            .intro-shots picture + picture img {
+            .intro-shots .intro-shot + .intro-shot img {
                 margin-top: 3rem;
             }
         }
@@ -843,6 +863,7 @@
     <noscript>
         <link rel="stylesheet" href="lib/bootstrap/dist/css/bootstrap.min.css" />
         <link rel="stylesheet" href="css/app.css" />
+        <link rel="stylesheet" href="Stikling.Web.styles.css" />
         <style>.intro-bar, .intro-loading-text, .intro-note { display: none; }</style>
     </noscript>
     <!-- Google shows a site icon only in a multiple of 48 pixels, so it gets the 192 one -->

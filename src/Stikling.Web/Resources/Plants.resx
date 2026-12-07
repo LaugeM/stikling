@@ -1051,6 +1051,10 @@
     <value>Filters ({0})</value>
     <comment>Same button while filters narrow the list. {0} is how many.</comment>
   </data>
+  <data name="ListMore" xml:space="preserve">
+    <value>More</value>
+    <comment>Button in the Plants heading on a phone, and the title of the sheet it opens, with the page's other links: Flowering, Share as text, Collection, Wishlist, All photos, Scan and Select.</comment>
+  </data>
   <data name="BatchLabel" xml:space="preserve">
     <value>Batch</value>
     <comment>Label above the batches of soil to pick from, under the soil mix, when a plant or cutting is in a mix that has batches.</comment>

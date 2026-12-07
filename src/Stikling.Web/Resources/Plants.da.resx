@@ -909,6 +909,9 @@
   <data name="PaneFiltersCount" xml:space="preserve">
     <value>Filtre ({0})</value>
   </data>
+  <data name="ListMore" xml:space="preserve">
+    <value>Mere</value>
+  </data>
   <data name="BatchLabel" xml:space="preserve">
     <value>Batch</value>
   </data>

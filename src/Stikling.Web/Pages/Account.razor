@@ -286,13 +286,12 @@ else
 
     private string PasskeyDates(PasskeyInfo passkey)
     {
-        var culture = System.Globalization.CultureInfo.CurrentCulture;
         string Day(DateTimeOffset at) => Labels.Date(DateOnly.FromDateTime(at.ToLocalTime().DateTime));
         return (passkey.CreatedAt, passkey.LastUsedAt) switch
         {
-            ({ } added, { } used) => string.Format(culture, Strings.Account.PasskeyAddedLastUsed, Day(added), Day(used)),
-            ({ } added, null) => string.Format(culture, Strings.Account.PasskeyAdded, Day(added)),
-            (null, { } used) => string.Format(culture, Strings.Account.PasskeyLastUsed, Day(used)),
+            ({ } added, { } used) => F(Strings.Account.PasskeyAddedLastUsed, Day(added), Day(used)),
+            ({ } added, null) => F(Strings.Account.PasskeyAdded, Day(added)),
+            (null, { } used) => F(Strings.Account.PasskeyLastUsed, Day(used)),
             _ => ""
         };
     }

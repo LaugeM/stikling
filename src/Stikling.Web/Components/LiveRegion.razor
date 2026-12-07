@@ -11,14 +11,20 @@
 
     private string? text;
 
+    // Counts what was said, so a line said while an earlier one waits out its pause isn't overwritten by that one
+    private int said;
+
     protected override void OnInitialized() => Announcer.Said += OnSaid;
 
-    private void OnSaid(string said) => _ = InvokeAsync(async () =>
+    private void OnSaid(string line) => _ = InvokeAsync(async () =>
     {
+        var mine = ++said;
         text = null;
         StateHasChanged();
         await Task.Delay(ClearMs);
-        text = said;
+        if (mine != said)
+            return;
+        text = line;
         StateHasChanged();
     });
 
