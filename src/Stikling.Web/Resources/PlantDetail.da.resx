@@ -800,6 +800,24 @@
   <data name="CausePlaceholder" xml:space="preserve">
     <value>fx rodråd efter ompotning</value>
   </data>
+  <data name="HowItLeft" xml:space="preserve">
+    <value>Hvorfor er den væk?</value>
+  </data>
+  <data name="WouldGetAgain" xml:space="preserve">
+    <value>Ville du have den igen?</value>
+  </data>
+  <data name="GetAgainWhy" xml:space="preserve">
+    <value>Hvorfor?</value>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>Ryd</value>
+  </data>
+  <data name="WouldGetAgainLine" xml:space="preserve">
+    <value>Ville have den igen: {0}</value>
+  </data>
+  <data name="WouldGetAgainLineWhy" xml:space="preserve">
+    <value>Ville have den igen: {0}. {1}</value>
+  </data>
   <data name="WhoBought" xml:space="preserve">
     <value>Hvem købte den?</value>
   </data>

@@ -39,7 +39,7 @@ public static partial class HistoryText
     // The enums a line can hold, by the name they are stored under
     private static readonly Dictionary<string, Type> EnumTypes = new[]
     {
-        typeof(PlantStatus), typeof(GrowingMedium), typeof(LightLevel), typeof(PropagationStage), typeof(PropagationType),
+        typeof(PlantStatus), typeof(LeftBecause), typeof(GrowingMedium), typeof(LightLevel), typeof(PropagationStage), typeof(PropagationType),
         typeof(RootingAid), typeof(CareKind), typeof(FailReason), typeof(ProblemSign), typeof(ProblemAction),
         typeof(ProblemTrend), typeof(ProblemOutcome), typeof(Variegation), typeof(Pest)
     }.ToDictionary(t => t.Name);

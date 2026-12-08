@@ -77,6 +77,11 @@
         </ul>
     }
 
+    @if (Yours.GetAgain.Any)
+    {
+        <p>@F(Strings.NameNotes.GetAgainLine, string.Join(", ", GetAgainParts))</p>
+    }
+
     @if (Yours.Results.Count > 0)
     {
         <h3>@Strings.NameNotes.ResultsHeading</h3>
@@ -153,6 +158,20 @@
     private string? error;
 
     private NameLevel Level => !string.IsNullOrWhiteSpace(Cultivar) ? NameLevel.Cultivar : !string.IsNullOrWhiteSpace(Species) ? NameLevel.Species : NameLevel.Genus;
+
+    // The counts of the get again answers, leaving out the ones with none: "2 yes, 1 no"
+    private IEnumerable<string> GetAgainParts
+    {
+        get
+        {
+            if (Yours.GetAgain.Yes > 0)
+                yield return F(Strings.NameNotes.GetAgainYes, Yours.GetAgain.Yes);
+            if (Yours.GetAgain.Maybe > 0)
+                yield return F(Strings.NameNotes.GetAgainMaybe, Yours.GetAgain.Maybe);
+            if (Yours.GetAgain.No > 0)
+                yield return F(Strings.NameNotes.GetAgainNo, Yours.GetAgain.No);
+        }
+    }
 
     // Changes that come in from another device don't touch what is being typed
     protected override void OnParametersSet()

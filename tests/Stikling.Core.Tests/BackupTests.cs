@@ -286,6 +286,34 @@ public class BackupTests
     }
 
     [Fact]
+    public void The_leave_fields_survive_a_backup_and_a_restore()
+    {
+        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+        var plant = Plant("Basil", Now);
+        plant.Status = PlantStatus.Died;
+        plant.LeftBecause = LeftBecause.Pests;
+        plant.GetAgain = GetAgain.No;
+        plant.GetAgainWhy = "Too fussy in a flat this dry";
+
+        var json = JsonSerializer.Serialize(new BackupData { Plants = [plant] }, options);
+        Assert.Contains("\"leftBecause\":\"Pests\"", json);
+        Assert.Contains("\"getAgain\":\"No\"", json);
+        Assert.Contains("\"getAgainWhy\":\"Too fussy in a flat this dry\"", json);
+
+        var back = JsonSerializer.Deserialize<BackupData>(json, options)!;
+
+        var restored = Assert.Single(back.Plants);
+        Assert.Equal(PlantStatus.Died, restored.Status);
+        Assert.Equal(LeftBecause.Pests, restored.LeftBecause);
+        Assert.Equal(GetAgain.No, restored.GetAgain);
+        Assert.Equal("Too fussy in a flat this dry", restored.GetAgainWhy);
+        var saved = Assert.Single(BackupMerge.Merge<Plant>([], back.Plants, RestoreTime).ToSave);
+        Assert.Equal(LeftBecause.Pests, saved.LeftBecause);
+        Assert.Equal(GetAgain.No, saved.GetAgain);
+        Assert.Equal("Too fussy in a flat this dry", saved.GetAgainWhy);
+    }
+
+    [Fact]
     public void Attached_files_survive_a_backup_as_text_and_a_restore_merges_them()
     {
         var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);

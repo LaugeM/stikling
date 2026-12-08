@@ -17,10 +17,21 @@ public static class PlantMatches
             .ToList();
 
     /// <summary>Plants that died with the same name as the draft, by the same rules as <see cref="SameName"/>,
-    /// so someone can look at what went wrong before buying the same plant again.</summary>
+    /// so someone can look at what went wrong before buying the same plant again. A plant culled or lost
+    /// track of didn't die of anything, so it isn't one.</summary>
     public static IReadOnlyList<Plant> DiedBefore(Plant draft, IEnumerable<Plant> plants) =>
         plants
-            .Where(p => p.Id != draft.Id && !p.IsDeleted && p.Status == PlantStatus.Died)
+            .Where(p => p.Id != draft.Id && !p.IsDeleted && p.Status == PlantStatus.Died
+                && p.LeftBecause is not (LeftBecause.Culled or LeftBecause.LostTrack))
+            .Where(p => SameNickname(p, draft) || SameBotanicalName(p, draft))
+            .OrderBy(p => p.DisplayName, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+
+    /// <summary>Plants you said you wouldn't get again, with the same name as the draft, by the same
+    /// rules as <see cref="DiedBefore"/>, so adding the same plant reminds you why not.</summary>
+    public static IReadOnlyList<Plant> WouldNotGetAgain(Plant draft, IEnumerable<Plant> plants) =>
+        plants
+            .Where(p => p.Id != draft.Id && !p.IsDeleted && p.IsGone && p.GetAgain == Models.GetAgain.No)
             .Where(p => SameNickname(p, draft) || SameBotanicalName(p, draft))
             .OrderBy(p => p.DisplayName, StringComparer.CurrentCultureIgnoreCase)
             .ToList();

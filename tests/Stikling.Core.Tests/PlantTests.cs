@@ -161,6 +161,38 @@ public class PlantTests
     }
 
     [Fact]
+    public void The_leave_fields_survive_a_json_round_trip()
+    {
+        var plant = new Plant
+        {
+            Nickname = "Basil",
+            Status = PlantStatus.Died,
+            LeftBecause = LeftBecause.Pests,
+            GetAgain = GetAgain.No,
+            GetAgainWhy = "Too fussy in a flat this dry"
+        };
+
+        var back = System.Text.Json.JsonSerializer.Deserialize<Plant>(System.Text.Json.JsonSerializer.Serialize(plant))!;
+
+        Assert.Equal(PlantStatus.Died, back.Status);
+        Assert.Equal(LeftBecause.Pests, back.LeftBecause);
+        Assert.Equal(GetAgain.No, back.GetAgain);
+        Assert.Equal("Too fussy in a flat this dry", back.GetAgainWhy);
+    }
+
+    [Fact]
+    public void A_plant_saved_with_a_reason_still_reads_as_died_and_an_unknown_reason_or_answer_reads_as_null()
+    {
+        var plant = System.Text.Json.JsonSerializer.Deserialize<Plant>(
+            "{\"Status\":\"Died\",\"LeftBecause\":\"Composted\",\"GetAgain\":\"Absolutely\",\"GetAgainWhy\":\"x\"}")!;
+
+        Assert.Equal(PlantStatus.Died, plant.Status);
+        Assert.Null(plant.LeftBecause);
+        Assert.Null(plant.GetAgain);
+        Assert.Equal("x", plant.GetAgainWhy);
+    }
+
+    [Fact]
     public void Duplicate_leaves_what_belongs_to_the_one_plant()
     {
         var plant = new Plant

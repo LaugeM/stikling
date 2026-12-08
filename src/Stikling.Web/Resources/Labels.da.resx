@@ -36,6 +36,33 @@
   <data name="StatusSold" xml:space="preserve">
     <value>Solgt</value>
   </data>
+  <data name="LeftBecauseLostTrack" xml:space="preserve">
+    <value>Mistet sporet af den</value>
+  </data>
+  <data name="LeftBecauseCulled" xml:space="preserve">
+    <value>Kasseret</value>
+  </data>
+  <data name="LeftBecausePests" xml:space="preserve">
+    <value>Smidt ud pga. skadedyr</value>
+  </data>
+  <data name="LeftBecauseShortLostTrack" xml:space="preserve">
+    <value>Mistet sporet af den</value>
+  </data>
+  <data name="LeftBecauseShortCulled" xml:space="preserve">
+    <value>Kasseret</value>
+  </data>
+  <data name="LeftBecauseShortPests" xml:space="preserve">
+    <value>Smidt ud pga. skadedyr</value>
+  </data>
+  <data name="GetAgainYes" xml:space="preserve">
+    <value>Ja</value>
+  </data>
+  <data name="GetAgainMaybe" xml:space="preserve">
+    <value>Måske</value>
+  </data>
+  <data name="GetAgainNo" xml:space="preserve">
+    <value>Nej</value>
+  </data>
   <data name="StatusLivesWith" xml:space="preserve">
     <value>Bor hos {0}</value>
   </data>

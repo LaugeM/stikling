@@ -175,6 +175,17 @@ public sealed class Plant : Entity
     /// <summary>An optional note on what went wrong, kept while the status is Died and cleared if it comes back.</summary>
     public string? CauseOfDeath { get; set; }
 
+    /// <summary>Why it left, when it didn't simply die: lost track of it, culled, or thrown out for pests. Kept while the status is Died, cleared when it comes back or is given away or sold.</summary>
+    [JsonConverter(typeof(TolerantNullableEnumConverter<LeftBecause>))]
+    public LeftBecause? LeftBecause { get; set; }
+
+    /// <summary>Whether someone would get this plant again, asked when it leaves. Kept while the plant is gone, cleared when it comes back.</summary>
+    [JsonConverter(typeof(TolerantNullableEnumConverter<GetAgain>))]
+    public GetAgain? GetAgain { get; set; }
+
+    /// <summary>The reason for <see cref="GetAgain"/>, in the person's own words. Trimmed, null when empty; kept with <see cref="GetAgain"/>.</summary>
+    public string? GetAgainWhy { get; set; }
+
     /// <summary>Who got it, kept while the status is GivenAway or Sold and cleared if it comes back.</summary>
     public string? LeftTo { get; set; }
 

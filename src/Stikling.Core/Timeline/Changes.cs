@@ -45,6 +45,9 @@ public static class PlantChanges
         if (after.CauseOfDeath is { } cause && before.CauseOfDeath != cause)
             changes.Add(Line("WhatHappened", HistoryArg.Of(cause)));
 
+        if (after.LeftBecause is { } leftBecause && before.LeftBecause != leftBecause)
+            changes.Add(Line("LeftBecause", HistoryArg.Of(leftBecause)));
+
         if ((after.LeftTo != before.LeftTo || after.LeftFor != before.LeftFor
                 || before.Status != after.Status) && after.DepartureLine() is { } departure)
             changes.Add(departure);

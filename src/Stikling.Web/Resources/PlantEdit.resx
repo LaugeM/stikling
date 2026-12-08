@@ -69,6 +69,18 @@
     <value>Some like this died before: {0}.</value>
     <comment>{0} is links to the plants, separated by semicolons.</comment>
   </data>
+  <data name="WouldNotGetAgainOne" xml:space="preserve">
+    <value>You said you wouldn't get {0} again: {1}</value>
+    <comment>{0} is a link to the plant, {1} the reason you gave.</comment>
+  </data>
+  <data name="WouldNotGetAgainOneNoWhy" xml:space="preserve">
+    <value>You said you wouldn't get {0} again</value>
+    <comment>{0} is a link to the plant. Used when no reason was given.</comment>
+  </data>
+  <data name="WouldNotGetAgainSome" xml:space="preserve">
+    <value>You said you wouldn't get these again: {0}</value>
+    <comment>{0} is links to the plants with their reasons, separated by semicolons.</comment>
+  </data>
   <data name="AlreadyHave" xml:space="preserve">
     <value>You already have {0}.</value>
     <comment>{0} is links to plants.</comment>

@@ -36,3 +36,16 @@
 .own-field-link {
     overflow-wrap: anywhere;
 }
+
+/* The four ways a plant can leave don't fit in one row on a phone, least of all in Danish, so they sit
+   two by two as separate choices, each still one tap */
+.leave-reasons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+}
+
+.leave-reasons .btn {
+    white-space: normal;
+    text-align: center;
+}

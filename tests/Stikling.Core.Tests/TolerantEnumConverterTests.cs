@@ -59,4 +59,16 @@ public class TolerantEnumConverterTests
         Assert.Null(JsonSerializer.Deserialize<Cross>("{\"Method\":\"Telepathy\"}")!.Method);
         Assert.Equal([WindowDirection.North], JsonSerializer.Deserialize<Place>("{\"Windows\":[\"North\",\"Underground\"]}")!.Windows);
     }
+
+    [Fact]
+    public void A_plant_reads_an_unknown_left_reason_and_get_again_as_null_without_failing()
+    {
+        var plant = JsonSerializer.Deserialize<Plant>("{\"Status\":\"Died\",\"LeftBecause\":\"Composted\",\"GetAgain\":\"Absolutely\"}")!;
+
+        Assert.Equal(PlantStatus.Died, plant.Status);
+        Assert.Null(plant.LeftBecause);
+        Assert.Null(plant.GetAgain);
+        Assert.Contains("\"LeftBecause\":null", JsonSerializer.Serialize(plant));
+        Assert.Contains("\"GetAgain\":null", JsonSerializer.Serialize(plant));
+    }
 }

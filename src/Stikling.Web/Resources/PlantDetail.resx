@@ -887,6 +887,30 @@
   <data name="CausePlaceholder" xml:space="preserve">
     <value>e.g. root rot after repotting</value>
   </data>
+  <data name="HowItLeft" xml:space="preserve">
+    <value>How it left</value>
+    <comment>Title of the choices of how a plant that died left: it died, lost track of it, culled, thrown out for pests.</comment>
+  </data>
+  <data name="WouldGetAgain" xml:space="preserve">
+    <value>Would you get it again?</value>
+    <comment>Asked when a plant leaves the collection, however it left.</comment>
+  </data>
+  <data name="GetAgainWhy" xml:space="preserve">
+    <value>Why?</value>
+    <comment>The optional reason for the answer to "Would you get it again?".</comment>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>Clear</value>
+    <comment>Clears the picked answer to "Would you get it again?".</comment>
+  </data>
+  <data name="WouldGetAgainLine" xml:space="preserve">
+    <value>Would get it again: {0}</value>
+    <comment>Shown on the plant's page when it left. {0} is the answer, Yes, Maybe or No.</comment>
+  </data>
+  <data name="WouldGetAgainLineWhy" xml:space="preserve">
+    <value>Would get it again: {0}. {1}</value>
+    <comment>Shown on the plant's page when it left and a reason was given. {0} is the answer, {1} the reason.</comment>
+  </data>
   <data name="WhoBought" xml:space="preserve">
     <value>Who bought it?</value>
   </data>
