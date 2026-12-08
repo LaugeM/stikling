@@ -1156,7 +1156,7 @@
     <comment>First part of the answer about measuring. Keep the HTML tags where they are.</comment>
   </data>
   <data name="TrackGrowthA2" xml:space="preserve">
-    <value>Once there are three measurements of a kind, a growth curve for it shows under the details on the page. Tap a point on it to go to that entry in the history. Lengths are in cm or inches, as you chose in Settings. To fix a measurement, correct the entry it was written with.</value>
+    <value>Once there are three measurements of a kind, a growth curve for it shows under the details on the page. Tap a point on it to go to that entry in the history. Repots, moves, feeds and treatments show as small markers along the bottom; tap one to go to it in the history. Lengths are in cm or inches, as you chose in Settings. To fix a measurement, correct the entry it was written with.</value>
     <comment>Second part of the answer about measuring.</comment>
   </data>
   <data name="ChangePhotoAtTopOrQ" xml:space="preserve">
@@ -1992,7 +1992,7 @@
     <comment>Question in the "Plants" part of the Help page.</comment>
   </data>
   <data name="ReadingsKeepA1" xml:space="preserve">
-    <value>Yes. On a room's or spot's page, Add a reading takes what a light meter or a hygrometer shows, with the day, the time and which window. The page shows the latest of each, and a curve once a measure has three readings. A spot without a reading of its own shows the room's. A plant shows the conditions where it stands under What it likes. Temperature can be °C or °F in Settings, and light is in foot-candles when lengths are in inches.</value>
+    <value>Yes. On a room's or spot's page, Add a reading takes what a light meter or a hygrometer shows, with the day, the time and which window. The page shows the latest of each, and a curve once a measure has three readings. A spot without a reading of its own shows the room's. On the light curve, a band shows the light the plants standing there like, from What it likes. A plant shows the conditions where it stands under What it likes. Temperature can be °C or °F in Settings, and light is in foot-candles when lengths are in inches.</value>
     <comment>Answer to "Can I keep light, temperature and humidity readings?" on the Help page.</comment>
   </data>
   <data name="LightGuessQ" xml:space="preserve">

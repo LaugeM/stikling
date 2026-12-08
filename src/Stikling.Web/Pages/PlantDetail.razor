@@ -861,7 +861,7 @@ else
             </div>
 
             <GrowthBlock @key="@($"{historyVersion}-{growthVersion}-{earlierId}")" SubjectId="plant.Id"
-                         EarlierSubjectId="earlierId" EarlierUntil="earlierUntil" />
+                         EarlierSubjectId="earlierId" EarlierUntil="earlierUntil" WithEvents="true" />
 
             <div class="profile-details @(detailsOpen ? "open" : null)">
                 <IfCan Edit>
