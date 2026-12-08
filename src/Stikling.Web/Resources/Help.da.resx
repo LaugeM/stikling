@@ -291,6 +291,12 @@
   <data name="FindPlantLongListA1" xml:space="preserve">
     <value>Sortér listen efter slægt eller rum, så får hver gruppe en overskrift med hvor mange planter der er i den. Med 30 planter eller flere, sorteret A til Å eller efter slægt, kan du hoppe til et bogstav i bogstavrækken i højre side. Du kan også trække en finger hen ad den. Søgning virker også, og den finder en plante på alle dens navne.</value>
   </data>
+  <data name="SaveFilterOftenQ" xml:space="preserve">
+    <value>Kan jeg gemme et filter jeg bruger ofte?</value>
+  </data>
+  <data name="SaveFilterOftenA1" xml:space="preserve">
+    <value>Vælg søgning, filtre og sortering, og i tabellen også kolonnerne. Åbn så Visninger på plantelisten, og gem det hele under et navn. Visningen ligger som en knap øverst på listen, og ét tryk åbner den igen. Visninger er en del af samlingen, så de synkroniseres og kommer med i sikkerhedskopien. Gemmer du under et navn der allerede findes, erstatter du den visning.</value>
+  </data>
   <data name="ManyPlantsHaveEachKindQ" xml:space="preserve">
     <value>Hvor mange planter har jeg af hver slags?</value>
   </data>

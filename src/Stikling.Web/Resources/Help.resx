@@ -384,6 +384,14 @@
     <value>Sort the list by genus or by room to get a heading for each group, with how many plants are in it. With 30 or more plants sorted A to Z or by genus, a column of letters down the right side jumps to a letter. You can also slide a finger along it. Search works too, and finds a plant by any of its names.</value>
     <comment>Answer to "How do I find a plant in a long list?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
+  <data name="SaveFilterOftenQ" xml:space="preserve">
+    <value>Can I save a filter I use often?</value>
+    <comment>Question in the "Plants" part of the Help page.</comment>
+  </data>
+  <data name="SaveFilterOftenA1" xml:space="preserve">
+    <value>Set the search, the filters and the sort, and in the table the columns, then open Views on the Plants list and save it with a name. The view shows as a chip at the top of the list, and one tap opens it again. Views are part of the collection, so they sync and are in backups. Saving under a name that exists replaces that view.</value>
+    <comment>Answer to "Can I save a filter I use often?" on the Help page.</comment>
+  </data>
   <data name="ManyPlantsHaveEachKindQ" xml:space="preserve">
     <value>How many plants do I have of each kind?</value>
     <comment>Question in the "Plants" part of the Help page.</comment>

@@ -21,6 +21,8 @@
 @inject DeviceFiles Device
 @inject SitterSheetActions Sharer
 @inject WishService WishService
+@inject SavedViewService ViewService
+@inject Announcer Announcer
 @inject ShelfService ShelfService
 @inject NavigationManager Navigation
 @inject CameraService Camera
@@ -142,6 +144,28 @@ else
 
     @* On a phone the search, the status and the room show, and the rest of the filters fold behind Filters *@
     <div class="plant-filters @(phoneFiltersOpen ? "folds-open" : null)">
+        @* Saved views, above the search: one chip each, and a link to the sheet that saves and deletes them.
+           A chip is picked while the list shows that view: its filters, and its sort and layout when it has them. *@
+        @if (savedViews.Count > 0)
+        {
+            <div class="saved-views" role="group" aria-label="@Strings.Plants.ListSavedViews">
+                @foreach (var saved in savedViews)
+                {
+                    var on = IsShowing(saved);
+                    <button type="button" class="chip @(on ? "picked" : null)" aria-pressed="@(on ? "true" : "false")"
+                            @onclick="() => ApplyAsync(saved)">@saved.Name</button>
+                }
+                <button type="button" class="btn btn-link btn-sm link-action" @onclick="() => viewsOpen = true">@Strings.Plants.ListViews</button>
+            </div>
+        }
+        else if (PlantListFilters.Write(CurrentFilters()) != "" || view == PlantView.Table)
+        {
+            <IfCan Edit>
+                <div class="saved-views">
+                    <button type="button" class="btn btn-link btn-sm link-action" @onclick="() => viewsOpen = true">@Strings.Plants.ListSaveThisView</button>
+                </div>
+            </IfCan>
+        }
         <div class="filters-search-row">
             <input type="search" class="form-control" placeholder="@Strings.Plants.ListSearchPlaceholder"
                    aria-label="@Strings.Plants.ListSearchLabel" @bind="search" @bind:event="oninput" @bind:after="Refresh" />
@@ -543,6 +567,49 @@ else
     }
 </Sheet>
 
+<Sheet Title="@Strings.Plants.ListSavedViews" @bind-Open="viewsOpen">
+    <IfCan Edit>
+        <div class="mb-3">
+            <label class="form-label" for="saved-view-name">@Strings.Plants.ListSaveWhatShown</label>
+            <div class="d-flex gap-2">
+                <input type="text" class="form-control" id="saved-view-name" @bind="newViewName" @bind:event="oninput" />
+                <button type="button" class="btn btn-primary" disabled="@(string.IsNullOrWhiteSpace(newViewName))"
+                        @onclick="SaveViewAsync">@Strings.Common.Save</button>
+            </div>
+            @if (ReplacesView is { } replacing)
+            {
+                <p class="text-body-secondary small mb-0 mt-2">@F(Strings.Plants.ListViewReplaces, replacing.Name)</p>
+            }
+        </div>
+    </IfCan>
+    @if (savedViews.Count == 0)
+    {
+        <p class="text-body-secondary">@Strings.Plants.ListViewsEmpty</p>
+    }
+    else
+    {
+        <ul class="view-list">
+            @foreach (var saved in savedViews)
+            {
+                <li @key="saved.Id" class="view-row">
+                    <span class="view-name">@saved.Name</span>
+                    <IfCan Edit>
+                        <button type="button" class="btn btn-link btn-sm" aria-label="@F(Strings.Plants.ListViewDeleteOf, saved.Name)"
+                                @onclick="() => DeleteViewAsync(saved)">@Strings.Common.Delete</button>
+                    </IfCan>
+                </li>
+            }
+        </ul>
+    }
+    @if (deletedView is { } deleted)
+    {
+        <p class="view-message" role="status">
+            @F(Strings.Plants.ListViewDeleted, deleted.Name)
+            <button type="button" class="btn btn-link btn-sm" @onclick="UndoDeleteAsync">@Strings.Plants.ListViewUndo</button>
+        </p>
+    }
+</Sheet>
+
 @* A phone's way to the page's other links, which a wide screen has in the filter column *@
 <Sheet Title="@Strings.Plants.ListMore" @bind-Open="moreOpen">
     <ul class="sheet-actions">
@@ -893,6 +960,10 @@ else
     private IReadOnlyList<TableColumn> columns = CoreTable.Defaults;
     private PlantTableSort tableSort = new();
     private bool columnsOpen;
+    private IReadOnlyList<SavedView> savedViews = [];
+    private bool viewsOpen;
+    private string newViewName = ""; // the name in the views sheet's save form
+    private SavedView? deletedView; // the view just deleted, until its Undo is tapped or another one goes
     private Dictionary<Guid, PlantRow> tableValues = [];
     private Dictionary<Guid, FloweringNow> flowering = [];
     private List<PlantRow> tableRows = [];
@@ -1031,8 +1102,9 @@ else
         var problemsTask = ProblemService.AllAsync();
         var marksTask = FloweringRepository.GetAllAsync();
         var latestTask = Entries.GetLatestPerSubjectAsync();
+        var viewsTask = ViewService.GetAllAsync();
         await Task.WhenAll(fieldsTask, everydayTask, dictionaryTask, wishesTask, shelfPlaceIdsTask, everyPlantTask,
-            placesTask, lampsTask, careLogsTask, potsTask, pestCasesTask, problemsTask, marksTask, latestTask);
+            placesTask, lampsTask, careLogsTask, potsTask, pestCasesTask, problemsTask, marksTask, latestTask, viewsTask);
 
         fields = fieldsTask.Result;
         choiceFields = [.. fields.Where(f => f.Kind == OwnFieldKind.Choice && f.Choices.Count > 0)];
@@ -1059,6 +1131,7 @@ else
         pots = potsTask.Result.ToDictionary(p => p.Id);
         pestCases = pestCasesTask.Result;
         problemPlants = problemsTask.Result.Where(p => p.IsOpen).Select(p => p.SubjectId).ToHashSet();
+        savedViews = viewsTask.Result;
         var today = Time.Today();
         var marks = marksTask.Result.ToLookup(m => m.PlantId);
         flowering = all
@@ -1229,6 +1302,114 @@ else
         genus = null;
         noGenus = false;
         Refresh();
+    }
+
+    /// <summary>The list as it stands now, as the one record a saved view holds.</summary>
+    private PlantListFilters CurrentFilters() => new()
+    {
+        Search = search,
+        Status = status,
+        GoneAs = goneAs,
+        Room = Guid.TryParse(room, out var roomId) ? roomId : null,
+        Spot = spot,
+        Genus = genus,
+        NoGenus = noGenus,
+        Likes = likes,
+        Tags = [.. pickedTags],
+        Picks = [.. picks],
+        Quarantine = quarantine,
+        Dormant = dormant,
+        Problem = problem,
+        UnderGrowLight = underGrowLight,
+        LightAt = lightAt
+    };
+
+    /// <summary>
+    /// Opens a saved view: its search and filters, its sort and layout, and in the table its columns and
+    /// sort, which the device then remembers. A room, spot, tag or own field that isn't there any more is
+    /// left out, never an error.
+    /// </summary>
+    private async Task ApplyAsync(SavedView saved)
+    {
+        var filters = PlantListFilters.Parse(saved.Filters);
+        search = filters.Search;
+        status = filters.Status;
+        goneAs = filters.GoneAs;
+        room = filters.Room is { } roomId && places.Find(roomId) is not null ? roomId.ToString() : null;
+        spot = filters.Spot is { } spotId && places.Find(spotId) is not null ? spotId : null;
+        genus = filters.Genus;
+        noGenus = filters.NoGenus;
+        likes = filters.Likes;
+        pickedTags.Clear();
+        foreach (var tag in filters.Tags)
+            if (tags.Any(t => string.Equals(t.Name, tag, StringComparison.OrdinalIgnoreCase)))
+                pickedTags.Add(tag);
+        picks.Clear();
+        foreach (var pick in filters.Picks)
+            if (pick.FieldId is null || fields.Any(f => f.Id == pick.FieldId))
+                picks.Add(pick);
+        quarantine = filters.Quarantine;
+        dormant = filters.Dormant;
+        problem = filters.Problem;
+        underGrowLight = filters.UnderGrowLight;
+        lightAt = filters.LightAt;
+
+        if (Enum.TryParse<PlantSort>(saved.Sort, out var parsedSort) && Enum.IsDefined(parsedSort))
+        {
+            sort = parsedSort;
+            await Device.SetAsync(SortKey, sort.ToString());
+        }
+        if (Enum.TryParse<PlantView>(saved.Layout, out var parsedView) && Enum.IsDefined(parsedView))
+            await SetViewAsync(parsedView);
+        if (saved.Columns is not null)
+            await SetColumnsAsync(CoreTable.Parse(saved.Columns, fields));
+        if (saved.TableSort is not null)
+            await TableSortChangedAsync(CoreTable.ParseSort(saved.TableSort, fields));
+        Refresh();
+    }
+
+    /// <summary>
+    /// Whether the list shows this view now: the same filters, and the same sort and layout where the
+    /// view has them. Columns aren't compared, so changing a column keeps the chip picked.
+    /// </summary>
+    private bool IsShowing(SavedView saved) =>
+        PlantListFilters.Write(CurrentFilters()) == saved.Filters
+        && (saved.Sort is null || saved.Sort == sort.ToString())
+        && (saved.Layout is null || saved.Layout == view.ToString());
+
+    /// <summary>The view the name in the sheet's save form would replace, if any.</summary>
+    private SavedView? ReplacesView =>
+        string.IsNullOrWhiteSpace(newViewName)
+            ? null
+            : savedViews.FirstOrDefault(v => string.Equals(v.Name.Trim(), newViewName.Trim(), StringComparison.CurrentCultureIgnoreCase));
+
+    private async Task SaveViewAsync()
+    {
+        if (string.IsNullOrWhiteSpace(newViewName))
+            return;
+        await ViewService.SaveAsync(newViewName, CurrentFilters(), sort.ToString(), view.ToString(),
+            view == PlantView.Table ? CoreTable.Write(columns) : null,
+            view == PlantView.Table ? CoreTable.WriteSort(tableSort) : null);
+        savedViews = await ViewService.GetAllAsync();
+        newViewName = "";
+        Announcer.Say(Strings.Plants.ListViewSaved);
+    }
+
+    private async Task DeleteViewAsync(SavedView saved)
+    {
+        deletedView = saved.Copy();
+        await ViewService.DeleteAsync(saved.Id);
+        savedViews = await ViewService.GetAllAsync();
+    }
+
+    // Brings the view back that was just deleted, saved again under its name with the same values
+    private async Task UndoDeleteAsync()
+    {
+        if (deletedView is not { } saved)
+            return;
+        deletedView = null;
+        await ViewService.SaveAsync(saved.Name, PlantListFilters.Parse(saved.Filters), saved.Sort, saved.Layout, saved.Columns, saved.TableSort);
+        savedViews = await ViewService.GetAllAsync();
     }
 
     private async Task SortChangedAsync()

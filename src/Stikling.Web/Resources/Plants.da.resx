@@ -234,6 +234,36 @@
   <data name="ListYourFields" xml:space="preserve">
     <value>Dine egne felter</value>
   </data>
+  <data name="ListSavedViews" xml:space="preserve">
+    <value>Gemte visninger</value>
+  </data>
+  <data name="ListViews" xml:space="preserve">
+    <value>Visninger</value>
+  </data>
+  <data name="ListSaveThisView" xml:space="preserve">
+    <value>Gem denne visning</value>
+  </data>
+  <data name="ListSaveWhatShown" xml:space="preserve">
+    <value>Gem det listen viser nu som</value>
+  </data>
+  <data name="ListViewReplaces" xml:space="preserve">
+    <value>Det her erstatter visningen {0}.</value>
+  </data>
+  <data name="ListViewSaved" xml:space="preserve">
+    <value>Gemt</value>
+  </data>
+  <data name="ListViewsEmpty" xml:space="preserve">
+    <value>Ingen gemte visninger endnu. Vælg de filtre du vil have, og gem dem her.</value>
+  </data>
+  <data name="ListViewDeleteOf" xml:space="preserve">
+    <value>Slet {0}</value>
+  </data>
+  <data name="ListViewDeleted" xml:space="preserve">
+    <value>{0} er slettet.</value>
+  </data>
+  <data name="ListViewUndo" xml:space="preserve">
+    <value>Fortryd</value>
+  </data>
   <data name="ListShareSelected" xml:space="preserve">
     <value>De {0} du har valgt. Kun navnene, aldrig rum, priser, hvor de kommer fra, eller tags.</value>
   </data>

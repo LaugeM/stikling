@@ -51,9 +51,6 @@
   <data name="ComingNextBreeding" xml:space="preserve">
     <value>Til krydsninger og bytte: behold eller kassér for hver frøplante, stiklinger der er lovet væk og spiretest af frø.</value>
   </data>
-  <data name="ComingNextBigCollection" xml:space="preserve">
-    <value>Til en stor samling: gemte visninger af plantelisten.</value>
-  </data>
   <data name="ComingNextSeasons" xml:space="preserve">
     <value>Kulde og årstider: den laveste temperatur en plante tåler, en liste over planter der skal ind før frosten, dagslængden der hvor du bor, og gode måneder at ompotte i.</value>
   </data>
@@ -389,5 +386,8 @@
   </data>
   <data name="Dec2026TidierMenus" xml:space="preserve">
     <value>Menuen Mere på en plante og Udstyr er delt op i grupper, Planter på en telefon samler de ekstra links under Mere og de ekstra filtre under Filtre, Indstillinger på en telefon har knapper der springer til hver del, og billedviseren, kameraerne og hyldebillederne er nemmere at bruge med tastatur og med mørkt tema.</value>
+  </data>
+  <data name="Dec2026SavedViews" xml:space="preserve">
+    <value>Gemte visninger på plantelisten: gem en søgning med dens filtre, sortering og kolonner under et navn, og åbn den igen med ét tryk.</value>
   </data>
 </root>

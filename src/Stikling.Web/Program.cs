@@ -174,6 +174,7 @@ builder.Services.AddScoped<SymptomCheckService>();
 builder.Services.AddScoped<PestFoundService>();
 builder.Services.AddScoped<PestPhotoService>();
 builder.Services.AddScoped<WishService>();
+builder.Services.AddScoped<SavedViewService>();
 builder.Services.AddScoped<CareService>();
 builder.Services.AddScoped<SearchService>();
 builder.Services.AddScoped<SpreadsheetImportService>();
