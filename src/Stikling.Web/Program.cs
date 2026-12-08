@@ -103,6 +103,7 @@ builder.Services.AddScoped<IPollenRepository, IndexedDbPollenRepository>();
 builder.Services.AddScoped<ISoilBatchRepository, IndexedDbSoilBatchRepository>();
 builder.Services.AddScoped<IBatchMixingRepository, IndexedDbBatchMixingRepository>();
 builder.Services.AddScoped<IFeedMixingRepository, IndexedDbFeedMixingRepository>();
+builder.Services.AddScoped<ISavedViewRepository, IndexedDbSavedViewRepository>();
 builder.Services.AddScoped<IFileRepository, IndexedDbFileRepository>();
 builder.Services.AddScoped<ISupplyRepository, IndexedDbSupplyRepository>();
 builder.Services.AddScoped<ISupplyEntryRepository, IndexedDbSupplyEntryRepository>();

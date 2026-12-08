@@ -342,4 +342,8 @@
   <data name="ErrReservoirFill" xml:space="preserve">
     <value>The fill line has to be more than 0.</value>
   </data>
+  <data name="ErrViewNeedsName" xml:space="preserve">
+    <value>Give the view a name.</value>
+    <comment>Error when a saved view of the Plants list is saved without a name.</comment>
+  </data>
 </root>

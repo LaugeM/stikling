@@ -351,3 +351,9 @@ public sealed class IndexedDbFeedMixingRepository(IndexedDb db, TimeProvider tim
 {
     protected override IReadOnlyList<string> Validate(FeedMixing mixing) => mixing.Validate();
 }
+
+public sealed class IndexedDbSavedViewRepository(IndexedDb db, TimeProvider time)
+    : IndexedDbEntityRepository<SavedView>(db, time, RecordKinds.SavedViews), ISavedViewRepository
+{
+    protected override IReadOnlyList<string> Validate(SavedView view) => view.Validate();
+}

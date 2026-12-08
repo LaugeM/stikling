@@ -1454,3 +1454,14 @@ internal sealed class FakeFeedMixingRepository() : FakeRepository<FeedMixing>(st
             throw new InvalidOperationException("Invalid can");
     }
 }
+
+internal sealed class FakeSavedViewRepository() : FakeRepository<SavedView>(stampsDates: true), ISavedViewRepository
+{
+    public Dictionary<Guid, SavedView> Views => Records;
+
+    protected override void Check(SavedView view)
+    {
+        if (view.Validate().Count > 0)
+            throw new InvalidOperationException("Invalid view");
+    }
+}

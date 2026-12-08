@@ -9,7 +9,7 @@
 const MAIN_DB = "stikling";
 const OPEN_KEY = "stikling-open-collection";
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const DB_VERSION = 36;
+const DB_VERSION = 37;
 
 // The stores the first version created. Later versions add theirs in their own
 // upgrade block below, so don't add to this list.
@@ -220,6 +220,10 @@ function openNamed(name) {
                 db.createObjectStore("soilBatches", { keyPath: "id" });
                 db.createObjectStore("batchMixings", { keyPath: "id" });
                 db.createObjectStore("feedMixings", { keyPath: "id" });
+            }
+            if (event.oldVersion < 37) {
+                // Saved views of the Plants list: a name, the filters as text, the sort and the columns
+                db.createObjectStore("savedViews", { keyPath: "id" });
             }
         };
 
