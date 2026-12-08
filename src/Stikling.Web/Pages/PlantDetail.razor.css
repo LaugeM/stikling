@@ -49,3 +49,8 @@
     white-space: normal;
     text-align: center;
 }
+
+/* Apart from each other the picked one needs more than a fill to stand out, so it gets a second ring */
+.leave-reasons .btn-check:checked + .btn {
+    box-shadow: inset 0 0 0 1px var(--pa-green);
+}
