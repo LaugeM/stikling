@@ -1373,6 +1373,9 @@ Måske</value>
   <data name="ReadingChartPoint" xml:space="preserve">
     <value>{0} den {1}</value>
   </data>
+  <data name="ReadingBandDescription" xml:space="preserve">
+    <value>Båndet viser hvor meget lys planterne her kan lide.</value>
+  </data>
   <data name="ReadingsPageTitle" xml:space="preserve">
     <value>Målinger i {0}</value>
   </data>

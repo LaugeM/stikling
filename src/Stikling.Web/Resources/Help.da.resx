@@ -871,7 +871,7 @@
     <value>Tryk på &lt;em&gt;Note&lt;/em&gt; eller &lt;em&gt;Billede&lt;/em&gt; på siden for en plante eller stikling og så på &lt;em&gt;Mål&lt;/em&gt; under noten. Skriv det du har målt: højde, bredde, blade og rodlængde. Det du ikke har målt, lader du bare stå tomt, og du kan godt gemme målinger uden en note eller et billede. Vil du måle noget andet, fx knuder, trykker du på &lt;em&gt;Tilføj en type&lt;/em&gt;, eller du tilføjer den under &lt;em&gt;Målinger&lt;/em&gt; i Indstillinger.</value>
   </data>
   <data name="TrackGrowthA2" xml:space="preserve">
-    <value>Når der er tre målinger af en type, kommer der en vækstkurve for den under detaljerne på siden. Tryk på et punkt på kurven for at gå til det i historikken. Længder står i cm eller tommer, alt efter hvad du har valgt i Indstillinger. Er en måling forkert, retter du den i det punkt i historikken den blev skrevet sammen med.</value>
+    <value>Når der er tre målinger af en type, kommer der en vækstkurve for den under detaljerne på siden. Tryk på et punkt på kurven for at gå til det i historikken. Har du ompottet, flyttet, gødet eller behandlet planten, står der en lille markør langs bunden af kurven. Tryk på den for at se det i historikken. Længder står i cm eller tommer, alt efter hvad du har valgt i Indstillinger. Er en måling forkert, retter du den i det punkt i historikken den blev skrevet sammen med.</value>
   </data>
   <data name="ChangePhotoAtTopOrQ" xml:space="preserve">
     <value>Hvordan skifter jeg billedet øverst, eller får planten pænt med i billedet?</value>
@@ -1513,7 +1513,7 @@
     <value>Kan jeg gemme målinger af lys, temperatur og luftfugtighed?</value>
   </data>
   <data name="ReadingsKeepA1" xml:space="preserve">
-    <value>Ja. På siden for et rum eller en plads trykker du på "Tilføj en måling" og skriver det en lysmåler eller et hygrometer viser, med dag, klokkeslæt og hvilket vindue. Siden viser den seneste måling af hver slags og en kurve når der er tre målinger af samme slags. En plads uden sine egne målinger viser rummets. På en plante kan du se forholdene der hvor den står, under "Hvad den kan lide". Du vælger °C eller °F i Indstillinger, og lys står i foot-candles når længder er i tommer.</value>
+    <value>Ja. På siden for et rum eller en plads trykker du på "Tilføj en måling" og skriver det en lysmåler eller et hygrometer viser, med dag, klokkeslæt og hvilket vindue. Siden viser den seneste måling af hver slags og en kurve når der er tre målinger af samme slags. En plads uden sine egne målinger viser rummets. På lyskurven viser et bånd hvor meget lys planterne på stedet kan lide, ud fra "Hvad den kan lide" på hver plante. På en plante kan du se forholdene der hvor den står, under "Hvad den kan lide". Du vælger °C eller °F i Indstillinger, og lys står i foot-candles når længder er i tommer.</value>
   </data>
   <data name="LightGuessQ" xml:space="preserve">
     <value>Hvad betyder "Svarer til lyst uden direkte sol" ved en lysmåling?</value>
