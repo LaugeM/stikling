@@ -390,4 +390,7 @@
   <data name="Dec2026TidierMenus" xml:space="preserve">
     <value>Menuen Mere på en plante og Udstyr er delt op i grupper, Planter på en telefon samler de ekstra links under Mere og de ekstra filtre under Filtre, Indstillinger på en telefon har knapper der springer til hver del, og billedviseren, kameraerne og hyldebillederne er nemmere at bruge med tastatur og med mørkt tema.</value>
   </data>
+  <data name="Dec2026LeadUp" xml:space="preserve">
+    <value>Et problem viser nu hvad der skete med planten i de 30 dage før det begyndte.</value>
+  </data>
 </root>

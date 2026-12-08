@@ -1419,6 +1419,14 @@
     <value>Count what is on a yellow or blue sticky trap now and then, and the app works out how many were caught since last time. The chart of the catch per week shows whether the treatment is working. Thrips, fungus gnats and whitefly fly into traps, so their cases offer the trap straight away, and a case works the same without one. Other pests rarely end up on one, but if you have a trap up anyway, tap &lt;em&gt;Count a sticky trap&lt;/em&gt; on the case.</value>
     <comment>Answer to "What are sticky trap counts?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
+  <data name="LeadUpOnProblemQ" xml:space="preserve">
+    <value>What is &quot;In the 30 days before&quot; on a problem?</value>
+    <comment>Question in the "Pests and problems" part of the Help page.</comment>
+  </data>
+  <data name="LeadUpOnProblemA1" xml:space="preserve">
+    <value>While a problem is open, its page lists what happened to the plant in the 30 days before it started: moves, repots, a new medium or light, feeds, pests on plants in the same room, and the readings of its spot. It only shows what was logged, and doesn't say what caused the problem.</value>
+    <comment>Answer to "What is In the 30 days before on a problem?" on the Help page.</comment>
+  </data>
   <data name="SectionPotsMixesFertilisers" xml:space="preserve">
     <value>Pots, mixes and fertilisers</value>
     <comment>Heading of a section on the Help page.</comment>

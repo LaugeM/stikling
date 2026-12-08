@@ -591,6 +591,21 @@
   <data name="ProblemBeforeHint" xml:space="preserve">
     <value>Hvad du gjorde dengang og hvordan det endte.</value>
   </data>
+  <data name="LeadUpHeading" xml:space="preserve">
+    <value>De 30 dage før</value>
+  </data>
+  <data name="LeadUpHint" xml:space="preserve">
+    <value>Fra historikken og plejeloggen, ældste først. Listen siger ikke hvad problemet skyldes.</value>
+  </data>
+  <data name="LeadUpNone" xml:space="preserve">
+    <value>Der blev ikke logget noget i de 30 dage før.</value>
+  </data>
+  <data name="LeadUpPestNearby" xml:space="preserve">
+    <value>{0} på {1} i nærheden</value>
+  </data>
+  <data name="LeadUpReading" xml:space="preserve">
+    <value>Måling fra {0}: {1}</value>
+  </data>
   <data name="ProblemDeleteConfirm" xml:space="preserve">
     <value>Vil du slette problemet og dets opdateringer? Linjerne i plantens historik forsvinder også.</value>
   </data>

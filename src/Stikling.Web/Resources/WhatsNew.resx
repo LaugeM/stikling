@@ -483,4 +483,8 @@
     <value>A plant's More menu and Supplies are sorted into groups, Plants on a phone keeps its extra links under More and its extra filters under Filters, Settings on a phone has chips that jump to each part, and the photo viewer, the cameras and shelf photos work better with a keyboard and in the dark theme.</value>
     <comment>A line on the list of changes. New lines are added here, in English and Danish, with a key named for the month and what changed.</comment>
   </data>
+  <data name="Dec2026LeadUp" xml:space="preserve">
+    <value>A problem now lists what changed for the plant in the 30 days before it started.</value>
+    <comment>A line in What&apos;s new, December 2026.</comment>
+  </data>
 </root>
