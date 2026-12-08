@@ -44,9 +44,6 @@
   <data name="ComingNextAndroid" xml:space="preserve">
     <value>Stikling as an app you can install on Android.</value>
   </data>
-  <data name="ComingNextEasierToUse" xml:space="preserve">
-    <value>Easier to read and press: larger text, higher contrast, less motion, large buttons, the screen kept on during a round, and better support for screen readers.</value>
-  </data>
   <data name="ComingNextProblems" xml:space="preserve">
     <value>When a plant is struggling: what changed in the weeks before, and repots and moves shown on its growth curve.</value>
   </data>
@@ -54,13 +51,13 @@
     <value>More reasons a plant left, whether you would get it again, and a stocktake room by room.</value>
   </data>
   <data name="ComingNextRecords" xml:space="preserve">
-    <value>Wild origin passed down to cuttings and seedlings, a note of when an unsure name was checked, a note on protected species, and priorities on the wishlist.</value>
+    <value>Wild origin passed down to cuttings and seedlings, a note of when an unsure name was checked, and a note on protected species.</value>
   </data>
   <data name="ComingNextBreeding" xml:space="preserve">
-    <value>For crosses and swaps: keep or pass for each seedling, the history of a pair of parents, germination tests for seed, and cuttings promised to someone.</value>
+    <value>For crosses and swaps: keep or pass for each seedling, germination tests for seed, and cuttings promised to someone.</value>
   </data>
   <data name="ComingNextBigCollection" xml:space="preserve">
-    <value>For a large collection: saved views of the plant list, all your photos on one page, and your own fields that hold a link or several choices.</value>
+    <value>For a large collection: saved views of the plant list.</value>
   </data>
   <data name="ComingNextSeasons" xml:space="preserve">
     <value>Cold and the seasons: the lowest temperature a plant takes, a list of plants to bring in before frost, daylight hours where you live, and good months for repotting.</value>
