@@ -1156,7 +1156,7 @@
     <comment>First part of the answer about measuring. Keep the HTML tags where they are.</comment>
   </data>
   <data name="TrackGrowthA2" xml:space="preserve">
-    <value>Once there are three measurements of a kind, a growth curve for it shows under the details on the page. Tap a point on it to go to that entry in the history. Lengths are in cm or inches, as you chose in Settings. To fix a measurement, correct the entry it was written with.</value>
+    <value>Once there are three measurements of a kind, a growth curve for it shows under the details on the page. Tap a point on it to go to that entry in the history. Repots, moves, feeds and treatments show as small markers along the bottom; tap one to go to it in the history. Lengths are in cm or inches, as you chose in Settings. To fix a measurement, correct the entry it was written with.</value>
     <comment>Second part of the answer about measuring.</comment>
   </data>
   <data name="ChangePhotoAtTopOrQ" xml:space="preserve">
@@ -2000,7 +2000,7 @@
     <comment>Question in the "Plants" part of the Help page.</comment>
   </data>
   <data name="ReadingsKeepA1" xml:space="preserve">
-    <value>Yes. On a room's or spot's page, Add a reading takes what a light meter or a hygrometer shows, with the day, the time and which window. The page shows the latest of each, and a curve once a measure has three readings. A spot without a reading of its own shows the room's. A plant shows the conditions where it stands under What it likes. Temperature can be °C or °F in Settings, and light is in foot-candles when lengths are in inches.</value>
+    <value>Yes. On a room's or spot's page, Add a reading takes what a light meter or a hygrometer shows, with the day, the time and which window. The page shows the latest of each, and a curve once a measure has three readings. A spot without a reading of its own shows the room's. On the light curve, a band shows the light the plants standing there like, from What it likes. A plant shows the conditions where it stands under What it likes. Temperature can be °C or °F in Settings, and light is in foot-candles when lengths are in inches.</value>
     <comment>Answer to "Can I keep light, temperature and humidity readings?" on the Help page.</comment>
   </data>
   <data name="LightGuessQ" xml:space="preserve">
@@ -2276,7 +2276,7 @@
     <comment>Question on the Help page.</comment>
   </data>
   <data name="LostTrackWateringA1" xml:space="preserve">
-    <value>It can. The reminder learns how long a plant goes between waterings, so a long gap with nothing logged can make it think the plant needs water rarely. Tap &lt;em&gt;I lost track of watering&lt;/em&gt; in the watering part of the plant's page, which shows up once the last watering is far longer ago than usual. From then on watering counts from today, and the earlier waterings stay in the history.</value>
+    <value>It can. The reminder learns how long a plant goes between waterings, so a long gap with nothing logged can make it think the plant needs water rarely. Tap &lt;em&gt;I lost track of watering&lt;/em&gt; in the watering part of the plant's page, which shows up once the last watering is far longer ago than usual, and say since when you stopped logging: the last watering you logged, or a day you pick. The gaps from then until today are left out of what the reminder learns, and what you logged before still counts. If you don't know, start over from today. A line under the watering facts on the plant's page shows the stretch, and &lt;em&gt;Change&lt;/em&gt; lets you move its days or remove it.</value>
     <comment>Answer to "I haven't logged watering for ages. Will that confuse the reminders?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="LostTrackWateringA2" xml:space="preserve">

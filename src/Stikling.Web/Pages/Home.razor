@@ -199,11 +199,11 @@ else
             <div class="back-lost">
                 @if (lostSavedCount is { } savedCount)
                 {
-                    <p class="back-lost-text" role="status">@(savedCount == 0 ? Strings.Care.LostTrackAlready : Plural.Of(savedCount, Strings.Care.LostTrackSavedPlants_One, Strings.Care.LostTrackSavedPlants_Other))</p>
+                    <p class="back-lost-text" role="status">@LostTrackChoice.SavedText(lostChoice, savedCount)</p>
                 }
                 else if (!lostOpen)
                 {
-                    <button type="button" class="btn btn-outline-primary btn-sm" @onclick="() => lostOpen = true">@Strings.Care.LostTrackAway</button>
+                    <button type="button" class="btn btn-outline-primary btn-sm" @onclick="() => { lostChoice = LostTrackChoice.LostTrackMode.SinceLastWatering; lostFromDay = null; lostOpen = true; }">@Strings.Care.LostTrackAway</button>
                 }
                 else
                 {
@@ -216,13 +216,13 @@ else
                     {
                         <RoomPicker @bind-Value="lostPlace" Rooms="LostRooms" Label="@Strings.Care.LostTrackOneRoom" />
                     }
-                    <p class="back-lost-text">@Strings.Care.LostTrackConfirm</p>
+                    <LostTrackChoice @bind-Choice="lostChoice" @bind-FromDay="lostFromDay" />
                     @if (!lostAll && lostPlace is not null && lostPlants.Count == 0)
                     {
                         <p class="back-lost-text">@Strings.Care.LostTrackNone</p>
                     }
                     <div class="back-lost-actions">
-                        <button type="button" class="btn btn-primary btn-sm" disabled="@(awayBusy || lostPlants.Count == 0)" @onclick="LostTrackAsync">@Strings.Care.LostTrackConfirmButton</button>
+                        <button type="button" class="btn btn-primary btn-sm" disabled="@(awayBusy || lostPlants.Count == 0)" @onclick="LostTrackAsync">@Strings.Common.Save</button>
                         <button type="button" class="btn btn-link btn-sm" @onclick="() => lostOpen = false">@Strings.Common.Cancel</button>
                     </div>
                 }
@@ -1562,6 +1562,8 @@ else
     private bool lostAll = true;
     private string? lostPlace;
     private int? lostSavedCount;
+    private LostTrackChoice.LostTrackMode lostChoice = LostTrackChoice.LostTrackMode.SinceLastWatering;
+    private DateOnly? lostFromDay;
 
     private IReadOnlyList<Room> LostRooms => Room.List(data.Places, plants, []);
 
@@ -1587,7 +1589,13 @@ else
         awayBusy = true;
         try
         {
-            lostSavedCount = await PlantService.LostTrackAsync(chosen);
+            var logs = await CareLogs.GetAllAsync();
+            lostSavedCount = lostChoice switch
+            {
+                LostTrackChoice.LostTrackMode.FromDay when lostFromDay is { } day => await PlantService.NotLoggedAsync(chosen, logs, day),
+                LostTrackChoice.LostTrackMode.StartOver => await PlantService.LostTrackAsync(chosen),
+                _ => await PlantService.NotLoggedAsync(chosen, logs, null),
+            };
             await LoadAsync();
         }
         finally

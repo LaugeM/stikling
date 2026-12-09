@@ -60,6 +60,27 @@
   <data name="GrowthPoint" xml:space="preserve">
     <value>{0}, {1}. Vis den i historikken.</value>
   </data>
+  <data name="GrowthMarker" xml:space="preserve">
+    <value>{0}, {1}</value>
+  </data>
+  <data name="CurveRepotted" xml:space="preserve">
+    <value>Ompottet</value>
+  </data>
+  <data name="CurveMoved" xml:space="preserve">
+    <value>Flyttet</value>
+  </data>
+  <data name="CurveFed" xml:space="preserve">
+    <value>Gødet</value>
+  </data>
+  <data name="CurveTreated" xml:space="preserve">
+    <value>Behandlet</value>
+  </data>
+  <data name="GrowthMarkersLegend" xml:space="preserve">
+    <value>▲ ompottet, flyttet, gødet eller behandlet</value>
+  </data>
+  <data name="GrowthMarkersDescription" xml:space="preserve">
+    <value>Markørerne viser hvornår den er ompottet, flyttet, gødet eller behandlet.</value>
+  </data>
   <data name="PageTitle" xml:space="preserve">
     <value>Målinger · Stikling</value>
   </data>

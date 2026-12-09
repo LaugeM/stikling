@@ -1713,9 +1713,6 @@
   <data name="LostTrackConfirm" xml:space="preserve">
     <value>Vandingen regnes fra i dag. De tidligere vandinger bliver i historikken.</value>
   </data>
-  <data name="LostTrackConfirmButton" xml:space="preserve">
-    <value>Tæl fra i dag</value>
-  </data>
   <data name="LostTrackSaved" xml:space="preserve">
     <value>Vandingen regnes nu fra i dag.</value>
   </data>
@@ -1742,6 +1739,51 @@
   </data>
   <data name="LostTrackAlready" xml:space="preserve">
     <value>Vandingen regnes allerede fra i dag.</value>
+  </data>
+  <data name="LostTrackSinceWhen" xml:space="preserve">
+    <value>Hvornår stoppede du med at logge?</value>
+  </data>
+  <data name="LostTrackSinceLastWatering" xml:space="preserve">
+    <value>Efter den sidste vanding jeg loggede</value>
+  </data>
+  <data name="LostTrackSinceLastWateringOn" xml:space="preserve">
+    <value>Efter den sidste vanding jeg loggede ({0})</value>
+  </data>
+  <data name="LostTrackFromDay" xml:space="preserve">
+    <value>Fra en bestemt dag</value>
+  </data>
+  <data name="LostTrackStartOver" xml:space="preserve">
+    <value>Jeg ved det ikke, start forfra i dag</value>
+  </data>
+  <data name="LostTrackGapsLeftOut" xml:space="preserve">
+    <value>Påmindelsen lærer ikke af hullerne fra da til i dag. Det du har logget før, tæller stadig.</value>
+  </data>
+  <data name="LostTrackSavedGaps" xml:space="preserve">
+    <value>Gemt. Påmindelsen lærer ikke af hullerne fra {0} til i dag.</value>
+  </data>
+  <data name="NotLoggedLine" xml:space="preserve">
+    <value>Ikke logget {0} – {1}, påmindelsen lærer ikke af perioden</value>
+  </data>
+  <data name="NotLoggedChange" xml:space="preserve">
+    <value>Ret</value>
+  </data>
+  <data name="NotLoggedOrder" xml:space="preserve">
+    <value>Den første dag skal ligge før den sidste.</value>
+  </data>
+  <data name="NotLoggedRemoveHelp" xml:space="preserve">
+    <value>Med "Fjern" lærer appen af perioden igen.</value>
+  </data>
+  <data name="NotLoggedSavedPlants_One" xml:space="preserve">
+    <value>Gemt for {0} plante. Påmindelsen lærer ikke af hullerne frem til i dag.</value>
+  </data>
+  <data name="NotLoggedSavedPlants_Other" xml:space="preserve">
+    <value>Gemt for {0} planter. Påmindelsen lærer ikke af hullerne frem til i dag.</value>
+  </data>
+  <data name="NotLoggedByToday" xml:space="preserve">
+    <value>Den sidste dag kan ikke ligge efter i dag.</value>
+  </data>
+  <data name="NotLoggedNothing" xml:space="preserve">
+    <value>Intet at ændre: planterne har ingen logget vanding at gå ud fra, eller perioden er der allerede.</value>
   </data>
   <data name="TodayEmptiedAnnounce" xml:space="preserve">
     <value>{0}: tømt</value>

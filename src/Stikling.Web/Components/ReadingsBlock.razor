@@ -1,7 +1,10 @@
 @* The light, temperature and humidity of a room or spot, on its page: the latest of each as a tile, one curve
    with a switch between the measures that have one, and links to add a reading and to see them all. A spot
-   without a reading of its own shows the room's, marked. *@
+   without a reading of its own shows the room's, marked. On the light curve, a band behind the line shows
+   the light the plants standing here like. *@
 @inject PlaceReadingService Readings
+@inject IPlaceRepository PlaceRepository
+@inject IPlantRepository PlantRepository
 
 <ReloadOnSync Reload="LoadAsync" />
 
@@ -40,7 +43,12 @@
                 <LineChart Points="points" FormatY="y => AxisValue(curve.Measure, (decimal)y)" FormatX="ProblemText.ShortDay"
                            Description="@Describe(curve)"
                            PointLabel="p => F(Strings.Shared.ReadingChartPoint, ReadingText.Value(curve.Measure, (decimal)p.Y), ProblemText.ShortDay(p.X))"
+                           Band="@(curve.Measure == ReadingMeasure.Light ? lightBand : null)"
                            OnPointClick="OpenReadingAsync" />
+                @if (BandShown(curve))
+                {
+                    <p class="form-text mb-0">@Strings.Shared.ReadingBandDescription</p>
+                }
             </div>
         }
 
@@ -70,6 +78,7 @@
     private readonly string switchName = $"readings-switch-{Guid.NewGuid():N}";
     private PlaceConditions conditions = new(null, null, null);
     private IReadOnlyList<ReadingCurve> curves = [];
+    private ChartBand? lightBand;
     private int ownCount;
     private ReadingMeasure? chosen;
     private bool loaded;
@@ -95,7 +104,25 @@
         conditions = await Readings.ConditionsForAsync(PlaceId);
         curves = await Readings.CurvesAsync(PlaceId);
         ownCount = (await Readings.GetForPlaceAsync(PlaceId)).Count;
+        lightBand = await LightBandAsync();
         loaded = true;
+    }
+
+    // The light the plants standing at this place like, from their What it likes: from the lowest lux of
+    // the lowest level liked to the top of the highest one. Null when no plant there has one.
+    private async Task<ChartBand?> LightBandAsync()
+    {
+        var all = await PlaceRepository.GetPlacesAsync();
+        var liked = (await PlantRepository.GetAllAsync())
+            .Where(p => !p.IsDeleted && p.InCollection && p.LikesLight is not null && all.IsIn(p.PlaceId, PlaceId))
+            .Select(p => p.LikesLight!.Value)
+            .ToList();
+        if (liked.Count == 0)
+            return null;
+
+        var (low, _) = LightGuess.LuxRange(liked.Min());
+        var (_, high) = LightGuess.LuxRange(liked.Max());
+        return new ChartBand(low, high ?? double.PositiveInfinity);
     }
 
     private RenderFragment Tile(ReadingMeasure measure, ConditionValue? value) => @<div class="reading-tile">
@@ -141,10 +168,20 @@
             ? $"{ProblemText.ShortDay(reading.Day)} · {TextCulture.TimeOf(time)}"
             : ProblemText.ShortDay(reading.Day);
 
-    private string Describe(ReadingCurve curve) =>
-        F(Strings.Shared.ReadingChartDescription, ReadingText.MeasureName(curve.Measure), PlaceName, curve.Points.Count,
+    private string Describe(ReadingCurve curve)
+    {
+        var text = F(Strings.Shared.ReadingChartDescription, ReadingText.MeasureName(curve.Measure), PlaceName, curve.Points.Count,
             ProblemText.ShortDay(curve.Points[0].Day), ProblemText.ShortDay(curve.Points[^1].Day),
             ReadingText.Value(curve.Measure, curve.Points[^1].Value));
+        if (BandShown(curve))
+            text += " " + Strings.Shared.ReadingBandDescription;
+        return text;
+    }
+
+    // Only when the chart draws it: LineChart leaves out a band wholly outside the points
+    private bool BandShown(ReadingCurve curve) =>
+        curve.Measure == ReadingMeasure.Light && lightBand is { } band
+            && band.Low <= (double)curve.Points.Max(p => p.Value) && band.High >= (double)curve.Points.Min(p => p.Value);
 
     private void OpenAdd()
     {

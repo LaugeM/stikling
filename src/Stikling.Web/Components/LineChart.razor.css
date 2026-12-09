@@ -40,6 +40,16 @@
     vector-effect: non-scaling-stroke;
 }
 
+/* The band behind the line, a light tint of an existing token so it works in both themes */
+.line-chart-band {
+    fill: var(--pa-green-soft);
+}
+
+/* A marker along the bottom, in a muted colour rather than the line's green */
+.line-chart-marker {
+    fill: var(--pa-muted);
+}
+
 .line-chart-line {
     fill: none;
     stroke: var(--pa-green);
@@ -90,4 +100,15 @@
     margin-top: 0.2rem;
     font-size: 0.75rem;
     color: var(--pa-muted);
+}
+
+/* A marker's tap area is shorter than a point's and sits mostly below the line, so the points stay on top */
+.line-chart-marker-hit {
+    height: 2rem;
+    transform: translate(-50%, -30%);
+    z-index: 0;
+}
+
+.line-chart-hit:not(.line-chart-marker-hit) {
+    z-index: 1;
 }
