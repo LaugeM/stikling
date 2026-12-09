@@ -1,7 +1,12 @@
 @* The growth curves of a plant or a cutting, in the profile column under the details: one for each kind
    measured at least three times, with the latest value big and a LineChart under it. Tapping a point
-   scrolls to the entry in the history and marks it for a moment. *@
+   scrolls to the entry in the history and marks it for a moment. On a plant, the repots, moves, feeds and
+   treatments of its history also show as small markers along the bottom of the curves. *@
 @inject MeasurementService MeasureService
+@inject ICareLogRepository CareLogs
+@inject ITimelineRepository Timeline
+@inject IPestTreatmentRepository PestTreatments
+@inject TimeProvider Time
 @inject PageScripts Scripts
 
 <ReloadOnSync Reload="LoadAsync" />
@@ -20,8 +25,12 @@
                 </div>
                 <LineChart Points="points" FormatY="y => Show(curve, (decimal)y)" FormatX="DayText"
                            Description="@Describe(curve)" PointLabel="p => F(Strings.Measurements.GrowthPoint, Show(curve, (decimal)p.Y), DayText(p.X))"
-                           OnPointClick="OpenEntryAsync" />
+                           Markers="markers" OnMarkerClick="OpenMarkerAsync" OnPointClick="OpenEntryAsync" />
             </div>
+        }
+        @if (markers.Count > 0 && curves.Any(DrawsMarker))
+        {
+            <p class="growth-markers">@Strings.Measurements.GrowthMarkersLegend</p>
         }
     </section>
 }
@@ -42,8 +51,13 @@
     [Parameter]
     public DateOnly? EarlierUntil { get; set; }
 
+    /// <summary>On a plant: also draw the repots, moves, feeds and treatments of its history as markers on the curves. Off on a propagation's page.</summary>
+    [Parameter]
+    public bool WithEvents { get; set; }
+
     private readonly string headingId = $"growth-{Guid.NewGuid():N}";
     private IReadOnlyList<GrowthCurve> curves = [];
+    private IReadOnlyList<ChartMarker> markers = [];
     private Guid loadedFor;
 
     protected override async Task OnParametersSetAsync()
@@ -55,21 +69,65 @@
         }
     }
 
-    private async Task LoadAsync() => curves = await MeasureService.CurvesForAsync(SubjectId, EarlierSubjectId, EarlierUntil);
+    private async Task LoadAsync()
+    {
+        curves = await MeasureService.CurvesForAsync(SubjectId, EarlierSubjectId, EarlierUntil);
+        markers = WithEvents
+            ? [.. CurveEvents.Of(SubjectId,
+                    await CareLogs.GetAllAsync(), await Timeline.GetForAsync(SubjectId),
+                    await PestTreatments.GetAllAsync(), Time.LocalDay)
+                .Select(e => new ChartMarker(e.Day,
+                    F(Strings.Measurements.GrowthMarker, KindText(e.Kind), DayText(e.Day)), e.EntryId))]
+            : [];
+    }
+
+    private static string KindText(CurveEventKind kind) => kind switch
+    {
+        CurveEventKind.Repotted => Strings.Measurements.CurveRepotted,
+        CurveEventKind.Moved => Strings.Measurements.CurveMoved,
+        CurveEventKind.Fed => Strings.Measurements.CurveFed,
+        CurveEventKind.Treated => Strings.Measurements.CurveTreated,
+        _ => ""
+    };
+
+    // The markers a curve draws: the ones between its first and last point's day
+    private IReadOnlyList<ChartMarker> DrawnMarkers(GrowthCurve curve) =>
+    [
+        .. markers.Where(m => m.X.DayNumber >= curve.Points[0].Day.DayNumber
+            && m.X.DayNumber <= curve.Points[^1].Day.DayNumber)
+    ];
+
+    private bool DrawsMarker(GrowthCurve curve) => DrawnMarkers(curve).Count > 0;
 
     private static string Show(GrowthCurve curve, decimal value) => MeasureText.Value(curve.IsLength, value);
 
     private string DayText(DateOnly day) =>
         PhotoDayCount.DayLabel(StartDay, day) ?? ProblemText.ShortDay(day);
 
-    private string Describe(GrowthCurve curve) =>
-        F(Strings.Measurements.GrowthDescription, curve.Name, curve.Points.Count,
+    private string Describe(GrowthCurve curve)
+    {
+        var text = F(Strings.Measurements.GrowthDescription, curve.Name, curve.Points.Count,
             DayText(curve.Points[0].Day), DayText(curve.Latest.Day), Show(curve, curve.Latest.Value));
+        var drawn = DrawnMarkers(curve);
+        if (drawn.Count > 0)
+            text += " " + Strings.Measurements.GrowthMarkersDescription + " " + string.Join(" ", drawn.Select(m => m.Label + "."));
+        return text;
+    }
 
     private async Task OpenEntryAsync(ChartPoint point)
     {
-        if (point.Key is not { } entryId)
-            return;
+        if (point.Key is { } entryId)
+            await ShowEntryAsync(entryId);
+    }
+
+    private async Task OpenMarkerAsync(ChartMarker marker)
+    {
+        if (marker.Key is { } entryId)
+            await ShowEntryAsync(entryId);
+    }
+
+    private async Task ShowEntryAsync(Guid entryId)
+    {
         try
         {
             await Scripts.ShowFoundAsync($"entry-{entryId}");

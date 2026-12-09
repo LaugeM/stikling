@@ -74,25 +74,28 @@ public sealed record WateringGuess(
 
     /// <summary>
     /// The days between each watering and the next, with the day each started on, oldest first.
-    /// Nothing is left out but the gaps across a stretch away, so it holds the dormant stretches too.
+    /// Nothing is left out but the gaps across a stretch away or a stretch not logged, so it holds the
+    /// dormant stretches too.
     /// </summary>
     public static IReadOnlyList<(DateOnly Start, int Days)> Gaps(
         Plant plant, IEnumerable<CareLog> logs, IReadOnlyList<AwayStretch> stretches) =>
-        GapsBetween(Waterings(plant, logs), stretches);
+        GapsBetween(plant, Waterings(plant, logs), stretches);
 
     /// <summary>The gaps that started while the plant was dormant, or the ones that didn't.</summary>
     public static IReadOnlyList<(DateOnly Start, int Days)> Gaps(
         Plant plant, IEnumerable<CareLog> logs, DormantPeriods periods, bool dormant, IReadOnlyList<AwayStretch> stretches) =>
         Gaps(plant, logs, stretches).Where(g => periods.Contains(g.Start) == dormant).ToList();
 
-    // A gap across a stretch the plant wasn't watered in says nothing about its pace, see AwayTime.LeavesOut
+    // A gap across a stretch the plant wasn't watered in says nothing about its pace, see AwayTime.LeavesOut.
+    // Nor does one across a stretch that wasn't logged, even with a watering logged inside it.
     private static List<(DateOnly Start, int Days)> GapsBetween(
-        IReadOnlyList<DateOnly> days, IReadOnlyList<AwayStretch> stretches)
+        Plant plant, IReadOnlyList<DateOnly> days, IReadOnlyList<AwayStretch> stretches)
     {
         var gaps = new List<(DateOnly, int)>();
         for (var i = 0; i + 1 < days.Count; i++)
         {
-            if (!AwayTime.LeavesOut(stretches, days, days[i], days[i + 1]))
+            if (!AwayTime.LeavesOut(stretches, days, days[i], days[i + 1])
+                && !NotLoggedStretch.AnyCrosses(plant, days[i], days[i + 1]))
                 gaps.Add((days[i], days[i + 1].DayNumber - days[i].DayNumber));
         }
         return gaps;
@@ -150,7 +153,7 @@ public sealed record WateringGuess(
         if (form == WateringForm.TopWatered && waterings.Count >= 2)
         {
             var waterAt = plant.WaterAt ?? Plant.DefaultWaterAt;
-            var dry = DryDowns(waterings, readings, periods, dormant, waterAt, stretches);
+            var dry = DryDowns(plant, waterings, readings, periods, dormant, waterAt, stretches);
             if (dry.Count > 0)
             {
                 var (dryDays, adjusted) = Estimate(dry, today, lit, hemisphere, seasonFactor);
@@ -159,7 +162,7 @@ public sealed record WateringGuess(
             }
         }
 
-        var gaps = GapsBetween(waterings, stretches).Where(g => periods.Contains(g.Start) == dormant).ToList();
+        var gaps = GapsBetween(plant, waterings, stretches).Where(g => periods.Contains(g.Start) == dormant).ToList();
         if (gaps.Count >= GapsNeeded && last is { } lastWatered)
         {
             var (days, adjusted) = Estimate(gaps, today, lit, hemisphere, seasonFactor);
@@ -171,8 +174,10 @@ public sealed record WateringGuess(
 
     // For each cycle that began in the right state: the days from the watering until the meter
     // first read the watering level or lower. A reading on the day of the next watering belongs to
-    // the cycle that ends then, since it was most likely taken to decide on the watering.
+    // the cycle that ends then, since it was most likely taken to decide on the watering. A cycle that
+    // crosses a stretch not logged is left out whole, since a watering in it may be missing from the log.
     private static List<(DateOnly Start, int Days)> DryDowns(
+        Plant plant,
         IReadOnlyList<DateOnly> waterings,
         IReadOnlyList<(DateOnly On, int Value)> readings,
         DormantPeriods periods,
@@ -184,7 +189,7 @@ public sealed record WateringGuess(
         for (var i = 0; i + 1 < waterings.Count; i++)
         {
             var (start, next) = (waterings[i], waterings[i + 1]);
-            if (periods.Contains(start) != dormant)
+            if (periods.Contains(start) != dormant || NotLoggedStretch.AnyCrosses(plant, start, next))
                 continue;
 
             var dry = readings.FirstOrDefault(r => r.On > start && r.On <= next && r.Value <= waterAt);

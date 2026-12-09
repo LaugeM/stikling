@@ -1,0 +1,79 @@
+@* The choice under "I lost track of watering": since the last watering logged, from a day, or start over
+   from today. The page keeps the Save and Cancel buttons and saves what is picked here. *@
+@inject TimeProvider Time
+
+<fieldset class="lost-track-choice">
+    <legend>@Strings.Care.LostTrackSinceWhen</legend>
+    <div class="form-check">
+        <input type="radio" class="form-check-input" name="@groupName" id="@(groupName)-last"
+               checked="@(Choice == LostTrackMode.SinceLastWatering)" @onchange="() => PickAsync(LostTrackMode.SinceLastWatering)" />
+        <label class="form-check-label" for="@(groupName)-last">@(LastWatered is { } last ? F(Strings.Care.LostTrackSinceLastWateringOn, Labels.Date(last)) : Strings.Care.LostTrackSinceLastWatering)</label>
+    </div>
+    <div class="form-check">
+        <input type="radio" class="form-check-input" name="@groupName" id="@(groupName)-day"
+               checked="@(Choice == LostTrackMode.FromDay)" @onchange="() => PickAsync(LostTrackMode.FromDay)" />
+        <label class="form-check-label" for="@(groupName)-day">@Strings.Care.LostTrackFromDay</label>
+    </div>
+    @if (Choice == LostTrackMode.FromDay)
+    {
+        <input type="date" class="form-control form-control-sm lost-track-day" id="@(groupName)-day-input"
+               aria-label="@Strings.Care.LostTrackFromDay"
+               value="@Day.ToString("yyyy-MM-dd")" max="@Yesterday.ToString("yyyy-MM-dd")"
+               @onchange="DayAsync" />
+    }
+    <div class="form-check">
+        <input type="radio" class="form-check-input" name="@groupName" id="@(groupName)-over"
+               checked="@(Choice == LostTrackMode.StartOver)" @onchange="() => PickAsync(LostTrackMode.StartOver)" />
+        <label class="form-check-label" for="@(groupName)-over">@Strings.Care.LostTrackStartOver</label>
+    </div>
+    <p class="form-text mb-0">@(Choice == LostTrackMode.StartOver ? Strings.Care.LostTrackConfirm : Strings.Care.LostTrackGapsLeftOut)</p>
+</fieldset>
+
+@code {
+    public enum LostTrackMode { SinceLastWatering, FromDay, StartOver }
+
+    /// <summary>Which of the three choices is picked. Since the last watering logged when it opens.</summary>
+    [Parameter]
+    public LostTrackMode Choice { get; set; } = LostTrackMode.SinceLastWatering;
+
+    [Parameter]
+    public EventCallback<LostTrackMode> ChoiceChanged { get; set; }
+
+    /// <summary>The day picked under From a day. 30 days ago when nothing was passed.</summary>
+    [Parameter]
+    public DateOnly? FromDay { get; set; }
+
+    [Parameter]
+    public EventCallback<DateOnly?> FromDayChanged { get; set; }
+
+    /// <summary>The plant's last logged watering, shown in the first label. Only set on the plant's page.</summary>
+    [Parameter]
+    public DateOnly? LastWatered { get; set; }
+
+    private readonly string groupName = $"lost-track-choice-{Guid.NewGuid():N}";
+
+    private DateOnly Yesterday => Time.Today().AddDays(-1);
+
+    // The day shown under From a day: what was passed, else 30 days ago
+    private DateOnly Day => FromDay ?? Time.Today().AddDays(-30);
+
+    private async Task PickAsync(LostTrackMode choice)
+    {
+        Choice = choice;
+        await ChoiceChanged.InvokeAsync(choice);
+        if (choice == LostTrackMode.FromDay)
+            await FromDayChanged.InvokeAsync(Day);
+    }
+
+    // A day typed past the picker's limit is taken as yesterday, so there is always a day to leave out
+    private async Task DayAsync(ChangeEventArgs e)
+    {
+        if (DateOnly.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var day))
+            await FromDayChanged.InvokeAsync(day > Yesterday ? Yesterday : day);
+    }
+
+    /// <summary>What a room's page or the welcome back list says after saving, for the choice that was saved.</summary>
+    public static string SavedText(LostTrackMode choice, int savedCount) => choice == LostTrackMode.StartOver
+        ? savedCount == 0 ? Strings.Care.LostTrackAlready : Plural.Of(savedCount, Strings.Care.LostTrackSavedPlants_One, Strings.Care.LostTrackSavedPlants_Other)
+        : savedCount == 0 ? Strings.Care.NotLoggedNothing : Plural.Of(savedCount, Strings.Care.NotLoggedSavedPlants_One, Strings.Care.NotLoggedSavedPlants_Other);
+}

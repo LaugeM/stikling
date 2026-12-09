@@ -35,3 +35,10 @@
     font-variant-numeric: tabular-nums;
     color: var(--pa-green-dark);
 }
+
+/* The legend line under the curves, when markers are drawn */
+.growth-markers {
+    margin: 1.25rem 0 0;
+    font-size: 0.75rem;
+    color: var(--pa-muted);
+}

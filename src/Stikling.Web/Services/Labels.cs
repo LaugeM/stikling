@@ -24,6 +24,33 @@ public static class Labels
         _ => status.ToString()
     };
 
+    /// <summary>How a plant that died left, when it wasn't simply that it died.</summary>
+    public static string For(LeftBecause reason) => reason switch
+    {
+        LeftBecause.LostTrack => Strings.Labels.LeftBecauseLostTrack,
+        LeftBecause.Culled => Strings.Labels.LeftBecauseCulled,
+        LeftBecause.Pests => Strings.Labels.LeftBecausePests,
+        _ => reason.ToString()
+    };
+
+    /// <summary>The short form of <see cref="For(LeftBecause)"/>, on a plant card and on the plant's page.</summary>
+    public static string Short(LeftBecause reason) => reason switch
+    {
+        LeftBecause.LostTrack => Strings.Labels.LeftBecauseShortLostTrack,
+        LeftBecause.Culled => Strings.Labels.LeftBecauseShortCulled,
+        LeftBecause.Pests => Strings.Labels.LeftBecauseShortPests,
+        _ => reason.ToString()
+    };
+
+    /// <summary>Whether someone would get a plant again, asked when it leaves.</summary>
+    public static string For(GetAgain answer) => answer switch
+    {
+        GetAgain.Yes => Strings.Labels.GetAgainYes,
+        GetAgain.Maybe => Strings.Labels.GetAgainMaybe,
+        GetAgain.No => Strings.Labels.GetAgainNo,
+        _ => answer.ToString()
+    };
+
     /// <summary>
     /// What to say about a plant that isn't in the collection: its status, or that it is potted with
     /// another plant, by name when the name is known.
@@ -351,6 +378,8 @@ public static class Labels
     public static string For(Enum value) => value switch
     {
         PlantStatus s => For(s),
+        LeftBecause b => For(b),
+        GetAgain a => For(a),
         PlantOrigin o => For(o),
         GrowingMedium m => For(m),
         LightLevel l => For(l),

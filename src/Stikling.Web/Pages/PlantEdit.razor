@@ -81,6 +81,29 @@ else
                         string.Join("; ", diedBefore.Select(match => Link($"plants/{match.Id}", match.DisplayName) + (string.IsNullOrWhiteSpace(match.CauseOfDeath) ? "" : ", " + H(match.CauseOfDeath.Trim())))))
                 </p>
             }
+            @* Never stops the save: it only reminds why not *@
+            @if (IsNew && CopyOfId is null && ParentId is null && PlantMatches.WouldNotGetAgain(plant, form.Plants) is { Count: > 0 } notAgain)
+            {
+                <p class="form-text">
+                    @if (notAgain.Count == 1)
+                    {
+                        var one = notAgain[0];
+                        if (string.IsNullOrWhiteSpace(one.GetAgainWhy))
+                        {
+                            @Html(Strings.PlantEdit.WouldNotGetAgainOneNoWhy, Link($"plants/{one.Id}", one.DisplayName))
+                        }
+                        else
+                        {
+                            @Html(Strings.PlantEdit.WouldNotGetAgainOne, Link($"plants/{one.Id}", one.DisplayName), H(one.GetAgainWhy.Trim()))
+                        }
+                    }
+                    else
+                    {
+                        @Html(Strings.PlantEdit.WouldNotGetAgainSome,
+                            string.Join("; ", notAgain.Select(match => Link($"plants/{match.Id}", match.DisplayName) + (string.IsNullOrWhiteSpace(match.GetAgainWhy) ? "" : ": " + H(match.GetAgainWhy.Trim())))))
+                    }
+                </p>
+            }
             @if (IsNew && CopyOfId is null && ParentId is null && PlantMatches.SameName(plant, form.Plants) is { Count: > 0 } same)
             {
                 <p class="form-text already-have">

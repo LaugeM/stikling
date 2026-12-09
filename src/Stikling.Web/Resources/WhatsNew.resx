@@ -484,4 +484,20 @@
     <value>Saved views on the Plants list: save a search with its filters, sort and columns under a name, and open it again with one tap.</value>
     <comment>A line in What's new, December 2026.</comment>
   </data>
+  <data name="Dec2026LeaveReasons" xml:space="preserve">
+    <value>A plant can now leave as lost track of, culled or thrown out for pests, and you can say if you would get it again.</value>
+    <comment>A line in What&apos;s new, December 2026.</comment>
+  </data>
+  <data name="Dec2026LeadUp" xml:space="preserve">
+    <value>A problem now lists what changed for the plant in the 30 days before it started.</value>
+    <comment>A line in What&apos;s new, December 2026.</comment>
+  </data>
+  <data name="Dec2026CurveEvents" xml:space="preserve">
+    <value>Growth curves now show repots, moves, feeds and treatments, and a room's light curve shows the light its plants like.</value>
+    <comment>A line on the list of changes. New lines are added here, in English and Danish, with a key named for the month and what changed.</comment>
+  </data>
+  <data name="Dec2026NotLogged" xml:space="preserve">
+    <value>I lost track of watering asks since when you stopped logging, so what you logged before still counts. The stretch shows on the plant's page, where it can be changed or removed.</value>
+    <comment>A line in What&apos;s new, December 2026.</comment>
+  </data>
 </root>

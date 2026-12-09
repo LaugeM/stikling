@@ -63,6 +63,15 @@
   <data name="DiedBeforeSome" xml:space="preserve">
     <value>Du har mistet nogle som denne før: {0}.</value>
   </data>
+  <data name="WouldNotGetAgainOne" xml:space="preserve">
+    <value>Du sagde at du ikke ville have {0} igen: {1}</value>
+  </data>
+  <data name="WouldNotGetAgainOneNoWhy" xml:space="preserve">
+    <value>Du sagde at du ikke ville have {0} igen</value>
+  </data>
+  <data name="WouldNotGetAgainSome" xml:space="preserve">
+    <value>Du sagde at du ikke ville have dem her igen: {0}</value>
+  </data>
   <data name="AlreadyHave" xml:space="preserve">
     <value>Du har allerede {0}.</value>
   </data>

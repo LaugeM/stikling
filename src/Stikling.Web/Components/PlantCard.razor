@@ -113,6 +113,10 @@ else
             {
                 <div class="item-sub everyday-name">@called</div>
             }
+            @if (Plant.Status == PlantStatus.Died && Plant.LeftBecause is { } leftReason)
+            {
+                <div class="item-sub">@Labels.Short(leftReason)</div>
+            }
             @if (Plant.Status == PlantStatus.Died && !string.IsNullOrWhiteSpace(Plant.CauseOfDeath))
             {
                 <div class="item-sub">@Plant.CauseOfDeath</div>

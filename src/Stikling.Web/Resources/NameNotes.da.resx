@@ -39,6 +39,18 @@
   <data name="HadHeading" xml:space="preserve">
     <value>Du har haft</value>
   </data>
+  <data name="GetAgainLine" xml:space="preserve">
+    <value>Ville have den igen: {0}</value>
+  </data>
+  <data name="GetAgainYes" xml:space="preserve">
+    <value>{0} ja</value>
+  </data>
+  <data name="GetAgainMaybe" xml:space="preserve">
+    <value>{0} måske</value>
+  </data>
+  <data name="GetAgainNo" xml:space="preserve">
+    <value>{0} nej</value>
+  </data>
   <data name="ResultsHeading" xml:space="preserve">
     <value>Sådan gik dine stiklinger</value>
   </data>

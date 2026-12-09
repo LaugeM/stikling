@@ -1,7 +1,8 @@
 @* A small line chart of values over time, drawn as SVG with no libraries: Potting Green line, a ring on each
    point, a hairline baseline and the first and last day under it. The smallest and the largest value are
-   named at the side. Each point is a button with a 44px tap area. It knows nothing about what it draws, so
-   the growth curve and the readings of a room or spot use it. *@
+   named at the side. Each point is a button with a 44px tap area. Optional markers along the bottom mark
+   days something happened, and an optional band behind the line shows a range of values. The chart knows
+   nothing about what it draws, so the growth curve and the readings of a room or spot use it. *@
 @using System.Globalization
 
 @if (points.Count > 0)
@@ -20,7 +21,16 @@
         </div>
         <div class="line-chart-plot">
             <svg viewBox="0 0 @Number(Width) @Number(Height)" role="img" aria-label="@Description" focusable="false">
+                @if (band is { } shownBand)
+                {
+                    <rect class="line-chart-band" aria-hidden="true" x="0" y="@Number(shownBand.Y)"
+                          width="@Number(Width)" height="@Number(shownBand.Height)" />
+                }
                 <line class="line-chart-base" x1="0" x2="@Number(Width)" y1="@Number(Height - 0.5)" y2="@Number(Height - 0.5)" />
+                @foreach (var marker in markers)
+                {
+                    <polygon class="line-chart-marker" points="@MarkerPoints(marker)" />
+                }
                 @if (points.Count > 1)
                 {
                     <polyline class="line-chart-line" points="@string.Join(" ", points.Select(p => $"{Number(XOf(p))},{Number(YOf(p))}"))" />
@@ -35,6 +45,12 @@
                 var chosen = point;
                 <button type="button" class="line-chart-hit" style="left: @Percent(XOf(point), Width); top: @Percent(YOf(point), Height)"
                         aria-label="@Label(point)" @onclick="() => OnPointClick.InvokeAsync(chosen)"></button>
+            }
+            @foreach (var marker in markers.Where(m => m.Key is not null))
+            {
+                var chosen = marker;
+                <button type="button" class="line-chart-hit line-chart-marker-hit" style="left: @Percent(XOfDay(marker.X.DayNumber), Width); top: 100%"
+                        aria-label="@marker.Label" @onclick="() => OnMarkerClick.InvokeAsync(chosen)"></button>
             }
         </div>
         <div class="line-chart-x" aria-hidden="true">
@@ -78,7 +94,21 @@
     [Parameter]
     public Func<ChartPoint, string>? PointLabel { get; set; }
 
+    /// <summary>Markers along the bottom of the chart, at their day. Only the ones between the first and the last point's day are drawn, one per day.</summary>
+    [Parameter]
+    public IReadOnlyList<ChartMarker>? Markers { get; set; }
+
+    /// <summary>Raised with the marker that was tapped, when it has a <see cref="ChartMarker.Key"/>.</summary>
+    [Parameter]
+    public EventCallback<ChartMarker> OnMarkerClick { get; set; }
+
+    /// <summary>A band behind the line, from one value to another. The scale of the points is not changed by it.</summary>
+    [Parameter]
+    public ChartBand? Band { get; set; }
+
     private IReadOnlyList<ChartPoint> points = [];
+    private IReadOnlyList<ChartMarker> markers = [];
+    private (double Y, double Height)? band;
     private double lowest;
     private double highest;
     private int firstDay;
@@ -93,14 +123,40 @@
         highest = points.Max(p => p.Y);
         firstDay = points[0].X.DayNumber;
         lastDay = points[^1].X.DayNumber;
+
+        // One marker per day, the labels of the same day joined
+        markers = [.. (Markers ?? [])
+            .Where(m => m.X.DayNumber >= firstDay && m.X.DayNumber <= lastDay)
+            .GroupBy(m => m.X)
+            .Select(g => new ChartMarker(g.Key, string.Join(", ", g.Select(m => m.Label)),
+                g.FirstOrDefault(m => m.Key is not null)?.Key))
+            .OrderBy(m => m.X)];
+
+        // The band is clipped to the drawing area, and one wholly outside the points' range is not drawn
+        // A flat line fills the whole height when its value is inside the band
+        band = Band is not { } b || b.Low > highest || b.High < lowest ? null
+            : highest == lowest ? (0, Height)
+            : (Math.Clamp(YOfValue(b.High), 0, Height), Math.Clamp(YOfValue(b.Low), 0, Height) - Math.Clamp(YOfValue(b.High), 0, Height));
     }
 
-    private double XOf(ChartPoint point) =>
-        lastDay == firstDay ? Width / 2 : SideMargin + (point.X.DayNumber - firstDay) / (double)(lastDay - firstDay) * (Width - 2 * SideMargin);
+    private double XOf(ChartPoint point) => XOfDay(point.X.DayNumber);
+
+    private double XOfDay(int dayNumber) =>
+        lastDay == firstDay ? Width / 2 : SideMargin + (dayNumber - firstDay) / (double)(lastDay - firstDay) * (Width - 2 * SideMargin);
 
     // A flat line runs through the middle
-    private double YOf(ChartPoint point) =>
-        highest == lowest ? Height / 2 : Top + (highest - point.Y) / (highest - lowest) * (Height - 2 * Top);
+    private double YOf(ChartPoint point) => YOfValue(point.Y);
+
+    private double YOfValue(double value) =>
+        highest == lowest ? Height / 2 : Top + (highest - value) / (highest - lowest) * (Height - 2 * Top);
+
+    // A small upward triangle sitting on the baseline
+    private string MarkerPoints(ChartMarker marker)
+    {
+        var x = XOfDay(marker.X.DayNumber);
+        var bottom = Height - 0.5;
+        return $"{Number(x - 4)},{Number(bottom)} {Number(x + 4)},{Number(bottom)} {Number(x)},{Number(bottom - 7)}";
+    }
 
     private string Label(ChartPoint point) =>
         PointLabel?.Invoke(point) ?? $"{FormatY(point.Y)}, {FormatX(point.X)}";

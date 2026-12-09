@@ -775,6 +775,26 @@
     <value>What you did then, and how it ended.</value>
     <comment>Hint under the heading of earlier problems.</comment>
   </data>
+  <data name="LeadUpHeading" xml:space="preserve">
+    <value>In the 30 days before</value>
+    <comment>Heading of the section on an open problem's page that lists what happened to the plant before the problem started.</comment>
+  </data>
+  <data name="LeadUpHint" xml:space="preserve">
+    <value>What the history and care log show, oldest first. It doesn't say what caused it.</value>
+    <comment>Hint under the heading of the section that lists what happened before a problem started.</comment>
+  </data>
+  <data name="LeadUpNone" xml:space="preserve">
+    <value>Nothing was logged in the 30 days before.</value>
+    <comment>Shown instead of the list when nothing happened to the plant in the 30 days before a problem started.</comment>
+  </data>
+  <data name="LeadUpPestNearby" xml:space="preserve">
+    <value>{0} on {1} nearby</value>
+    <comment>One line in the list of what happened before a problem started, for a pest case on another plant in the same room. {0} is the pest, {1} is the other plant's name. The line links to the pest case.</comment>
+  </data>
+  <data name="LeadUpReading" xml:space="preserve">
+    <value>Reading at {0}: {1}</value>
+    <comment>One line in the list of what happened before a problem started, for a reading of the plant's place. {0} is the place's name, {1} is the values read, like '1,200 lux · 19.5 °C'.</comment>
+  </data>
   <data name="ProblemDeleteConfirm" xml:space="preserve">
     <value>Delete this problem and its updates? The lines on the plant's history go too.</value>
     <comment>Asks before deleting a problem.</comment>
