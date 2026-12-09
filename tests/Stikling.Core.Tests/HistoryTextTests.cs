@@ -64,6 +64,7 @@ public class HistoryTextTests
     [
         (L("StatusChanged", PlantStatus.Died, PlantStatus.Active), "Status: Died (was Active)"),
         (L("WhatHappened", "Rot"), "What happened: Rot"),
+        (L("LeftBecause", LeftBecause.Culled), "Reason: Culled"),
         (L("DepartureSoldToFor", "Anna", "150"), "Sold to Anna for 150"),
         (L("DepartureSoldTo", "Anna"), "Sold to Anna"),
         (L("DepartureSoldFor", "150"), "Sold for 150"),

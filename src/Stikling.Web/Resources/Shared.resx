@@ -300,6 +300,18 @@
     <value>Give it a genus, a name of your own, or both.</value>
     <comment>Hint under the name fields on the wish form.</comment>
   </data>
+  <data name="WouldNotGetAgainOne" xml:space="preserve">
+    <value>You said you wouldn't get {0} again: {1}</value>
+    <comment>Shown on the wish form. {0} is a link to the plant, {1} the reason you gave.</comment>
+  </data>
+  <data name="WouldNotGetAgainOneNoWhy" xml:space="preserve">
+    <value>You said you wouldn't get {0} again</value>
+    <comment>Shown on the wish form. {0} is a link to the plant. Used when no reason was given.</comment>
+  </data>
+  <data name="WouldNotGetAgainSome" xml:space="preserve">
+    <value>You said you wouldn't get these again: {0}</value>
+    <comment>Shown on the wish form. {0} is links to the plants with their reasons, separated by semicolons.</comment>
+  </data>
   <data name="WishEditGettingIt" xml:space="preserve">
     <value>Getting it</value>
     <comment>Heading of a group on the wish form.</comment>
@@ -1825,10 +1837,6 @@ Maybe</value>
     <value>{0} on {1}</value>
     <comment>Label of one point on the curve.</comment>
   </data>
-  <data name="ReadingBandDescription" xml:space="preserve">
-    <value>The band shows the light the plants here like.</value>
-    <comment>Added to what the light curve says for screen readers, when the band is drawn on it.</comment>
-  </data>
   <data name="ReadingsPageTitle" xml:space="preserve">
     <value>Readings in {0}</value>
     <comment>Page title and heading of the list of readings.</comment>
@@ -1964,5 +1972,9 @@ Maybe</value>
   <data name="OwnFieldsAllowOnePick" xml:space="preserve">
     <value>Allow one pick</value>
     <comment>Button that turns off Allow several picks, next to the note on how many plants keep more than one.</comment>
+  </data>
+  <data name="ReadingBandDescription" xml:space="preserve">
+    <value>The band shows the light the plants here like.</value>
+    <comment>Added to what the light curve says for screen readers, when the band is drawn on it.</comment>
   </data>
 </root>

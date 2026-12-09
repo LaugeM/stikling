@@ -366,6 +366,9 @@
   <data name="Nov2026DescribePlant" xml:space="preserve">
     <value>Med "Beskriv min plante" under "Mere" på en plantes side får du en kort tekst om planten du kan sende til en ven eller sætte ind i et forum.</value>
   </data>
+  <data name="Dec2026LeaveReasons" xml:space="preserve">
+    <value>Er en plante væk, kan du nu skrive at du mistede sporet af den, at den blev kasseret eller smidt ud på grund af skadedyr, og om du ville have den igen.</value>
+  </data>
   <data name="Dec2026DataAndPhotoFixes" xml:space="preserve">
     <value>I søgningen tæller ø nu som o og æ som ae, synkronisering sletter ikke længere det du har gendannet fra en sikkerhedskopi, billeder fra andre og billeder i Sammenlign vises rigtigt, og påmindelsen om at tømme yderpotten forsvinder når dagen er omme.</value>
   </data>

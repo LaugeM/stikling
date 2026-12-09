@@ -228,6 +228,15 @@
   <data name="WishEditNameHint" xml:space="preserve">
     <value>Giv den en slægt, et eget navn eller begge dele.</value>
   </data>
+  <data name="WouldNotGetAgainOne" xml:space="preserve">
+    <value>Du sagde at du ikke ville have {0} igen: {1}</value>
+  </data>
+  <data name="WouldNotGetAgainOneNoWhy" xml:space="preserve">
+    <value>Du sagde at du ikke ville have {0} igen</value>
+  </data>
+  <data name="WouldNotGetAgainSome" xml:space="preserve">
+    <value>Du sagde at du ikke ville have dem her igen: {0}</value>
+  </data>
   <data name="WishEditGettingIt" xml:space="preserve">
     <value>At få den</value>
   </data>
@@ -1373,9 +1382,6 @@ Måske</value>
   <data name="ReadingChartPoint" xml:space="preserve">
     <value>{0} den {1}</value>
   </data>
-  <data name="ReadingBandDescription" xml:space="preserve">
-    <value>Båndet viser hvor meget lys planterne her kan lide.</value>
-  </data>
   <data name="ReadingsPageTitle" xml:space="preserve">
     <value>Målinger i {0}</value>
   </data>
@@ -1477,5 +1483,8 @@ Måske</value>
   </data>
   <data name="OwnFieldsAllowOnePick" xml:space="preserve">
     <value>Tillad ét valg</value>
+  </data>
+  <data name="ReadingBandDescription" xml:space="preserve">
+    <value>Båndet viser hvor meget lys planterne her kan lide.</value>
   </data>
 </root>

@@ -20,6 +20,10 @@
     <value>What happened: {0}</value>
     <comment>The cause of death a person wrote when a plant died. {0} is their text.</comment>
   </data>
+  <data name="LeftBecause" xml:space="preserve">
+    <value>Reason: {0}</value>
+    <comment>Why a plant that died left, when it wasn't simply that it died. {0} is the reason.</comment>
+  </data>
   <data name="DepartureSoldToFor" xml:space="preserve">
     <value>Sold to {0} for {1}</value>
     <comment>A plant was sold. {0} is who bought it, {1} what it went for.</comment>

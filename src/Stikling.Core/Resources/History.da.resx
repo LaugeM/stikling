@@ -18,6 +18,9 @@
   <data name="WhatHappened" xml:space="preserve">
     <value>Hvad der skete: {0}</value>
   </data>
+  <data name="LeftBecause" xml:space="preserve">
+    <value>Årsag: {0}</value>
+  </data>
   <data name="DepartureSoldToFor" xml:space="preserve">
     <value>Solgt til {0} for {1}</value>
   </data>

@@ -2,6 +2,7 @@
 @page "/wishlist/{Id:guid}/edit"
 @attribute [NeedsAccess(AccessLevel.Edit)]
 @inject WishService WishService
+@inject IPlantRepository PlantRepository
 @inject ILogger<WishEdit> Logger
 @inject NavigationManager Navigation
 @inject TimeProvider Time
@@ -41,6 +42,29 @@ else
                 <InputText id="wish-name" class="form-control" @bind-Value="wish.Name" placeholder="@Strings.Shared.WishEditOwnNamePlaceholder" />
             </div>
             <div class="form-text">@Strings.Shared.WishEditNameHint</div>
+            @* Never stops the save: it only reminds why not *@
+            @if (IsNew && PlantMatches.WouldNotGetAgain(Draft, allPlants) is { Count: > 0 } notAgain)
+            {
+                <p class="form-text">
+                    @if (notAgain.Count == 1)
+                    {
+                        var one = notAgain[0];
+                        if (string.IsNullOrWhiteSpace(one.GetAgainWhy))
+                        {
+                            @Html(Strings.Shared.WouldNotGetAgainOneNoWhy, Link($"plants/{one.Id}", one.DisplayName))
+                        }
+                        else
+                        {
+                            @Html(Strings.Shared.WouldNotGetAgainOne, Link($"plants/{one.Id}", one.DisplayName), H(one.GetAgainWhy.Trim()))
+                        }
+                    }
+                    else
+                    {
+                        @Html(Strings.Shared.WouldNotGetAgainSome,
+                            string.Join("; ", notAgain.Select(match => Link($"plants/{match.Id}", match.DisplayName) + (string.IsNullOrWhiteSpace(match.GetAgainWhy) ? "" : ": " + H(match.GetAgainWhy.Trim())))))
+                    }
+                </p>
+            }
         </fieldset>
 
         <fieldset>
@@ -138,6 +162,7 @@ else
     public string? CultivarName { get; set; }
 
     private Wish? wish;
+    private IReadOnlyList<Plant> allPlants = [];
     private bool notFound;
     private bool saving;
     private bool confirmDelete;
@@ -156,6 +181,17 @@ else
     private bool loadedOnce;
 
     private bool IsNew => Id is null;
+
+    /// <summary>The wish's name as a plant, for finding the plants you said you wouldn't get again.</summary>
+    private Plant Draft => new()
+    {
+        Genus = wish?.Genus,
+        Species = wish?.Species,
+        Cultivar = wish?.Cultivar,
+        NameQualifier = wish?.NameQualifier,
+        NameNote = wish?.NameNote,
+        Nickname = string.IsNullOrWhiteSpace(wish?.Genus) ? wish?.Name : null
+    };
 
     // A wish with no level shows Want, and keeps none unless the choice is touched
     private WishPriority ShownPriority => wish?.Priority ?? WishPriority.Want;
@@ -199,6 +235,7 @@ else
                 Species = string.IsNullOrWhiteSpace(GenusName) || string.IsNullOrWhiteSpace(SpeciesName) ? null : SpeciesName.Trim(),
                 Cultivar = string.IsNullOrWhiteSpace(GenusName) || string.IsNullOrWhiteSpace(CultivarName) ? null : CultivarName.Trim()
             };
+            allPlants = await PlantRepository.GetAllAsync();
             return;
         }
 

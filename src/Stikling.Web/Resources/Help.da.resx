@@ -387,6 +387,9 @@
   <data name="HappensWhenPlantDiesOrA1" xml:space="preserve">
     <value>Åbn planten, tryk på de tre prikker ved siden af &lt;em&gt;Billede&lt;/em&gt; og &lt;em&gt;Note&lt;/em&gt;, og vælg &lt;em&gt;Den døde&lt;/em&gt; eller &lt;em&gt;Gav den væk eller solgte den&lt;/em&gt;. Vil du gøre det for flere på én gang, bruger du &lt;em&gt;Vælg&lt;/em&gt; på plantelisten. Planten forsvinder fra listen, men beholder sin historik, og du kan stadig finde den under &lt;em&gt;Væk&lt;/em&gt;. Når du markerer en plante som død, kan du skrive en note om hvad der skete. Den vises på planten og i listen &lt;em&gt;Væk&lt;/em&gt;, så du kan læse den før du køber den samme plante igen. Under &lt;em&gt;Væk&lt;/em&gt; kan du vælge &lt;em&gt;Død&lt;/em&gt; for kun at se de planter der døde, og hvorfor. Tilføjer du en plante med samme navn som en der døde, minder formularen dig om den og om hvad der gik galt. For en plante du har givet væk eller solgt, kan du notere hvem der fik den, og hvad du fik for den, fx en pris eller den plante du fik i bytte. Er den solgt, kan du også skrive prisen som et tal, så den bliver lagt sammen under &lt;em&gt;Økonomi&lt;/em&gt;. Et afkom der er givet væk eller solgt, viser hvem der fik det, i listen over familien. Kommer planten tilbage, eller valgte du forkert, finder du &lt;em&gt;Tilbage i samlingen&lt;/em&gt; samme sted. Sletter du en plante, forsvinder den sammen med sin historik, så det er som regel bedre at skrive hvad der skete.</value>
   </data>
+  <data name="HappensWhenPlantDiesOrA2" xml:space="preserve">
+    <value>Vælger du "Den døde", kan du også skrive at du mistede sporet af den, at den blev kasseret fordi den ikke passede ind i samlingen, eller at den blev smidt ud på grund af skadedyr. Uanset hvorfor den er væk, kan du skrive om du ville have den igen, og hvorfor. Tilføjer du en plante eller et ønske med samme navn som en du har sagt nej til, bliver du mindet om hvorfor.</value>
+  </data>
   <data name="DeletePlantByMistakeQ" xml:space="preserve">
     <value>Hvordan sletter jeg en plante jeg har tilføjet ved en fejl?</value>
   </data>
@@ -1067,12 +1070,6 @@
   </data>
   <data name="StickyTrapCountsA1" xml:space="preserve">
     <value>Tæl en gang imellem hvad der sidder på en gul eller blå limfælde, så regner appen ud hvor mange der er fanget siden sidst. Grafen over fangsten pr. uge viser om behandlingen virker. Trips, sørgemyg og hvide fluer flyver ind i fælder, så deres sager tilbyder fælden med det samme, og en sag virker på samme måde uden en. Andre skadedyr ender sjældent på en, men har du alligevel en fælde oppe, kan du trykke på &lt;em&gt;Tæl en limfælde&lt;/em&gt; i sagen.</value>
-  </data>
-  <data name="LeadUpOnProblemQ" xml:space="preserve">
-    <value>Hvad er &quot;De 30 dage før&quot; på et problem?</value>
-  </data>
-  <data name="LeadUpOnProblemA1" xml:space="preserve">
-    <value>Mens et problem er åbent, viser siden hvad der skete med planten i de 30 dage før det begyndte: om den blev flyttet, ompottet eller gødet, fik nyt vækstmedie eller nyt lys, om der var skadedyr på planter i samme rum, og hvad der blev målt på dens plads. Listen viser kun det der er logget, og siger ikke hvad problemet skyldes.</value>
   </data>
   <data name="SectionPotsMixesFertilisers" xml:space="preserve">
     <value>Potter, blandinger og gødninger</value>
@@ -1817,5 +1814,11 @@
   </data>
   <data name="SharePlantOrCuttingA7" xml:space="preserve">
     <value>Hvor et billede ikke passer ind, kan du trykke på &lt;em&gt;Kopiér som tekst&lt;/em&gt; under knapperne når du deler en stikling. Så laver appen én enkel linje ud fra det den har gemt, fx "Stikling af Pothos, dag 19: rødder 4 cm, LECA. stikling.app", og &lt;em&gt;Kopiér&lt;/em&gt; lægger den på udklipsholderen. Du kan ændre linjen først. Det du ændrer, bliver ikke gemt.</value>
+  </data>
+  <data name="LeadUpOnProblemQ" xml:space="preserve">
+    <value>Hvad er &quot;De 30 dage før&quot; på et problem?</value>
+  </data>
+  <data name="LeadUpOnProblemA1" xml:space="preserve">
+    <value>Mens et problem er åbent, viser siden hvad der skete med planten i de 30 dage før det begyndte: om den blev flyttet, ompottet eller gødet, fik nyt vækstmedie eller nyt lys, om der var skadedyr på planter i samme rum, og hvad der blev målt på dens plads. Listen viser kun det der er logget, og siger ikke hvad problemet skyldes.</value>
   </data>
 </root>

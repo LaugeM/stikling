@@ -158,10 +158,24 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
             after.Attention = null;
             after.AttentionLater = null;
         }
-        // The cause only belongs to a plant that died
-        after.CauseOfDeath = after.Status == PlantStatus.Died && !string.IsNullOrWhiteSpace(after.CauseOfDeath)
+        // The reason it left only belongs to a plant that died, however it died
+        after.LeftBecause = after.Status == PlantStatus.Died ? after.LeftBecause : null;
+        // The cause only belongs to a plant that died or was thrown out for pests, not one culled or lost track of,
+        // where the form doesn't show it
+        after.CauseOfDeath = after.Status == PlantStatus.Died
+            && after.LeftBecause is not (LeftBecause.Culled or LeftBecause.LostTrack)
+            && !string.IsNullOrWhiteSpace(after.CauseOfDeath)
             ? after.CauseOfDeath.Trim()
             : null;
+        // Would you get it again only belongs to a plant that left, and the why is trimmed like the cause
+        // The why goes with the answer, so clearing the answer clears it too
+        if (after.IsGone && after.GetAgain is not null)
+            after.GetAgainWhy = string.IsNullOrWhiteSpace(after.GetAgainWhy) ? null : after.GetAgainWhy.Trim();
+        else
+        {
+            after.GetAgain = null;
+            after.GetAgainWhy = null;
+        }
         // Who got it and what it went for only belong to a plant that was given away or sold
         var gone = after.Status is PlantStatus.GivenAway or PlantStatus.Sold;
         after.LeftTo = gone && !string.IsNullOrWhiteSpace(after.LeftTo) ? after.LeftTo.Trim() : null;
@@ -225,6 +239,9 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
             other.LeftTo = plant.LeftTo;
             other.LeftFor = plant.LeftFor;
             other.CauseOfDeath = plant.CauseOfDeath;
+            other.LeftBecause = plant.LeftBecause;
+            other.GetAgain = plant.GetAgain;
+            other.GetAgainWhy = plant.GetAgainWhy;
             await UpdateAsync(before, other, label);
         }
     }

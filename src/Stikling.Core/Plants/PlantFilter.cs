@@ -120,7 +120,11 @@ public sealed record PlantFilter(
     private IEnumerable<Plant> Order(IEnumerable<Plant> all)
     {
         var byName = StringComparer.CurrentCultureIgnoreCase;
-        var plants = FavouritesFirst ? all.OrderBy(p => !p.Favourite) : all.OrderBy(_ => 0);
+        // Under Gone with Died picked, the plants group by how they left: died, lost track of, culled, pests
+        var groupByReason = Status == StatusFilter.Gone && GoneAs == PlantStatus.Died;
+        var plants = FavouritesFirst && !groupByReason ? all.OrderBy(p => !p.Favourite) : all.OrderBy(_ => 0);
+        if (groupByReason)
+            plants = plants.ThenBy(LeftBecauseRank);
         return Sort switch
         {
             PlantSort.Newest => plants.ThenByDescending(p => p.CreatedAt).ThenBy(p => p.DisplayName, byName),
@@ -144,6 +148,16 @@ public sealed record PlantFilter(
 
     // The room alone when the page can say it, otherwise the whole place name
     private string? RoomOf(Plant plant) => (RoomName ?? PlaceName)?.Invoke(plant.PlaceId);
+
+    // How it left, for the groups under Gone with Died picked: no reason first, then lost track of, culled, pests
+    private static int LeftBecauseRank(Plant plant) => plant.LeftBecause switch
+    {
+        null => 0,
+        Models.LeftBecause.LostTrack => 1,
+        Models.LeftBecause.Culled => 2,
+        Models.LeftBecause.Pests => 3,
+        _ => 0
+    };
 
     private static string? GenusOf(Plant plant) =>
         Clean(plant.Genus);
