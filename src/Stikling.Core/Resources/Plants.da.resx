@@ -318,4 +318,7 @@
   <data name="ErrReservoirFill" xml:space="preserve">
     <value>Fyldlinjen skal være mere end 0.</value>
   </data>
+  <data name="ErrViewNeedsName" xml:space="preserve">
+    <value>Giv visningen et navn.</value>
+  </data>
 </root>

@@ -291,6 +291,12 @@
   <data name="FindPlantLongListA1" xml:space="preserve">
     <value>Sortér listen efter slægt eller rum, så får hver gruppe en overskrift med hvor mange planter der er i den. Med 30 planter eller flere, sorteret A til Å eller efter slægt, kan du hoppe til et bogstav i bogstavrækken i højre side. Du kan også trække en finger hen ad den. Søgning virker også, og den finder en plante på alle dens navne.</value>
   </data>
+  <data name="SaveFilterOftenQ" xml:space="preserve">
+    <value>Kan jeg gemme et filter jeg bruger ofte?</value>
+  </data>
+  <data name="SaveFilterOftenA1" xml:space="preserve">
+    <value>Vælg søgning, filtre og sortering, og i tabellen også kolonnerne. Åbn så Visninger på plantelisten, og gem det hele under et navn. Visningen ligger som en knap øverst på listen, og ét tryk åbner den igen. Visninger er en del af samlingen, så de synkroniseres og kommer med i sikkerhedskopien. Gemmer du under et navn der allerede findes, erstatter du den visning.</value>
+  </data>
   <data name="ManyPlantsHaveEachKindQ" xml:space="preserve">
     <value>Hvor mange planter har jeg af hver slags?</value>
   </data>
@@ -386,9 +392,6 @@
   </data>
   <data name="HappensWhenPlantDiesOrA1" xml:space="preserve">
     <value>Åbn planten, tryk på de tre prikker ved siden af &lt;em&gt;Billede&lt;/em&gt; og &lt;em&gt;Note&lt;/em&gt;, og vælg &lt;em&gt;Den døde&lt;/em&gt; eller &lt;em&gt;Gav den væk eller solgte den&lt;/em&gt;. Vil du gøre det for flere på én gang, bruger du &lt;em&gt;Vælg&lt;/em&gt; på plantelisten. Planten forsvinder fra listen, men beholder sin historik, og du kan stadig finde den under &lt;em&gt;Væk&lt;/em&gt;. Når du markerer en plante som død, kan du skrive en note om hvad der skete. Den vises på planten og i listen &lt;em&gt;Væk&lt;/em&gt;, så du kan læse den før du køber den samme plante igen. Under &lt;em&gt;Væk&lt;/em&gt; kan du vælge &lt;em&gt;Død&lt;/em&gt; for kun at se de planter der døde, og hvorfor. Tilføjer du en plante med samme navn som en der døde, minder formularen dig om den og om hvad der gik galt. For en plante du har givet væk eller solgt, kan du notere hvem der fik den, og hvad du fik for den, fx en pris eller den plante du fik i bytte. Er den solgt, kan du også skrive prisen som et tal, så den bliver lagt sammen under &lt;em&gt;Økonomi&lt;/em&gt;. Et afkom der er givet væk eller solgt, viser hvem der fik det, i listen over familien. Kommer planten tilbage, eller valgte du forkert, finder du &lt;em&gt;Tilbage i samlingen&lt;/em&gt; samme sted. Sletter du en plante, forsvinder den sammen med sin historik, så det er som regel bedre at skrive hvad der skete.</value>
-  </data>
-  <data name="HappensWhenPlantDiesOrA2" xml:space="preserve">
-    <value>Vælger du "Den døde", kan du også skrive at du mistede sporet af den, at den blev kasseret fordi den ikke passede ind i samlingen, eller at den blev smidt ud på grund af skadedyr. Uanset hvorfor den er væk, kan du skrive om du ville have den igen, og hvorfor. Tilføjer du en plante eller et ønske med samme navn som en du har sagt nej til, bliver du mindet om hvorfor.</value>
   </data>
   <data name="DeletePlantByMistakeQ" xml:space="preserve">
     <value>Hvordan sletter jeg en plante jeg har tilføjet ved en fejl?</value>
@@ -1814,6 +1817,9 @@
   </data>
   <data name="SharePlantOrCuttingA7" xml:space="preserve">
     <value>Hvor et billede ikke passer ind, kan du trykke på &lt;em&gt;Kopiér som tekst&lt;/em&gt; under knapperne når du deler en stikling. Så laver appen én enkel linje ud fra det den har gemt, fx "Stikling af Pothos, dag 19: rødder 4 cm, LECA. stikling.app", og &lt;em&gt;Kopiér&lt;/em&gt; lægger den på udklipsholderen. Du kan ændre linjen først. Det du ændrer, bliver ikke gemt.</value>
+  </data>
+  <data name="HappensWhenPlantDiesOrA2" xml:space="preserve">
+    <value>Vælger du "Den døde", kan du også skrive at du mistede sporet af den, at den blev kasseret fordi den ikke passede ind i samlingen, eller at den blev smidt ud på grund af skadedyr. Uanset hvorfor den er væk, kan du skrive om du ville have den igen, og hvorfor. Tilføjer du en plante eller et ønske med samme navn som en du har sagt nej til, bliver du mindet om hvorfor.</value>
   </data>
   <data name="LeadUpOnProblemQ" xml:space="preserve">
     <value>Hvad er &quot;De 30 dage før&quot; på et problem?</value>

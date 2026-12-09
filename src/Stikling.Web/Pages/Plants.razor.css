@@ -16,6 +16,18 @@
     min-width: 0;
 }
 
+/* Saved views at the top of the filters: one chip each, then a link to the views sheet */
+.saved-views {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.saved-views .link-action {
+    min-height: 2.25rem;
+}
+
 .filters-toggle {
     flex: none;
     display: inline-flex;
@@ -143,7 +155,8 @@
     }
 
     .plant-filters > .spot-filters,
-    .plant-filters > .tag-filters {
+    .plant-filters > .tag-filters,
+    .plant-filters > .saved-views {
         flex-basis: 100%;
     }
 }
@@ -171,6 +184,39 @@
 /* Opens the column picker, as tall as the view buttons beside it */
 .columns-button {
     min-height: 2.75rem;
+}
+
+/* The saved views in the views sheet: a name each, with Delete beside it */
+.view-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.view-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+}
+
+/* Delete and Undo in the views sheet are full-size tap targets */
+.view-row .btn,
+.view-message .btn {
+    min-height: 2.75rem;
+}
+
+.view-name {
+    overflow-wrap: anywhere;
+}
+
+.view-message {
+    margin: 0.75rem 0 0;
+    font-size: 0.9rem;
+    color: var(--pa-muted);
 }
 
 /* Share as text: the two switches and a preview of what will be sent */
@@ -284,7 +330,8 @@
     .plant-filters > .filters-search-row,
     .plant-filters > .d-flex,
     .plant-filters > .spot-filters,
-    .plant-filters > .tag-filters {
+    .plant-filters > .tag-filters,
+    .plant-filters > .saved-views {
         flex: none;
     }
 

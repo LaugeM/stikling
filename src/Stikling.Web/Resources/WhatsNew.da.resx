@@ -51,9 +51,6 @@
   <data name="ComingNextBreeding" xml:space="preserve">
     <value>Til krydsninger og bytte: behold eller kassér for hver frøplante, stiklinger der er lovet væk og spiretest af frø.</value>
   </data>
-  <data name="ComingNextBigCollection" xml:space="preserve">
-    <value>Til en stor samling: gemte visninger af plantelisten.</value>
-  </data>
   <data name="ComingNextSeasons" xml:space="preserve">
     <value>Kulde og årstider: den laveste temperatur en plante tåler, en liste over planter der skal ind før frosten, dagslængden der hvor du bor, og gode måneder at ompotte i.</value>
   </data>
@@ -366,9 +363,6 @@
   <data name="Nov2026DescribePlant" xml:space="preserve">
     <value>Med "Beskriv min plante" under "Mere" på en plantes side får du en kort tekst om planten du kan sende til en ven eller sætte ind i et forum.</value>
   </data>
-  <data name="Dec2026LeaveReasons" xml:space="preserve">
-    <value>Er en plante væk, kan du nu skrive at du mistede sporet af den, at den blev kasseret eller smidt ud på grund af skadedyr, og om du ville have den igen.</value>
-  </data>
   <data name="Dec2026DataAndPhotoFixes" xml:space="preserve">
     <value>I søgningen tæller ø nu som o og æ som ae, synkronisering sletter ikke længere det du har gendannet fra en sikkerhedskopi, billeder fra andre og billeder i Sammenlign vises rigtigt, og påmindelsen om at tømme yderpotten forsvinder når dagen er omme.</value>
   </data>
@@ -392,6 +386,12 @@
   </data>
   <data name="Dec2026TidierMenus" xml:space="preserve">
     <value>Menuen Mere på en plante og Udstyr er delt op i grupper, Planter på en telefon samler de ekstra links under Mere og de ekstra filtre under Filtre, Indstillinger på en telefon har knapper der springer til hver del, og billedviseren, kameraerne og hyldebillederne er nemmere at bruge med tastatur og med mørkt tema.</value>
+  </data>
+  <data name="Dec2026SavedViews" xml:space="preserve">
+    <value>Gemte visninger på plantelisten: gem en søgning med dens filtre, sortering og kolonner under et navn, og åbn den igen med ét tryk.</value>
+  </data>
+  <data name="Dec2026LeaveReasons" xml:space="preserve">
+    <value>Er en plante væk, kan du nu skrive at du mistede sporet af den, at den blev kasseret eller smidt ud på grund af skadedyr, og om du ville have den igen.</value>
   </data>
   <data name="Dec2026LeadUp" xml:space="preserve">
     <value>Et problem viser nu hvad der skete med planten i de 30 dage før det begyndte.</value>

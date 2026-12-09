@@ -56,9 +56,6 @@
   <data name="ComingNextBreeding" xml:space="preserve">
     <value>For crosses and swaps: keep or pass for each seedling, germination tests for seed, and cuttings promised to someone.</value>
   </data>
-  <data name="ComingNextBigCollection" xml:space="preserve">
-    <value>For a large collection: saved views of the plant list.</value>
-  </data>
   <data name="ComingNextSeasons" xml:space="preserve">
     <value>Cold and the seasons: the lowest temperature a plant takes, a list of plants to bring in before frost, daylight hours where you live, and good months for repotting.</value>
   </data>
@@ -451,10 +448,6 @@
     <value>Describe my plant, under More on a plant, writes a short text about it to send to a friend or paste into a forum.</value>
     <comment>A line in What&apos;s new, November 2026.</comment>
   </data>
-  <data name="Dec2026LeaveReasons" xml:space="preserve">
-    <value>A plant can now leave as lost track of, culled or thrown out for pests, and you can say if you would get it again.</value>
-    <comment>A line in What&apos;s new, December 2026.</comment>
-  </data>
   <data name="Dec2026DataAndPhotoFixes" xml:space="preserve">
     <value>Search now matches ø with o and æ with ae, items brought back from a backup stay back after sync, photos sent by others or shown in Compare now load properly, and outer pot reminders stop after the day.</value>
     <comment>A line on the list of changes. New lines are added here, in English and Danish, with a key named for the month and what changed.</comment>
@@ -486,6 +479,14 @@
   <data name="Dec2026TidierMenus" xml:space="preserve">
     <value>A plant's More menu and Supplies are sorted into groups, Plants on a phone keeps its extra links under More and its extra filters under Filters, Settings on a phone has chips that jump to each part, and the photo viewer, the cameras and shelf photos work better with a keyboard and in the dark theme.</value>
     <comment>A line on the list of changes. New lines are added here, in English and Danish, with a key named for the month and what changed.</comment>
+  </data>
+  <data name="Dec2026SavedViews" xml:space="preserve">
+    <value>Saved views on the Plants list: save a search with its filters, sort and columns under a name, and open it again with one tap.</value>
+    <comment>A line in What's new, December 2026.</comment>
+  </data>
+  <data name="Dec2026LeaveReasons" xml:space="preserve">
+    <value>A plant can now leave as lost track of, culled or thrown out for pests, and you can say if you would get it again.</value>
+    <comment>A line in What&apos;s new, December 2026.</comment>
   </data>
   <data name="Dec2026LeadUp" xml:space="preserve">
     <value>A problem now lists what changed for the plant in the 30 days before it started.</value>

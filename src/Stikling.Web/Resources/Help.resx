@@ -384,6 +384,14 @@
     <value>Sort the list by genus or by room to get a heading for each group, with how many plants are in it. With 30 or more plants sorted A to Z or by genus, a column of letters down the right side jumps to a letter. You can also slide a finger along it. Search works too, and finds a plant by any of its names.</value>
     <comment>Answer to "How do I find a plant in a long list?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
+  <data name="SaveFilterOftenQ" xml:space="preserve">
+    <value>Can I save a filter I use often?</value>
+    <comment>Question in the "Plants" part of the Help page.</comment>
+  </data>
+  <data name="SaveFilterOftenA1" xml:space="preserve">
+    <value>Set the search, the filters and the sort, and in the table the columns, then open Views on the Plants list and save it with a name. The view shows as a chip at the top of the list, and one tap opens it again. Views are part of the collection, so they sync and are in backups. Saving under a name that exists replaces that view.</value>
+    <comment>Answer to "Can I save a filter I use often?" on the Help page.</comment>
+  </data>
   <data name="ManyPlantsHaveEachKindQ" xml:space="preserve">
     <value>How many plants do I have of each kind?</value>
     <comment>Question in the "Plants" part of the Help page.</comment>
@@ -511,10 +519,6 @@
   <data name="HappensWhenPlantDiesOrA1" xml:space="preserve">
     <value>Open the plant, tap the three dots next to &lt;em&gt;Photo&lt;/em&gt; and &lt;em&gt;Note&lt;/em&gt; and pick &lt;em&gt;It died&lt;/em&gt; or &lt;em&gt;Gave it away or sold it&lt;/em&gt;. For several at once, use &lt;em&gt;Select&lt;/em&gt; on the plant list. It leaves the list but keeps its history, and you can still find it under &lt;em&gt;Gone&lt;/em&gt;. When you mark a plant as died, you can add a note on what happened. It shows on the plant and in the &lt;em&gt;Gone&lt;/em&gt; list, so you can look it over before buying the same plant again. Under &lt;em&gt;Gone&lt;/em&gt;, pick &lt;em&gt;Died&lt;/em&gt; to see only the plants that died and why. When you add a plant with the same name as one that died, the form reminds you of it and what went wrong. For a plant you gave away or sold, you can note who got it and what it was sold or swapped for, for example a price or the plant you got back. When it was sold, you can also type the price as a number, so it is added up under &lt;em&gt;Money&lt;/em&gt;. An offspring that was given away or sold shows who got it in the family list. If it comes back, or you picked it by mistake, the same place has &lt;em&gt;Back in the collection&lt;/em&gt;. Deleting a plant removes it along with its history, so saying what happened is usually the better choice.</value>
     <comment>Answer to "What happens when a plant dies or I give it away?" on the Help page. Keep the HTML tags where they are.</comment>
-  </data>
-  <data name="HappensWhenPlantDiesOrA2" xml:space="preserve">
-    <value>When it died you can also say it was lost track of, culled because it didn't fit the collection, or thrown out for pests. Whichever way it left, you can say if you would get it again and why. Adding a plant or a wish with the same name as one you said No to reminds you why.</value>
-    <comment>Second answer to "What happens when a plant dies or I give it away?" on the Help page.</comment>
   </data>
   <data name="DeletePlantByMistakeQ" xml:space="preserve">
     <value>How do I delete a plant I added by mistake?</value>
@@ -2394,6 +2398,10 @@
   <data name="SharePlantOrCuttingA7" xml:space="preserve">
     <value>Where pictures don't fit, tap &lt;em&gt;Copy as text&lt;/em&gt; under the buttons on a cutting's Share sheet. It writes one plain line from what the app has kept, like "Pothos cutting, day 19: roots 4 cm, LECA. stikling.app", and &lt;em&gt;Copy&lt;/em&gt; puts it on the clipboard. You can change the line first. Nothing you change is saved.</value>
     <comment>Answer to "How do I share a plant or a cutting?" on the Help page. Keep the HTML tags where they are.</comment>
+  </data>
+  <data name="HappensWhenPlantDiesOrA2" xml:space="preserve">
+    <value>When it died you can also say it was lost track of, culled because it didn't fit the collection, or thrown out for pests. Whichever way it left, you can say if you would get it again and why. Adding a plant or a wish with the same name as one you said No to reminds you why.</value>
+    <comment>Second answer to "What happens when a plant dies or I give it away?" on the Help page.</comment>
   </data>
   <data name="LeadUpOnProblemQ" xml:space="preserve">
     <value>What is &quot;In the 30 days before&quot; on a problem?</value>
