@@ -1950,10 +1950,6 @@
     <value>Watering will count from today. Earlier waterings stay in the history.</value>
     <comment>The line that asks before I lost track is saved.</comment>
   </data>
-  <data name="LostTrackConfirmButton" xml:space="preserve">
-    <value>Count from today</value>
-    <comment>Button that saves I lost track.</comment>
-  </data>
   <data name="LostTrackSaved" xml:space="preserve">
     <value>Watering counts from today.</value>
     <comment>Said after I lost track was saved for one plant.</comment>
@@ -1989,6 +1985,66 @@
   <data name="LostTrackAlready" xml:space="preserve">
     <value>Watering already counts from today.</value>
     <comment>Said after I lost track when every plant already counted watering from today.</comment>
+  </data>
+  <data name="LostTrackSinceWhen" xml:space="preserve">
+    <value>When did you stop logging?</value>
+    <comment>Legend above the three choices under I lost track of watering.</comment>
+  </data>
+  <data name="LostTrackSinceLastWatering" xml:space="preserve">
+    <value>Since the last watering I logged</value>
+    <comment>First choice under I lost track of watering.</comment>
+  </data>
+  <data name="LostTrackSinceLastWateringOn" xml:space="preserve">
+    <value>Since the last watering I logged ({0})</value>
+    <comment>First choice under I lost track of watering on a plant's page. {0} is the day of the last logged watering, like 5 Nov 2026.</comment>
+  </data>
+  <data name="LostTrackFromDay" xml:space="preserve">
+    <value>From a day</value>
+    <comment>Second choice under I lost track of watering, with a day picked next to it.</comment>
+  </data>
+  <data name="LostTrackStartOver" xml:space="preserve">
+    <value>I don't know, start over from today</value>
+    <comment>Third choice under I lost track of watering.</comment>
+  </data>
+  <data name="LostTrackGapsLeftOut" xml:space="preserve">
+    <value>Gaps from then until today are left out of the pace. What you logged before still counts.</value>
+    <comment>Help line under the first and second choice under I lost track of watering.</comment>
+  </data>
+  <data name="LostTrackSavedGaps" xml:space="preserve">
+    <value>Saved. Gaps from {0} until today are left out of the pace.</value>
+    <comment>Said after I lost track was saved for one plant as a stretch not logged. {0} is the day the stretch starts, like 5 Nov 2026.</comment>
+  </data>
+  <data name="NotLoggedLine" xml:space="preserve">
+    <value>Not logged {0} – {1}, left out of the pace</value>
+    <comment>Line on a plant's page when it has a stretch not logged. {0} and {1} are the first and last day of the stretch, like 5 Nov 2026.</comment>
+  </data>
+  <data name="NotLoggedChange" xml:space="preserve">
+    <value>Change</value>
+    <comment>Button on the not-logged line on a plant's page that opens the stretch for editing.</comment>
+  </data>
+  <data name="NotLoggedOrder" xml:space="preserve">
+    <value>The first day has to come before the last.</value>
+    <comment>Said in the edit box of a stretch not logged when the first day is not before the last.</comment>
+  </data>
+  <data name="NotLoggedRemoveHelp" xml:space="preserve">
+    <value>Remove puts the gap back into what the app learns.</value>
+    <comment>Help line under the buttons in the edit box of a stretch not logged on a plant's page.</comment>
+  </data>
+  <data name="NotLoggedSavedPlants_One" xml:space="preserve">
+    <value>Saved for {0} plant. Gaps until today are left out of the pace.</value>
+    <comment>Said on a room's page or the welcome back list after I lost track was saved with a day it started, for one plant.</comment>
+  </data>
+  <data name="NotLoggedSavedPlants_Other" xml:space="preserve">
+    <value>Saved for {0} plants. Gaps until today are left out of the pace.</value>
+    <comment>Said on a room's page or the welcome back list after I lost track was saved with a day it started, for several plants.</comment>
+  </data>
+  <data name="NotLoggedByToday" xml:space="preserve">
+    <value>The last day can't be after today.</value>
+    <comment>Shown in the edit box of a stretch not logged when Until is after today.</comment>
+  </data>
+  <data name="NotLoggedNothing" xml:space="preserve">
+    <value>Nothing to change: the plants have no logged watering to start from, or the stretch is already saved.</value>
+    <comment>Said after I lost track was saved with a day it started when no plant changed.</comment>
   </data>
   <data name="TodayEmptiedAnnounce" xml:space="preserve">
     <value>{0}: emptied</value>

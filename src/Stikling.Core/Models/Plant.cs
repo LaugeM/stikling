@@ -254,6 +254,13 @@ public sealed class Plant : Entity
     public DateOnly? WateringSince { get; set; }
 
     /// <summary>
+    /// Stretches where watering wasn't logged, oldest first, so the reminder leaves the gaps across them out
+    /// while what was learned before still counts. Set with I lost track of watering. Older plants and older
+    /// versions of the app read it as empty.
+    /// </summary>
+    public List<NotLoggedStretch> NotLogged { get; set; } = [];
+
+    /// <summary>
     /// Which pots went with it when it was given away or sold. The pot ids stay on the plant, so
     /// its history still says what it lived in; this says whether they left the house with it.
     /// </summary>
@@ -535,6 +542,7 @@ public sealed class Plant : Entity
         copy.NeedsAHand = [.. NeedsAHand];
         copy.Traits = [.. Traits];
         copy.ArrivalProblems = [.. ArrivalProblems];
+        copy.NotLogged = [.. NotLogged];
         copy.OwnFields = new(OwnFields);
         return copy;
     }

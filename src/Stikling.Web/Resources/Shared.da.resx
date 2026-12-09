@@ -1484,4 +1484,7 @@ Måske</value>
   <data name="OwnFieldsAllowOnePick" xml:space="preserve">
     <value>Tillad ét valg</value>
   </data>
+  <data name="ReadingBandDescription" xml:space="preserve">
+    <value>Båndet viser hvor meget lys planterne her kan lide.</value>
+  </data>
 </root>
