@@ -1720,7 +1720,7 @@
     <value>Jeg har ikke logget vanding i lang tid. Forvirrer det påmindelserne?</value>
   </data>
   <data name="LostTrackWateringA1" xml:space="preserve">
-    <value>Det kan det. Påmindelsen lærer hvor længe en plante går mellem vandingerne, så et langt hul uden noget logget kan få den til at tro at planten sjældent skal have vand. Tryk på &lt;em&gt;Jeg har mistet overblikket over vandingen&lt;/em&gt; under vanding på plantens side. Knappen dukker op når den sidste vanding ligger meget længere tilbage end normalt. Derefter regnes vandingen fra i dag, og de tidligere vandinger bliver i historikken.</value>
+    <value>Det kan det. Påmindelsen lærer hvor længe en plante går mellem vandingerne, så et langt hul uden noget logget kan få den til at tro at planten sjældent skal have vand. Tryk på &lt;em&gt;Jeg har mistet overblikket over vandingen&lt;/em&gt; under vanding på plantens side. Knappen dukker op når den sidste vanding ligger meget længere tilbage end normalt. Vælg så hvornår du stoppede med at logge: efter den sidste vanding du loggede, eller fra en dag du vælger. Påmindelsen lærer ikke af hullerne fra da til i dag, og det du har logget før, tæller stadig. Ved du det ikke, så start forfra i dag. En linje under vandingsoplysningerne på plantens side viser perioden, og med &lt;em&gt;Ret&lt;/em&gt; kan du flytte dagene eller fjerne den.</value>
   </data>
   <data name="LostTrackWateringA2" xml:space="preserve">
     <value>Du finder den samme knap på et rums side, hvor den gælder alle planterne i rummet. Den er også det første valg under "Velkommen tilbage" når du har været ude, for alle planter eller ét rum.</value>

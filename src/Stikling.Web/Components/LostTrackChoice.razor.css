@@ -1,0 +1,18 @@
+/* Rows tall enough to tap on a phone */
+.lost-track-choice .form-check {
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+    margin-bottom: 0;
+}
+
+/* A date needs no more room than this, also on a wide screen */
+.lost-track-day {
+    max-width: 12rem;
+    margin: 0 0 0.25rem 1.5rem;
+}
+
+.lost-track-choice legend {
+    font-size: inherit;
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+}

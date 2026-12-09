@@ -330,22 +330,52 @@ else
             {
                 <p class="profile-facts">@wateringSeasonsLine</p>
             }
+            @if (NewestNotLogged is { } notLogged)
+            {
+                <p class="profile-facts">
+                    @F(Strings.Care.NotLoggedLine, Labels.Date(notLogged.From), Labels.Date(notLogged.To))
+                    <IfCan Edit> · <button type="button" class="btn btn-link btn-sm link-action" disabled="@lostTrackBusy" @onclick="OpenNotLogged">@Strings.Care.NotLoggedChange</button></IfCan>
+                </p>
+                @if (editingNotLoggedFor == plant.Id)
+                {
+                    <div class="lost-track">
+                        <label class="form-label" for="not-logged-from">@Strings.Care.AwayEditFrom</label>
+                        <input type="date" id="not-logged-from" class="form-control form-control-sm" @bind="notLoggedFrom" />
+                        <label class="form-label mt-2" for="not-logged-until">@Strings.Care.AwayEditUntil</label>
+                        <input type="date" id="not-logged-until" class="form-control form-control-sm" @bind="notLoggedUntil" max="@Today.ToString("yyyy-MM-dd")" />
+                        @if (!(notLoggedFrom < notLoggedUntil))
+                        {
+                            <p class="text-danger small mt-2 mb-0" role="alert">@Strings.Care.NotLoggedOrder</p>
+                        }
+                        else if (notLoggedUntil > Today)
+                        {
+                            <p class="text-danger small mt-2 mb-0" role="alert">@Strings.Care.NotLoggedByToday</p>
+                        }
+                        <div class="d-flex align-items-center gap-2 mt-2">
+                            <button type="button" class="btn btn-primary btn-sm" disabled="@(lostTrackBusy || !NotLoggedDaysFit)" @onclick="SaveNotLoggedAsync">@Strings.Common.Save</button>
+                            <button type="button" class="btn btn-link btn-sm" @onclick="() => editingNotLoggedFor = null">@Strings.Common.Cancel</button>
+                            <button type="button" class="btn btn-link btn-sm text-danger ms-auto" disabled="@lostTrackBusy" @onclick="RemoveNotLoggedAsync">@Strings.Common.Remove</button>
+                        </div>
+                        <p class="form-text">@Strings.Care.NotLoggedRemoveHelp</p>
+                    </div>
+                }
+            }
             <IfCan Edit>
                 @if (lostTrackSaved)
                 {
-                    <p class="profile-facts" role="status">@Strings.Care.LostTrackSaved</p>
+                    <p class="profile-facts" role="status">@(lostTrackGapsFrom is { } gapsFrom ? F(Strings.Care.LostTrackSavedGaps, Labels.Date(gapsFrom)) : Strings.Care.LostTrackSaved)</p>
                 }
                 else if (lostTrackOffered && confirmingLostTrack)
                 {
                     <div class="lost-track">
-                        <p class="profile-facts">@Strings.Care.LostTrackConfirm</p>
-                        <button type="button" class="btn btn-primary btn-sm" disabled="@lostTrackBusy" @onclick="LostTrackAsync">@Strings.Care.LostTrackConfirmButton</button>
+                        <LostTrackChoice @bind-Choice="lostChoice" @bind-FromDay="lostFromDay" LastWatered="lastWatered" />
+                        <button type="button" class="btn btn-primary btn-sm" disabled="@lostTrackBusy" @onclick="LostTrackAsync">@Strings.Common.Save</button>
                         <button type="button" class="btn btn-link btn-sm" @onclick="() => confirmingLostTrack = false">@Strings.Common.Cancel</button>
                     </div>
                 }
                 else if (lostTrackOffered)
                 {
-                    <button type="button" class="btn btn-link btn-sm link-action" @onclick="() => confirmingLostTrack = true">@Strings.Care.LostTrackPlant</button>
+                    <button type="button" class="btn btn-link btn-sm link-action" @onclick="() => { lostChoice = LostTrackChoice.LostTrackMode.SinceLastWatering; lostFromDay = null; confirmingLostTrack = true; }">@Strings.Care.LostTrackPlant</button>
                 }
             </IfCan>
 
@@ -2722,6 +2752,23 @@ else
     private bool lostTrackOffered;
     private Guid? lostTrackSavedFor;
     private Guid? confirmingLostTrackFor;
+    private LostTrackChoice.LostTrackMode lostChoice = LostTrackChoice.LostTrackMode.SinceLastWatering;
+    private DateOnly? lostFromDay;
+    private DateOnly? lostTrackGapsFrom;
+    private DateOnly? lastWatered;
+
+    // The newest stretch not logged on the plant, by its last day then its first
+    private NotLoggedStretch? NewestNotLogged =>
+        plant is { NotLogged.Count: > 0 } ? plant.NotLogged.MaxBy(s => (s.To, s.From)) : null;
+
+    // The edit box of the stretch not logged, tied to the plant like confirmingLostTrackFor
+    private Guid? editingNotLoggedFor;
+    private NotLoggedStretch? editingNotLoggedStretch;
+    private DateOnly? notLoggedFrom;
+    private DateOnly? notLoggedUntil;
+
+    // The first day before the last, and the last no later than today, the way ChangeNotLoggedAsync takes them
+    private bool NotLoggedDaysFit => notLoggedFrom < notLoggedUntil && notLoggedUntil <= Today;
 
     // Tied to the plant, so moving on to another one never shows the question or the answer of the last
     private bool lostTrackSaved => plant is not null && lostTrackSavedFor == plant.Id;
@@ -2741,10 +2788,77 @@ else
         lostTrackBusy = true;
         try
         {
-            await PlantService.LostTrackAsync([plant]);
+            var all = await CareLogRepository.GetAllAsync();
+            switch (lostChoice)
+            {
+                case LostTrackChoice.LostTrackMode.FromDay when lostFromDay is { } day:
+                    await PlantService.NotLoggedAsync([plant], all, day);
+                    lostTrackGapsFrom = day;
+                    break;
+                case LostTrackChoice.LostTrackMode.StartOver:
+                    await PlantService.LostTrackAsync([plant]);
+                    lostTrackGapsFrom = null;
+                    break;
+                default:
+                    await PlantService.NotLoggedAsync([plant], all, null);
+                    lostTrackGapsFrom = lastWatered;
+                    break;
+            }
             lostTrackSavedFor = plant.Id;
             lostTrackOffered = false;
             confirmingLostTrack = false;
+            await ReloadCareAsync();
+        }
+        finally
+        {
+            lostTrackBusy = false;
+        }
+    }
+
+    private void OpenNotLogged()
+    {
+        if (plant is null || NewestNotLogged is not { } stretch)
+            return;
+
+        // The saved line from I lost track is old news once the stretch is being changed
+        lostTrackSavedFor = null;
+        editingNotLoggedStretch = stretch;
+        notLoggedFrom = stretch.From;
+        notLoggedUntil = stretch.To;
+        editingNotLoggedFor = plant.Id;
+    }
+
+    private async Task SaveNotLoggedAsync()
+    {
+        if (plant is null || editingNotLoggedStretch is not { } stretch
+            || notLoggedFrom is not { } from || notLoggedUntil is not { } until || !NotLoggedDaysFit)
+            return;
+
+        lostTrackBusy = true;
+        try
+        {
+            await PlantService.ChangeNotLoggedAsync(plant, stretch, from, until);
+            editingNotLoggedFor = null;
+            await ReloadCareAsync();
+        }
+        finally
+        {
+            lostTrackBusy = false;
+        }
+    }
+
+    private async Task RemoveNotLoggedAsync()
+    {
+        if (plant is null || editingNotLoggedStretch is not { } stretch)
+            return;
+
+        lostTrackBusy = true;
+        try
+        {
+            await PlantService.RemoveNotLoggedAsync(plant, stretch);
+            editingNotLoggedFor = null;
+            // So I lost track can be offered again when the gap is back
+            lostTrackSavedFor = null;
             await ReloadCareAsync();
         }
         finally
@@ -2781,6 +2895,7 @@ else
         harvestYear = Harvests.ThisYear(all, plant.Id, Today);
         await LoadComesBackAsync(all);
         lastWater = CareSummary.LastWater(all, plant.Id, Today);
+        lastWatered = WateringGuess.Waterings(plant, all).Cast<DateOnly?>().LastOrDefault();
         moisture = CareSummary.LatestMoisture(all, plant.Id, Today);
         reservoir = CareSummary.LatestReservoir(all, plant.Id, Today);
         careCalendar = CareCalendar.Build(all, plant.Id, Today);
