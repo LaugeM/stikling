@@ -15,7 +15,7 @@ public static class LostTrack
 
     /// <summary>
     /// True when "I lost track of watering" is worth offering on the plant: it has watering history, is not
-    /// dormant, and the last watering is more than twice its usual gap ago, or over
+    /// dormant, no stretch not logged reaches its last watering, and the last watering is more than twice its usual gap ago, or over
     /// <see cref="DaysWithoutUsualGap"/> days ago when it has no usual gap yet. The usual gap is the middle
     /// one of the gaps between waterings, once there are enough of them to trust.
     /// </summary>
@@ -26,6 +26,10 @@ public static class LostTrack
 
         var waterings = WateringGuess.Waterings(plant, logs);
         if (waterings.Count == 0)
+            return false;
+
+        // Already said: a stretch not logged reaches the last watering, so the long wait is accounted for
+        if (plant.NotLogged.Any(s => s.To >= waterings[^1]))
             return false;
 
         var daysSince = today.DayNumber - waterings[^1].DayNumber;

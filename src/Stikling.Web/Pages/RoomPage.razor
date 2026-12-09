@@ -5,6 +5,7 @@
 @inject ShelfService Shelf
 @inject PhotoService Photos
 @inject PlantService PlantService
+@inject ICareLogRepository CareLogRepository
 @inject IPlantRepository PlantRepository
 @inject IPropagationRepository PropagationRepository
 @inject TimeProvider Time
@@ -233,19 +234,19 @@ else
                     <div class="room-section room-lost">
                         @if (lostSavedCount is { } savedCount)
                         {
-                            <p class="settings-message" role="status">@(savedCount == 0 ? Strings.Care.LostTrackAlready : Plural.Of(savedCount, Strings.Care.LostTrackSavedPlants_One, Strings.Care.LostTrackSavedPlants_Other))</p>
+                            <p class="settings-message" role="status">@LostTrackChoice.SavedText(lostChoice, savedCount)</p>
                         }
                         else if (confirmingLost)
                         {
-                            <p class="settings-hint">@Strings.Care.LostTrackConfirm</p>
+                            <LostTrackChoice @bind-Choice="lostChoice" @bind-FromDay="lostFromDay" />
                             <div class="add-actions">
-                                <button type="button" class="btn btn-primary btn-sm" disabled="@busy" @onclick="LostTrackAsync">@Strings.Care.LostTrackConfirmButton</button>
+                                <button type="button" class="btn btn-primary btn-sm" disabled="@busy" @onclick="LostTrackAsync">@Strings.Common.Save</button>
                                 <button type="button" class="btn btn-link btn-sm" disabled="@busy" @onclick="() => confirmingLost = false">@Strings.Common.Cancel</button>
                             </div>
                         }
                         else
                         {
-                            <button type="button" class="btn btn-link btn-sm link-action" disabled="@busy" @onclick="() => confirmingLost = true">@Strings.Care.LostTrackRoom</button>
+                            <button type="button" class="btn btn-link btn-sm link-action" disabled="@busy" @onclick="() => { lostChoice = LostTrackChoice.LostTrackMode.SinceLastWatering; lostFromDay = null; confirmingLost = true; }">@Strings.Care.LostTrackRoom</button>
                         }
                     </div>
                 </IfCan>
@@ -348,6 +349,8 @@ else
 
     private bool confirmingLost;
     private int? lostSavedCount;
+    private LostTrackChoice.LostTrackMode lostChoice = LostTrackChoice.LostTrackMode.SinceLastWatering;
+    private DateOnly? lostFromDay;
 
     private async Task LostTrackAsync()
     {
@@ -358,7 +361,13 @@ else
         try
         {
             var plants = here.Plants.Select(r => r.Plant).ToList();
-            lostSavedCount = await PlantService.LostTrackAsync(plants);
+            var logs = await CareLogRepository.GetAllAsync();
+            lostSavedCount = lostChoice switch
+            {
+                LostTrackChoice.LostTrackMode.FromDay when lostFromDay is { } day => await PlantService.NotLoggedAsync(plants, logs, day),
+                LostTrackChoice.LostTrackMode.StartOver => await PlantService.LostTrackAsync(plants),
+                _ => await PlantService.NotLoggedAsync(plants, logs, null),
+            };
             confirmingLost = false;
         }
         catch (Exception ex)
