@@ -17,7 +17,8 @@ public enum LikesField
     Water,
     Humidity,
     Season,
-    Rest
+    Rest,
+    LowestTemperature
 }
 
 /// <summary>
@@ -38,7 +39,7 @@ public static class CareLikes
 
     public static bool HasAny(Plant plant) =>
         plant.LikesLight is not null || plant.LikesWater is not null || plant.LikesHumidity is not null
-        || plant.GrowingSeason is not null || plant.RestHow is not null;
+        || plant.GrowingSeason is not null || plant.RestHow is not null || plant.LowestTemperature is not null;
 
     /// <summary>The needs that differ between two versions of a plant.</summary>
     public static IReadOnlyList<LikesField> Changed(Plant before, Plant after)
@@ -49,6 +50,7 @@ public static class CareLikes
         if (before.LikesHumidity != after.LikesHumidity) changed.Add(LikesField.Humidity);
         if (before.GrowingSeason != after.GrowingSeason) changed.Add(LikesField.Season);
         if (before.RestHow != after.RestHow) changed.Add(LikesField.Rest);
+        if (before.LowestTemperature != after.LowestTemperature) changed.Add(LikesField.LowestTemperature);
         return changed;
     }
 
@@ -64,6 +66,7 @@ public static class CareLikes
                 case LikesField.Humidity: to.LikesHumidity = from.LikesHumidity; break;
                 case LikesField.Season: to.GrowingSeason = from.GrowingSeason; break;
                 case LikesField.Rest: to.RestHow = from.RestHow; break;
+                case LikesField.LowestTemperature: to.LowestTemperature = from.LowestTemperature; break;
             }
         }
     }

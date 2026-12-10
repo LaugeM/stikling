@@ -525,7 +525,8 @@ else
                             {
                                 plant.LikesLight is { } wantsLight ? Labels.For(wantsLight) : null,
                                 plant.LikesWater is { } wantsWater ? Labels.For(wantsWater) : null,
-                                plant.LikesHumidity is { } wantsHumidity ? Labels.For(wantsHumidity) : null
+                                plant.LikesHumidity is { } wantsHumidity ? Labels.For(wantsHumidity) : null,
+                                plant.LowestTemperature is { } lowest ? F(Strings.Plants.DownTo, Climate.Temperature(lowest)) : null
                             }.Where(t => t is not null));
                             <dt>@Strings.PlantDetail.Likes</dt>
                             <dd>
@@ -2402,7 +2403,8 @@ else
                 {
                     plant.LikesLight is { } wantsLight ? Labels.For(wantsLight) : null,
                     plant.LikesWater is { } wantsWater ? Labels.For(wantsWater) : null,
-                    plant.LikesHumidity is { } wantsHumidity ? Labels.For(wantsHumidity) : null
+                    plant.LikesHumidity is { } wantsHumidity ? Labels.For(wantsHumidity) : null,
+                    plant.LowestTemperature is { } lowest ? F(Strings.Plants.DownTo, Climate.Temperature(lowest)) : null
                 }.OfType<string>());
                 var rests = string.Join(", ", new[]
                 {

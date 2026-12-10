@@ -399,3 +399,137 @@ public class PlantFilterLightTests
         Assert.Equal(3, new PlantFilter().Apply(all).Count());
     }
 }
+
+public class WinterLightByDayLengthTests
+{
+    private static DateOnly D(int y, int m, int d) => new(y, m, d);
+
+    [Fact]
+    public void At_55_north_the_season_covers_midwinter_and_not_autumn_or_spring()
+    {
+        var lat = 55.68;
+        Assert.NotNull(WinterLight.SeasonOf(D(2026, 12, 1), Hemisphere.Northern, lat));
+        Assert.NotNull(WinterLight.SeasonOf(D(2027, 1, 15), Hemisphere.Northern, lat));
+        Assert.Null(WinterLight.SeasonOf(D(2026, 10, 1), Hemisphere.Northern, lat));
+        Assert.Null(WinterLight.SeasonOf(D(2027, 4, 1), Hemisphere.Northern, lat));
+
+        var season = WinterLight.SeasonOf(D(2027, 1, 15), Hemisphere.Northern, lat)!.Value;
+        Assert.Equal(2026, season.Start.Year);
+        Assert.Equal("winter-light:2026", WinterLight.Key(season.Start));
+    }
+
+    [Fact]
+    public void Where_the_shortest_day_is_not_short_the_fixed_dates_and_the_setting_are_used()
+    {
+        // 10 degrees north: a day is never under 10.5 hours, so day length can't tell the season
+        Assert.NotNull(WinterLight.SeasonOf(D(2026, 12, 1), Hemisphere.Northern, 10));
+        Assert.Null(WinterLight.SeasonOf(D(2026, 7, 1), Hemisphere.Northern, 10));
+        Assert.Null(WinterLight.SeasonOf(D(2026, 12, 1), Hemisphere.Southern, 10));
+        Assert.NotNull(WinterLight.SeasonOf(D(2026, 7, 1), Hemisphere.Southern, 10));
+        Assert.Equal(WinterLight.SeasonOf(D(2026, 12, 1), Hemisphere.Northern), WinterLight.SeasonOf(D(2026, 12, 1), Hemisphere.Northern, 10));
+    }
+
+    [Theory]
+    [InlineData(20, Hemisphere.Northern)]
+    [InlineData(-20, Hemisphere.Southern)]
+    [InlineData(26, Hemisphere.Northern)]
+    public void The_note_shows_in_the_season_of_the_setting_for_a_latitude_too_low_for_day_length(double latitude, Hemisphere setting)
+    {
+        var inSeason = setting == Hemisphere.Northern ? D(2026, 12, 1) : D(2026, 6, 1);
+        var outOfSeason = setting == Hemisphere.Northern ? D(2026, 6, 1) : D(2026, 12, 1);
+
+        Assert.NotNull(WinterLight.SeasonOf(inSeason, setting, latitude));
+        Assert.Null(WinterLight.SeasonOf(outOfSeason, setting, latitude));
+    }
+
+    [Fact]
+    public void A_latitude_of_zero_uses_the_setting()
+    {
+        Assert.Equal(WinterLight.SeasonOf(D(2026, 12, 1), Hemisphere.Southern), WinterLight.SeasonOf(D(2026, 12, 1), Hemisphere.Southern, 0));
+        Assert.Equal(WinterLight.SeasonOf(D(2026, 12, 1), Hemisphere.Northern), WinterLight.SeasonOf(D(2026, 12, 1), Hemisphere.Northern, 0));
+        Assert.NotNull(WinterLight.SeasonOf(D(2026, 12, 1), Hemisphere.Northern, 0));
+        Assert.Null(WinterLight.SeasonOf(D(2026, 12, 1), Hemisphere.Southern, 0));
+    }
+
+    [Fact]
+    public void Where_day_length_applies_the_sign_of_the_latitude_wins_over_the_setting()
+    {
+        Assert.NotNull(WinterLight.SeasonOf(D(2026, 12, 21), Hemisphere.Southern, 55.68));
+        Assert.Null(WinterLight.SeasonOf(D(2026, 6, 21), Hemisphere.Southern, 55.68));
+        Assert.NotNull(WinterLight.SeasonOf(D(2026, 6, 21), Hemisphere.Northern, -45));
+        Assert.Null(WinterLight.SeasonOf(D(2026, 12, 21), Hemisphere.Northern, -45));
+    }
+
+    [Theory]
+    [InlineData(30.0)]
+    [InlineData(40.7)]
+    [InlineData(55.68)]
+    [InlineData(64.1)]
+    [InlineData(69.6)]
+    [InlineData(78.2)]
+    [InlineData(89.0)]
+    [InlineData(-34.0)]
+    [InlineData(-54.8)]
+    [InlineData(-80.0)]
+    [InlineData(20.0)]
+    [InlineData(0.0)]
+    public void Every_day_of_one_season_has_the_same_put_off_key_and_the_next_season_another(double latitude)
+    {
+        foreach (var setting in new[] { Hemisphere.Northern, Hemisphere.Southern })
+        {
+            string? previousKey = null;
+            DateOnly? previousEnd = null;
+            for (var day = D(2025, 1, 1); day <= D(2029, 12, 31); day = day.AddDays(1))
+            {
+                if (WinterLight.SeasonOf(day, setting, latitude) is not { } season)
+                    continue;
+
+                // The day is inside the season it was told about
+                Assert.True(day >= season.Start && day <= season.End);
+                var key = WinterLight.Key(season.Start);
+                if (previousEnd is { } end && day <= end)
+                    Assert.Equal(previousKey, key);
+                else
+                {
+                    Assert.NotEqual(previousKey, key);
+                    previousKey = key;
+                    previousEnd = season.End;
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public void Far_north_the_season_is_long_and_keeps_one_key_across_new_year()
+    {
+        var first = WinterLight.SeasonOf(D(2026, 10, 25), Hemisphere.Northern, 69.6)!.Value;
+        var last = WinterLight.SeasonOf(D(2027, 2, 10), Hemisphere.Northern, 69.6)!.Value;
+
+        Assert.Equal(first, last);
+        Assert.Equal("winter-light:2026", WinterLight.Key(first.Start));
+        Assert.Equal(WinterLight.Key(first.Start), WinterLight.Key(WinterLight.SeasonOf(D(2026, 12, 31), Hemisphere.Northern, 69.6)!.Value.Start));
+        Assert.Null(WinterLight.SeasonOf(D(2027, 6, 1), Hemisphere.Northern, 69.6));
+    }
+
+    [Fact]
+    public void In_the_south_the_hemisphere_comes_from_the_latitude()
+    {
+        var lat = -33.87;
+        Assert.NotNull(WinterLight.SeasonOf(D(2026, 6, 21), Hemisphere.Northern, lat));
+        Assert.Null(WinterLight.SeasonOf(D(2026, 12, 21), Hemisphere.Northern, lat));
+    }
+
+    [Fact]
+    public void The_plants_list_follows_the_day_length_season()
+    {
+        var room = new Place { Name = "Room" };
+        var plant = new Plant { Nickname = "Bright", LikesLight = LightLevel.DirectSun, PlaceId = room.Id };
+        var places = new Places([room]);
+
+        Assert.Empty(WinterLight.Plants([plant], [], places, D(2026, 10, 1), Hemisphere.Northern, PutOffs.Empty(), 55.68));
+        Assert.Single(WinterLight.Plants([plant], [], places, D(2026, 12, 1), Hemisphere.Northern, PutOffs.Empty(), 55.68));
+        // Too far south for day length to tell, the fixed dates and the setting decide
+        Assert.Single(WinterLight.Plants([plant], [], places, D(2026, 12, 1), Hemisphere.Northern, PutOffs.Empty(), 10));
+        Assert.Empty(WinterLight.Plants([plant], [], places, D(2026, 12, 1), Hemisphere.Southern, PutOffs.Empty(), 10));
+    }
+}

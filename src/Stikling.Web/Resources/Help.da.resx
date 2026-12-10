@@ -1591,7 +1591,7 @@
     <value>Hvorfor skriver I dag at de korte dage nærmer sig?</value>
   </data>
   <data name="WinterLightA1" xml:space="preserve">
-    <value>Fra 15. oktober til udgangen af februar, eller fra 15. april til 31. august på den sydlige halvkugle, viser I dag de planter i din samling som du har sat til at kunne lide lyst uden direkte sol eller direkte sol, og som hverken har vækstlys eller står udendørs. Det er en påmindelse om at flytte dem tættere på et vindue eller tilføje et vækstlys på rummets side. Det ændrer aldrig en plante. &lt;em&gt;Ikke denne vinter&lt;/em&gt; skjuler påmindelsen til sæsonen er slut.</value>
+    <value>Fra 15. oktober til udgangen af februar, eller fra 15. april til 31. august på den sydlige halvkugle, viser I dag de planter i din samling som du har sat til at kunne lide lyst uden direkte sol eller direkte sol, og som hverken har vækstlys eller står udendørs. Det er en påmindelse om at flytte dem tættere på et vindue eller tilføje et vækstlys på rummets side. Det ændrer aldrig en plante. &lt;em&gt;Ikke denne vinter&lt;/em&gt; skjuler påmindelsen til sæsonen er slut. Har du sat hvor du er i Indstillinger, starter og slutter den i stedet efter dagens længde: når dagene er kortere end 10 t 30 der hvor du bor. Hvor dagene aldrig bliver så korte, bruger den de faste datoer.</value>
   </data>
   <data name="LabelQrQ" xml:space="preserve">
     <value>Kan en etiket åbne planten når jeg scanner den?</value>
@@ -1835,6 +1835,18 @@
   </data>
   <data name="LeadUpOnProblemA1" xml:space="preserve">
     <value>Mens et problem er åbent, viser siden hvad der skete med planten i de 30 dage før det begyndte: om den blev flyttet, ompottet eller gødet, fik nyt vækstmedie eller nyt lys, om der var skadedyr på planter i samme rum, og hvad der blev målt på dens plads. Listen viser kun det der er logget, og siger ikke hvad problemet skyldes.</value>
+  </data>
+  <data name="ColdNightQ" xml:space="preserve">
+    <value>Hvordan ser jeg hvilke planter der ikke tåler en kold nat?</value>
+  </data>
+  <data name="ColdNightA1" xml:space="preserve">
+    <value>Skriv den laveste temperatur hver plante tåler under &lt;em&gt;Hvad den kan lide&lt;/em&gt;, når du redigerer den. Åbn så &lt;em&gt;Kold nat&lt;/em&gt; på plantelisten, skriv hvor koldt det bliver, og du får de planter der ikke tåler det, først dem udendørs og så rum for rum. Der hentes ikke noget, og kun de værdier du selv har skrevet bruges. Planter uden laveste temperatur tælles under listen, men bliver ikke tjekket. Der gemmes ikke noget.</value>
+  </data>
+  <data name="DaylightQ" xml:space="preserve">
+    <value>Hvor kommer dagslystimerne fra?</value>
+  </data>
+  <data name="DaylightA1" xml:space="preserve">
+    <value>Skriv din breddegrad eller vælg en by under &lt;em&gt;Hvor du er, til dagslys&lt;/em&gt; i afsnittet I dag og pleje i Indstillinger. Timerne regnes ud på din enhed ud fra datoen, så der hentes ikke noget. De vises ved et rums vækstlys, ved siden af hvor mange timer om dagen hvert lys er tændt, og i noten om korte dage under I dag. Uden en breddegrad vises ingen af linjerne.</value>
   </data>
   <data name="WildMaterialQ" xml:space="preserve">
     <value>Hvor kommer linjen &quot;Fra materiale indsamlet i naturen&quot; fra?</value>

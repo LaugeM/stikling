@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Where" xml:space="preserve">
+    <value>Where you are, for daylight</value>
+    <comment>Label in Settings, Care section, over the city list and the latitude box.</comment>
+  </data>
+  <data name="PickCity" xml:space="preserve">
+    <value>Pick a city</value>
+    <comment>Label of the city list.</comment>
+  </data>
+  <data name="Latitude" xml:space="preserve">
+    <value>Latitude</value>
+    <comment>Label of the number box, in degrees.</comment>
+  </data>
+  <data name="LatitudeHint" xml:space="preserve">
+    <value>North of the equator is positive, south negative.</value>
+    <comment>Under the latitude box.</comment>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>Clear</value>
+    <comment>Link that removes the saved latitude.</comment>
+  </data>
+  <data name="Hint" xml:space="preserve">
+    <value>Used for the daylight hours on a room's grow lights and in the short days note on Today. The hours are worked out on this device, and nothing is fetched.</value>
+    <comment>Under the latitude box in Settings.</comment>
+  </data>
+  <data name="NotSet" xml:space="preserve">
+    <value>Not set</value>
+    <comment>First line of the city list, when no latitude is saved. Choosing it changes nothing.</comment>
+  </data>
+</root>

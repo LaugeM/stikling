@@ -72,4 +72,34 @@
     <value>direct sun</value>
     <comment>A rough light level, used inside a sentence.</comment>
   </data>
+  <data name="DaylightHours" xml:space="preserve">
+    <value>{0} h {1}</value>
+    <comment>A length of time. {0} is hours and {1} is two-digit minutes, like 7 h 05.</comment>
+  </data>
+  <data name="DaylightLess" xml:space="preserve">
+    <value>Daylight {0} today, {1} less than a week ago.</value>
+    <comment>{0} is the length of the day like 7 h 05 and {1} is like 6 minutes.</comment>
+  </data>
+  <data name="DaylightMore" xml:space="preserve">
+    <value>Daylight {0} today, {1} more than a week ago.</value>
+    <comment>{0} is the length of the day like 7 h 05 and {1} is like 6 minutes.</comment>
+  </data>
+  <data name="DaylightSame" xml:space="preserve">
+    <value>Daylight {0} today, about the same as a week ago.</value>
+    <comment>{0} is the length of the day like 7 h 05.</comment>
+  </data>
+  <data name="DaylightMinutes_One" xml:space="preserve">
+    <value>{0} minute</value>
+  </data>
+  <data name="DaylightMinutes_Other" xml:space="preserve">
+    <value>{0} minutes</value>
+  </data>
+  <data name="SunNeverSets" xml:space="preserve">
+    <value>The sun doesn't set today.</value>
+    <comment>Daylight line for a place with midnight sun.</comment>
+  </data>
+  <data name="SunNeverRises" xml:space="preserve">
+    <value>The sun doesn't rise today.</value>
+    <comment>Daylight line for a place in polar night.</comment>
+  </data>
 </root>

@@ -49,7 +49,7 @@
     <value>Til krydsninger og bytte: stiklinger der er lovet væk og spiretest af frø.</value>
   </data>
   <data name="ComingNextSeasons" xml:space="preserve">
-    <value>Kulde og årstider: den laveste temperatur en plante tåler, en liste over planter der skal ind før frosten, dagslængden der hvor du bor, og gode måneder at ompotte i.</value>
+    <value>Kulde og årstider: en liste over planter der skal ind før frosten, og gode måneder at ompotte i.</value>
   </data>
   <data name="ComingNextSharing" xml:space="preserve">
     <value>En offentlig side for kun én slægt eller ét tag.</value>
@@ -401,6 +401,12 @@
   </data>
   <data name="Dec2026NotLogged" xml:space="preserve">
     <value>"Jeg har mistet overblikket over vandingen" spørger nu hvornår du stoppede med at logge, så det du loggede før, stadig tæller. Perioden står på plantens side, hvor du kan rette eller fjerne den.</value>
+  </data>
+  <data name="Dec2026ColdNight" xml:space="preserve">
+    <value>Planter kan have en laveste temperatur, og Kold nat på plantelisten viser hvilke der ikke tåler en kold nat.</value>
+  </data>
+  <data name="Dec2026Daylight" xml:space="preserve">
+    <value>Sæt hvor du er i Indstillinger, så får du dagens dagslystimer ved et rums vækstlys og i noten om korte dage.</value>
   </data>
   <data name="Dec2026WildOrigin" xml:space="preserve">
     <value>Stiklinger og frøplanter af planter indsamlet i naturen viser nu hvor materialet kommer fra, og planter med samme samlerkode kan vises sammen.</value>

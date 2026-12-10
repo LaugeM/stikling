@@ -2096,7 +2096,7 @@
     <comment>Question in the "Plants" part of the Help page.</comment>
   </data>
   <data name="WinterLightA1" xml:space="preserve">
-    <value>From 15 October to the end of February, or 15 April to 31 August if you are in the southern hemisphere, Today lists the plants in your collection that you have set to like bright indirect light or direct sun and that have no grow light, when they aren't outdoors. It is a reminder to move them closer to a window or add a grow light on their room's page. It never changes a plant. &lt;em&gt;Not this winter&lt;/em&gt; hides it until the season is over.</value>
+    <value>From 15 October to the end of February, or 15 April to 31 August if you are in the southern hemisphere, Today lists the plants in your collection that you have set to like bright indirect light or direct sun and that have no grow light, when they aren't outdoors. It is a reminder to move them closer to a window or add a grow light on their room's page. It never changes a plant. &lt;em&gt;Not this winter&lt;/em&gt; hides it until the season is over. If you have set where you are in Settings, it starts and ends by the day length instead: when days are shorter than 10 h 30 where you live. Where the days never get that short, it keeps the fixed dates.</value>
     <comment>Answer to "Why does Today say short days are ahead?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="LabelQrQ" xml:space="preserve">
@@ -2422,6 +2422,22 @@
   <data name="LeadUpOnProblemA1" xml:space="preserve">
     <value>While a problem is open, its page lists what happened to the plant in the 30 days before it started: moves, repots, a new medium or light, feeds, pests on plants in the same room, and the readings of its spot. It only shows what was logged, and doesn't say what caused the problem.</value>
     <comment>Answer to "What is In the 30 days before on a problem?" on the Help page.</comment>
+  </data>
+  <data name="ColdNightQ" xml:space="preserve">
+    <value>How do I see which plants mind a cold night?</value>
+    <comment>Question in the "Plants" part of the Help page.</comment>
+  </data>
+  <data name="ColdNightA1" xml:space="preserve">
+    <value>Type the lowest temperature each plant takes under &lt;em&gt;What it likes&lt;/em&gt; when you edit it. Then open &lt;em&gt;Cold night&lt;/em&gt; on the Plants list, type how cold it will get, and it lists the plants that mind it, outdoors first and then by room. Nothing is fetched, and only the values you typed are used. Plants with no lowest temperature are counted under the list but not checked. Nothing is saved.</value>
+    <comment>Answer to "How do I see which plants mind a cold night?" on the Help page. Keep the HTML tags where they are.</comment>
+  </data>
+  <data name="DaylightQ" xml:space="preserve">
+    <value>Where do the daylight hours come from?</value>
+    <comment>Question in the "Plants" part of the Help page.</comment>
+  </data>
+  <data name="DaylightA1" xml:space="preserve">
+    <value>Type your latitude or pick a city under &lt;em&gt;Where you are, for daylight&lt;/em&gt; in the Care section of Settings. The hours are worked out on your device from the date, so nothing is fetched. They show on a room's grow lights, beside the hours a day of each lamp, and in the short days note on Today. Without a latitude none of these lines show.</value>
+    <comment>Answer to "Where do the daylight hours come from?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="WildMaterialQ" xml:space="preserve">
     <value>Where does &quot;From wild material&quot; come from?</value>
