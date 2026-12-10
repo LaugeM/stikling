@@ -975,4 +975,7 @@
   <data name="NeedsAHandToday" xml:space="preserve">
     <value>kræver en ekstra hånd: {0}</value>
   </data>
+  <data name="ListCodeFilter" xml:space="preserve">
+    <value>Kodefilter</value>
+  </data>
 </root>

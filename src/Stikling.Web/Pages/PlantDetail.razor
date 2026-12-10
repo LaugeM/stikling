@@ -403,6 +403,17 @@ else
                 <p class="profile-facts">@PlantGivenText.LastTakenLine(lastTaken, Today)</p>
             }
 
+            @if (OriginLine is not null || sharingCode.Count > 0)
+            {
+                <p class="profile-facts">
+                    @OriginLine
+                    @if (sharingCode.Count > 0 && lineageOrigin?.Code is { } sharedCode)
+                    {
+                        @(OriginLine is not null ? " · " : "")<a class="link-action" href="plants?code=@Uri.EscapeDataString(sharedCode)">@Plural.Of(sharingCode.Count, Strings.PlantDetail.SameCode_One, Strings.PlantDetail.SameCode_Other)</a>
+                    }
+                </p>
+            }
+
             @if (HasFamily)
             {
                 <p class="profile-facts">
@@ -849,6 +860,22 @@ else
                         {
                             <p class="family-hint">@GenerationLine(there)</p>
                         }
+                    }
+                    @if (sharingCode.Count > 0 && lineageOrigin?.Code is { } sharedCodeText)
+                    {
+                        <h3>@F(Strings.PlantDetail.SameCodeHeading, sharedCodeText)</h3>
+                        <ul class="family-list">
+                            @foreach (var sharing in sharingCode)
+                            {
+                                <li>
+                                    <a href="plants/@sharing.Id">@sharing.DisplayName</a>
+                                    @if (!sharing.InCollection)
+                                    {
+                                        <span class="text-body-secondary small"> · @Labels.StatusOf(sharing)</span>
+                                    }
+                                </li>
+                            }
+                        </ul>
                     }
                     @if (plantCrosses.Count > 0)
                     {
@@ -1584,6 +1611,7 @@ else
 
             case More.PassOn:
                 <PassOnPanel SubjectType="SubjectType.Plant" SubjectId="plant.Id" Name="@plant.DisplayName"
+                             CarriedNote="@(string.IsNullOrWhiteSpace(plant.NameNote) ? lineageOrigin?.CarriedNote : null)" OnAddNote="AddCarriedNoteAsync"
                              OnDone="() => more = More.None" OnChangePage="ChangePassOnPage" />
                 break;
 
@@ -2150,6 +2178,31 @@ else
     private WateringForm WaterForm => WateringForms.Of(plant!, id => pots.FirstOrDefault(p => p.Id == id));
 
     private Generation? generation;
+    private LineageOrigin? lineageOrigin;
+    private IReadOnlyList<Plant> sharingCode = [];
+
+    // "From wild material, Sumatra W&H 170", worked out from the parents each time and never written to the plant
+    private string? OriginLine
+    {
+        get
+        {
+            if (lineageOrigin is not { } origin)
+                return null;
+            var own = Stikling.Core.Models.PlantNames.Note(plant?.NameNote);
+            var note = own ?? origin.CarriedNote;
+            if (origin.WildSource is not null)
+                return note is null ? Strings.PlantDetail.OriginFromWildNoNote : F(Strings.PlantDetail.OriginFromWild, note);
+            return own is null && origin.CarriedNote is not null ? F(Strings.PlantDetail.OriginFromParentLine, origin.CarriedNote) : null;
+        }
+    }
+
+    private async Task AddCarriedNoteAsync(string note)
+    {
+        if (plant is null)
+            return;
+        await PlantService.SetNameNoteAsync(plant.Id, note);
+        await LoadAsync();
+    }
 
     // "3rd generation from the kitchen Monstera", the oldest one linking to its page
     private MarkupString GenerationLine(Generation g) =>
@@ -2537,6 +2590,8 @@ else
                 .ToList();
             fromPropagation = allPropagations.FirstOrDefault(p => p.Id == plant.FromPropagationId);
             var crossBook = crossBookTask.Result;
+            lineageOrigin = LineageOrigins.For(plant, all, crossBook.Crossings);
+            sharingCode = lineageOrigin.Code is { } code ? LineageOrigins.SharingCode(code, all, plant.Id, crossBook.Crossings) : [];
             crossOrigin = crossBook.OriginOf(plant);
             plantCrosses = [.. crossBook.CrossesOf(plant, asPollenParent: false), .. crossBook.CrossesOf(plant, asPollenParent: true).Where(c => !c.IsSelf)];
             earlierUntil = fromPropagation is null ? null : CarriedPhotos.PotUpDay(plant, plantEntriesTask.Result, Time);

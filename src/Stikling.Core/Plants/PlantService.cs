@@ -488,6 +488,19 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
         await plants.SaveAsync(plant);
     }
 
+    /// <summary>
+    /// Writes a locality or code into the plant's own name note, but only when it has none. Never overwrites.
+    /// The plant is read again first, since a sync may have changed it after the page loaded it.
+    /// </summary>
+    public async Task SetNameNoteAsync(Guid id, string note)
+    {
+        var cleaned = PlantNames.Note(note);
+        if (cleaned is null || await plants.GetAsync(id) is not { IsDeleted: false } plant || PlantNames.Note(plant.NameNote) is not null)
+            return;
+        plant.NameNote = cleaned;
+        await plants.SaveAsync(plant);
+    }
+
     /// <summary>Keeps a plant off the public collection page, or lets it show again. Nothing goes on the history.</summary>
     public async Task SetHiddenFromPublicPageAsync(Plant plant, bool hidden)
     {
