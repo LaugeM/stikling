@@ -61,7 +61,8 @@ public static partial class LineageOrigins
 
     /// <summary>
     /// Goes up the line from a record. It stops at a guessed parent, at one that is gone, at a cycle, and at a
-    /// cross of two different plants, where it carries something only when both parents lead to the same code.
+    /// cross of two different plants. There it carries a code only when both parents lead to the same one, and is wild
+    /// only when both parents are or come from wild material.
     /// </summary>
     private static LineageOrigin Walk(string? own, Step step, Dictionary<Guid, Plant> byId, LineageCrossings crossings,
         HashSet<Guid> seen)
@@ -84,9 +85,9 @@ public static partial class LineageOrigins
                     {
                         carried ??= seedSide.Code;
                         code ??= seedSide.Code;
-                        if (wild is null && seedSide.Wild is not null && pollenSide.Wild is not null)
-                            wild = seedSide.Wild;
                     }
+                    if (seedSide.Wild is not null && pollenSide.Wild is not null)
+                        wild ??= seedSide.Wild;
                 }
                 break;
             }

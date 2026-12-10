@@ -909,6 +909,17 @@ else
             await Task.Yield();
             paneId = Open;
         }
+        // A link to another code, from the plant in the pane, changes the address of this same page
+        if (CodeFilter != codeSeen)
+        {
+            codeSeen = CodeFilter;
+            if (CodeAsked is { } code)
+            {
+                ClearFilters();
+                PickCode(code);
+                await LoadAsync();
+            }
+        }
     }
 
     private static (StatusFilter Value, string Label)[] statusOptions =>
@@ -946,6 +957,7 @@ else
     private StatusFilter status = StatusFilter.Active;
     private PlantStatus? goneAs; // under Gone: how they left, null for all
     private string? genus; // only this genus, from the collection page
+    private string? codeSeen; // the code last read from the address
     private string? codePick; // only the plants sharing this collector code, from a plant's page
     private IReadOnlySet<Guid>? codeIds; // those plants, found again whenever the plants load
     private bool noGenus; // only the plants with no genus
@@ -1023,11 +1035,9 @@ else
             noGenus = GenusFilter.Trim().Equals("none", StringComparison.OrdinalIgnoreCase);
             genus = noGenus ? null : GenusFilter.Trim();
         }
-        if (Stikling.Core.Models.PlantNames.Note(CodeFilter) is { } codeText && LineageOrigins.CodeKey(codeText) is not null)
-        {
-            codePick = codeText;
-            status = StatusFilter.All; // a code is asked for by name, so show every plant carrying it
-        }
+        codeSeen = CodeFilter;
+        if (CodeAsked is { } code)
+            PickCode(code);
         if (Enum.TryParse<PlantSort>(await Device.GetAsync(SortKey), out var stored) && Enum.IsDefined(stored))
             sort = stored;
         view = await Device.GetAsync(ViewKey) switch { "Grid" => PlantView.Grid, "Table" => PlantView.Table, _ => PlantView.List };
@@ -1036,6 +1046,16 @@ else
         tableSort = CoreTable.ParseSort(await Device.GetAsync(TableSortKey), fields);
         await LoadAsync();
         PickPlace();
+    }
+
+    // The code in the address, when it is one that plants can share
+    private string? CodeAsked =>
+        Stikling.Core.Models.PlantNames.Note(CodeFilter) is { } text && LineageOrigins.CodeKey(text) is not null ? text : null;
+
+    private void PickCode(string code)
+    {
+        codePick = code;
+        status = StatusFilter.All; // a code is asked for by name, so show every plant carrying it
     }
 
     // The room or spot asked for, set the way the dropdown and the spot chips do. One with no plants in
@@ -1113,7 +1133,8 @@ else
         var wishesTask = WishService.GetAllAsync();
         var shelfPlaceIdsTask = ShelfService.PhotoPlaceIdsAsync();
         var everyPlantTask = Repository.GetAllAsync();
-        var crossBookTask = codePick is null ? null : CrossService.GetBookAsync(); // only a code filter needs the pollen parents
+        var code = codePick;
+        var crossBookTask = code is null ? null : CrossService.GetBookAsync(); // only a code filter needs the pollen parents
         var placesTask = RoomService.GetPlacesAsync();
         var lampsTask = LightService.GetAllAsync();
         var careLogsTask = CareLogRepository.GetAllAsync();
@@ -1141,7 +1162,9 @@ else
         var everyPlant = everyPlantTask.Result;
         IReadOnlyList<Plant> loadedPlants = [.. everyPlant.Where(p => !p.LivesElsewhere)];  // ones that live with someone else are only parents, not in this list
         all = loadedPlants;
-        codeIds = codePick is null ? null : LineageOrigins.SharingCode(codePick, everyPlant, null, (await crossBookTask!).Crossings).Select(p => p.Id).ToHashSet();
+        var sharing = code is null ? null : LineageOrigins.SharingCode(code, everyPlant, null, (await crossBookTask!).Crossings).Select(p => p.Id).ToHashSet();
+        if (codePick == code) // another code may have been picked while this loaded
+            codeIds = sharing;
         places = placesTask.Result;
         var lamps = lampsTask.Result;
         litIds = loadedPlants.Where(p => GrowLights.IsLit(p, lamps, places)).Select(p => p.Id).ToHashSet();

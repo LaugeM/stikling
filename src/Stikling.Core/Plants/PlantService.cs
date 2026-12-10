@@ -490,11 +490,12 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
 
     /// <summary>
     /// Writes a locality or code into the plant's own name note, but only when it has none. Never overwrites.
+    /// The plant is read again first, since a sync may have changed it after the page loaded it.
     /// </summary>
-    public async Task SetNameNoteAsync(Plant plant, string note)
+    public async Task SetNameNoteAsync(Guid id, string note)
     {
         var cleaned = PlantNames.Note(note);
-        if (cleaned is null || PlantNames.Note(plant.NameNote) is not null)
+        if (cleaned is null || await plants.GetAsync(id) is not { IsDeleted: false } plant || PlantNames.Note(plant.NameNote) is not null)
             return;
         plant.NameNote = cleaned;
         await plants.SaveAsync(plant);

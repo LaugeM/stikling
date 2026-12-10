@@ -596,11 +596,12 @@ public sealed class PropagationService(
 
     /// <summary>
     /// Writes a locality or code into the propagation's own name note, but only when it has none. Never overwrites.
+    /// The propagation is read again first, since a sync may have changed it after the page loaded it.
     /// </summary>
-    public async Task SetNameNoteAsync(Propagation propagation, string note)
+    public async Task SetNameNoteAsync(Guid id, string note)
     {
         var cleaned = PlantNames.Note(note);
-        if (cleaned is null || PlantNames.Note(propagation.NameNote) is not null)
+        if (cleaned is null || await propagations.GetAsync(id) is not { IsDeleted: false } propagation || PlantNames.Note(propagation.NameNote) is not null)
             return;
         propagation.NameNote = cleaned;
         await propagations.SaveAsync(propagation);

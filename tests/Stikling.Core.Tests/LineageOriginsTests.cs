@@ -189,11 +189,26 @@ public class LineageOriginsTests
         await plants.SaveAsync(filled);
         var service = new PlantService(plants, new FakeTimelineRepository(), new FixedTime(Now));
 
-        await service.SetNameNoteAsync(empty, "  W&H 170 ");
-        await service.SetNameNoteAsync(filled, "W&H 170");
+        await service.SetNameNoteAsync(empty.Id, "  W&H 170 ");
+        await service.SetNameNoteAsync(filled.Id, "W&H 170");
 
         Assert.Equal("W&H 170", plants.Plants[empty.Id].NameNote);
         Assert.Equal("Mine 1", plants.Plants[filled.Id].NameNote);
+    }
+
+    [Fact]
+    public async Task Setting_a_name_note_checks_the_stored_plant_not_one_read_earlier()
+    {
+        var plants = new FakePlantRepository();
+        var plant = new Plant { Nickname = "Hoya" };
+        await plants.SaveAsync(plant);
+        // A sync brings in a note written on another device after the page read the plant
+        plants.Plants[plant.Id] = new Plant { Id = plant.Id, Nickname = "Hoya", NameNote = "Mine 1" };
+        var service = new PlantService(plants, new FakeTimelineRepository(), new FixedTime(Now));
+
+        await service.SetNameNoteAsync(plant.Id, "W&H 170");
+
+        Assert.Equal("Mine 1", plants.Plants[plant.Id].NameNote);
     }
 
     [Fact]
@@ -207,8 +222,8 @@ public class LineageOriginsTests
         var service = new PropagationService(propagations, new FakePlantRepository(), new FakeTimelineRepository(),
             new FakePropagationCareLogRepository(), new FakeCareLogRepository(), new FakePhotoRepository(), new FixedTime(Now));
 
-        await service.SetNameNoteAsync(empty, "W&H 170");
-        await service.SetNameNoteAsync(filled, "W&H 170");
+        await service.SetNameNoteAsync(empty.Id, "W&H 170");
+        await service.SetNameNoteAsync(filled.Id, "W&H 170");
 
         Assert.Equal("W&H 170", propagations.Propagations[empty.Id].NameNote);
         Assert.Equal("Mine 1", propagations.Propagations[filled.Id].NameNote);
@@ -334,7 +349,7 @@ public class LineageOriginsTests
     }
 
     [Fact]
-    public void A_cross_of_two_different_codes_carries_nothing()
+    public void A_cross_of_two_different_codes_carries_no_code_but_is_wild_when_both_are()
     {
         var seed = Wild("Seed", "W&H 170");
         var pollen = Wild("Pollen", "W&H 171");
@@ -342,7 +357,7 @@ public class LineageOriginsTests
 
         var origin = LineageOrigins.For(sown.Seedling, sown.With(seed, pollen), sown.Crossings);
 
-        Assert.Equal(new LineageOrigin(null, null, null), origin);
+        Assert.Equal(new LineageOrigin(seed, null, null), origin);
     }
 
     [Fact]
@@ -450,7 +465,7 @@ public class LineageOriginsTests
         var all = sown.With(seed, pollen).Append(cutting).Append(cuttingOfThat).ToArray();
         var origin = LineageOrigins.For(cuttingOfThat, all, sown.Crossings);
 
-        Assert.Equal(new LineageOrigin(null, null, null), origin);
+        Assert.Equal(new LineageOrigin(seed, null, null), origin);
     }
 
     [Fact]
@@ -493,7 +508,7 @@ public class LineageOriginsTests
         var differing = LineageOrigins.For(sown.Sowing, [seed, pollen], sown.Crossings);
         var same = LineageOrigins.For(matchingSown.Sowing, [seed, matching], matchingSown.Crossings);
 
-        Assert.Equal(new LineageOrigin(null, null, null), differing);
+        Assert.Equal(new LineageOrigin(seed, null, null), differing);
         Assert.Equal("W&H 170", same.Code);
         Assert.Same(seed, same.WildSource);
     }
