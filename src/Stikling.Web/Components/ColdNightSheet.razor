@@ -13,12 +13,12 @@
             <div class="mb-3">
                 <label class="form-label" for="@nightId">@Strings.ColdNight.HowCold</label>
                 <div class="input-group">
-                    <input id="@nightId" type="number" step="1" class="form-control" @bind="night" @bind:event="oninput" />
+                    <input id="@nightId" type="number" step="1" class="form-control" @bind="nightText" @bind:event="oninput" />
                     <span class="input-group-text">@Climate.TemperatureUnitName</span>
                 </div>
             </div>
 
-            @if (night is { } typed)
+            @if (Night is { } typed)
             {
                 var nightC = Climate.TemperatureFromInput(typed, 2);
                 var groups = Plants.Count == 0 ? [] : ColdNight.Mind(Plants, Places, nightC);
@@ -71,13 +71,18 @@
     private readonly string nightId = $"cold-night-{Guid.NewGuid():N}";
 
     // The night's lowest, in the unit chosen in Settings
-    private decimal? night;
+    private string nightText = "";
+
+    // Bound as text, so a minus on its own isn't wiped while typing
+    private decimal? Night =>
+        decimal.TryParse(nightText, NumberStyles.Float, CultureInfo.InvariantCulture, out var typed) ? typed : null;
+
     private bool wasOpen;
 
     protected override void OnParametersSet()
     {
         if (Open && !wasOpen)
-            night = Math.Round(Climate.TemperatureToInput(5), 0, MidpointRounding.AwayFromZero);
+            nightText = Math.Round(Climate.TemperatureToInput(5), 0, MidpointRounding.AwayFromZero).ToString(CultureInfo.InvariantCulture);
         wasOpen = Open;
     }
 

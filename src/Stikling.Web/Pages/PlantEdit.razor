@@ -883,21 +883,23 @@ else
     };
 
     // Typed in the unit chosen in Settings and stored in °C, with two decimals so a number typed in °F comes back as typed.
-    // What was typed is kept as it is while the field is being typed in, so the box never rewrites it. Empty clears it.
-    private decimal? lowestTyped;
+    // It is bound as text and kept as typed, so the box never rewrites it and a minus on its own stays. Empty clears it.
+    private string? lowestTyped;
     private decimal? lowestTypedAs;
 
-    private decimal? LowestTemperatureInput
+    private string LowestTemperatureInput
     {
-        get => plant?.LowestTemperature is not { } c ? null
-            : lowestTyped is { } typed && lowestTypedAs == c ? typed : Climate.TemperatureToInput(c) / 1.0000000000000000000000000000m; // dividing drops a trailing zero, so 76 shows as 76 and not 76.0
+        get => lowestTyped is not null && lowestTypedAs == plant?.LowestTemperature ? lowestTyped
+            : plant?.LowestTemperature is { } c ? Climate.TemperatureToInput(c).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) : "";
         set
         {
             if (plant is null)
                 return;
 
             lowestTyped = value;
-            lowestTypedAs = plant.LowestTemperature = value is { } typed ? Climate.TemperatureFromInput(typed, 2) : null;
+            lowestTypedAs = plant.LowestTemperature =
+                decimal.TryParse(value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var typed)
+                    ? Climate.TemperatureFromInput(typed, 2) : null;
         }
     }
 

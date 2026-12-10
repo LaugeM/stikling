@@ -39,10 +39,7 @@
     private async Task PickCityAsync(ChangeEventArgs e)
     {
         var picked = cities.FirstOrDefault(c => c.Name == e.Value?.ToString());
-        if (picked.Name is null)
-            return;
-
-        latitude = picked.Latitude;
+        latitude = picked.Name is null ? null : picked.Latitude;
         await SaveAsync();
     }
 
