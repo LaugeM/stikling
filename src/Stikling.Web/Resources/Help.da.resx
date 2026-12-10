@@ -1836,4 +1836,10 @@
   <data name="LeadUpOnProblemA1" xml:space="preserve">
     <value>Mens et problem er åbent, viser siden hvad der skete med planten i de 30 dage før det begyndte: om den blev flyttet, ompottet eller gødet, fik nyt vækstmedie eller nyt lys, om der var skadedyr på planter i samme rum, og hvad der blev målt på dens plads. Listen viser kun det der er logget, og siger ikke hvad problemet skyldes.</value>
   </data>
+  <data name="WildMaterialQ" xml:space="preserve">
+    <value>Hvor kommer linjen &quot;Fra materiale indsamlet i naturen&quot; fra?</value>
+  </data>
+  <data name="WildMaterialA1" xml:space="preserve">
+    <value>En stikling eller frøplante af en plante der er markeret &lt;em&gt;Indsamlet i naturen&lt;/em&gt; skriver det under navnet, sammen med lokaliteten eller koden fra den plante den kom af, fx &lt;em&gt;Fra materiale indsamlet i naturen, Sumatra W&amp;amp;H 170&lt;/em&gt;. Det regnes ud fra forældrene hver gang siden vises, så der bliver ikke skrevet noget på stiklingerne, og ældre planter viser det også. Har en plante ingen lokalitet eller kode selv, men en af dens forældre har, viser den den fra forældrelinjen. Planter hvor lokaliteten eller koden er skrevet ens og har et tal i sig, har samme kode, og så er det nok den samme indsamling og den samme klon. Plantens side viser hvor mange andre planter der har samme kode, viser dem i afsnittet Familie og linker til plantelisten indsnævret til den kode. En plante der er opstået ved en krydsning mellem to forskellige planter, viser kun en kode hvis begge forældre har den samme, og siger kun at den er fra materiale indsamlet i naturen hvis begge forældre kan føres tilbage til planter indsamlet i naturen. En forælder markeret som gæt (&lt;em&gt;nok fra&lt;/em&gt;) følges aldrig. En lokalitet bliver aldrig udfyldt ud fra hvor arten vokser vildt. Når du giver en plante eller stikling videre, kan du vælge at tilføje koden til navnet, så den nye ejer også får den med.</value>
+  </data>
 </root>

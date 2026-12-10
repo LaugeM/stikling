@@ -225,6 +225,7 @@ builder.Services.AddScoped<IndexedDbSyncStore>();
 builder.Services.AddScoped<NotificationService>();
 builder.Services.AddScoped<CalendarFeedService>();
 builder.Services.AddScoped<SyncRunner>();
+builder.Services.AddScoped<ISyncNow>(sp => sp.GetRequiredService<SyncRunner>());
 
 var host = builder.Build();
 var jsRuntime = (IJSInProcessRuntime)host.Services.GetRequiredService<IJSRuntime>();

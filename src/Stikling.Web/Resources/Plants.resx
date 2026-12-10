@@ -1139,4 +1139,8 @@
     <value>needs a hand: {0}</value>
     <comment>Added to a plant's Needs attention row on Today, so a helper knows before they go. {0} is the marks, like "high up".</comment>
   </data>
+  <data name="ListCodeFilter" xml:space="preserve">
+    <value>Code filter</value>
+    <comment>Label of the group holding the chip for one collector code in the plants list.</comment>
+  </data>
 </root>
