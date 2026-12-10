@@ -63,6 +63,28 @@ public class CareLikesTests
     }
 
     [Fact]
+    public void The_lowest_temperature_counts_as_a_need_and_is_changed_and_copied()
+    {
+        var from = Monstera(p => p.LowestTemperature = 10.5m);
+        var to = Monstera();
+
+        Assert.True(CareLikes.HasAny(from));
+        Assert.Equal([LikesField.LowestTemperature], CareLikes.Changed(to, from));
+
+        CareLikes.Copy(from, to, [LikesField.LowestTemperature]);
+        Assert.Equal(10.5m, to.LowestTemperature);
+        Assert.Equal(10.5m, from.Duplicate().LowestTemperature);
+    }
+
+    [Theory]
+    [InlineData(-60, true)]
+    [InlineData(40, true)]
+    [InlineData(-60.1, false)]
+    [InlineData(40.1, false)]
+    public void The_lowest_temperature_has_limits(double c, bool valid) =>
+        Assert.Equal(valid, Monstera(p => p.LowestTemperature = (decimal)c).Validate(Today).Count == 0);
+
+    [Fact]
     public void Copy_sets_only_the_given_fields()
     {
         var from = Monstera(p =>

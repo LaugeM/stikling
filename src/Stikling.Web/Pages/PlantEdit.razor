@@ -346,6 +346,15 @@ else
                         </InputSelect>
                     </div>
                 }
+                <div class="mb-3">
+                    <label class="form-label" for="likes-lowest">@Strings.PlantEdit.LowestTemperature</label>
+                    <div class="input-group">
+                        <input id="likes-lowest" type="number" step="0.1" class="form-control" aria-describedby="likes-lowest-help"
+                               @bind="LowestTemperatureInput" @bind:event="oninput" />
+                        <span class="input-group-text">@Climate.TemperatureUnitName</span>
+                    </div>
+                    <div id="likes-lowest-help" class="form-text">@Strings.PlantEdit.LowestTemperatureHelp</div>
+                </div>
                 <div class="form-check form-switch mb-1">
                     <input class="form-check-input" type="checkbox" role="switch" id="eats-it"
                            checked="@plant.EatsIt" aria-describedby="eats-it-help"
@@ -869,14 +878,35 @@ else
         LikesField.Water => p.LikesWater is { } water ? Labels.For(water) : Strings.PlantEdit.NoWaterNeed,
         LikesField.Humidity => p.LikesHumidity is { } humidity ? Labels.For(humidity) : Strings.PlantEdit.NoHumidityNeed,
         LikesField.Season => p.GrowingSeason is { } season ? Labels.For(season) : Strings.PlantEdit.NoSeason,
+        LikesField.LowestTemperature => p.LowestTemperature is { } lowest ? Climate.Temperature(lowest) : Strings.PlantEdit.NoLowestTemperature,
         _ => p.RestHow is { } rest ? Labels.For(rest) : Strings.PlantEdit.NoRest
     };
+
+    // Typed in the unit chosen in Settings and stored in °C, with two decimals so a number typed in °F comes back as typed.
+    // What was typed is kept as it is while the field is being typed in, so the box never rewrites it. Empty clears it.
+    private decimal? lowestTyped;
+    private decimal? lowestTypedAs;
+
+    private decimal? LowestTemperatureInput
+    {
+        get => plant?.LowestTemperature is not { } c ? null
+            : lowestTyped is { } typed && lowestTypedAs == c ? typed : Climate.TemperatureToInput(c) / 1.0000000000000000000000000000m; // dividing drops a trailing zero, so 76 shows as 76 and not 76.0
+        set
+        {
+            if (plant is null)
+                return;
+
+            lowestTyped = value;
+            lowestTypedAs = plant.LowestTemperature = value is { } typed ? Climate.TemperatureFromInput(typed, 2) : null;
+        }
+    }
 
     private string? LikesSummary => plant is null ? null : Joined(
         plant.LikesLight is { } light ? Labels.For(light) : null,
         plant.LikesWater is { } water ? Labels.For(water) : null,
         plant.LikesHumidity is { } humidity ? Labels.For(humidity) : null,
         plant.GrowingSeason is { } season ? Labels.For(season) : null,
+        plant.LowestTemperature is { } lowest ? F(Strings.Plants.DownTo, Climate.Temperature(lowest)) : null,
         plant.EatsIt ? Strings.PlantEdit.EatsIt : null);
     private bool openPot;
     private bool openTags;

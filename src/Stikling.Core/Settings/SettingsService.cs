@@ -198,6 +198,16 @@ public sealed class SettingsService(ISettingsRepository settings)
         await settings.SaveAsync(current);
     }
 
+    /// <summary>Sets the latitude daylight hours are worked out for, clamped to -90..90 and kept to 2 decimals. Null clears it.</summary>
+    public async Task SetLatitudeAsync(double? latitude)
+    {
+        var current = await GetAsync();
+        current.Latitude = latitude is { } value && !double.IsNaN(value)
+            ? Math.Round(Math.Clamp(value, -90, 90), 2, MidpointRounding.AwayFromZero)
+            : null;
+        await settings.SaveAsync(current);
+    }
+
     /// <summary>Sets how long after watering Today reminds you to empty the outer pot. 0 turns it off.</summary>
     public async Task SetEmptyOuterPotMinutesAsync(int minutes)
     {

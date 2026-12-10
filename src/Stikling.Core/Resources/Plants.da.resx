@@ -321,4 +321,7 @@
   <data name="ErrViewNeedsName" xml:space="preserve">
     <value>Giv visningen et navn.</value>
   </data>
+  <data name="ErrLowestTemperature" xml:space="preserve">
+    <value>Den laveste temperatur skal ligge mellem {0} og {1}.</value>
+  </data>
 </root>

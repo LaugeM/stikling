@@ -1,0 +1,90 @@
+@* A Sheet that takes the night's lowest temperature and lists the plants that don't take it: outdoors first, then by room.
+   It only lists. Nothing is saved, and the whole collection is checked, not the filtered list. *@
+@using System.Globalization
+
+<Sheet Title="@Strings.ColdNight.Title" Open="Open" OpenChanged="OpenChanged">
+    <div class="cold-night">
+        @if (!ColdNight.AnyKnown(Plants))
+        {
+            <p class="text-body-secondary">@Strings.ColdNight.NoneHaveOne</p>
+        }
+        else
+        {
+            <div class="mb-3">
+                <label class="form-label" for="@nightId">@Strings.ColdNight.HowCold</label>
+                <div class="input-group">
+                    <input id="@nightId" type="number" step="1" class="form-control" @bind="night" @bind:event="oninput" />
+                    <span class="input-group-text">@Climate.TemperatureUnitName</span>
+                </div>
+            </div>
+
+            @if (night is { } typed)
+            {
+                var nightC = Climate.TemperatureFromInput(typed, 2);
+                var groups = Plants.Count == 0 ? [] : ColdNight.Mind(Plants, Places, nightC);
+                @if (groups.Count == 0)
+                {
+                    <p class="text-body-secondary">@F(Strings.ColdNight.NoneMind, Climate.Temperature(nightC))</p>
+                }
+                @foreach (var group in groups)
+                {
+                    <h3 class="section-label">@GroupName(group)</h3>
+                    <ul class="item-list">
+                        @foreach (var plant in group.Plants)
+                        {
+                            <li @key="plant.Id">
+                                <a class="item-card" href="plants/@plant.Id">
+                                    <SubjectThumb Subject="plant" />
+                                    <div class="item-text">
+                                        <div class="item-name">@plant.DisplayName</div>
+                                        <div class="item-meta"><span>@F(Strings.ColdNight.TakesDownTo, Climate.Temperature(plant.LowestTemperature!.Value))</span></div>
+                                    </div>
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                }
+            }
+
+            @if (ColdNight.Unknown(Plants) is > 0 and var unknown)
+            {
+                <p class="text-body-secondary small">@Plural.Of(unknown, Strings.ColdNight.Unknown_One, Strings.ColdNight.Unknown_Other)</p>
+            }
+        }
+    </div>
+</Sheet>
+
+@code {
+    [Parameter]
+    public bool Open { get; set; }
+
+    [Parameter]
+    public EventCallback<bool> OpenChanged { get; set; }
+
+    /// <summary>The whole collection's plants. Ones that are gone or deleted are left out here.</summary>
+    [Parameter]
+    public IReadOnlyList<Plant> Plants { get; set; } = [];
+
+    [Parameter]
+    public Places Places { get; set; } = Places.None;
+
+    private readonly string nightId = $"cold-night-{Guid.NewGuid():N}";
+
+    // The night's lowest, in the unit chosen in Settings
+    private decimal? night;
+    private bool wasOpen;
+
+    protected override void OnParametersSet()
+    {
+        if (Open && !wasOpen)
+            night = Math.Round(Climate.TemperatureToInput(5), 0, MidpointRounding.AwayFromZero);
+        wasOpen = Open;
+    }
+
+    private static string GroupName(ColdNightGroup group) => group.Kind switch
+    {
+        ColdNightGroupKind.Outdoors => Strings.ColdNight.Outdoors,
+        ColdNightGroupKind.Room => group.Room!.Name,
+        _ => Strings.ColdNight.NoRoom
+    };
+}

@@ -57,4 +57,28 @@
   <data name="LevelDirectSun" xml:space="preserve">
     <value>direkte sol</value>
   </data>
+  <data name="DaylightHours" xml:space="preserve">
+    <value>{0} t {1}</value>
+  </data>
+  <data name="DaylightLess" xml:space="preserve">
+    <value>Dagslys i dag: {0}, {1} mindre end for en uge siden.</value>
+  </data>
+  <data name="DaylightMore" xml:space="preserve">
+    <value>Dagslys i dag: {0}, {1} mere end for en uge siden.</value>
+  </data>
+  <data name="DaylightSame" xml:space="preserve">
+    <value>Dagslys i dag: {0}, omtrent det samme som for en uge siden.</value>
+  </data>
+  <data name="DaylightMinutes_One" xml:space="preserve">
+    <value>{0} minut</value>
+  </data>
+  <data name="DaylightMinutes_Other" xml:space="preserve">
+    <value>{0} minutter</value>
+  </data>
+  <data name="SunNeverSets" xml:space="preserve">
+    <value>Solen går ikke ned i dag.</value>
+  </data>
+  <data name="SunNeverRises" xml:space="preserve">
+    <value>Solen står ikke op i dag.</value>
+  </data>
 </root>

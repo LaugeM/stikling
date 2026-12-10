@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Where" xml:space="preserve">
+    <value>Hvor du er, til dagslys</value>
+  </data>
+  <data name="PickCity" xml:space="preserve">
+    <value>Vælg en by</value>
+  </data>
+  <data name="Latitude" xml:space="preserve">
+    <value>Breddegrad</value>
+  </data>
+  <data name="LatitudeHint" xml:space="preserve">
+    <value>Nord for ækvator er positiv, syd er negativ.</value>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>Ryd</value>
+  </data>
+  <data name="Hint" xml:space="preserve">
+    <value>Bruges til dagslystimerne ved et rums vækstlys og i noten om korte dage under I dag. Timerne regnes ud på denne enhed, og der hentes ikke noget.</value>
+  </data>
+  <data name="NotSet" xml:space="preserve">
+    <value>Ikke sat</value>
+  </data>
+</root>

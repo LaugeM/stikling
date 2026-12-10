@@ -346,4 +346,8 @@
     <value>Give the view a name.</value>
     <comment>Error when a saved view of the Plants list is saved without a name.</comment>
   </data>
+  <data name="ErrLowestTemperature" xml:space="preserve">
+    <value>The lowest temperature has to be between {0} and {1}.</value>
+    <comment>{0} and {1} are temperatures with their unit, like -60 °C and 40 °C.</comment>
+  </data>
 </root>

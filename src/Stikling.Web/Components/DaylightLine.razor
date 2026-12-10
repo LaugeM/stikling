@@ -1,0 +1,29 @@
+@* Today's daylight hours as one line, for a room's grow lights and a lamp's sheet. Shows nothing without a latitude in Settings. *@
+@using Stikling.Core.Lights
+@using Stikling.Core.Settings
+@inject SettingsService SettingsService
+@inject TimeProvider Time
+
+<ReloadOnSync Reload="LoadAsync" />
+
+@if (daylight is not null)
+{
+    <p class="@Class">@DaylightText.Line(daylight)</p>
+}
+
+@code {
+    /// <summary>The classes of the paragraph, like "settings-hint".</summary>
+    [Parameter]
+    public string Class { get; set; } = "settings-hint";
+
+    private DaylightToday? daylight;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    // Also when sync brings in another device's latitude, and when it is cleared
+    private async Task LoadAsync()
+    {
+        var latitude = (await SettingsService.GetAsync()).Latitude;
+        daylight = latitude is { } value ? Daylight.Today(Time.Today(), value) : null;
+    }
+}

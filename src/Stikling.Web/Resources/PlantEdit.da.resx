@@ -435,4 +435,13 @@
   <data name="EatsItHelp" xml:space="preserve">
     <value>Når du behandler mod skadedyr, viser appen hvor længe etiketten siger du skal vente med at spise af planten. Når du høster, viser den det altid.</value>
   </data>
+  <data name="LowestTemperature" xml:space="preserve">
+    <value>Laveste temperatur den tåler</value>
+  </data>
+  <data name="LowestTemperatureHelp" xml:space="preserve">
+    <value>Lad feltet stå tomt hvis du ikke ved det. Listen "Kold nat" under "Planter" bruger den.</value>
+  </data>
+  <data name="NoLowestTemperature" xml:space="preserve">
+    <value>ingen laveste temperatur</value>
+  </data>
 </root>

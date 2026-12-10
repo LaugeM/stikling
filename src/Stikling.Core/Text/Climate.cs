@@ -42,11 +42,14 @@ public static class Climate
 
     /// <summary>The number for an input box showing a temperature stored in °C.</summary>
     public static decimal TemperatureToInput(decimal c) =>
-        IsFahrenheit ? Math.Round(c * 9 / 5 + 32, 1, MidpointRounding.AwayFromZero) : c;
+        Math.Round(IsFahrenheit ? c * 9 / 5 + 32 : c, 1, MidpointRounding.AwayFromZero);
 
-    /// <summary>The °C to store for a number typed in an input box, rounded to one decimal.</summary>
-    public static decimal TemperatureFromInput(decimal typed) =>
-        Math.Round(IsFahrenheit ? (typed - 32) * 5 / 9 : typed, 1, MidpointRounding.AwayFromZero);
+    /// <summary>
+    /// The °C to store for a number typed in an input box, rounded to one decimal, or to <paramref name="decimals"/> where
+    /// a value typed in °F with a decimal has to come back as it was typed (two decimals do that).
+    /// </summary>
+    public static decimal TemperatureFromInput(decimal typed, int decimals = 1) =>
+        Math.Round(IsFahrenheit ? (typed - 32) * 5 / 9 : typed, decimals, MidpointRounding.AwayFromZero);
 
     /// <summary>Light stored in lux with its unit, like "1,200 lux" or "111 fc".</summary>
     public static string Light(int lux)

@@ -1,6 +1,7 @@
 using Stikling.Core.Away;
 using Strings = Stikling.Core.Resources;
 using Stikling.Core.Care;
+using Stikling.Core.Lights;
 using Stikling.Core.Models;
 using Stikling.Core.Orders;
 using Stikling.Core.Pests;
@@ -40,6 +41,9 @@ public sealed record TodaySections
     public IReadOnlyList<(Plant Plant, DateOnly WindowStart)> RestNow { get; init; } = [];
     public IReadOnlyList<Plant> WinterLightNow { get; init; } = [];
     public (DateOnly Start, DateOnly End)? WinterLightSeason { get; init; }
+
+    /// <summary>Today's daylight hours, only when a latitude is set in Settings.</summary>
+    public DaylightToday? Daylight { get; init; }
     public OuterPotReminders OuterPot { get; init; } = OuterPotReminders.None;
     public IReadOnlyList<WateringDue> WateringDue { get; init; } = [];
     public IReadOnlyList<WateringDue> WaterNow { get; init; } = [];
@@ -89,6 +93,7 @@ public sealed record TodaySections
         RestNow = [],
         WinterLightNow = [],
         WinterLightSeason = null,
+        Daylight = null,
         OuterPot = OuterPotReminders.None,
         WateringDue = [],
         WaterNow = [],
@@ -156,7 +161,7 @@ public sealed record TodaySections
         var restAsk = RestSeason.AskNow(plants, p => DormantPeriods.Of(p, data.PlantChanges, clock), hemisphere, day)
             .Where(r => !putOffs.IsPutOff(PutOffs.Rest(r.Plant.Id, r.WindowStart), day)).ToList();
 
-        var winterLight = WinterLight.Plants(plants, data.Lights, places, day, hemisphere, putOffs);
+        var winterLight = WinterLight.Plants(plants, data.Lights, places, day, hemisphere, putOffs, settings.Latitude);
 
         var wateringDue = settings.WateringReminder
             ? WateringRound.Due(plants, data.CareLogs, data.PlantChanges, PotOf, data.Lights, places, data.Stretches, hemisphere, clock, putOffs, roundDays, index: data.Index, seasonFactors: seasonFactors)
@@ -258,7 +263,8 @@ public sealed record TodaySections
             TransitionNow = transitionNow,
             RestNow = restAsk,
             WinterLightNow = winterLight,
-            WinterLightSeason = WinterLight.SeasonOf(day, hemisphere),
+            WinterLightSeason = WinterLight.SeasonOf(day, hemisphere, settings.Latitude),
+            Daylight = settings.Latitude is { } latitude ? Lights.Daylight.Today(day, latitude) : null,
             OuterPot = OuterPotReminders.Find(plants, data.CareLogs, settings, clock),
             WateringDue = wateringDue,
             WaterNow = waterNow,
