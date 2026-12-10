@@ -18,6 +18,8 @@
     <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="10.0.16" />
     <!-- Web Push brings in 9.0.11 of this, which has known vulnerabilities -->
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="11.0.1" />
+    <!-- The sign-in packages bring in 10.0.2 of this, which has a known vulnerability -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageReference Include="Sentry.AspNetCore" Version="7.1.0" />
   </ItemGroup>
 
