@@ -3016,18 +3016,19 @@ main.app-content:has(.page-dock) ~ .first-sync-banner {
     bottom: calc(var(--pa-nav-bottom) + 3.75rem);
 }
 
-/* The Mark plants bar of a shelf photo is fixed on a phone only. On a wide screen it sits beside the photo. */
+/* The Mark plants bar of a shelf photo, and View and Turn on a room's map, are fixed on a phone only. On a wide
+   screen they sit beside the photo or the drawing. */
 @media (max-width: 63.999rem) {
-    main.app-content:has(.shelf-bar) {
+    main.app-content:has(.shelf-bar, .map-bar) {
         padding-bottom: calc(8.75rem + env(safe-area-inset-bottom));
     }
 
-    main.app-content.with-banner:has(.shelf-bar) {
+    main.app-content.with-banner:has(.shelf-bar, .map-bar) {
         padding-bottom: calc(12.25rem + env(safe-area-inset-bottom));
     }
 
-    main.app-content:has(.shelf-bar) ~ .update-banner,
-    main.app-content:has(.shelf-bar) ~ .first-sync-banner {
+    main.app-content:has(.shelf-bar, .map-bar) ~ .update-banner,
+    main.app-content:has(.shelf-bar, .map-bar) ~ .first-sync-banner {
         bottom: calc(var(--pa-nav-bottom) + 3.75rem);
     }
 }

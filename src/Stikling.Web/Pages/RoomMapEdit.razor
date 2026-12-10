@@ -1,0 +1,380 @@
+@page "/rooms/{Id:guid}/map/edit"
+@layout WideLayout
+@attribute [NeedsAccess(AccessLevel.Edit)]
+@using CoreMap = Stikling.Core.Rooms.RoomMap
+@inject RoomService RoomService
+@inject NavigationManager Navigation
+@inject ILogger<RoomMapEdit> Logger
+
+<PageTitle>@(scene is null ? Strings.HomeMap.PageTitle : F(Strings.HomeMap.EditTitle, scene.Name))</PageTitle>
+
+@* No ReloadOnSync: like other edit pages, nothing changes under someone arranging *@
+
+@if (scene is not null)
+{
+    <a class="back-link" href="@MapHref">@F(Strings.HomeMap.Title, scene.Name)</a>
+}
+
+@if (!loaded)
+{
+    <p class="text-body-secondary">@Strings.Shared.Loading</p>
+}
+else if (scene is null)
+{
+    <div class="empty-state mt-3">
+        <p>@Strings.Shared.SpotHistoryGone</p>
+        <a class="btn btn-outline-primary mt-3" href="rooms-and-tags">@Strings.Shared.RoomsTitle</a>
+    </div>
+}
+else if (data is { Room.LeftOn: not null })
+{
+    <div class="empty-state mt-3">
+        <p>@Strings.HomeMap.ArrangeNotHere</p>
+        <a class="btn btn-outline-primary mt-3" href="@MapHref">@F(Strings.HomeMap.Title, scene.Name)</a>
+    </div>
+}
+else
+{
+    <div class="arrange-page page-full">
+        <h1>@F(Strings.HomeMap.EditTitle, scene.Name)</h1>
+
+        <div class="arrange-stage">
+            <RoomDrawing Scene="scene" View="@(Spot is null or { Wall: MapWall.Middle } ? RoomViewpoint.ThreeD : RoomViewpoint.Wall)" SpotId="Spot?.Id" Wall="@(Spot is { Wall: not MapWall.Middle } on ? on.Wall : null)"
+                         OnPick="pick => Choose(pick.SpotId)" />
+        </div>
+
+        <div class="arrange-form">
+            <div class="chip-row arrange-chips" role="group" aria-label="@Strings.HomeMap.ChooseLabel">
+                <button type="button" class="chip @(Spot is null ? "picked" : null)" aria-pressed="@(Spot is null ? "true" : "false")"
+                        @onclick="() => Choose(null)">@Strings.HomeMap.TheRoom</button>
+                @foreach (var s in scene.Spots)
+                {
+                    <button type="button" @key="s.Id" class="chip @(s.Id == spotId ? "picked" : null)" aria-pressed="@(s.Id == spotId ? "true" : "false")"
+                            @onclick="() => Choose(s.Id)">@s.Name</button>
+                }
+            </div>
+
+            @if (Spot is not { } spot)
+            {
+                <section class="detail-card" @key="scene.RoomId" aria-label="@Strings.HomeMap.TheRoom">
+                    <div class="arrange-field">
+                        <div class="form-label" id="room-size">@Strings.HomeMap.RoomSize</div>
+                        <div class="btn-group segmented w-100" role="radiogroup" aria-labelledby="room-size">
+                            @foreach (var size in Enum.GetValues<MapSize>())
+                            {
+                                <input type="radio" class="btn-check" name="room-size" id="room-size-@size" autocomplete="off"
+                                       checked="@(scene.Size == size)" @onchange="() => SetRoomSize(size)" />
+                                <label class="btn btn-outline-primary" for="room-size-@size">@RoomMapText.Size(size)</label>
+                            }
+                        </div>
+                    </div>
+                    <FormSection Title="@Strings.HomeMap.Exact" Summary="@F(Strings.HomeMap.ExactSummary, Length(scene.Width), Length(scene.Depth), Length(scene.Height))">
+                        <div class="mb-3">
+                            <label class="form-label" for="room-width">@F(Strings.HomeMap.Width, Lengths.RoomUnitName)</label>
+                            <LengthInput id="room-width" class="form-control" Metres="true" min="0" Value="@Rounded(scene.Width)" ValueChanged="v => SetRoomMeasures(width: v)" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="room-depth">@F(Strings.HomeMap.Depth, Lengths.RoomUnitName)</label>
+                            <LengthInput id="room-depth" class="form-control" Metres="true" min="0" Value="@Rounded(scene.Depth)" ValueChanged="v => SetRoomMeasures(depth: v)" />
+                        </div>
+                        <div>
+                            <label class="form-label" for="room-height">@F(Strings.HomeMap.WallHeight, Lengths.RoomUnitName)</label>
+                            <LengthInput id="room-height" class="form-control" Metres="true" min="0" Value="@Rounded(scene.Height)" ValueChanged="v => SetRoomMeasures(height: v)" />
+                        </div>
+                    </FormSection>
+                    @if (scene.Spots.Count == 0)
+                    {
+                        <p class="settings-hint">@Strings.HomeMap.NoSpots <a href="rooms/@scene.RoomId">@Strings.HomeMap.RoomLink</a></p>
+                    }
+                </section>
+            }
+            else
+            {
+                <section class="detail-card" @key="spot.Id" aria-label="@spot.Name">
+                    <div class="arrange-field">
+                        <label class="form-label" for="spot-kind">@Strings.HomeMap.Kind</label>
+                        <select id="spot-kind" class="form-select" value="@spot.Kind" @onchange="e => SetKind(e.Value?.ToString())">
+                            @foreach (var kind in Enum.GetValues<SpotKind>())
+                            {
+                                <option value="@kind">@RoomMapText.Kind(kind)</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="arrange-field">
+                        <div class="form-label" id="spot-wall">@Strings.HomeMap.Where</div>
+                        <div class="chip-row" role="group" aria-labelledby="spot-wall">
+                            @foreach (var wall in Enum.GetValues<MapWall>())
+                            {
+                                <button type="button" class="chip @(spot.Wall == wall ? "picked" : null)" aria-pressed="@(spot.Wall == wall ? "true" : "false")"
+                                        @onclick="() => SetWall(wall)">@RoomMapText.Wall(wall)</button>
+                            }
+                        </div>
+                    </div>
+
+                    @if (spot.Wall == MapWall.Middle)
+                    {
+                        <div class="arrange-field" role="group" aria-labelledby="spot-move">
+                            <div class="form-label" id="spot-move">@Strings.HomeMap.Nudge</div>
+                            <div class="arrange-nudges">
+                                <button type="button" class="btn btn-outline-primary" disabled="@(spot.ShareX <= 0)" @onclick="() => NudgeMiddle(-1, 0)">@Strings.HomeMap.NudgeLeft</button>
+                                <button type="button" class="btn btn-outline-primary" disabled="@(spot.ShareX >= 1)" @onclick="() => NudgeMiddle(1, 0)">@Strings.HomeMap.NudgeRight</button>
+                                <button type="button" class="btn btn-outline-primary" disabled="@(spot.ShareY <= 0)" @onclick="() => NudgeMiddle(0, -1)">@Strings.HomeMap.NudgeFarther</button>
+                                <button type="button" class="btn btn-outline-primary" disabled="@(spot.ShareY >= 1)" @onclick="() => NudgeMiddle(0, 1)">@Strings.HomeMap.NudgeCloser</button>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        var along = CoreMap.Along(spot);
+                        <div class="arrange-field">
+                            <div class="form-label" id="spot-along">@Strings.HomeMap.Along</div>
+                            <div class="btn-group segmented w-100" role="radiogroup" aria-labelledby="spot-along">
+                                @foreach (var (value, label) in AlongChoices)
+                                {
+                                    var id = FormattableString.Invariant($"spot-along-{value * 10:0}");
+                                    <input type="radio" class="btn-check" name="spot-along" id="@id" autocomplete="off"
+                                           checked="@(Math.Abs(along - value) < 0.005)" @onchange="() => SetAlong(value)" />
+                                    <label class="btn btn-outline-primary" for="@id">@label</label>
+                                }
+                            </div>
+                            <div class="arrange-nudges" role="group" aria-label="@Strings.HomeMap.Nudge">
+                                <button type="button" class="btn btn-outline-primary" disabled="@(along <= 0)" @onclick="() => NudgeAlong(-1)">@Strings.HomeMap.NudgeLeft</button>
+                                <button type="button" class="btn btn-outline-primary" disabled="@(along >= 1)" @onclick="() => NudgeAlong(1)">@Strings.HomeMap.NudgeRight</button>
+                            </div>
+                        </div>
+                    }
+
+                    <div class="arrange-field">
+                        <div class="form-label" id="spot-size">@Strings.HomeMap.SpotSize</div>
+                        <div class="btn-group segmented w-100" role="radiogroup" aria-labelledby="spot-size">
+                            @foreach (var size in Enum.GetValues<MapSize>())
+                            {
+                                <input type="radio" class="btn-check" name="spot-size" id="spot-size-@size" autocomplete="off"
+                                       checked="@(spot.Size == size)" @onchange="() => SetSpotSize(size)" />
+                                <label class="btn btn-outline-primary" for="spot-size-@size">@RoomMapText.Size(size)</label>
+                            }
+                        </div>
+                    </div>
+
+                    @if (spot.Kind is SpotKind.WallShelf or SpotKind.Hanging)
+                    {
+                        <div class="arrange-field">
+                            <div class="form-label" id="spot-high">@Strings.HomeMap.HowHigh</div>
+                            <div class="btn-group segmented w-100" role="radiogroup" aria-labelledby="spot-high">
+                                @foreach (var (share, label) in HeightChoices)
+                                {
+                                    var id = FormattableString.Invariant($"spot-high-{share * 100:0}");
+                                    <input type="radio" class="btn-check" name="spot-high" id="@id" autocomplete="off"
+                                           checked="@(Math.Abs(spot.Z0 - HeightAt(share)) < 0.005)" @onchange="() => SetRaised(HeightAt(share))" />
+                                    <label class="btn btn-outline-primary" for="@id">@label</label>
+                                }
+                            </div>
+                            <div class="arrange-nudges" role="group" aria-label="@Strings.HomeMap.HowHigh">
+                                <button type="button" class="btn btn-outline-primary" @onclick="() => SetRaised(spot.Z0 - Step)">@Strings.HomeMap.Lower</button>
+                                <button type="button" class="btn btn-outline-primary" @onclick="() => SetRaised(spot.Z0 + Step)">@Strings.HomeMap.Higher</button>
+                            </div>
+                        </div>
+                    }
+
+                    @if (spot.Kind == SpotKind.StandingShelf)
+                    {
+                        <div class="arrange-field">
+                            <div class="form-label" id="spot-levels">@Strings.HomeMap.Levels</div>
+                            <div class="arrange-levels" role="group" aria-labelledby="spot-levels">
+                                <button type="button" class="btn btn-outline-primary" aria-label="@Strings.HomeMap.LevelsFewer" title="@Strings.HomeMap.LevelsFewer"
+                                        disabled="@(spot.Levels.Count <= 1)" @onclick="() => SetLevels(spot.Levels.Count - 1)">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" /></svg>
+                                </button>
+                                <span class="arrange-count" role="status">@spot.Levels.Count</span>
+                                <button type="button" class="btn btn-outline-primary" aria-label="@Strings.HomeMap.LevelsMore" title="@Strings.HomeMap.LevelsMore"
+                                        disabled="@(spot.Levels.Count >= CoreMap.MostLevels)" @onclick="() => SetLevels(spot.Levels.Count + 1)">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12" /></svg>
+                                </button>
+                            </div>
+                        </div>
+                    }
+                </section>
+            }
+
+            @if (message is not null)
+            {
+                <p class="text-danger small" role="alert">@message</p>
+            }
+        </div>
+    </div>
+
+    <div class="form-bar form-actions">
+        <button type="button" class="btn btn-primary" disabled="@busy" @onclick="SaveAsync">@Strings.Common.Save</button>
+        <a class="btn btn-link" href="@MapHref">@Strings.Common.Cancel</a>
+    </div>
+}
+
+@code {
+    /// <summary>A nudge moves a spot this far, in metres.</summary>
+    private const double Step = 0.1;
+
+    /// <summary>A room, or a spot in one.</summary>
+    [Parameter]
+    public Guid Id { get; set; }
+
+    /// <summary>The spot to begin with.</summary>
+    [SupplyParameterFromQuery(Name = "spot")]
+    public Guid? SpotQuery { get; set; }
+
+    private bool loaded;
+    private Guid? loadedFor;
+    private bool busy;
+    private string? message;
+    private RoomMapData? data;
+    private RoomScene? scene;
+
+    // How the room and each spot will be saved, by id. All of them are saved as they are seen here, the ones that
+    // were only worked out too, so nothing moves by itself after someone has arranged the room.
+    private Dictionary<Guid, PlaceMap> drafts = [];
+    private Guid? spotId;
+
+    private SceneSpot? Spot => scene?.Spots.FirstOrDefault(s => s.Id == spotId);
+
+    private string MapHref => $"rooms/{scene!.RoomId}/map";
+
+    private static (double Value, string Label)[] AlongChoices =>
+        [(0, Strings.HomeMap.AlongLeft), (0.5, Strings.HomeMap.AlongCentre), (1, Strings.HomeMap.AlongRight)];
+
+    private static (double Share, string Label)[] HeightChoices =>
+        [(0.35, Strings.HomeMap.HeightLow), (0.55, Strings.HomeMap.HeightMiddle), (0.75, Strings.HomeMap.HeightHigh)];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (loadedFor == Id)
+            return;
+        loadedFor = Id;
+
+        data = await RoomService.GetMapAsync(Id);
+        scene = data?.Scene;
+        if (data is { } found)
+        {
+            drafts = found.Scene.Spots.ToDictionary(s => s.Id, s => CoreMap.MapOf(s, found.Places.Find(s.Id)?.Map));
+            drafts[found.Room.Id] = CoreMap.MapOf(found.Scene, found.Room.Map);
+            spotId = SpotQuery ?? found.Spot?.Id;
+        }
+        loaded = true;
+    }
+
+    private void Choose(Guid? id) => spotId = id;
+
+    // Draws the room again as it is arranged now
+    private void Redraw()
+    {
+        if (data is null)
+            return;
+        message = null;
+        scene = CoreMap.Build(data.Room, data.Places, data.Plants, drafts);
+    }
+
+    private void Change(Action<PlaceMap, SceneSpot> change)
+    {
+        if (Spot is not { } spot)
+            return;
+        change(drafts[spot.Id], spot);
+        Redraw();
+    }
+
+    private void SetRoomSize(MapSize size)
+    {
+        var map = drafts[scene!.RoomId];
+        (map.Width, map.Depth) = CoreMap.RoomMeasures(size);
+        Redraw();
+    }
+
+    private void SetRoomMeasures(decimal? width = null, decimal? depth = null, decimal? height = null)
+    {
+        var map = drafts[scene!.RoomId];
+        map.Width = (double?)width ?? map.Width;
+        map.Depth = (double?)depth ?? map.Depth;
+        map.Height = (double?)height ?? map.Height;
+        Redraw();
+    }
+
+    // To the nearest cm
+    private static decimal Rounded(double metres) => Math.Round((decimal)metres, 2);
+
+    private static string Length(double metres) => Lengths.Metres(Rounded(metres));
+
+    private void SetKind(string? value) => Change((map, spot) =>
+    {
+        if (!Enum.TryParse<SpotKind>(value, out var kind))
+            return;
+        map.Kind = kind;
+        UseMeasures(map, kind, spot.Size ?? MapSize.Medium);
+        var (_, _, _, raised, levels) = CoreMap.SpotMeasures(kind, spot.Size ?? MapSize.Medium);
+        map.Raised = kind is SpotKind.WallShelf or SpotKind.Hanging ? raised : null;
+        map.Levels = kind == SpotKind.StandingShelf ? levels : null;
+    });
+
+    private void SetSpotSize(MapSize size) => Change((map, spot) => UseMeasures(map, spot.Kind, size));
+
+    private static void UseMeasures(PlaceMap map, SpotKind kind, MapSize size)
+    {
+        var (width, depth, height, _, _) = CoreMap.SpotMeasures(kind, size);
+        (map.Width, map.Depth, map.Height) = (width, depth, height);
+    }
+
+    private void SetWall(MapWall wall) => Change((map, spot) =>
+    {
+        if (spot.Wall == wall)
+            return;
+        // The same place along the new wall, so a spot at an end stays at one
+        var along = spot.Wall == MapWall.Middle ? 0.5 : CoreMap.Along(spot);
+        map.Wall = wall;
+        if (wall == MapWall.Middle)
+            (map.X, map.Y) = (0.5, 0.5);
+        else
+            CoreMap.PutAlong(map, wall, along);
+    });
+
+    private void SetAlong(double along) => Change((map, spot) => CoreMap.PutAlong(map, spot.Wall, along));
+
+    private void NudgeAlong(int direction) => Change((map, spot) =>
+    {
+        var free = spot.Wall is MapWall.Left or MapWall.Right ? scene!.Depth - spot.D : scene!.Width - spot.W;
+        CoreMap.PutAlong(map, spot.Wall, Nudged(CoreMap.Along(spot), direction, free));
+    });
+
+    private void NudgeMiddle(int x, int y) => Change((map, spot) =>
+    {
+        map.X = Nudged(spot.ShareX, x, scene!.Width - spot.W);
+        map.Y = Nudged(spot.ShareY, y, scene!.Depth - spot.D);
+    });
+
+    // A share moved by one step, out of the room that is left over beside the spot
+    private static double Nudged(double share, int direction, double free) =>
+        free <= 0.01 ? share : Math.Clamp(share + direction * Step / free, 0, 1);
+
+    private double HeightAt(double share) => Math.Round(scene!.Height * share, 2);
+
+    private void SetRaised(double raised) => Change((map, _) =>
+    {
+        map.Raised = Math.Clamp(Math.Round(raised, 2), Step, scene!.Height);
+    });
+
+    private void SetLevels(int levels) => Change((map, _) => map.Levels = levels);
+
+    private async Task SaveAsync()
+    {
+        busy = true;
+        message = null;
+        try
+        {
+            await RoomService.SaveMapAsync(scene!.RoomId, drafts);
+            Navigation.NavigateTo(MapHref);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Saving the map of a room failed");
+            message = F(Strings.Shared.RoomsSaveError, ex.Message);
+        }
+
+        busy = false;
+    }
+}

@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Strings = Stikling.Core.Resources;
 using Stikling.Core.Models;
 using Stikling.Core.Plants;
@@ -20,6 +22,12 @@ public sealed record RoomRename(string Name, int Plants, int Propagations, bool 
 /// </summary>
 public sealed class RoomService(IPlaceRepository places, IPlantRepository plants, IPropagationRepository propagations)
 {
+    // A number too big to hold is read as infinity, which can't be written without this
+    private static readonly JsonSerializerOptions MapJson = new(JsonSerializerDefaults.Web)
+    {
+        NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals
+    };
+
     /// <summary>Every room in use, with the spots inside it, including the ones with nothing in them.</summary>
     public async Task<IReadOnlyList<Room>> GetAllAsync() =>
         Room.List(await places.GetPlacesAsync(), await plants.GetAllAsync(), await propagations.GetAllAsync());
@@ -273,6 +281,58 @@ public sealed class RoomService(IPlaceRepository places, IPlantRepository plants
         return new RoomPageView(place, all.NameOf(place.Id) ?? place.Name, room, room?.Outdoors == true, spots, here, cuttings);
     }
 
+    /// <summary>
+    /// What the map of a room needs. The id of a spot leads to its room, and the id of a merged place to
+    /// where it went. Null when the place isn't there.
+    /// </summary>
+    public async Task<RoomMapData?> GetMapAsync(Guid id)
+    {
+        var all = await places.GetPlacesAsync();
+        if (all.Find(id) is not { } place || all.RoomOf(id) is not { } room)
+            return null;
+
+        // The same plants as on the room's page
+        var here = (await plants.GetAllAsync())
+            .Where(p => !p.IsDeleted && p.InCollection && all.RoomOf(p.PlaceId)?.Id == room.Id)
+            .ToList();
+        // A spot whose room was removed on another device is a room of its own, so it's no spot here
+        return new RoomMapData(room, place.Id == room.Id ? null : place, RoomMap.Build(room, all, here), all, here);
+    }
+
+    /// <summary>
+    /// Saves how the room and its spots are drawn on its map, by their ids. Only the ones that changed are
+    /// saved, and an id that isn't the room or a spot in it any more is skipped. Throws when the room isn't
+    /// there, or was left behind in a move house.
+    /// </summary>
+    public async Task SaveMapAsync(Guid roomId, IReadOnlyDictionary<Guid, PlaceMap> maps)
+    {
+        // Read fresh, so nothing else about a place goes back to how it was when arranging began
+        var all = await places.GetPlacesAsync();
+        if (all.RoomOf(roomId) is not { LeftOn: null } room)
+            throw new ArgumentException(Strings.Shared.RoomGone, nameof(roomId));
+
+        foreach (var (id, map) in maps)
+        {
+            if (all.Find(id) is not { } place || place.Id != id || all.RoomOf(id)?.Id != room.Id)
+                continue;
+
+            var tidied = map.Copy();
+            if (id == room.Id)
+                RoomMap.TidyRoom(tidied);
+            else
+                RoomMap.Tidy(tidied);
+
+            // What a newer version added stays, also when it reached this device after arranging began
+            foreach (var (key, value) in place.Map?.ExtensionData ?? [])
+                (tidied.ExtensionData ??= []).TryAdd(key, value);
+
+            if (SameMap(place.Map ?? new PlaceMap(), tidied))
+                continue;
+            place.Map = tidied;
+            await places.SaveAsync(place);
+        }
+    }
+
     private async Task MergeAsync(Place from, Place into)
     {
         // The place that stays keeps its note and takes the other one's when it has none, or gets
@@ -301,6 +361,20 @@ public sealed class RoomService(IPlaceRepository places, IPlantRepository plants
             changed = true;
         }
 
+        // A map that doesn't say how the place is laid out gives way too, and only adds what else is on it
+        if (from.Map is { } theirs && !RoomMap.IsArranged(into.Map, into.IsSpot)
+            && (into.Map is null || RoomMap.IsArranged(theirs, from.IsSpot)))
+        {
+            var taken = theirs.Copy();
+            taken.Height = into.Map?.Height ?? taken.Height;
+            taken.X = into.Map?.X ?? taken.X;
+            taken.Y = into.Map?.Y ?? taken.Y;
+            foreach (var (key, value) in into.Map?.ExtensionData ?? [])
+                (taken.ExtensionData ??= [])[key] = value;
+            into.Map = taken;
+            changed = true;
+        }
+
         if (changed)
             await places.SaveAsync(into);
 
@@ -308,6 +382,9 @@ public sealed class RoomService(IPlaceRepository places, IPlantRepository plants
         await places.SaveAsync(from);
         await places.DeleteAsync(from.Id);
     }
+
+    private static bool SameMap(PlaceMap a, PlaceMap b) =>
+        JsonSerializer.Serialize(a, MapJson) == JsonSerializer.Serialize(b, MapJson);
 
     private async Task<Place> AddAsync(Place place)
     {

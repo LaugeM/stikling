@@ -508,6 +508,10 @@
     <value>in</value>
     <comment>The unit inches, written after a number like 5.12 in.</comment>
   </data>
+  <data name="UnitFoot" xml:space="preserve">
+    <value>ft</value>
+    <comment>The unit feet, written after a number like 13.78 ft.</comment>
+  </data>
   <data name="ReadingNeedsPlace" xml:space="preserve">
     <value>Pick the room or spot the reading is from.</value>
     <comment>Error when saving a light or climate reading without a place.</comment>

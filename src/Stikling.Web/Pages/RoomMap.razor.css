@@ -1,0 +1,321 @@
+.map-head h1 {
+    margin-bottom: 0.25rem;
+}
+
+/* The quiet line saying the layout is a guess, with Arrange next to it */
+.map-guess {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 0.75rem;
+    min-height: 2.75rem;
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--pa-muted);
+}
+
+.map-guess:not(:has(*)) {
+    display: none;
+}
+
+.map-guess .link-action {
+    min-width: 2.75rem;
+    margin-block: 0;
+}
+
+/* The drawing goes out to the edges of a phone, and leaves room for the card under it */
+.map-stage {
+    position: relative;
+    height: clamp(17rem, 45dvh, 30rem);
+    margin-inline: calc(-1 * var(--pa-gutter));
+}
+
+.map-wall-name {
+    position: absolute;
+    inset: auto 0 0;
+    margin: 0;
+    font-size: 0.8rem;
+    text-align: center;
+    color: var(--pa-muted);
+    pointer-events: none;
+}
+
+/* View and Turn, above the navigation on a phone */
+.map-bar {
+    position: fixed;
+    inset: auto 0 var(--pa-nav-bottom) var(--pa-nav-side);
+    z-index: 9;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0.5rem var(--pa-column-inset);
+    background: var(--pa-surface);
+    border-top: 1px solid var(--pa-border);
+    box-shadow: 0 -4px 12px rgb(0 0 0 / 0.08);
+}
+
+.map-bar .segmented {
+    flex: 1 1 auto;
+}
+
+.map-out,
+.map-turn {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    min-height: 2.75rem;
+    padding-inline: 0.6rem;
+    font-size: 0.875rem;
+    white-space: nowrap;
+}
+
+/* As wide with Next wall as with Turn, so the views beside it stay put */
+.map-turn {
+    min-width: 7.75rem;
+}
+
+/* Only the arrow when Whole room takes its place in the bar */
+.map-out + .map-turn {
+    min-width: 2.75rem;
+}
+
+.map-out + .map-turn .map-turn-text {
+    display: none;
+}
+
+.map-turn svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.map-side {
+    margin-top: 0.75rem;
+}
+
+/* The plant that was picked */
+.map-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.75rem 0.85rem;
+    align-items: center;
+    margin-bottom: 1.25rem;
+    padding: 0.7rem;
+    background: var(--pa-surface);
+    border: 1px solid var(--pa-green);
+    border-radius: 0.75rem;
+}
+
+.map-card .item-thumb {
+    width: 4.5rem;
+    height: 4.5rem;
+}
+
+.map-card h2 {
+    margin: 0;
+    font-family: var(--pa-font-display);
+    font-size: 1.0625rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.map-card h2:focus:not(:focus-visible) {
+    outline: none;
+}
+
+.map-card p {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--pa-muted);
+}
+
+.map-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 1 / -1;
+    gap: 0.5rem;
+}
+
+.map-card-actions .btn {
+    display: grid;
+    flex: 1 1 auto;
+    place-items: center;
+    min-height: 2.75rem;
+    overflow-wrap: anywhere;
+}
+
+/* The spots, one block divided by hairlines, with the plants of the open one under it */
+.map-list {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    list-style: none;
+    background: var(--pa-surface);
+    border: 1px solid var(--pa-border);
+    border-radius: 0.75rem;
+}
+
+.map-list > li + li {
+    border-top: 1px solid var(--pa-border);
+}
+
+.map-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 3.25rem;
+    padding: 0.5rem 0.85rem;
+    border: 0;
+    background: none;
+    color: inherit;
+    text-align: left;
+}
+
+.map-row:hover,
+.map-row.open {
+    background: var(--pa-green-soft);
+}
+
+.map-row:focus-visible,
+.map-plant:focus-visible {
+    outline: 2px solid var(--pa-green);
+    outline-offset: -2px;
+}
+
+.map-row-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.map-row-text > span {
+    display: block;
+}
+
+.map-row-count {
+    font-size: 0.8rem;
+    color: var(--pa-muted);
+}
+
+.map-row .map-row-chevron {
+    flex: none;
+    width: 1.1rem;
+    height: 1.1rem;
+    fill: none;
+    stroke: var(--pa-muted);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.map-row.open .map-row-chevron {
+    transform: rotate(90deg);
+}
+
+.map-none {
+    margin: 0;
+    padding: 0.75rem 0.85rem;
+    font-size: 0.875rem;
+    color: var(--pa-muted);
+}
+
+.map-plants {
+    margin: 0;
+    padding: 0.35rem;
+    list-style: none;
+}
+
+.map-plant {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 0.35rem 0.5rem;
+    border: 1px solid transparent;
+    border-radius: 0.6rem;
+    background: none;
+    color: inherit;
+    text-align: left;
+}
+
+.map-plant:hover {
+    border-color: var(--pa-border);
+}
+
+.map-plant.picked {
+    border-color: var(--pa-green);
+    background: var(--pa-green-soft);
+}
+
+.map-plant ::deep .item-thumb {
+    width: 2.75rem;
+    height: 2.75rem;
+}
+
+.map-plant-name {
+    min-width: 0;
+    font-family: var(--pa-font-display);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+:root[data-large-buttons] .map-bar .btn,
+:root[data-large-buttons] .map-card-actions .btn {
+    min-height: 3.25rem;
+}
+
+:root[data-large-buttons] .map-row,
+:root[data-large-buttons] .map-plant {
+    min-height: 4rem;
+}
+
+:root[data-contrast="more"] .map-list,
+:root[data-contrast="more"] .map-card {
+    border-width: 2px;
+}
+
+/* On a wide screen the drawing fills what is left of the window, and the view, the card and the list stand beside it */
+@media (min-width: 64rem) {
+    .map-page {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) clamp(20rem, 26%, 27rem);
+        grid-template-rows: auto 1fr;
+        grid-template-areas: "head bar" "stage side";
+        column-gap: clamp(1.5rem, 2.5%, 2.5rem);
+    }
+
+    .map-head {
+        grid-area: head;
+    }
+
+    .map-stage {
+        grid-area: stage;
+        position: sticky;
+        top: 1rem;
+        height: max(24rem, calc(100dvh - 12rem));
+        margin-inline: 0;
+    }
+
+    .map-bar {
+        grid-area: bar;
+        position: static;
+        align-self: end;
+        padding: 0;
+        margin-bottom: 0.5rem;
+        background: none;
+        border: 0;
+        box-shadow: none;
+    }
+
+    .map-side {
+        grid-area: side;
+        margin-top: 0.25rem;
+    }
+}

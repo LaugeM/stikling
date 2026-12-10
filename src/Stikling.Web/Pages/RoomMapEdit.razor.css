@@ -1,0 +1,127 @@
+/* On a phone the drawing stays at the top while the choices scroll under it, so it follows along */
+.arrange-stage {
+    position: sticky;
+    top: var(--pa-header-height);
+    z-index: 4;
+    height: clamp(11rem, 32dvh, 22rem);
+    margin-inline: calc(-1 * var(--pa-gutter));
+    background: var(--pa-bg);
+    border-bottom: 1px solid var(--pa-border);
+}
+
+/* A phone held sideways is too low to give a third of it away */
+@media (max-height: 30rem) {
+    .arrange-stage {
+        position: static;
+        height: 60dvh;
+    }
+}
+
+.arrange-form {
+    padding-block: 0.75rem 1rem;
+}
+
+.arrange-chips {
+    margin-bottom: 0.85rem;
+}
+
+.arrange-form .chip {
+    min-height: 2.75rem;
+    overflow-wrap: anywhere;
+    text-align: left;
+}
+
+.arrange-field + .arrange-field {
+    margin-top: 1.25rem;
+}
+
+.arrange-field + ::deep .form-section {
+    margin-top: 1rem;
+}
+
+.arrange-field .form-label {
+    margin-bottom: 0.35rem;
+    font-weight: 600;
+}
+
+.arrange-field .form-select {
+    min-height: 2.75rem;
+}
+
+.arrange-field .segmented + .arrange-nudges {
+    margin-top: 0.5rem;
+}
+
+.arrange-nudges {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+}
+
+.arrange-nudges .btn {
+    min-height: 2.75rem;
+    font-size: 0.875rem;
+}
+
+.arrange-levels {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.arrange-levels .btn {
+    display: grid;
+    place-items: center;
+    width: 3.5rem;
+    min-height: 2.75rem;
+}
+
+.arrange-levels svg {
+    width: 1.2rem;
+    height: 1.2rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.25;
+    stroke-linecap: round;
+}
+
+.arrange-count {
+    min-width: 2rem;
+    font-family: var(--pa-font-display);
+    font-size: 1.4rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+}
+
+:root[data-large-buttons] .arrange-form .chip,
+:root[data-large-buttons] .arrange-form .btn,
+:root[data-large-buttons] .arrange-form .form-select {
+    min-height: 3.25rem;
+}
+
+@media (min-width: 64rem) {
+    .arrange-page {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) clamp(22rem, 30%, 30rem);
+        column-gap: clamp(1.5rem, 2.5%, 2.5rem);
+        align-items: start;
+    }
+
+    .arrange-page h1 {
+        grid-column: 1 / -1;
+    }
+
+    .arrange-stage {
+        position: sticky;
+        top: 1rem;
+        height: max(22rem, calc(100dvh - 13rem));
+        margin-inline: 0;
+        background: none;
+        border: 0;
+    }
+
+    .arrange-form {
+        padding-top: 0;
+    }
+}

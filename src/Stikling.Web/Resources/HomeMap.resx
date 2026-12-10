@@ -1,0 +1,308 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="PageTitle" xml:space="preserve">
+    <value>Map</value>
+    <comment>Title of the tab while the map loads.</comment>
+  </data>
+  <data name="ShowOnMap" xml:space="preserve">
+    <value>Show on map</value>
+    <comment>Link on a plant's page.</comment>
+  </data>
+  <data name="Title" xml:space="preserve">
+    <value>Map of {0}</value>
+    <comment>Title of the map of a room, and the back link to it. {0} is the room.</comment>
+  </data>
+  <data name="Guess" xml:space="preserve">
+    <value>This layout is a guess.</value>
+    <comment>Quiet line under the title when nobody has arranged the room. A link called Arrange follows.</comment>
+  </data>
+  <data name="SomeGuessed" xml:space="preserve">
+    <value>Some spots aren't arranged yet.</value>
+    <comment>Quiet line under the title when only some spots have been arranged. A link called Arrange follows.</comment>
+  </data>
+  <data name="Arrange" xml:space="preserve">
+    <value>Arrange</value>
+    <comment>Link to the page where the room on the map is arranged.</comment>
+  </data>
+  <data name="WholeRoom" xml:space="preserve">
+    <value>Whole room</value>
+    <comment>Button on the map that zooms out from one spot.</comment>
+  </data>
+  <data name="BarLabel" xml:space="preserve">
+    <value>How to look at the room</value>
+    <comment>For screen readers: the buttons for the view and for turning.</comment>
+  </data>
+  <data name="ViewLabel" xml:space="preserve">
+    <value>View</value>
+    <comment>For screen readers: the choice between 3D, Flat and Wall.</comment>
+  </data>
+  <data name="View3D" xml:space="preserve">
+    <value>3D</value>
+  </data>
+  <data name="ViewFlat" xml:space="preserve">
+    <value>Flat</value>
+    <comment>The room seen from above.</comment>
+  </data>
+  <data name="ViewWall" xml:space="preserve">
+    <value>Wall</value>
+    <comment>One wall of the room, seen from inside.</comment>
+  </data>
+  <data name="Turn" xml:space="preserve">
+    <value>Turn</value>
+    <comment>Button that turns the room a quarter.</comment>
+  </data>
+  <data name="NextWall" xml:space="preserve">
+    <value>Next wall</value>
+    <comment>Button that shows the next wall.</comment>
+  </data>
+  <data name="ListHeading" xml:space="preserve">
+    <value>What stands where</value>
+    <comment>Heading over the list of spots beside the map.</comment>
+  </data>
+  <data name="Elsewhere" xml:space="preserve">
+    <value>Elsewhere in the room</value>
+    <comment>Plants that are in the room but on no spot, in the list and on the map.</comment>
+  </data>
+  <data name="InTheRoom" xml:space="preserve">
+    <value>In the room</value>
+    <comment>The same, for a room with no spots at all.</comment>
+  </data>
+  <data name="Plants_One" xml:space="preserve">
+    <value>1 plant</value>
+    <comment>Number of plants on a spot. Used for exactly 1.</comment>
+  </data>
+  <data name="Plants_Other" xml:space="preserve">
+    <value>{0} plants</value>
+    <comment>Number of plants on a spot. Used for any other number, including 0. {0} is the number.</comment>
+  </data>
+  <data name="NothingHere" xml:space="preserve">
+    <value>No plants stand here.</value>
+    <comment>Under a spot with no plants.</comment>
+  </data>
+  <data name="OpenPlant" xml:space="preserve">
+    <value>Open plant</value>
+    <comment>Button on the card of a plant picked on the map.</comment>
+  </data>
+  <data name="ArrangeNotHere" xml:space="preserve">
+    <value>A room from before a move can't be arranged.</value>
+    <comment>On the page for arranging, for a room left behind in a move.</comment>
+  </data>
+  <data name="ShowMap" xml:space="preserve">
+    <value>Map of the room</value>
+    <comment>Link on the page of a room or spot.</comment>
+  </data>
+  <data name="AllOnSpot" xml:space="preserve">
+    <value>All on {0}</value>
+    <comment>Button on the card of a plant picked on the map, back to the list of the spot. {0} is the spot.</comment>
+  </data>
+  <data name="AllElsewhere" xml:space="preserve">
+    <value>All elsewhere in the room</value>
+    <comment>The same button, for a plant that is on no spot.</comment>
+  </data>
+  <data name="Empty" xml:space="preserve">
+    <value>There are no plants or spots in {0} yet.</value>
+    <comment>Empty room. {0} is the room.</comment>
+  </data>
+  <data name="EmptyHint" xml:space="preserve">
+    <value>Add a spot on the room's page, like a windowsill or a shelf, and it shows up here with the plants on it.</value>
+    <comment>Under the line about an empty room.</comment>
+  </data>
+  <data name="NoSpots" xml:space="preserve">
+    <value>Add spots to the room, like a windowsill or a shelf, and they show up on the map.</value>
+    <comment>Hint for a room without spots. A link to the room's page follows.</comment>
+  </data>
+  <data name="RoomLink" xml:space="preserve">
+    <value>Go to the room's page</value>
+    <comment>Link or button to the page of the room.</comment>
+  </data>
+  <data name="WallBack" xml:space="preserve">
+    <value>Back wall</value>
+    <comment>A wall, as seen when the map first opens.</comment>
+  </data>
+  <data name="WallLeft" xml:space="preserve">
+    <value>Left wall</value>
+    <comment>A wall, as seen when the map first opens.</comment>
+  </data>
+  <data name="WallRight" xml:space="preserve">
+    <value>Right wall</value>
+    <comment>A wall, as seen when the map first opens.</comment>
+  </data>
+  <data name="WallFront" xml:space="preserve">
+    <value>Front wall</value>
+    <comment>The wall nearest the person looking, when the map first opens.</comment>
+  </data>
+  <data name="WallMiddle" xml:space="preserve">
+    <value>Middle of the room</value>
+    <comment>For a spot that is on no wall.</comment>
+  </data>
+  <data name="KindWindowsill" xml:space="preserve">
+    <value>Windowsill</value>
+    <comment>A kind of spot.</comment>
+  </data>
+  <data name="KindStandingShelf" xml:space="preserve">
+    <value>Standing shelf</value>
+    <comment>A kind of spot: a shelf that stands on the floor, with levels.</comment>
+  </data>
+  <data name="KindWallShelf" xml:space="preserve">
+    <value>Wall shelf</value>
+    <comment>A kind of spot: a shelf mounted on a wall.</comment>
+  </data>
+  <data name="KindHanging" xml:space="preserve">
+    <value>Hanging</value>
+    <comment>A kind of spot: plants that hang.</comment>
+  </data>
+  <data name="KindTable" xml:space="preserve">
+    <value>Table</value>
+    <comment>A kind of spot.</comment>
+  </data>
+  <data name="KindFloor" xml:space="preserve">
+    <value>Floor</value>
+    <comment>A kind of spot.</comment>
+  </data>
+  <data name="KindRaisedBed" xml:space="preserve">
+    <value>Raised bed</value>
+    <comment>A kind of spot.</comment>
+  </data>
+  <data name="SizeSmall" xml:space="preserve">
+    <value>Small</value>
+    <comment>Size of a room or a spot.</comment>
+  </data>
+  <data name="SizeMedium" xml:space="preserve">
+    <value>Medium</value>
+    <comment>Size of a room or a spot.</comment>
+  </data>
+  <data name="SizeLarge" xml:space="preserve">
+    <value>Large</value>
+    <comment>Size of a room or a spot.</comment>
+  </data>
+  <data name="EditTitle" xml:space="preserve">
+    <value>Arrange {0}</value>
+    <comment>Title of the page for arranging a room on the map. {0} is the room.</comment>
+  </data>
+  <data name="ChooseLabel" xml:space="preserve">
+    <value>What to arrange</value>
+    <comment>For screen readers: the buttons for the room and its spots.</comment>
+  </data>
+  <data name="TheRoom" xml:space="preserve">
+    <value>The room</value>
+    <comment>Button for changing the room itself, before the buttons for its spots.</comment>
+  </data>
+  <data name="RoomSize" xml:space="preserve">
+    <value>Size of the room</value>
+  </data>
+  <data name="Exact" xml:space="preserve">
+    <value>Exact measurements</value>
+    <comment>Section that folds open.</comment>
+  </data>
+  <data name="ExactSummary" xml:space="preserve">
+    <value>{0} by {1}, {2} to the ceiling</value>
+    <comment>Under Exact measurements. {0} is the width, {1} the depth and {2} the height, with their units.</comment>
+  </data>
+  <data name="Width" xml:space="preserve">
+    <value>Width ({0})</value>
+    <comment>{0} is the unit, like cm.</comment>
+  </data>
+  <data name="Depth" xml:space="preserve">
+    <value>Depth ({0})</value>
+    <comment>{0} is the unit, like cm.</comment>
+  </data>
+  <data name="WallHeight" xml:space="preserve">
+    <value>Height ({0})</value>
+    <comment>From floor to ceiling. {0} is the unit, like cm.</comment>
+  </data>
+  <data name="Kind" xml:space="preserve">
+    <value>What it is</value>
+    <comment>Label for the kind of spot.</comment>
+  </data>
+  <data name="Where" xml:space="preserve">
+    <value>Where it is</value>
+    <comment>Label for the wall a spot is on.</comment>
+  </data>
+  <data name="Along" xml:space="preserve">
+    <value>Where on the wall</value>
+  </data>
+  <data name="AlongLeft" xml:space="preserve">
+    <value>Left end</value>
+    <comment>Where on the wall, as seen from inside the room.</comment>
+  </data>
+  <data name="AlongCentre" xml:space="preserve">
+    <value>Centre</value>
+    <comment>Where on the wall.</comment>
+  </data>
+  <data name="AlongRight" xml:space="preserve">
+    <value>Right end</value>
+    <comment>Where on the wall, as seen from inside the room.</comment>
+  </data>
+  <data name="Nudge" xml:space="preserve">
+    <value>Move it a little</value>
+    <comment>Label for the buttons that move a spot a little.</comment>
+  </data>
+  <data name="NudgeLeft" xml:space="preserve">
+    <value>Left</value>
+    <comment>Button that moves a spot a little to the left.</comment>
+  </data>
+  <data name="NudgeRight" xml:space="preserve">
+    <value>Right</value>
+    <comment>Button that moves a spot a little to the right.</comment>
+  </data>
+  <data name="NudgeFarther" xml:space="preserve">
+    <value>Farther</value>
+    <comment>Button that moves a spot a little away from the person looking.</comment>
+  </data>
+  <data name="NudgeCloser" xml:space="preserve">
+    <value>Closer</value>
+    <comment>Button that moves a spot a little towards the person looking.</comment>
+  </data>
+  <data name="SpotSize" xml:space="preserve">
+    <value>Size</value>
+    <comment>Label for the size of a spot.</comment>
+  </data>
+  <data name="HowHigh" xml:space="preserve">
+    <value>How high up</value>
+    <comment>Label for the height of a wall shelf or something that hangs.</comment>
+  </data>
+  <data name="HeightLow" xml:space="preserve">
+    <value>Low</value>
+    <comment>How high up.</comment>
+  </data>
+  <data name="HeightMiddle" xml:space="preserve">
+    <value>Middle</value>
+    <comment>How high up.</comment>
+  </data>
+  <data name="HeightHigh" xml:space="preserve">
+    <value>High</value>
+    <comment>How high up.</comment>
+  </data>
+  <data name="Lower" xml:space="preserve">
+    <value>Lower</value>
+    <comment>Button that moves a spot a little down.</comment>
+  </data>
+  <data name="Higher" xml:space="preserve">
+    <value>Higher</value>
+    <comment>Button that moves a spot a little up.</comment>
+  </data>
+  <data name="Levels" xml:space="preserve">
+    <value>Shelves</value>
+    <comment>Label for the number of shelves in a standing shelf.</comment>
+  </data>
+  <data name="LevelsFewer" xml:space="preserve">
+    <value>One shelf fewer</value>
+    <comment>For screen readers: button with a minus.</comment>
+  </data>
+  <data name="LevelsMore" xml:space="preserve">
+    <value>One shelf more</value>
+    <comment>For screen readers: button with a plus.</comment>
+  </data>
+</root>

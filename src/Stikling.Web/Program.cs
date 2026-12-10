@@ -149,6 +149,7 @@ builder.Services.AddScoped<CrossService>();
 builder.Services.AddScoped<PollenService>();
 builder.Services.AddScoped<FileService>();
 builder.Services.AddScoped<ShelfPage>();
+builder.Services.AddScoped<RoomMapView>();
 builder.Services.AddScoped<CareIntervalService>();
 builder.Services.AddScoped<PotService>();
 builder.Services.AddScoped<SoilMixService>();

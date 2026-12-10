@@ -452,6 +452,10 @@ else
                     <svg class="link-chevron" viewBox="0 0 24 24" aria-hidden="true">@Icons.ChevronRight</svg>
                 </button>
                 <IfCan Edit><a class="btn btn-link btn-sm link-action" href="plants/@plant.Id/edit">@Strings.Common.Edit</a></IfCan>
+                @if (plant.InCollection && places.Find(plant.PlaceId) is not null)
+                {
+                    <a class="btn btn-link btn-sm link-action" href="rooms/@places.RoomOf(plant.PlaceId)!.Id/map?plant=@plant.Id">@Strings.HomeMap.ShowOnMap</a>
+                }
                 <button type="button" class="btn btn-link btn-sm link-action" @onclick="OpenShare">@Strings.Plants.ListShare</button>
             </div>
 

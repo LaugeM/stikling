@@ -1,13 +1,13 @@
 @using System.Globalization
 
-@* A box for a length that is stored in cm or mm. It shows the number in the unit chosen in Settings and
+@* A box for a length that is stored in cm, mm or metres. It shows the number in the unit chosen in Settings and
    gives back the stored one. Text that is left as it was shown is not given back, so opening and saving
    a 13 cm pot while lengths are in inches leaves exactly 13. *@
 
 <input type="number" step="any" inputmode="decimal" value="@Shown" @onchange="ChangedAsync" @attributes="Attributes" />
 
 @code {
-    /// <summary>The length as stored: cm, or mm when <see cref="Millimetres"/> is set.</summary>
+    /// <summary>The length as stored: cm, mm when <see cref="Millimetres"/> is set or metres when <see cref="Metres"/> is.</summary>
     [Parameter]
     public decimal? Value { get; set; }
 
@@ -18,6 +18,10 @@
     [Parameter]
     public bool Millimetres { get; set; }
 
+    /// <summary>The length is stored in metres and shown in metres or feet, like the size of a room.</summary>
+    [Parameter]
+    public bool Metres { get; set; }
+
     /// <summary>Id, class, aria-label, min and the rest go on the input.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public Dictionary<string, object>? Attributes { get; set; }
@@ -26,7 +30,7 @@
     private string Shown => Format(Value);
 
     private string Format(decimal? stored) => stored is not { } value ? ""
-        : (Millimetres ? Lengths.MmToInput(value) : Lengths.CmToInput(value)).ToString("0.####", CultureInfo.InvariantCulture);
+        : (Millimetres ? Lengths.MmToInput(value) : Metres ? Lengths.MetresToInput(value) : Lengths.CmToInput(value)).ToString("0.####", CultureInfo.InvariantCulture);
 
     private async Task ChangedAsync(ChangeEventArgs e)
     {
@@ -43,6 +47,6 @@
         if (!decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var typed))
             return;
 
-        await ValueChanged.InvokeAsync(Millimetres ? Lengths.MmFromInput(typed) : Lengths.CmFromInput(typed));
+        await ValueChanged.InvokeAsync(Millimetres ? Lengths.MmFromInput(typed) : Metres ? Lengths.MetresFromInput(typed) : Lengths.CmFromInput(typed));
     }
 }

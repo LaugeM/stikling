@@ -1892,8 +1892,20 @@
     <comment>Question on the Help page.</comment>
   </data>
   <data name="RoomPageA1" xml:space="preserve">
-    <value>Every room and spot has a page with its photos, a note about what the place is like, its grow lights, windows and light check, the plants and cuttings that stand there and, for a room, its spots. Open it from Rooms and tags in Settings, from Location on a plant or a cutting, or from the Plants list when a room or spot is picked. The note and the photos belong to the room or spot, not to a plant, so they stay when the plants change. Renaming or removing a room is still done under Rooms and tags.</value>
+    <value>Every room and spot has a page with its photos, a note about what the place is like, its grow lights, windows and light check, the plants and cuttings that stand there and, for a room, its spots. Open it from Rooms and tags in Settings, from Location on a plant or a cutting, or from the Plants list when a room or spot is picked. Near the top, &lt;em&gt;Map of the room&lt;/em&gt; shows where everything stands. The note and the photos belong to the room or spot, not to a plant, so they stay when the plants change. Renaming or removing a room is still done under Rooms and tags.</value>
     <comment>Answer to "What is a room's page?" on the Help page.</comment>
+  </data>
+  <data name="HomeMapQ" xml:space="preserve">
+    <value>Can I see where the plants stand in a room?</value>
+    <comment>Question on the Help page.</comment>
+  </data>
+  <data name="HomeMapA1" xml:space="preserve">
+    <value>Yes. Every room has a map with the plants drawn where they stand. Open it with &lt;em&gt;Map of the room&lt;/em&gt; near the top of a room's or spot's page, or with &lt;em&gt;Show on map&lt;/em&gt; on a plant, which goes straight to it. Look at the room in &lt;em&gt;3D&lt;/em&gt;, from above with &lt;em&gt;Flat&lt;/em&gt; or one wall at a time with &lt;em&gt;Wall&lt;/em&gt;, and use &lt;em&gt;Turn&lt;/em&gt; to see it from another side. Tap a spot to get closer, then tap a plant to see its name and open its page. &lt;em&gt;Whole room&lt;/em&gt; takes you back out. The list next to the drawing has every spot with the plants on it, and under &lt;em&gt;Elsewhere in the room&lt;/em&gt; the ones that are on no spot. When a spot has more than 12 plants, the drawing shows 12 and says how many more there are.</value>
+    <comment>Answer to "Can I see where the plants stand in a room?" on the Help page. Keep the HTML tags where they are.</comment>
+  </data>
+  <data name="HomeMapA2" xml:space="preserve">
+    <value>Until you arrange the room, the map guesses from what the spots are called, like windowsill or shelf. Tap &lt;em&gt;Arrange&lt;/em&gt; to put it right: how big the room is, and for each spot what it is, where it is and how big. A wall shelf or a hanging spot can go higher or lower, and a standing shelf can have more or fewer shelves. Nothing changes until you tap &lt;em&gt;Save&lt;/em&gt;.</value>
+    <comment>Answer to "Can I see where the plants stand in a room?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="MovingHouseQ" xml:space="preserve">
     <value>We moved house. What do I do?</value>

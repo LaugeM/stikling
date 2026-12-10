@@ -1,0 +1,131 @@
+@* The drawing of a room, with its spots and plants. It is hidden from screen readers, since the list beside it on the
+   page does everything it does. The script makes what is inside the svg and moves it. *@
+@implements IAsyncDisposable
+@inject RoomMapView Map
+
+<div class="room-drawing @Class"><svg class="room-map" @ref="svg" aria-hidden="true" focusable="false"></svg></div>
+
+@code {
+    [Parameter, EditorRequired]
+    public RoomScene Scene { get; set; } = null!;
+
+    [Parameter]
+    public RoomViewpoint View { get; set; }
+
+    /// <summary>The spot that is picked, if one is. The room's own id stands for the plants that are on no spot.</summary>
+    [Parameter]
+    public Guid? SpotId { get; set; }
+
+    [Parameter]
+    public Guid? PlantId { get; set; }
+
+    /// <summary>The picked spot fills the drawing.</summary>
+    [Parameter]
+    public bool Zoomed { get; set; }
+
+    /// <summary>A wall to point out, the one a spot is put on while arranging.</summary>
+    [Parameter]
+    public MapWall? Wall { get; set; }
+
+    [Parameter]
+    public string? Class { get; set; }
+
+    [Parameter]
+    public EventCallback<MapPick> OnPick { get; set; }
+
+    /// <summary>Another wall came to the back: 0 the back one, 1 the left, 2 the front and 3 the right.</summary>
+    [Parameter]
+    public EventCallback<int> OnTurned { get; set; }
+
+    private ElementReference svg;
+    private IJSObjectReference? drawing;
+    private DotNetObjectReference<RoomDrawing>? self;
+    private RoomScene? drawn;
+    private RoomMapView.State? shown;
+    private int turn;
+    private bool attaching;
+    private bool disposed;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        try
+        {
+            if (drawing is null)
+            {
+                if (attaching)
+                    return;
+                attaching = true;
+                self ??= DotNetObjectReference.Create(this);
+                (drawn, shown) = (Scene, Wanted);
+                var attached = await Map.AttachAsync(svg, RoomMapView.DrawingOf(Scene), Wanted, self);
+                if (disposed)
+                {
+                    await LetGoAsync(attached);
+                    return;
+                }
+                drawing = attached;
+                // A spot on a wall that isn't seen at first has turned the room already
+                await TurnedAsync(await attached.InvokeAsync<RoomMapView.Answer>("show", shown));
+            }
+
+            if (!ReferenceEquals(drawn, Scene))
+            {
+                drawn = Scene;
+                await TurnedAsync(await drawing.InvokeAsync<RoomMapView.Answer>("update", RoomMapView.DrawingOf(Scene)));
+            }
+            if (shown != Wanted)
+            {
+                shown = Wanted;
+                await TurnedAsync(await drawing.InvokeAsync<RoomMapView.Answer>("show", shown));
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is going away
+        }
+    }
+
+    private RoomMapView.State Wanted => RoomMapView.StateOf(View, SpotId, PlantId, Zoomed, Wall);
+
+    /// <summary>Turns the room a quarter, or goes to the next wall, and shows the whole of it.</summary>
+    public async Task TurnAsync()
+    {
+        if (drawing is null)
+            return;
+        if (shown is not null)
+            shown = shown with { Zoomed = false };
+        await TurnedAsync(await drawing.InvokeAsync<RoomMapView.Answer>("turn"));
+    }
+
+    [JSInvokable]
+    public Task OnPicked(Guid spotId, Guid? plantId) => OnPick.InvokeAsync(new MapPick(spotId, plantId));
+
+    private async Task TurnedAsync(RoomMapView.Answer? answer)
+    {
+        if (answer is null || answer.Turn == turn)
+            return;
+        turn = answer.Turn;
+        await OnTurned.InvokeAsync(turn);
+    }
+
+    private static async Task LetGoAsync(IJSObjectReference attached)
+    {
+        try
+        {
+            await attached.InvokeVoidAsync("dispose");
+            await attached.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is going away
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        disposed = true;
+        if (drawing is not null)
+            await LetGoAsync(drawing);
+        self?.Dispose();
+    }
+}

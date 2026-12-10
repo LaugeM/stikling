@@ -1,0 +1,410 @@
+/* The drawing on a room's map. Its shapes are made in wwwroot/js/homemap.js, so the rules for them go
+   through ::deep, and every colour they have is here.
+
+   The drawing fills the box the page puts it in, so that box needs a height of its own. */
+.room-drawing {
+    --map-floor: #efe6d8;
+    --map-plank: #e3d8c5;
+    --map-wall: #f3f6f1;
+    --map-wall-side: #e8ede7;
+    --map-skirting: #fbfcfa;
+    --map-edge: #c9d1c8;
+    --map-pane: #cfe6f3;
+    --map-frame: #a9bfc6;
+    --map-window-line: #8fc3e0;
+
+    /* What the furniture is made of. Its sides are the same colour mixed with the shade. */
+    --map-wood: #d9c3a5;
+    --map-sill: #e9e4da;
+    --map-mat: #dbe6d8;
+    --map-bed: #b08a63;
+    --map-soil: #6b5342;
+    --map-post: #8d7453;
+    --map-shade: #2a2117;
+    --map-line: rgb(42 33 23 / 0.16);
+    --map-dash: var(--pa-muted);
+
+    --map-clay: var(--pa-clay);
+    --map-rim: #c96f4a;
+    --map-shadow: rgb(42 33 23 / 0.14);
+    --map-green-0: #2f7d4f;
+    --map-green-1: #3f9160;
+    --map-green-2: #5aa572;
+    --map-green-3: #256a41;
+    --map-green-4: #7bb48a;
+    --map-leaf-dark: #17351f;
+    --map-leaf-light: #f2f7dc;
+    --map-leaf-edge: none;
+
+    --map-pick: var(--pa-green-dark);
+    --map-hairline: 0.7px;
+
+    position: relative;
+    height: 100%;
+    min-height: 0;
+}
+
+:root[data-bs-theme="dark"] .room-drawing {
+    --map-floor: #2d2a21;
+    --map-plank: #37332a;
+    --map-wall: #1d2721;
+    --map-wall-side: #19221d;
+    --map-skirting: #28342d;
+    --map-edge: #3d4b42;
+    --map-pane: #27404c;
+    --map-frame: #48616b;
+    --map-window-line: #4f89a5;
+
+    --map-wood: #84704f;
+    --map-sill: #67675a;
+    --map-mat: #2f3f34;
+    --map-bed: #6f5238;
+    --map-soil: #3b2d22;
+    --map-post: #a58c67;
+    --map-shade: #0d0f0b;
+    --map-line: rgb(8 12 9 / 0.45);
+
+    --map-clay: #c46a45;
+    --map-rim: #d67f5a;
+    --map-shadow: rgb(8 12 9 / 0.35);
+    --map-green-0: #57a876;
+    --map-green-1: #68ba88;
+    --map-green-2: #83c998;
+    --map-green-3: #479365;
+    --map-green-4: #9dd3ab;
+    --map-leaf-dark: #10291a;
+}
+
+/* Higher contrast: every shape gets an edge, and what was a hairline is a line */
+:root[data-contrast="more"] .room-drawing {
+    --map-floor: #f3ead9;
+    --map-plank: #cbbb9f;
+    --map-wall: #ffffff;
+    --map-wall-side: #f1f5f0;
+    --map-edge: #3f4a43;
+    --map-frame: #3f4a43;
+    --map-window-line: #1f5f94;
+    --map-post: #5a4628;
+    --map-line: #3b3122;
+    --map-rim: #a85233;
+    --map-green-0: #1f6b3f;
+    --map-green-1: #2b7a4b;
+    --map-green-2: #3d8a59;
+    --map-green-3: #164f2e;
+    --map-green-4: #549a6c;
+    --map-leaf-edge: #0f2e1b;
+    --map-hairline: 1.2px;
+}
+
+:root[data-bs-theme="dark"][data-contrast="more"] .room-drawing {
+    --map-floor: #24211a;
+    --map-plank: #4a4436;
+    --map-wall: #131a16;
+    --map-wall-side: #0e1411;
+    --map-skirting: #1d2721;
+    --map-edge: #a3b2a9;
+    --map-pane: #1c3540;
+    --map-frame: #a3b2a9;
+    --map-window-line: #8fc3e0;
+    --map-wood: #8a7350;
+    --map-post: #d9c3a5;
+    --map-line: #e5d9c4;
+    --map-rim: #f0a581;
+    --map-green-0: #74cf98;
+    --map-green-1: #86d9a7;
+    --map-green-2: #9fe3b8;
+    --map-green-3: #62bf88;
+    --map-green-4: #b9edc9;
+    --map-leaf-edge: #07120b;
+}
+
+/* Taken out of the flow, so the drawing's own shape never decides how tall the box is */
+.room-map {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.room-map[data-over="pick"] {
+    cursor: pointer;
+}
+
+/* --- The room --- */
+
+.room-drawing ::deep .map-floor {
+    fill: var(--map-floor);
+    stroke: var(--map-edge);
+    stroke-width: calc(var(--map-hairline) * 1.7);
+    stroke-linejoin: round;
+}
+
+.room-drawing ::deep .map-plank {
+    fill: none;
+    stroke: var(--map-plank);
+    stroke-width: 1px;
+}
+
+.room-drawing ::deep .map-wall {
+    fill: var(--map-wall);
+    stroke: var(--map-edge);
+    stroke-width: calc(var(--map-hairline) * 1.7);
+    stroke-linejoin: round;
+}
+
+.room-drawing ::deep .map-wall-side {
+    fill: var(--map-wall-side);
+}
+
+.room-drawing ::deep .map-skirting {
+    fill: var(--map-skirting);
+    stroke: var(--map-edge);
+    stroke-width: 0.6px;
+}
+
+/* The walls, seen from above */
+.room-drawing ::deep .map-outside {
+    fill: none;
+    stroke: var(--map-edge);
+    stroke-width: 5px;
+    stroke-linejoin: round;
+}
+
+.room-drawing ::deep .map-pane {
+    fill: var(--map-pane);
+    stroke: var(--map-frame);
+    stroke-width: 1.5px;
+    stroke-linejoin: round;
+}
+
+.room-drawing ::deep .map-bars {
+    fill: none;
+    stroke: var(--map-frame);
+    stroke-width: 1.2px;
+}
+
+.room-drawing ::deep .map-window-line {
+    fill: none;
+    stroke: var(--map-window-line);
+    stroke-width: 5px;
+}
+
+/* The wall being chosen while arranging */
+.room-drawing ::deep .map-chosen-wall {
+    fill: var(--pa-green-soft);
+    fill-opacity: 0.7;
+    stroke: var(--map-pick);
+    stroke-width: 2px;
+    stroke-linejoin: round;
+}
+
+.room-drawing ::deep .map-chosen-line {
+    fill: none;
+    stroke: var(--map-pick);
+    stroke-width: 5px;
+    stroke-linecap: round;
+}
+
+/* --- Furniture --- */
+
+.room-drawing ::deep .map-box {
+    --map-fill: var(--map-wood);
+}
+
+.room-drawing ::deep .map-sill {
+    --map-fill: var(--map-sill);
+}
+
+.room-drawing ::deep .map-mat {
+    --map-fill: var(--map-mat);
+}
+
+.room-drawing ::deep .map-bed {
+    --map-fill: var(--map-bed);
+}
+
+.room-drawing ::deep .map-box polygon {
+    stroke: var(--map-line);
+    stroke-width: var(--map-hairline);
+    stroke-linejoin: round;
+}
+
+.room-drawing ::deep .map-top {
+    fill: var(--map-fill);
+}
+
+.room-drawing ::deep .map-front {
+    fill: color-mix(in srgb, var(--map-fill) 90%, var(--map-shade));
+}
+
+.room-drawing ::deep .map-side {
+    fill: color-mix(in srgb, var(--map-fill) 78%, var(--map-shade));
+}
+
+.room-drawing ::deep .map-box .map-soil {
+    fill: var(--map-soil);
+}
+
+.room-drawing ::deep .map-post {
+    fill: none;
+    stroke: var(--map-post);
+    stroke-linecap: round;
+}
+
+.room-drawing ::deep .map-cord {
+    fill: none;
+    stroke: var(--map-post);
+    stroke-width: 1.3px;
+    stroke-linejoin: round;
+}
+
+.room-drawing ::deep .map-dish {
+    fill: var(--map-wood);
+    stroke: var(--map-post);
+    stroke-width: 1.3px;
+}
+
+.room-drawing ::deep :is(.map-drop, .map-dashes) {
+    fill: none;
+    stroke: var(--map-dash);
+    stroke-width: 1px;
+    stroke-dasharray: 2 4;
+    stroke-linecap: round;
+}
+
+.room-drawing ::deep .map-dashes {
+    stroke-dasharray: 4 3;
+    stroke-linecap: butt;
+}
+
+/* On a wall we look through */
+.room-drawing ::deep .map-spot.is-through .map-box polygon {
+    stroke: var(--map-dash);
+    stroke-width: 1.2px;
+    stroke-dasharray: 5 4;
+}
+
+.room-drawing ::deep .map-spot.is-picked .map-box :is(.map-top, .map-front, .map-side),
+.room-drawing ::deep .map-spot.is-picked .map-dish {
+    stroke: var(--map-pick);
+    stroke-width: 2.2px;
+}
+
+/* The edges of a board are too thin for an outline on both sides of them, so they are filled instead,
+   until the spot fills the drawing (is-open) and they aren't */
+.room-drawing ::deep .map-spot.is-picked:not(.is-open):is(.map-kind-standingShelf, .map-kind-wallShelf, .map-kind-windowsill) :is(.map-front, .map-side) {
+    fill: var(--map-pick);
+}
+
+.room-drawing ::deep .map-spot.is-picked:not(.is-open) .map-post {
+    stroke: var(--map-pick);
+}
+
+/* --- Plants --- */
+
+.room-drawing ::deep .map-green-0 { --map-green: var(--map-green-0); }
+.room-drawing ::deep .map-green-1 { --map-green: var(--map-green-1); }
+.room-drawing ::deep .map-green-2 { --map-green: var(--map-green-2); }
+.room-drawing ::deep .map-green-3 { --map-green: var(--map-green-3); }
+.room-drawing ::deep .map-green-4 { --map-green: var(--map-green-4); }
+
+.room-drawing ::deep .map-leaf {
+    fill: var(--map-green);
+    stroke: var(--map-leaf-edge);
+    stroke-width: 0.6px;
+}
+
+.room-drawing ::deep .map-leaf-0 {
+    fill: color-mix(in srgb, var(--map-green) 86%, var(--map-leaf-dark));
+}
+
+.room-drawing ::deep .map-leaf-1 {
+    fill: color-mix(in srgb, var(--map-green) 94%, var(--map-leaf-dark));
+}
+
+.room-drawing ::deep .map-leaf-3 {
+    fill: color-mix(in srgb, var(--map-green) 88%, var(--map-leaf-light));
+}
+
+.room-drawing ::deep .map-trail {
+    fill: none;
+    stroke: var(--map-green);
+    stroke-width: 1.6px;
+    stroke-linecap: round;
+}
+
+.room-drawing ::deep .map-clay {
+    fill: var(--map-clay);
+}
+
+.room-drawing ::deep .map-rim {
+    fill: var(--map-rim);
+}
+
+.room-drawing ::deep .map-shadow {
+    fill: var(--map-shadow);
+}
+
+/* Around the plant that is picked, and around each one on a picked spot that has no furniture to outline */
+.room-drawing ::deep :is(.map-ring, .map-halo) {
+    display: none;
+    stroke: var(--map-pick);
+    stroke-width: 2px;
+    vector-effect: non-scaling-stroke;
+}
+
+.room-drawing ::deep .map-ring {
+    fill: var(--pa-surface);
+    stroke-width: 2.5px;
+}
+
+.room-drawing ::deep .map-halo {
+    fill: none;
+}
+
+.room-drawing ::deep .map-pot.is-picked .map-ring,
+.room-drawing ::deep .map-spot.is-picked:not(.is-open):is(.map-kind-hanging, .map-kind-elsewhere) .map-halo {
+    display: inline;
+}
+
+/* --- Names and counts on top --- */
+
+.room-drawing ::deep .map-over {
+    pointer-events: none;
+}
+
+.room-drawing ::deep .map-text {
+    fill: var(--pa-text);
+    font-family: var(--pa-font-display);
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-anchor: middle;
+}
+
+.room-drawing ::deep .map-pill {
+    fill: var(--pa-surface);
+    stroke: var(--pa-border);
+    stroke-width: 1px;
+}
+
+.room-drawing ::deep .map-badge .map-text {
+    fill: var(--pa-green-dark);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.room-drawing ::deep .map-badge .map-pill {
+    fill: var(--pa-green-soft);
+    stroke: var(--pa-surface);
+}
+
+:root[data-contrast="more"] .room-drawing ::deep .map-pill {
+    stroke: var(--pa-border);
+    stroke-width: 2px;
+}

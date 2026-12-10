@@ -1432,7 +1432,16 @@
     <value>Hvad er siden for et rum?</value>
   </data>
   <data name="RoomPageA1" xml:space="preserve">
-    <value>Hvert rum og hver plads har en side med billeder, en note om hvordan stedet er, vækstlys, vinduer og lystjek, og de planter og stiklinger der står der. Siden for et rum viser også dets pladser. Du åbner den fra Rum og tags i Indstillinger, fra Placering på en plante eller en stikling, eller fra plantelisten når du har valgt et rum eller en plads. Noten og billederne hører til rummet eller pladsen og ikke til en plante, så de er der stadig når planterne skifter. Du omdøber eller fjerner stadig et rum under Rum og tags.</value>
+    <value>Hvert rum og hver plads har en side med billeder, en note om hvordan stedet er, vækstlys, vinduer og lystjek, og de planter og stiklinger der står der. Siden for et rum viser også dets pladser. Du åbner den fra Rum og tags i Indstillinger, fra Placering på en plante eller en stikling, eller fra plantelisten når du har valgt et rum eller en plads. Med &lt;em&gt;Kort over rummet&lt;/em&gt; øverst på siden kan du se hvor alt står. Noten og billederne hører til rummet eller pladsen og ikke til en plante, så de er der stadig når planterne skifter. Du omdøber eller fjerner stadig et rum under Rum og tags.</value>
+  </data>
+  <data name="HomeMapQ" xml:space="preserve">
+    <value>Kan jeg se hvor planterne står i et rum?</value>
+  </data>
+  <data name="HomeMapA1" xml:space="preserve">
+    <value>Ja. Hvert rum har et kort hvor planterne er tegnet dér hvor de står. Åbn det med &lt;em&gt;Kort over rummet&lt;/em&gt; øverst på siden for et rum eller en plads, eller med &lt;em&gt;Vis på kortet&lt;/em&gt; på en plante, så kommer du direkte hen til den. Du kan se rummet i &lt;em&gt;3D&lt;/em&gt;, ovenfra med &lt;em&gt;Oppefra&lt;/em&gt; eller en væg ad gangen med &lt;em&gt;Væg&lt;/em&gt;, og med &lt;em&gt;Drej&lt;/em&gt; ser du det fra en anden side. Tryk på en plads for at komme tættere på, og tryk så på en plante for at se hvad den hedder og åbne dens side. &lt;em&gt;Hele rummet&lt;/em&gt; zoomer ud igen. Listen ved siden af tegningen viser alle pladser med de planter der står der, og under &lt;em&gt;Andre steder i rummet&lt;/em&gt; dem der ikke står på en plads. Er der mere end 12 planter på en plads, viser tegningen 12 og hvor mange flere der er.</value>
+  </data>
+  <data name="HomeMapA2" xml:space="preserve">
+    <value>Indtil du indretter rummet, gætter kortet ud fra hvad pladserne hedder, for eksempel vindueskarm eller reol. Tryk på &lt;em&gt;Indret&lt;/em&gt; for at rette det: hvor stort rummet er, og for hver plads hvad den er, hvor den er, og hvor stor den er. Du kan flytte en væghylde eller en hængende plads højere op eller længere ned, og en reol kan have flere eller færre hylder. Der bliver ikke ændret noget før du trykker på &lt;em&gt;Gem&lt;/em&gt;.</value>
   </data>
   <data name="MovingHouseQ" xml:space="preserve">
     <value>Vi er flyttet. Hvad gør jeg?</value>

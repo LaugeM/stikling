@@ -1,0 +1,237 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="PageTitle" xml:space="preserve">
+    <value>Kort</value>
+  </data>
+  <data name="ShowOnMap" xml:space="preserve">
+    <value>Vis på kortet</value>
+  </data>
+  <data name="Title" xml:space="preserve">
+    <value>Kort over {0}</value>
+  </data>
+  <data name="Guess" xml:space="preserve">
+    <value>Indretningen er et gæt.</value>
+  </data>
+  <data name="SomeGuessed" xml:space="preserve">
+    <value>Nogle af pladserne er ikke placeret endnu.</value>
+  </data>
+  <data name="Arrange" xml:space="preserve">
+    <value>Indret</value>
+  </data>
+  <data name="WholeRoom" xml:space="preserve">
+    <value>Hele rummet</value>
+  </data>
+  <data name="BarLabel" xml:space="preserve">
+    <value>Sådan ser du rummet</value>
+  </data>
+  <data name="ViewLabel" xml:space="preserve">
+    <value>Visning</value>
+  </data>
+  <data name="View3D" xml:space="preserve">
+    <value>3D</value>
+  </data>
+  <data name="ViewFlat" xml:space="preserve">
+    <value>Oppefra</value>
+  </data>
+  <data name="ViewWall" xml:space="preserve">
+    <value>Væg</value>
+  </data>
+  <data name="Turn" xml:space="preserve">
+    <value>Drej</value>
+  </data>
+  <data name="NextWall" xml:space="preserve">
+    <value>Næste væg</value>
+  </data>
+  <data name="ListHeading" xml:space="preserve">
+    <value>Hvad står hvor</value>
+  </data>
+  <data name="Elsewhere" xml:space="preserve">
+    <value>Andre steder i rummet</value>
+  </data>
+  <data name="InTheRoom" xml:space="preserve">
+    <value>I rummet</value>
+  </data>
+  <data name="Plants_One" xml:space="preserve">
+    <value>1 plante</value>
+  </data>
+  <data name="Plants_Other" xml:space="preserve">
+    <value>{0} planter</value>
+  </data>
+  <data name="NothingHere" xml:space="preserve">
+    <value>Her står ingen planter.</value>
+  </data>
+  <data name="OpenPlant" xml:space="preserve">
+    <value>Åbn plante</value>
+  </data>
+  <data name="ArrangeNotHere" xml:space="preserve">
+    <value>Et rum fra før en flytning kan ikke indrettes.</value>
+  </data>
+  <data name="ShowMap" xml:space="preserve">
+    <value>Kort over rummet</value>
+  </data>
+  <data name="AllOnSpot" xml:space="preserve">
+    <value>Alle på {0}</value>
+  </data>
+  <data name="AllElsewhere" xml:space="preserve">
+    <value>Alle andre steder i rummet</value>
+  </data>
+  <data name="Empty" xml:space="preserve">
+    <value>Der er ingen planter eller pladser i {0} endnu.</value>
+  </data>
+  <data name="EmptyHint" xml:space="preserve">
+    <value>Tilføj en plads på rummets side, for eksempel en vindueskarm eller en reol, så dukker den op her med de planter der står på den.</value>
+  </data>
+  <data name="NoSpots" xml:space="preserve">
+    <value>Tilføj pladser til rummet, for eksempel en vindueskarm eller en reol, så kommer de med på kortet.</value>
+  </data>
+  <data name="RoomLink" xml:space="preserve">
+    <value>Gå til rummets side</value>
+  </data>
+  <data name="WallBack" xml:space="preserve">
+    <value>Bagvæg</value>
+  </data>
+  <data name="WallLeft" xml:space="preserve">
+    <value>Venstre væg</value>
+  </data>
+  <data name="WallRight" xml:space="preserve">
+    <value>Højre væg</value>
+  </data>
+  <data name="WallFront" xml:space="preserve">
+    <value>Forvæg</value>
+  </data>
+  <data name="WallMiddle" xml:space="preserve">
+    <value>Midt i rummet</value>
+  </data>
+  <data name="KindWindowsill" xml:space="preserve">
+    <value>Vindueskarm</value>
+  </data>
+  <data name="KindStandingShelf" xml:space="preserve">
+    <value>Reol</value>
+  </data>
+  <data name="KindWallShelf" xml:space="preserve">
+    <value>Væghylde</value>
+  </data>
+  <data name="KindHanging" xml:space="preserve">
+    <value>Hængende</value>
+  </data>
+  <data name="KindTable" xml:space="preserve">
+    <value>Bord</value>
+  </data>
+  <data name="KindFloor" xml:space="preserve">
+    <value>Gulv</value>
+  </data>
+  <data name="KindRaisedBed" xml:space="preserve">
+    <value>Højbed</value>
+  </data>
+  <data name="SizeSmall" xml:space="preserve">
+    <value>Lille</value>
+  </data>
+  <data name="SizeMedium" xml:space="preserve">
+    <value>Mellem</value>
+  </data>
+  <data name="SizeLarge" xml:space="preserve">
+    <value>Stor</value>
+  </data>
+  <data name="EditTitle" xml:space="preserve">
+    <value>Indret {0}</value>
+  </data>
+  <data name="ChooseLabel" xml:space="preserve">
+    <value>Hvad du vil indrette</value>
+  </data>
+  <data name="TheRoom" xml:space="preserve">
+    <value>Rummet</value>
+  </data>
+  <data name="RoomSize" xml:space="preserve">
+    <value>Rummets størrelse</value>
+  </data>
+  <data name="Exact" xml:space="preserve">
+    <value>Præcise mål</value>
+  </data>
+  <data name="ExactSummary" xml:space="preserve">
+    <value>{0} gange {1}, {2} til loftet</value>
+  </data>
+  <data name="Width" xml:space="preserve">
+    <value>Bredde ({0})</value>
+  </data>
+  <data name="Depth" xml:space="preserve">
+    <value>Dybde ({0})</value>
+  </data>
+  <data name="WallHeight" xml:space="preserve">
+    <value>Højde ({0})</value>
+  </data>
+  <data name="Kind" xml:space="preserve">
+    <value>Hvad det er</value>
+  </data>
+  <data name="Where" xml:space="preserve">
+    <value>Hvor det er</value>
+  </data>
+  <data name="Along" xml:space="preserve">
+    <value>Hvor på væggen</value>
+  </data>
+  <data name="AlongLeft" xml:space="preserve">
+    <value>Til venstre</value>
+  </data>
+  <data name="AlongCentre" xml:space="preserve">
+    <value>I midten</value>
+  </data>
+  <data name="AlongRight" xml:space="preserve">
+    <value>Til højre</value>
+  </data>
+  <data name="Nudge" xml:space="preserve">
+    <value>Flyt lidt</value>
+  </data>
+  <data name="NudgeLeft" xml:space="preserve">
+    <value>Venstre</value>
+  </data>
+  <data name="NudgeRight" xml:space="preserve">
+    <value>Højre</value>
+  </data>
+  <data name="NudgeFarther" xml:space="preserve">
+    <value>Længere væk</value>
+  </data>
+  <data name="NudgeCloser" xml:space="preserve">
+    <value>Tættere på</value>
+  </data>
+  <data name="SpotSize" xml:space="preserve">
+    <value>Størrelse</value>
+  </data>
+  <data name="HowHigh" xml:space="preserve">
+    <value>Hvor højt oppe</value>
+  </data>
+  <data name="HeightLow" xml:space="preserve">
+    <value>Lavt</value>
+  </data>
+  <data name="HeightMiddle" xml:space="preserve">
+    <value>Midt på</value>
+  </data>
+  <data name="HeightHigh" xml:space="preserve">
+    <value>Højt</value>
+  </data>
+  <data name="Lower" xml:space="preserve">
+    <value>Lavere</value>
+  </data>
+  <data name="Higher" xml:space="preserve">
+    <value>Højere</value>
+  </data>
+  <data name="Levels" xml:space="preserve">
+    <value>Hylder</value>
+  </data>
+  <data name="LevelsFewer" xml:space="preserve">
+    <value>En hylde mindre</value>
+  </data>
+  <data name="LevelsMore" xml:space="preserve">
+    <value>En hylde mere</value>
+  </data>
+</root>
