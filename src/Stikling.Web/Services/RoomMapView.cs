@@ -28,9 +28,12 @@ public sealed class RoomMapView(IJSRuntime js) : JsModule(js, "./js/homemap.js")
 
     public sealed record DrawnPlant(Guid Id, string Name, double X, double Y, double Z, int Look);
 
+    /// <summary>A plant that is on a spot but isn't drawn, since there are too many.</summary>
+    public sealed record RestPlant(Guid Id, string Name);
+
     public sealed record DrawnSpot(
         Guid Id, string Name, string Kind, string Wall, double X, double Y, double W, double D, double Z0, double Z1,
-        IReadOnlyList<double> Levels, double PlantScale, int More, IReadOnlyList<DrawnPlant> Plants);
+        IReadOnlyList<double> Levels, double PlantScale, int More, IReadOnlyList<DrawnPlant> Plants, IReadOnlyList<RestPlant> Rest);
 
     public sealed record Drawing(double Width, double Depth, double Height, IReadOnlyList<DrawnSpot> Spots);
 
@@ -52,7 +55,8 @@ public sealed class RoomMapView(IJSRuntime js) : JsModule(js, "./js/homemap.js")
 
     private static DrawnSpot Drawn(SceneSpot s, string name, string kind) => new(
         s.Id, name, kind, Camel(s.Wall.ToString()), s.X, s.Y, s.W, s.D, s.Z0, s.Z1, s.Levels, s.PlantScale, s.More,
-        [.. s.Shown.Select(p => new DrawnPlant(p.Plant.Id, p.Plant.DisplayName, p.X, p.Y, p.Z, LookOf(p.Plant.Id)))]);
+        [.. s.Shown.Select(p => new DrawnPlant(p.Plant.Id, p.Plant.DisplayName, p.X, p.Y, p.Z, LookOf(p.Plant.Id)))],
+        [.. s.Plants.Skip(s.Shown.Count).Select(p => new RestPlant(p.Id, p.DisplayName))]);
 
     // Which of the drawings a plant gets. It comes from the id, so a plant looks the same every time.
     private static int LookOf(Guid id) => id.ToByteArray().Aggregate(0, (sum, b) => (sum * 31 + b) % 1000);

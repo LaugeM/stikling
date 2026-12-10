@@ -305,11 +305,11 @@ public sealed class RoomService(IPlaceRepository places, IPlantRepository plants
     /// there, or was left behind in a move house.
     /// </summary>
     /// <param name="startedFrom">
-    /// The maps as they were when arranging began. A place whose map wasn't changed here and is already
-    /// arranged is left as it is stored, so a change another device made meanwhile isn't undone.
+    /// The maps as they were when arranging began. A place that wasn't changed here, but was on another
+    /// device meanwhile, is left as it is stored.
     /// </param>
     public async Task SaveMapAsync(
-        Guid roomId, IReadOnlyDictionary<Guid, PlaceMap> maps, IReadOnlyDictionary<Guid, PlaceMap>? startedFrom = null)
+        Guid roomId, IReadOnlyDictionary<Guid, PlaceMap> maps, IReadOnlyDictionary<Guid, MapAtStart>? startedFrom = null)
     {
         // Read fresh, so nothing else about a place goes back to how it was when arranging began
         var all = await places.GetPlacesAsync();
@@ -321,8 +321,8 @@ public sealed class RoomService(IPlaceRepository places, IPlantRepository plants
             if (all.Find(id) is not { } place || place.Id != id || all.RoomOf(id)?.Id != room.Id)
                 continue;
 
-            if (startedFrom?.GetValueOrDefault(id) is { } start && SameMap(start, map)
-                && RoomMap.IsArranged(place.Map, place.IsSpot))
+            if (startedFrom?.GetValueOrDefault(id) is { } start && SameMap(start.Drawn, map)
+                && !SameMap(start.Stored ?? new PlaceMap(), place.Map ?? new PlaceMap()))
                 continue;
 
             var tidied = map.Copy();

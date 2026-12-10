@@ -533,6 +533,22 @@ test("a spot on a wall we look through is faint, and facing a wall hides what is
         assert.ok(!isShown(of(kind)), kind);
 });
 
+test("glass stands in a wall we look through that something hangs on", () => {
+    const p = page();
+    const map = attach(p.svg, home(), look("d3"), p.dotnet);
+    const glasses = () => p.svg.withClass("map-glass").filter(isShown);
+    assert.equal(glasses().length, 1);
+    for (const view of ["flat", "wall"]) {
+        map.show(look(view));
+        assert.equal(glasses().length, 0, view);
+    }
+
+    // A table on the front wall is out on the floor, with no glass behind it
+    const bare = page();
+    attach(bare.svg, { ...room, spots: [spot("bench", { kind: "table", wall: "front", x: 1, y: 3.6, w: 1, d: 0.3 })] }, look("d3"), bare.dotnet);
+    assert.equal(bare.svg.withClass("map-glass").filter(isShown).length, 0);
+});
+
 // --- Moving about ---
 
 test("it glides there, and keeps going the same way round past the last turn", () => {
@@ -668,6 +684,27 @@ test("a spot moved to another wall while arranging is followed, and so is the wa
     assert.equal(chosen(), 0);
 });
 
+test("the middle of the room points out no wall and turns the room to how the map opens", () => {
+    for (const [wall, turn] of [["front", 2], ["left", 1], ["right", 3]]) {
+        const p = page();
+        const map = attach(p.svg, home(), look("wall", { wall }), p.dotnet);
+        assert.deepEqual(map.show(look("wall", { wall })), { turn }, wall);
+        assert.equal(p.svg.withClass("map-chosen-line").filter(isShown).length, 1, wall);
+
+        assert.deepEqual(map.show(look("d3", { wall: "middle" })), { turn: 0 }, wall);
+        for (const name of ["map-chosen-wall", "map-chosen-line"])
+            assert.equal(p.svg.withClass(name)[0].attributes.display, "none", `${wall} ${name}`);
+    }
+
+    // The map's own page points out no wall at all, so a turn the person made is left alone
+    const p = page();
+    const map = attach(p.svg, home(), look("d3", { spot: "shelf" }), p.dotnet);
+    map.turn();
+    map.turn();
+    assert.deepEqual(map.turn(), { turn: 3 });
+    assert.deepEqual(map.show(look("d3", { spot: "table" })), { turn: 3 });
+});
+
 // --- Names and counts ---
 
 test("the picked spot has its name on it, and zoomed in the picked plant too", () => {
@@ -716,6 +753,33 @@ test("a plant that isn't drawn zooms in on its spot", () => {
     map.show(look("d3", { spot: "shelf", plant: "number-thirteen", zoomed: true }));
     assert.notEqual(drawnAt(p.svg, "Plant s1").x, whole.x);
     assert.deepEqual(labels(p.svg), ["Spot shelf"]);
+});
+
+test("a plant a spot only counts marks the badge of the spot when it is picked", () => {
+    const scene = home();
+    scene.spots.find(s => s.id === "shelf").rest = [{ id: "r1", name: "Plant r1" }];
+    const p = page();
+    const map = attach(p.svg, scene, look(), p.dotnet);
+    const badge = () => p.svg.withClass("map-badge")[0];
+    const marked = () => badge().attributes.class.includes("is-picked");
+    const pickedPots = () => p.svg.withClass("map-pot").filter(e => e.attributes.class.includes("is-picked")).length;
+
+    assert.ok(!marked());
+
+    map.show(look("d3", { spot: "shelf", plant: "r1", zoomed: true }));
+    assert.ok(marked());
+    assert.ok(labels(p.svg).includes("Plant r1"));
+    assert.equal(pickedPots(), 0);
+
+    // A plant that is drawn is marked itself, and the badge isn't
+    map.show(look("d3", { spot: "shelf", plant: "s3", zoomed: true }));
+    assert.ok(!marked());
+    assert.equal(pickedPots(), 1);
+
+    // From above, the plants on the lower boards are among those only counted
+    map.show(look("flat", { spot: "shelf", plant: "s1", zoomed: true }));
+    assert.ok(marked());
+    assert.ok(labels(p.svg).includes("Plant s1"));
 });
 
 // --- Taps on the drawing ---

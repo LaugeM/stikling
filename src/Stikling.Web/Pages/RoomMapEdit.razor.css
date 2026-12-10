@@ -26,6 +26,7 @@
 }
 
 .arrange-form .chip {
+    min-width: 2.75rem;
     min-height: 2.75rem;
     overflow-wrap: anywhere;
     text-align: left;
@@ -45,6 +46,16 @@
 }
 
 .arrange-field .form-select {
+    min-height: 2.75rem;
+}
+
+.arrange-form ::deep .form-control {
+    min-height: 2.75rem;
+}
+
+.empty-state .btn {
+    display: inline-grid;
+    place-items: center;
     min-height: 2.75rem;
 }
 
@@ -96,7 +107,9 @@
 
 :root[data-large-buttons] .arrange-form .chip,
 :root[data-large-buttons] .arrange-form .btn,
-:root[data-large-buttons] .arrange-form .form-select {
+:root[data-large-buttons] .arrange-form .form-select,
+:root[data-large-buttons] .arrange-form ::deep .form-control,
+:root[data-large-buttons] .empty-state .btn {
     min-height: 3.25rem;
 }
 

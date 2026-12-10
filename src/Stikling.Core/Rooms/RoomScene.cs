@@ -61,6 +61,11 @@ public sealed record RoomScene(
     IReadOnlyList<SceneSpot> Spots,
     SceneSpot? Elsewhere);
 
+/// <summary>How a room or a spot was when arranging began.</summary>
+/// <param name="Drawn">The map it was drawn with, worked out where nothing was stored.</param>
+/// <param name="Stored">The map that was stored for it, if any.</param>
+public sealed record MapAtStart(PlaceMap Drawn, PlaceMap? Stored);
+
 /// <summary>What the map of a room, and the page for arranging it, need.</summary>
 /// <param name="Room">The room as stored.</param>
 /// <param name="Spot">The spot that was asked for, when it was one in the room.</param>

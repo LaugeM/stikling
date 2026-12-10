@@ -39,7 +39,7 @@ else
         <h1>@F(Strings.HomeMap.EditTitle, scene.Name)</h1>
 
         <div class="arrange-stage">
-            <RoomDrawing Scene="scene" View="@(Spot is null or { Wall: MapWall.Middle } ? RoomViewpoint.ThreeD : RoomViewpoint.Wall)" SpotId="Spot?.Id" Wall="@(Spot is { Wall: not MapWall.Middle } on ? on.Wall : null)"
+            <RoomDrawing @key="scene.RoomId" Scene="scene" View="@(Spot is null or { Wall: MapWall.Middle } ? RoomViewpoint.ThreeD : RoomViewpoint.Wall)" SpotId="Spot?.Id" Wall="@(Spot?.Wall ?? MapWall.Middle)"
                          OnPick="pick => Choose(pick.SpotId)" />
         </div>
 
@@ -84,7 +84,7 @@ else
                     </FormSection>
                     @if (scene.Spots.Count == 0)
                     {
-                        <p class="settings-hint">@Strings.HomeMap.NoSpots <a href="rooms/@scene.RoomId">@Strings.HomeMap.RoomLink</a></p>
+                        <p class="settings-hint">@Strings.HomeMap.NoSpots <a class="link-action" href="rooms/@scene.RoomId">@Strings.HomeMap.RoomLink</a></p>
                     }
                 </section>
             }
@@ -159,6 +159,7 @@ else
 
                     @if (spot.Kind is SpotKind.WallShelf or SpotKind.Hanging)
                     {
+                        var (least, most) = CoreMap.RaisedLimits(spot, scene.Height);
                         <div class="arrange-field">
                             <div class="form-label" id="spot-high">@Strings.HomeMap.HowHigh</div>
                             <div class="btn-group segmented w-100" role="radiogroup" aria-labelledby="spot-high">
@@ -171,8 +172,8 @@ else
                                 }
                             </div>
                             <div class="arrange-nudges" role="group" aria-label="@Strings.HomeMap.HowHigh">
-                                <button type="button" class="btn btn-outline-primary" @onclick="() => SetRaised(spot.Z0 - Step)">@Strings.HomeMap.Lower</button>
-                                <button type="button" class="btn btn-outline-primary" @onclick="() => SetRaised(spot.Z0 + Step)">@Strings.HomeMap.Higher</button>
+                                <button type="button" class="btn btn-outline-primary" disabled="@(spot.Z0 <= least)" @onclick="() => SetRaised(spot.Z0 - Step)">@Strings.HomeMap.Lower</button>
+                                <button type="button" class="btn btn-outline-primary" disabled="@(spot.Z0 >= most)" @onclick="() => SetRaised(spot.Z0 + Step)">@Strings.HomeMap.Higher</button>
                             </div>
                         </div>
                     }
@@ -232,8 +233,8 @@ else
     // How the room and each spot will be saved, by id. All of them are saved as they are seen here, the ones that
     // were only worked out too, so nothing moves by itself after someone has arranged the room.
     private Dictionary<Guid, PlaceMap> drafts = [];
-    // The drafts as they were when the page opened, so a place left alone here isn't saved over a newer change
-    private Dictionary<Guid, PlaceMap> startedFrom = [];
+    // Each as it was when the page opened, so a place left alone here isn't saved over a change from another device
+    private Dictionary<Guid, MapAtStart> startedFrom = [];
     private Guid? spotId;
 
     private SceneSpot? Spot => scene?.Spots.FirstOrDefault(s => s.Id == spotId);
@@ -258,7 +259,7 @@ else
         {
             drafts = found.Scene.Spots.ToDictionary(s => s.Id, s => CoreMap.MapOf(s, found.Places.Find(s.Id)?.Map));
             drafts[found.Room.Id] = CoreMap.MapOf(found.Scene, found.Room.Map);
-            startedFrom = drafts.ToDictionary(d => d.Key, d => d.Value.Copy());
+            startedFrom = drafts.ToDictionary(d => d.Key, d => new MapAtStart(d.Value.Copy(), found.Places.Find(d.Key)?.Map?.Copy()));
             spotId = SpotQuery ?? found.Spot?.Id;
         }
         loaded = true;
@@ -356,9 +357,10 @@ else
 
     private double HeightAt(double share) => Math.Round(scene!.Height * share, 2);
 
-    private void SetRaised(double raised) => Change((map, _) =>
+    private void SetRaised(double raised) => Change((map, spot) =>
     {
-        map.Raised = Math.Clamp(Math.Round(raised, 2), Step, scene!.Height);
+        var (least, most) = CoreMap.RaisedLimits(spot, scene!.Height);
+        map.Raised = Math.Clamp(Math.Round(raised, 2), least, most);
     });
 
     private void SetLevels(int levels) => Change((map, _) => map.Levels = levels);

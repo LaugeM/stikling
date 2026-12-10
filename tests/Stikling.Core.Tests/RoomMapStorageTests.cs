@@ -367,7 +367,11 @@ public class RoomMapStorageTests
         var room = places.Add("Living room");
         var spot = places.Add("Shelf", room);
         spot.Map = new PlaceMap { Kind = SpotKind.StandingShelf, Wall = MapWall.Back, X = 0.2 };
-        var start = Maps((room, new PlaceMap { Width = 5, Depth = 4 }), (spot, spot.Map.Copy()));
+        var start = new Dictionary<Guid, MapAtStart>
+        {
+            [room.Id] = new(new PlaceMap { Width = 5, Depth = 4 }, null),
+            [spot.Id] = new(spot.Map.Copy(), spot.Map.Copy())
+        };
         var drafts = Maps((room, new PlaceMap { Width = 6, Depth = 4 }), (spot, spot.Map.Copy()));
         // Moved on another device meanwhile
         spot.Map = new PlaceMap { Kind = SpotKind.StandingShelf, Wall = MapWall.Back, X = 0.8 };
@@ -384,11 +388,25 @@ public class RoomMapStorageTests
         var room = places.Add("Living room");
         var spot = places.Add("Shelf", room);
         var guessed = new PlaceMap { Kind = SpotKind.StandingShelf, Wall = MapWall.Back, X = 0.2 };
-        var start = Maps((spot, guessed.Copy()));
+        var start = new Dictionary<Guid, MapAtStart> { [spot.Id] = new(guessed.Copy(), null) };
 
         await Service.SaveMapAsync(room.Id, Maps((spot, guessed)), start);
 
         Assert.Equal(0.2, spot.Map!.X);
+    }
+
+    [Fact]
+    public async Task A_spot_left_alone_gets_what_was_missing_from_its_map()
+    {
+        var room = places.Add("Living room");
+        var spot = places.Add("Shelf", room);
+        spot.Map = new PlaceMap { Kind = SpotKind.Table, Wall = MapWall.Back, X = 0.25 };
+        var drawn = new PlaceMap { Kind = SpotKind.Table, Wall = MapWall.Back, X = 0.25, Y = 0 };
+        var start = new Dictionary<Guid, MapAtStart> { [spot.Id] = new(drawn.Copy(), spot.Map.Copy()) };
+
+        await Service.SaveMapAsync(room.Id, Maps((spot, drawn)), start);
+
+        Assert.Equal(0, spot.Map!.Y);
     }
 
     [Fact]

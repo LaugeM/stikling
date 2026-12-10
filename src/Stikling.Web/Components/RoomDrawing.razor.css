@@ -290,6 +290,16 @@
     stroke-dasharray: 5 4;
 }
 
+.room-drawing ::deep .map-glass {
+    fill: var(--map-wall);
+    fill-opacity: 0.22;
+    stroke: var(--map-dash);
+    stroke-width: 1px;
+    stroke-dasharray: 5 4;
+    stroke-linejoin: round;
+    pointer-events: none;
+}
+
 .room-drawing ::deep .map-spot.is-picked .map-box :is(.map-top, .map-front, .map-side),
 .room-drawing ::deep .map-spot.is-picked .map-dish {
     stroke: var(--map-pick);
@@ -402,6 +412,13 @@
 .room-drawing ::deep .map-badge .map-pill {
     fill: var(--pa-green-soft);
     stroke: var(--pa-surface);
+}
+
+/* The picked plant is one of those that are only counted */
+.room-drawing ::deep .map-badge.is-picked .map-pill {
+    fill: var(--pa-surface);
+    stroke: var(--map-pick);
+    stroke-width: 2.5px;
 }
 
 :root[data-contrast="more"] .room-drawing ::deep .map-pill {

@@ -30,6 +30,11 @@
     margin-inline: calc(-1 * var(--pa-gutter));
 }
 
+/* One wall is a lot wider than it is tall, so the drawing is only as tall as that takes, and its name under it */
+.map-stage.is-wall {
+    height: clamp(11rem, (100vw - var(--pa-nav-side) - 2rem) * var(--map-wall-shape) + 3.5rem, clamp(17rem, 45dvh, 30rem));
+}
+
 .map-wall-name {
     position: absolute;
     inset: auto 0 0;
@@ -266,7 +271,14 @@
     overflow-wrap: anywhere;
 }
 
+.empty-state .btn {
+    display: inline-grid;
+    place-items: center;
+    min-height: 2.75rem;
+}
+
 :root[data-large-buttons] .map-bar .btn,
+:root[data-large-buttons] .empty-state .btn,
 :root[data-large-buttons] .map-card-actions .btn {
     min-height: 3.25rem;
 }
@@ -295,7 +307,8 @@
         grid-area: head;
     }
 
-    .map-stage {
+    .map-stage,
+    .map-stage.is-wall {
         grid-area: stage;
         position: sticky;
         top: 1rem;

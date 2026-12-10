@@ -144,6 +144,13 @@ public static partial class RoomMap
         _ => spot.ShareX
     };
 
+    /// <summary>The lowest and highest a wall shelf or a hanging spot can be put under this ceiling, in metres.</summary>
+    public static (double Least, double Most) RaisedLimits(SceneSpot spot, double ceiling)
+    {
+        const double least = 0.1;
+        return (least, Math.Max(least, Math.Round(ceiling - UnderCeiling - (spot.Z1 - spot.Z0), 3)));
+    }
+
     /// <summary>Puts a spot on a wall, this far along it, see <see cref="Along"/>.</summary>
     public static void PutAlong(PlaceMap map, MapWall wall, double along)
     {
@@ -151,9 +158,10 @@ public static partial class RoomMap
         map.Wall = wall;
         switch (wall)
         {
-            case MapWall.Left: map.Y = TidyShare(1 - share); break;
-            case MapWall.Right: map.Y = share; break;
-            case MapWall.Front: map.X = TidyShare(1 - share); break;
+            case MapWall.Left: (map.X, map.Y) = (0, TidyShare(1 - share)); break;
+            case MapWall.Right: (map.X, map.Y) = (1, share); break;
+            case MapWall.Front: (map.X, map.Y) = (TidyShare(1 - share), 1); break;
+            case MapWall.Back: (map.X, map.Y) = (share, 0); break;
             default: map.X = share; break;
         }
     }

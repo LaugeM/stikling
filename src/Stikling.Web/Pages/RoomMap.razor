@@ -47,7 +47,8 @@ else
             }
         </div>
 
-        <div class="map-stage">
+        @* In Wall view the wall's shape, so the drawing is as tall as the wall is on a phone *@
+        <div class="map-stage @(view == RoomViewpoint.Wall ? "is-wall" : null)" style="@WallShape">
             <RoomDrawing @key="scene.RoomId" @ref="drawing" Scene="scene" View="view" SpotId="spotId" PlantId="plantId" Zoomed="zoomed"
                          OnPick="PickOnDrawing" OnTurned="Turned" />
             @if (view == RoomViewpoint.Wall && !zoomed)
@@ -167,7 +168,7 @@ else
                 </ul>
                 @if (scene.Spots.Count == 0)
                 {
-                    <p class="settings-hint">@Strings.HomeMap.NoSpots <a href="rooms/@scene.RoomId">@Strings.HomeMap.RoomLink</a></p>
+                    <p class="settings-hint">@Strings.HomeMap.NoSpots <a class="link-action" href="rooms/@scene.RoomId">@Strings.HomeMap.RoomLink</a></p>
                 }
             }
         </div>
@@ -282,6 +283,9 @@ else
     private static string RowId(Guid spot) => $"map-spot-{spot:N}";
 
     private MapWall WallShown => turn switch { 1 => MapWall.Left, 2 => MapWall.Front, 3 => MapWall.Right, _ => MapWall.Back };
+
+    private string? WallShape => view != RoomViewpoint.Wall ? null
+        : FormattableString.Invariant($"--map-wall-shape: {scene!.Height / (WallShown is MapWall.Left or MapWall.Right ? scene.Depth : scene.Width):0.###}");
 
     private void PickOnDrawing(MapPick pick) => Pick(pick.SpotId, pick.PlantId, fromDrawing: true);
 

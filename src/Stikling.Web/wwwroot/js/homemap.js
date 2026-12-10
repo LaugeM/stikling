@@ -74,7 +74,9 @@ export function tidyScene(scene) {
             wall: WALLS.indexOf(spot.wall),     // -1 for the middle of the room
             x, y, w, d, z0, z1, levels, plants,
             plantScale: clamp(number(spot.plantScale, 1), 0.2, 2),
-            more: Math.max(0, Math.trunc(number(spot.more, 0)))
+            more: Math.max(0, Math.trunc(number(spot.more, 0))),
+            // The names of the plants that are only counted, by id
+            rest: new Map(list(spot.rest).map(plant => [String(plant.id), String(plant.name ?? "")]))
         };
     });
     return { width, depth, height, spots };
@@ -85,7 +87,8 @@ const tidyState = state => ({
     spot: state?.spot === null || state?.spot === undefined ? null : String(state.spot),
     plant: state?.plant === null || state?.plant === undefined ? null : String(state.plant),
     zoomed: state?.zoomed === true,
-    wall: WALLS.includes(state?.wall) ? state.wall : null
+    // The middle is no wall to point out, but turns the room to the way it is seen when the map first opens
+    wall: WALLS.includes(state?.wall) || state?.wall === "middle" ? state.wall : null
 });
 
 // --- Looking at the room ---
@@ -438,6 +441,8 @@ export function attach(svg, scene, state, dotnet) {
     const chosenLine = make("path", "map-chosen-line", roomLayer);
     const windowLayer = make("g", "map-windows", roomLayer);
     const itemLayer = make("g", "map-items", svg);
+    const glassLayer = make("g", "map-glasses", svg);
+    const glass = WALLS.map(() => make("polygon", "map-glass", glassLayer));
     const overLayer = make("g", "map-over", svg);
     const badgeLayer = make("g", "map-badges", overLayer);
     const spotLabel = makePill("map-label", overLayer);
@@ -760,7 +765,20 @@ export function attach(svg, scene, state, dotnet) {
             if (spot.kind !== "elsewhere")
                 item.levels.forEach((level, i) => arrange(level.plants, sorted.filter(pot => pot.level === i).map(pot => pot.node)));
         }
+        drawGlass(look);
         drawOver(look);
+    }
+
+    // A wall we look through that something hangs on, so a shelf on it doesn't look like a table out on the floor
+    function drawGlass({ at }) {
+        wallEnds(room).forEach(([[ax, ay], [bx, by]], i) => {
+            const opacity = Math.max(0, ...[...spots.values()]
+                .filter(({ spot }) => spot.wall === i && (spot.kind === "wallShelf" || spot.kind === "windowsill"))
+                .map(item => item.through * (now.shown[item.spot.id] ?? 1)));
+            display(glass[i], opacity > 0.01);
+            put(glass[i], "opacity", finely(opacity));
+            put(glass[i], "points", dots([at(ax, ay), at(bx, by), at(bx, by, room.height), at(ax, ay, room.height)]));
+        });
     }
 
     function drawRoom({ eye, at, standing }) {
@@ -867,7 +885,8 @@ export function attach(svg, scene, state, dotnet) {
         const highest = spot.levels.at(-1);
 
         if (item.drops) {
-            const ends = [[[x, Y], [X, Y]], [[X, y], [X, Y]], [[x, y], [X, y]], [[x, y], [x, Y]]][spot.wall] ?? [];
+            // Down the wall to its foot
+            const ends = [[[x, y], [X, y]], [[x, y], [x, Y]], [[x, Y], [X, Y]], [[X, y], [X, Y]]][spot.wall] ?? [];
             display(item.drops, item.through > 0.01);
             put(item.drops, "opacity", finely(item.through * 0.8));
             put(item.drops, "d", strokes(ends.map(end => [at(...end, bottom), at(...end, landing(spot, ...end, bottom))])));
@@ -1003,6 +1022,9 @@ export function attach(svg, scene, state, dotnet) {
     function drawOver({ at }) {
         const most = Math.max(20, size.width - 40);
 
+        for (const item of spots.values())
+            drawBadge(item, at);
+
         // The spot that is picked: above it in the room, and under it when it fills the drawing
         const spot = pickedSpot();
         const points = targets.filter(target => target.spot === spot?.id).flatMap(target => target.shape);
@@ -1018,17 +1040,28 @@ export function attach(svg, scene, state, dotnet) {
 
         // And the plant that is picked on it, which matters more if there isn't room for both
         const drawn = wanted.zoomed && wanted.plant !== null ? plants.get(wanted.plant) : null;
-        if (drawn?.place && drawn.spot === spot && points.length && drawn.plant.name) {
-            write(plantLabel, drawn.plant.name, most);
-            const own = movePill(plantLabel, drawn.place.x, drawn.place.top - plantLabel.height - 5);
+        const counted = countedPick(spot);
+        const badge = counted === null ? null : spots.get(spot.id).badge?.place;
+        const name = counted ?? drawn?.plant.name;
+        if (name && points.length && (counted === null ? drawn.place && drawn.spot === spot : badge)) {
+            write(plantLabel, name, most);
+            const own = badge ? movePill(plantLabel, (badge.left + badge.right) / 2, badge.top - plantLabel.height - 5)
+                : movePill(plantLabel, drawn.place.x, drawn.place.top - plantLabel.height - 5);
             if (named && own.left < named.right && named.left < own.right && own.top < named.bottom && named.top < own.bottom)
                 display(spotLabel.node, false);
         } else {
             display(plantLabel.node, false);
         }
 
-        for (const item of spots.values())
-            drawBadge(item, at);
+    }
+
+    // The name of the plant that is picked when it is one of those a spot only counts, or null
+    function countedPick(spot) {
+        if (!spot || spot.id !== wanted.spot || !wanted.zoomed || wanted.plant === null)
+            return null;
+        const pot = plants.get(wanted.plant);
+        const under = wanted.view === "flat" && pot?.spot === spot && pot.level < spot.levels.length - 1;
+        return under ? pot.plant.name : spot.rest.get(wanted.plant) ?? null;
     }
 
     // How many plants a spot has that aren't drawn. From above, those on the lower boards are among them.
@@ -1037,23 +1070,26 @@ export function attach(svg, scene, state, dotnet) {
         const under = wanted.view === "flat" ? pots.filter(pot => pot.level < spot.levels.length - 1).length : 0;
         const onItsOwn = spot.kind === "elsewhere" || spot.kind === "hanging";
         if (spot.more + under === 0 || item.hidden || (onItsOwn && pots.length === 0)) {
-            if (item.badge)
+            if (item.badge) {
                 display(item.badge.node, false);
+                item.badge.place = null;
+            }
             return;
         }
         item.badge ??= makePill("map-badge", badgeLayer);
+        put(item.badge.node, "class", countedPick(spot) === null ? "map-badge" : "map-badge is-picked");
         write(item.badge, `+${spot.more + under}`, size.width);
         // Easy to read on a faint spot too, but gone from the others while one fills the drawing
         put(item.badge.node, "opacity", finely(clamp(((now.shown[spot.id] ?? 1) - 0.3) / 0.7)));
         if (onItsOwn) {
             const { x, k, bottom } = pots.at(-1).place;
-            movePill(item.badge, x + 18 * k, bottom - item.badge.height);
+            item.badge.place = movePill(item.badge, x + 18 * k, bottom - item.badge.height);
         } else {
             // At the right end of the top board
             const { x, y, w, d, levels } = spot;
             const end = [[x, y], [x + w, y], [x + w, y + d], [x, y + d]].map(([a, b]) => at(a, b, levels.at(-1)))
                 .reduce((best, p) => p[0] > best[0] + 0.5 || (p[0] > best[0] - 0.5 && p[1] < best[1]) ? p : best);
-            movePill(item.badge, end[0], end[1] - item.badge.height / 2);
+            item.badge.place = movePill(item.badge, end[0], end[1] - item.badge.height / 2);
         }
     }
 
@@ -1106,6 +1142,11 @@ export function attach(svg, scene, state, dotnet) {
 
     // A shelf is hard to see into from the side, so its wall comes all the way round when it fills the drawing
     const bringRound = wall => {
+        // Arranging the room itself, or what is in the middle of it: seen as when the map first opens
+        if (wanted.wall === "middle") {
+            turn = turnToShow("wall", "back", turn);
+            return;
+        }
         const picked = pickedSpot();
         const straight = wanted.view === "d3" && wanted.zoomed && picked !== null && isShelf(picked);
         turn = turnToShow(straight ? "wall" : wanted.view, wall ?? -1, turn);

@@ -439,6 +439,30 @@ public class RoomMapTests
         Assert.True(SpotOf(spot).Z1 < RoomMap.StandardHeight);
     }
 
+    [Theory]
+    [InlineData(SpotKind.WallShelf, 1.8)]
+    [InlineData(SpotKind.WallShelf, 2.4)]
+    [InlineData(SpotKind.WallShelf, 6)]
+    [InlineData(SpotKind.Hanging, 1.8)]
+    [InlineData(SpotKind.Hanging, 2.4)]
+    [InlineData(SpotKind.Hanging, 6)]
+    public void A_spot_on_a_wall_goes_no_higher_than_the_room_leaves_under_the_ceiling(SpotKind kind, double ceiling)
+    {
+        var spot = AddSpot("Up high");
+        spot.Map = new PlaceMap { Kind = kind, Wall = MapWall.Back, X = 0.5 };
+        room.Map = new PlaceMap { Height = ceiling };
+        var (least, most) = RoomMap.RaisedLimits(SpotOf(spot), ceiling);
+
+        Assert.Equal(0.1, least);
+
+        spot.Map.Raised = most;
+        Assert.Equal(most, SpotOf(spot).Z0, 3);
+
+        // Asking for more of the room than there is puts it no higher
+        spot.Map.Raised = most + 0.5;
+        Assert.Equal(most, SpotOf(spot).Z0, 3);
+    }
+
     [Fact]
     public void The_levels_of_a_shelf_are_evenly_spaced_and_below_its_top()
     {
@@ -476,6 +500,36 @@ public class RoomMapTests
             Assert.Equal(wall, drawn.Wall);
             Assert.Equal(along, RoomMap.Along(drawn), 6);
         }
+    }
+
+    [Theory]
+    [InlineData(MapWall.Back, 0.25, 0)]
+    [InlineData(MapWall.Front, 0.75, 1)]
+    [InlineData(MapWall.Left, 0, 0.75)]
+    [InlineData(MapWall.Right, 1, 0.25)]
+    [InlineData(MapWall.Middle, 0.25, 0.18)]
+    public void A_spot_put_along_a_wall_is_stored_across_from_it(MapWall wall, double x, double y)
+    {
+        var map = new PlaceMap { X = 0.14, Y = 0.18 };
+
+        RoomMap.PutAlong(map, wall, 0.25);
+
+        Assert.Equal(x, map.X!.Value, 6);
+        Assert.Equal(y, map.Y!.Value, 6);
+    }
+
+    [Fact]
+    public void A_wall_shelf_on_the_front_wall_is_drawn_against_it()
+    {
+        var shelf = AddSpot("Wall shelf");
+        shelf.Map = new PlaceMap { Kind = SpotKind.WallShelf, X = 0.14, Y = 0.18 };
+        RoomMap.PutAlong(shelf.Map, MapWall.Front, 0.5);
+
+        var scene = Build();
+        var drawn = scene.Spots.Single();
+
+        Assert.Equal(MapWall.Front, drawn.Wall);
+        Assert.Equal(scene.Depth, drawn.Y + drawn.D, 6);
     }
 
     [Fact]

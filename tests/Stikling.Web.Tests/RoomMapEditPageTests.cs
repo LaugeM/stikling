@@ -116,7 +116,56 @@ public class RoomMapEditPageTests : RoomMapTestSupport
 
         Assert.Equal(4, page.FindAll(".arrange-nudges button").Count);
         Assert.Empty(page.FindAll("#spot-along"));
-        Assert.Null(page.FindComponent<RoomDrawing>().Instance.Wall);
+        Assert.Equal(MapWall.Middle, page.FindComponent<RoomDrawing>().Instance.Wall);
+    }
+
+    [Fact]
+    public async Task The_drawing_is_told_the_wall_that_is_picked_and_the_middle_of_the_room()
+    {
+        var room = await AddRoomAsync("Living room");
+        await AddSpotAsync(room, "Shelf", new PlaceMap { Kind = SpotKind.Table, Wall = MapWall.Left, Y = 0.5 });
+        await AddSpotAsync(room, "Table", new PlaceMap { Kind = SpotKind.Table, Wall = MapWall.Middle, X = 0.5, Y = 0.5 });
+
+        var page = ArrangePage(room.Id);
+
+        // The room is picked at first, which points out no wall
+        Assert.Equal("middle", Shown().Wall);
+
+        await Chip(page, "Shelf").ClickAsync();
+        Assert.Equal("left", Shown().Wall);
+
+        await Chip(page, "Table").ClickAsync();
+        Assert.Equal("middle", Shown().Wall);
+    }
+
+    [Fact]
+    public async Task A_wall_shelf_stops_at_the_most_the_ceiling_allows_and_goes_down_to_the_least()
+    {
+        var room = await AddRoomAsync("Living room");
+        var shelf = await AddSpotAsync(room, "Wall shelf", new PlaceMap { Kind = SpotKind.WallShelf, Wall = MapWall.Back, X = 0.5 });
+
+        var page = ArrangePage(room.Id);
+        await Chip(page, "Wall shelf").ClickAsync();
+        var scene = page.FindComponent<RoomDrawing>().Instance.Scene;
+        var (least, most) = CoreMap.RaisedLimits(scene.Spots.Single(), scene.Height);
+
+        for (var press = 0; press < 60 && !Nudge(page, "Higher").HasAttribute("disabled"); press++)
+            await Nudge(page, "Higher").ClickAsync();
+
+        Assert.True(Nudge(page, "Higher").HasAttribute("disabled"));
+        Assert.False(Nudge(page, "Lower").HasAttribute("disabled"));
+
+        await Save(page);
+
+        var stored = PlaceStore.Places[shelf.Id].Map!.Raised!.Value;
+        Assert.InRange(stored, least, most);
+        Assert.Equal(most, stored, 2);
+
+        for (var press = 0; press < 60 && !Nudge(page, "Lower").HasAttribute("disabled"); press++)
+            await Nudge(page, "Lower").ClickAsync();
+
+        Assert.True(Nudge(page, "Lower").HasAttribute("disabled"));
+        Assert.Equal(0.1, page.FindComponent<RoomDrawing>().Instance.Scene.Spots.Single().Z0, 3);
     }
 
     [Fact]
@@ -214,6 +263,14 @@ public class RoomMapEditPageTests : RoomMapTestSupport
         Assert.Equal("false", Chip(page, "Shelf").GetAttribute("aria-pressed"));
         Assert.Equal("false", Chip(page, "The room").GetAttribute("aria-pressed"));
     }
+
+    /// <summary>The state the drawing was last told to show.</summary>
+    private RoomMapView.State Shown() =>
+        (RoomMapView.State)Drawing.Invocations.Last(invocation => invocation.Identifier == "show").Arguments[^1]!;
+
+    /// <summary>The button that moves a spot, by its label.</summary>
+    private static IElement Nudge(IRenderedComponent<RoomMapEditPage> page, string label) =>
+        page.FindAll(".arrange-nudges button").Single(button => button.TextContent.Trim() == label);
 
     /// <summary>The chip with this label, of the room or a spot, or of the wall a spot is on.</summary>
     private static IElement Chip(IRenderedComponent<RoomMapEditPage> page, string label) =>
