@@ -232,6 +232,8 @@ else
     // How the room and each spot will be saved, by id. All of them are saved as they are seen here, the ones that
     // were only worked out too, so nothing moves by itself after someone has arranged the room.
     private Dictionary<Guid, PlaceMap> drafts = [];
+    // The drafts as they were when the page opened, so a place left alone here isn't saved over a newer change
+    private Dictionary<Guid, PlaceMap> startedFrom = [];
     private Guid? spotId;
 
     private SceneSpot? Spot => scene?.Spots.FirstOrDefault(s => s.Id == spotId);
@@ -256,6 +258,7 @@ else
         {
             drafts = found.Scene.Spots.ToDictionary(s => s.Id, s => CoreMap.MapOf(s, found.Places.Find(s.Id)?.Map));
             drafts[found.Room.Id] = CoreMap.MapOf(found.Scene, found.Room.Map);
+            startedFrom = drafts.ToDictionary(d => d.Key, d => d.Value.Copy());
             spotId = SpotQuery ?? found.Spot?.Id;
         }
         loaded = true;
@@ -366,7 +369,7 @@ else
         message = null;
         try
         {
-            await RoomService.SaveMapAsync(scene!.RoomId, drafts);
+            await RoomService.SaveMapAsync(scene!.RoomId, drafts, startedFrom);
             Navigation.NavigateTo(MapHref);
         }
         catch (Exception ex)

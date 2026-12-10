@@ -347,6 +347,51 @@ public class RoomMapStorageTests
     }
 
     [Fact]
+    public async Task Saving_takes_what_this_version_does_not_know_as_stored_now()
+    {
+        var room = places.Add("Living room");
+        var draft = MapWith("corner", "a1");
+        draft.Width = 5;
+        draft.Depth = 4;
+        // Another device changed the field while this one was arranging
+        room.Map = MapWith("corner", "b2");
+
+        await Service.SaveMapAsync(room.Id, Maps((room, draft)));
+
+        Assert.Equal("b2", room.Map!.ExtensionData!["corner"].GetString());
+    }
+
+    [Fact]
+    public async Task A_spot_left_alone_while_arranging_keeps_a_change_from_another_device()
+    {
+        var room = places.Add("Living room");
+        var spot = places.Add("Shelf", room);
+        spot.Map = new PlaceMap { Kind = SpotKind.StandingShelf, Wall = MapWall.Back, X = 0.2 };
+        var start = Maps((room, new PlaceMap { Width = 5, Depth = 4 }), (spot, spot.Map.Copy()));
+        var drafts = Maps((room, new PlaceMap { Width = 6, Depth = 4 }), (spot, spot.Map.Copy()));
+        // Moved on another device meanwhile
+        spot.Map = new PlaceMap { Kind = SpotKind.StandingShelf, Wall = MapWall.Back, X = 0.8 };
+
+        await Service.SaveMapAsync(room.Id, drafts, start);
+
+        Assert.Equal(0.8, spot.Map!.X);
+        Assert.Equal(6, room.Map!.Width);
+    }
+
+    [Fact]
+    public async Task A_guessed_spot_left_alone_is_still_saved()
+    {
+        var room = places.Add("Living room");
+        var spot = places.Add("Shelf", room);
+        var guessed = new PlaceMap { Kind = SpotKind.StandingShelf, Wall = MapWall.Back, X = 0.2 };
+        var start = Maps((spot, guessed.Copy()));
+
+        await Service.SaveMapAsync(room.Id, Maps((spot, guessed)), start);
+
+        Assert.Equal(0.2, spot.Map!.X);
+    }
+
+    [Fact]
     public async Task Saving_skips_places_that_are_not_in_the_room_any_more()
     {
         var room = places.Add("Living room");
@@ -413,6 +458,18 @@ public class RoomMapStorageTests
         var map = await MergedMapAsync(from: MapWith("corner", "a1"), into: MapWith("corner", "b2"));
 
         Assert.Equal("b2", map!.ExtensionData!["corner"].GetString());
+    }
+
+    [Fact]
+    public async Task A_room_that_keeps_its_map_gets_what_a_newer_version_added_to_the_other()
+    {
+        var other = MapWith("corner", "a1");
+        other.ExtensionData!["lamp"] = JsonSerializer.SerializeToElement(true);
+
+        var map = await MergedMapAsync(from: other, into: MapWith("corner", "b2"));
+
+        Assert.Equal("b2", map!.ExtensionData!["corner"].GetString());
+        Assert.True(map.ExtensionData["lamp"].GetBoolean());
     }
 
     [Fact]

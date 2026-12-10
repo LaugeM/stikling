@@ -304,7 +304,12 @@ public sealed class RoomService(IPlaceRepository places, IPlantRepository plants
     /// saved, and an id that isn't the room or a spot in it any more is skipped. Throws when the room isn't
     /// there, or was left behind in a move house.
     /// </summary>
-    public async Task SaveMapAsync(Guid roomId, IReadOnlyDictionary<Guid, PlaceMap> maps)
+    /// <param name="startedFrom">
+    /// The maps as they were when arranging began. A place whose map wasn't changed here and is already
+    /// arranged is left as it is stored, so a change another device made meanwhile isn't undone.
+    /// </param>
+    public async Task SaveMapAsync(
+        Guid roomId, IReadOnlyDictionary<Guid, PlaceMap> maps, IReadOnlyDictionary<Guid, PlaceMap>? startedFrom = null)
     {
         // Read fresh, so nothing else about a place goes back to how it was when arranging began
         var all = await places.GetPlacesAsync();
@@ -316,15 +321,19 @@ public sealed class RoomService(IPlaceRepository places, IPlantRepository plants
             if (all.Find(id) is not { } place || place.Id != id || all.RoomOf(id)?.Id != room.Id)
                 continue;
 
+            if (startedFrom?.GetValueOrDefault(id) is { } start && SameMap(start, map)
+                && RoomMap.IsArranged(place.Map, place.IsSpot))
+                continue;
+
             var tidied = map.Copy();
             if (id == room.Id)
                 RoomMap.TidyRoom(tidied);
             else
                 RoomMap.Tidy(tidied);
 
-            // What a newer version added stays, also when it reached this device after arranging began
-            foreach (var (key, value) in place.Map?.ExtensionData ?? [])
-                (tidied.ExtensionData ??= []).TryAdd(key, value);
+            // This version never changes what a newer version added, so it is taken as stored now, also when
+            // it reached this device after arranging began
+            tidied.ExtensionData = place.Map?.ExtensionData is { Count: > 0 } stored ? new(stored) : null;
 
             if (SameMap(place.Map ?? new PlaceMap(), tidied))
                 continue;
@@ -373,6 +382,13 @@ public sealed class RoomService(IPlaceRepository places, IPlantRepository plants
                 (taken.ExtensionData ??= [])[key] = value;
             into.Map = taken;
             changed = true;
+        }
+        // Otherwise the place that stays keeps its map, and gets what a newer version added to the other one
+        else if (from.Map?.ExtensionData is { Count: > 0 } added)
+        {
+            into.Map ??= new PlaceMap();
+            foreach (var (key, value) in added)
+                changed |= (into.Map.ExtensionData ??= []).TryAdd(key, value);
         }
 
         if (changed)
