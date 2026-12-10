@@ -372,4 +372,7 @@
   <data name="Nov2026DescribePlant" xml:space="preserve">
     <value>Med "Beskriv min plante" under "Mere" på en plantes side får du en kort tekst om planten du kan sende til en ven eller sætte ind i et forum.</value>
   </data>
+  <data name="Dec2026KeepOrPass" xml:space="preserve">
+    <value>Behold eller fravælg hver frøplante eller stikling, med en begrundelse og en bedømmelse fra 1 til 5, og se hvor mange af et kryds der er beholdt.</value>
+  </data>
 </root>

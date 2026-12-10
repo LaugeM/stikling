@@ -55,6 +55,11 @@ else
                     <dd>@column.Age</dd>
                     <dt>@Strings.Crosses.CompareStatus</dt>
                     <dd>@column.Status</dd>
+                    @if (column.Verdict is not null)
+                    {
+                        <dt>@Strings.Crosses.CompareVerdict</dt>
+                        <dd>@column.Verdict</dd>
+                    }
                     <dt>@Strings.Crosses.CompareLeaf</dt>
                     <dd>@(column.Leaf ?? Strings.Crosses.CompareNothing)</dd>
                     <dt>@Strings.Crosses.CompareMeasure</dt>
@@ -80,7 +85,7 @@ else
 @code {
     private sealed record Column(
         string Name, string Href, string Kind, Guid? PhotoId, IReadOnlyList<string> Traits,
-        string Age, string Status, string? Leaf, IReadOnlyList<string> Measurements);
+        string Age, string Status, string? Leaf, IReadOnlyList<string> Measurements, string? Verdict);
 
     [Parameter]
     public Guid Id { get; set; }
@@ -128,7 +133,8 @@ else
                     Labels.Age(propagation, today),
                     Labels.Stage(propagation.Stage, propagation.Type),
                     LeafLine(leaf),
-                    await MeasurementLines(propagation.Id)));
+                    await MeasurementLines(propagation.Id),
+                    Verdicts.Summary(propagation.Verdict, propagation.VerdictReason, propagation.VerdictRating)));
             }
 
             foreach (var plant in seedlings.Plants.Where(p => wanted.Contains(p.Id)))
@@ -143,7 +149,8 @@ else
                     PollenService.Age(plant.AcquiredOn?.Start ?? DateOnly.FromDateTime(plant.CreatedAt.LocalDateTime), today),
                     Labels.StatusOf(plant),
                     LeafLine(leaf),
-                    await MeasurementLines(plant.Id)));
+                    await MeasurementLines(plant.Id),
+                    Verdicts.Summary(plant.Verdict, plant.VerdictReason, plant.VerdictRating)));
             }
         }
 

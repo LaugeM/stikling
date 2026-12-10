@@ -2171,6 +2171,18 @@
     <value>Give the cross a working name, like Dark Star. It shows on the seedlings until they get a nickname or a cultivar name of their own. The cross log lists every cross with whether it took and how many seedlings are alive. On a cross, the link "Every cross of these two" lists every time the same two parents were crossed, in either direction, with how each went and a line adding it up.</value>
     <comment>Answer on the Help page.</comment>
   </data>
+  <data name="KeepOrPassQ" xml:space="preserve">
+    <value>How do I decide which seedlings to keep?</value>
+    <comment>Question on the Help page about keep or pass on a seedling or a cutting.</comment>
+  </data>
+  <data name="KeepOrPassA1" xml:space="preserve">
+    <value>Open the seedling or the sowing, tap &lt;em&gt;More&lt;/em&gt; and choose &lt;em&gt;Keep or pass&lt;/em&gt;. Pick Keep, Pass or Undecided, write a short reason like "dark new leaves", and give it a rating from 1 to 5 if you like. The choice shows on the plant and goes on its history, so a change of mind leaves the earlier verdict readable.</value>
+    <comment>Answer on the Help page. Keep the HTML tags where they are.</comment>
+  </data>
+  <data name="KeepOrPassA2" xml:space="preserve">
+    <value>A cross, the pair history and the seedlings comparison say how many were kept and how many were passed on. On a plant, a Pass leads on to marking it gone, for when it did not fit the collection.</value>
+    <comment>Answer on the Help page.</comment>
+  </data>
   <data name="SeedLotQ" xml:space="preserve">
     <value>What is a seed lot, and how do I sow from it?</value>
     <comment>Question on the Help page about seed lots.</comment>

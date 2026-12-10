@@ -1925,4 +1925,48 @@ Maybe</value>
     <value>Loading…</value>
     <comment>Shown on the All photos page while the photos are read.</comment>
   </data>
+  <data name="VerdictTitle" xml:space="preserve">
+    <value>Keep or pass</value>
+    <comment>Title of the keep-or-pass choice: in the More menu and as the sheet title, on a plant and a propagation.</comment>
+  </data>
+  <data name="VerdictMenuHint" xml:space="preserve">
+    <value>Decide after looking at it</value>
+    <comment>Small text under "Keep or pass" in the More menu when no choice is made yet.</comment>
+  </data>
+  <data name="VerdictKeep" xml:space="preserve">
+    <value>Keep</value>
+    <comment>Choice on a seedling or a cutting: keep it.</comment>
+  </data>
+  <data name="VerdictPass" xml:space="preserve">
+    <value>Pass</value>
+    <comment>Choice on a seedling or a cutting: pass on it.</comment>
+  </data>
+  <data name="VerdictUndecided" xml:space="preserve">
+    <value>Undecided</value>
+    <comment>Choice on a seedling or a cutting: not decided yet.</comment>
+  </data>
+  <data name="VerdictHint" xml:space="preserve">
+    <value>Keep it, pass on it, or leave it undecided, with a short reason and a rating from 1 to 5.</value>
+    <comment>Hint under the three choices in the keep-or-pass sheet.</comment>
+  </data>
+  <data name="VerdictReason" xml:space="preserve">
+    <value>Why, in a few words</value>
+    <comment>Label of the reason field in the keep-or-pass sheet.</comment>
+  </data>
+  <data name="VerdictReasonPlaceholder" xml:space="preserve">
+    <value>dark new leaves</value>
+    <comment>Placeholder in the reason field in the keep-or-pass sheet.</comment>
+  </data>
+  <data name="VerdictRating" xml:space="preserve">
+    <value>Rating</value>
+    <comment>Label of the 1 to 5 rating in the keep-or-pass sheet.</comment>
+  </data>
+  <data name="VerdictClear" xml:space="preserve">
+    <value>Clear the choice</value>
+    <comment>Button that takes the keep-or-pass choice away again.</comment>
+  </data>
+  <data name="VerdictPassLeads" xml:space="preserve">
+    <value>Passing on leads on to marking the plant gone.</value>
+    <comment>Shown in the keep-or-pass sheet on a plant when Pass is picked.</comment>
+  </data>
 </root>

@@ -354,6 +354,23 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
     }
 
     /// <summary>
+    /// Keeps, passes on or leaves undecided, with a short reason and a rating from 1 to 5. Null for
+    /// the verdict clears all three. The change goes on the history, so earlier verdicts stay readable.
+    /// </summary>
+    public async Task SetVerdictAsync(Plant plant, KeepVerdict? verdict, string? reason, int? rating, Func<Enum, string> label)
+    {
+        var (v, why, stars) = Verdicts.Normalize(verdict, reason, rating);
+        if (plant.Verdict == v && plant.VerdictReason == why && plant.VerdictRating == stars)
+            return;
+
+        var before = plant.Copy();
+        plant.Verdict = v;
+        plant.VerdictReason = why;
+        plant.VerdictRating = stars;
+        await UpdateAsync(before, plant, label);
+    }
+
+    /// <summary>
     /// Flags a plant as needing something, e.g. "Repot soon", or clears the flag with null. It's
     /// only a reminder for Today, so nothing goes on the history. With <paramref name="from"/> (a
     /// month or a day) it stays off Today until then.

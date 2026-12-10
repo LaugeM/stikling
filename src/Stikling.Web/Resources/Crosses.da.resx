@@ -264,6 +264,15 @@
   <data name="CountAlive" xml:space="preserve">
     <value>{0} i live</value>
   </data>
+  <data name="CountKept" xml:space="preserve">
+    <value>{0} beholdt</value>
+  </data>
+  <data name="CountPassed" xml:space="preserve">
+    <value>{0} fravalgt</value>
+  </data>
+  <data name="CompareVerdict" xml:space="preserve">
+    <value>Beholde eller fravælge</value>
+  </data>
   <data name="LotFrom" xml:space="preserve">
     <value>fra {0}</value>
   </data>

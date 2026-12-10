@@ -1647,6 +1647,15 @@
   <data name="RecordCrossA2" xml:space="preserve">
     <value>Giv krydsningen et arbejdsnavn, for eksempel Mørk Stjerne. Det vises på frøplanterne indtil de får et kaldenavn eller et kultivarnavn. Krydsningsloggen viser alle krydsninger, om de lykkedes, og hvor mange frøplanter der er i live. På en krydsning fører linket "Alle krydsninger mellem de to" til hver gang du har krydset de samme to forældre, uanset hvilken af dem der var frøforælder, med hvordan det gik hver gang og en linje der samler det hele.</value>
   </data>
+  <data name="KeepOrPassQ" xml:space="preserve">
+    <value>Hvordan beslutter jeg hvilke frøplanter jeg vil beholde?</value>
+  </data>
+  <data name="KeepOrPassA1" xml:space="preserve">
+    <value>Åbn frøplanten eller såningen, tryk på &lt;em&gt;Mere&lt;/em&gt; og vælg &lt;em&gt;Beholde eller fravælge&lt;/em&gt;. Vælg Behold, Fravalgt eller Ikke besluttet, skriv en kort begrundelse som "mørke nye blade", og giv den en bedømmelse fra 1 til 5 hvis du vil. Valget vises på planten og kommer på dens historik, så et nyt valg ikke sletter det tidligere.</value>
+  </data>
+  <data name="KeepOrPassA2" xml:space="preserve">
+    <value>En krydsning, forældreparrets historik og sammenligningen af frøplanter viser hvor mange der er beholdt og fravalgt. På en plante fører Fravalgt videre til at markere den som væk, for når den ikke passede i samlingen.</value>
+  </data>
   <data name="SeedLotQ" xml:space="preserve">
     <value>Hvad er et frøparti, og hvordan sår jeg fra det?</value>
   </data>

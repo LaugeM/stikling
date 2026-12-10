@@ -173,6 +173,10 @@ else
                     {
                         <p class="profile-facts" role="status">@actionNote</p>
                     }
+                    @if (Verdicts.Summary(plant.Verdict, plant.VerdictReason, plant.VerdictRating) is { } verdictLine)
+                    {
+                        <p class="profile-facts">@verdictLine</p>
+                    }
                     @if (recentChanges.Count > 0)
                     {
                         <p class="profile-facts">@RecentChangesText</p>
@@ -1161,6 +1165,15 @@ else
                                 <span class="sheet-action-text"><b>@(plant.Attention is null ? Strings.PlantDetail.FlagIt : Strings.PlantDetail.ChangeFlag)</b><small>@Strings.PlantDetail.FlagHint</small></span>
                             </button>
                         </li>
+                        @if (Verdicts.ShowsFor(plant))
+                        {
+                            <li>
+                                <button type="button" class="sheet-action" @onclick="() => more = More.Verdict">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.CheckBox</svg>
+                                    <span class="sheet-action-text"><b>@Strings.Shared.VerdictTitle</b><small>@(Verdicts.Summary(plant.Verdict, plant.VerdictReason, plant.VerdictRating) ?? Strings.Shared.VerdictMenuHint)</small></span>
+                                </button>
+                            </li>
+                        }
                         <li>
                             @if (plant.IsDormant)
                             {
@@ -1696,6 +1709,11 @@ else
                 </div>
                 break;
 
+            case More.Verdict:
+                <VerdictEditor @key="plant.Id" Verdict="plant.Verdict" Reason="plant.VerdictReason" Rating="plant.VerdictRating"
+                               Busy="busy" PassLeadsToGone="true" OnSave="SaveVerdictAsync" OnBack="() => more = More.Menu" />
+                break;
+
             case More.Status:
                 @if (status != PlantStatus.Died)
                 {
@@ -1811,7 +1829,7 @@ else
         timeline.OpenPhoto(photoId);
     }
 
-    private enum More { None, Menu, Swap, Flag, Dormant, Quarantine, Transition, TransitionStep, PestCheck, FoundPests, Status, PassOn, Flowering, ThisFlowering, Leaf, ThisLeaf, Problem, ProblemUpdate, PotTogether, Some, SomeForm, TakeOut, Describe }
+    private enum More { None, Menu, Swap, Flag, Dormant, Quarantine, Transition, TransitionStep, PestCheck, FoundPests, Status, PassOn, Flowering, ThisFlowering, Leaf, ThisLeaf, Problem, ProblemUpdate, PotTogether, Some, SomeForm, TakeOut, Describe, Verdict }
     private bool shareOpen;
     private bool shareOnLink;
     private Guid? shareBeforeId;
@@ -2070,6 +2088,7 @@ else
         More.SomeForm => Strings.PlantDetail.PottedSomeUp,
         More.TakeOut => Strings.PlantDetail.TakeOutAgain,
         More.Describe => Strings.PlantDetail.DescribeMenu,
+        More.Verdict => Strings.Shared.VerdictTitle,
         _ => plant?.DisplayName ?? "",
     };
 
@@ -2966,6 +2985,28 @@ else
         soldPrice = plant.SoldPrice;
         potsTaken = plant.PotsTaken;
         more = More.Status;
+    }
+
+    private async Task SaveVerdictAsync((KeepVerdict? Verdict, string? Reason, int? Rating) choice)
+    {
+        if (plant is null)
+            return;
+
+        // A Pass on a plant still in the collection leads on to marking it gone
+        var leadToGone = choice.Verdict == KeepVerdict.Pass && plant.Status == PlantStatus.Active;
+        await ChangeAsync(async () =>
+        {
+            await PlantService.SetVerdictAsync(plant, choice.Verdict, choice.Reason, choice.Rating, Labels.For);
+            actionNote = Verdicts.Summary(plant.Verdict, plant.VerdictReason, plant.VerdictRating);
+        });
+
+        if (leadToGone)
+        {
+            // The gone step opens so the plant can be marked as gone. Culled (LeftBecause) gets
+            // preselected here once "When a plant leaves" lands; until then it opens on the
+            // usual "it left" choice.
+            OpenStatus(PlantStatus.GivenAway);
+        }
     }
 
     private async Task SetCoverAsync(Guid? photoId)

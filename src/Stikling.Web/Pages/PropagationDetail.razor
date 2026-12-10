@@ -243,6 +243,11 @@ else
                 }
             </p>
 
+            @if (Verdicts.Summary(propagation.Verdict, propagation.VerdictReason, propagation.VerdictRating) is { } verdictLine)
+            {
+                <p class="profile-facts">@verdictLine</p>
+            }
+
             @if (propagation.GivenAwayCount > 0 && Account.IsAvailable)
             {
                 <button type="button" class="btn btn-link btn-sm link-action ps-0" @onclick="OpenPassOn">@Strings.Propagations.PassOnSend</button>
@@ -1055,6 +1060,15 @@ else
                                 <span class="sheet-action-text"><b>@(propagation.Attention is null ? Strings.Propagations.AttentionFlagIt : Strings.Propagations.DetChangeFlag)</b><small>@Strings.Propagations.DetFlagHint</small></span>
                             </button>
                         </li>
+                        @if (propagation.Type is PropagationType.Seed or PropagationType.Cutting || propagation.Verdict is not null)
+                        {
+                            <li>
+                                <button type="button" class="sheet-action" @onclick="() => more = More.Verdict">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.CheckBox</svg>
+                                    <span class="sheet-action-text"><b>@Strings.Shared.VerdictTitle</b><small>@(Verdicts.Summary(propagation.Verdict, propagation.VerdictReason, propagation.VerdictRating) ?? Strings.Shared.VerdictMenuHint)</small></span>
+                                </button>
+                            </li>
+                        }
                         @if (propagation.IsActive)
                         {
                             <li>
@@ -1093,6 +1107,11 @@ else
                             }
                         </li>
                     </ul>
+                    break;
+
+                case More.Verdict:
+                    <VerdictEditor @key="propagation.Id" Verdict="propagation.Verdict" Reason="propagation.VerdictReason" Rating="propagation.VerdictRating"
+                                   Busy="busy" OnSave="SaveVerdictAsync" OnBack="() => more = More.Menu" />
                     break;
 
                 case More.Swap:
@@ -1181,7 +1200,7 @@ else
 
     private enum StageView { None, Stage, PotUp, Failed, GaveAway, SplitOff, PassOn }
 
-    private enum More { None, Menu, Flag, Dormant, Swap, Leaf, ThisLeaf }
+    private enum More { None, Menu, Flag, Dormant, Swap, Leaf, ThisLeaf, Verdict }
     private bool shareOpen;
     private bool shareOnLink;
     private Guid? shareBeforeId;
@@ -1348,6 +1367,7 @@ else
         More.Swap => Strings.Propagations.EditSwap,
         More.Leaf => Strings.Shared.LeafMenuTitle,
         More.ThisLeaf => Strings.Shared.LeafThisLeaf,
+        More.Verdict => Strings.Shared.VerdictTitle,
         _ => propagation?.DisplayName ?? "",
     };
 
@@ -1704,6 +1724,23 @@ else
         {
             await PropagationService.SetSpareAsync(propagation, swapCount);
             more = More.None;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task SaveVerdictAsync((KeepVerdict? Verdict, string? Reason, int? Rating) choice)
+    {
+        if (propagation is null)
+            return;
+        busy = true;
+        try
+        {
+            await PropagationService.SetVerdictAsync(propagation, choice.Verdict, choice.Reason, choice.Rating, Labels.For(propagation));
+            more = More.None;
+            historyVersion++;
         }
         finally
         {

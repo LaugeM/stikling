@@ -1448,4 +1448,37 @@ Måske</value>
   <data name="AllPhotosLoading" xml:space="preserve">
     <value>Henter…</value>
   </data>
+  <data name="VerdictTitle" xml:space="preserve">
+    <value>Beholde eller fravælge</value>
+  </data>
+  <data name="VerdictMenuHint" xml:space="preserve">
+    <value>Beslut efter du har kigget på den</value>
+  </data>
+  <data name="VerdictKeep" xml:space="preserve">
+    <value>Behold</value>
+  </data>
+  <data name="VerdictPass" xml:space="preserve">
+    <value>Fravalgt</value>
+  </data>
+  <data name="VerdictUndecided" xml:space="preserve">
+    <value>Ikke besluttet</value>
+  </data>
+  <data name="VerdictHint" xml:space="preserve">
+    <value>Behold den, fravælg den eller lad være besluttet, med en kort begrundelse og en bedømmelse fra 1 til 5.</value>
+  </data>
+  <data name="VerdictReason" xml:space="preserve">
+    <value>Hvorfor, med få ord</value>
+  </data>
+  <data name="VerdictReasonPlaceholder" xml:space="preserve">
+    <value>mørke nye blade</value>
+  </data>
+  <data name="VerdictRating" xml:space="preserve">
+    <value>Bedømmelse</value>
+  </data>
+  <data name="VerdictClear" xml:space="preserve">
+    <value>Fjern valget</value>
+  </data>
+  <data name="VerdictPassLeads" xml:space="preserve">
+    <value>Fravalgt fører videre til at markere planten som væk.</value>
+  </data>
 </root>

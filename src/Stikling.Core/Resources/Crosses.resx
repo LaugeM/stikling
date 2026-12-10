@@ -140,4 +140,28 @@
     <value>{0} year ago</value>
     <comment>How long ago pollen was collected, exactly one year. Not reached today, kept so the pair is complete.</comment>
   </data>
+  <data name="VerdictKept" xml:space="preserve">
+    <value>Kept</value>
+    <comment>Summary word for a seedling or cutting someone decided to keep.</comment>
+  </data>
+  <data name="VerdictPassed" xml:space="preserve">
+    <value>Passed</value>
+    <comment>Summary word for a seedling or cutting someone decided to pass on.</comment>
+  </data>
+  <data name="VerdictUndecided" xml:space="preserve">
+    <value>Undecided</value>
+    <comment>Summary word for a seedling or cutting someone looked at and could not decide on.</comment>
+  </data>
+  <data name="VerdictRatingOf" xml:space="preserve">
+    <value>{0} of 5</value>
+    <comment>A rating from 1 to 5. {0} is the rating.</comment>
+  </data>
+  <data name="CountKept" xml:space="preserve">
+    <value>{0} kept</value>
+    <comment>How many seedlings of a cross were kept. {0} is the number.</comment>
+  </data>
+  <data name="CountPassed" xml:space="preserve">
+    <value>{0} passed</value>
+    <comment>How many seedlings of a cross were passed on. {0} is the number.</comment>
+  </data>
 </root>

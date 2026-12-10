@@ -75,10 +75,15 @@ public sealed class CrossBook
         // Seedlings that came up and haven't left their propagation. A unit that failed is not taken
         // off, since the count can't say whether a seed or a seedling failed. Units split off a sowing
         // came up there: the sowing takes them off its own, and the split counts them as up.
-        var growing = sown.Where(p => p.IsActive)
-            .Sum(p => Math.Max(0, Math.Min(p.RemainingCount,
-                (SowingSummary.IsSplitOfAnother(p, sownIds) ? p.SeedsGerminated ?? p.InitialCount : p.SeedsGerminated ?? 0)
-                - p.PottedUpCount - p.GivenAwayCount - p.SplitOffCount)));
+        int GrowingIn(Propagation p) => Math.Max(0, Math.Min(p.RemainingCount,
+            (SowingSummary.IsSplitOfAnother(p, sownIds) ? p.SeedsGerminated ?? p.InitialCount : p.SeedsGerminated ?? 0)
+            - p.PottedUpCount - p.GivenAwayCount - p.SplitOffCount));
+        var growing = sown.Where(p => p.IsActive).Sum(GrowingIn);
+
+        // The choice is counted, not whether the plant is still alive. A finished propagation isn't
+        // counted itself, since the plants potted up from it carry its verdict.
+        int Counted(KeepVerdict verdict) =>
+            made.Count(p => p.Verdict == verdict) + sown.Where(p => p.IsActive && p.Verdict == verdict).Sum(GrowingIn);
 
         // A split's seeds were sown and came up in the sowing it was split from, so only the sowings count
         var sowings = sown.Where(p => !SowingSummary.IsSplitOfAnother(p, sownIds)).ToList();
@@ -89,7 +94,9 @@ public sealed class CrossBook
             sowings.Sum(p => p.InitialCount),
             sowings.Sum(p => p.SeedsGerminated ?? 0),
             growing,
-            made.Count(p => p.Status == PlantStatus.Active) + growing);
+            made.Count(p => p.Status == PlantStatus.Active) + growing,
+            Counted(KeepVerdict.Keep),
+            Counted(KeepVerdict.Pass));
     }
 
     /// <summary>The cross a seed propagation was sown from, through its lot.</summary>
@@ -151,7 +158,9 @@ public sealed class CrossBook
             rows.Count(r => r.View.Cross.Outcome == CrossOutcome.Took),
             rows.Sum(r => r.Seedlings.Sown),
             rows.Sum(r => r.Seedlings.CameUp),
-            rows.Sum(r => r.Seedlings.Alive));
+            rows.Sum(r => r.Seedlings.Alive),
+            rows.Sum(r => r.Seedlings.Kept),
+            rows.Sum(r => r.Seedlings.Passed));
     }
 
     private static bool SamePair(Cross a, Cross b) =>

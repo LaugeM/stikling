@@ -49,6 +49,14 @@ else
                             {
                                 <span>@F(Strings.Crosses.CountAlive, row.Seedlings.Alive)</span>
                             }
+                            @if (row.Seedlings.Kept > 0)
+                            {
+                                <span>@F(Strings.Crosses.CountKept, row.Seedlings.Kept)</span>
+                            }
+                            @if (row.Seedlings.Passed > 0)
+                            {
+                                <span>@F(Strings.Crosses.CountPassed, row.Seedlings.Passed)</span>
+                            }
                         </div>
                     </div>
                 </a>
@@ -78,7 +86,7 @@ else
         pair = view is null ? null : book.PairOf(view.Cross);
     }
 
-    // "3 crosses · 2 took · 20 sown · 12 came up · 8 alive", leaving out what is not known
+    // "3 crosses · 2 took · 20 sown · 12 came up · 8 alive · 5 kept", leaving out what is not known
     private string TotalLine()
     {
         var parts = new List<string> { Plural.Of(pair!.Count, Strings.Crosses.PairCrosses_One, Strings.Crosses.PairCrosses_Other) };
@@ -90,6 +98,10 @@ else
             parts.Add(F(Strings.Crosses.CountCameUp, pair.CameUp));
         if (pair.Alive > 0)
             parts.Add(F(Strings.Crosses.CountAlive, pair.Alive));
+        if (pair.Kept > 0)
+            parts.Add(F(Strings.Crosses.CountKept, pair.Kept));
+        if (pair.Passed > 0)
+            parts.Add(F(Strings.Crosses.CountPassed, pair.Passed));
         return string.Join(" · ", parts);
     }
 }
