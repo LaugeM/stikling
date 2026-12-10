@@ -228,15 +228,6 @@
   <data name="WishEditNameHint" xml:space="preserve">
     <value>Giv den en slægt, et eget navn eller begge dele.</value>
   </data>
-  <data name="WouldNotGetAgainOne" xml:space="preserve">
-    <value>Du sagde at du ikke ville have {0} igen: {1}</value>
-  </data>
-  <data name="WouldNotGetAgainOneNoWhy" xml:space="preserve">
-    <value>Du sagde at du ikke ville have {0} igen</value>
-  </data>
-  <data name="WouldNotGetAgainSome" xml:space="preserve">
-    <value>Du sagde at du ikke ville have dem her igen: {0}</value>
-  </data>
   <data name="WishEditGettingIt" xml:space="preserve">
     <value>At få den</value>
   </data>
@@ -1456,6 +1447,48 @@ Måske</value>
   </data>
   <data name="AllPhotosLoading" xml:space="preserve">
     <value>Henter…</value>
+  </data>
+  <data name="VerdictTitle" xml:space="preserve">
+    <value>Beholde eller fravælge</value>
+  </data>
+  <data name="VerdictMenuHint" xml:space="preserve">
+    <value>Beslut efter du har kigget på den</value>
+  </data>
+  <data name="VerdictKeep" xml:space="preserve">
+    <value>Behold</value>
+  </data>
+  <data name="VerdictPass" xml:space="preserve">
+    <value>Fravalgt</value>
+  </data>
+  <data name="VerdictUndecided" xml:space="preserve">
+    <value>Ikke besluttet</value>
+  </data>
+  <data name="VerdictHint" xml:space="preserve">
+    <value>Behold den, fravælg den eller vent med at beslutte dig, med en kort begrundelse og en bedømmelse fra 1 til 5.</value>
+  </data>
+  <data name="VerdictReason" xml:space="preserve">
+    <value>Hvorfor, med få ord</value>
+  </data>
+  <data name="VerdictReasonPlaceholder" xml:space="preserve">
+    <value>mørke nye blade</value>
+  </data>
+  <data name="VerdictRating" xml:space="preserve">
+    <value>Bedømmelse</value>
+  </data>
+  <data name="VerdictClear" xml:space="preserve">
+    <value>Fjern valget</value>
+  </data>
+  <data name="VerdictPassLeads" xml:space="preserve">
+    <value>Fravalgt fører videre til at markere planten som væk.</value>
+  </data>
+  <data name="WouldNotGetAgainOne" xml:space="preserve">
+    <value>Du sagde at du ikke ville have {0} igen: {1}</value>
+  </data>
+  <data name="WouldNotGetAgainOneNoWhy" xml:space="preserve">
+    <value>Du sagde at du ikke ville have {0} igen</value>
+  </data>
+  <data name="WouldNotGetAgainSome" xml:space="preserve">
+    <value>Du sagde at du ikke ville have dem her igen: {0}</value>
   </data>
   <data name="OwnFieldsIsLink" xml:space="preserve">
     <value>Det er et link</value>

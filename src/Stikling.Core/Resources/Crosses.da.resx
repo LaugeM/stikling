@@ -108,4 +108,22 @@
   <data name="PollenAgeYears_One" xml:space="preserve">
     <value>for {0} år siden</value>
   </data>
+  <data name="VerdictKept" xml:space="preserve">
+    <value>Beholdt</value>
+  </data>
+  <data name="VerdictPassed" xml:space="preserve">
+    <value>Fravalgt</value>
+  </data>
+  <data name="VerdictUndecided" xml:space="preserve">
+    <value>Ikke besluttet</value>
+  </data>
+  <data name="VerdictRatingOf" xml:space="preserve">
+    <value>{0} ud af 5</value>
+  </data>
+  <data name="CountKept" xml:space="preserve">
+    <value>{0} beholdt</value>
+  </data>
+  <data name="CountPassed" xml:space="preserve">
+    <value>{0} fravalgt</value>
+  </data>
 </root>

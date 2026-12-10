@@ -173,6 +173,10 @@ else
                     {
                         <p class="profile-facts" role="status">@actionNote</p>
                     }
+                    @if (Verdicts.Summary(plant.Verdict, plant.VerdictReason, plant.VerdictRating) is { } verdictLine)
+                    {
+                        <p class="profile-facts">@verdictLine</p>
+                    }
                     @if (recentChanges.Count > 0)
                     {
                         <p class="profile-facts">@RecentChangesText</p>
@@ -1181,6 +1185,15 @@ else
                                 <span class="sheet-action-text"><b>@(plant.Attention is null ? Strings.PlantDetail.FlagIt : Strings.PlantDetail.ChangeFlag)</b><small>@Strings.PlantDetail.FlagHint</small></span>
                             </button>
                         </li>
+                        @if (Verdicts.ShowsFor(plant))
+                        {
+                            <li>
+                                <button type="button" class="sheet-action" @onclick="() => more = More.Verdict">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.CheckBox</svg>
+                                    <span class="sheet-action-text"><b>@Strings.Shared.VerdictTitle</b><small>@(Verdicts.Summary(plant.Verdict, plant.VerdictReason, plant.VerdictRating) ?? Strings.Shared.VerdictMenuHint)</small></span>
+                                </button>
+                            </li>
+                        }
                         <li>
                             <button type="button" class="sheet-action" @onclick="OpenPestCheck">
                                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" /><path d="m15 15 5 5" /><path d="m8 10.5 2 2 3.5-4" /></svg>
@@ -1777,6 +1790,11 @@ else
                 </div>
                 break;
 
+            case More.Verdict:
+                <VerdictEditor @key="plant.Id" Verdict="plant.Verdict" Reason="@plant.VerdictReason" Rating="plant.VerdictRating"
+                               Busy="busy" PassLeadsToGone="true" OnSave="SaveVerdictAsync" OnBack="() => more = More.Menu" />
+                break;
+
             case More.Status:
                 @if (status != PlantStatus.Died)
                 {
@@ -1929,7 +1947,7 @@ else
         timeline.OpenPhoto(photoId);
     }
 
-    private enum More { None, Menu, Swap, Flag, Dormant, Quarantine, Transition, TransitionStep, PestCheck, FoundPests, Status, PassOn, Flowering, ThisFlowering, Leaf, ThisLeaf, Problem, ProblemUpdate, PotTogether, Some, SomeForm, TakeOut, Describe }
+    private enum More { None, Menu, Swap, Flag, Dormant, Quarantine, Transition, TransitionStep, PestCheck, FoundPests, Status, PassOn, Flowering, ThisFlowering, Leaf, ThisLeaf, Problem, ProblemUpdate, PotTogether, Some, SomeForm, TakeOut, Describe, Verdict }
     private bool shareOpen;
     private bool shareOnLink;
     private Guid? shareBeforeId;
@@ -2207,6 +2225,7 @@ else
         More.SomeForm => Strings.PlantDetail.PottedSomeUp,
         More.TakeOut => Strings.PlantDetail.TakeOutAgain,
         More.Describe => Strings.PlantDetail.DescribeMenu,
+        More.Verdict => Strings.Shared.VerdictTitle,
         _ => plant?.DisplayName ?? "",
     };
 
@@ -3249,6 +3268,26 @@ else
         soldPrice = plant.SoldPrice;
         potsTaken = plant.PotsTaken;
         more = More.Status;
+    }
+
+    private async Task SaveVerdictAsync((KeepVerdict? Verdict, string? Reason, int? Rating) choice)
+    {
+        if (plant is null)
+            return;
+
+        // A new Pass on a plant still in the collection leads on to marking it gone. Changing the reason
+        // or rating of an earlier one doesn't ask again.
+        var leadToGone = choice.Verdict == KeepVerdict.Pass && plant.Verdict != KeepVerdict.Pass && !plant.IsGone;
+        await ChangeAsync(async () =>
+        {
+            await PlantService.SetVerdictAsync(plant, choice.Verdict, choice.Reason, choice.Rating, Labels.For);
+        });
+
+        if (leadToGone)
+        {
+            OpenStatus(PlantStatus.Died);
+            leftBecause = LeftBecause.Culled;
+        }
     }
 
     private async Task SetCoverAsync(Guid? photoId)

@@ -288,7 +288,7 @@ else
         return days <= 0 ? Strings.Crosses.Today : Plural.Of(days, Strings.Crosses.DaysAgo_One, Strings.Crosses.DaysAgo_Other);
     }
 
-    // "10 sown, 6 came up, 4 alive", leaving out what is not known
+    // "10 sown, 6 came up, 4 alive, 3 kept", leaving out what is not known
     private string SeedlingsLine()
     {
         var parts = new List<string>();
@@ -298,6 +298,10 @@ else
             parts.Add(F(Strings.Crosses.CountCameUp, seedlings.CameUp));
         if (seedlings.Alive > 0 || seedlings.Sown == 0)
             parts.Add(F(Strings.Crosses.CountAlive, seedlings.Alive));
+        if (seedlings.Kept > 0)
+            parts.Add(F(Strings.Crosses.CountKept, seedlings.Kept));
+        if (seedlings.Passed > 0)
+            parts.Add(F(Strings.Crosses.CountPassed, seedlings.Passed));
         return string.Join(" · ", parts);
     }
 }

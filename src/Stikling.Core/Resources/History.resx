@@ -20,10 +20,6 @@
     <value>What happened: {0}</value>
     <comment>The cause of death a person wrote when a plant died. {0} is their text.</comment>
   </data>
-  <data name="LeftBecause" xml:space="preserve">
-    <value>Reason: {0}</value>
-    <comment>Why a plant that died left, when it wasn't simply that it died. {0} is the reason.</comment>
-  </data>
   <data name="DepartureSoldToFor" xml:space="preserve">
     <value>Sold to {0} for {1}</value>
     <comment>A plant was sold. {0} is who bought it, {1} what it went for.</comment>
@@ -619,5 +615,41 @@
   <data name="NoLongerNeedsAHand" xml:space="preserve">
     <value>No longer needs a hand: {0}</value>
     <comment>A mark saying a plant needs a hand was taken off. {0} is the mark.</comment>
+  </data>
+  <data name="VerdictKept" xml:space="preserve">
+    <value>Kept: {0}</value>
+    <comment>Someone decided to keep a seedling or cutting. {0} is the reason.</comment>
+  </data>
+  <data name="VerdictKeptNoReason" xml:space="preserve">
+    <value>Kept</value>
+    <comment>Someone decided to keep a seedling or cutting, with no reason given.</comment>
+  </data>
+  <data name="VerdictPassed" xml:space="preserve">
+    <value>Passed: {0}</value>
+    <comment>Someone decided to pass on a seedling or cutting. {0} is the reason.</comment>
+  </data>
+  <data name="VerdictPassedNoReason" xml:space="preserve">
+    <value>Passed</value>
+    <comment>Someone decided to pass on a seedling or cutting, with no reason given.</comment>
+  </data>
+  <data name="VerdictUndecided" xml:space="preserve">
+    <value>Undecided: {0}</value>
+    <comment>Someone looked at a seedling or cutting and could not decide yet. {0} is the reason.</comment>
+  </data>
+  <data name="VerdictUndecidedNoReason" xml:space="preserve">
+    <value>Undecided</value>
+    <comment>Someone looked at a seedling or cutting and could not decide yet, with no reason given.</comment>
+  </data>
+  <data name="VerdictCleared" xml:space="preserve">
+    <value>Keep or pass cleared</value>
+    <comment>The choice to keep or pass was taken away.</comment>
+  </data>
+  <data name="VerdictRated" xml:space="preserve">
+    <value>Rated {0} of 5</value>
+    <comment>A seedling or cutting was given a rating from 1 to 5.</comment>
+  </data>
+  <data name="LeftBecause" xml:space="preserve">
+    <value>Reason: {0}</value>
+    <comment>Why a plant that died left, when it wasn't simply that it died. {0} is the reason.</comment>
   </data>
 </root>

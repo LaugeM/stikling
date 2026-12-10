@@ -423,3 +423,11 @@ public static class MeasureKinds
     /// <summary>Whether the kind is a length in cm, and not a count.</summary>
     public static bool IsLength(MeasureKind kind) => kind != MeasureKind.Leaves;
 }
+
+/// <summary>What a breeder decided about a seedling or a cutting after looking at it.</summary>
+public enum KeepVerdict
+{
+    Keep,
+    Pass,
+    Undecided
+}

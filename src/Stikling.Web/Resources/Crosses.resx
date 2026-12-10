@@ -348,6 +348,18 @@
     <value>{0} alive</value>
     <comment>Number of seedlings from a cross that are alive.</comment>
   </data>
+  <data name="CountKept" xml:space="preserve">
+    <value>{0} kept</value>
+    <comment>Number of seedlings from a cross that were kept. {0} is the number.</comment>
+  </data>
+  <data name="CountPassed" xml:space="preserve">
+    <value>{0} passed</value>
+    <comment>Number of seedlings from a cross that were passed on. {0} is the number.</comment>
+  </data>
+  <data name="CompareVerdict" xml:space="preserve">
+    <value>Keep or pass</value>
+    <comment>Label of the verdict on a seedling in the seedlings comparison.</comment>
+  </data>
   <data name="LotFrom" xml:space="preserve">
     <value>from {0}</value>
     <comment>Under a seed lot's name in a list. {0} is the cross it is from.</comment>

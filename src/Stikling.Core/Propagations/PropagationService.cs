@@ -155,6 +155,23 @@ public sealed class PropagationService(
         await UpdateAsync(before, propagation, label);
     }
 
+    /// <summary>
+    /// Keeps, passes on or leaves undecided, with a short reason and a rating from 1 to 5. Null for
+    /// the verdict clears all three. The change goes on the history, so earlier verdicts stay readable.
+    /// </summary>
+    public async Task SetVerdictAsync(Propagation propagation, KeepVerdict? verdict, string? reason, int? rating, Func<Enum, string> label)
+    {
+        var (v, why, stars) = Verdicts.Normalize(verdict, reason, rating);
+        if (propagation.Verdict == v && propagation.VerdictReason == why && propagation.VerdictRating == stars)
+            return;
+
+        var before = propagation.Copy();
+        propagation.Verdict = v;
+        propagation.VerdictReason = why;
+        propagation.VerdictRating = stars;
+        await UpdateAsync(before, propagation, label);
+    }
+
     /// <summary>Records that the first root or leaf showed on a day, today when none is given.</summary>
     public async Task RecordMilestoneAsync(Propagation propagation, Milestone milestone, Func<Enum, string> label, DateOnly? on = null)
     {
@@ -305,6 +322,9 @@ public sealed class PropagationService(
             ParentPlantId = propagation.ParentPlantId,
             ParentIsGuess = propagation.ParentIsGuess,
             FromPropagationId = propagation.Id,
+            Verdict = propagation.Verdict,
+            VerdictReason = propagation.VerdictReason,
+            VerdictRating = propagation.VerdictRating,
             Count = oneRecord ? request.Count : null
         }).ToList();
 
@@ -525,6 +545,9 @@ public sealed class PropagationService(
             RootedOn = stage == PropagationStage.Rooted ? source.RootedOn : null,
             InitialCount = count,
             SplitFromId = source.Id,
+            Verdict = source.Verdict,
+            VerdictReason = source.VerdictReason,
+            VerdictRating = source.VerdictRating,
             Stage = stage
         };
         if (newId is { } id)

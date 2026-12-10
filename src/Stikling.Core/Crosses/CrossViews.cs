@@ -51,6 +51,8 @@ public sealed record CrossView(Cross Cross, ParentRef Pod, ParentRef Pollen)
 /// <param name="CameUp">Seeds that came up, where the propagations say.</param>
 /// <param name="Growing">Seedlings still in a propagation: those that came up and have not left it.</param>
 /// <param name="Alive">Plants of your own that came from the cross, plus seedlings still growing.</param>
+/// <param name="Kept">Seedlings chosen to keep: plants made from the cross marked Keep, whatever their status now, plus the growing seedlings of a propagation still going that is marked Keep.</param>
+/// <param name="Passed">The same for the ones passed on.</param>
 public sealed record CrossSeedlings(
     IReadOnlyList<SeedLot> Lots,
     IReadOnlyList<Propagation> Propagations,
@@ -58,9 +60,11 @@ public sealed record CrossSeedlings(
     int Sown,
     int CameUp,
     int Growing,
-    int Alive)
+    int Alive,
+    int Kept,
+    int Passed)
 {
-    public static readonly CrossSeedlings None = new([], [], [], 0, 0, 0, 0);
+    public static readonly CrossSeedlings None = new([], [], [], 0, 0, 0, 0, 0, 0);
 
     public bool Any => Propagations.Count > 0 || Lots.Count > 0;
 
@@ -71,9 +75,9 @@ public sealed record CrossSeedlings(
 /// <summary>A cross in the log with what came of it.</summary>
 public sealed record CrossRow(CrossView View, CrossSeedlings Seedlings);
 
-/// <summary>Every cross of one pair of parents with the totals. "Kept" is seedlings alive until keep or pass exists.</summary>
+/// <summary>Every cross of one pair of parents with the totals.</summary>
 /// <param name="Rows">The crosses, newest pollination first.</param>
-public sealed record PairHistory(IReadOnlyList<CrossRow> Rows, int Took, int Sown, int CameUp, int Alive)
+public sealed record PairHistory(IReadOnlyList<CrossRow> Rows, int Took, int Sown, int CameUp, int Alive, int Kept, int Passed)
 {
     public int Count => Rows.Count;
 }

@@ -71,6 +71,14 @@ public static partial class HistoryText
         Add("NoLongerNeedsAHand", Txt());
         Add("PutInQuarantine");
         Add("OutOfQuarantine");
+        Add("VerdictKept", Txt());
+        Add("VerdictKeptNoReason");
+        Add("VerdictPassed", Txt());
+        Add("VerdictPassedNoReason");
+        Add("VerdictUndecided", Txt());
+        Add("VerdictUndecidedNoReason");
+        Add("VerdictCleared");
+        Add("VerdictRated", Num());
         Add("WentDormant");
         Add("WokeUp");
         Add("StartedMoveToSemiHydro");

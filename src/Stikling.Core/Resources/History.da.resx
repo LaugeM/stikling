@@ -18,9 +18,6 @@
   <data name="WhatHappened" xml:space="preserve">
     <value>Hvad der skete: {0}</value>
   </data>
-  <data name="LeftBecause" xml:space="preserve">
-    <value>Årsag: {0}</value>
-  </data>
   <data name="DepartureSoldToFor" xml:space="preserve">
     <value>Solgt til {0} for {1}</value>
   </data>
@@ -470,5 +467,32 @@
   </data>
   <data name="NoLongerNeedsAHand" xml:space="preserve">
     <value>Kræver ikke længere en ekstra hånd: {0}</value>
+  </data>
+  <data name="VerdictKept" xml:space="preserve">
+    <value>Beholdt: {0}</value>
+  </data>
+  <data name="VerdictKeptNoReason" xml:space="preserve">
+    <value>Beholdt</value>
+  </data>
+  <data name="VerdictPassed" xml:space="preserve">
+    <value>Fravalgt: {0}</value>
+  </data>
+  <data name="VerdictPassedNoReason" xml:space="preserve">
+    <value>Fravalgt</value>
+  </data>
+  <data name="VerdictUndecided" xml:space="preserve">
+    <value>Ikke besluttet: {0}</value>
+  </data>
+  <data name="VerdictUndecidedNoReason" xml:space="preserve">
+    <value>Ikke besluttet</value>
+  </data>
+  <data name="VerdictCleared" xml:space="preserve">
+    <value>Beholde eller fravælge ryddet</value>
+  </data>
+  <data name="VerdictRated" xml:space="preserve">
+    <value>Bedømt {0} ud af 5</value>
+  </data>
+  <data name="LeftBecause" xml:space="preserve">
+    <value>Årsag: {0}</value>
   </data>
 </root>

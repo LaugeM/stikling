@@ -95,6 +95,8 @@ public static class PlantChanges
         if (before.IsDormant != after.IsDormant && !after.IsGone)
             changes.Add(DormancyLine(after.IsDormant));
 
+        Verdicts.AddLines(changes, before.Verdict, before.VerdictReason, before.VerdictRating, after.Verdict, after.VerdictReason, after.VerdictRating);
+
         AddTransition(changes, before, after);
 
         return changes;
@@ -230,6 +232,8 @@ public static class PropagationChanges
                 changes.Add(Line("CutEndNotDried"));
             }
         }
+
+        Verdicts.AddLines(changes, before.Verdict, before.VerdictReason, before.VerdictRating, after.Verdict, after.VerdictReason, after.VerdictRating);
 
         // Finishing ends dormancy too, and the stage change already says so
         if (before.IsDormant != after.IsDormant && after.IsActive)

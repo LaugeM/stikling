@@ -291,12 +291,6 @@
   <data name="FindPlantLongListA1" xml:space="preserve">
     <value>Sortér listen efter slægt eller rum, så får hver gruppe en overskrift med hvor mange planter der er i den. Med 30 planter eller flere, sorteret A til Å eller efter slægt, kan du hoppe til et bogstav i bogstavrækken i højre side. Du kan også trække en finger hen ad den. Søgning virker også, og den finder en plante på alle dens navne.</value>
   </data>
-  <data name="SaveFilterOftenQ" xml:space="preserve">
-    <value>Kan jeg gemme et filter jeg bruger ofte?</value>
-  </data>
-  <data name="SaveFilterOftenA1" xml:space="preserve">
-    <value>Vælg søgning, filtre og sortering, og i tabellen også kolonnerne. Åbn så Visninger på plantelisten, og gem det hele under et navn. Visningen ligger som en knap øverst på listen, og ét tryk åbner den igen. Visninger er en del af samlingen, så de synkroniseres og kommer med i sikkerhedskopien. Gemmer du under et navn der allerede findes, erstatter du den visning.</value>
-  </data>
   <data name="ManyPlantsHaveEachKindQ" xml:space="preserve">
     <value>Hvor mange planter har jeg af hver slags?</value>
   </data>
@@ -1653,6 +1647,15 @@
   <data name="RecordCrossA2" xml:space="preserve">
     <value>Giv krydsningen et arbejdsnavn, for eksempel Mørk Stjerne. Det vises på frøplanterne indtil de får et kaldenavn eller et kultivarnavn. Krydsningsloggen viser alle krydsninger, om de lykkedes, og hvor mange frøplanter der er i live. På en krydsning fører linket "Alle krydsninger mellem de to" til hver gang du har krydset de samme to forældre, uanset hvilken af dem der var frøforælder, med hvordan det gik hver gang og en linje der samler det hele.</value>
   </data>
+  <data name="KeepOrPassQ" xml:space="preserve">
+    <value>Hvordan beslutter jeg hvilke frøplanter jeg vil beholde?</value>
+  </data>
+  <data name="KeepOrPassA1" xml:space="preserve">
+    <value>Åbn frøplanten eller såningen, tryk på &lt;em&gt;Mere&lt;/em&gt; og vælg &lt;em&gt;Beholde eller fravælge&lt;/em&gt;. Vælg Behold, Fravalgt eller Ikke besluttet, skriv en kort begrundelse som "mørke nye blade", og giv den en bedømmelse fra 1 til 5 hvis du vil. Valget vises på planten og kommer på dens historik, så et nyt valg ikke sletter det tidligere.</value>
+  </data>
+  <data name="KeepOrPassA2" xml:space="preserve">
+    <value>En krydsning, forældreparrets historik og sammenligningen af frøplanter viser hvor mange der er beholdt og fravalgt. På en plante fører Fravalgt videre til at markere den som væk, hvor Kasseret allerede er valgt. Tryk på &lt;em&gt;Tilbage&lt;/em&gt; for at lade den blive indtil videre.</value>
+  </data>
   <data name="SeedLotQ" xml:space="preserve">
     <value>Hvad er et frøparti, og hvordan sår jeg fra det?</value>
   </data>
@@ -1790,6 +1793,12 @@
   </data>
   <data name="DescribePlantA2" xml:space="preserve">
     <value>Rummet, prisen, dens tags og hvor den kom fra er kun med hvis du sætter flueben ved dem. Det du sætter flueben ved, bliver ikke gemt, og intet forlader din enhed før du deler teksten eller sætter den ind. Vil du sende et billede med, så brug <b>Del</b> på plantens side.</value>
+  </data>
+  <data name="SaveFilterOftenQ" xml:space="preserve">
+    <value>Kan jeg gemme et filter jeg bruger ofte?</value>
+  </data>
+  <data name="SaveFilterOftenA1" xml:space="preserve">
+    <value>Vælg søgning, filtre og sortering, og i tabellen også kolonnerne. Åbn så Visninger på plantelisten, og gem det hele under et navn. Visningen ligger som en knap øverst på listen, og ét tryk åbner den igen. Visninger er en del af samlingen, så de synkroniseres og kommer med i sikkerhedskopien. Gemmer du under et navn der allerede findes, erstatter du den visning.</value>
   </data>
   <data name="OpenedUseByQ" xml:space="preserve">
     <value>Hvordan holder jeg styr på hvornår noget blev åbnet?</value>

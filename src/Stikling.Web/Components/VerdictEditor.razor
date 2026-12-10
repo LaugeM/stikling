@@ -1,0 +1,99 @@
+@* Keep or pass on a seedling or a cutting: the verdict, a short reason and a rating from 1 to 5.
+   Goes in the More sheet on a plant's and a propagation's page. *@
+
+<div class="mb-3" role="group" aria-labelledby="@choiceId">
+    <span class="form-label d-block" id="@choiceId">@Strings.Shared.VerdictTitle</span>
+    <div class="chip-row">
+        @foreach (var choice in Enum.GetValues<KeepVerdict>())
+        {
+            var option = choice;
+            var on = verdict == option;
+            <button type="button" class="chip @(on ? "picked" : null)" aria-pressed="@(on ? "true" : "false")"
+                    @onclick="() => verdict = option">@VerdictWord(option)</button>
+        }
+    </div>
+    <div class="form-text">@Strings.Shared.VerdictHint</div>
+    @if (PassLeadsToGone && verdict == KeepVerdict.Pass)
+    {
+        <div class="form-text">@Strings.Shared.VerdictPassLeads</div>
+    }
+</div>
+
+<div class="mb-3">
+    <label class="form-label" for="@reasonId">@Strings.Shared.VerdictReason <span class="text-body-secondary">@Strings.PlantDetail.Optional</span></label>
+    <textarea id="@reasonId" class="form-control" rows="2" maxlength="@Verdicts.MaxReasonLength"
+              placeholder="@Strings.Shared.VerdictReasonPlaceholder" disabled="@(verdict is null)"
+              @bind="reason" @bind:event="oninput"></textarea>
+</div>
+
+<div class="mb-3" role="group" aria-labelledby="@ratingId">
+    <span class="form-label d-block" id="@ratingId">@Strings.Shared.VerdictRating <span class="text-body-secondary">@Strings.PlantDetail.Optional</span></span>
+    <div class="chip-row">
+        @for (var star = 1; star <= 5; star++)
+        {
+            var option = star;
+            var on = rating == option;
+            <button type="button" class="chip @(on ? "picked" : null)" aria-pressed="@(on ? "true" : "false")"
+                    disabled="@(verdict is null)" @onclick="() => rating = on ? null : option">@option</button>
+        }
+    </div>
+</div>
+
+<div class="form-actions">
+    <button type="button" class="btn btn-primary" disabled="@(Busy || verdict is null)" @onclick="SaveAsync">@Strings.Common.Save</button>
+    @if (Verdict is not null)
+    {
+        <button type="button" class="btn btn-link" disabled="@Busy" @onclick="ClearAsync">@Strings.Shared.VerdictClear</button>
+    }
+    <button type="button" class="btn btn-link" @onclick="() => OnBack.InvokeAsync()">@Strings.Common.Back</button>
+</div>
+
+@code {
+    [Parameter]
+    public KeepVerdict? Verdict { get; set; }
+
+    [Parameter]
+    public string? Reason { get; set; }
+
+    [Parameter]
+    public int? Rating { get; set; }
+
+    [Parameter]
+    public bool Busy { get; set; }
+
+    /// <summary>On a plant, a Pass leads on to marking it gone, so say so when Pass is picked.</summary>
+    [Parameter]
+    public bool PassLeadsToGone { get; set; }
+
+    [Parameter]
+    public EventCallback<(KeepVerdict? Verdict, string? Reason, int? Rating)> OnSave { get; set; }
+
+    [Parameter]
+    public EventCallback OnBack { get; set; }
+
+    private readonly string choiceId = $"verdict-choice-{Guid.NewGuid():N}";
+    private readonly string reasonId = $"verdict-reason-{Guid.NewGuid():N}";
+    private readonly string ratingId = $"verdict-rating-{Guid.NewGuid():N}";
+
+    private KeepVerdict? verdict;
+    private string? reason;
+    private int? rating;
+
+    protected override void OnInitialized()
+    {
+        verdict = Verdict;
+        reason = Reason;
+        rating = Rating;
+    }
+
+    private static string VerdictWord(KeepVerdict verdict) => verdict switch
+    {
+        KeepVerdict.Keep => Strings.Shared.VerdictKeep,
+        KeepVerdict.Pass => Strings.Shared.VerdictPass,
+        _ => Strings.Shared.VerdictUndecided
+    };
+
+    private Task SaveAsync() => OnSave.InvokeAsync((verdict, reason, rating));
+
+    private Task ClearAsync() => OnSave.InvokeAsync((null, null, null));
+}

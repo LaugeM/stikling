@@ -104,6 +104,19 @@ public sealed class Plant : Entity
     [JsonConverter(typeof(TolerantNullableEnumConverter<ArrivalRating>))]
     public ArrivalRating? ArrivedIn { get; set; }
 
+    /// <summary>
+    /// Whether to keep it or pass on it, from looking at a seedling or a cutting. Null when no choice
+    /// is made, and on every older record. An older version of the app ignores it.
+    /// </summary>
+    [JsonConverter(typeof(TolerantNullableEnumConverter<KeepVerdict>))]
+    public KeepVerdict? Verdict { get; set; }
+
+    /// <summary>Why, in a few words ("dark new leaves"). Null when blank. At most 200 characters. Older versions ignore it.</summary>
+    public string? VerdictReason { get; set; }
+
+    /// <summary>A rating from 1 to 5. Null for none. Older versions ignore it.</summary>
+    public int? VerdictRating { get; set; }
+
     /// <summary>What was wrong when it arrived.</summary>
     [JsonConverter(typeof(TolerantEnumListConverter<ArrivalProblem>))]
     public List<ArrivalProblem> ArrivalProblems { get; set; } = [];
