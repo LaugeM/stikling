@@ -1143,4 +1143,8 @@
     <value>down to {0}</value>
     <comment>Part of the line about what a plant likes. {0} is the lowest temperature it takes, like 10 °C.</comment>
   </data>
+  <data name="ListCodeFilter" xml:space="preserve">
+    <value>Code filter</value>
+    <comment>Label of the group holding the chip for one collector code in the plants list.</comment>
+  </data>
 </root>

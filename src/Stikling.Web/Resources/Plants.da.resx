@@ -978,4 +978,7 @@
   <data name="DownTo" xml:space="preserve">
     <value>ned til {0}</value>
   </data>
+  <data name="ListCodeFilter" xml:space="preserve">
+    <value>Kodefilter</value>
+  </data>
 </root>

@@ -594,6 +594,19 @@ public sealed class PropagationService(
         await propagations.SaveAsync(propagation);
     }
 
+    /// <summary>
+    /// Writes a locality or code into the propagation's own name note, but only when it has none. Never overwrites.
+    /// The propagation is read again first, since a sync may have changed it after the page loaded it.
+    /// </summary>
+    public async Task SetNameNoteAsync(Guid id, string note)
+    {
+        var cleaned = PlantNames.Note(note);
+        if (cleaned is null || await propagations.GetAsync(id) is not { IsDeleted: false } propagation || PlantNames.Note(propagation.NameNote) is not null)
+            return;
+        propagation.NameNote = cleaned;
+        await propagations.SaveAsync(propagation);
+    }
+
     /// <summary>Keeps a propagation off the public collection page, or lets it show again. Nothing goes on the history.</summary>
     public async Task SetHiddenFromPublicPageAsync(Propagation propagation, bool hidden)
     {

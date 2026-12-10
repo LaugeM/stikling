@@ -43,7 +43,7 @@
     <value>En optælling af dine planter, rum for rum.</value>
   </data>
   <data name="ComingNextRecords" xml:space="preserve">
-    <value>Vild oprindelse der følger med til stiklinger og frøplanter, en note om hvornår et usikkert navn blev tjekket og en note om fredede arter.</value>
+    <value>En note om hvornår et usikkert navn blev tjekket og en note om fredede arter.</value>
   </data>
   <data name="ComingNextBreeding" xml:space="preserve">
     <value>Til krydsninger og bytte: stiklinger der er lovet væk og spiretest af frø.</value>
@@ -407,5 +407,8 @@
   </data>
   <data name="Dec2026Daylight" xml:space="preserve">
     <value>Sæt hvor du er i Indstillinger, så får du dagens dagslystimer ved et rums vækstlys og i noten om korte dage.</value>
+  </data>
+  <data name="Dec2026WildOrigin" xml:space="preserve">
+    <value>Stiklinger og frøplanter af planter indsamlet i naturen viser nu hvor materialet kommer fra, og planter med samme samlerkode kan vises sammen.</value>
   </data>
 </root>

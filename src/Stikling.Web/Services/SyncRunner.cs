@@ -36,7 +36,7 @@ public sealed class SyncRunner(
     NotificationService notifications,
     CalendarFeedService calendar,
     IJSRuntime js,
-    TimeProvider time) : JsModule(js, ModulePath)
+    TimeProvider time) : JsModule(js, ModulePath), ISyncNow
 {
     internal const string ModulePath = "./js/sync.js";
     /// <summary>When the open database last synced. A shared collection's database has its id added, see <see cref="DeviceFiles.KeyForOpenAsync"/>.</summary>

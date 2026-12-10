@@ -1,4 +1,5 @@
 using Stikling.Core.Models;
+using Stikling.Core.Plants;
 using Stikling.Core.Propagations;
 
 namespace Stikling.Core.Crosses;
@@ -30,6 +31,9 @@ public sealed class CrossBook
     }
 
     public IReadOnlyList<Cross> Crosses => crosses;
+
+    /// <summary>The crosses seen from the lineage, so a pollen parent can be told from the seed parent.</summary>
+    public LineageCrossings Crossings => new(propagations, lots, crosses);
 
     public IReadOnlyList<SeedLot> Lots => lots;
 

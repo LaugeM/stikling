@@ -67,6 +67,7 @@ public sealed record FieldPick(Guid? FieldId, string? Value);
 /// <param name="UnderGrowLight">Only the plants <paramref name="IsLit"/> says are under a grow light.</param>
 /// <param name="LightAt">Only the plants whose light where it stands (<see cref="Plant.Light"/>) is this.</param>
 /// <param name="IsLit">Says whether a plant is under a grow light. Without it nothing counts as lit.</param>
+/// <param name="CodeIds">Only the plants that share a collector code, see <see cref="LineageOrigins.SharingCode"/>. Null for no limit.</param>
 public sealed record PlantFilter(
     string? Search = null,
     StatusFilter Status = StatusFilter.Active,
@@ -89,7 +90,8 @@ public sealed record PlantFilter(
     Func<Guid?, string?>? RoomName = null,
     bool UnderGrowLight = false,
     LightLevel? LightAt = null,
-    Func<Plant, bool>? IsLit = null)
+    Func<Plant, bool>? IsLit = null,
+    IReadOnlySet<Guid>? CodeIds = null)
 {
     /// <summary>
     /// How many plants there are under the status picked, before the other filters. A dead or
@@ -109,6 +111,7 @@ public sealed record PlantFilter(
             .Where(p => !UnderGrowLight || IsLit?.Invoke(p) == true)
             .Where(p => LightAt is null || p.Light == LightAt)
             .Where(p => OnlyIds is null || OnlyIds.Contains(p.Id))
+            .Where(p => CodeIds is null || CodeIds.Contains(p.Id))
             .Where(MatchesLikes)
             .Where(MatchesPicks)
             .Where(MatchesGenus)
