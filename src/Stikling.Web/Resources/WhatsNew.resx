@@ -44,11 +44,8 @@
   <data name="ComingNextAndroid" xml:space="preserve">
     <value>Stikling as an app you can install on Android.</value>
   </data>
-  <data name="ComingNextProblems" xml:space="preserve">
-    <value>When a plant is struggling: what changed in the weeks before, and repots and moves shown on its growth curve.</value>
-  </data>
   <data name="ComingNextLeaving" xml:space="preserve">
-    <value>More reasons a plant left, whether you would get it again, and a stocktake room by room.</value>
+    <value>A stocktake of your plants, room by room.</value>
   </data>
   <data name="ComingNextRecords" xml:space="preserve">
     <value>Wild origin passed down to cuttings and seedlings, a note of when an unsure name was checked, and a note on protected species.</value>

@@ -39,11 +39,8 @@
   <data name="ComingNextAndroid" xml:space="preserve">
     <value>Stikling som en app du kan installere på Android.</value>
   </data>
-  <data name="ComingNextProblems" xml:space="preserve">
-    <value>Når en plante har det svært: hvad der ændrede sig i ugerne før, og ompotninger og flytninger markeret på vækstkurven.</value>
-  </data>
   <data name="ComingNextLeaving" xml:space="preserve">
-    <value>Flere grunde til at en plante er væk, om du ville skaffe dig den igen, og en optælling rum for rum.</value>
+    <value>En optælling af dine planter, rum for rum.</value>
   </data>
   <data name="ComingNextRecords" xml:space="preserve">
     <value>Vild oprindelse der følger med til stiklinger og frøplanter, en note om hvornår et usikkert navn blev tjekket og en note om fredede arter.</value>
