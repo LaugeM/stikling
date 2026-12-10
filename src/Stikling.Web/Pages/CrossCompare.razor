@@ -55,10 +55,11 @@ else
                     <dd>@column.Age</dd>
                     <dt>@Strings.Crosses.CompareStatus</dt>
                     <dd>@column.Status</dd>
-                    @if (column.Verdict is not null)
+                    @* Shown on every card once one has it, so the rows line up *@
+                    @if (columns.Any(c => c.Verdict is not null))
                     {
                         <dt>@Strings.Crosses.CompareVerdict</dt>
-                        <dd>@column.Verdict</dd>
+                        <dd>@(column.Verdict ?? Strings.Crosses.CompareNothing)</dd>
                     }
                     <dt>@Strings.Crosses.CompareLeaf</dt>
                     <dd>@(column.Leaf ?? Strings.Crosses.CompareNothing)</dd>

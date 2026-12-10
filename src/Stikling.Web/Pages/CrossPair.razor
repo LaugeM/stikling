@@ -26,7 +26,7 @@ else
                 <a class="item-card" href="crosses/@cross.Id">
                     <div class="item-text">
                         <div class="item-name">@row.View.FullName</div>
-                        <div class="item-meta">
+                        <div class="item-meta wraps">
                             <span>@Labels.Date(cross.PollinatedOn)</span>
                             <span class="@(cross.Outcome == CrossOutcome.Took ? "cross-took" : null)">@CrossLabels.Outcome(cross.Outcome)</span>
                             @if (cross.PodsSet is { } pods)
