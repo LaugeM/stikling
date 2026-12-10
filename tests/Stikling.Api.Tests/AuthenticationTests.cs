@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using Microsoft.IdentityModel.Tokens;
+using Stikling.Api.Data;
 
 namespace Stikling.Api.Tests;
 
@@ -55,10 +56,29 @@ public class AuthenticationTests(ApiFactory api)
     }
 
     [Fact]
-    public async Task A_token_without_an_authorized_party_is_accepted()
+    public async Task A_token_without_an_authorized_party_is_turned_away()
     {
-        // Clerk only sets azp for requests made from a browser, so its docs check it when present
-        Assert.Equal(HttpStatusCode.OK, await GetMeWith(api.TokenFor(ApiFactory.NewClerkUserId(), authorizedParty: null)));
+        // The audience isn't checked, so azp is what ties a token to the app. Clerk sets it on every
+        // token made in a browser, which is the only place the app runs
+        Assert.Equal(HttpStatusCode.Unauthorized, await GetMeWith(api.TokenFor(ApiFactory.NewClerkUserId(), authorizedParty: null)));
+    }
+
+    [Theory]
+    [InlineData("not-a-token")]
+    [InlineData("e30.e30.e30")]
+    [InlineData("eyJ.eyJ.sig")]
+    [InlineData("!!!.###.$$$")]
+    public async Task A_malformed_token_is_a_401_and_never_a_500(string token)
+    {
+        Assert.Equal(HttpStatusCode.Unauthorized, await GetMeWith(token));
+    }
+
+    [Fact]
+    public async Task Health_live_answers_without_the_database()
+    {
+        var response = await api.CreateClient().GetAsync("/health/live");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
     [Fact]
@@ -67,6 +87,28 @@ public class AuthenticationTests(ApiFactory api)
         var response = await api.CreateClient().GetAsync("/health");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("/health")]
+    [InlineData("/health/live")]
+    public async Task Health_answers_its_status_and_the_commit_it_was_built_from(string path)
+    {
+        var response = await api.CreateClient().GetAsync(path);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("Healthy", await response.Content.ReadAsStringAsync());
+        Assert.NotEmpty(HealthAnswer.Commit);
+        Assert.Equal(HealthAnswer.Commit, Assert.Single(response.Headers.GetValues(HealthAnswer.CommitHeader)));
+    }
+
+    [Theory]
+    [InlineData("2026.12.07+0123456789abcdef0123456789abcdef01234567", "0123456789abcdef0123456789abcdef01234567")]
+    [InlineData("1.0.0", "")]
+    [InlineData(null, "")]
+    public void The_commit_is_what_follows_the_plus_in_the_version(string? version, string commit)
+    {
+        Assert.Equal(commit, HealthAnswer.CommitOf(version));
     }
 
     [Fact]

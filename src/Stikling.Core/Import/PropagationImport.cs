@@ -202,7 +202,7 @@ public static class PropagationImport
         if (string.IsNullOrEmpty(typed))
             return (ParentMatch.NotGiven, null);
 
-        var active = plants.Where(p => !p.IsDeleted && p.Status == PlantStatus.Active).ToList();
+        var active = plants.Where(p => !p.IsDeleted && !p.IsGone).ToList();
 
         static bool Same(string? a, string typed) =>
             a is not null && string.Equals(a.Trim(), typed, StringComparison.CurrentCultureIgnoreCase);

@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Stikling.Core.Sharing;
 
 namespace Stikling.Core.Models;
@@ -34,4 +36,8 @@ public sealed class ReceivedItem
 
     /// <summary>The friend's photo ids, see <see cref="Photo.ReceivedHistoryId"/>.</summary>
     public List<Guid> PhotoIds { get; set; } = [];
+
+    /// <summary>Fields this version of the app doesn't know, kept so saving doesn't erase what a newer version added.</summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? ExtensionData { get; set; }
 }

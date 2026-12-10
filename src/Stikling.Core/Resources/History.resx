@@ -648,4 +648,8 @@
     <value>Rated {0} of 5</value>
     <comment>A seedling or cutting was given a rating from 1 to 5.</comment>
   </data>
+  <data name="LeftBecause" xml:space="preserve">
+    <value>Reason: {0}</value>
+    <comment>Why a plant that died left, when it wasn't simply that it died. {0} is the reason.</comment>
+  </data>
 </root>

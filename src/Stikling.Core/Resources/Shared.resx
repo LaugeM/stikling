@@ -116,6 +116,10 @@
     <value>That isn't a date.</value>
     <comment>Error under an own field of the kind Date.</comment>
   </data>
+  <data name="FieldChoiceRenameTooLong" xml:space="preserve">
+    <value>With that name, a plant's picks in this field would come to more than {0} characters. Try a shorter name.</value>
+    <comment>Shown when renaming a choice in a field that takes several picks would make a plant's value too long. {0} is the most characters a value can have.</comment>
+  </data>
   <data name="FieldTextLong" xml:space="preserve">
     <value>Keep it under {0} characters.</value>
     <comment>Error under an own text field. {0} is a number.</comment>

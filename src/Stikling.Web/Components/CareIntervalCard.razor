@@ -43,7 +43,7 @@
                 {
                     <TodayRow @key="item.Plant.Id" @ref="rows[item.Plant.Id]" DoneIsCare="true" DoneLabel="@(F(Strings.Care.CardDoneLabel, Group.Label))" OnDone="() => DoneAsync(item)"
                               OnPutOff="days => PutOffAsync(item, days)">
-                        <a class="item-card" href="plants/@item.Plant.Id" aria-label="@CardSentences.CareRow(item.Plant.DisplayName, DaysSinceLast(item), Coming ? item.Due.DayNumber - Today.DayNumber : null)">
+                        <a class="item-card" href="plants/@(item.Plant.Id)?from=today" aria-label="@CardSentences.CareRow(item.Plant.DisplayName, DaysSinceLast(item), Coming ? item.Due.DayNumber - Today.DayNumber : null)">
                             <SubjectThumb Subject="item.Plant" />
                             <div class="item-text">
                                 <div class="item-name">@item.Plant.DisplayName</div>

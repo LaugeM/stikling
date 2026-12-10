@@ -45,6 +45,9 @@ public static class PlantChanges
         if (after.CauseOfDeath is { } cause && before.CauseOfDeath != cause)
             changes.Add(Line("WhatHappened", HistoryArg.Of(cause)));
 
+        if (after.LeftBecause is { } leftBecause && before.LeftBecause != leftBecause)
+            changes.Add(Line("LeftBecause", HistoryArg.Of(leftBecause)));
+
         if ((after.LeftTo != before.LeftTo || after.LeftFor != before.LeftFor
                 || before.Status != after.Status) && after.DepartureLine() is { } departure)
             changes.Add(departure);
@@ -89,7 +92,7 @@ public static class PlantChanges
             changes.Add(Line(after.InQuarantine ? "PutInQuarantine" : "OutOfQuarantine"));
 
         // A plant that died or left stops being dormant, and the status change already says so
-        if (before.IsDormant != after.IsDormant && after.Status == PlantStatus.Active)
+        if (before.IsDormant != after.IsDormant && !after.IsGone)
             changes.Add(DormancyLine(after.IsDormant));
 
         Verdicts.AddLines(changes, before.Verdict, before.VerdictReason, before.VerdictRating, after.Verdict, after.VerdictReason, after.VerdictRating);

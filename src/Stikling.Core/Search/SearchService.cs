@@ -49,26 +49,51 @@ public sealed class SearchService(
     /// <param name="everyday">The everyday name for a genus, species and cultivar, like "Snake plant". Null for none.</param>
     public async Task<SearchIndex> LoadAsync(Func<Enum, string> label, Func<Enum, string> englishLabel, Func<string?, string?, string?, string?>? everyday = null)
     {
-        var allPlants = (await plants.GetAllAsync()).Where(p => !p.IsDeleted).ToList();
-        var allPropagations = (await propagations.GetAllAsync()).Where(p => !p.IsDeleted).ToList();
-        var places = await placeRepository.GetPlacesAsync();
-        var textFields = (await ownFields.GetAllAsync()).Where(f => f.Kind is OwnFieldKind.Text or OwnFieldKind.Choice).ToList();
+        // Every store is read once, all at the same time
+        var plantsTask = plants.GetAllAsync();
+        var propagationsTask = propagations.GetAllAsync();
+        var placesTask = placeRepository.GetPlacesAsync();
+        var ownFieldsTask = ownFields.GetAllAsync();
+        var wishesTask = wishes.GetAllAsync();
+        var potsTask = pots.GetAllAsync();
+        var mixesTask = mixes.GetAllAsync();
+        var feedsTask = feeds.GetAllAsync();
+        var productsTask = products.GetAllAsync();
+        var recipesTask = recipes.GetAllAsync();
+        var careLogsTask = careLogs.GetAllAsync();
+        var timelineTask = timeline.GetSinceAsync(DateTimeOffset.MinValue);
+        var ownCareKindsTask = ownCareKinds.GetAllAsync();
+        var propagationCareLogsTask = propagationCareLogs.GetAllAsync();
+        var problemsTask = problems.GetAllAsync();
+        var problemUpdatesTask = problemUpdates.GetAllAsync();
+        var pestCasesTask = pestCases.GetAllAsync();
+        var pestTreatmentsTask = pestTreatments.GetAllAsync();
+        await Task.WhenAll(plantsTask, propagationsTask, placesTask, ownFieldsTask, wishesTask, potsTask, mixesTask,
+            feedsTask, productsTask, recipesTask, careLogsTask, timelineTask, ownCareKindsTask, propagationCareLogsTask,
+            problemsTask, problemUpdatesTask, pestCasesTask, pestTreatmentsTask);
+
+        var allPlants = plantsTask.Result.Where(p => !p.IsDeleted).ToList();
+        var allPropagations = propagationsTask.Result.Where(p => !p.IsDeleted).ToList();
+        var places = placesTask.Result;
+        var textFields = ownFieldsTask.Result.Where(f => f.Kind is OwnFieldKind.Text or OwnFieldKind.Choice).ToList();
 
         var docs = new Dictionary<SearchKind, IReadOnlyList<SearchIndex.Doc>>
         {
             [SearchKind.Plant] = [.. allPlants.Select(p => PlantDoc(p, everyday, textFields))],
             [SearchKind.Propagation] = [.. allPropagations.Select(p => PropagationDoc(p, everyday))],
-            [SearchKind.Wish] = [.. (await wishes.GetAllAsync()).Where(w => !w.IsDeleted).Select(WishDoc)],
-            [SearchKind.Pot] = [.. (await pots.GetAllAsync()).Where(p => !p.IsDeleted).Select(PotDoc)],
-            [SearchKind.Mix] = [.. (await mixes.GetAllAsync()).Where(m => !m.IsDeleted).Select(MixDoc)],
-            [SearchKind.Feed] = [.. (await feeds.GetAllAsync()).Where(f => !f.IsDeleted).Select(FeedDoc)],
-            [SearchKind.Product] = [.. (await products.GetAllAsync()).Where(p => !p.IsDeleted).Select(ProductDoc)],
-            [SearchKind.TreatmentRecipe] = [.. (await recipes.GetAllAsync()).Where(r => !r.IsDeleted).Select(RecipeDoc)],
+            [SearchKind.Wish] = [.. wishesTask.Result.Where(w => !w.IsDeleted).Select(WishDoc)],
+            [SearchKind.Pot] = [.. potsTask.Result.Where(p => !p.IsDeleted).Select(PotDoc)],
+            [SearchKind.Mix] = [.. mixesTask.Result.Where(m => !m.IsDeleted).Select(MixDoc)],
+            [SearchKind.Feed] = [.. feedsTask.Result.Where(f => !f.IsDeleted).Select(FeedDoc)],
+            [SearchKind.Product] = [.. productsTask.Result.Where(p => !p.IsDeleted).Select(ProductDoc)],
+            [SearchKind.TreatmentRecipe] = [.. recipesTask.Result.Where(r => !r.IsDeleted).Select(RecipeDoc)],
             [SearchKind.Place] = PlaceDocs(places),
             [SearchKind.Tag] = [.. PlantTags.InUse(allPlants).Select(TagDoc)]
         };
 
-        return new SearchIndex(docs, await NotesAsync(allPlants, allPropagations, label, englishLabel));
+        return new SearchIndex(docs, Notes(allPlants, allPropagations, label, englishLabel, careLogsTask.Result,
+            timelineTask.Result, ownCareKindsTask.Result, propagationCareLogsTask.Result, problemsTask.Result,
+            problemUpdatesTask.Result, pestCasesTask.Result, pestTreatmentsTask.Result));
     }
 
     private static string Names(params string?[] parts) =>
@@ -107,7 +132,7 @@ public sealed class SearchService(
             before.Add(new SearchIndex.Extra(word => CollectionNumbers.MatchesSearch(code, word), F(Strings.Shared.SearchNumber, code)));
         foreach (var field in textFields)
             if (plant.OwnFields.TryGetValue(field.Id, out var value) && !string.IsNullOrWhiteSpace(value))
-                before.Add(new SearchIndex.Extra(Has(value), $"{field.Name} {value}"));
+                before.Add(new SearchIndex.Extra(Has(value), $"{field.Name} {OwnFieldValues.Display(field, value)}"));
         return new(item, names, Extras(plant.Notes, [.. before]));
     }
 
@@ -196,8 +221,11 @@ public sealed class SearchService(
 
     // Notes
 
-    private async Task<List<SearchIndex.NoteDoc>> NotesAsync(
-        List<Plant> allPlants, List<Propagation> allPropagations, Func<Enum, string> label, Func<Enum, string> englishLabel)
+    private List<SearchIndex.NoteDoc> Notes(
+        List<Plant> allPlants, List<Propagation> allPropagations, Func<Enum, string> label, Func<Enum, string> englishLabel,
+        IReadOnlyList<CareLog> allCareLogs, IReadOnlyList<TimelineEntry> allEntries, IReadOnlyList<OwnCareKind> allOwnCareKinds,
+        IReadOnlyList<PropagationCareLog> allPropagationCareLogs, IReadOnlyList<Problem> allProblems,
+        IReadOnlyList<ProblemUpdate> allProblemUpdates, IReadOnlyList<PestCase> allPestCases, IReadOnlyList<PestTreatment> allPestTreatments)
     {
         var plantsById = allPlants.ToDictionary(p => p.Id);
         var propagationsById = allPropagations.ToDictionary(p => p.Id);
@@ -219,40 +247,46 @@ public sealed class SearchService(
             _ => null
         };
 
-        var plantCareLogs = (await careLogs.GetAllAsync()).Where(l => !l.IsDeleted).ToList();
+        var plantCareLogs = allCareLogs.Where(l => !l.IsDeleted).ToList();
+
+        // Care logs grouped by plant and day once, so a history line isn't checked against every log
+        var careLogsByPlantAndDay = plantCareLogs.ToLookup(l => (l.PlantId, l.OccurredOn));
 
         // History lines are searched as the reader sees them, in the language of the app
         string Shown(TimelineEntry entry) => HistoryText.Show(entry, label, englishLabel, CultureInfo.CurrentUICulture);
 
         // Repotting and the like write a history line with the care note in it, which would be
         // listed next to the care log itself
-        bool RepeatsCareNote(TimelineEntry entry)
+        bool RepeatsCareNote(TimelineEntry entry, string shown)
         {
             if (entry.Kind != TimelineKind.Change || entry.SubjectType != SubjectType.Plant)
                 return false;
-            var text = SearchText.Fold(SearchIndex.Collapse(Shown(entry)));
+            var text = SearchText.Fold(SearchIndex.Collapse(shown));
             var day = time.LocalDay(entry.OccurredAt);
-            return plantCareLogs.Any(l => l.PlantId == entry.SubjectId && l.OccurredOn == day
-                && SearchText.Fold(SearchIndex.Collapse(l.Notes ?? "")) is { Length: > 0 } notes && text.Contains(notes, StringComparison.Ordinal));
+            return careLogsByPlantAndDay[(entry.SubjectId, day)].Any(l =>
+                SearchText.Fold(SearchIndex.Collapse(l.Notes ?? "")) is { Length: > 0 } notes && text.Contains(notes, StringComparison.Ordinal));
         }
 
         // The older versions of a corrected note (Edits) aren't searched
-        foreach (var entry in await timeline.GetSinceAsync(DateTimeOffset.MinValue))
+        foreach (var entry in allEntries)
         {
             // A problem has its own records below, so its history line isn't listed twice
             if (entry.IsDeleted || entry.Kind is not (TimelineKind.Note or TimelineKind.Change)
                 || TimelineEvents.Of(entry) == TimelineEvent.Problem
                 || entry.SubjectType == SubjectType.Pot
-                || RepeatsCareNote(entry)
                 || Owner(entry.SubjectType, entry.SubjectId) is not { } owner)
+                continue;
+
+            var shown = Shown(entry);
+            if (RepeatsCareNote(entry, shown))
                 continue;
 
             var route = owner.Type == SubjectType.Plant ? "plants" : "propagations";
             Add(entry.Id, $"{route}/{entry.SubjectId}?entry={entry.Id}", NoteSource.Timeline, entry.OccurredAt, owner.Type,
-                entry.SubjectId, owner.Name, entry.Kind == TimelineKind.Note ? Strings.Shared.SearchLabelNote : Strings.Shared.SearchLabelUpdate, Shown(entry));
+                entry.SubjectId, owner.Name, entry.Kind == TimelineKind.Note ? Strings.Shared.SearchLabelNote : Strings.Shared.SearchLabelUpdate, shown);
         }
 
-        var ownKinds = CareLabels.Lookup(await ownCareKinds.GetAllAsync());
+        var ownKinds = CareLabels.Lookup(allOwnCareKinds);
         foreach (var log in plantCareLogs)
         {
             if (plantsById.TryGetValue(log.PlantId, out var plant))
@@ -261,7 +295,7 @@ public sealed class SearchService(
         }
 
         // A finished propagation has no care sheet, so its care notes can't be shown and are left out
-        foreach (var log in await propagationCareLogs.GetAllAsync())
+        foreach (var log in allPropagationCareLogs)
         {
             if (!log.IsDeleted && propagationsById.TryGetValue(log.PropagationId, out var cutting) && cutting.IsActive)
                 Add(log.Id, $"propagations/{cutting.Id}?entry={log.Id}", NoteSource.PropagationCare, time.MomentOn(log.OccurredOn),
@@ -269,7 +303,7 @@ public sealed class SearchService(
         }
 
         var liveProblems = new Dictionary<Guid, (Problem Problem, string Name, SubjectType Type)>();
-        foreach (var problem in await problems.GetAllAsync())
+        foreach (var problem in allProblems)
         {
             if (problem.IsDeleted || Owner(problem.SubjectType, problem.SubjectId) is not { } owner)
                 continue;
@@ -278,7 +312,7 @@ public sealed class SearchService(
                 owner.Type, problem.SubjectId, owner.Name, Strings.Shared.SearchLabelProblem, problem.Note);
         }
 
-        foreach (var update in await problemUpdates.GetAllAsync())
+        foreach (var update in allProblemUpdates)
         {
             if (!update.IsDeleted && liveProblems.TryGetValue(update.ProblemId, out var found))
                 Add(update.Id, $"problems/{update.ProblemId}?entry={update.Id}", NoteSource.ProblemUpdate,
@@ -287,7 +321,7 @@ public sealed class SearchService(
 
         // A case with one plant is named for the plant, else for the pest
         var liveCases = new Dictionary<Guid, (PestCase Case, SubjectType? Type, Guid OwnerId, string Name)>();
-        foreach (var item in await pestCases.GetAllAsync())
+        foreach (var item in allPestCases)
         {
             if (item.IsDeleted)
                 continue;
@@ -309,7 +343,7 @@ public sealed class SearchService(
             Add(item.Id, $"pests/{item.Id}", NoteSource.PestCase, time.MomentOn(item.StartedOn), type, ownerId, name, Strings.Shared.SearchLabelPests, item.Notes);
         }
 
-        foreach (var treatment in await pestTreatments.GetAllAsync())
+        foreach (var treatment in allPestTreatments)
         {
             if (!treatment.IsDeleted && liveCases.TryGetValue(treatment.CaseId, out var found))
                 Add(treatment.Id, $"pests/{treatment.CaseId}?entry={treatment.Id}", NoteSource.PestTreatment,

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 using Stikling.Core.Models;
 using Stikling.Core.Rooms;
 
@@ -39,7 +40,8 @@ public static class CsvExport
         ["Name", "Number", "Parent plant", "Stage", "Medium", "Started", "Room", "Notes"];
 
     /// <param name="fields">The own fields that aren't deleted, each a column after Added holding the stored value.</param>
-    public static string Plants(IEnumerable<Plant> plants, Places places, IReadOnlyList<OwnField> fields)
+    /// <param name="time">The clock whose time zone the day each plant was added is given in.</param>
+    public static string Plants(IEnumerable<Plant> plants, Places places, IReadOnlyList<OwnField> fields, TimeProvider time)
     {
         var all = plants.ToList();
         // Only the name, one step: the import keeps it as text
@@ -71,7 +73,7 @@ public static class CsvExport
                 PottedWith(p),
                 string.Join("; ", p.Tags),
                 p.Notes,
-                p.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+                time.LocalDay(p.CreatedAt).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
             }).Concat(fields.Select(f => p.OwnFields.TryGetValue(f.Id, out var value) ? value : null)).ToArray());
         return Write([.. PlantHeader, .. fields.Select(f => f.Name)], rows);
     }
@@ -116,6 +118,20 @@ public static class CsvExport
     {
         if (string.IsNullOrEmpty(field))
             return "";
+        field = Neutralised(field);
         return field.AsSpan().IndexOfAny(",\"\r\n") >= 0 ? $"\"{field.Replace("\"", "\"\"")}\"" : field;
     }
+
+    /// <summary>The characters a spreadsheet reads as the start of a formula.</summary>
+    internal const string FormulaStarts = "=+-@\t\r";
+
+    /// <summary>
+    /// A cell a spreadsheet would run as a formula, like a note that starts with "=" or "@", gets a
+    /// ' in front, so it is shown as the text it is. A plain number like -5 is left alone. Reading the
+    /// file back takes the ' off again (<see cref="Import.SheetReader.WithoutFormulaGuard"/>).
+    /// </summary>
+    public static string Neutralised(string field) =>
+        field.Length > 0 && FormulaStarts.Contains(field[0]) && !PlainNumber.IsMatch(field) ? "'" + field : field;
+
+    private static readonly Regex PlainNumber = new("^[+-]?[0-9]+([.,][0-9]+)?$", RegexOptions.ECMAScript);
 }

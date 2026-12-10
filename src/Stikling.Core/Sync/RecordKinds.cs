@@ -102,6 +102,7 @@ public static class RecordKinds
     public static readonly RecordKind<SoilBatch> SoilBatches = new("soilBatches");
     public static readonly RecordKind<BatchMixing> BatchMixings = new("batchMixings");
     public static readonly RecordKind<FeedMixing> FeedMixings = new("feedMixings");
+    public static readonly RecordKind<SavedView> SavedViews = new("savedViews");
 
     public static readonly RecordKind<UserSettings> Settings = new(SyncKinds.Settings, RecordOwner.Person, isContent: false);
 
@@ -158,6 +159,7 @@ public static class RecordKinds
         SoilBatches,
         BatchMixings,
         FeedMixings,
+        SavedViews,
         Settings,
     ];
 }
@@ -171,6 +173,18 @@ public interface IRecordStore
     /// <summary>Every record of the kind, deleted ones too.</summary>
     Task<List<T>> GetAllAsync<T>(RecordKind<T> kind) where T : Entity;
 
+    /// <summary>The record of the kind with this id, deleted ones too, or null when it isn't there.</summary>
+    Task<T?> GetAsync<T>(RecordKind<T> kind, Guid id) where T : Entity;
+
+    /// <summary>How many records of the kind are stored, deleted ones too, without reading them all.</summary>
+    Task<long> CountAsync<T>(RecordKind<T> kind) where T : Entity;
+
     /// <summary>Writes the record as it is, without touching its dates.</summary>
     Task PutAsync<T>(RecordKind<T> kind, T value) where T : Entity;
+
+    /// <summary>Writes many records of the kind in one go, without touching their dates. The default writes them one by one.</summary>
+    Task PutManyAsync<T>(RecordKind<T> kind, IReadOnlyList<T> values) where T : Entity
+    {
+        return Task.WhenAll(values.Select(v => PutAsync(kind, v)));
+    }
 }

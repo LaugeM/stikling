@@ -18,8 +18,11 @@ public sealed record OuterPotReminders(IReadOnlyList<OuterPotDue> Due, DateTimeO
 
     /// <summary>
     /// Plants in the collection that stand in an outer pot without water kept in it, and whose
-    /// latest watering was logged on the day it happened, is not yet ticked and is at least the
-    /// wait old. Only Watered counts, not topping up or an own kind of care.
+    /// latest watering logged on the day it happened is not yet ticked and is at least the wait old.
+    /// Only Watered counts, not topping up or an own kind of care. A watering logged later for an
+    /// earlier day says nothing about water standing now, so it doesn't hide one from today. The
+    /// reminder is for the day of the watering, or the day it comes due when that is after midnight,
+    /// so a day ahead (with a shifted clock) doesn't show today's.
     /// </summary>
     public static OuterPotReminders Find(
         IEnumerable<Plant> plants,
@@ -32,8 +35,9 @@ public sealed record OuterPotReminders(IReadOnlyList<OuterPotDue> Due, DateTimeO
             return None;
 
         var now = time.GetUtcNow();
+        var today = time.Today();
         var latest = careLogs
-            .Where(l => !l.IsDeleted && l.Kind == CareKind.Watered && l.OwnKindId is null)
+            .Where(l => !l.IsDeleted && l.Kind == CareKind.Watered && l.OwnKindId is null && time.LocalDay(l.CreatedAt) == l.OccurredOn)
             .GroupBy(l => l.PlantId)
             .ToDictionary(g => g.Key, g => g.OrderByDescending(l => l.CreatedAt).First());
 
@@ -45,10 +49,10 @@ public sealed record OuterPotReminders(IReadOnlyList<OuterPotDue> Due, DateTimeO
                 continue;
             if (!latest.TryGetValue(plant.Id, out var log) || log.OuterPotEmptiedAt is not null)
                 continue;
-            if (time.LocalDay(log.CreatedAt) != log.OccurredOn)
+            var dueAt = log.CreatedAt.AddMinutes(wait);
+            if (log.OccurredOn != today && time.LocalDay(dueAt) != today)
                 continue;
 
-            var dueAt = log.CreatedAt.AddMinutes(wait);
             if (dueAt <= now)
                 due.Add(new OuterPotDue(plant, log.Id));
             else if (next is null || dueAt < next)

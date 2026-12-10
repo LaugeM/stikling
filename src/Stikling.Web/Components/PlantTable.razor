@@ -35,7 +35,7 @@
             {
                 var plant = row.Plant;
                 var selected = Selected.Contains(plant.Id);
-                <tr data-drop-subject="plants/@plant.Id" class="@(selected ? "selected" : null)" @onclick="e => Clicked(plant, e)">
+                <tr @key="plant.Id" data-drop-subject="plants/@plant.Id" class="@(selected ? "selected" : null)" @onclick="e => Clicked(plant, e)">
                     @if (Selectable)
                     {
                         <td class="check-col">
@@ -121,9 +121,15 @@
         if (tableColumn.FieldId is { } fieldId)
         {
             var field = Fields.FirstOrDefault(f => f.Id == fieldId);
-            var shown = field is not null && row.Plant.OwnFields.TryGetValue(fieldId, out var stored) && stored.Length > 0
-                ? OwnFieldValues.Display(field.Kind, stored)
-                : null;
+            string? stored = null;
+            var hasValue = field is not null && row.Plant.OwnFields.TryGetValue(fieldId, out stored) && stored.Length > 0;
+            if (hasValue && field!.HoldsLink && OwnFieldValues.LinkAddress(stored!) is { } address)
+            {
+                // The click is the link's own, so it doesn't select the row or open the plant
+                return @<a href="@address.AbsoluteUri" target="_blank" rel="noopener noreferrer" title="@address.AbsoluteUri" class="own-field-link"
+                           @onclick:stopPropagation>@OwnFieldValues.ShortAddress(address)<span class="visually-hidden"> @Strings.Common.OpensInNewTab</span></a>;
+            }
+            var shown = hasValue ? OwnFieldValues.Display(field!, stored!) : null;
             return @<text>@shown</text>;
         }
 

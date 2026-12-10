@@ -34,6 +34,9 @@ public sealed class IndexedDb(IJSRuntime js) : JsModule(js, ModulePath), IRecord
     /// <summary>Raised after something is saved or deleted here, so sync can send it.</summary>
     public event Action? Changed;
 
+    /// <summary>Raised with the store name after a record in it is saved or deleted, for listeners that watch one store.</summary>
+    public event Action<string>? StoreChanged;
+
     public async Task<List<T>> GetAllAsync<T>(string store) =>
         await (await Module).InvokeAsync<List<T>>("getAll", store);
 
@@ -43,6 +46,8 @@ public sealed class IndexedDb(IJSRuntime js) : JsModule(js, ModulePath), IRecord
 
     public Task PutAsync<T>(RecordKind<T> kind, T value) where T : Entity => PutAsync(kind.Name, value);
 
+    public Task PutManyAsync<T>(RecordKind<T> kind, IReadOnlyList<T> values) where T : Entity => PutManyAsync(kind.Name, values);
+
     public async Task<T?> GetAsync<T>(string store, Guid id) where T : class =>
         await (await Module).InvokeAsync<T?>("get", store, id);
 
@@ -50,16 +55,34 @@ public sealed class IndexedDb(IJSRuntime js) : JsModule(js, ModulePath), IRecord
     {
         await (await Module).InvokeVoidAsync("put", store, value);
         Changed?.Invoke();
+        StoreChanged?.Invoke(store);
+    }
+
+    /// <summary>Puts many values in one store in one transaction, e.g. a restore writing a whole list at once.</summary>
+    public async Task PutManyAsync<T>(string store, IReadOnlyList<T> values)
+    {
+        if (values.Count == 0)
+            return;
+        await (await Module).InvokeVoidAsync("putMany", store, values);
+        Changed?.Invoke();
+        StoreChanged?.Invoke(store);
     }
 
     public async Task DeleteAsync(string store, Guid id)
     {
         await (await Module).InvokeVoidAsync("remove", store, id);
         Changed?.Invoke();
+        StoreChanged?.Invoke(store);
     }
 
-    public async Task<bool> RequestPersistenceAsync() =>
-        await (await Module).InvokeAsync<bool>("requestPersistence");
+    public async Task<long> CountAsync(string store) =>
+        await (await Module).InvokeAsync<long>("count", store);
+
+    public Task<long> CountAsync<T>(RecordKind<T> kind) where T : Entity => CountAsync(kind.Name);
+
+    /// <param name="force">True to ask even when nothing is saved yet, like the button on the backup page.</param>
+    public async Task<bool> RequestPersistenceAsync(bool force = false) =>
+        await (await Module).InvokeAsync<bool>("requestPersistence", force);
 
     public async Task<StorageEstimate?> EstimateAsync() =>
         await (await Module).InvokeAsync<StorageEstimate?>("estimate");

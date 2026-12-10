@@ -93,7 +93,7 @@ else if (plants.Count == 0 && propagations.Count == 0)
         <p class="first-run-more">
             @LinkedText(Strings.Care.TodayFirstMore, ("plants/quick-add", Strings.Care.TodayFirstQuickAdd), ("plants/import", Strings.Care.TodayFirstImport), ("plants/new?from=photos", Strings.Care.TodayFirstPhotos))
         </p>
-        <a class="first-run-help" href="help">@Strings.Care.TodayFirstHelp</a>
+        <a class="first-run-help" href="help?from=today">@Strings.Care.TodayFirstHelp</a>
     </div>
 }
 else
@@ -199,11 +199,11 @@ else
             <div class="back-lost">
                 @if (lostSavedCount is { } savedCount)
                 {
-                    <p class="back-lost-text" role="status">@(savedCount == 0 ? Strings.Care.LostTrackAlready : Plural.Of(savedCount, Strings.Care.LostTrackSavedPlants_One, Strings.Care.LostTrackSavedPlants_Other))</p>
+                    <p class="back-lost-text" role="status">@LostTrackChoice.SavedText(lostChoice, savedCount)</p>
                 }
                 else if (!lostOpen)
                 {
-                    <button type="button" class="btn btn-outline-primary btn-sm" @onclick="() => lostOpen = true">@Strings.Care.LostTrackAway</button>
+                    <button type="button" class="btn btn-outline-primary btn-sm" @onclick="() => { lostChoice = LostTrackChoice.LostTrackMode.SinceLastWatering; lostFromDay = null; lostOpen = true; }">@Strings.Care.LostTrackAway</button>
                 }
                 else
                 {
@@ -216,13 +216,13 @@ else
                     {
                         <RoomPicker @bind-Value="lostPlace" Rooms="LostRooms" Label="@Strings.Care.LostTrackOneRoom" />
                     }
-                    <p class="back-lost-text">@Strings.Care.LostTrackConfirm</p>
+                    <LostTrackChoice @bind-Choice="lostChoice" @bind-FromDay="lostFromDay" />
                     @if (!lostAll && lostPlace is not null && lostPlants.Count == 0)
                     {
                         <p class="back-lost-text">@Strings.Care.LostTrackNone</p>
                     }
                     <div class="back-lost-actions">
-                        <button type="button" class="btn btn-primary btn-sm" disabled="@(awayBusy || lostPlants.Count == 0)" @onclick="LostTrackAsync">@Strings.Care.LostTrackConfirmButton</button>
+                        <button type="button" class="btn btn-primary btn-sm" disabled="@(awayBusy || lostPlants.Count == 0)" @onclick="LostTrackAsync">@Strings.Common.Save</button>
                         <button type="button" class="btn btn-link btn-sm" @onclick="() => lostOpen = false">@Strings.Common.Cancel</button>
                     </div>
                 }
@@ -233,7 +233,7 @@ else
                 {
                     <li @key="row.Subject.Id" class="back-row">
                         <span class="back-num" aria-hidden="true">@(index + 1)</span>
-                        <a class="back-main" href="@SubjectThumb.LinkTo(row.Subject)">
+                        <a class="back-main" href="@(SubjectThumb.LinkTo(row.Subject))?from=today">
                             <SubjectThumb Subject="row.Subject" />
                             <div class="item-text">
                                 <div class="item-name">@row.Name</div>
@@ -314,6 +314,10 @@ else
                                 <div class="item-name">@Labels.For(view.Case.Pest)</div>
                                 <div class="item-meta">
                                     <span class="pest-due now">@Labels.Due(view)</span>
+                                    @if (EatingWait.Covers(view.EatingWaitUntil, Today))
+                                    {
+                                        <span>· @F(Strings.Pests.WaitUntil, Labels.Date(view.EatingWaitUntil!.Value))</span>
+                                    }
                                     @if (view.Step is { } step)
                                     {
                                         @if (PlanProgress.Repeats(view.Case))
@@ -395,7 +399,7 @@ else
                 {
                     <TodayRow @key="item.Subject.Id" OnDone="() => ClearFlagAsync(item)"
                               OnPutOff="days => PutOffAsync(PutOffs.Flag(item.Subject.Id, item.Attention), Today.AddDays(days))">
-                        <a class="item-card" href="@SubjectThumb.LinkTo(item.Subject)">
+                        <a class="item-card" href="@(SubjectThumb.LinkTo(item.Subject))?from=today">
                             <SubjectThumb Subject="item.Subject" />
                             <div class="item-text">
                                 <div class="item-name">@item.Name</div>
@@ -481,7 +485,7 @@ else
                 {
                     <TodayRow @key="plant.Id" DoneLabel="@Strings.Care.TodayQuarantineDone" OnDone="() => LetOutAsync(plant)"
                               OnPutOff="days => PutOffAsync(PutOffs.Quarantine(plant.Id, plant.QuarantinedSince!.Value), Today.AddDays(days))">
-                        <a class="item-card" href="plants/@plant.Id">
+                        <a class="item-card" href="plants/@(plant.Id)?from=today">
                             <SubjectThumb Subject="plant" />
                             <div class="item-text">
                                 <div class="item-name">@plant.DisplayName</div>
@@ -506,7 +510,7 @@ else
                     var lastNews = plant.TransitionLastNews!.Value;
                     <TodayRow @key="plant.Id" DoneLabel="@Strings.Care.TodayLookedStillWaiting" OnDone="() => PutOffAsync(PutOffs.Transition(plant.Id, lastNews), Today.AddDays(14))"
                               OnPutOff="days => PutOffAsync(PutOffs.Transition(plant.Id, lastNews), Today.AddDays(days))">
-                        <a class="item-card" href="plants/@plant.Id">
+                        <a class="item-card" href="plants/@(plant.Id)?from=today">
                             <SubjectThumb Subject="plant" />
                             <div class="item-text">
                                 <div class="item-name">@plant.DisplayName</div>
@@ -531,7 +535,7 @@ else
                     <TodayRow @key="match.Plant.Id"
                               OnPutOff="days => PutOffAsync(match.PutOffKey, Today.AddDays(days))"
                               SkipLabel="@Strings.Crosses.TodayNotThisFlowering" OnSkip="() => PutOffAsync(match.PutOffKey, Today.AddYears(1))">
-                        <a class="item-card" href="plants/@match.Plant.Id">
+                        <a class="item-card" href="plants/@(match.Plant.Id)?from=today">
                             <SubjectThumb Subject="match.Plant" />
                             <div class="item-text">
                                 <div class="item-name">@match.Plant.DisplayName</div>
@@ -563,7 +567,7 @@ else
                     <TodayRow @key="plant.Id" DoneLabel="@Strings.Care.TodayYesDormant" OnDone="() => WentDormantAsync(plant)"
                               OnPutOff="days => PutOffAsync(PutOffs.Rest(plant.Id, windowStart), Today.AddDays(days))"
                               SkipLabel="@Strings.Care.TodayNotThisYear" OnSkip="() => PutOffAsync(PutOffs.Rest(plant.Id, windowStart), windowStart.AddDays(RestSeason.WindowDays))">
-                        <a class="item-card" href="plants/@plant.Id">
+                        <a class="item-card" href="plants/@(plant.Id)?from=today">
                             <SubjectThumb Subject="plant" />
                             <div class="item-text">
                                 <div class="item-name">@plant.DisplayName</div>
@@ -587,7 +591,7 @@ else
                 @foreach (var plant in sections.WinterLightNow)
                 {
                     <li @key="plant.Id">
-                        <a class="item-card" href="plants/@plant.Id">
+                        <a class="item-card" href="plants/@(plant.Id)?from=today">
                             <SubjectThumb Subject="plant" />
                             <div class="item-text">
                                 <div class="item-name">@plant.DisplayName</div>
@@ -615,7 +619,7 @@ else
                 {
                     <li @key="due.Plant.Id" class="today-row">
                         <div class="today-row-main">
-                            <a class="item-card" href="plants/@due.Plant.Id">
+                            <a class="item-card" href="plants/@(due.Plant.Id)?from=today">
                                 <SubjectThumb Subject="due.Plant" />
                                 <div class="item-text">
                                     <div class="item-name">@due.Plant.DisplayName</div>
@@ -764,7 +768,7 @@ else
                 {
                     <li class="today-row" @key="due.Propagation.Id">
                         <div class="today-row-main">
-                            <a class="item-card" href="propagations/@due.Propagation.Id">
+                            <a class="item-card" href="propagations/@(due.Propagation.Id)?from=today">
                                 <PropagationThumb Propagation="due.Propagation" Days="due.Propagation.DaysSinceStart(Today)" />
                                 <div class="item-text">
                                     <div class="item-name">@due.Propagation.ListName</div>
@@ -820,7 +824,7 @@ else
                 {
                     <TodayRow @key="check.Propagation.Id"
                               OnPutOff="days => PutOffAsync(PutOffs.Check(check.Propagation.Id), Today.AddDays(days))">
-                        <a class="item-card" href="propagations/@check.Propagation.Id">
+                        <a class="item-card" href="propagations/@(check.Propagation.Id)?from=today">
                             <PropagationThumb Propagation="check.Propagation" Days="check.Propagation.DaysSinceStart(Today)" />
                             <div class="item-text">
                                 <div class="item-name">@check.Propagation.ListName</div>
@@ -864,7 +868,7 @@ else
                 </figure>
             </div>
             <div class="memory-footer">
-                <a class="memory-name" href="plants/@memory.Plant.Id">@memory.Plant.DisplayName</a>
+                <a class="memory-name" href="plants/@(memory.Plant.Id)?from=today">@memory.Plant.DisplayName</a>
                 <button type="button" class="btn btn-outline-primary" @onclick="() => shareOpen = true">@Strings.Care.TodayBeforeAfter</button>
             </div>
         </section>
@@ -890,7 +894,7 @@ else
                     {
                         <text> · </text>
                     }
-                    <span class="anniversary-plant"><a href="plants/@item.Plant.Id">@item.Plant.DisplayName</a>, @Plural.Of(item.Years, Strings.Care.TodayAnniversaryYears_One, Strings.Care.TodayAnniversaryYears_Other)</span>
+                    <span class="anniversary-plant"><a href="plants/@(item.Plant.Id)?from=today">@item.Plant.DisplayName</a>, @Plural.Of(item.Years, Strings.Care.TodayAnniversaryYears_One, Strings.Care.TodayAnniversaryYears_Other)</span>
                 }
                 @if (anniversaries.Count > AnniversariesListed)
                 {
@@ -1558,6 +1562,8 @@ else
     private bool lostAll = true;
     private string? lostPlace;
     private int? lostSavedCount;
+    private LostTrackChoice.LostTrackMode lostChoice = LostTrackChoice.LostTrackMode.SinceLastWatering;
+    private DateOnly? lostFromDay;
 
     private IReadOnlyList<Room> LostRooms => Room.List(data.Places, plants, []);
 
@@ -1583,7 +1589,13 @@ else
         awayBusy = true;
         try
         {
-            lostSavedCount = await PlantService.LostTrackAsync(chosen);
+            var logs = await CareLogs.GetAllAsync();
+            lostSavedCount = lostChoice switch
+            {
+                LostTrackChoice.LostTrackMode.FromDay when lostFromDay is { } day => await PlantService.NotLoggedAsync(chosen, logs, day),
+                LostTrackChoice.LostTrackMode.StartOver => await PlantService.LostTrackAsync(chosen),
+                _ => await PlantService.NotLoggedAsync(chosen, logs, null),
+            };
             await LoadAsync();
         }
         finally
@@ -1828,7 +1840,7 @@ else
         if (Account.IsAvailable && await Account.WasSignedInAsync())
             return null;
 
-        var last = await Files.GetLastBackupAsync();
+        var last = await Files.GetLastBackupAsync(Collections.OpenId);
         return TodayBoard.DaysSinceBackup(last, Today) switch
         {
             null => Strings.Care.TodayNoBackup,

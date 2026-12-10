@@ -2,9 +2,26 @@
    text as typed, and OwnFieldValues.Normalize tidies it when it is saved. Used on the plant form. *@
 
 <div class="mb-3">
-    <label class="form-label" for="@inputId">@Field.Name</label>
-    @switch (Field.Kind)
+    @if (Field.TakesSeveral)
     {
+        <div class="form-label" id="@(inputId)-label">@Field.Name</div>
+        <div class="chip-row" role="group" aria-labelledby="@(inputId)-label">
+            @foreach (var choice in Options)
+            {
+                var picked = OwnFieldValues.ContainsPick(Value ?? "", choice);
+                <button type="button" class="chip @(picked ? "picked" : null)" aria-pressed="@(picked ? "true" : "false")"
+                        @onclick="() => TogglePickAsync(choice)">@choice</button>
+            }
+        </div>
+    }
+    else
+    {
+        <label class="form-label" for="@inputId">@Field.Name</label>
+    }
+    @switch (Field.TakesSeveral ? (OwnFieldKind?)null : Field.Kind)
+    {
+        case null:
+            break;
         case OwnFieldKind.Number:
             <input id="@inputId" class="form-control" type="text" inputmode="decimal" autocomplete="off"
                    aria-describedby="@ErrorId" aria-invalid="@(Error is null ? null : "true")"
@@ -24,12 +41,13 @@
                 }
                 @if (!string.IsNullOrEmpty(Value) && !Field.Choices.Contains(Value))
                 {
-                    <option value="@Value" selected>@Value</option>
+                    @* Several picks left over from before several picks was turned off show on one line *@
+                    <option value="@ShownValue" selected>@ShownValue</option>
                 }
             </select>
             break;
         default:
-            <input id="@inputId" class="form-control" type="text" autocomplete="off"
+            <input id="@inputId" class="form-control" type="text" inputmode="@(Field.HoldsLink ? "url" : null)" autocomplete="off"
                    aria-describedby="@ErrorId" aria-invalid="@(Error is null ? null : "true")"
                    value="@Value" @onchange="Changed" />
             break;
@@ -58,10 +76,35 @@
     {
         get
         {
-            OwnFieldValues.Normalize(Field.Kind, Value, out var error);
+            OwnFieldValues.Normalize(Field, Value, out var error);
             return error;
         }
     }
 
-    private Task Changed(ChangeEventArgs e) => ValueChanged.InvokeAsync(e.Value?.ToString());
+    // The choices, and any pick the value has that isn't one of them (a choice that was removed)
+    private IEnumerable<string> Options =>
+        Field.Choices.Concat(OwnFieldValues.Picks(Value ?? "")
+            .Where(p => OwnFieldValues.PickRank(p, Field.Choices) == int.MaxValue));
+
+    private Task TogglePickAsync(string choice)
+    {
+        var picks = OwnFieldValues.Picks(Value ?? "");
+        var rest = picks.Where(p => !string.Equals(p, choice, StringComparison.CurrentCultureIgnoreCase)).ToList();
+        if (rest.Count == picks.Count)
+            rest.Add(choice);
+        return ValueChanged.InvokeAsync(OwnFieldValues.JoinPicks(rest, Field.Choices));
+    }
+
+    // The stored value on one line, so a leftover list of picks doesn't put a line break in an option
+    private string ShownValue => string.Join(", ", OwnFieldValues.Picks(Value ?? ""));
+
+    private Task Changed(ChangeEventArgs e)
+    {
+        var chosen = e.Value?.ToString();
+        // Choosing the shown leftover again keeps the stored value as it is
+        if (Field.Kind == OwnFieldKind.Choice && !Field.TakesSeveral && chosen is { Length: > 0 } && chosen == ShownValue
+            && !Field.Choices.Contains(Value ?? ""))
+            return Task.CompletedTask;
+        return ValueChanged.InvokeAsync(chosen);
+    }
 }

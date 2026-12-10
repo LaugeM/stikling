@@ -166,7 +166,9 @@ public static class ReadablePages
                     .Append(Encode(Plural(count, Strings.BackupPages.PlantCount_One, Strings.BackupPages.PlantCount_Other))).Append("</span></h2>\n");
                 foreach (var group in plantGroups)
                 {
-                    var heading = group.Left ? Strings.BackupPages.LeftCollection : group.Room ?? Strings.BackupPages.NoRoom;
+                    var heading = group.Left ? Strings.BackupPages.LeftCollection
+                        : group.NotOwnPlant ? Strings.BackupPages.NotOwnPlant
+                        : group.Room ?? Strings.BackupPages.NoRoom;
                     b.Append("<section>\n<h3>").Append(Encode(heading)).Append("</h3>\n<ul class=\"list\">\n");
                     foreach (var plant in group.Plants)
                         ListItem(b, plant.Id, Link(plant.Id, SubjectType.Plant), plant.DisplayName, PlantDetails(plant));
@@ -234,7 +236,7 @@ public static class ReadablePages
             if (plant.AcquiredOn is { } on)
                 Fact(facts, Strings.BackupPages.Received, o.LooseDate(on));
             Fact(facts, Strings.BackupPages.Source, Clean(plant.Source));
-            if (plant.StatusSince is { } since && plant.Status != PlantStatus.Active)
+            if (plant.StatusSince is { } since && plant.IsGone)
                 Fact(facts, o.Label(plant.Status), o.Date(since));
             if (CareSummary.Latest(data.CareLogs, plant.Id, CareKind.Watered, o.Today) is { } watered)
                 Fact(facts, Strings.BackupPages.LastWatered, o.Date(watered.On));

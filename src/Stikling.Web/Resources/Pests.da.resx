@@ -591,6 +591,21 @@
   <data name="ProblemBeforeHint" xml:space="preserve">
     <value>Hvad du gjorde dengang og hvordan det endte.</value>
   </data>
+  <data name="LeadUpHeading" xml:space="preserve">
+    <value>De 30 dage før</value>
+  </data>
+  <data name="LeadUpHint" xml:space="preserve">
+    <value>Fra historikken og plejeloggen, ældste først. Listen siger ikke hvad problemet skyldes.</value>
+  </data>
+  <data name="LeadUpNone" xml:space="preserve">
+    <value>Der blev ikke logget noget i de 30 dage før.</value>
+  </data>
+  <data name="LeadUpPestNearby" xml:space="preserve">
+    <value>{0} på {1} i nærheden</value>
+  </data>
+  <data name="LeadUpReading" xml:space="preserve">
+    <value>Måling fra {0}: {1}</value>
+  </data>
   <data name="ProblemDeleteConfirm" xml:space="preserve">
     <value>Vil du slette problemet og dets opdateringer? Linjerne i plantens historik forsvinder også.</value>
   </data>
@@ -1169,5 +1184,44 @@
   </data>
   <data name="CaseLogTreatmentOtherHint" xml:space="preserve">
     <value>Til en behandling du allerede har gjort, eller nyttedyr du har sat ud</value>
+  </data>
+  <data name="RecipesKeeps" xml:space="preserve">
+    <value>Smid ud efter (måneder)</value>
+  </data>
+  <data name="RecipesKeepsHint" xml:space="preserve">
+    <value>Måneder fra en flaske er blandet. Lad feltet stå tomt hvis du ikke vil holde øje med det.</value>
+  </data>
+  <data name="RecipesMixedBottle" xml:space="preserve">
+    <value>Blandet en flaske</value>
+  </data>
+  <data name="RecipesBottleNeedsSize" xml:space="preserve">
+    <value>Skriv først flaskens størrelse.</value>
+  </data>
+  <data name="RecipesBottleMixed" xml:space="preserve">
+    <value>Blandet {0}</value>
+  </data>
+  <data name="TreatDaysBeforeEating" xml:space="preserve">
+    <value>Dage før spisning</value>
+  </data>
+  <data name="TreatDaysBeforeEatingHint" xml:space="preserve">
+    <value>Se etiketten på det du har brugt. Lad feltet stå tomt hvis den ikke siger noget.</value>
+  </data>
+  <data name="RecipesDaysBeforeEating" xml:space="preserve">
+    <value>Dage før spisning</value>
+  </data>
+  <data name="RecipesDaysBeforeEatingHint" xml:space="preserve">
+    <value>Se etiketten, og lad feltet stå tomt hvis den ikke siger noget. Dagene følger med til de behandlinger du laver med blandingen.</value>
+  </data>
+  <data name="WaitUntil" xml:space="preserve">
+    <value>Etiketten siger at du skal vente til {0}</value>
+  </data>
+  <data name="CaseWaitBeforeEating" xml:space="preserve">
+    <value>Ventetid før spisning</value>
+  </data>
+  <data name="WaitDays_One" xml:space="preserve">
+    <value>Etiketten siger at du skal vente {0} dag med at spise</value>
+  </data>
+  <data name="WaitDays_Other" xml:space="preserve">
+    <value>Etiketten siger at du skal vente {0} dage med at spise</value>
   </data>
 </root>

@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Stikling.Api.Auth;
 using Stikling.Api.Data;
 using Stikling.Api.People;
 using Stikling.Core.Notifications;
@@ -22,7 +23,7 @@ public static class NotificationEndpoints
                 ? Results.Ok(new { publicKey = options.Value.VapidPublicKey })
                 : Results.NotFound());
 
-        var notifications = app.MapGroup("/me/notifications").RequireAuthorization();
+        var notifications = app.MapGroup("/me/notifications").RequireAuthorization().WithJsonBodyLimit(JsonBodyLimits.Medium);
 
         // Without keys nothing could be sent, so there is nothing to save either
         notifications.AddEndpointFilter(async (context, next) =>
@@ -33,11 +34,11 @@ public static class NotificationEndpoints
         notifications.MapPut("/subscriptions", async (
             SubscriptionRequest request, CurrentPerson current, StiklingDbContext db, TimeProvider clock) =>
         {
+            // Only a push service on the public internet, so the server can't be made to send requests into its own network
             if (request.Endpoint is not { Length: > 0 } endpoint
                 || endpoint.Length > StoredPushSubscription.MaxEndpointLength
-                || !Uri.TryCreate(endpoint, UriKind.Absolute, out var address)
-                || address.Scheme != Uri.UriSchemeHttps)
-                return Problem("endpoint", "The endpoint must be an https address of at most 2000 characters.");
+                || !PushEndpoints.IsAllowed(endpoint))
+                return Problem("endpoint", "The endpoint must be an https address of a push service, of at most 2000 characters.");
 
             if (request.P256dh is not { Length: > 0 and <= 200 } p256dh || request.Auth is not { Length: > 0 and <= 200 } auth)
                 return Problem("keys", "p256dh and auth are required.");

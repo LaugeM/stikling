@@ -48,6 +48,8 @@ function setPendingTries(tries) {
 // but not yet in control (Firefox holds it in "activating" while the old one is busy)
 function incoming(reg) {
     if (reg.waiting) return reg.waiting;
+    // One still installing counts too, once a worker already controls the page
+    if (reg.installing && navigator.serviceWorker.controller) return reg.installing;
     const controller = navigator.serviceWorker.controller;
     if (reg.active && controller && reg.active !== controller) return reg.active;
     return null;
@@ -84,6 +86,23 @@ export async function watch(dotNetRef) {
     } catch {
         // Offline: we'll find out about updates next time
     }
+
+    // Look for updates when the page is looked at again, at most every 15 minutes
+    let lastCheck = Date.now();
+    document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState !== "visible") return;
+        const now = Date.now();
+        if (now - lastCheck < 15 * 60 * 1000) return;
+        lastCheck = now;
+        reg.update().catch(() => {});
+    });
+
+    // Another tab can activate the new worker first; this page then reloads into it. Only when a
+    // worker already controlled the page, so the very first install doesn't reload
+    const hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (hadController) location.reload();
+    });
 }
 
 /// Switches to the new version and reloads once it has taken over. Returns false if it still hasn't

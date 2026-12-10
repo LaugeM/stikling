@@ -39,6 +39,13 @@ public class PhotoDatesTests
         Assert.Null(PhotoDates.FromFileName(name));
 
     [Fact]
+    public void Digits_of_other_scripts_are_not_read_as_a_date()
+    {
+        // 20230514 in Arabic-Indic digits
+        Assert.Null(PhotoDates.FromFileName("IMG_٢٠٢٣٠٥١٤.jpg"));
+    }
+
+    [Fact]
     public void A_time_that_isnt_one_still_gives_the_day() =>
         Assert.Equal((new DateOnly(2023, 5, 14), (TimeOnly?)null), PhotoDates.FromFileName("IMG_20230514_996622.jpg"));
 

@@ -417,7 +417,7 @@ public class NotificationTests(ApiFactory api)
     private async Task RunSender(DateTimeOffset now, FakePushSender push)
     {
         await api.WithDbAsync(db =>
-            new NotificationSender(db, push, new MovableClock(now), NullLogger<NotificationSender>.Instance).RunAsync(CancellationToken.None));
+            new NotificationSender(api.Services.GetRequiredService<IServiceScopeFactory>(), push, new MovableClock(now), NullLogger<NotificationSender>.Instance).RunAsync(CancellationToken.None));
     }
 
     private async Task<NotificationSchedule> ScheduleOf(Guid personId)
@@ -765,6 +765,83 @@ public class NotificationTests(ApiFactory api)
         {
             Assert.False(await db.PushSubscriptions.AnyAsync(s => s.PersonId == me.PersonId));
             Assert.False(await db.NotificationSchedules.AnyAsync(s => s.PersonId == me.PersonId));
+        });
+    }
+
+    [Theory]
+    [InlineData("https://127.0.0.1/push")]
+    [InlineData("https://169.254.169.254/latest/meta-data/")]
+    [InlineData("https://[::ffff:a9fe:a9fe]/x")]
+    [InlineData("https://localhost/push")]
+    [InlineData("https://metadata.internal/computeMetadata")]
+    [InlineData("https://push.example.test:8080/send/abc")]
+    [InlineData("http://push.example.test/send/abc")]
+    public async Task An_endpoint_that_isnt_a_public_push_service_is_refused(string endpoint)
+    {
+        var me = await SignIn();
+
+        var response = await me.Client.PutAsJsonAsync("/me/notifications/subscriptions", Subscription(endpoint));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        await api.WithDbAsync(async db =>
+            Assert.False(await db.PushSubscriptions.AnyAsync(s => s.PersonId == me.PersonId)));
+    }
+
+    /// <summary>Takes a second to answer, like a push service that is slow.</summary>
+    private sealed class SlowPushSender(FakePushSender inner, TimeSpan delay) : IPushSender
+    {
+        public async Task<PushResult> SendAsync(PushTarget target, string payloadJson, TimeSpan ttl, CancellationToken cancellationToken)
+        {
+            await Task.Delay(delay, cancellationToken);
+            return await inner.SendAsync(target, payloadJson, ttl, cancellationToken);
+        }
+    }
+
+    [Fact]
+    public async Task People_are_sent_to_at_the_same_time_so_a_slow_service_holds_up_nobody_else()
+    {
+        const int people = 8;
+        var (first, firstEndpoints) = await Seed(1);
+        var everyone = new List<(Guid PersonId, string Endpoint)> { (first, firstEndpoints[0]) };
+        var schedule = await ScheduleOf(first);
+        for (var i = 1; i < people; i++)
+        {
+            var me = await SignIn();
+            var endpoint = NewEndpoint();
+            everyone.Add((me.PersonId, endpoint));
+            await api.WithDbAsync(async db =>
+            {
+                db.PushSubscriptions.Add(new StoredPushSubscription
+                {
+                    PersonId = me.PersonId, Endpoint = endpoint, EndpointHash = NotificationRules.HashEndpoint(endpoint),
+                    P256dh = "BKey", Auth = "authKey", CreatedAt = SendTime,
+                });
+                db.NotificationSchedules.Add(new NotificationSchedule
+                {
+                    PersonId = me.PersonId, TimeZone = schedule.TimeZone, NotifyAt = schedule.NotifyAt, DaysJson = schedule.DaysJson,
+                    UpdatedAt = schedule.UpdatedAt, NextSendAt = schedule.NextSendAt,
+                });
+                await db.SaveChangesAsync();
+            });
+        }
+
+        var push = new FakePushSender();
+        var started = System.Diagnostics.Stopwatch.StartNew();
+        await api.WithDbAsync(_ =>
+            new NotificationSender(api.Services.GetRequiredService<IServiceScopeFactory>(), new SlowPushSender(push, TimeSpan.FromSeconds(1)),
+                new MovableClock(SendTime), NullLogger<NotificationSender>.Instance).RunAsync(CancellationToken.None));
+        started.Stop();
+
+        // One at a time would take a second for each person
+        Assert.True(started.Elapsed < TimeSpan.FromSeconds(people / 2.0), $"Sending took {started.Elapsed}.");
+        Assert.All(everyone, e => Assert.Single(push.To(e.Endpoint)));
+        await api.WithDbAsync(async db =>
+        {
+            var ids = everyone.Select(e => e.PersonId).ToList();
+            var sent = await db.PushSubscriptions.AsNoTracking().Where(s => ids.Contains(s.PersonId)).ToListAsync();
+            Assert.All(sent, s => Assert.Equal(SendTime, s.LastSentAt));
+            var schedules = await db.NotificationSchedules.AsNoTracking().Where(s => ids.Contains(s.PersonId)).ToListAsync();
+            Assert.All(schedules, s => Assert.Equal(SendDay, s.LastSentOn));
         });
     }
 }

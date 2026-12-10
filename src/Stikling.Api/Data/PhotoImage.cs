@@ -13,4 +13,11 @@ public class PhotoImage
     public PhotoSize Size { get; set; }
     public long Bytes { get; set; }
     public DateTimeOffset UploadedAt { get; set; }
+
+    /// <summary>
+    /// The blob the image is in. Each upload goes to a new blob, so one that is turned away can't
+    /// overwrite the image already here. Null for images sent before this was kept, which are in the
+    /// blob named by <see cref="Photos.PhotoStorage.LegacyBlobName"/>.
+    /// </summary>
+    public string? BlobName { get; set; }
 }

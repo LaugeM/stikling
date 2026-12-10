@@ -1,10 +1,15 @@
+# Only the API, Core, global.json and Directory.Build.props go into the image (src/Stikling.Api/Dockerfile)
 **/bin/
 **/obj/
+**/.vs/
+**/*.md
+.env*
 .git/
 .github/
 .claude/
 .impeccable/
 docs/
+infra/
 tools/
 tests/
 src/Stikling.Web/

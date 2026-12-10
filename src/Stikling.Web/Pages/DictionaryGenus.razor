@@ -212,18 +212,31 @@ else
             || (s.Everyday?.Contains(text, StringComparison.CurrentCultureIgnoreCase) ?? false))];
     }
 
+    private int loadGeneration; // bumped on every parameter set, so a load that finishes late is dropped
+
     protected override async Task OnParametersSetAsync()
     {
+        var gen = ++loadGeneration;
         filter = "";
         await LoadAsync();
+        if (gen != loadGeneration)
+            return;
     }
 
     private async Task LoadAsync()
     {
+        var gen = loadGeneration;
         browser = await Dictionary.GetBrowserAsync();
+        if (gen != loadGeneration)
+            return;
         entry = browser.Genus(Genus ?? "");
         owned = await Dictionary.GetOwnedCountsAsync();
-        yours = entry is null || entry.Now is not null ? null : await Dictionary.GetYoursAsync(entry.Name);
+        if (gen != loadGeneration)
+            return;
+        var nextYours = entry is null || entry.Now is not null ? null : await Dictionary.GetYoursAsync(entry.Name);
+        if (gen != loadGeneration)
+            return;
+        yours = nextYours;
         cultivars = entry is null ? [] : [.. entry.Cultivars];
         Filter();
     }

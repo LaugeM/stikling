@@ -46,9 +46,19 @@ public enum ImportField
 /// <summary>
 /// Where a column set to <see cref="ImportField.OwnField"/> goes: a field that is there
 /// (<paramref name="ExistingId"/> set, and <paramref name="Kind"/> its kind) or a new one to make.
+/// <paramref name="IsLink"/> and <paramref name="SeveralPicks"/> are the flags of the field, and
+/// <paramref name="Choices"/> its choices, which the picks of a several-picks field are put in the order of.
 /// </summary>
-public sealed record ImportOwnField(string Name, OwnFieldKind Kind, Guid? ExistingId)
+public sealed record ImportOwnField(
+    string Name, OwnFieldKind Kind, Guid? ExistingId,
+    bool IsLink = false, bool SeveralPicks = false, IReadOnlyList<string>? Choices = null)
 {
+    /// <summary>True when this is a Text field that holds a link.</summary>
+    public bool HoldsLink => Kind == OwnFieldKind.Text && IsLink;
+
+    /// <summary>True when this is a Choice field that takes several picks.</summary>
+    public bool TakesSeveral => Kind == OwnFieldKind.Choice && SeveralPicks;
+
     /// <summary>The id the values carry in the preview. A new field made from the name gets this id, unless a renamed field holds it.</summary>
     public Guid PreviewId => ExistingId ?? Models.OwnField.IdFor(Name);
 
@@ -239,8 +249,10 @@ public static class ImportFields
 
             var live = fields.FirstOrDefault(f => !f.IsDeleted && string.Equals(f.Name.Trim(), name, StringComparison.CurrentCultureIgnoreCase));
             targets[i] = live is not null
-                ? new ImportOwnField(live.Name, live.Kind, live.Id)
-                : new ImportOwnField(name, GuessKind(Column(sheet, i), order, today), null);
+                ? new ImportOwnField(live.Name, live.Kind, live.Id, live.IsLink, live.SeveralPicks, [.. live.Choices])
+                : LooksLikeLinks(Column(sheet, i))
+                    ? new ImportOwnField(name, OwnFieldKind.Text, null, IsLink: true)
+                    : new ImportOwnField(name, GuessKind(Column(sheet, i), order, today), null);
             matches[i] = ImportField.OwnField;
         }
         return new ImportGuess(matches, targets);
@@ -251,6 +263,13 @@ public static class ImportFields
 
     private static IEnumerable<string> Column(Sheet sheet, int column) =>
         sheet.Rows.Select(r => column < r.Count ? r[column] : "");
+
+    /// <summary>True when there is at least one cell that isn't empty and every one of those is an http or https address.</summary>
+    public static bool LooksLikeLinks(IEnumerable<string> cells)
+    {
+        var values = cells.Select(c => (c ?? "").Trim()).Where(c => c.Length > 0).ToList();
+        return values.Count > 0 && values.All(v => OwnFieldValues.LinkAddress(v) is not null);
+    }
 
     /// <summary>
     /// The kind of field that fits what a column holds, looking at the cells that aren't empty. Nothing

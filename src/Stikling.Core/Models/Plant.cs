@@ -2,6 +2,8 @@ using Strings = Stikling.Core.Resources;
 using System.Text.Json.Serialization;
 using static Stikling.Core.Text.Format;
 
+using Stikling.Core.Models.Json;
+
 namespace Stikling.Core.Models;
 
 public sealed class Plant : Entity
@@ -23,7 +25,7 @@ public sealed class Plant : Entity
     public string? Cultivar { get; set; }
 
     /// <summary>How sure the name is: cf., aff., sp. or lost. Null when it is sure.</summary>
-    [JsonConverter(typeof(TolerantNameQualifierConverter))]
+    [JsonConverter(typeof(TolerantNullableEnumConverter<NameQualifier>))]
     public NameQualifier? NameQualifier { get; set; }
 
     /// <summary>A locality or collector code that goes with the name, like "Sumatra EPC 123".</summary>
@@ -53,6 +55,12 @@ public sealed class Plant : Entity
 
     /// <summary>How it rests. Only meaningful when <see cref="GrowingSeason"/> is Summer or Winter.</summary>
     public RestKind? RestHow { get; set; }
+
+    /// <summary>
+    /// True when the person eats from it, like a herb. Only then does the app repeat a pest
+    /// treatment's wait before eating. A new field, so every plant stored before it reads as false.
+    /// </summary>
+    public bool EatsIt { get; set; }
 
     public PlantOrigin Origin { get; set; } = PlantOrigin.Purchased;
 
@@ -153,11 +161,18 @@ public sealed class Plant : Entity
     public string? LivesWith { get; set; }
 
     /// <summary>
+    /// Died, given away or sold. A plant that isn't gone can still be outside the collection, potted in with
+    /// another plant or living with someone else, so lists and counts go by <see cref="InCollection"/>.
+    /// </summary>
+    [JsonIgnore]
+    public bool IsGone => Status != PlantStatus.Active;
+
+    /// <summary>
     /// In the collection as a plant of its own, which is what lists, counts, Today and pots go by:
     /// not died or gone, not potted in with another plant, and not one that lives with someone else.
     /// </summary>
     [JsonIgnore]
-    public bool InCollection => Status == PlantStatus.Active && PottedWithPlantId is null && !LivesElsewhere;
+    public bool InCollection => !IsGone && PottedWithPlantId is null && !LivesElsewhere;
 
     /// <summary>Who it lives with, trimmed, or null when not said.</summary>
     [JsonIgnore]
@@ -172,6 +187,17 @@ public sealed class Plant : Entity
 
     /// <summary>An optional note on what went wrong, kept while the status is Died and cleared if it comes back.</summary>
     public string? CauseOfDeath { get; set; }
+
+    /// <summary>Why it left, when it didn't simply die: lost track of it, culled, or thrown out for pests. Kept while the status is Died, cleared when it comes back or is given away or sold.</summary>
+    [JsonConverter(typeof(TolerantNullableEnumConverter<LeftBecause>))]
+    public LeftBecause? LeftBecause { get; set; }
+
+    /// <summary>Whether someone would get this plant again, asked when it leaves. Kept while the plant is gone, cleared when it comes back.</summary>
+    [JsonConverter(typeof(TolerantNullableEnumConverter<GetAgain>))]
+    public GetAgain? GetAgain { get; set; }
+
+    /// <summary>The reason for <see cref="GetAgain"/>, in the person's own words. Trimmed, null when empty; kept with <see cref="GetAgain"/>.</summary>
+    public string? GetAgainWhy { get; set; }
 
     /// <summary>Who got it, kept while the status is GivenAway or Sold and cleared if it comes back.</summary>
     public string? LeftTo { get; set; }
@@ -239,6 +265,13 @@ public sealed class Plant : Entity
     /// means all of the history counts.
     /// </summary>
     public DateOnly? WateringSince { get; set; }
+
+    /// <summary>
+    /// Stretches where watering wasn't logged, oldest first, so the reminder leaves the gaps across them out
+    /// while what was learned before still counts. Set with I lost track of watering. Older plants and older
+    /// versions of the app read it as empty.
+    /// </summary>
+    public List<NotLoggedStretch> NotLogged { get; set; } = [];
 
     /// <summary>
     /// Which pots went with it when it was given away or sold. The pot ids stay on the plant, so
@@ -522,13 +555,14 @@ public sealed class Plant : Entity
         copy.NeedsAHand = [.. NeedsAHand];
         copy.Traits = [.. Traits];
         copy.ArrivalProblems = [.. ArrivalProblems];
+        copy.NotLogged = [.. NotLogged];
         copy.OwnFields = new(OwnFields);
         return copy;
     }
 
     /// <summary>
     /// A new plant to add alongside this one, e.g. a second basil pot. It gets the names, room,
-    /// light, origin, how it was raised, source, price paid, medium, soil mix, feed with the watering, how it is watered, what water it gets, tags and the values of its own fields. The nickname, the date it was got, pots, notes,
+    /// light, whether it is eaten, origin, how it was raised, source, price paid, medium, soil mix, feed with the watering, how it is watered, what water it gets, tags and the values of its own fields. The nickname, the date it was got, pots, notes,
     /// photos and anything about how this plant is doing right now stay behind.
     /// </summary>
     public Plant Duplicate() => new()
@@ -545,6 +579,7 @@ public sealed class Plant : Entity
         LikesHumidity = LikesHumidity,
         GrowingSeason = GrowingSeason,
         RestHow = RestHow,
+        EatsIt = EatsIt,
         Origin = Origin,
         RaisedAs = RaisedAs,
         Source = Source,

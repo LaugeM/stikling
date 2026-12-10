@@ -5,6 +5,68 @@
     margin-bottom: 1rem;
 }
 
+/* The search, and on a phone the Filters button beside it */
+.filters-search-row {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.filters-search-row > input[type="search"] {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+/* Saved views at the top of the filters: one chip each, then a link to the views sheet */
+.saved-views {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.saved-views .link-action {
+    min-height: 2.25rem;
+}
+
+.filters-toggle {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 2.75rem;
+    white-space: nowrap;
+}
+
+.filters-toggle svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+}
+
+/* A filter that narrows the list while folded away keeps Filters marked, so it is never forgotten */
+.filters-toggle.has-count {
+    border-width: 2px;
+    font-weight: 600;
+}
+
+/* A phone shows the search, the status, the room and how the list is sorted and shown. Needs, own
+   fields, the chips and the light wait behind Filters until it is opened. A wide screen has room for
+   them all and never folds them. */
+@media (max-width: 63.999rem) {
+    .plant-filters:not(.folds-open) .phone-fold {
+        display: none !important;
+    }
+}
+
+@media (min-width: 64rem) {
+    .filters-toggle {
+        display: none;
+    }
+}
+
 .plant-list {
     list-style: none;
     padding: 0;
@@ -84,9 +146,8 @@
         column-gap: 0.75rem;
     }
 
-    .plant-filters > input[type="search"] {
+    .plant-filters > .filters-search-row {
         flex: 1 1 16rem;
-        width: auto;
     }
 
     .plant-filters > .d-flex {
@@ -94,7 +155,8 @@
     }
 
     .plant-filters > .spot-filters,
-    .plant-filters > .tag-filters {
+    .plant-filters > .tag-filters,
+    .plant-filters > .saved-views {
         flex-basis: 100%;
     }
 }
@@ -124,6 +186,39 @@
     min-height: 2.75rem;
 }
 
+/* The saved views in the views sheet: a name each, with Delete beside it */
+.view-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.view-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+}
+
+/* Delete and Undo in the views sheet are full-size tap targets */
+.view-row .btn,
+.view-message .btn {
+    min-height: 2.75rem;
+}
+
+.view-name {
+    overflow-wrap: anywhere;
+}
+
+.view-message {
+    margin: 0.75rem 0 0;
+    font-size: 0.9rem;
+    color: var(--pa-muted);
+}
+
 /* Share as text: the two switches and a preview of what will be sent */
 .share-options .form-check {
     display: flex;
@@ -141,7 +236,7 @@
 }
 
 .share-preview {
-    max-height: 40vh;
+    max-height: 40dvh;
     margin: 0.5rem 0 1rem;
     padding: 0.75rem;
     overflow: auto;
@@ -232,10 +327,11 @@
         align-items: stretch;
     }
 
-    .plant-filters > input[type="search"],
+    .plant-filters > .filters-search-row,
     .plant-filters > .d-flex,
     .plant-filters > .spot-filters,
-    .plant-filters > .tag-filters {
+    .plant-filters > .tag-filters,
+    .plant-filters > .saved-views {
         flex: none;
     }
 

@@ -44,9 +44,6 @@
   <data name="ComingNextAndroid" xml:space="preserve">
     <value>Stikling as an app you can install on Android.</value>
   </data>
-  <data name="ComingNextEasierToUse" xml:space="preserve">
-    <value>Easier to read and press: larger text, higher contrast, less motion, large buttons, the screen kept on during a round, and better support for screen readers.</value>
-  </data>
   <data name="ComingNextProblems" xml:space="preserve">
     <value>When a plant is struggling: what changed in the weeks before, and repots and moves shown on its growth curve.</value>
   </data>
@@ -54,22 +51,16 @@
     <value>More reasons a plant left, whether you would get it again, and a stocktake room by room.</value>
   </data>
   <data name="ComingNextRecords" xml:space="preserve">
-    <value>Wild origin passed down to cuttings and seedlings, a note of when an unsure name was checked, a note on protected species, and priorities on the wishlist.</value>
+    <value>Wild origin passed down to cuttings and seedlings, a note of when an unsure name was checked, and a note on protected species.</value>
   </data>
   <data name="ComingNextBreeding" xml:space="preserve">
-    <value>For crosses and swaps: keep or pass for each seedling, the history of a pair of parents, germination tests for seed, and cuttings promised to someone.</value>
-  </data>
-  <data name="ComingNextBigCollection" xml:space="preserve">
-    <value>For a large collection: saved views of the plant list, all your photos on one page, and your own fields that hold a link or several choices.</value>
+    <value>For crosses and swaps: germination tests for seed, and cuttings promised to someone.</value>
   </data>
   <data name="ComingNextSeasons" xml:space="preserve">
     <value>Cold and the seasons: the lowest temperature a plant takes, a list of plants to bring in before frost, daylight hours where you live, and good months for repotting.</value>
   </data>
-  <data name="ComingNextSupplyDates" xml:space="preserve">
-    <value>When supplies and mixes were opened and when to use them by, and how long the label says to wait before eating from a plant after a treatment.</value>
-  </data>
   <data name="ComingNextSharing" xml:space="preserve">
-    <value>A catalogue of your collection to print, more sizes for share cards, and a public page for just one genus or tag.</value>
+    <value>A public page for just one genus or tag.</value>
   </data>
   <data name="ComingNextRootingTimes" xml:space="preserve">
     <value>How long cuttings of a kind usually take to root, until you have results of your own.</value>
@@ -459,6 +450,58 @@
   </data>
   <data name="Dec2026KeepOrPass" xml:space="preserve">
     <value>Keep or pass on each seedling or cutting, with a reason and a rating from 1 to 5, and see how many of a cross were kept.</value>
+    <comment>A line in What&apos;s new, December 2026.</comment>
+  </data>
+  <data name="Dec2026DataAndPhotoFixes" xml:space="preserve">
+    <value>Search now matches ø with o and æ with ae, items brought back from a backup stay back after sync, photos sent by others or shown in Compare now load properly, and outer pot reminders stop after the day.</value>
+    <comment>A line on the list of changes. New lines are added here, in English and Danish, with a key named for the month and what changed.</comment>
+  </data>
+  <data name="Dec2026OwnFieldLinks" xml:space="preserve">
+    <value>Your own fields can hold a link that opens in a new tab, and a choice field can take several picks, like the months a plant blooms.</value>
+    <comment>A line on the list of changes. New lines are added here, in English and Danish, with a key named for the month and what changed.</comment>
+  </data>
+  <data name="Dec2026OpenedUseBy" xml:space="preserve">
+    <value>Supplies can have the day they were opened and how many months they keep, and a feed or treatment recipe can have a throw-away-after. Supplies lists what to use up soon.</value>
+    <comment>A line in What&apos;s new, December 2026.</comment>
+  </data>
+  <data name="Dec2026DaysBeforeEating" xml:space="preserve">
+    <value>A treatment and a treatment recipe can carry the days the label says to wait before eating from the plant, and the case, Today and the harvest form say the day to wait until. Mark a plant with &quot;I eat this&quot; on its form to see it on the case and Today.</value>
+    <comment>A line in What&apos;s new, December 2026.</comment>
+  </data>
+  <data name="Dec2026Catalogue" xml:space="preserve">
+    <value>Print a catalogue of your plants, or of one room, with photos, numbers and the day each arrived. Plants that are gone can be added too. Handy for moving house or insurance.</value>
+    <comment>A line in What&apos;s new, December 2026.</comment>
+  </data>
+  <data name="Dec2026ShareCards" xml:space="preserve">
+    <value>Share cards come in 2:3 for Pinterest, and a cutting's card shows how you rooted it. Copy as text gives you a line to paste where pictures don't fit.</value>
+    <comment>A line on the list of changes. New lines are added here, in English and Danish, with a key named for the month and what changed.</comment>
+  </data>
+  <data name="Dec2026BackupWarnings" xml:space="preserve">
+    <value>A backup now says when photos or files are missing from it, or when it was made without the full size photos. Syncing and working offline are more reliable.</value>
+    <comment>A line in What&apos;s new, December 2026.</comment>
+  </data>
+  <data name="Dec2026TidierMenus" xml:space="preserve">
+    <value>A plant's More menu and Supplies are sorted into groups, Plants on a phone keeps its extra links under More and its extra filters under Filters, Settings on a phone has chips that jump to each part, and the photo viewer, the cameras and shelf photos work better with a keyboard and in the dark theme.</value>
+    <comment>A line on the list of changes. New lines are added here, in English and Danish, with a key named for the month and what changed.</comment>
+  </data>
+  <data name="Dec2026SavedViews" xml:space="preserve">
+    <value>Saved views on the Plants list: save a search with its filters, sort and columns under a name, and open it again with one tap.</value>
+    <comment>A line in What's new, December 2026.</comment>
+  </data>
+  <data name="Dec2026LeaveReasons" xml:space="preserve">
+    <value>A plant can now leave as lost track of, culled or thrown out for pests, and you can say if you would get it again.</value>
+    <comment>A line in What&apos;s new, December 2026.</comment>
+  </data>
+  <data name="Dec2026LeadUp" xml:space="preserve">
+    <value>A problem now lists what changed for the plant in the 30 days before it started.</value>
+    <comment>A line in What&apos;s new, December 2026.</comment>
+  </data>
+  <data name="Dec2026CurveEvents" xml:space="preserve">
+    <value>Growth curves now show repots, moves, feeds and treatments, and a room's light curve shows the light its plants like.</value>
+    <comment>A line on the list of changes. New lines are added here, in English and Danish, with a key named for the month and what changed.</comment>
+  </data>
+  <data name="Dec2026NotLogged" xml:space="preserve">
+    <value>I lost track of watering asks since when you stopped logging, so what you logged before still counts. The stretch shows on the plant's page, where it can be changed or removed.</value>
     <comment>A line in What&apos;s new, December 2026.</comment>
   </data>
 </root>

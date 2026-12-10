@@ -12,7 +12,7 @@
 
 <PageTitle>@Strings.Help.PageTitle</PageTitle>
 
-<a class="back-link" href="settings?section=about">@Strings.Help.BackToSettings</a>
+<BackLink Href="settings?section=about" Text="@Strings.Help.BackToSettings" />
 <h1>@Strings.Help.Title</h1>
 
 <div class="help-layout">
@@ -38,7 +38,7 @@
 <nav class="help-toc" aria-label="@Strings.Help.TopicsNav">
     @foreach (var (id, title) in topics)
     {
-        <a class="chip" href="help#@id">@title</a>
+        <a class="chip" href="@TopicHref(id)">@title</a>
     }
 </nav>
 
@@ -329,6 +329,11 @@
     </details>
 
     <details class="help-item">
+        <summary>@Strings.Help.SaveFilterOftenQ</summary>
+        <p>@Strings.Help.SaveFilterOftenA1</p>
+    </details>
+
+    <details class="help-item">
         <summary>@Strings.Help.ManyPlantsHaveEachKindQ</summary>
         <p>@((MarkupString)Strings.Help.ManyPlantsHaveEachKindA1)</p>
     </details>
@@ -405,6 +410,12 @@
         <summary>@Strings.Help.DescribePlantQ</summary>
         <p>@((MarkupString)Strings.Help.DescribePlantA1)</p>
         <p>@((MarkupString)Strings.Help.DescribePlantA2)</p>
+    </details>
+
+    <details class="help-item" id="catalogue">
+        <summary>@Strings.Help.PrintCatalogueQ</summary>
+        <p>@((MarkupString)Strings.Help.PrintCatalogueA1)</p>
+        <p>@((MarkupString)Strings.Help.PrintCatalogueA2)</p>
     </details>
 
     <details class="help-item" id="labels">
@@ -507,6 +518,7 @@
     <details class="help-item">
         <summary>@Strings.Help.HappensWhenPlantDiesOrQ</summary>
         <p>@((MarkupString)Strings.Help.HappensWhenPlantDiesOrA1)</p>
+        <p>@Strings.Help.HappensWhenPlantDiesOrA2</p>
     </details>
 
     <details class="help-item" id="delete-plant">
@@ -735,7 +747,7 @@
     <details class="help-item">
         <summary>@Strings.Help.KeepOrPassQ</summary>
         <p>@((MarkupString)Strings.Help.KeepOrPassA1)</p>
-        <p>@Strings.Help.KeepOrPassA2</p>
+        <p>@((MarkupString)Strings.Help.KeepOrPassA2)</p>
     </details>
 
     <details class="help-item">
@@ -1109,6 +1121,8 @@
         <p>@((MarkupString)Strings.Help.SharePlantOrCuttingA3)</p>
         <p>@((MarkupString)Strings.Help.SharePlantOrCuttingA4)</p>
         <p>@((MarkupString)Strings.Help.SharePlantOrCuttingA5)</p>
+        <p>@((MarkupString)Strings.Help.SharePlantOrCuttingA6)</p>
+        <p>@((MarkupString)Strings.Help.SharePlantOrCuttingA7)</p>
     </details>
 
     <details class="help-item">
@@ -1252,6 +1266,11 @@
         <summary>@Strings.Help.StickyTrapCountsQ</summary>
         <p>@((MarkupString)Strings.Help.StickyTrapCountsA1)</p>
     </details>
+
+    <details class="help-item">
+        <summary>@Strings.Help.LeadUpOnProblemQ</summary>
+        <p>@Strings.Help.LeadUpOnProblemA1</p>
+    </details>
 </section>
 
 <section class="help-section" id="supplies">
@@ -1280,6 +1299,11 @@
     <details class="help-item">
         <summary>@Strings.Help.MixedCanQ</summary>
         <p>@Strings.Help.MixedCanA1</p>
+    </details>
+
+    <details class="help-item">
+        <summary>@Strings.Help.OpenedUseByQ</summary>
+        <p>@((MarkupString)Strings.Help.OpenedUseByA1)</p>
     </details>
 
     <details class="help-item">
@@ -1328,6 +1352,11 @@
         <p>@((MarkupString)Strings.Help.FollowSetTreatmentsLikeSprayingA2)</p>
         <p>@Strings.Help.FollowSetTreatmentsLikeSprayingA3</p>
     </details>
+
+    <details class="help-item">
+        <summary>@Strings.Help.DaysBeforeEatingQ</summary>
+        <p>@((MarkupString)Strings.Help.DaysBeforeEatingA1)</p>
+    </details>
 </section>
 
 @* Only after the first render, like the search, since the sheet needs JavaScript and the plain HTML copy has none *@
@@ -1350,6 +1379,12 @@
     /// <summary>A search to start on, from the Search page.</summary>
     [SupplyParameterFromQuery(Name = "q")]
     public string? Query { get; set; }
+
+    /// <summary>Where Help was opened from, kept in the topic links so Back still goes there after a jump.</summary>
+    [SupplyParameterFromQuery(Name = "from")]
+    public string? From { get; set; }
+
+    private string TopicHref(string id) => BackLink.Known(From) is null ? $"help#{id}" : $"help?from={From}#{id}";
 
     private static string[] NoMatchParts => Strings.Help.NoMatch.Split("{0}", 2);
 

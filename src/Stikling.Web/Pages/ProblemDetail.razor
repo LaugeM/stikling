@@ -3,6 +3,9 @@
 @inject ProblemService ProblemService
 @inject IPlantRepository PlantRepository
 @inject ITimelineRepository TimelineRepository
+@inject ICareLogRepository CareLogRepository
+@inject IPestCaseRepository PestCaseRepository
+@inject IPlaceReadingRepository PlaceReadingRepository
 @inject IPhotoRepository PhotoRepository
 @inject PhotoService Photos
 @inject PlantService PlantService
@@ -169,6 +172,45 @@ else
                 </ol>
             </div>
         }
+        @if (problem.IsOpen)
+        {
+            <section class="problem-leadup" aria-labelledby="problem-leadup-title">
+                <h2 id="problem-leadup-title">@Strings.Pests.LeadUpHeading</h2>
+                <p class="problem-leadup-hint">@Strings.Pests.LeadUpHint</p>
+                @if (leadUp.Count > 0)
+                {
+                    <ul class="leadup-list">
+                        @foreach (var item in leadUp)
+                        {
+                            <li>
+                                <span class="leadup-day">@DayLabel(item.Day)</span>
+                                @switch (item.Kind)
+                                {
+                                    case LeadUpKind.History:
+                                        var entry = item.Entry!;
+                                        <a class="leadup-text" href="plants/@plant.Id?entry=@entry.Id">@HistoryText.Show(entry, Labels.For, Labels.English, System.Globalization.CultureInfo.CurrentUICulture)</a>
+                                        break;
+                                    case LeadUpKind.Fed:
+                                        <span class="leadup-text">@CareService.Describe(item.Care!, Labels.For)</span>
+                                        break;
+                                    case LeadUpKind.PestNearby:
+                                        var pestCase = item.PestCase!;
+                                        <a class="leadup-text" href="pests/@pestCase.Id">@F(Strings.Pests.LeadUpPestNearby, Labels.For(pestCase.Pest), item.NearbyPlant!.DisplayName)</a>
+                                        break;
+                                    default:
+                                        <span class="leadup-text">@F(Strings.Pests.LeadUpReading, places.NameOf(item.Reading!.PlaceId), ReadingText.Values(item.Reading!))</span>
+                                        break;
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <p class="problem-leadup-none">@Strings.Pests.LeadUpNone</p>
+                }
+            </section>
+        }
     </section>
 
     @if (past.Count > 0)
@@ -204,16 +246,16 @@ else
         @if (confirmDelete)
         {
             <p class="mb-2">@(deletePhotos > 0 ? Strings.Pests.ProblemDeleteConfirmPhotos : Strings.Pests.ProblemDeleteConfirm)</p>
-            <button class="btn btn-danger btn-sm" disabled="@busy" @onclick="DeleteAsync">@Strings.Common.Delete</button>
-            <button class="btn btn-link btn-sm" @onclick="() => confirmDelete = false">@Strings.Common.Cancel</button>
+            <button type="button" class="btn btn-danger btn-sm" disabled="@busy" @onclick="DeleteAsync">@Strings.Common.Delete</button>
+            <button type="button" class="btn btn-link btn-sm" @onclick="() => confirmDelete = false">@Strings.Common.Cancel</button>
         }
         else
         {
             @if (Here)
             {
-                <button class="btn btn-link btn-sm link-action" @onclick="OpenEdit">@Strings.Pests.ProblemChangeWhatYouSaw</button>
+                <button type="button" class="btn btn-link btn-sm link-action" @onclick="OpenEdit">@Strings.Pests.ProblemChangeWhatYouSaw</button>
             }
-            <button class="btn btn-link btn-sm text-danger link-action" @onclick="AskDeleteAsync">@Strings.Pests.ProblemDelete</button>
+            <button type="button" class="btn btn-link btn-sm text-danger link-action" @onclick="AskDeleteAsync">@Strings.Pests.ProblemDelete</button>
         }
     </section>
     </IfCan>
@@ -307,6 +349,7 @@ else
     private IReadOnlyList<ProblemUpdate> updates = [];
     private IReadOnlyList<ProblemLogItem> log = [];
     private IReadOnlyList<PastProblem> past = [];
+    private IReadOnlyList<LeadUpItem> leadUp = [];
     private IReadOnlyList<Photo> photos = [];
     private Dictionary<Guid, int> photoIndex = [];
     private Places places = Places.None;
@@ -371,6 +414,12 @@ else
         log = ProblemService.Log(problem, updates, entries);
         places = await RoomService.GetPlacesAsync();
         past = ProblemService.PastOfSameKind(problem, await ProblemService.AllAsync(), await ProblemService.AllUpdatesAsync(), plants);
+
+        // What happened before the problem started, worked out from what is already stored
+        leadUp = problem.IsOpen
+            ? ProblemLeadUp.Of(problem, plant, entries, await CareLogRepository.GetAllAsync(),
+                await PestCaseRepository.GetAllAsync(), plants, places, await PlaceReadingRepository.GetAllAsync(), Time.LocalDay)
+            : [];
 
         // The viewer pages through the photos in the order the log shows them
         var wanted = log.SelectMany(i => i.PhotoIds).Distinct().ToList();

@@ -76,6 +76,10 @@
     <value>The count can't be below zero.</value>
     <comment>Shown as an error under a form when it is not filled in right.</comment>
   </data>
+  <data name="DaysBeforeEatingRange" xml:space="preserve">
+    <value>The days to wait before eating have to be between 0 and 365.</value>
+    <comment>Shown as an error under a form when it is not filled in right.</comment>
+  </data>
   <data name="SkippedStepOnlyDateNotes" xml:space="preserve">
     <value>A skipped step only has a date and notes.</value>
     <comment>Shown as an error under a form when it is not filled in right.</comment>

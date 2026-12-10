@@ -11,6 +11,7 @@
 
 <PageTitle>@Strings.Stock.StockPageTitle</PageTitle>
 <ReloadOnSync Reload="LoadAsync" />
+<ShowFound ElementId="@(Show is { } shown ? $"item-{shown}" : null)" />
 
 <a class="back-link" href="supplies">@Strings.Supplies.BackToSupplies</a>
 <h1>@Strings.Stock.StockTitle</h1>
@@ -99,6 +100,18 @@
             </div>
         </div>
 
+        <div class="row g-2 mb-3">
+            <div class="col-6">
+                <label class="form-label" for="supply-opened">@Strings.Stock.StockFormOpenedOn</label>
+                <InputDate id="supply-opened" class="form-control" @bind-Value="draft.OpenedOn" max="@Time.Today().ToString("yyyy-MM-dd")" aria-describedby="supply-keeps-help" />
+            </div>
+            <div class="col-6">
+                <label class="form-label" for="supply-keeps">@Strings.Stock.StockFormKeeps</label>
+                <InputNumber id="supply-keeps" class="form-control" @bind-Value="draft.KeepsMonths" min="1" max="120" step="1" inputmode="numeric" aria-describedby="supply-keeps-help" />
+            </div>
+            <div class="col-12 form-text" id="supply-keeps-help">@Strings.Stock.StockFormKeepsHint</div>
+        </div>
+
         @if (!editing)
         {
             <div class="mb-3">
@@ -181,6 +194,10 @@ else
                             {
                                 <div class="stock-sub">@sub</div>
                             }
+                            @if (status.Supply.OpenedOn is not null)
+                            {
+                                <div class="stock-sub @(IsPast(status.Supply) ? "text-danger" : null)">@OpenedLine(status.Supply)</div>
+                            }
                             @if (!string.IsNullOrWhiteSpace(status.Supply.Notes))
                             {
                                 <div class="stock-sub">@status.Supply.Notes</div>
@@ -227,6 +244,10 @@ else
 </Sheet>
 
 @code {
+    /// <summary>An item to scroll to and mark. Set by the use up soon list on Supplies.</summary>
+    [SupplyParameterFromQuery(Name = "show")]
+    public Guid? Show { get; set; }
+
     private StockView view = default!;
     private SellerList sellers = SellerList.None;
     private IReadOnlyList<Product> products = [];
@@ -287,6 +308,19 @@ else
         SupplyLevel.Out => Strings.Stock.LevelOut,
         _ => Strings.Stock.ActionHaveIt
     };
+
+    private bool IsPast(Supply supply) => supply.UseBy is { } by && by < Time.Today();
+
+    /// <summary>"Opened 3 Nov · use by 3 Feb", "Use by 3 Feb has passed", or just "Opened 3 Nov" without the months.</summary>
+    private string OpenedLine(Supply supply)
+    {
+        var opened = Day(supply.OpenedOn!.Value);
+        if (supply.UseBy is not { } by)
+            return F(Strings.Stock.StockOpened, opened);
+        return IsPast(supply)
+            ? F(Strings.Stock.StockUseByPassed, Day(by))
+            : F(Strings.Stock.StockOpenedUseBy, opened, Day(by));
+    }
 
     private string Day(DateOnly day) => day.Year == Time.Today().Year ? Labels.DayMonth(day) : Labels.Date(day);
 
@@ -370,7 +404,7 @@ else
             return;
 
         draft.Name = draft.Name?.Trim();
-        errors = draft.Validate().ToList();
+        errors = draft.Validate(Time.Today()).ToList();
         if (errors.Count > 0)
         {
             showErrors = true;

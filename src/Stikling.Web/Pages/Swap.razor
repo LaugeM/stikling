@@ -18,7 +18,7 @@
 <div class="page-heading">
     <h1>@Strings.Shared.SwapTitle</h1>
     <div class="d-flex align-items-baseline justify-content-end flex-wrap gap-2">
-        <a class="btn btn-link btn-sm link-action" href="compare">@Strings.Compare.EntryLink</a>
+        <a class="btn btn-link btn-sm link-action" href="compare?from=swap">@Strings.Compare.EntryLink</a>
         @if (list is { IsEmpty: false })
         {
             <button type="button" class="btn btn-outline-primary swap-share" @onclick="OpenShare">@Strings.Shared.ShareButton</button>
@@ -195,7 +195,7 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        format = await ShareCard.GetFormatAsync();
+        format = await ShareCard.GetPlainFormatAsync();
         await LoadAsync();
     }
 

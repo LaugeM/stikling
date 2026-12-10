@@ -48,7 +48,7 @@
 
 @if (!InPane)
 {
-    <a class="back-link" href="plants">@Strings.Plants.ListTitle</a>
+    <BackLink Href="plants" Text="@Strings.Plants.ListTitle" />
 }
 
 @if (plant is null)
@@ -290,9 +290,19 @@ else
                 </section>
             }
 
+            @if (plant.Status == PlantStatus.Died && plant.LeftBecause is { } leftReason)
+            {
+                <p class="profile-facts">@Labels.Short(leftReason)</p>
+            }
             @if (plant.Status == PlantStatus.Died && !string.IsNullOrWhiteSpace(plant.CauseOfDeath))
             {
                 <p class="profile-facts">@plant.CauseOfDeath</p>
+            }
+            @if (plant.GetAgain is { } getAgainAnswer)
+            {
+                <p class="profile-facts">@(string.IsNullOrWhiteSpace(plant.GetAgainWhy)
+                    ? F(Strings.PlantDetail.WouldGetAgainLine, Labels.For(getAgainAnswer))
+                    : F(Strings.PlantDetail.WouldGetAgainLineWhy, Labels.For(getAgainAnswer), plant.GetAgainWhy!.Trim()))</p>
             }
             @if (plant.DescribeDeparture() is { } departure)
             {
@@ -334,22 +344,52 @@ else
             {
                 <p class="profile-facts">@wateringSeasonsLine</p>
             }
+            @if (NewestNotLogged is { } notLogged)
+            {
+                <p class="profile-facts">
+                    @F(Strings.Care.NotLoggedLine, Labels.Date(notLogged.From), Labels.Date(notLogged.To))
+                    <IfCan Edit> · <button type="button" class="btn btn-link btn-sm link-action" disabled="@lostTrackBusy" @onclick="OpenNotLogged">@Strings.Care.NotLoggedChange</button></IfCan>
+                </p>
+                @if (editingNotLoggedFor == plant.Id)
+                {
+                    <div class="lost-track">
+                        <label class="form-label" for="not-logged-from">@Strings.Care.AwayEditFrom</label>
+                        <input type="date" id="not-logged-from" class="form-control form-control-sm" @bind="notLoggedFrom" />
+                        <label class="form-label mt-2" for="not-logged-until">@Strings.Care.AwayEditUntil</label>
+                        <input type="date" id="not-logged-until" class="form-control form-control-sm" @bind="notLoggedUntil" max="@Today.ToString("yyyy-MM-dd")" />
+                        @if (!(notLoggedFrom < notLoggedUntil))
+                        {
+                            <p class="text-danger small mt-2 mb-0" role="alert">@Strings.Care.NotLoggedOrder</p>
+                        }
+                        else if (notLoggedUntil > Today)
+                        {
+                            <p class="text-danger small mt-2 mb-0" role="alert">@Strings.Care.NotLoggedByToday</p>
+                        }
+                        <div class="d-flex align-items-center gap-2 mt-2">
+                            <button type="button" class="btn btn-primary btn-sm" disabled="@(lostTrackBusy || !NotLoggedDaysFit)" @onclick="SaveNotLoggedAsync">@Strings.Common.Save</button>
+                            <button type="button" class="btn btn-link btn-sm" @onclick="() => editingNotLoggedFor = null">@Strings.Common.Cancel</button>
+                            <button type="button" class="btn btn-link btn-sm text-danger ms-auto" disabled="@lostTrackBusy" @onclick="RemoveNotLoggedAsync">@Strings.Common.Remove</button>
+                        </div>
+                        <p class="form-text">@Strings.Care.NotLoggedRemoveHelp</p>
+                    </div>
+                }
+            }
             <IfCan Edit>
                 @if (lostTrackSaved)
                 {
-                    <p class="profile-facts" role="status">@Strings.Care.LostTrackSaved</p>
+                    <p class="profile-facts" role="status">@(lostTrackGapsFrom is { } gapsFrom ? F(Strings.Care.LostTrackSavedGaps, Labels.Date(gapsFrom)) : Strings.Care.LostTrackSaved)</p>
                 }
                 else if (lostTrackOffered && confirmingLostTrack)
                 {
                     <div class="lost-track">
-                        <p class="profile-facts">@Strings.Care.LostTrackConfirm</p>
-                        <button type="button" class="btn btn-primary btn-sm" disabled="@lostTrackBusy" @onclick="LostTrackAsync">@Strings.Care.LostTrackConfirmButton</button>
+                        <LostTrackChoice @bind-Choice="lostChoice" @bind-FromDay="lostFromDay" LastWatered="lastWatered" />
+                        <button type="button" class="btn btn-primary btn-sm" disabled="@lostTrackBusy" @onclick="LostTrackAsync">@Strings.Common.Save</button>
                         <button type="button" class="btn btn-link btn-sm" @onclick="() => confirmingLostTrack = false">@Strings.Common.Cancel</button>
                     </div>
                 }
                 else if (lostTrackOffered)
                 {
-                    <button type="button" class="btn btn-link btn-sm link-action" @onclick="() => confirmingLostTrack = true">@Strings.Care.LostTrackPlant</button>
+                    <button type="button" class="btn btn-link btn-sm link-action" @onclick="() => { lostChoice = LostTrackChoice.LostTrackMode.SinceLastWatering; lostFromDay = null; confirmingLostTrack = true; }">@Strings.Care.LostTrackPlant</button>
                 }
             </IfCan>
 
@@ -538,13 +578,13 @@ else
                             <dd>
                                 @ToxicityText.Pets(careFor)@if (careFor?.PetsFrom is { } petsUrl)
                                 {
-                                    <text> · <a href="@petsUrl" target="_blank" rel="noopener">@careBook.SourceName(petsUrl)</a></text>
+                                    <text> · <a href="@petsUrl" target="_blank" rel="noopener">@careBook.SourceName(petsUrl)<span class="visually-hidden"> @Strings.Common.OpensInNewTab</span></a></text>
                                 }
                                 @if (ToxicityText.People(careFor) is { } peopleText)
                                 {
                                     <div class="detail-sub">@peopleText@if (careFor?.PeopleFrom is { } peopleUrl)
                                     {
-                                        <text> · <a href="@peopleUrl" target="_blank" rel="noopener">@careBook.SourceName(peopleUrl)</a></text>
+                                        <text> · <a href="@peopleUrl" target="_blank" rel="noopener">@careBook.SourceName(peopleUrl)<span class="visually-hidden"> @Strings.Common.OpensInNewTab</span></a></text>
                                     }</div>
                                 }
                             </dd>
@@ -657,7 +697,16 @@ else
                             if (plant.OwnFields.TryGetValue(field.Id, out var fieldValue) && fieldValue.Length > 0)
                             {
                                 <dt>@field.Name</dt>
-                                <dd>@OwnFieldValues.Display(field.Kind, fieldValue)</dd>
+                                <dd>
+                                    @if (field.HoldsLink && OwnFieldValues.LinkAddress(fieldValue) is { } address)
+                                    {
+                                        <a href="@address.AbsoluteUri" target="_blank" rel="noopener noreferrer" title="@address.AbsoluteUri" class="own-field-link">@OwnFieldValues.ShortAddress(address)<span class="visually-hidden"> @Strings.Common.OpensInNewTab</span></a>
+                                    }
+                                    else
+                                    {
+                                        @OwnFieldValues.Display(field, fieldValue)
+                                    }
+                                </dd>
                             }
                         }
 
@@ -856,7 +905,7 @@ else
             </div>
 
             <GrowthBlock @key="@($"{historyVersion}-{growthVersion}-{earlierId}")" SubjectId="plant.Id"
-                         EarlierSubjectId="earlierId" EarlierUntil="earlierUntil" />
+                         EarlierSubjectId="earlierId" EarlierUntil="earlierUntil" WithEvents="true" />
 
             <div class="profile-details @(detailsOpen ? "open" : null)">
                 <IfCan Edit>
@@ -874,12 +923,12 @@ else
                         {
                             <p class="mb-2">@F(Strings.PlantDetail.DeletePottedIn, string.Join(", ", pottedInHere.Select(p => p.DisplayName)))</p>
                         }
-                        <button class="btn btn-danger btn-sm" @onclick="DeleteAsync">@Strings.Common.Delete</button>
-                        <button class="btn btn-link btn-sm" @onclick="() => confirmDelete = false">@Strings.Common.Cancel</button>
+                        <button type="button" class="btn btn-danger btn-sm" @onclick="DeleteAsync">@Strings.Common.Delete</button>
+                        <button type="button" class="btn btn-link btn-sm" @onclick="() => confirmDelete = false">@Strings.Common.Cancel</button>
                     }
                     else
                     {
-                        <button class="btn btn-link btn-sm text-danger link-action" @onclick="() => confirmDelete = true">@Strings.PlantDetail.DeletePlant</button>
+                        <button type="button" class="btn btn-link btn-sm text-danger link-action" @onclick="() => confirmDelete = true">@Strings.PlantDetail.DeletePlant</button>
                     }
                 </section>
                 </IfCan>
@@ -935,7 +984,7 @@ else
                 <ArrivedNote SubjectId="plant.Id" />
             }
 
-            <Timeline @key="historyVersion" @ref="timeline" SubjectType="SubjectType.Plant" SubjectId="plant.Id"
+            <Timeline @key="(plant.Id, historyVersion)" @ref="timeline" SubjectType="SubjectType.Plant" SubjectId="plant.Id"
                       CoverPhotoId="ShownCover" OnCoverChanged="SetCoverAsync" PhotoAge="day => PhotoDayCount.PlantAge(plant, day)"
                       EarlierPropagationId="@(earlierUntil is null ? null : fromPropagation?.Id)" EarlierUntil="earlierUntil"
                       EmptyText="@Strings.PlantDetail.TimelineEmpty" OnBeforeAfter="OpenShareBeforeAfter" OnMeasurementsChanged="() => growthVersion++" />
@@ -1126,39 +1175,10 @@ else
                     </ul>
                     break;
                 }
-                <ul class="sheet-actions">
-                    <li>
-                        <label class="sheet-action" for="@filesInputId">
-                            <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Document</svg>
-                            <span class="sheet-action-text"><b>@Strings.Files.Add</b><small>@Strings.Files.AddHint</small></span>
-                        </label>
-                    </li>
-                    @if (plant.InCollection)
-                    {
-                        <li>
-                            <a class="sheet-action" href="propagations/new?parent=@plant.Id">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Scissors</svg>
-                                <span class="sheet-action-text"><b>@Strings.PlantDetail.MenuPropagate</b><small>@Strings.PlantDetail.MenuPropagateHint</small></span>
-                            </a>
-                        </li>
-                        <li>
-                            <a class="sheet-action" href="crosses/new?pod=@plant.Id">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Sprout</svg>
-                                <span class="sheet-action-text"><b>@Strings.Crosses.MenuAsPod</b><small>@Strings.Crosses.MenuAsPodHint</small></span>
-                            </a>
-                        </li>
-                        <li>
-                            <a class="sheet-action" href="pollen/new?plant=@plant.Id">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Sprout</svg>
-                                <span class="sheet-action-text"><b>@Strings.Crosses.MenuCollectPollen</b><small>@Strings.Crosses.MenuCollectPollenHint</small></span>
-                            </a>
-                        </li>
-                        <li>
-                            <a class="sheet-action" href="crosses/new?pollen=@plant.Id">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Sprout</svg>
-                                <span class="sheet-action-text"><b>@Strings.Crosses.MenuAsPollen</b><small>@Strings.Crosses.MenuAsPollenHint</small></span>
-                            </a>
-                        </li>
+                @if (plant.InCollection)
+                {
+                    <h3 class="section-label sheet-group-label">@Strings.PlantDetail.MenuGroupCare</h3>
+                    <ul class="sheet-actions">
                         <li>
                             <button type="button" class="sheet-action" @onclick="() => more = More.Flag">
                                 <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Flag</svg>
@@ -1175,88 +1195,9 @@ else
                             </li>
                         }
                         <li>
-                            @if (plant.IsDormant)
-                            {
-                                <button type="button" class="sheet-action" disabled="@busy" @onclick="EndDormancyAsync">
-                                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Sun</svg>
-                                    <span class="sheet-action-text"><b>@Strings.PlantDetail.WokenUp</b><small>@F(Strings.PlantDetail.DormantFor, DaysLabel(plant.DaysDormant(Today)))</small></span>
-                                </button>
-                            }
-                            else
-                            {
-                                <button type="button" class="sheet-action" @onclick="OpenDormant">
-                                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Moon</svg>
-                                    <span class="sheet-action-text"><b>@Strings.Plants.ListDormant</b><small>@Strings.PlantDetail.DormantHint</small></span>
-                                </button>
-                            }
-                        </li>
-                        <li>
-                            <button type="button" class="sheet-action" @onclick="() => more = More.Swap">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Repeat</svg>
-                                <span class="sheet-action-text"><b>@Strings.Plants.ListForSwap</b><small>@(plant.Spare is { } offered ? SwapLists.MarkText(offered) : Strings.PlantDetail.OfferSwapHint)</small></span>
-                            </button>
-                        </li>
-                        <li>
-                            <a class="sheet-action" href="labels?plants=@plant.Id">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Tag</svg>
-                                <span class="sheet-action-text"><b>@Strings.PlantDetail.PrintLabel</b><small>@Strings.PlantDetail.PrintLabelHint</small></span>
-                            </a>
-                        </li>
-                        @CopyLinkAction
-                        @DescribeAction
-                        <li>
-                            <a class="sheet-action" href="plants/@plant.Id/story">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Document</svg>
-                                <span class="sheet-action-text"><b>@Strings.PlantStory.MenuTitle</b><small>@Strings.PlantStory.MenuHint</small></span>
-                            </a>
-                        </li>
-                        <li>
-                            <button type="button" class="sheet-action" @onclick="OpenFlowering">
-                                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.2" /><path d="M12 9.800C10.600 7.500 10.600 5 12 3.500c1.400 1.500 1.400 4 0 6.300Z" /><path d="M12 14.200c1.400 2.300 1.400 4.800 0 6.300-1.400-1.500-1.400-4 0-6.300Z" /><path d="M9.800 12C7.500 10.600 5 10.600 3.500 12c1.500 1.400 4 1.400 6.300 0Z" /><path d="M14.200 12c2.300 1.400 4.800 1.400 6.300 0-1.500-1.400-4-1.400-6.300 0Z" /></svg>
-                                <span class="sheet-action-text"><b>@Strings.Plants.ListFlowering</b><small>@FloweringText.MenuHint(floweringNow, Today.Year)</small></span>
-                            </button>
-                        </li>
-                        <li>
-                            <button type="button" class="sheet-action" @onclick="() => more = More.Leaf">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Seedling</svg>
-                                <span class="sheet-action-text"><b>@Strings.Shared.LeafMenuTitle</b><small>@Strings.Shared.LeafMenuHint</small></span>
-                            </button>
-                        </li>
-                        <li>
-                            @if (plant.InQuarantine)
-                            {
-                                <button type="button" class="sheet-action" disabled="@busy" @onclick="EndQuarantineAsync">
-                                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" /><path d="m8.5 12 2.5 2.5 4.5-5" /></svg>
-                                    <span class="sheet-action-text"><b>@Strings.PlantDetail.EndQuarantine</b><small>@F(Strings.PlantDetail.InQuarantineFor, DaysLabel(plant.DaysInQuarantine(Today)))</small></span>
-                                </button>
-                            }
-                            else
-                            {
-                                <button type="button" class="sheet-action" @onclick="OpenQuarantine">
-                                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" stroke-dasharray="3 2.5" /></svg>
-                                    <span class="sheet-action-text"><b>@Strings.Plants.ListQuarantine</b><small>@Strings.PlantDetail.QuarantineHint</small></span>
-                                </button>
-                            }
-                        </li>
-                        @if (!plant.InTransition)
-                        {
-                            <li>
-                                <button type="button" class="sheet-action" @onclick="OpenTransition">
-                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14l-1.500 8.500a1.500 1.500 0 0 1-1.500 1.200H8a1.500 1.500 0 0 1-1.500-1.200Z" /><circle cx="9" cy="7.500" r="1.800" /><circle cx="14.500" cy="7" r="1.800" /><circle cx="12" cy="3.800" r="1.200" /></svg>
-                                    <span class="sheet-action-text"><b>@Strings.PlantDetail.MovingToSemiHydro</b><small>@Strings.PlantDetail.MovingToSemiHydroHint</small></span>
-                                </button>
-                            </li>
-                        }
-                        <li>
                             <button type="button" class="sheet-action" @onclick="OpenPestCheck">
                                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" /><path d="m15 15 5 5" /><path d="m8 10.5 2 2 3.5-4" /></svg>
                                 <span class="sheet-action-text"><b>@Strings.PlantDetail.CheckForPests</b><small>@Strings.PlantDetail.CheckForPestsHint</small></span>
-                            </button>
-                        </li>
-                        <li>
-                            <button type="button" class="sheet-action" @onclick="OpenProblem">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">@ProblemIcons.WiltingLeaf</svg>
-                                <span class="sheet-action-text"><b>@Strings.PlantDetail.SomethingWrong</b><small>@Strings.PlantDetail.SomethingWrongHint</small></span>
                             </button>
                         </li>
                         <li>
@@ -1275,6 +1216,135 @@ else
                                 </a>
                             }
                         </li>
+                        <li>
+                            <button type="button" class="sheet-action" @onclick="OpenProblem">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">@ProblemIcons.WiltingLeaf</svg>
+                                <span class="sheet-action-text"><b>@Strings.PlantDetail.SomethingWrong</b><small>@Strings.PlantDetail.SomethingWrongHint</small></span>
+                            </button>
+                        </li>
+                        <li>
+                            @if (plant.InQuarantine)
+                            {
+                                <button type="button" class="sheet-action" disabled="@busy" @onclick="EndQuarantineAsync">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" /><path d="m8.5 12 2.5 2.5 4.5-5" /></svg>
+                                    <span class="sheet-action-text"><b>@Strings.PlantDetail.EndQuarantine</b><small>@F(Strings.PlantDetail.InQuarantineFor, DaysLabel(plant.DaysInQuarantine(Today)))</small></span>
+                                </button>
+                            }
+                            else
+                            {
+                                <button type="button" class="sheet-action" @onclick="OpenQuarantine">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" stroke-dasharray="3 2.5" /></svg>
+                                    <span class="sheet-action-text"><b>@Strings.Plants.ListQuarantine</b><small>@Strings.PlantDetail.QuarantineHint</small></span>
+                                </button>
+                            }
+                        </li>
+                        <li>
+                            @if (plant.IsDormant)
+                            {
+                                <button type="button" class="sheet-action" disabled="@busy" @onclick="EndDormancyAsync">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Sun</svg>
+                                    <span class="sheet-action-text"><b>@Strings.PlantDetail.WokenUp</b><small>@F(Strings.PlantDetail.DormantFor, DaysLabel(plant.DaysDormant(Today)))</small></span>
+                                </button>
+                            }
+                            else
+                            {
+                                <button type="button" class="sheet-action" @onclick="OpenDormant">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Moon</svg>
+                                    <span class="sheet-action-text"><b>@Strings.Plants.ListDormant</b><small>@Strings.PlantDetail.DormantHint</small></span>
+                                </button>
+                            }
+                        </li>
+                    </ul>
+                    <h3 class="section-label sheet-group-label">@Strings.PlantDetail.MenuGroupGrowth</h3>
+                    <ul class="sheet-actions">
+                        <li>
+                            <a class="sheet-action" href="propagations/new?parent=@plant.Id">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Scissors</svg>
+                                <span class="sheet-action-text"><b>@Strings.PlantDetail.MenuPropagate</b><small>@Strings.PlantDetail.MenuPropagateHint</small></span>
+                            </a>
+                        </li>
+                        <li>
+                            <button type="button" class="sheet-action" @onclick="OpenFlowering">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.2" /><path d="M12 9.800C10.600 7.500 10.600 5 12 3.500c1.400 1.500 1.400 4 0 6.300Z" /><path d="M12 14.200c1.400 2.300 1.400 4.800 0 6.300-1.400-1.500-1.400-4 0-6.300Z" /><path d="M9.800 12C7.500 10.600 5 10.600 3.500 12c1.500 1.400 4 1.400 6.300 0Z" /><path d="M14.200 12c2.300 1.400 4.800 1.400 6.300 0-1.500-1.400-4-1.400-6.300 0Z" /></svg>
+                                <span class="sheet-action-text"><b>@Strings.Plants.ListFlowering</b><small>@FloweringText.MenuHint(floweringNow, Today.Year)</small></span>
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" class="sheet-action" @onclick="() => more = More.Leaf">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Seedling</svg>
+                                <span class="sheet-action-text"><b>@Strings.Shared.LeafMenuTitle</b><small>@Strings.Shared.LeafMenuHint</small></span>
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" class="sheet-action" @onclick="() => more = More.Swap">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Repeat</svg>
+                                <span class="sheet-action-text"><b>@Strings.Plants.ListForSwap</b><small>@(plant.Spare is { } offered ? SwapLists.MarkText(offered) : Strings.PlantDetail.OfferSwapHint)</small></span>
+                            </button>
+                        </li>
+                        @* Crossing is for the few who breed, so it waits behind one row until this plant has a cross *@
+                        <li>
+                        <details class="sheet-more" open="@(plantCrosses.Count > 0 || crossOrigin is not null)">
+                            <summary class="sheet-action">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Sprout</svg>
+                                <span class="sheet-action-text"><b>@Strings.PlantDetail.MenuCrossing</b><small>@Strings.PlantDetail.MenuCrossingHint</small></span>
+                            </summary>
+                            <ul class="sheet-actions">
+                                <li>
+                                    <a class="sheet-action" href="crosses/new?pod=@plant.Id">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Sprout</svg>
+                                        <span class="sheet-action-text"><b>@Strings.Crosses.MenuAsPod</b><small>@Strings.Crosses.MenuAsPodHint</small></span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="sheet-action" href="pollen/new?plant=@plant.Id">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Sprout</svg>
+                                        <span class="sheet-action-text"><b>@Strings.Crosses.MenuCollectPollen</b><small>@Strings.Crosses.MenuCollectPollenHint</small></span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="sheet-action" href="crosses/new?pollen=@plant.Id">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Sprout</svg>
+                                        <span class="sheet-action-text"><b>@Strings.Crosses.MenuAsPollen</b><small>@Strings.Crosses.MenuAsPollenHint</small></span>
+                                    </a>
+                                </li>
+                            </ul>
+                        </details>
+                        </li>
+                    </ul>
+                    <h3 class="section-label sheet-group-label">@Strings.PlantDetail.MenuGroupShare</h3>
+                    <ul class="sheet-actions">
+                        <li>
+                            <a class="sheet-action" href="labels?plants=@plant.Id">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Tag</svg>
+                                <span class="sheet-action-text"><b>@Strings.PlantDetail.PrintLabel</b><small>@Strings.PlantDetail.PrintLabelHint</small></span>
+                            </a>
+                        </li>
+                        @CopyLinkAction
+                        @DescribeAction
+                        <li>
+                            <a class="sheet-action" href="plants/@plant.Id/story">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Document</svg>
+                                <span class="sheet-action-text"><b>@Strings.PlantStory.MenuTitle</b><small>@Strings.PlantStory.MenuHint</small></span>
+                            </a>
+                        </li>
+                        <li>
+                        <label class="sheet-action" for="@filesInputId">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Document</svg>
+                            <span class="sheet-action-text"><b>@Strings.Files.Add</b><small>@Strings.Files.AddHint</small></span>
+                        </label>
+                        </li>
+                    </ul>
+                    <h3 class="section-label sheet-group-label">@Strings.PlantDetail.MenuGroupStatus</h3>
+                    <ul class="sheet-actions">
+                        @if (!plant.InTransition)
+                        {
+                            <li>
+                                <button type="button" class="sheet-action" @onclick="OpenTransition">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14l-1.500 8.500a1.500 1.500 0 0 1-1.500 1.200H8a1.500 1.500 0 0 1-1.500-1.200Z" /><circle cx="9" cy="7.500" r="1.800" /><circle cx="14.500" cy="7" r="1.800" /><circle cx="12" cy="3.800" r="1.200" /></svg>
+                                    <span class="sheet-action-text"><b>@Strings.PlantDetail.MovingToSemiHydro</b><small>@Strings.PlantDetail.MovingToSemiHydroHint</small></span>
+                                </button>
+                            </li>
+                        }
                         <li>
                             <button type="button" class="sheet-action" @onclick="OpenPotTogether">
                                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16l-1.5 9h-13Z" /><path d="M9 11V8M15 11V8" /><path d="M9 8c0-2 1.5-3 3-4M15 8c0-2-1.5-3-3-4" /></svg>
@@ -1302,69 +1372,80 @@ else
                                 <span class="sheet-action-text"><b>@Strings.PlantDetail.ItDied</b><small>@Strings.PlantDetail.ItDiedHint</small></span>
                             </button>
                         </li>
-                    }
-                    else if (plant.LivesElsewhere)
-                    {
+                    </ul>
+                }
+                else
+                {
+                    <ul class="sheet-actions">
                         <li>
-                            <a class="sheet-action" href="plants/@plant.Id/edit">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Pencil</svg>
-                                <span class="sheet-action-text"><b>@Strings.PlantDetail.ItsMineNow</b><small>@Strings.PlantDetail.ItsMineNowHint</small></span>
-                            </a>
-                        </li>
-                    }
-                    else if (plant.Status == PlantStatus.Active)
-                    {
-                        <li>
-                            <a class="sheet-action" href="labels?plants=@plant.Id">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Tag</svg>
-                                <span class="sheet-action-text"><b>@Strings.PlantDetail.PrintLabel</b><small>@Strings.PlantDetail.PrintLabelHint</small></span>
-                            </a>
-                        </li>
-                        @CopyLinkAction
-                        @DescribeAction
-                        <li>
-                            <a class="sheet-action" href="plants/@plant.Id/story">
+                            <label class="sheet-action" for="@filesInputId">
                                 <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Document</svg>
-                                <span class="sheet-action-text"><b>@Strings.PlantStory.MenuTitle</b><small>@Strings.PlantStory.MenuHint</small></span>
-                            </a>
+                                <span class="sheet-action-text"><b>@Strings.Files.Add</b><small>@Strings.Files.AddHint</small></span>
+                            </label>
                         </li>
-                        <li>
-                            <button type="button" class="sheet-action" @onclick="OpenTakeOut">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.ArrowToStart</svg>
-                                <span class="sheet-action-text"><b>@Strings.PlantDetail.TakeOutAgain</b><small>@Strings.PlantDetail.TakeOutAgainHint</small></span>
-                            </button>
-                        </li>
-                    }
-                    else
-                    {
-                        <li>
-                            <a class="sheet-action" href="labels?plants=@plant.Id">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Tag</svg>
-                                <span class="sheet-action-text"><b>@Strings.PlantDetail.PrintLabel</b><small>@Strings.PlantDetail.PrintLabelHint</small></span>
-                            </a>
-                        </li>
-                        @CopyLinkAction
-                        @DescribeAction
-                        <li>
-                            <a class="sheet-action" href="plants/@plant.Id/story">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Document</svg>
-                                <span class="sheet-action-text"><b>@Strings.PlantStory.MenuTitle</b><small>@Strings.PlantStory.MenuHint</small></span>
-                            </a>
-                        </li>
-                        <li>
-                            <button type="button" class="sheet-action" @onclick="() => OpenStatus(plant.Status)">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Pencil</svg>
-                                <span class="sheet-action-text"><b>@Strings.PlantDetail.ChangeWhatHappened</b><small>@Labels.For(plant.Status)</small></span>
-                            </button>
-                        </li>
-                        <li>
-                            <button type="button" class="sheet-action" disabled="@busy" @onclick="BackInCollectionAsync">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.ArrowToStart</svg>
-                                <span class="sheet-action-text"><b>@Strings.PlantDetail.BackInCollection</b><small>@Strings.PlantDetail.BackInCollectionHint</small></span>
-                            </button>
-                        </li>
-                    }
-                </ul>
+                        @if (plant.LivesElsewhere)
+                        {
+                            <li>
+                                <a class="sheet-action" href="plants/@plant.Id/edit">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Pencil</svg>
+                                    <span class="sheet-action-text"><b>@Strings.PlantDetail.ItsMineNow</b><small>@Strings.PlantDetail.ItsMineNowHint</small></span>
+                                </a>
+                            </li>
+                        }
+                        else if (!plant.IsGone)
+                        {
+                            <li>
+                                <a class="sheet-action" href="labels?plants=@plant.Id">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Tag</svg>
+                                    <span class="sheet-action-text"><b>@Strings.PlantDetail.PrintLabel</b><small>@Strings.PlantDetail.PrintLabelHint</small></span>
+                                </a>
+                            </li>
+                            @CopyLinkAction
+                            @DescribeAction
+                            <li>
+                                <a class="sheet-action" href="plants/@plant.Id/story">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Document</svg>
+                                    <span class="sheet-action-text"><b>@Strings.PlantStory.MenuTitle</b><small>@Strings.PlantStory.MenuHint</small></span>
+                                </a>
+                            </li>
+                            <li>
+                                <button type="button" class="sheet-action" @onclick="OpenTakeOut">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.ArrowToStart</svg>
+                                    <span class="sheet-action-text"><b>@Strings.PlantDetail.TakeOutAgain</b><small>@Strings.PlantDetail.TakeOutAgainHint</small></span>
+                                </button>
+                            </li>
+                        }
+                        else
+                        {
+                            <li>
+                                <a class="sheet-action" href="labels?plants=@plant.Id">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Tag</svg>
+                                    <span class="sheet-action-text"><b>@Strings.PlantDetail.PrintLabel</b><small>@Strings.PlantDetail.PrintLabelHint</small></span>
+                                </a>
+                            </li>
+                            @CopyLinkAction
+                            @DescribeAction
+                            <li>
+                                <a class="sheet-action" href="plants/@plant.Id/story">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Document</svg>
+                                    <span class="sheet-action-text"><b>@Strings.PlantStory.MenuTitle</b><small>@Strings.PlantStory.MenuHint</small></span>
+                                </a>
+                            </li>
+                            <li>
+                                <button type="button" class="sheet-action" @onclick="() => OpenStatus(plant.Status)">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Pencil</svg>
+                                    <span class="sheet-action-text"><b>@Strings.PlantDetail.ChangeWhatHappened</b><small>@Labels.For(plant.Status)</small></span>
+                                </button>
+                            </li>
+                            <li>
+                                <button type="button" class="sheet-action" disabled="@busy" @onclick="BackInCollectionAsync">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.ArrowToStart</svg>
+                                    <span class="sheet-action-text"><b>@Strings.PlantDetail.BackInCollection</b><small>@Strings.PlantDetail.BackInCollectionHint</small></span>
+                                </button>
+                            </li>
+                        }
+                    </ul>
+                }
                 break;
 
             case More.Describe:
@@ -1710,7 +1791,7 @@ else
                 break;
 
             case More.Verdict:
-                <VerdictEditor @key="plant.Id" Verdict="plant.Verdict" Reason="plant.VerdictReason" Rating="plant.VerdictRating"
+                <VerdictEditor @key="plant.Id" Verdict="plant.Verdict" Reason="@plant.VerdictReason" Rating="plant.VerdictRating"
                                Busy="busy" PassLeadsToGone="true" OnSave="SaveVerdictAsync" OnBack="() => more = More.Menu" />
                 break;
 
@@ -1729,9 +1810,24 @@ else
                 @if (status == PlantStatus.Died)
                 {
                     <div class="mb-3">
-                        <label class="form-label" for="cause-of-death">@Strings.PlantDetail.WhatHappenedQ <span class="text-body-secondary">@Strings.PlantDetail.Optional</span></label>
-                        <input id="cause-of-death" class="form-control" @bind="causeOfDeath" placeholder="@Strings.PlantDetail.CausePlaceholder" />
+                        <span class="form-label d-block" id="how-it-left">@Strings.PlantDetail.HowItLeft</span>
+                        <div class="segmented leave-reasons w-100" role="radiogroup" aria-labelledby="how-it-left">
+                            @foreach (var (value, label) in HowItLeftChoices)
+                            {
+                                var id = $"left-because-{(value?.ToString().ToLowerInvariant() ?? "died")}";
+                                <input type="radio" class="btn-check" name="left-because" id="@id" checked="@(leftBecause == value)" @onchange="() => leftBecause = value" />
+                                <label class="btn btn-outline-primary" for="@id">@label</label>
+                            }
+                        </div>
                     </div>
+                    @* The cause is only asked for when it died or was thrown out for pests; culled and lost track of say it all *@
+                    @if (leftBecause is null or LeftBecause.Pests)
+                    {
+                        <div class="mb-3">
+                            <label class="form-label" for="cause-of-death">@Strings.PlantDetail.WhatHappenedQ <span class="text-body-secondary">@Strings.PlantDetail.Optional</span></label>
+                            <input id="cause-of-death" class="form-control" @bind="causeOfDeath" placeholder="@Strings.PlantDetail.CausePlaceholder" />
+                        </div>
+                    }
                 }
                 else
                 {
@@ -1769,6 +1865,28 @@ else
                         </div>
                     }
                 }
+                <div class="mb-3">
+                    <span class="form-label d-block" id="get-again-q">@Strings.PlantDetail.WouldGetAgain</span>
+                    <div class="btn-group segmented" role="radiogroup" aria-labelledby="get-again-q">
+                        @foreach (var answer in GetAgainChoices)
+                        {
+                            var id = $"get-again-{answer.ToString().ToLowerInvariant()}";
+                            <input type="radio" class="btn-check" name="get-again" id="@id" checked="@(getAgain == answer)" @onchange="() => getAgain = answer" />
+                            <label class="btn btn-outline-primary" for="@id">@Labels.For(answer)</label>
+                        }
+                    </div>
+                    @if (getAgain is not null)
+                    {
+                        <button type="button" class="btn btn-link btn-sm link-action mt-1" @onclick="() => getAgain = null">@Strings.PlantDetail.Clear</button>
+                    }
+                    @if (getAgain is not null)
+                    {
+                        <div class="mt-2">
+                            <label class="form-label" for="get-again-why">@Strings.PlantDetail.GetAgainWhy <span class="text-body-secondary">@Strings.PlantDetail.Optional</span></label>
+                            <input id="get-again-why" class="form-control" @bind="getAgainWhy" />
+                        </div>
+                    }
+                </div>
                 <div class="form-actions">
                     <button type="button" class="btn @(status == PlantStatus.Died ? "btn-danger" : "btn-primary")" disabled="@busy" @onclick="SaveStatusAsync">@StatusButtonText</button>
                     <button type="button" class="btn btn-link" @onclick="() => more = More.Menu">@Strings.Common.Back</button>
@@ -1867,6 +1985,7 @@ else
     private bool scrollToFamily;
     private More more;
     private int historyVersion;
+    private int loadGeneration; // bumped on every parameter set, so a load that finishes late is dropped
 
     // Counts up when a correction or a deletion in the history changes the measurements, so the growth curves are drawn again
     private int growthVersion;
@@ -1889,7 +2008,11 @@ else
 
     private async Task RefreshGhostAsync()
     {
-        hasGhostPhotos = plant is not null && PhotoKinds.GhostChoices(await PhotoRepository.GetForAsync(plant.Id)).Count > 0;
+        var gen = loadGeneration;
+        IReadOnlyList<Photo> photos = plant is null ? [] : await PhotoRepository.GetForAsync(plant.Id);
+        if (gen != loadGeneration)
+            return;
+        hasGhostPhotos = PhotoKinds.GhostChoices(photos).Count > 0;
     }
 
     private async Task AddedAsync()
@@ -1917,10 +2040,24 @@ else
     private int? quarantineDays;
     private PlantStatus status;
     private string? causeOfDeath;
+    private LeftBecause? leftBecause;
+    private GetAgain? getAgain;
+    private string? getAgainWhy;
     private string? leftTo;
     private string? leftFor;
     private decimal? soldPrice;
     private PotsTaken potsTaken;
+
+    // How a plant that died left, for the segmented group in the More sheet: "It died" is no reason
+    private (LeftBecause? Value, string Label)[] HowItLeftChoices =>
+    [
+        (null, Strings.PlantDetail.ItDied),
+        (LeftBecause.LostTrack, Labels.For(LeftBecause.LostTrack)),
+        (LeftBecause.Culled, Labels.For(LeftBecause.Culled)),
+        (LeftBecause.Pests, Labels.For(LeftBecause.Pests))
+    ];
+
+    private static readonly GetAgain[] GetAgainChoices = [GetAgain.Yes, GetAgain.Maybe, GetAgain.No];
 
     private IReadOnlyList<CodeClash> numberClashes = [];
     private IReadOnlyList<Plant> ancestors = [];
@@ -2101,8 +2238,11 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
+        var gen = ++loadGeneration;
         googleOn = await Google.IsEnabledAsync();
         cameraAvailable = await Camera.IsAvailableAsync();
+        if (gen != loadGeneration)
+            return;
         if (plant?.Id != Id)
         {
             confirmDelete = false;
@@ -2116,6 +2256,8 @@ else
         careOpen |= Tab == "care";
         await LoadAsync();
         await RefreshGhostAsync();
+        if (gen != loadGeneration)
+            return;
         loaded = true;
         if (Track && trackOpenedFor != Id && plant is { TransitionSince: null })
         {
@@ -2334,11 +2476,19 @@ else
 
     private async Task LoadAsync()
     {
-        identifyOffered = await Identification.IsOfferedAsync();
-        everyday = await Names.GetEverydayNamesAsync();
-        careBook = await CommonCare.GetBookAsync();
-        await Covers.EnsureLoadedAsync();
-        var all = await Repository.GetAllAsync();
+        var gen = loadGeneration;
+        var identifyTask = Identification.IsOfferedAsync();
+        var everydayTask = Names.GetEverydayNamesAsync();
+        var careBookTask = CommonCare.GetBookAsync();
+        var coversTask = Covers.EnsureLoadedAsync();
+        var allTask = Repository.GetAllAsync();
+        await Task.WhenAll(identifyTask, everydayTask, careBookTask, coversTask, allTask);
+        if (gen != loadGeneration)
+            return;
+        identifyOffered = identifyTask.Result;
+        everyday = everydayTask.Result;
+        careBook = careBookTask.Result;
+        var all = allTask.Result;
         plant = all.FirstOrDefault(p => p.Id == Id);
         if (plant is not null)
         {
@@ -2351,40 +2501,69 @@ else
             generation = PlantLineage.GenerationOf(plant, all);
             offspring = PlantLineage.Offspring(plant, all);
 
-            var allPropagations = await PropagationRepository.GetAllAsync();
+            // Every store is read once, all at the same time
+            var allPropagationsTask = PropagationRepository.GetAllAsync();
+            var crossBookTask = CrossService.GetBookAsync();
+            var plantEntriesTask = TimelineRepository.GetForAsync(plant.Id);
+            var originTask = FindOriginAsync();
+            var placesTask = RoomService.GetPlacesAsync();
+            var sellersTask = SellerService.GetSellersAsync();
+            var ownFieldsTask = OwnFieldBook.GetAllAsync();
+            var allCasesTask = PestCaseRepository.GetAllAsync();
+            var pestTreatmentsTask = PestTreatmentRepository.GetAllAsync();
+            var potsTask = PotRepository.GetAllAsync();
+            var potCoversTask = PotService.GetCoversAsync();
+            var mixesTask = MixRepository.GetAllAsync();
+            var batchesTask = BatchService.GetOptionsAsync();
+            var feedsTask = FeedRepository.GetAllAsync();
+            await Task.WhenAll(allPropagationsTask, crossBookTask, plantEntriesTask, originTask, placesTask, sellersTask,
+                ownFieldsTask, allCasesTask, pestTreatmentsTask, potsTask, potCoversTask, mixesTask, batchesTask, feedsTask);
+            if (gen != loadGeneration)
+                return;
+
+            var allPropagations = allPropagationsTask.Result;
             var givenEntries = new List<TimelineEntry>();
-            foreach (var own in allPropagations.Where(p => !p.IsDeleted && p.ParentPlantId == plant.Id))
-                givenEntries.AddRange(await TimelineRepository.GetForAsync(own.Id));
+            var ownEntriesTasks = allPropagations.Where(p => !p.IsDeleted && p.ParentPlantId == plant.Id)
+                .Select(own => TimelineRepository.GetForAsync(own.Id)).ToList();
+            await Task.WhenAll(ownEntriesTasks);
+            if (gen != loadGeneration)
+                return;
+            foreach (var ownEntries in ownEntriesTasks)
+                givenEntries.AddRange(ownEntries.Result);
             given = PlantLineage.Given(plant, all, allPropagations, givenEntries);
             numberClashes = CollectionNumbers.Clashes(plant.CollectionNumber, plant.Id, all, allPropagations);
             propagations = new PropagationFilter(Progress: ProgressFilter.All)
                 .Apply(allPropagations.Where(p => p.ParentPlantId == plant.Id))
                 .ToList();
             fromPropagation = allPropagations.FirstOrDefault(p => p.Id == plant.FromPropagationId);
-            var crossBook = await CrossService.GetBookAsync();
+            var crossBook = crossBookTask.Result;
             crossOrigin = crossBook.OriginOf(plant);
             plantCrosses = [.. crossBook.CrossesOf(plant, asPollenParent: false), .. crossBook.CrossesOf(plant, asPollenParent: true).Where(c => !c.IsSelf)];
-            earlierUntil = fromPropagation is null ? null : CarriedPhotos.PotUpDay(plant, await TimelineRepository.GetForAsync(plant.Id), Time);
+            earlierUntil = fromPropagation is null ? null : CarriedPhotos.PotUpDay(plant, plantEntriesTask.Result, Time);
 
             careFor = careBook.Find(plant.Genus, plant.Species, plant.NameQualifier);
-            origin = await FindOriginAsync();
+            origin = originTask.Result;
             showAllAreas = false;
-            places = await RoomService.GetPlacesAsync();
+            places = placesTask.Result;
             standingPlace = places.Find(plant.PlaceId)?.Id;
             standing = standingPlace is { } standsAt ? await ReadingService.ConditionsForAsync(standsAt) : null;
-            sellers = await SellerService.GetSellersAsync();
-            ownFields = await OwnFieldBook.GetAllAsync();
-            var allCases = await PestCaseRepository.GetAllAsync();
+            if (gen != loadGeneration)
+                return;
+            sellers = sellersTask.Result;
+            ownFields = ownFieldsTask.Result;
+            var allCases = allCasesTask.Result;
             pests = PestService.CasesFor(plant, allCases, places);
-            pestTreatments = await PestTreatmentRepository.GetAllAsync();
+            pestTreatments = pestTreatmentsTask.Result;
             openCases = allCases.Where(c => !c.IsDeleted && c.IsOpen).OrderByDescending(c => c.StartedOn).ToList();
             lastChecked = PestService.LastChecked(plant, allCases, pestTreatments, places);
-            pots = await PotRepository.GetAllAsync();
-            potCovers = await PotService.GetCoversAsync();
-            mixes = await MixRepository.GetAllAsync();
-            batches = await BatchService.GetOptionsAsync();
-            feeds = await FeedRepository.GetAllAsync();
+            pots = potsTask.Result;
+            potCovers = potCoversTask.Result;
+            mixes = mixesTask.Result;
+            batches = batchesTask.Result;
+            feeds = feedsTask.Result;
 
+            if (gen != loadGeneration)
+                return;
             await ReloadCareAsync();
             await ReloadFloweringAsync();
             await ReloadLeavesAsync();
@@ -2399,7 +2578,10 @@ else
         if (plant is null)
             return;
 
+        var gen = loadGeneration;
         var mine = await ProblemService.ForPlantAsync(plant.Id);
+        if (gen != loadGeneration)
+            return;
         var ids = mine.Select(p => p.Id).ToHashSet();
         problemUpdates = (await ProblemService.AllUpdatesAsync()).Where(u => ids.Contains(u.ProblemId)).ToLookup(u => u.ProblemId);
         openProblems = mine.Where(p => p.IsOpen).ToList();
@@ -2442,7 +2624,10 @@ else
         if (plant is null)
             return;
 
+        var gen = loadGeneration;
         leaves = await LeafBook.ForPlantAsync(plant);
+        if (gen != loadGeneration)
+            return;
         var photos = new Dictionary<Guid, Guid>();
         foreach (var subjectId in leaves.Select(l => l.Leaf.SubjectId).Distinct())
         {
@@ -2452,6 +2637,8 @@ else
                     photos[entry.Id] = entry.PhotoIds[0];
             }
         }
+        if (gen != loadGeneration)
+            return;
         leafPhotos = photos;
 
         // The sheet for a leaf follows it, and goes if it is gone
@@ -2482,7 +2669,10 @@ else
         if (plant is null)
             return;
 
+        var gen = loadGeneration;
         var marks = await FloweringService.ForPlantAsync(plant.Id);
+        if (gen != loadGeneration)
+            return;
         flowerings = Flowerings.Of(marks, plant.Id, Today);
         floweringNow = FloweringNow.Of(flowerings, Today);
         usualStart = UsualStart.Of(flowerings, Today);
@@ -2642,6 +2832,23 @@ else
     private bool lostTrackOffered;
     private Guid? lostTrackSavedFor;
     private Guid? confirmingLostTrackFor;
+    private LostTrackChoice.LostTrackMode lostChoice = LostTrackChoice.LostTrackMode.SinceLastWatering;
+    private DateOnly? lostFromDay;
+    private DateOnly? lostTrackGapsFrom;
+    private DateOnly? lastWatered;
+
+    // The newest stretch not logged on the plant, by its last day then its first
+    private NotLoggedStretch? NewestNotLogged =>
+        plant is { NotLogged.Count: > 0 } ? plant.NotLogged.MaxBy(s => (s.To, s.From)) : null;
+
+    // The edit box of the stretch not logged, tied to the plant like confirmingLostTrackFor
+    private Guid? editingNotLoggedFor;
+    private NotLoggedStretch? editingNotLoggedStretch;
+    private DateOnly? notLoggedFrom;
+    private DateOnly? notLoggedUntil;
+
+    // The first day before the last, and the last no later than today, the way ChangeNotLoggedAsync takes them
+    private bool NotLoggedDaysFit => notLoggedFrom < notLoggedUntil && notLoggedUntil <= Today;
 
     // Tied to the plant, so moving on to another one never shows the question or the answer of the last
     private bool lostTrackSaved => plant is not null && lostTrackSavedFor == plant.Id;
@@ -2661,10 +2868,77 @@ else
         lostTrackBusy = true;
         try
         {
-            await PlantService.LostTrackAsync([plant]);
+            var all = await CareLogRepository.GetAllAsync();
+            switch (lostChoice)
+            {
+                case LostTrackChoice.LostTrackMode.FromDay when lostFromDay is { } day:
+                    await PlantService.NotLoggedAsync([plant], all, day);
+                    lostTrackGapsFrom = day;
+                    break;
+                case LostTrackChoice.LostTrackMode.StartOver:
+                    await PlantService.LostTrackAsync([plant]);
+                    lostTrackGapsFrom = null;
+                    break;
+                default:
+                    await PlantService.NotLoggedAsync([plant], all, null);
+                    lostTrackGapsFrom = lastWatered;
+                    break;
+            }
             lostTrackSavedFor = plant.Id;
             lostTrackOffered = false;
             confirmingLostTrack = false;
+            await ReloadCareAsync();
+        }
+        finally
+        {
+            lostTrackBusy = false;
+        }
+    }
+
+    private void OpenNotLogged()
+    {
+        if (plant is null || NewestNotLogged is not { } stretch)
+            return;
+
+        // The saved line from I lost track is old news once the stretch is being changed
+        lostTrackSavedFor = null;
+        editingNotLoggedStretch = stretch;
+        notLoggedFrom = stretch.From;
+        notLoggedUntil = stretch.To;
+        editingNotLoggedFor = plant.Id;
+    }
+
+    private async Task SaveNotLoggedAsync()
+    {
+        if (plant is null || editingNotLoggedStretch is not { } stretch
+            || notLoggedFrom is not { } from || notLoggedUntil is not { } until || !NotLoggedDaysFit)
+            return;
+
+        lostTrackBusy = true;
+        try
+        {
+            await PlantService.ChangeNotLoggedAsync(plant, stretch, from, until);
+            editingNotLoggedFor = null;
+            await ReloadCareAsync();
+        }
+        finally
+        {
+            lostTrackBusy = false;
+        }
+    }
+
+    private async Task RemoveNotLoggedAsync()
+    {
+        if (plant is null || editingNotLoggedStretch is not { } stretch)
+            return;
+
+        lostTrackBusy = true;
+        try
+        {
+            await PlantService.RemoveNotLoggedAsync(plant, stretch);
+            editingNotLoggedFor = null;
+            // So I lost track can be offered again when the gap is back
+            lostTrackSavedFor = null;
             await ReloadCareAsync();
         }
         finally
@@ -2678,7 +2952,10 @@ else
         if (plant is null)
             return;
 
+        var gen = loadGeneration;
         var all = await CareLogRepository.GetAllAsync();
+        if (gen != loadGeneration)
+            return;
         lostTrackOffered = LostTrack.Offered(plant, all, await AwayService.GetAllAsync(), Today);
         care = CareSummary.For(all, plant.Id);
         ownKindLookup = CareLabels.Lookup(await OwnKindRepository.GetAllAsync());
@@ -2698,10 +2975,13 @@ else
         harvestYear = Harvests.ThisYear(all, plant.Id, Today);
         await LoadComesBackAsync(all);
         lastWater = CareSummary.LastWater(all, plant.Id, Today);
+        lastWatered = WateringGuess.Waterings(plant, all).Cast<DateOnly?>().LastOrDefault();
         moisture = CareSummary.LatestMoisture(all, plant.Id, Today);
         reservoir = CareSummary.LatestReservoir(all, plant.Id, Today);
         careCalendar = CareCalendar.Build(all, plant.Id, Today);
         await ReloadWateringLineAsync(all);
+        if (gen != loadGeneration)
+            return;
         recentChanges = RecentChanges.Of(
             plant, all, await TimelineRepository.GetPlantChangesAsync(), Today,
             RecentChanges.DaysOf((await SettingsService.GetAsync()).RecentChangesDays), Time.LocalDay);
@@ -2720,7 +3000,7 @@ else
         var timeline = await TimelineRepository.GetPlantChangesAsync();
         var lights = await LightService.GetAllAsync();
         var stretches = await AwayService.GetAllAsync();
-        var hemisphere = Seasons.HemisphereOf(TimeZoneInfo.Local);
+        var hemisphere = Seasons.HemisphereOf(Time);
 
         var guess = WateringRound.GuessFor(
             plant, await Repository.GetAllAsync(), allCare, timeline,
@@ -2980,6 +3260,9 @@ else
     {
         status = to;
         causeOfDeath = plant!.CauseOfDeath;
+        leftBecause = plant.LeftBecause;
+        getAgain = plant.GetAgain;
+        getAgainWhy = plant.GetAgainWhy;
         leftTo = plant.LeftTo;
         leftFor = plant.LeftFor;
         soldPrice = plant.SoldPrice;
@@ -2992,20 +3275,18 @@ else
         if (plant is null)
             return;
 
-        // A Pass on a plant still in the collection leads on to marking it gone
-        var leadToGone = choice.Verdict == KeepVerdict.Pass && plant.Status == PlantStatus.Active;
+        // A new Pass on a plant still in the collection leads on to marking it gone. Changing the reason
+        // or rating of an earlier one doesn't ask again.
+        var leadToGone = choice.Verdict == KeepVerdict.Pass && plant.Verdict != KeepVerdict.Pass && !plant.IsGone;
         await ChangeAsync(async () =>
         {
             await PlantService.SetVerdictAsync(plant, choice.Verdict, choice.Reason, choice.Rating, Labels.For);
-            actionNote = Verdicts.Summary(plant.Verdict, plant.VerdictReason, plant.VerdictRating);
         });
 
         if (leadToGone)
         {
-            // The gone step opens so the plant can be marked as gone. Culled (LeftBecause) gets
-            // preselected here once "When a plant leaves" lands; until then it opens on the
-            // usual "it left" choice.
-            OpenStatus(PlantStatus.GivenAway);
+            OpenStatus(PlantStatus.Died);
+            leftBecause = LeftBecause.Culled;
         }
     }
 
@@ -3197,6 +3478,9 @@ else
         var before = plant!.Copy();
         plant.Status = status;
         plant.CauseOfDeath = causeOfDeath;
+        plant.LeftBecause = leftBecause;
+        plant.GetAgain = getAgain;
+        plant.GetAgainWhy = getAgainWhy;
         plant.LeftTo = leftTo;
         plant.LeftFor = leftFor;
         plant.SoldPrice = soldPrice;

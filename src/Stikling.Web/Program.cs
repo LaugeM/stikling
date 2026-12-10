@@ -53,12 +53,6 @@ builder.RootComponents.Add<HeadOutlet>("head::after");
 // Error reports. With no address in appsettings.Production.json the SDK is off. SentrySetup has the
 // rest: anonymous, no query strings, and nothing sent once the person has turned reports off.
 builder.UseSentry(options => SentrySetup.Configure(options, builder.Configuration["Sentry:Dsn"]));
-builder.Logging.AddSentry(options =>
-{
-    options.InitializeSdk = false;
-    options.MinimumEventLevel = LogLevel.Error;
-    options.MinimumBreadcrumbLevel = LogLevel.Warning;
-});
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped(_ => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
@@ -109,6 +103,7 @@ builder.Services.AddScoped<IPollenRepository, IndexedDbPollenRepository>();
 builder.Services.AddScoped<ISoilBatchRepository, IndexedDbSoilBatchRepository>();
 builder.Services.AddScoped<IBatchMixingRepository, IndexedDbBatchMixingRepository>();
 builder.Services.AddScoped<IFeedMixingRepository, IndexedDbFeedMixingRepository>();
+builder.Services.AddScoped<ISavedViewRepository, IndexedDbSavedViewRepository>();
 builder.Services.AddScoped<IFileRepository, IndexedDbFileRepository>();
 builder.Services.AddScoped<ISupplyRepository, IndexedDbSupplyRepository>();
 builder.Services.AddScoped<ISupplyEntryRepository, IndexedDbSupplyEntryRepository>();
@@ -145,6 +140,7 @@ builder.Services.AddScoped<OwnFieldService>();
 builder.Services.AddScoped<OrderService>();
 builder.Services.AddScoped<LeafService>();
 builder.Services.AddScoped<StockService>();
+builder.Services.AddScoped<UseUpSoonService>();
 builder.Services.AddScoped<ShelfService>();
 builder.Services.AddScoped<PhotoMarkupService>();
 builder.Services.AddScoped<PlaceReadingService>();
@@ -178,11 +174,13 @@ builder.Services.AddScoped<SymptomCheckService>();
 builder.Services.AddScoped<PestFoundService>();
 builder.Services.AddScoped<PestPhotoService>();
 builder.Services.AddScoped<WishService>();
+builder.Services.AddScoped<SavedViewService>();
 builder.Services.AddScoped<CareService>();
 builder.Services.AddScoped<SearchService>();
 builder.Services.AddScoped<SpreadsheetImportService>();
 builder.Services.AddScoped<PropagationCareService>();
 builder.Services.AddScoped<PhotoService>();
+builder.Services.AddScoped<PhotoMetadataCache>();
 builder.Services.AddScoped<Stikling.Core.Tidy.IRemovedPhotoImages>(sp => sp.GetRequiredService<PhotoService>());
 builder.Services.AddScoped<Stikling.Core.Tidy.RecentlyRemovedService>();
 builder.Services.AddScoped<AttachmentService>();

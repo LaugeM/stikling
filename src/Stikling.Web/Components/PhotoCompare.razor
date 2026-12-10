@@ -6,7 +6,8 @@
 @inject IJSRuntime Js
 @inject TimeProvider Time
 
-<div class="cmp" role="dialog" aria-modal="true" aria-label="@Strings.Shared.CompareLabel" @onkeydown="OnKeyDown" tabindex="-1" @ref="dialog">
+@* A native dialog, opened with showModal when it first shows (OverlayDialog) *@
+<dialog class="cmp overlay-dialog" aria-label="@Strings.Shared.CompareLabel" @onkeydown="OnKeyDown" tabindex="-1" @ref="dialog">
     <div class="cmp-bar">
         <span class="cmp-count">@ApartText</span>
         <button type="button" class="cmp-close" @onclick="CloseAsync" aria-label="@Strings.Common.Close" title="@Strings.Common.Close"><svg class="x-icon" viewBox="0 0 24 24" aria-hidden="true">@Icons.Close</svg></button>
@@ -86,7 +87,7 @@
             }
         </div>
     </div>
-</div>
+</dialog>
 
 @code {
     /// <summary>The photos to choose from, oldest first (from PhotoCompare.Comparable in Core).</summary>
@@ -127,6 +128,7 @@
     private readonly string modeSliderId = $"cmp-slider-{Guid.NewGuid():N}";
 
     private ElementReference dialog;
+    private OverlayDialog? overlay;
     private ElementReference stage;
     private ElementReference strip;
     private DotNetObjectReference<PhotoCompare>? self;
@@ -174,6 +176,8 @@
         indexOf = Photos.Select((p, i) => (p.Id, i)).ToDictionary(x => x.Id, x => x.i);
         shown = [Start.First, Start.Second];
         active = ViewedId == Start.First ? 0 : 1;
+        // The back gesture, or the browser closing the dialog itself, closes it as Escape does
+        overlay = new OverlayDialog(Js, () => InvokeAsync(CloseAsync), () => InvokeAsync(CloseAsync));
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -182,6 +186,8 @@
             return;
         if (firstRender)
         {
+            if (overlay is not null)
+                await overlay.SyncAsync(dialog, true);
             await dialog.FocusAsync();
             try
             {
@@ -271,6 +277,8 @@
     public async ValueTask DisposeAsync()
     {
         disposed = true;
+        if (overlay is not null)
+            await overlay.DisposeAsync();
         try
         {
             if (gestures is not null)

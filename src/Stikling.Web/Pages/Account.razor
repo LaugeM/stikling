@@ -286,13 +286,12 @@ else
 
     private string PasskeyDates(PasskeyInfo passkey)
     {
-        var culture = System.Globalization.CultureInfo.CurrentCulture;
         string Day(DateTimeOffset at) => Labels.Date(DateOnly.FromDateTime(at.ToLocalTime().DateTime));
         return (passkey.CreatedAt, passkey.LastUsedAt) switch
         {
-            ({ } added, { } used) => string.Format(culture, Strings.Account.PasskeyAddedLastUsed, Day(added), Day(used)),
-            ({ } added, null) => string.Format(culture, Strings.Account.PasskeyAdded, Day(added)),
-            (null, { } used) => string.Format(culture, Strings.Account.PasskeyLastUsed, Day(used)),
+            ({ } added, { } used) => F(Strings.Account.PasskeyAddedLastUsed, Day(added), Day(used)),
+            ({ } added, null) => F(Strings.Account.PasskeyAdded, Day(added)),
+            (null, { } used) => F(Strings.Account.PasskeyLastUsed, Day(used)),
             _ => ""
         };
     }
@@ -371,6 +370,8 @@ else
                 return Sync.Pending > 0
                     ? $"{problem} {Plural.Of(Sync.Pending, Strings.Account.AccountChangesWaiting_One, Strings.Account.AccountChangesWaiting_Other)}"
                     : problem;
+            if (Sync.Dropped > 0)
+                return Plural.Of(Sync.Dropped, Strings.Account.AccountDropped_One, Strings.Account.AccountDropped_Other);
             if (Sync.Refused > 0)
                 return Plural.Of(Sync.Refused, Strings.Account.AccountRefused_One, Strings.Account.AccountRefused_Other);
             if (Sync.PhotosFull)
@@ -389,24 +390,33 @@ else
         }
     });
 
-    private async void OnAccountChanged(AccountState state)
-    {
-        // Clerk also reports each renewed token, which changes nothing shown here
-        if (state == account)
-            return;
+    private void OnAccountChanged(AccountState state) => _ = OnAccountChangedAsync(state);
 
-        account = state;
-        accountUnreachable = false;
-        accountMessage = null;
-        signOut = null;
-        deleting = false;
-        removingPasskey = null;
-        passkeyMessage = null;
-        if (state.SignedIn)
-            await InvokeAsync(LoadPasskeysAsync);
-        else
-            passkeys = [];
-        await InvokeAsync(StateHasChanged);
+    private async Task OnAccountChangedAsync(AccountState state)
+    {
+        try
+        {
+            // Clerk also reports each renewed token, which changes nothing shown here
+            if (state == account)
+                return;
+
+            account = state;
+            accountUnreachable = false;
+            accountMessage = null;
+            signOut = null;
+            deleting = false;
+            removingPasskey = null;
+            passkeyMessage = null;
+            if (state.SignedIn)
+                await InvokeAsync(LoadPasskeysAsync);
+            else
+                passkeys = [];
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (Exception e) when (e is HttpRequestException or JSException or TaskCanceledException or InvalidOperationException)
+        {
+            // The page can be on its way out when the account changes, and then there is nothing to update
+        }
     }
 
     private async Task DownloadDataAsync()

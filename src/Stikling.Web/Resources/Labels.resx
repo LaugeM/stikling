@@ -44,6 +44,42 @@
     <value>Sold</value>
     <comment>Status of a plant that was sold.</comment>
   </data>
+  <data name="LeftBecauseLostTrack" xml:space="preserve">
+    <value>Lost track of it</value>
+    <comment>How a plant that died left: the person lost track of it.</comment>
+  </data>
+  <data name="LeftBecauseCulled" xml:space="preserve">
+    <value>Culled</value>
+    <comment>How a plant that died left: it was culled because it didn't fit the collection.</comment>
+  </data>
+  <data name="LeftBecausePests" xml:space="preserve">
+    <value>Thrown out for pests</value>
+    <comment>How a plant that died left: it was thrown out because of pests.</comment>
+  </data>
+  <data name="LeftBecauseShortLostTrack" xml:space="preserve">
+    <value>Lost track of</value>
+    <comment>Short form of "Lost track of it", on a plant card and on the plant's page.</comment>
+  </data>
+  <data name="LeftBecauseShortCulled" xml:space="preserve">
+    <value>Culled</value>
+    <comment>Short form of "Culled", on a plant card and on the plant's page.</comment>
+  </data>
+  <data name="LeftBecauseShortPests" xml:space="preserve">
+    <value>Thrown out for pests</value>
+    <comment>Short form of "Thrown out for pests", on a plant card and on the plant's page.</comment>
+  </data>
+  <data name="GetAgainYes" xml:space="preserve">
+    <value>Yes</value>
+    <comment>Answer to "Would you get it again?".</comment>
+  </data>
+  <data name="GetAgainMaybe" xml:space="preserve">
+    <value>Maybe</value>
+    <comment>Answer to "Would you get it again?".</comment>
+  </data>
+  <data name="GetAgainNo" xml:space="preserve">
+    <value>No</value>
+    <comment>Answer to "Would you get it again?".</comment>
+  </data>
   <data name="StatusLivesWith" xml:space="preserve">
     <value>Lives with {0}</value>
     <comment>Shown on a plant that lives with someone else. {0} is that person's name.</comment>
@@ -391,6 +427,22 @@
   <data name="AgeDay" xml:space="preserve">
     <value>day {0}</value>
     <comment>How old a propagation is. {0} is the number of days since it was started.</comment>
+  </data>
+  <data name="SizeBytes" xml:space="preserve">
+    <value>{0} B</value>
+    <comment>A file size under a kilobyte, on the storage line in Settings. {0} is the number of bytes.</comment>
+  </data>
+  <data name="SizeKilobytes" xml:space="preserve">
+    <value>{0:0.#} KB</value>
+    <comment>A file size in kilobytes, on the storage line in Settings. {0} is the size, with one decimal at most.</comment>
+  </data>
+  <data name="SizeMegabytes" xml:space="preserve">
+    <value>{0:0.#} MB</value>
+    <comment>A file size in megabytes, on the storage line in Settings. {0} is the size, with one decimal at most.</comment>
+  </data>
+  <data name="SizeGigabytes" xml:space="preserve">
+    <value>{0:0.##} GB</value>
+    <comment>A file size in gigabytes, on the storage line in Settings. {0} is the size, with two decimals at most.</comment>
   </data>
   <data name="StageStarted" xml:space="preserve">
     <value>Started</value>

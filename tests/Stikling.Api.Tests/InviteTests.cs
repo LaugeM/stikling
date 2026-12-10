@@ -731,4 +731,60 @@ public class InviteTests(ApiFactory api)
             INSERT INTO Invites (Id, Token, CollectionId, Role, ManagesPeople, CreatedAt, ExpiresAt, UsedAt)
             VALUES ({id}, {token}, {Guid.NewGuid()}, 'Viewer', 0, {expiresAt.AddDays(-7)}, {expiresAt}, {usedAt})
             """);
+
+    [Fact]
+    public async Task Only_the_owner_withdraws_an_invite_to_manage_people()
+    {
+        var owner = await SignIn();
+        var manager = await _people.Join(owner, MemberRole.Editor, managesPeople: true);
+        var managing = await _people.InviteOk(owner, MemberRole.Editor, managesPeople: true);
+        var viewing = await _people.InviteOk(owner, MemberRole.Viewer);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await Withdraw(manager, managing.Id)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Withdraw(manager, viewing.Id)).StatusCode);
+
+        var open = await OpenInvites(owner);
+        Assert.Contains(open, i => i.Id == managing.Id);
+        Assert.DoesNotContain(open, i => i.Id == viewing.Id);
+    }
+
+    [Fact]
+    public async Task Previewing_an_invite_signed_in_makes_no_account()
+    {
+        var owner = await SignIn();
+        var invite = await _people.InviteOk(owner, MemberRole.Viewer);
+        var stranger = api.ClientFor(ApiFactory.NewClerkUserId());
+
+        var response = await stranger.GetAsync($"/invites/{invite.Token}");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.False((await response.Content.ReadFromJsonAsync<InvitePreview>(ApiFactory.Json))!.AlreadyMember);
+        await api.WithDbAsync(async db => Assert.Equal(1, await db.Memberships.CountAsync(m => m.CollectionId == owner.CollectionId)));
+    }
+
+    [Fact]
+    public async Task Accepting_an_invite_of_a_collection_deleted_a_moment_ago_is_a_410()
+    {
+        var owner = await SignIn();
+        var invite = await _people.InviteOk(owner, MemberRole.Viewer);
+        var guest = await SignIn();
+        Assert.Equal(HttpStatusCode.NoContent, (await owner.Client.DeleteAsync("/me")).StatusCode);
+
+        var accepted = await _people.Accept(guest, invite.Token!);
+        var previewed = await _people.Preview(guest, invite.Token!);
+
+        Assert.Contains(accepted.StatusCode, new[] { HttpStatusCode.Gone, HttpStatusCode.NotFound });
+        Assert.Contains(previewed.StatusCode, new[] { HttpStatusCode.Gone, HttpStatusCode.NotFound });
+    }
+
+    [Fact]
+    public async Task An_invite_takes_a_small_body_only()
+    {
+        var owner = await SignIn();
+        var huge = new StringContent("{\"role\":\"Viewer\",\"forName\":\"" + new string('a', 100_000) + "\"}", System.Text.Encoding.UTF8, "application/json");
+
+        var response = await owner.Client.PostAsync($"/collections/{owner.CollectionId}/invites", huge);
+
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
+    }
 }

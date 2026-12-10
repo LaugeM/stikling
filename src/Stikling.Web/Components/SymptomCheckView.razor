@@ -107,7 +107,7 @@
                                     <ul class="symptom-sources">
                                         @foreach (var source in cause.Sources)
                                         {
-                                            <li><a class="link-action" href="@SymptomSources.Url(source)" target="_blank" rel="noopener">@SymptomText.SourceTitle(source)</a></li>
+                                            <li><a class="link-action" href="@SymptomSources.Url(source)" target="_blank" rel="noopener">@SymptomText.SourceTitle(source)<span class="visually-hidden"> @Strings.Common.OpensInNewTab</span></a></li>
                                         }
                                     </ul>
                                 </div>

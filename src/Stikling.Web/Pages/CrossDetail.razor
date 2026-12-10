@@ -222,15 +222,23 @@ else
 
     private DateOnly Today => Time.Today();
 
+    private int loadGeneration; // bumped on every parameter set, so a load that finishes late is dropped
+
     protected override async Task OnParametersSetAsync()
     {
+        var gen = ++loadGeneration;
         await LoadAsync();
+        if (gen != loadGeneration)
+            return;
         loaded = true;
     }
 
     private async Task LoadAsync()
     {
+        var gen = loadGeneration;
         book = await Crosses.GetBookAsync();
+        if (gen != loadGeneration)
+            return;
         view = book.ViewOf(Id);
         seedlings = view is null ? null : book.SeedlingsOf(view.Cross);
         pair = view is null ? null : book.PairOf(view.Cross);

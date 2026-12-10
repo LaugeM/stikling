@@ -123,7 +123,7 @@ public sealed class CollectionsService(
         if (update.ForgetMainState && openId is null)
         {
             await store.ForgetStateAsync();
-            await files.SetAsync(await files.KeyForOpenAsync(SyncRunner.LastSyncKey), null);
+            await files.SetAsync(await files.KeyForOpenAsync(SyncRunner.LastSyncKey, openId), null);
         }
 
         await SaveRegistryAsync(update.Registry);
@@ -215,14 +215,38 @@ public sealed class CollectionsService(
             return;
 
         var wasOpen = openId == collectionId;
+        var sync = services.GetRequiredService<SyncRunner>();
+        var wasSignedIn = sync.SignedIn;
         if (wasOpen)
         {
             // If the reload doesn't happen, the main database is what opens next
             openId = null;
             await files.SetAsync(OpenCollection.Key, null);
+
+            // No sync may be running or write into the database while it is deleted, and the name in
+            // use only switches back to the main one afterwards, so a sync still in flight can't
+            // write shared records into the main database
+            await sync.StopAsync();
         }
 
-        await DeleteDatabasesAsync([collectionId]);
+        try
+        {
+            await DeleteDatabasesAsync([collectionId]);
+        }
+        catch (JSException) when (wasOpen)
+        {
+            // The database is still there, so it stays the open one and keeps syncing
+            openId = collectionId;
+            await files.SetAsync(OpenCollection.Key, collectionId.ToString("D"));
+            sync.StartAgain(wasSignedIn);
+            throw;
+        }
+
+        // The deleted database stays closed, and the one in use is switched back to the main one
+        // here, now that any sync on it has been stopped
+        if (wasOpen)
+            await (await Module).InvokeVoidAsync("openCollection", null);
+
         if (registry is not null)
         {
             registry = registry with { Collections = [.. registry.Collections.Where(c => c.Id != collectionId)] };
@@ -247,7 +271,21 @@ public sealed class CollectionsService(
 
         await files.SetAsync(OpenCollection.Key, null);
         openId = null;
-        await DeleteDatabasesAsync(shared);
+
+        // No sync may be running while the open collection's database is deleted
+        if (shared.Count > 0)
+            await services.GetRequiredService<SyncRunner>().StopAsync();
+
+        try
+        {
+            await DeleteDatabasesAsync(shared);
+        }
+        finally
+        {
+            // The deleted databases stay closed, and the one in use is switched back to the main one here,
+            // also when one of them couldn't be deleted
+            await (await Module).InvokeVoidAsync("openCollection", null);
+        }
 
         // Only the signed-in person's. What someone else kept on this device is theirs to remove
         if (registry is not null)

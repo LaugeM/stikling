@@ -4,6 +4,7 @@
 @inject BackupService Backup
 @inject ILogger<BackupAndStorage> Logger
 @inject DeviceFiles Files
+@inject CollectionsService Collections
 @inject BackupFolder Folder
 @inject IPlantRepository Plants
 @inject IPropagationRepository PropagationRepository
@@ -94,9 +95,13 @@
             <p class="settings-hint">
                 @(hasData ? Strings.Account.BackupRestoreExplainSaved : Strings.Account.BackupRestoreExplain)
             </p>
+            @if (file.SmallBackup)
+            {
+                <p class="settings-hint">@Strings.Account.BackupRestoreSmall</p>
+            }
             <div class="settings-actions">
                 <button type="button" class="btn btn-primary" disabled="@busy" @onclick="() => RestoreAsync(saveFirst: true)">@Strings.Account.BackupRestoreButton</button>
-                <button type="button" class="btn btn-link" disabled="@busy" @onclick="() => pending = null">@Strings.Common.Cancel</button>
+                <button type="button" class="btn btn-link" disabled="@busy" @onclick="ClearPendingAsync">@Strings.Common.Cancel</button>
                 @if (saveFailed)
                 {
                     <button type="button" class="btn btn-outline-primary" @ref="fallbackButton" disabled="@busy" @onclick="() => RestoreAsync(saveFirst: false)">@Strings.Account.BackupRestoreWithoutSaving</button>
@@ -181,7 +186,7 @@
 
 @code {
     /// <summary>A chosen file, read and described, waiting for the restore to be confirmed.</summary>
-    private sealed record PendingRestore(string Name, BackupData Data, MemoryStream Zip);
+    private sealed record PendingRestore(string Name, BackupData Data, MemoryStream Zip, bool SmallBackup);
 
     private BackupOptions backupOptions = new();
     private bool folderSupported;
@@ -207,7 +212,7 @@
 
     protected override async Task OnInitializedAsync()
     {
-        lastBackup = await Files.GetLastBackupAsync();
+        lastBackup = await Files.GetLastBackupAsync(Collections.OpenId);
         backupOptions = await Files.GetBackupOptionsAsync();
         folderSupported = await Folder.IsSupportedAsync();
         folderName = folderSupported ? await Folder.GetNameAsync() : null;
@@ -247,7 +252,7 @@
 
     private async Task ExportPlantsCsvAsync()
     {
-        var csv = CsvExport.Plants(await Plants.GetAllAsync(), await RoomService.GetPlacesAsync(), await OwnFieldBook.GetAllAsync());
+        var csv = CsvExport.Plants(await Plants.GetAllAsync(), await RoomService.GetPlacesAsync(), await OwnFieldBook.GetAllAsync(), Time);
         await Files.DownloadAsync($"stikling-plants-{TodayDate:yyyy-MM-dd}.csv", CsvExport.Encode(csv));
     }
 
@@ -269,7 +274,7 @@
             var made = await Backup.ExportAsync();
             var counts = made.Counts;
             // A backup without the full size photos doesn't count as the last one
-            lastBackup = await Files.GetLastBackupAsync();
+            lastBackup = await Files.GetLastBackupAsync(Collections.OpenId);
             var plants = Labels.Plants(counts.Plants);
             var cuttings = Plural.Of(counts.Propagations, Strings.Account.Propagation_One, Strings.Account.Propagation_Other);
             var photos = Plural.Of(counts.Photos, Strings.Account.Photo_One, Strings.Account.Photo_Other);
@@ -283,6 +288,10 @@
                 message += " " + Strings.BackupFolder.SavedSmall;
             if (made.Parts > 1)
                 message += " " + F(Strings.BackupFolder.SavedParts, made.Parts);
+            if (made.MissingPhotos > 0)
+                message += " " + Plural.Of(made.MissingPhotos, Strings.Account.BackupPhotosLeftOut_One, Strings.Account.BackupPhotosLeftOut_Other);
+            if (made.MissingFiles > 0)
+                message += " " + Plural.Of(made.MissingFiles, Strings.Account.BackupFilesLeftOut_One, Strings.Account.BackupFilesLeftOut_Other);
         }
         catch (Exception ex)
         {
@@ -332,20 +341,24 @@
     {
         busy = true;
         message = Strings.Account.BackupReading;
-        pending = null;
+        await ClearPendingAsync();
         saveFailed = false;
         StateHasChanged();
 
+        var zip = new MemoryStream();
         try
         {
             var file = e.File;
-            var zip = new MemoryStream();
             // 512 MB is far more than a phone-sized collection needs
             await using (var stream = file.OpenReadStream(512L * 1024 * 1024))
                 await stream.CopyToAsync(zip);
 
             zip.Position = 0;
-            pending = new PendingRestore(file.Name, await BackupService.ReadAsync(zip), zip);
+            var data = await BackupService.ReadAsync(zip);
+            // A backup saved with the thumbnails only has no full size photos in it
+            zip.Position = 0;
+            var smallBackup = data.Photos.Count > 0 && !BackupService.HasFullSizePhotos(zip);
+            pending = new PendingRestore(file.Name, data, zip, smallBackup);
             hasData = await Backup.HasAnythingToSaveAsync();
             message = null;
         }
@@ -353,6 +366,7 @@
         {
             Logger.LogError(ex, "Reading the backup file failed");
             message = Strings.Account.BackupReadFailed;
+            await zip.DisposeAsync();
         }
 
         busy = false;
@@ -377,7 +391,8 @@
                 {
                     // Always whole, since it is what undoes the restore
                     var saved = await Backup.ExportAsync("stikling-before-restore", allowSmall: false);
-                    lastBackup = TodayDate;
+                    // The backup date only moves when the whole backup was written
+                    lastBackup = await Files.GetLastBackupAsync(Collections.OpenId);
                     savedAs = saved switch
                     {
                         { Folder: { } inFolder, Parts: > 1 } => F(Strings.BackupFolder.SavedAsPartsFolder, saved.Parts, inFolder, saved.FirstFile),
@@ -441,12 +456,21 @@
     private async Task RequestPersistenceAsync()
     {
         busy = true;
-        var granted = await Db.RequestPersistenceAsync();
+        var granted = await Db.RequestPersistenceAsync(force: true);
         message = granted
             ? Strings.Account.BackupPersistGranted
             : Strings.Account.BackupPersistDenied;
         storage = await Db.EstimateAsync();
         busy = false;
+    }
+
+    private async Task ClearPendingAsync()
+    {
+        if (pending is { } file)
+        {
+            await file.Zip.DisposeAsync();
+            pending = null;
+        }
     }
 
     public void Dispose() => pending?.Zip.Dispose();

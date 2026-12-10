@@ -54,7 +54,7 @@
                 {
                     <button type="button" class="chip @(recipeId == recipe.Id ? "picked" : null)"
                             aria-pressed="@(recipeId == recipe.Id ? "true" : "false")"
-                            @onclick="() => recipeId = recipe.Id">@recipe.Name</button>
+                            @onclick="() => PickRecipe(recipe)">@recipe.Name</button>
                 }
                 <button type="button" class="chip new @(recipeId is null ? "picked" : null)"
                         aria-pressed="@(recipeId is null ? "true" : "false")"
@@ -99,6 +99,16 @@
                    min="@occurredOn.ToString("yyyy-MM-dd")" value="@nextDue.ToString("yyyy-MM-dd")"
                    @onchange="NextDueChanged" />
             <div class="form-text">@Plural.Of(Case.IntervalDays, Strings.Pests.TreatNextHint_One, Strings.Pests.TreatNextHint_Other)</div>
+        </div>
+    }
+
+    @if (!Check && !release)
+    {
+        <div class="mt-2">
+            <label class="form-label" for="treatment-days">@Strings.Pests.TreatDaysBeforeEating</label>
+            <InputNumber id="treatment-days" class="form-control form-control-sm" @bind-Value="daysBeforeEating"
+                         min="0" max="@RecipeDaysBeforeEating.Max" step="1" inputmode="numeric" aria-describedby="treatment-days-help" />
+            <div class="form-text" id="treatment-days-help">@Strings.Pests.TreatDaysBeforeEatingHint</div>
         </div>
     }
 
@@ -183,6 +193,7 @@
     private string? what;
     private bool release;
     private Guid? recipeId;
+    private int? daysBeforeEating;
     private IReadOnlyList<TreatmentRecipe> recipes = [];
     private bool loaded;
     private string? notes;
@@ -216,6 +227,7 @@
             : PestService.StartTreatment(Case, Existing, Today, recipes);
         recipeId = draft.RecipeId;
         what = draft.RecipeId is null ? draft.What : null;
+        daysBeforeEating = draft.DaysBeforeEating;
         notes = null;
         pickedNotes = [];
         occurredOn = draft.OccurredOn;
@@ -223,6 +235,13 @@
     }
 
     private DateOnly Default(DateOnly on) => on.AddDays(Case.IntervalDays);
+
+    // Picking a recipe brings its label's wait with it, and it can still be changed by hand
+    private void PickRecipe(TreatmentRecipe recipe)
+    {
+        recipeId = recipe.Id;
+        daysBeforeEating = recipe.DaysBeforeEating;
+    }
 
     // Moving the treatment moves the default gap with it, unless a date was picked by hand
     private void DateChanged(ChangeEventArgs e)
@@ -266,6 +285,8 @@
                 };
                 if (!Check && !release && Picked is { } recipe)
                     entry.Use(recipe);
+                if (!Check && !release)
+                    entry.DaysBeforeEating = daysBeforeEating;
                 if (CanTick && tickOff)
                     entry.TreatedPlantIds = [];
                 entry.Notes = Clean(notes);

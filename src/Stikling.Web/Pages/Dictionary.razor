@@ -134,6 +134,8 @@ else
             Refresh();
     }
 
+    private int loadGeneration; // bumped on every load, so one that finishes late is dropped
+
     protected override async Task OnInitializedAsync()
     {
         started = true;
@@ -142,8 +144,13 @@ else
 
     private async Task LoadAsync()
     {
+        var gen = ++loadGeneration;
         browser = await Service.GetBrowserAsync();
+        if (gen != loadGeneration)
+            return;
         owned = await Service.GetOwnedCountsAsync();
+        if (gen != loadGeneration)
+            return;
         suggester = await Names.GetSuggesterAsync();
         Refresh();
     }

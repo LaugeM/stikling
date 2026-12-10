@@ -24,6 +24,15 @@ param plantFactsTrefleOn = true
 // see docs/ops/hosting.md.
 param identificationOn = true
 
+// The notification job's own identity. Turn it on once id-stikling-notify has its user in the database,
+// see docs/ops/hosting.md.
+param notifyOwnIdentity = false
+
+// The Entra group that is the SQL server's admin, instead of the API's identity. Both empty until the
+// steps under "Looking at the database" in docs/ops/hosting.md are done.
+param sqlAdminGroupName = ''
+param sqlAdminGroupId = ''
+
 // In Danish kroner, since that is the subscription's currency. 50 kr. is about $8, so about $100 a year,
 // which is what the student credit covers
 param monthlyBudget = 50

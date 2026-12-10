@@ -146,6 +146,52 @@ public class DictionaryTests
     }
 
     [Fact]
+    public async Task Yours_leaves_out_plants_potted_with_another_or_living_elsewhere()
+    {
+        var own = new Plant { Genus = "Hoya", Species = "carnosa" };
+        await plants.SaveAsync(own);
+        await plants.SaveAsync(new Plant { Genus = "Hoya", Species = "carnosa", PottedWithPlantId = own.Id });
+        await plants.SaveAsync(new Plant { Genus = "Hoya", Species = "carnosa", LivesElsewhere = true });
+
+        var yours = await Service().GetYoursAsync("Hoya", "carnosa");
+
+        Assert.Equal([own.Id], yours.Plants.Select(p => p.Id));
+        // They aren't gone either, so they aren't among the ones you had
+        Assert.Empty(yours.Had);
+    }
+
+    [Fact]
+    public async Task Yours_counts_the_get_again_answers_of_the_plants_that_left()
+    {
+        await plants.SaveAsync(new Plant { Genus = "Hoya", Species = "carnosa", Status = PlantStatus.Died, GetAgain = GetAgain.Yes });
+        await plants.SaveAsync(new Plant { Genus = "Hoya", Species = "carnosa", Status = PlantStatus.Died, LeftBecause = LeftBecause.Culled, GetAgain = GetAgain.No, GetAgainWhy = "Too big" });
+        await plants.SaveAsync(new Plant { Genus = "Hoya", Species = "carnosa", Status = PlantStatus.GivenAway, GetAgain = GetAgain.No, GetAgainWhy = "Gave it away myself" });
+        await plants.SaveAsync(new Plant { Genus = "Hoya", Species = "carnosa", Status = PlantStatus.Sold, GetAgain = GetAgain.Maybe });
+        await plants.SaveAsync(new Plant { Genus = "Hoya", Species = "carnosa", Status = PlantStatus.Died });
+        await plants.SaveAsync(new Plant { Genus = "Hoya", Species = "carnosa" });
+        await plants.SaveAsync(new Plant { Genus = "Hoya", Species = "pubicalyx", Status = PlantStatus.Died, GetAgain = GetAgain.No });
+
+        var yours = await Service().GetYoursAsync("Hoya", "carnosa");
+
+        Assert.Equal(5, yours.Had.Count);
+        Assert.Equal(new GetAgainCounts(1, 1, 2), yours.GetAgain);
+        Assert.True(yours.GetAgain.Any);
+    }
+
+    [Fact]
+    public async Task Yours_get_again_is_empty_when_nothing_was_answered()
+    {
+        await plants.SaveAsync(new Plant { Genus = "Hoya", Species = "carnosa", Status = PlantStatus.Died });
+        await plants.SaveAsync(new Plant { Genus = "Hoya", Species = "carnosa" });
+
+        var yours = await Service().GetYoursAsync("Hoya", "carnosa");
+
+        Assert.Single(yours.Had);
+        Assert.Equal(new GetAgainCounts(0, 0, 0), yours.GetAgain);
+        Assert.False(yours.GetAgain.Any);
+    }
+
+    [Fact]
     public async Task Yours_species_covers_varieties_and_subspecies_and_cultivar_narrows()
     {
         await plants.SaveAsync(new Plant { Genus = "Hoya", Species = "carnosa" });

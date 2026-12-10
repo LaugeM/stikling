@@ -16,7 +16,7 @@
 @code {
     // "from <link>": the link goes where {0} is
     private MarkupString SourceText(string url) => (MarkupString)F(Strings.Plants.CareOfferFrom,
-        $"<a href=\"{System.Net.WebUtility.HtmlEncode(url)}\" target=\"_blank\" rel=\"noopener\">{System.Net.WebUtility.HtmlEncode(Book.SourceName(url))}</a>");
+        $"<a href=\"{System.Net.WebUtility.HtmlEncode(url)}\" target=\"_blank\" rel=\"noopener\">{System.Net.WebUtility.HtmlEncode(Book.SourceName(url))}<span class=\"visually-hidden\"> {System.Net.WebUtility.HtmlEncode(Strings.Common.OpensInNewTab)}</span></a>");
 
     [Parameter] public PlantCare? Care { get; set; }
     [Parameter] public IReadOnlyList<LikesField> Fills { get; set; } = [];

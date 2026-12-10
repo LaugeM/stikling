@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+using Sentry;
 using Stikling.Api.Data;
 using Stikling.Api.Reports;
 
@@ -18,22 +18,16 @@ public static class NotificationJob
     {
         var builder = Host.CreateApplicationBuilder(args);
 
-        builder.Logging.AddSentry(options =>
-        {
-            var dsn = builder.Configuration["Sentry:Dsn"];
-            options.Dsn = string.IsNullOrWhiteSpace(dsn) ? string.Empty : dsn;
-            options.Environment = "production";
-            options.SendDefaultPii = false;
-            options.AutoSessionTracking = false;
-            options.SetBeforeSend(ErrorReporting.Scrub);
-        });
+        // The same reports as the API sends: scrubbed, and in the environment the host runs in. The
+        // logging integration only passes errors on to the SDK, so the SDK is started here, and it
+        // stays open until the job returns so the report of a failure is sent before the job exits.
+        using var sentry = SentrySdk.Init(options => ErrorReporting.ConfigureShared(options, builder.Configuration, builder.Environment));
+        builder.Logging.AddSentry();
 
-        builder.Services.AddDbContext<StiklingDbContext>(options =>
-            options.UseSqlServer(builder.Configuration.GetConnectionString("Stikling")
-                ?? throw new InvalidOperationException("ConnectionStrings:Stikling is not set.")));
+        builder.Services.AddStiklingDatabase();
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.Configure<NotificationOptions>(builder.Configuration.GetSection(NotificationOptions.Section));
-        builder.Services.AddSingleton<IPushSender, WebPushSender>();
+        builder.Services.AddWebPush();
         builder.Services.AddScoped<NotificationSender>();
 
         using var host = builder.Build();
@@ -45,8 +39,9 @@ public static class NotificationJob
         }
         catch (Exception e)
         {
+            // The exception is kept for the report, which ErrorReporting scrubs of its message
             host.Services.GetRequiredService<ILoggerFactory>().CreateLogger(nameof(NotificationJob))
-                .LogError(e, "The notification job failed.");
+                .LogError(e, "The notification job failed ({Error}).", e.GetType().Name);
             return 1;
         }
     }

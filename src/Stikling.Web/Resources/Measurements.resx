@@ -76,6 +76,34 @@
     <value>{0}, {1}. Show it in the history.</value>
     <comment>Name of a point on a growth curve, which is a button that scrolls to the entry. {0} is the value, {1} the day.</comment>
   </data>
+  <data name="GrowthMarker" xml:space="preserve">
+    <value>{0}, {1}</value>
+    <comment>Name of a marker on a growth curve, which can be a button that scrolls to an entry. {0} is what happened, like Repotted, {1} the day.</comment>
+  </data>
+  <data name="CurveRepotted" xml:space="preserve">
+    <value>Repotted</value>
+    <comment>What a marker on a growth curve says when the plant was repotted.</comment>
+  </data>
+  <data name="CurveMoved" xml:space="preserve">
+    <value>Moved</value>
+    <comment>What a marker on a growth curve says when the plant was moved.</comment>
+  </data>
+  <data name="CurveFed" xml:space="preserve">
+    <value>Fed</value>
+    <comment>What a marker on a growth curve says when the plant was fed.</comment>
+  </data>
+  <data name="CurveTreated" xml:space="preserve">
+    <value>Treated</value>
+    <comment>What a marker on a growth curve says when the plant was treated against pests.</comment>
+  </data>
+  <data name="GrowthMarkersLegend" xml:space="preserve">
+    <value>▲ repots, moves, feeds and treatments</value>
+    <comment>Legend line under the growth curves, when markers are drawn on them.</comment>
+  </data>
+  <data name="GrowthMarkersDescription" xml:space="preserve">
+    <value>Markers show repots, moves, feeds and treatments.</value>
+    <comment>Added to what a growth curve says for screen readers, when markers are drawn on it.</comment>
+  </data>
   <data name="PageTitle" xml:space="preserve">
     <value>Measurements · Stikling</value>
     <comment>Title of the browser tab.</comment>

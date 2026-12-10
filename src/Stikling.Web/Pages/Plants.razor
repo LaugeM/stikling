@@ -21,6 +21,8 @@
 @inject DeviceFiles Device
 @inject SitterSheetActions Sharer
 @inject WishService WishService
+@inject SavedViewService ViewService
+@inject Announcer Announcer
 @inject ShelfService ShelfService
 @inject NavigationManager Navigation
 @inject CameraService Camera
@@ -41,20 +43,14 @@
         <div class="d-flex align-items-baseline justify-content-end flex-wrap gap-2">
             <span class="text-body-secondary small">@F(Strings.Plants.ListShown, visible.Count, total)</span>
             <IfCan Log><a class="btn btn-outline-primary btn-sm phone-link" href="water?from=plants">@Strings.Plants.ListWaterPlants</a></IfCan>
-            <a class="btn btn-link btn-sm link-action phone-link" href="plants/flowering">@Strings.Plants.ListFlowering</a>
-            <button type="button" class="btn btn-link btn-sm link-action phone-link" disabled="@(ShareCount == 0)" @onclick="OpenShare">@Strings.Plants.ListShareAsText</button>
-            <a class="btn btn-link btn-sm link-action phone-link" href="plants/collection">@Strings.Plants.ListCollection</a>
-            <a class="btn btn-link btn-sm link-action phone-link" href="wishlist">@Strings.Plants.ListWishlist</a>
-            <a class="btn btn-link btn-sm link-action phone-link" href="photos">@Strings.Shared.AllPhotosTitle</a>
-            @if (scanAvailable)
+            @* The page's other links wait in one sheet on a phone, so the heading stays one short line *@
+            <button type="button" class="btn btn-link btn-sm link-action phone-link" aria-haspopup="dialog" @onclick="() => moreOpen = true">@Strings.Plants.ListMore</button>
+            @if (selecting)
             {
-                <a class="btn btn-link btn-sm link-action phone-link" href="scan">@Strings.QrLabels.ScanTitle</a>
+                <IfCan Edit>
+                <button type="button" class="btn btn-link btn-sm link-action phone-link" @onclick="ToggleSelectMode">@Strings.Common.Done</button>
+                </IfCan>
             }
-            <IfCan Edit>
-            <button type="button" class="btn btn-link btn-sm link-action phone-link" @onclick="ToggleSelectMode">
-                @(selecting ? Strings.Common.Done : Strings.Plants.ListSelect)
-            </button>
-            </IfCan>
             @* On a wide screen the links above are in the filters' block below, and these two take over from the round buttons *@
             <IfCan Log>
             <a class="btn btn-outline-primary btn-sm icon-btn heading-add" href="add-photos">
@@ -100,7 +96,7 @@ else if (all.Count == 0)
             @Html(Strings.Plants.ListEmptyImport, Link("plants/import", Strings.Plants.ListEmptyImportLink))
             @Html(Strings.Plants.ListEmptyWishlist, Link("wishlist", Strings.Plants.ListEmptyWishlistLink))
         </p>
-        <a class="first-run-help" href="help#plants">@Strings.Plants.ListMoreInHelp</a>
+        <a class="first-run-help" href="help?from=plants#plants">@Strings.Plants.ListMoreInHelp</a>
     </div>
 }
 else
@@ -146,9 +142,42 @@ else
             </IfCan>
         </div>
 
-    <div class="plant-filters">
-        <input type="search" class="form-control" placeholder="@Strings.Plants.ListSearchPlaceholder"
-               aria-label="@Strings.Plants.ListSearchLabel" @bind="search" @bind:event="oninput" @bind:after="Refresh" />
+    @* On a phone the search, the status and the room show, and the rest of the filters fold behind Filters *@
+    <div class="plant-filters @(phoneFiltersOpen ? "folds-open" : null)">
+        @* Saved views, above the search: one chip each, and a link to the sheet that saves and deletes them.
+           A chip is picked while the list shows that view: its filters, and its sort and layout when it has them. *@
+        @if (savedViews.Count > 0)
+        {
+            <div class="saved-views" role="group" aria-label="@Strings.Plants.ListSavedViews">
+                @foreach (var saved in savedViews)
+                {
+                    var on = IsShowing(saved);
+                    <button type="button" class="chip @(on ? "picked" : null)" aria-pressed="@(on ? "true" : "false")"
+                            @onclick="() => ApplyAsync(saved)">@saved.Name</button>
+                }
+                <button type="button" class="btn btn-link btn-sm link-action" @onclick="() => viewsOpen = true">@Strings.Plants.ListViews</button>
+            </div>
+        }
+        else if (PlantListFilters.Write(CurrentFilters()) != "" || view == PlantView.Table)
+        {
+            <IfCan Edit>
+                <div class="saved-views">
+                    <button type="button" class="btn btn-link btn-sm link-action" @onclick="() => viewsOpen = true">@Strings.Plants.ListSaveThisView</button>
+                </div>
+            </IfCan>
+        }
+        <div class="filters-search-row">
+            <input type="search" class="form-control" placeholder="@Strings.Plants.ListSearchPlaceholder"
+                   aria-label="@Strings.Plants.ListSearchLabel" @bind="search" @bind:event="oninput" @bind:after="Refresh" />
+            @if (HasFoldedFilters)
+            {
+                <button type="button" class="btn btn-outline-primary filters-toggle @(FoldedCount > 0 ? "has-count" : null)"
+                        aria-expanded="@(phoneFiltersOpen ? "true" : "false")" @onclick="() => phoneFiltersOpen = !phoneFiltersOpen">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
+                    @(FoldedCount > 0 ? F(Strings.Plants.PaneFiltersCount, FoldedCount) : Strings.Plants.PaneFilters)
+                </button>
+            }
+        </div>
 
         <div class="d-flex flex-wrap gap-2">
             <div class="btn-group segmented flex-grow-1" role="radiogroup" aria-label="@Strings.Plants.ListStatusLabel">
@@ -192,7 +221,7 @@ else
 
             @if (HasLikesChoice || likes is not null)
             {
-                <select class="form-select w-auto" aria-label="@Strings.Plants.ListLikesLabel"
+                <select class="form-select w-auto phone-fold" aria-label="@Strings.Plants.ListLikesLabel"
                         @bind="likes" @bind:after="Refresh">
                     <option value="">@Strings.Plants.ListAnyNeeds</option>
                     <option value="@LikesFilter.HighHumidity">@Strings.Plants.ListLikesHumidity</option>
@@ -206,7 +235,7 @@ else
 
             @if (HasFieldChoice)
             {
-                <select class="form-select w-auto" aria-label="@Strings.Plants.ListFieldsLabel"
+                <select class="form-select w-auto phone-fold" aria-label="@Strings.Plants.ListFieldsLabel"
                         @bind="fieldChoice" @bind:after="FieldPicked">
                     <option value="">@Strings.Plants.ListAnyField</option>
                     <optgroup label="@Strings.Plants.ListHowRaised">
@@ -286,7 +315,7 @@ else
 
         @if (TagChoices.Count > 0 || all.Any(p => p.InQuarantine) || all.Any(p => p.IsDormant) || problemPlants.Count > 0)
         {
-            <div class="tag-filters" role="group" aria-label="@Strings.Plants.ListTagsLabel">
+            <div class="tag-filters phone-fold" role="group" aria-label="@Strings.Plants.ListTagsLabel">
                 @if (all.Any(p => p.InQuarantine))
                 {
                     <button type="button" class="chip @(quarantine ? "picked" : null)"
@@ -313,7 +342,7 @@ else
 
         @if (litIds.Count > 0 || all.Any(p => p.Light is not null))
         {
-            <div class="tag-filters" role="group" aria-label="@LightStrings.FilterLight">
+            <div class="tag-filters phone-fold" role="group" aria-label="@LightStrings.FilterLight">
                 @if (litIds.Count > 0 || underGrowLight)
                 {
                     <button type="button" class="chip @(underGrowLight ? "picked" : null)"
@@ -484,7 +513,7 @@ else
         <ul class="item-list">
             @foreach (var wish in wishMatches)
             {
-                <li>
+                <li @key="wish.Id">
                     <a class="item-card" href="wishlist/@wish.Id/edit">
                         <div class="item-text">
                             <div class="item-name">
@@ -536,6 +565,105 @@ else
             }
         }
     }
+</Sheet>
+
+<Sheet Title="@Strings.Plants.ListSavedViews" @bind-Open="viewsOpen">
+    <IfCan Edit>
+        <div class="mb-3">
+            <label class="form-label" for="saved-view-name">@Strings.Plants.ListSaveWhatShown</label>
+            <div class="d-flex gap-2">
+                <input type="text" class="form-control" id="saved-view-name" @bind="newViewName" @bind:event="oninput" />
+                <button type="button" class="btn btn-primary" disabled="@(string.IsNullOrWhiteSpace(newViewName))"
+                        @onclick="SaveViewAsync">@Strings.Common.Save</button>
+            </div>
+            @if (ReplacesView is { } replacing)
+            {
+                <p class="text-body-secondary small mb-0 mt-2">@F(Strings.Plants.ListViewReplaces, replacing.Name)</p>
+            }
+        </div>
+    </IfCan>
+    @if (savedViews.Count == 0)
+    {
+        <p class="text-body-secondary">@Strings.Plants.ListViewsEmpty</p>
+    }
+    else
+    {
+        <ul class="view-list">
+            @foreach (var saved in savedViews)
+            {
+                <li @key="saved.Id" class="view-row">
+                    <span class="view-name">@saved.Name</span>
+                    <IfCan Edit>
+                        <button type="button" class="btn btn-link btn-sm" aria-label="@F(Strings.Plants.ListViewDeleteOf, saved.Name)"
+                                @onclick="() => DeleteViewAsync(saved)">@Strings.Common.Delete</button>
+                    </IfCan>
+                </li>
+            }
+        </ul>
+    }
+    @if (deletedView is { } deleted)
+    {
+        <p class="view-message" role="status">
+            @F(Strings.Plants.ListViewDeleted, deleted.Name)
+            <button type="button" class="btn btn-link btn-sm" @onclick="UndoDeleteAsync">@Strings.Plants.ListViewUndo</button>
+        </p>
+    }
+</Sheet>
+
+@* A phone's way to the page's other links, which a wide screen has in the filter column *@
+<Sheet Title="@Strings.Plants.ListMore" @bind-Open="moreOpen">
+    <ul class="sheet-actions">
+        <li>
+            <a class="sheet-action" href="plants/flowering">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.5" /><circle cx="12" cy="6.5" r="2.5" /><circle cx="12" cy="17.5" r="2.5" /><circle cx="6.5" cy="12" r="2.5" /><circle cx="17.5" cy="12" r="2.5" /></svg>
+                <span class="sheet-action-text"><b>@Strings.Plants.ListFlowering</b></span>
+            </a>
+        </li>
+        <li>
+            <button type="button" class="sheet-action" disabled="@(ShareCount == 0)" @onclick="ShareFromMore">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8l4 4v13H6ZM14 3.5v4h4M9 12h6M9 15.5h6" /></svg>
+                <span class="sheet-action-text"><b>@Strings.Plants.ListShareAsText</b></span>
+            </button>
+        </li>
+        <li>
+            <a class="sheet-action" href="plants/collection">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 3.5 8.5 12 13l8.5-4.5ZM3.5 12.5 12 17l8.5-4.5M3.5 16.5 12 21l8.5-4.5" /></svg>
+                <span class="sheet-action-text"><b>@Strings.Plants.ListCollection</b></span>
+            </a>
+        </li>
+        <li>
+            <a class="sheet-action" href="wishlist">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z" /></svg>
+                <span class="sheet-action-text"><b>@Strings.Plants.ListWishlist</b></span>
+            </a>
+        </li>
+        <li>
+            <a class="sheet-action" href="photos">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v13H4ZM4 16l4.5-4.5 3.5 3.5 3-3 5 5" /><circle cx="9" cy="9.5" r="1.5" /></svg>
+                <span class="sheet-action-text"><b>@Strings.Shared.AllPhotosTitle</b></span>
+            </a>
+        </li>
+        @if (scanAvailable)
+        {
+            <li>
+                <a class="sheet-action" href="scan">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16M4 12h16" /></svg>
+                    <span class="sheet-action-text"><b>@Strings.QrLabels.ScanTitle</b></span>
+                </a>
+            </li>
+        }
+        @if (!selecting)
+        {
+            <IfCan Edit>
+            <li>
+                <button type="button" class="sheet-action" @onclick="SelectFromMore">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.CheckBox</svg>
+                    <span class="sheet-action-text"><b>@Strings.Plants.ListSelect</b></span>
+                </button>
+            </li>
+            </IfCan>
+        }
+    </ul>
 </Sheet>
 
 <Sheet Title="@Strings.Plants.ListShareAsText" @bind-Open="shareOpen">
@@ -832,6 +960,10 @@ else
     private IReadOnlyList<TableColumn> columns = CoreTable.Defaults;
     private PlantTableSort tableSort = new();
     private bool columnsOpen;
+    private IReadOnlyList<SavedView> savedViews = [];
+    private bool viewsOpen;
+    private string newViewName = ""; // the name in the views sheet's save form
+    private SavedView? deletedView; // the view just deleted, until its Undo is tapped or another one goes
     private Dictionary<Guid, PlantRow> tableValues = [];
     private Dictionary<Guid, FloweringNow> flowering = [];
     private List<PlantRow> tableRows = [];
@@ -852,6 +984,11 @@ else
     private IReadOnlyList<CareLog> careLogs = [];
     private IReadOnlyDictionary<Guid, Pot> pots = new Dictionary<Guid, Pot>();
     private IReadOnlyList<PestCase> pestCases = [];
+    // Per-plant lookups for the rows, computed once per load instead of scanning the logs and cases while rendering
+    private Dictionary<Guid, MoistureReading?> latestMoisture = [];
+    private Dictionary<Guid, LastCare?> lastWater = [];
+    private Dictionary<Guid, IReadOnlyList<PestCase>> pestsByPlant = [];
+    private Dictionary<Guid, Plant> plantById = [];
     private string? bulkNote;
     private string? bulkMessage;
     private bool busy;
@@ -950,7 +1087,26 @@ else
 
     private async Task LoadAsync()
     {
-        fields = await OwnFieldBook.GetAllAsync();
+        // Every store is read once, all at the same time
+        var fieldsTask = OwnFieldBook.GetAllAsync();
+        var everydayTask = Names.GetEverydayNamesAsync();
+        var dictionaryTask = Names.GetDictionaryAsync();
+        var wishesTask = WishService.GetAllAsync();
+        var shelfPlaceIdsTask = ShelfService.PhotoPlaceIdsAsync();
+        var everyPlantTask = Repository.GetAllAsync();
+        var placesTask = RoomService.GetPlacesAsync();
+        var lampsTask = LightService.GetAllAsync();
+        var careLogsTask = CareLogRepository.GetAllAsync();
+        var potsTask = PotRepository.GetAllAsync();
+        var pestCasesTask = PestCaseRepository.GetAllAsync();
+        var problemsTask = ProblemService.AllAsync();
+        var marksTask = FloweringRepository.GetAllAsync();
+        var latestTask = Entries.GetLatestPerSubjectAsync();
+        var viewsTask = ViewService.GetAllAsync();
+        await Task.WhenAll(fieldsTask, everydayTask, dictionaryTask, wishesTask, shelfPlaceIdsTask, everyPlantTask,
+            placesTask, lampsTask, careLogsTask, potsTask, pestCasesTask, problemsTask, marksTask, latestTask, viewsTask);
+
+        fields = fieldsTask.Result;
         choiceFields = [.. fields.Where(f => f.Kind == OwnFieldKind.Choice && f.Choices.Count > 0)];
         textFields = [.. fields.Where(f => f.Kind is OwnFieldKind.Text or OwnFieldKind.Choice)];
         // A field removed on another device leaves its column, its sort and its picks
@@ -958,24 +1114,26 @@ else
         if (tableSort.Column.IsField && !columns.Contains(tableSort.Column))
             tableSort = new();
         picks.RemoveAll(p => p.FieldId is { } id && !fields.Any(f => f.Id == id));
-        everyday = await Names.GetEverydayNamesAsync();
-        dictionary = await Names.GetDictionaryAsync();
-        wishes = await WishService.GetAllAsync();
-        shelfPlaceIds = await ShelfService.PhotoPlaceIdsAsync();
-        var everyPlant = await Repository.GetAllAsync();
-        all = [.. everyPlant.Where(p => !p.LivesElsewhere)];  // ones that live with someone else are only parents, not in this list
-        places = await RoomService.GetPlacesAsync();
-        var lamps = await LightService.GetAllAsync();
-        litIds = (all ?? []).Where(p => GrowLights.IsLit(p, lamps, places)).Select(p => p.Id).ToHashSet();
-        rooms = Room.List(places, all, []);
+        everyday = everydayTask.Result;
+        dictionary = dictionaryTask.Result;
+        wishes = wishesTask.Result;
+        shelfPlaceIds = shelfPlaceIdsTask.Result;
+        var everyPlant = everyPlantTask.Result;
+        IReadOnlyList<Plant> loadedPlants = [.. everyPlant.Where(p => !p.LivesElsewhere)];  // ones that live with someone else are only parents, not in this list
+        all = loadedPlants;
+        places = placesTask.Result;
+        var lamps = lampsTask.Result;
+        litIds = loadedPlants.Where(p => GrowLights.IsLit(p, lamps, places)).Select(p => p.Id).ToHashSet();
+        rooms = Room.List(places, loadedPlants, []);
         roomsInUse = Room.InUse(rooms);
         tags = PlantTags.InUse(all);
-        careLogs = await CareLogRepository.GetAllAsync();
-        pots = (await PotRepository.GetAllAsync()).ToDictionary(p => p.Id);
-        pestCases = await PestCaseRepository.GetAllAsync();
-        problemPlants = (await ProblemService.AllAsync()).Where(p => p.IsOpen).Select(p => p.SubjectId).ToHashSet();
+        careLogs = careLogsTask.Result;
+        pots = potsTask.Result.ToDictionary(p => p.Id);
+        pestCases = pestCasesTask.Result;
+        problemPlants = problemsTask.Result.Where(p => p.IsOpen).Select(p => p.SubjectId).ToHashSet();
+        savedViews = viewsTask.Result;
         var today = Time.Today();
-        var marks = (await FloweringRepository.GetAllAsync()).ToLookup(m => m.PlantId);
+        var marks = marksTask.Result.ToLookup(m => m.PlantId);
         flowering = all
             .Select(p => (p.Id, Now: FloweringNow.Of(Flowerings.Of(marks[p.Id], p.Id, today), today)))
             .Where(f => f.Now is not null)
@@ -983,7 +1141,13 @@ else
         tableValues = CoreTable.Rows(all, careLogs, today, places.NameOf,
                 p => everyday?.For(p.Genus, Stikling.Core.Models.PlantNames.SpeciesToLookUp(p.Species, p.NameQualifier), p.Cultivar), FloweringFor, everyPlant)
             .ToDictionary(r => r.Plant.Id);
-        lastActivity = PlantActivity.Latest(await Entries.GetLatestPerSubjectAsync(), careLogs);
+        lastActivity = PlantActivity.Latest(latestTask.Result, careLogs);
+        // The per-plant values the rows show, worked out once here rather than per row while rendering
+        var logsByPlant = careLogs.Where(l => !l.IsDeleted).ToLookup(l => l.PlantId);
+        latestMoisture = all.ToDictionary(p => p.Id, p => CareSummary.LatestMoisture(logsByPlant[p.Id], p.Id, today));
+        lastWater = all.ToDictionary(p => p.Id, p => CareSummary.LastWater(logsByPlant[p.Id], p.Id, today));
+        pestsByPlant = all.ToDictionary(p => p.Id, p => PestService.CasesFor(p, pestCases, places));
+        plantById = all.ToDictionary(p => p.Id);
         Refresh();
     }
 
@@ -1002,7 +1166,9 @@ else
     /// <summary>The needs dropdown is worth showing once some plant has said what it likes.</summary>
     // The plant a plant is potted with, one step only: a merge can leave two potted with each other
     private string? PottedWithName(Plant plant) =>
-        plant.PottedWithPlantId is { } id ? (all ?? []).FirstOrDefault(p => p.Id == id && !p.IsDeleted)?.DisplayName : null;
+        plant.PottedWithPlantId is { } id && plantById.TryGetValue(id, out var potted) && !potted.IsDeleted
+            ? potted.DisplayName
+            : null;
 
     private bool HasLikesChoice => (all ?? []).Any(p => !p.IsDeleted && p.InCollection && CareLikes.HasAny(p));
 
@@ -1138,6 +1304,114 @@ else
         Refresh();
     }
 
+    /// <summary>The list as it stands now, as the one record a saved view holds.</summary>
+    private PlantListFilters CurrentFilters() => new()
+    {
+        Search = search,
+        Status = status,
+        GoneAs = goneAs,
+        Room = Guid.TryParse(room, out var roomId) ? roomId : null,
+        Spot = spot,
+        Genus = genus,
+        NoGenus = noGenus,
+        Likes = likes,
+        Tags = [.. pickedTags],
+        Picks = [.. picks],
+        Quarantine = quarantine,
+        Dormant = dormant,
+        Problem = problem,
+        UnderGrowLight = underGrowLight,
+        LightAt = lightAt
+    };
+
+    /// <summary>
+    /// Opens a saved view: its search and filters, its sort and layout, and in the table its columns and
+    /// sort, which the device then remembers. A room, spot, tag or own field that isn't there any more is
+    /// left out, never an error.
+    /// </summary>
+    private async Task ApplyAsync(SavedView saved)
+    {
+        var filters = PlantListFilters.Parse(saved.Filters);
+        search = filters.Search;
+        status = filters.Status;
+        goneAs = filters.GoneAs;
+        room = filters.Room is { } roomId && places.Find(roomId) is not null ? roomId.ToString() : null;
+        spot = filters.Spot is { } spotId && places.Find(spotId) is not null ? spotId : null;
+        genus = filters.Genus;
+        noGenus = filters.NoGenus;
+        likes = filters.Likes;
+        pickedTags.Clear();
+        foreach (var tag in filters.Tags)
+            if (tags.Any(t => string.Equals(t.Name, tag, StringComparison.OrdinalIgnoreCase)))
+                pickedTags.Add(tag);
+        picks.Clear();
+        foreach (var pick in filters.Picks)
+            if (pick.FieldId is null || fields.Any(f => f.Id == pick.FieldId))
+                picks.Add(pick);
+        quarantine = filters.Quarantine;
+        dormant = filters.Dormant;
+        problem = filters.Problem;
+        underGrowLight = filters.UnderGrowLight;
+        lightAt = filters.LightAt;
+
+        if (Enum.TryParse<PlantSort>(saved.Sort, out var parsedSort) && Enum.IsDefined(parsedSort))
+        {
+            sort = parsedSort;
+            await Device.SetAsync(SortKey, sort.ToString());
+        }
+        if (Enum.TryParse<PlantView>(saved.Layout, out var parsedView) && Enum.IsDefined(parsedView))
+            await SetViewAsync(parsedView);
+        if (saved.Columns is not null)
+            await SetColumnsAsync(CoreTable.Parse(saved.Columns, fields));
+        if (saved.TableSort is not null)
+            await TableSortChangedAsync(CoreTable.ParseSort(saved.TableSort, fields));
+        Refresh();
+    }
+
+    /// <summary>
+    /// Whether the list shows this view now: the same filters, and the same sort and layout where the
+    /// view has them. Columns aren't compared, so changing a column keeps the chip picked.
+    /// </summary>
+    private bool IsShowing(SavedView saved) =>
+        PlantListFilters.Write(CurrentFilters()) == saved.Filters
+        && (saved.Sort is null || saved.Sort == sort.ToString())
+        && (saved.Layout is null || saved.Layout == view.ToString());
+
+    /// <summary>The view the name in the sheet's save form would replace, if any.</summary>
+    private SavedView? ReplacesView =>
+        string.IsNullOrWhiteSpace(newViewName)
+            ? null
+            : savedViews.FirstOrDefault(v => string.Equals(v.Name.Trim(), newViewName.Trim(), StringComparison.CurrentCultureIgnoreCase));
+
+    private async Task SaveViewAsync()
+    {
+        if (string.IsNullOrWhiteSpace(newViewName))
+            return;
+        await ViewService.SaveAsync(newViewName, CurrentFilters(), sort.ToString(), view.ToString(),
+            view == PlantView.Table ? CoreTable.Write(columns) : null,
+            view == PlantView.Table ? CoreTable.WriteSort(tableSort) : null);
+        savedViews = await ViewService.GetAllAsync();
+        newViewName = "";
+        Announcer.Say(Strings.Plants.ListViewSaved);
+    }
+
+    private async Task DeleteViewAsync(SavedView saved)
+    {
+        deletedView = saved.Copy();
+        await ViewService.DeleteAsync(saved.Id);
+        savedViews = await ViewService.GetAllAsync();
+    }
+
+    // Brings the view back that was just deleted, saved again under its name with the same values
+    private async Task UndoDeleteAsync()
+    {
+        if (deletedView is not { } saved)
+            return;
+        deletedView = null;
+        await ViewService.SaveAsync(saved.Name, PlantListFilters.Parse(saved.Filters), saved.Sort, saved.Layout, saved.Columns, saved.TableSort);
+        savedViews = await ViewService.GetAllAsync();
+    }
+
     private async Task SortChangedAsync()
     {
         Refresh();
@@ -1192,13 +1466,13 @@ else
     // A long list in an order that has letters gets a strip down the side to jump through it
     private bool ShowLetters => view != PlantView.Table && (sort is PlantSort.Name or PlantSort.Genus) && visible.Count >= 30;
 
-    private RenderFragment<Plant> ListRow => plant => @<li id="@(ShowLetters ? letterAnchors.GetValueOrDefault(plant.Id) : null)">
+    private RenderFragment<Plant> ListRow => plant => @<li @key="plant.Id" id="@(ShowLetters ? letterAnchors.GetValueOrDefault(plant.Id) : null)">
         <PlantCard Plant="plant" Selectable="selecting" Selected="selected.Contains(plant.Id)"
                    Open="@(HasPane && plant.Id == Open)" OnToggle="Toggle" Moisture="@MoistureFor(plant)" LastWater="@LastWaterFor(plant)" Pests="@PestsFor(plant)" Flowering="@FloweringFor(plant)"
                    OpenProblem="@problemPlants.Contains(plant.Id)" Location="@places.NameOf(plant.PlaceId)" PottedWith="@PottedWithName(plant)" QuickActions="true" />
     </li>;
 
-    private RenderFragment<Plant> GridRow => plant => @<li id="@(ShowLetters ? letterAnchors.GetValueOrDefault(plant.Id) : null)">
+    private RenderFragment<Plant> GridRow => plant => @<li @key="plant.Id" id="@(ShowLetters ? letterAnchors.GetValueOrDefault(plant.Id) : null)">
         <PlantTile Plant="plant" Selectable="selecting" Selected="selected.Contains(plant.Id)" Open="@(HasPane && plant.Id == Open)"
                    OnToggle="Toggle" Pests="@PestsFor(plant)" Flowering="@FloweringFor(plant)" OpenProblem="@problemPlants.Contains(plant.Id)" PottedWith="@PottedWithName(plant)" QuickActions="true" />
     </li>;
@@ -1335,7 +1609,7 @@ else
             {
                 RaisedAs? value = set && Enum.TryParse<RaisedAs>(bulkRaised, out var raised) ? raised : null;
                 var changed = await PlantService.SetRaisedAsync(plants, value);
-                var leftAlone = plants.Count(p => !p.AsksHowRaised);
+                var leftAlone = plants.Count(p => !p.AsksHowRaised || !p.InCollection);
                 bulkMessage = F(set ? Strings.Plants.ListRaisedSet : Strings.Plants.ListRaisedCleared, Labels.Plants(changed))
                     + (leftAlone > 0 ? " " + F(leftAlone, Strings.Plants.ListRaisedLeftAlone_One, Strings.Plants.ListRaisedLeftAlone_Other, leftAlone) : "");
             }
@@ -1367,13 +1641,15 @@ else
     {
         busy = true;
         var plants = SelectedPlants;
+        var eligible = plants.Count(p => p.InCollection);
         var changed = await PlantService.SetSpareAsync(plants, mark);
+        var already = Math.Max(0, eligible - changed);
         var what = mark is { } m ? SwapLists.MarkText(m).ToLower(System.Globalization.CultureInfo.CurrentCulture) : Strings.Plants.ListMarkNotOffered;
-        bulkMessage = changed == plants.Count
+        bulkMessage = already == 0
             ? F(Strings.Plants.ListMarked, Labels.Plants(changed), what)
             : changed == 0
-                ? F(plants.Count, Strings.Plants.ListAlreadyMarked_One, Strings.Plants.ListAlreadyMarked_Other, Labels.Plants(plants.Count), what)
-                : F(plants.Count - changed, Strings.Plants.ListMarkedSome_One, Strings.Plants.ListMarkedSome_Other, Labels.Plants(changed), what, Labels.Plants(plants.Count - changed));
+                ? F(already, Strings.Plants.ListAlreadyMarked_One, Strings.Plants.ListAlreadyMarked_Other, Labels.Plants(already), what)
+                : F(already, Strings.Plants.ListMarkedSome_One, Strings.Plants.ListMarkedSome_Other, Labels.Plants(changed), what, Labels.Plants(already));
         bulkSwapOpen = false;
         selected.Clear();
         await LoadAsync();
@@ -1382,6 +1658,31 @@ else
 
     // Share as text: the plants selected in Select mode, otherwise what the filters show
     private bool shareOpen;
+    private bool moreOpen;
+    private bool phoneFiltersOpen;
+
+    private void ShareFromMore()
+    {
+        moreOpen = false;
+        OpenShare();
+    }
+
+    private void SelectFromMore()
+    {
+        moreOpen = false;
+        ToggleSelectMode();
+    }
+
+    // The filters a phone folds away behind Filters: needs, own fields, the chips for tags and states, and light
+    private bool HasFoldedFilters => all is not null
+        && (HasLikesChoice || likes is not null || HasFieldChoice
+            || TagChoices.Count > 0 || all.Any(p => p.InQuarantine) || all.Any(p => p.IsDormant) || problemPlants.Count > 0
+            || litIds.Count > 0 || all.Any(p => p.Light is not null));
+
+    // How many of the folded filters narrow the list, so Filters can say so while they are out of sight
+    private int FoldedCount =>
+        (likes is not null ? 1 : 0) + picks.Count + pickedTags.Count + (quarantine ? 1 : 0) + (dormant ? 1 : 0) + (problem ? 1 : 0)
+        + (underGrowLight ? 1 : 0) + (lightAt is not null ? 1 : 0);
     private bool shareNicknames;
     private bool shareFooter = true;
     private string shareStatus = "";
@@ -1440,16 +1741,15 @@ else
 
     private FloweringNow? FloweringFor(Plant plant) => flowering.GetValueOrDefault(plant.Id);
 
-    private IReadOnlyList<PestCase> PestsFor(Plant plant) => PestService.CasesFor(plant, pestCases, places);
+    private IReadOnlyList<PestCase> PestsFor(Plant plant) => pestsByPlant.GetValueOrDefault(plant.Id) ?? [];
 
     /// <summary>The spot when one is picked, otherwise the room.</summary>
     private Guid? PickedPlace => spot ?? PickedRoom?.Id;
 
-    private MoistureReading? MoistureFor(Plant plant) =>
-        CareSummary.LatestMoisture(careLogs, plant.Id, Time.Today());
+    private MoistureReading? MoistureFor(Plant plant) => latestMoisture.GetValueOrDefault(plant.Id);
 
     private string? LastWaterFor(Plant plant) =>
-        plant.InCollection && CareSummary.LastWater(careLogs, plant.Id, Time.Today()) is { } last
+        plant.InCollection && lastWater.GetValueOrDefault(plant.Id) is { } last
             ? WateringText.LastWater(last, WateringForms.Of(plant, id => pots.GetValueOrDefault(id)))
             : null;
 

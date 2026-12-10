@@ -1,3 +1,4 @@
+using Stikling.Api.Auth;
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
@@ -29,7 +30,7 @@ public static class InviteEndpoints
 
     public static IEndpointRouteBuilder MapInvites(this IEndpointRouteBuilder app)
     {
-        var invites = app.MapGroup("/collections/{collectionId:guid}/invites");
+        var invites = app.MapGroup("/collections/{collectionId:guid}/invites").WithJsonBodyLimit(JsonBodyLimits.Small);
 
         invites.MapPost("", async (
             Guid collectionId, CreateInviteRequest request, HttpContext http, CurrentPerson current,
@@ -57,53 +58,56 @@ public static class InviteEndpoints
                 return Results.ValidationProblem(new Dictionary<string, string[]> { ["name"] = ["Set your name before you invite someone."] });
 
             var now = clock.GetUtcNow();
-            await using var transaction = await db.Database.BeginTransactionAsync();
-            await db.LockCollectionAsync(collectionId);
-            var state = await CollectionState.LoadAsync(db, collectionId);
-
-            if (state.RightsOf(person.Id) is not { } caller || !caller.Allows(CollectionRight.Manage))
-                return Results.Problem("You can't do that in this collection.", statusCode: StatusCodes.Status403Forbidden);
-            if (!PeopleRules.CanInvite(caller, request.ManagesPeople))
-                return Results.Problem("Only the owner can let someone manage people.", statusCode: StatusCodes.Status403Forbidden);
-
-            var open = await db.Invites.CountAsync(i =>
-                i.CollectionId == collectionId && i.UsedAt == null && i.RevokedAt == null && i.ExpiresAt > now);
-            if (open >= PeopleRules.MaxOpenInvites)
+            return await db.RetryingAsync(async () =>
             {
-                return Results.Problem(
-                    $"This collection already has {PeopleRules.MaxOpenInvites} open invites. Withdraw one to make another.",
-                    statusCode: StatusCodes.Status429TooManyRequests);
-            }
+                await using var transaction = await db.Database.BeginTransactionAsync();
+                await db.LockCollectionAsync(collectionId);
+                var state = await CollectionState.LoadAsync(db, collectionId);
 
-            var since = now.AddDays(-1);
-            var recent = await db.Invites.CountAsync(i => i.CreatedBy == person.Id && i.CreatedAt > since);
-            if (recent >= PeopleRules.MaxInvitesPerPersonPerDay)
-            {
-                return Results.Problem(
-                    $"You have made {PeopleRules.MaxInvitesPerPersonPerDay} invites today. Try again tomorrow.",
-                    statusCode: StatusCodes.Status429TooManyRequests);
-            }
+                if (state.RightsOf(person.Id) is not { } caller || !caller.Allows(CollectionRight.Manage))
+                    return Results.Problem("You can't do that in this collection.", statusCode: StatusCodes.Status403Forbidden);
+                if (!PeopleRules.CanInvite(caller, request.ManagesPeople))
+                    return Results.Problem("Only the owner can let someone manage people.", statusCode: StatusCodes.Status403Forbidden);
 
-            var token = NewToken();
-            var id = Guid.NewGuid();
-            var invite = new Invite
-            {
-                Id = id,
-                TokenHash = InviteTokens.Hash(token),
-                TokenCiphertext = tokens.Encrypt(id, token),
-                CollectionId = collectionId,
-                Role = role,
-                ManagesPeople = request.ManagesPeople,
-                ForName = forName,
-                CreatedBy = person.Id,
-                CreatedAt = now,
-                ExpiresAt = now + PeopleRules.InviteLifetime,
-            };
-            db.Invites.Add(invite);
-            await db.SaveChangesAsync();
-            await transaction.CommitAsync();
+                var open = await db.Invites.CountAsync(i =>
+                    i.CollectionId == collectionId && i.UsedAt == null && i.RevokedAt == null && i.ExpiresAt > now);
+                if (open >= PeopleRules.MaxOpenInvites)
+                {
+                    return Results.Problem(
+                        $"This collection already has {PeopleRules.MaxOpenInvites} open invites. Withdraw one to make another.",
+                        statusCode: StatusCodes.Status429TooManyRequests);
+                }
 
-            return Results.Created($"/collections/{collectionId}/invites/{invite.Id}", Respond(invite, token, person.Name));
+                var since = now.AddDays(-1);
+                var recent = await db.Invites.CountAsync(i => i.CreatedBy == person.Id && i.CreatedAt > since);
+                if (recent >= PeopleRules.MaxInvitesPerPersonPerDay)
+                {
+                    return Results.Problem(
+                        $"You have made {PeopleRules.MaxInvitesPerPersonPerDay} invites today. Try again tomorrow.",
+                        statusCode: StatusCodes.Status429TooManyRequests);
+                }
+
+                var token = NewToken();
+                var id = Guid.NewGuid();
+                var invite = new Invite
+                {
+                    Id = id,
+                    TokenHash = InviteTokens.Hash(token),
+                    TokenCiphertext = tokens.Encrypt(id, token),
+                    CollectionId = collectionId,
+                    Role = role,
+                    ManagesPeople = request.ManagesPeople,
+                    ForName = forName,
+                    CreatedBy = person.Id,
+                    CreatedAt = now,
+                    ExpiresAt = now + PeopleRules.InviteLifetime,
+                };
+                db.Invites.Add(invite);
+                await db.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                return Results.Created($"/collections/{collectionId}/invites/{invite.Id}", Respond(invite, token, person.Name));
+            });
         })
         .RequireAuthorization(CollectionPolicies.Manage);
 
@@ -129,39 +133,50 @@ public static class InviteEndpoints
         })
         .RequireAuthorization(CollectionPolicies.Manage);
 
-        invites.MapDelete("/{inviteId:guid}", async (Guid collectionId, Guid inviteId, StiklingDbContext db, TimeProvider clock) =>
-        {
-            await using var transaction = await db.Database.BeginTransactionAsync();
-            await db.LockCollectionAsync(collectionId);
-
-            var invite = await db.Invites.SingleOrDefaultAsync(i => i.Id == inviteId && i.CollectionId == collectionId);
-            if (invite is null)
-                return Results.NotFound();
-
-            // One that is used or already withdrawn stays as it is
-            if (invite.UsedAt is null && invite.RevokedAt is null)
+        invites.MapDelete("/{inviteId:guid}", async (Guid collectionId, Guid inviteId, HttpContext http, StiklingDbContext db, TimeProvider clock) =>
+            await db.RetryingAsync(async () =>
             {
-                invite.RevokedAt = clock.GetUtcNow();
-                await db.SaveChangesAsync();
-                await transaction.CommitAsync();
-            }
+                await using var transaction = await db.Database.BeginTransactionAsync();
+                await db.LockCollectionAsync(collectionId);
 
-            return Results.NoContent();
-        })
+                // Read again under the lock, since the caller may have been removed or stopped managing people since the policy looked
+                var state = await CollectionState.LoadAsync(db, collectionId);
+                if (state.RightsOf(http.Rights().PersonId) is not { } caller || !caller.Allows(CollectionRight.Manage))
+                    return Results.Problem("You can't do that in this collection.", statusCode: StatusCodes.Status403Forbidden);
+
+                var invite = await db.Invites.SingleOrDefaultAsync(i => i.Id == inviteId && i.CollectionId == collectionId);
+                if (invite is null)
+                    return Results.NotFound();
+
+                // Only the owner makes an invite that lets someone manage people, so only the owner withdraws one
+                if (!PeopleRules.CanInvite(caller, invite.ManagesPeople))
+                    return Results.Problem("Only the owner can withdraw an invite to manage people.", statusCode: StatusCodes.Status403Forbidden);
+
+                // One that is used or already withdrawn stays as it is
+                if (invite.UsedAt is null && invite.RevokedAt is null)
+                {
+                    invite.RevokedAt = clock.GetUtcNow();
+                    await db.SaveChangesAsync();
+                    await transaction.CommitAsync();
+                }
+
+                return Results.NoContent();
+            }))
         .RequireAuthorization(CollectionPolicies.Manage);
 
         // What the person who opened the link is told before they decide to join. The token is the secret, so it
         // answers without a sign-in too, and the page can say what the invite is before asking someone to sign in.
         // Signed in, it also says whether they are in already.
         app.MapGet("/invites/{token}", async (
-            string token, HttpContext http, CurrentPerson current, StiklingDbContext db, TimeProvider clock, IMemoryCache cache) =>
+            string token, HttpContext http, CurrentPerson current, StiklingDbContext db, TimeProvider clock, IMemoryCache cache, CancellationToken cancellation) =>
         {
             if (!LooksLikeToken(token))
                 return Results.NotFound();
 
-            var person = http.User.Identity?.IsAuthenticated == true ? await current.FindOrCreateAsync() : null;
+            // Only looked up, never made here: an address anyone can open shouldn't create accounts
+            var person = http.User.Identity?.IsAuthenticated == true ? await current.FindAsync() : null;
             var hash = InviteTokens.Hash(token);
-            var invite = await db.Invites.AsNoTracking().SingleOrDefaultAsync(i => i.TokenHash == hash);
+            var invite = await db.Invites.AsNoTracking().SingleOrDefaultAsync(i => i.TokenHash == hash, cancellation);
             if (invite is null || !InviteTokens.HashMatches(invite.TokenHash, hash))
                 return Results.NotFound();
             if (!invite.IsOpen(clock.GetUtcNow()))
@@ -169,18 +184,23 @@ public static class InviteEndpoints
 
             var collection = await db.Collections.Where(c => c.Id == invite.CollectionId)
                 .Select(c => new { c.Name, OwnerName = db.People.Where(p => p.Id == c.OwnerPersonId).Select(p => p.Name).FirstOrDefault() })
-                .SingleAsync();
-            var invitedBy = await db.People.Where(p => p.Id == invite.CreatedBy).Select(p => p.Name).SingleOrDefaultAsync();
+                .SingleOrDefaultAsync(cancellation);
+            // The collection was deleted a moment ago, and the invite with it
+            if (collection is null)
+                return Gone();
+            var invitedBy = await db.People.Where(p => p.Id == invite.CreatedBy).Select(p => p.Name).SingleOrDefaultAsync(cancellation);
             var already = person is not null
-                && await db.Memberships.AnyAsync(m => m.CollectionId == invite.CollectionId && m.PersonId == person.Id);
+                && await db.Memberships.AnyAsync(m => m.CollectionId == invite.CollectionId && m.PersonId == person.Id, cancellation);
 
             // Only how many there are, never names or photos. Counting reads every plant and cutting, and anyone with
             // the link can ask, so the counts are kept for a couple of minutes
             var (plantCount, cuttingCount) = await cache.GetOrCreateAsync($"invite-counts:{invite.CollectionId}", async entry =>
             {
                 entry.AbsoluteExpirationRelativeToNow = CountsKeptFor;
-                var plants = await LiveAsync<Plant>(db, invite.CollectionId, "plants");
-                var propagations = await LiveAsync<Propagation>(db, invite.CollectionId, "propagations");
+                // The server's cache is bounded, and each entry counts as one
+                entry.Size = 1;
+                var plants = await LiveAsync<Plant>(db, invite.CollectionId, "plants", cancellation);
+                var propagations = await LiveAsync<Propagation>(db, invite.CollectionId, "propagations", cancellation);
                 return CollectionCounts.Of(plants, propagations);
             });
 
@@ -203,53 +223,60 @@ public static class InviteEndpoints
             if (found is null || !InviteTokens.HashMatches(found.TokenHash, hash))
                 return Results.NotFound();
 
-            await using var transaction = await db.Database.BeginTransactionAsync();
-            await db.LockCollectionAsync(found.CollectionId);
-
-            // Read again with the collection locked, since someone else may have just used it
-            var invite = await db.Invites.SingleAsync(i => i.TokenHash == hash);
-            var collection = await db.Collections.SingleAsync(c => c.Id == invite.CollectionId);
-            var members = await db.Memberships.Where(m => m.CollectionId == invite.CollectionId).ToListAsync();
-
-            // Someone who is in already isn't changed, and the invite stays open for the one it was meant for
-            if (members.SingleOrDefault(m => m.PersonId == person.Id) is { } existing)
-                return Results.Ok(await SummaryAsync(db, collection, existing));
-
-            if (!invite.IsOpen(now))
-                return Gone();
-
-            if (string.IsNullOrWhiteSpace(person.Name))
-                return Results.ValidationProblem(new Dictionary<string, string[]> { ["name"] = ["Set your name before you join."] });
-
-            if (members.Count >= PeopleRules.MaxMembers)
+            return await db.RetryingAsync(async () =>
             {
-                return Results.Problem(
-                    $"This collection already has {PeopleRules.MaxMembers} people.",
-                    statusCode: StatusCodes.Status409Conflict,
-                    extensions: new Dictionary<string, object?> { ["problem"] = "full" });
-            }
+                await using var transaction = await db.Database.BeginTransactionAsync();
+                await db.LockCollectionAsync(found.CollectionId);
 
-            var membership = new Membership
-            {
-                CollectionId = collection.Id,
-                PersonId = person.Id,
-                Role = invite.Role,
-                ManagesPeople = invite.ManagesPeople,
-                CreatedAt = now,
-            };
-            db.Memberships.Add(membership);
-            invite.UsedBy = person.Id;
-            invite.UsedAt = now;
+                // Read again with the collection locked, since someone else may have just used it, or the
+                // collection may have been deleted with its invites
+                var invite = await db.Invites.SingleOrDefaultAsync(i => i.TokenHash == hash);
+                var collection = invite is null ? null : await db.Collections.SingleOrDefaultAsync(c => c.Id == invite.CollectionId);
+                if (invite is null || collection is null)
+                    return Gone();
+                var members = await db.Memberships.Where(m => m.CollectionId == invite.CollectionId).ToListAsync();
 
-            if (await db.FormerMembers.FindAsync(collection.Id, person.Id) is { } former)
-                db.FormerMembers.Remove(former);
+                // Someone who is in already isn't changed, and the invite stays open for the one it was meant for
+                if (members.SingleOrDefault(m => m.PersonId == person.Id) is { } existing)
+                    return Results.Ok(await SummaryAsync(db, collection, existing));
 
-            await db.SaveChangesAsync();
-            await transaction.CommitAsync();
+                if (!invite.IsOpen(now))
+                    return Gone();
 
-            return Results.Ok(await SummaryAsync(db, collection, membership));
+                if (string.IsNullOrWhiteSpace(person.Name))
+                    return Results.ValidationProblem(new Dictionary<string, string[]> { ["name"] = ["Set your name before you join."] });
+
+                if (members.Count >= PeopleRules.MaxMembers)
+                {
+                    return Results.Problem(
+                        $"This collection already has {PeopleRules.MaxMembers} people.",
+                        statusCode: StatusCodes.Status409Conflict,
+                        extensions: new Dictionary<string, object?> { ["problem"] = "full" });
+                }
+
+                var membership = new Membership
+                {
+                    CollectionId = collection.Id,
+                    PersonId = person.Id,
+                    Role = invite.Role,
+                    ManagesPeople = invite.ManagesPeople,
+                    CreatedAt = now,
+                };
+                db.Memberships.Add(membership);
+                invite.UsedBy = person.Id;
+                invite.UsedAt = now;
+
+                if (await db.FormerMembers.FindAsync(collection.Id, person.Id) is { } former)
+                    db.FormerMembers.Remove(former);
+
+                await db.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                return Results.Ok(await SummaryAsync(db, collection, membership));
+            });
         })
-        .RequireAuthorization();
+        .RequireAuthorization()
+        .WithJsonBodyLimit(JsonBodyLimits.Small);
 
         return app;
     }
@@ -264,12 +291,12 @@ public static class InviteEndpoints
             await db.People.Where(p => p.Id == collection.OwnerPersonId).Select(p => p.Name).FirstOrDefaultAsync());
 
     // The collection's records of one kind that aren't deleted, read as the public collection page reads them
-    private static async Task<List<T>> LiveAsync<T>(StiklingDbContext db, Guid collectionId, string kind) where T : Entity
+    private static async Task<List<T>> LiveAsync<T>(StiklingDbContext db, Guid collectionId, string kind, CancellationToken cancellation) where T : Entity
     {
         var rows = await db.Records.AsNoTracking()
             .Where(r => r.CollectionId == collectionId && r.Kind == kind && r.DeletedAt == null)
             .Select(r => r.Data)
-            .ToListAsync();
+            .ToListAsync(cancellation);
         return rows.Select(SharePageEndpoints.Read<T>).OfType<T>().ToList();
     }
 

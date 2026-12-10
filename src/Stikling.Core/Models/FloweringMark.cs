@@ -2,6 +2,8 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Strings = Stikling.Core.Resources;
 
+using Stikling.Core.Models.Json;
+
 namespace Stikling.Core.Models;
 
 /// <summary>How far along a flowering is. A mark says which of these a plant had reached.</summary>
@@ -17,31 +19,6 @@ public enum FloweringStage
     Done
 }
 
-/// <summary>Writes the stage as text and reads a name this version doesn't know as null.</summary>
-public sealed class TolerantFloweringStageConverter : JsonConverter<FloweringStage?>
-{
-    public override bool HandleNull => true;
-
-    public override FloweringStage? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-    {
-        if (reader.TokenType == JsonTokenType.String
-            && Enum.TryParse<FloweringStage>(reader.GetString(), out var value)
-            && Enum.IsDefined(value))
-            return value;
-        // Skip throws when a backup is read from a stream in parts. A converter always gets the whole value, so TrySkip is enough.
-        reader.TrySkip();
-        return null;
-    }
-
-    public override void Write(Utf8JsonWriter writer, FloweringStage? value, JsonSerializerOptions options)
-    {
-        if (value is { } v)
-            writer.WriteStringValue(v.ToString());
-        else
-            writer.WriteNullValue();
-    }
-}
-
 /// <summary>
 /// A plant reached a stage of flowering on a day. A flowering is worked out from the marks, not
 /// stored, so two devices marking the same plant only add records and never overwrite each other.
@@ -54,7 +31,7 @@ public sealed class FloweringMark : Entity
     /// Null when a later version wrote a stage this one doesn't know. Such a mark is kept but
     /// ignored, so it isn't lost and doesn't stop anything loading.
     /// </summary>
-    [JsonConverter(typeof(TolerantFloweringStageConverter))]
+    [JsonConverter(typeof(TolerantNullableEnumConverter<FloweringStage>))]
     public FloweringStage? Stage { get; set; }
 
     /// <summary>A whole day for marks made now. A past flowering can be told as a month or a year.</summary>

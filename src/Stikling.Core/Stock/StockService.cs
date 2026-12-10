@@ -26,16 +26,23 @@ public sealed class StockService(
 {
     public async Task<StockView> GetAsync()
     {
-        var all = await entries.GetAllAsync();
+        var entriesTask = entries.GetAllAsync();
+        var goneTask = GoneSourcesAsync(entriesTask);
+        var suppliesTask = supplies.GetAllAsync();
+        var itemsTask = items.GetAllAsync();
+        var productsTask = products.GetAllAsync();
+        var potsTask = pots.GetAllAsync();
+        await Task.WhenAll(entriesTask, goneTask, suppliesTask, itemsTask, productsTask, potsTask);
+
         return StockView.Build(
-            await supplies.GetAllAsync(),
-            all,
-            await items.GetAllAsync(),
-            await products.GetAllAsync(),
-            await pots.GetAllAsync(),
+            suppliesTask.Result,
+            entriesTask.Result,
+            itemsTask.Result,
+            productsTask.Result,
+            potsTask.Result,
             time.LocalDay,
             time.Today(),
-            await GoneSourcesAsync(all));
+            goneTask.Result);
     }
 
     /// <summary>
@@ -80,24 +87,34 @@ public sealed class StockService(
     /// batch that is deleted counts as gone too: deleting a batch gives back what its mixings took, and a
     /// top-up saved on another device while the batch was being deleted is given back the same way.
     /// </summary>
-    private async Task<HashSet<Guid>> GoneSourcesAsync(IReadOnlyList<SupplyEntry> all)
+    private async Task<HashSet<Guid>> GoneSourcesAsync(Task<IReadOnlyList<SupplyEntry>> entriesTask)
     {
+        var all = await entriesTask;
+        var mixingsTask = batchMixings is not null ? batchMixings.GetAllAsync() : null;
+        var batchesTask = batches is not null ? batches.GetAllAsync() : null;
+        var feedMixingsTask = feedMixings is not null ? feedMixings.GetAllAsync() : null;
+        var loads = new List<Task>();
+        if (mixingsTask is not null) loads.Add(mixingsTask);
+        if (batchesTask is not null) loads.Add(batchesTask);
+        if (feedMixingsTask is not null) loads.Add(feedMixingsTask);
+        await Task.WhenAll(loads);
+
         var live = new HashSet<Guid>();
         var known = false;
-        if (batchMixings is not null)
+        if (mixingsTask is not null)
         {
-            var mixings = await batchMixings.GetAllAsync();
-            if (batches is not null)
+            var mixings = mixingsTask.Result;
+            if (batchesTask is not null)
             {
-                var liveBatches = (await batches.GetAllAsync()).Select(b => b.Id).ToHashSet();
+                var liveBatches = batchesTask.Result.Select(b => b.Id).ToHashSet();
                 mixings = [.. mixings.Where(m => liveBatches.Contains(m.BatchId))];
             }
             live.UnionWith(mixings.Select(m => m.Id));
             known = true;
         }
-        if (feedMixings is not null)
+        if (feedMixingsTask is not null)
         {
-            live.UnionWith((await feedMixings.GetAllAsync()).Select(m => m.Id));
+            live.UnionWith(feedMixingsTask.Result.Select(m => m.Id));
             known = true;
         }
 

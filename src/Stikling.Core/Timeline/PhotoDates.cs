@@ -77,9 +77,9 @@ public static partial class PhotoDates
 
     private static bool TryDay(Match match, out DateOnly day)
     {
-        var year = int.Parse(match.Groups["year"].Value);
-        var month = int.Parse(match.Groups["month"].Value);
-        var dayOfMonth = int.Parse(match.Groups["day"].Value);
+        var year = int.Parse(match.Groups["year"].Value, CultureInfo.InvariantCulture);
+        var month = int.Parse(match.Groups["month"].Value, CultureInfo.InvariantCulture);
+        var dayOfMonth = int.Parse(match.Groups["day"].Value, CultureInfo.InvariantCulture);
         var valid = month is >= 1 and <= 12 && dayOfMonth >= 1 && dayOfMonth <= DateTime.DaysInMonth(year, month);
         day = valid ? new DateOnly(year, month, dayOfMonth) : default;
         return valid;
@@ -87,9 +87,9 @@ public static partial class PhotoDates
 
     private static bool TryTime(Match match, out TimeOnly time)
     {
-        var hour = int.Parse(match.Groups["hour"].Value);
-        var minute = int.Parse(match.Groups["minute"].Value);
-        var second = int.Parse(match.Groups["second"].Value);
+        var hour = int.Parse(match.Groups["hour"].Value, CultureInfo.InvariantCulture);
+        var minute = int.Parse(match.Groups["minute"].Value, CultureInfo.InvariantCulture);
+        var second = int.Parse(match.Groups["second"].Value, CultureInfo.InvariantCulture);
         var valid = hour < 24 && minute < 60 && second < 60;
         time = valid ? new TimeOnly(hour, minute, second) : default;
         return valid;
@@ -97,10 +97,11 @@ public static partial class PhotoDates
 
     // A year from 2000 on, then month and day with the same separator (or none) between them.
     // A time may follow. Without one, the date can't run on into more digits, so a long number
-    // that happens to start with 20 isn't read as a date.
+    // that happens to start with 20 isn't read as a date. Digits are [0-9], since \d would also take
+    // digits of other scripts that int.Parse refuses (and ECMAScript can't go with IgnorePatternWhitespace).
     [GeneratedRegex("""
-        (?<!\d)(?<year>20\d{2})(?<sep>[-_.]?)(?<month>\d{2})\k<sep>(?<day>\d{2})
-        (?: (?:[-_\sT]|\sat\s) (?<hour>\d{2})[-_.:]?(?<minute>\d{2})[-_.:]?(?<second>\d{2}) | (?!\d) )
+        (?<![0-9])(?<year>20[0-9]{2})(?<sep>[-_.]?)(?<month>[0-9]{2})\k<sep>(?<day>[0-9]{2})
+        (?: (?:[-_\sT]|\sat\s) (?<hour>[0-9]{2})[-_.:]?(?<minute>[0-9]{2})[-_.:]?(?<second>[0-9]{2}) | (?![0-9]) )
         """, RegexOptions.IgnorePatternWhitespace)]
     private static partial Regex DateInName();
 }

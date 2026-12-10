@@ -1,6 +1,8 @@
 using System.Text.Json.Serialization;
 using Strings = Stikling.Core.Resources;
 
+using Stikling.Core.Models.Json;
+
 namespace Stikling.Core.Models;
 
 /// <summary>What a loose supply is for. Stored as text, and an unknown name reads as null, which counts as Other.</summary>
@@ -54,6 +56,16 @@ public sealed class Supply : Entity
 
     public string? Notes { get; set; }
 
+    /// <summary>The day the bottle or pack was opened, when the person says. Nothing is calculated without it.</summary>
+    public DateOnly? OpenedOn { get; set; }
+
+    /// <summary>How many months it keeps once opened, from the label. With <see cref="OpenedOn"/> it gives the use-by day.</summary>
+    public int? KeepsMonths { get; set; }
+
+    /// <summary>The day to use it by: the opened day plus the months it keeps. Null unless both are set.</summary>
+    [JsonIgnore]
+    public DateOnly? UseBy => KeepsMonths.UseByFrom(OpenedOn);
+
     /// <summary>The kind, with a missing or unknown one counted as Other.</summary>
     [JsonIgnore]
     public SupplyKind EffectiveKind => Kind ?? SupplyKind.Other;
@@ -74,6 +86,18 @@ public sealed class Supply : Entity
 
     public Supply Copy() => (Supply)MemberwiseClone();
 
-    public IReadOnlyList<string> Validate() =>
-        ProductId is null && string.IsNullOrWhiteSpace(Name) ? [Strings.Stock.SupplyNeedsName] : [];
+    public IReadOnlyList<string> Validate() => Validate(null);
+
+    /// <summary>The same, and an opened day after <paramref name="today"/> is refused when it is given.</summary>
+    public IReadOnlyList<string> Validate(DateOnly? today)
+    {
+        var errors = new List<string>();
+        if (ProductId is null && string.IsNullOrWhiteSpace(Name))
+            errors.Add(Strings.Stock.SupplyNeedsName);
+        if (!KeepsMonths.IsValidKeeps())
+            errors.Add(Strings.Stock.KeepsMonthsRange);
+        if (today is { } day && OpenedOn > day)
+            errors.Add(Strings.Stock.OpenedInFuture);
+        return errors;
+    }
 }

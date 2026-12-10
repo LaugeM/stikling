@@ -2,37 +2,45 @@
 
 The app is static files on GitHub Pages at https://stikling.app. The sync API runs on Azure, described in Bicep in `infra/`:
 
-- **Container Apps** runs the API from the image the workflow pushes to `ghcr.io/laugem/stikling-api`. It answers on two names, `api.stikling.app` for the app and `share.stikling.app` for the public pages of share links. They are the same container app, and `Share__Host` and `Share__BaseUrl` tell the API which is which. It sleeps when nobody uses it, so the first request after a quiet spell waits a few seconds. `apiMinReplicas = 1` in `infra/main.bicepparam` keeps one copy awake instead, for about $4 a month. Together with the database that comes to more than the monthly budget, so it stays at 0.
+- **Container Apps** runs the API from the image the workflow pushes to `ghcr.io/laugem/stikling-api`. It answers on two names, `api.stikling.app` for the app and `share.stikling.app` for the public pages of share links. They are the same container app, and `Share__Host` and `Share__BaseUrl` tell the API which is which. It sleeps when nobody uses it, so the first request after a quiet spell waits a few seconds. `apiMinReplicas = 1` in `infra/main.bicepparam` keeps one copy awake instead, for about $4 a month. Together with the database that comes to more than the monthly budget, so it stays at 0. A startup and a liveness probe ask `/health/live`, which doesn't touch the database, and a readiness probe asks `/health`, which does. The startup probe gives the API about 3 minutes to apply its migrations and start listening.
 - **Azure SQL** on the Basic tier, about $5 a month, which is always on and holds up to 2 GB. It used to be on the free serverless offer, but that paused after about 20 minutes without use and took close to a minute to wake, so a sync after a break waited that long. Each time the API started it woke the database too, so bots hitting the API used most of the month's free amount in the first four days of October.
 - **Log Analytics** for the API's logs, capped at 0.15 GB a day so it stays inside the free 5 GB a month.
 - **Blob Storage** for the photo images.
-- **Key Vault** (`kvstikling` and a part that is fixed per resource group) holds the secrets: the key invite links are encrypted with, the private key for push notifications, and the tokens for Trefle and Pl@ntNet. Its name is the `keyVaultName` output of the deploy. It uses Azure role-based access, and the API's identity may read secrets from it. The secret is read when a revision of the API or a run of the job starts, so the Standard tier, which charges per 10,000 operations, costs next to nothing.
-- **A Container Apps job**, `stikling-notify`, sends the daily notifications. It is the API's image started every 15 minutes with the argument `send-notifications`, and it runs for a few seconds and exits. That is about 2,900 runs a month, well inside Container Apps' free grant. It only exists once notifications are turned on, see below.
+- **Key Vault** (`kvstikling` and a part that is fixed per resource group) holds the secrets: the key invite links are encrypted with, the private key for push notifications, and the tokens for Trefle and Pl@ntNet. Its name is the `keyVaultName` output of the deploy. It uses Azure role-based access, and the API's identity may read secrets from it. The notification job's identity may read only `vapid-private-key`. Purge protection is on, so a deleted vault or secret can be recovered for 90 days and can't be purged before that. It can't be turned off again. The secret is read when a revision of the API or a run of the job starts, so the Standard tier, which charges per 10,000 operations, costs next to nothing.
+- **A Container Apps job**, `stikling-notify`, sends the daily notifications. It is the API's image started every 15 minutes with the argument `send-notifications`, and it runs for a few seconds and exits. That is about 2,900 runs a month, well inside Container Apps' free grant. It only exists once notifications are turned on, see below. It has an identity of its own, `id-stikling-notify`, which can read the database and the VAPID key and nothing else, once it has its user in the database (see "The notification job's identity").
 - **A budget** of 50 kr. a month on the subscription. The subscription bills in Danish kroner, so the budget's amount is in kroner too, and an amount written as dollars would be read as kroner. 50 kr. is about $8 a month, or $96 a year, against the $100 a year from Azure for Students. It emails support@stikling.app at half and all of the monthly amount, and runs the cost stop below.
 
-Nothing has a password. The API signs in to the database and storage as its own managed identity (`id-stikling-api`), which is also the database's admin, so the API applies its migrations when it starts. GitHub Actions deploys as another identity (`id-stikling-deploy`) that trusts the main branch of this repository. It can change the Container App, the notification job and the environment, but not the database, the storage or who has access to them.
+Nothing has a password. The API signs in to the database and storage as its own managed identity (`id-stikling-api`), which is also the database's admin until an Entra group takes that over (see "Looking at the database"), so the API applies its migrations when it starts. GitHub Actions deploys as another identity (`id-stikling-deploy`) that trusts the main branch of this repository. It can change the Container App, the notification job and the environment, but not the database, the storage or who has access to them.
 
 Sign-in goes through Clerk's production instance on `clerk.stikling.app`, with Google, Facebook and Discord set up with our own credentials from Google Cloud, Meta for Developers and Discord's developer portal. The free Clerk plan allows three social sign-ins.
 
 ## The cost stop
 
-A budget can only send emails, and when the Azure for Students credit runs out, the whole subscription is switched off. So `infra/cost-stop.bicep` stops the API when the month's budget is spent. The app keeps working on each device, and changes wait there until the API is back. At 02:00 UTC on the 1st of each month, a second Logic App starts the API again if it isn't running, which also undoes a stop made by hand.
+A budget can only send emails, and when the Azure for Students credit runs out, the whole subscription is switched off. So `infra/cost-stop.bicep` stops the API when the month's budget is spent. The app keeps working on each device, and changes wait there until the API is back. At 02:00 UTC on the 1st of each month, a second Logic App starts the API again if it is stopped, which also undoes a stop made by hand. An API that is starting, updating or failed is left alone.
 
-The stop also switches the notification job to manual, so it stops running every 15 minutes, and the start on the 1st puts it back on its schedule. The start does that every month, not only after a stop, so a hand deploy can't leave the job on manual for long. Doing it when the job is already on its schedule changes nothing.
+The stop also switches the notification job to manual, clearing its schedule, so it stops running every 15 minutes, and the start on the 1st puts it back on its schedule. The start does that every month, not only after a stop, so a hand deploy can't leave the job on manual for long. Doing it when the job is already on its schedule changes nothing.
 
 The database can't be stopped. Basic is always on and is already the cheapest tier, and a database that has been on a paid tier can't go back to the free offer. It costs about $0.16 a day whatever happens, so a month that reaches the budget early can still end a few dollars over it. In a normal month the API costs nothing, since Azure's free amount for Container Apps covers about 200 hours of it being awake, so the stop is there for something unusual like a bot keeping it busy or a bug that makes the app sync in a loop.
 
-Every stop and start of the API sends an email to the budget's addresses, and so does one that fails. Switching the job only sends an email when it fails. Azure works out costs several hours late, so the stop comes up to a day after the line is crossed.
+Every stop and start of the API sends an email to the budget's addresses, and so does one that fails. Switching the job only sends an email when it fails. A run of either Logic App that fails sends an email too (`stikling-cost-stop-run-failed`, a metric alert on failed runs), which also catches a run that never reached Azure's management API, like one whose sign-in failed. Azure works out costs several hours late, so the stop comes up to a day after the line is crossed.
 
 While the API is stopped, a new version can't be checked after it's deployed, so the workflow's last step fails. To bring it back before the 1st, open `logic-stikling-month-start` in the portal and click Run on its overview page.
 
 ## Deploying a new version
 
-Merging to main does it. The workflow pushes the API's image and moves the Container App to it, then the notification job too if there is one, and GitHub Pages gets the app.
+Merging to main does it. Every run, pull requests included, first looks for secrets with gitleaks, builds the Bicep, fails on NuGet packages with known vulnerabilities, and runs the JS and Python tests next to the .NET ones. On main, the workflow then:
+
+1. Pushes the API's image, tagged with the commit.
+2. Moves the Container App to it, unless the API already runs a newer commit of main.
+3. Waits until `/health` answers healthy with the new commit in its `X-Stikling-Commit` header, so it knows the new revision is the one answering and not the old one.
+4. Moves the notification job to the same image, and points the `main` tag at it.
+5. Deploys the app to GitHub Pages, after the API, so the app never reaches people before the API it expects. It skips this when the site already serves a newer commit (the `stikling-release` meta tag on the front page), and one Pages deploy runs at a time.
+
+Every action in the workflow is pinned to the commit of a release, and Dependabot proposes new versions of them and of the NuGet packages each week.
 
 ## Security headers
 
-GitHub Pages can't send headers, so the app's Content Security Policy is a meta tag that `.github/scripts/prepare-pages.py` adds to every page at deploy. It allows the app's own files and the outside services it talks to: Clerk, the API and Sentry (taken from `appsettings.Production.json`), Cloudflare Turnstile for Clerk's bot check, Google's sign-in and Photos picker, and Pl@ntNet. Inline scripts are allowed by their hash, worked out at deploy. Locally there is no policy, since the dev server adds scripts of its own.
+GitHub Pages can't send headers, so the app's Content Security Policy is a meta tag that `.github/scripts/prepare-pages.py` adds to every page at deploy. It allows the app's own files and the outside services it talks to: Clerk, the API and Sentry (taken from `appsettings.Production.json`), Cloudflare Turnstile for Clerk's bot check, Google's sign-in and Photos picker, and Pl@ntNet. Images may also come from the API (photos of a plant someone sent) and from the share host, `share.stikling.app` (a friend's covers on Compare); `ContentSecurityPolicyTests` checks both are in `img-src`. Inline scripts are allowed by their hash, worked out at deploy. Locally there is no policy, since the dev server adds scripts of its own.
 
 A feature that loads a script, a frame or an image from a new place, or calls a new service from the browser, has to add it there. Otherwise it works locally and is blocked on stikling.app. To check, publish, run the two steps from the workflow, serve `release/wwwroot` and look for "Content Security Policy" in the console.
 
@@ -42,7 +50,7 @@ The API sends HSTS for a year and `X-Content-Type-Options: nosniff` on everythin
 
 ## Changing the Azure resources
 
-The Bicep isn't deployed by the workflow, since that would need the right to hand out roles. Deploy it from your own machine after `az login`:
+The Bicep isn't deployed by the workflow, since that would need the right to hand out roles. The workflow only builds it, with Bicep 0.49.2 or newer, which has the types for every API version used (`az bicep upgrade`). Deploy it from your own machine after `az login`:
 
 ```bash
 az deployment sub create --location polandcentral --template-file infra/main.bicep --parameters infra/main.bicepparam
@@ -143,7 +151,7 @@ Session tracking, tracing and replays are turned off in code on purpose. What th
 Both the SQL server and the Key Vault answer on public addresses. This was looked at in November 2026 and left as it is. What protects them:
 
 - **SQL**: no SQL logins exist, only Microsoft Entra sign-in with the API's identity as the admin (`azureADOnlyAuthentication`). The only firewall rule is the one that lets Azure's own services through (`0.0.0.0`). Anyone can reach the port, but nobody can sign in without a token for that identity, and the connection is TLS 1.2 or newer.
-- **Key Vault**: role-based access only, and the API's identity is the only one that may read secrets. Nothing is reachable without a token for it.
+- **Key Vault**: role-based access only. The API's identity may read its secrets, and the notification job's identity only the VAPID key. Nothing is reachable without a token for one of them.
 
 Private endpoints would close the public port, but they don't fit:
 
@@ -159,4 +167,38 @@ If the budget grows or the app gets real money behind it, revisit this.
 
 ## Looking at the database
 
-Only the API's identity can sign in to the database. To look at it yourself, make your own account the admin for a while under Microsoft Entra ID on the SQL server in the portal, and set it back to `id-stikling-api` afterwards. The API can't reach the database while you are the admin.
+Until the steps below are done, only the API's identity can sign in to the database, since it is the server's Entra admin. To look at it then, make your own account the admin for a while under Microsoft Entra ID on the SQL server in the portal, and set it back to `id-stikling-api` afterwards. The API can't reach the database while you are the admin, so the app can't sync until it is set back.
+
+### Moving the admin to a group
+
+An Entra group as the admin, with the API as a user in the database, lets a person in the group look at the database while the API keeps running. The order matters: the API keeps its admin rights through the group until it has a user of its own.
+
+1. Make the group, and note its `id`:
+   `az ad group create --display-name sql-stikling-admins --mail-nickname sql-stikling-admins`
+2. Add yourself and the API's identity to it:
+   `az ad group member add --group sql-stikling-admins --member-id "$(az ad signed-in-user show --query id -o tsv)"`
+   `az ad group member add --group sql-stikling-admins --member-id "$(az identity show -g rg-stikling -n id-stikling-api --query principalId -o tsv)"`
+3. Set `sqlAdminGroupName = 'sql-stikling-admins'` and `sqlAdminGroupId` to the group's id in `infra/main.bicepparam`, commit it and deploy the Bicep. The API is still an admin through the group, so it keeps working.
+4. Sign in to the database as yourself (the server name is the `sqlServerName` output), for example with the query editor in the portal or `sqlcmd -S <server>.database.windows.net -d stikling -G`, and give the API and the notification job users of their own. The SID is the client id of each identity (the `apiIdentityClientId` and `notifyIdentityClientId` outputs), so SQL doesn't need to look them up in Entra:
+
+   ```sql
+   DECLARE @api nvarchar(100) = CONVERT(nvarchar(100), CAST(CAST('<apiIdentityClientId>' AS uniqueidentifier) AS varbinary(16)), 1);
+   EXEC('CREATE USER [id-stikling-api] WITH SID = ' + @api + ', TYPE = E');
+   ALTER ROLE db_owner ADD MEMBER [id-stikling-api];
+
+   DECLARE @notify nvarchar(100) = CONVERT(nvarchar(100), CAST(CAST('<notifyIdentityClientId>' AS uniqueidentifier) AS varbinary(16)), 1);
+   EXEC('CREATE USER [id-stikling-notify] WITH SID = ' + @notify + ', TYPE = E');
+   ALTER ROLE db_datareader ADD MEMBER [id-stikling-notify];
+   ALTER ROLE db_datawriter ADD MEMBER [id-stikling-notify];
+   ```
+
+   `db_owner` is what the API needs to apply its migrations.
+5. Take the API out of the group, so it is only the owner of this one database:
+   `az ad group member remove --group sql-stikling-admins --member-id "$(az identity show -g rg-stikling -n id-stikling-api --query principalId -o tsv)"`
+   Restart the API's revision and check that `/health` still answers healthy. If it doesn't, add it to the group again while you look.
+
+From then on, anyone in the group can sign in to the database as themselves, and the API isn't affected.
+
+### The notification job's identity
+
+The job runs as the API's identity until `notifyOwnIdentity` is on. Its own identity, `id-stikling-notify`, exists from the first deploy with this setting, but it can't sign in to the database before it has a user there. Once step 4 above has made that user, set `notifyOwnIdentity = true` in `infra/main.bicepparam`, commit it and deploy the Bicep. Then check that a run succeeds: `az containerapp job execution list --name stikling-notify --resource-group rg-stikling -o table` after 15 minutes. To go back, set it to `false` and deploy again.

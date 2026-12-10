@@ -47,6 +47,15 @@ param plantFactsTrefleOn bool = false
 @description('Turns on plant identification: the API reads the Pl@ntNet key from the Key Vault secret plantnet-api-key. Leave it off until the secret is set, see docs/ops/hosting.md.')
 param identificationOn bool = false
 
+@description('Whether the notification job runs as its own identity, id-stikling-notify. Turn it on once that identity has a user in the database, see docs/ops/hosting.md. Off, the job runs as the API\'s identity.')
+param notifyOwnIdentity bool = false
+
+@description('The display name of the Microsoft Entra group that is the SQL server\'s admin. Empty keeps the API\'s identity as the admin. See docs/ops/hosting.md before setting it.')
+param sqlAdminGroupName string = ''
+
+@description('The object id of that group.')
+param sqlAdminGroupId string = ''
+
 @description('The monthly spending that the budget warns about, in the subscription\'s currency, which is Danish kroner and not dollars.')
 param monthlyBudget int
 
@@ -79,6 +88,9 @@ module resources 'resources.bicep' = {
     vapidPublicKey: vapidPublicKey
     plantFactsTrefleOn: plantFactsTrefleOn
     identificationOn: identificationOn
+    notifyOwnIdentity: notifyOwnIdentity
+    sqlAdminGroupName: sqlAdminGroupName
+    sqlAdminGroupId: sqlAdminGroupId
   }
 }
 
@@ -91,6 +103,7 @@ module costStop 'cost-stop.bicep' = {
     jobName: resources.outputs.notifyJobName
     environmentName: resources.outputs.environmentName
     apiIdentityName: resources.outputs.apiIdentityName
+    notifyIdentityName: resources.outputs.notifyIdentityName
     emails: budgetEmails
   }
 }
@@ -142,3 +155,6 @@ output shareDnsTarget string = resources.outputs.apiDnsTarget
 output shareDomainVerificationId string = resources.outputs.apiDomainVerificationId
 output deployClientId string = resources.outputs.deployClientId
 output keyVaultName string = resources.outputs.keyVaultName
+output sqlServerName string = resources.outputs.sqlServerName
+output apiIdentityClientId string = resources.outputs.apiIdentityClientId
+output notifyIdentityClientId string = resources.outputs.notifyIdentityClientId

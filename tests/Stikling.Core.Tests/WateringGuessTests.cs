@@ -414,6 +414,26 @@ public class WateringGuessTests
     }
 
     [Fact]
+    public void A_trend_that_is_almost_flat_says_nothing()
+    {
+        var on = new DateOnly(2026, 5, 4);
+
+        // One point a day from 7 reaches 3 in four days
+        Assert.Equal(new DateOnly(2026, 5, 8), WateringGuess.ByTrend(on, 7, 3, -1));
+        // Never before the day after
+        Assert.Equal(new DateOnly(2026, 5, 5), WateringGuess.ByTrend(on, 7, 3, -50));
+        // Flat, rising, or only off zero by rounding: no day from the trend, and no overflow
+        Assert.Null(WateringGuess.ByTrend(on, 7, 3, 0));
+        Assert.Null(WateringGuess.ByTrend(on, 7, 3, 0.5));
+        Assert.Null(WateringGuess.ByTrend(on, 7, 3, -1e-12));
+        Assert.Null(WateringGuess.ByTrend(on, 7, 3, -double.Epsilon));
+        Assert.Null(WateringGuess.ByTrend(on, 7, 3, double.NaN));
+        // Up to a year ahead is still trusted
+        Assert.Equal(on.AddDays(WateringGuess.MaxTrendDays), WateringGuess.ByTrend(on, 7, 3, -4.0 / WateringGuess.MaxTrendDays));
+        Assert.Null(WateringGuess.ByTrend(on, 7, 3, -4.0 / (WateringGuess.MaxTrendDays + 1)));
+    }
+
+    [Fact]
     public void Still_wet_waits_a_quarter_of_the_usual_days()
     {
         Assert.Equal(2, WateringGuess.StillWetWait(7));

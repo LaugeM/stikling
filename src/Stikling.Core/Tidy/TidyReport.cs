@@ -47,8 +47,8 @@ public static class TidyChecks
         return $"tidy:same:{low:D}:{high:D}";
     }
 
-    /// <summary>A plant that is in the collection's own list: not deleted, not gone, not one that lives with someone else.</summary>
-    private static bool IsMine(Plant p) => !p.IsDeleted && p.Status == PlantStatus.Active && !p.LivesElsewhere;
+    /// <summary>A plant that is in the collection's own list: not deleted, not gone, not potted in with another, not one that lives with someone else.</summary>
+    private static bool IsMine(Plant p) => !p.IsDeleted && p.InCollection;
 
     public static TidyReport Build(TidyInput input)
     {
@@ -142,7 +142,8 @@ public static class TidyChecks
             .OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)];
     }
 
-    private static IReadOnlyList<SoilMix> UnusedMixes(TidyInput input)
+    /// <summary>The mixes no plant or propagation is in.</summary>
+    public static IReadOnlyList<SoilMix> UnusedMixes(TidyInput input)
     {
         var used = input.Plants.Where(p => !p.IsDeleted).Select(p => p.SoilMixId)
             .Concat(input.Propagations.Where(p => !p.IsDeleted).Select(p => p.SoilMixId))

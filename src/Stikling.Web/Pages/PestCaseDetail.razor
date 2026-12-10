@@ -342,6 +342,13 @@ else
 
             <dt>@Strings.Pests.CaseLast</dt>
             <dd>@(view.Last is { } last ? $"{Labels.Date(last.OccurredOn)} · {What(last)}" : Strings.Pests.CaseNoTreatments)</dd>
+
+            @* Only while the wait is still running: a day before the day it ends is inside it *@
+            @if (EatingWait.Covers(view.EatingWaitUntil, Today))
+            {
+                <dt>@Strings.Pests.CaseWaitBeforeEating</dt>
+                <dd>@F(Strings.Pests.WaitUntil, Labels.Date(view.EatingWaitUntil!.Value))</dd>
+            }
         </dl>
 
         @if (!string.IsNullOrWhiteSpace(view.Case.Notes))
@@ -436,6 +443,11 @@ else
                         {
                             @* The recipe as it was that day, not as it is now *@
                             <div class="treatment-recipe">@string.Join(" · ", treatment.Ingredients)</div>
+                        }
+                        @* Only for plants marked as eaten, and only while the wait runs *@
+                        @if (view.EatingWaitUntil is not null && treatment.EatingWaitUntil is { } waitUntil && EatingWait.Covers(waitUntil, Today))
+                        {
+                            <div class="treatment-recipe">@F(Strings.Pests.WaitUntil, Labels.Date(waitUntil))</div>
                         }
                         @if (treatment.TreatedPlantIds is not null)
                         {
@@ -564,12 +576,12 @@ else
         @if (confirmDelete)
         {
             <p class="mb-2">@Strings.Pests.CaseDeleteConfirm</p>
-            <button class="btn btn-danger btn-sm" @onclick="DeleteAsync">@Strings.Common.Delete</button>
-            <button class="btn btn-link btn-sm" @onclick="() => confirmDelete = false">@Strings.Common.Cancel</button>
+            <button type="button" class="btn btn-danger btn-sm" @onclick="DeleteAsync">@Strings.Common.Delete</button>
+            <button type="button" class="btn btn-link btn-sm" @onclick="() => confirmDelete = false">@Strings.Common.Cancel</button>
         }
         else
         {
-            <button class="btn btn-link btn-sm text-danger link-action" @onclick="() => confirmDelete = true">@Strings.Pests.CaseDelete</button>
+            <button type="button" class="btn btn-link btn-sm text-danger link-action" @onclick="() => confirmDelete = true">@Strings.Pests.CaseDelete</button>
         }
     </section>
     </IfCan>
@@ -627,8 +639,11 @@ else
     private (int Ticked, int Total)? roundProgress =>
         view is null ? null : TreatmentRound.InProgress(view.Case, treatments, view.Plants, Today);
 
+    private int loadGeneration; // bumped on every parameter set, so a reload that finishes late is dropped
+
     protected override async Task OnParametersSetAsync()
     {
+        var gen = ++loadGeneration;
         confirmDelete = false;
         logging = false;
         counting = false;
@@ -640,6 +655,8 @@ else
         removing = null;
         message = null;
         await ReloadAsync();
+        if (gen != loadGeneration)
+            return;
         loaded = true;
     }
 
@@ -647,26 +664,40 @@ else
 
     private async Task ReloadAsync()
     {
-        if (await Repository.GetAsync(Id) is not { } item)
+        var gen = loadGeneration;
+        var fetched = await Repository.GetAsync(Id);
+        if (gen != loadGeneration)
+            return;
+        if (fetched is not { } item)
         {
             view = null;
             return;
         }
 
         var all = await Treatments.GetAllAsync();
+        if (gen != loadGeneration)
+            return;
         treatments = PestService.TreatmentsFor(all, item.Id);
         mentionTargets = treatments.Any(t => t.Mentions is { Count: > 0 }) ? await MentionLookup.LiveTargetsAsync() : new HashSet<Guid>();
         catches = PestService.Catches(item, all);
         places = await RoomService.GetPlacesAsync();
+        if (gen != loadGeneration)
+            return;
         var plants = await PlantRepository.GetAllAsync();
+        if (gen != loadGeneration)
+            return;
         inCollection = [.. plants.Where(p => !p.IsDeleted && p.InCollection)];
         var settings = await SettingsService.GetAsync();
         putOffs = await PutOffService.GetAsync(Today);
+        if (gen != loadGeneration)
+            return;
         plans = (await PlanRepository.GetAllAsync())
             .OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
         view = PestService.Describe(item, plants, all, places, Today, settings.CleanWeeks ?? PestService.DefaultCleanWeeks, putOffs);
         neighbours = PestService.Neighbours(item, plants, await CaseRepository.GetAllAsync(), all, places);
+        if (gen != loadGeneration)
+            return;
         await LoadPhotosAsync(item, plants);
     }
 

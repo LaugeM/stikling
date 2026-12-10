@@ -1,6 +1,8 @@
 using System.Text.Json.Serialization;
 using Strings = Stikling.Core.Resources;
 
+using Stikling.Core.Models.Json;
+
 namespace Stikling.Core.Models;
 
 /// <summary>Something done to a plant. Stored as text like the other enums.</summary>

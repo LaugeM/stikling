@@ -236,7 +236,7 @@ public class PeopleSyncTests
     {
         public Task<SyncState?> GetStateAsync() => inner.GetStateAsync();
         public Task SaveStateAsync(SyncState state) => inner.SaveStateAsync(state);
-        public Task<IReadOnlyList<PendingRecord>> GetPendingAsync(IReadOnlyCollection<string> kinds, int max) => inner.GetPendingAsync(kinds, max);
+        public Task<IReadOnlyList<PendingRecord>> GetPendingAsync(IReadOnlyCollection<string> kinds, int max, string? after = null) => inner.GetPendingAsync(kinds, max, after);
         public Task MarkSentAsync(IReadOnlyList<PendingRecord> sent) => inner.MarkSentAsync(sent);
         public Task QueueAllAsync() => inner.QueueAllAsync();
         public Task<IReadOnlyList<JsonElement>> GetAsync(string kind, IReadOnlyCollection<Guid> ids) => inner.GetAsync(kind, ids);

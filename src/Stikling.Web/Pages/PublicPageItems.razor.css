@@ -149,3 +149,8 @@
     stroke-linecap: round;
     stroke-linejoin: round;
 }
+
+/* White on the lighter dark-theme green is too faint, so the tick takes the near-black ink of the add button */
+:root[data-bs-theme="dark"] .ppi-tick {
+    stroke: #0f1a13;
+}

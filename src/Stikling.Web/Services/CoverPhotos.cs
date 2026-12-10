@@ -33,9 +33,8 @@ public sealed class CoverPhotos(IPhotoRepository photos)
     /// <summary>Reads them again, e.g. when sync brought changes.</summary>
     public async Task RefreshAsync()
     {
-        var found = (await photos.GetOfKindAsync(SubjectType.Plant))
-            .Concat(await photos.GetOfKindAsync(SubjectType.Propagation))
-            .Where(p => p.IsReference)
+        var found = (await photos.GetAllAsync())
+            .Where(p => p.IsReference && p.SubjectType is SubjectType.Plant or SubjectType.Propagation)
             .Select(p => p.Id)
             .ToHashSet();
         var changed = !found.SetEquals(references);

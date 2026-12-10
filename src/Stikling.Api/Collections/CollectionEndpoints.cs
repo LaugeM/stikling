@@ -1,3 +1,4 @@
+using Stikling.Api.Auth;
 using Microsoft.EntityFrameworkCore;
 using Stikling.Api.Data;
 using Stikling.Api.People;
@@ -21,7 +22,7 @@ public static class CollectionEndpoints
 
     public static IEndpointRouteBuilder MapCollections(this IEndpointRouteBuilder app)
     {
-        var collection = app.MapGroup("/collections/{collectionId:guid}");
+        var collection = app.MapGroup("/collections/{collectionId:guid}").WithJsonBodyLimit(JsonBodyLimits.Small);
 
         collection.MapGet("", async (Guid collectionId, StiklingDbContext db) =>
         {
@@ -77,97 +78,109 @@ public static class CollectionEndpoints
             if (!PeopleRules.IsValidCombination(role, request.ManagesPeople))
                 return Results.ValidationProblem(new Dictionary<string, string[]> { ["managesPeople"] = ["Only an editor can manage people."] });
 
-            await using var transaction = await db.Database.BeginTransactionAsync();
-            await db.LockCollectionAsync(collectionId);
-            var state = await CollectionState.LoadAsync(db, collectionId);
+            return await db.RetryingAsync(async () =>
+            {
+                await using var transaction = await db.Database.BeginTransactionAsync();
+                await db.LockCollectionAsync(collectionId);
+                var state = await CollectionState.LoadAsync(db, collectionId);
 
-            if (state.RightsOf(http.Rights().PersonId) is not { } caller || !caller.Allows(CollectionRight.Manage))
-                return Forbidden();
-            if (state.Find(personId) is not { } target)
-                return Results.NotFound();
-            if (!PeopleRules.CanChange(caller, state.RightsOf(personId)!, request.ManagesPeople))
-                return Forbidden();
+                if (state.RightsOf(http.Rights().PersonId) is not { } caller || !caller.Allows(CollectionRight.Manage))
+                    return Forbidden();
+                if (state.Find(personId) is not { } target)
+                    return Results.NotFound();
+                if (!PeopleRules.CanChange(caller, state.RightsOf(personId)!, request.ManagesPeople))
+                    return Forbidden();
 
-            target.Role = role;
-            target.ManagesPeople = request.ManagesPeople;
-            await db.SaveChangesAsync();
+                target.Role = role;
+                target.ManagesPeople = request.ManagesPeople;
+                await db.SaveChangesAsync();
 
-            // Someone who no longer manages people can't let anyone in with a link they made before
-            if (!request.ManagesPeople)
-                await WithdrawInvitesByAsync(db, collectionId, personId, clock.GetUtcNow());
-            await transaction.CommitAsync();
+                // Someone who no longer manages people can't let anyone in with a link they made before
+                if (!request.ManagesPeople)
+                    await WithdrawInvitesByAsync(db, collectionId, personId, clock.GetUtcNow());
+                await transaction.CommitAsync();
 
-            return Results.NoContent();
+                return Results.NoContent();
+            });
         })
         .RequireAuthorization(CollectionPolicies.Manage);
 
         collection.MapDelete("/members/{personId:guid}", async (
             Guid collectionId, Guid personId, HttpContext http, StiklingDbContext db, TimeProvider clock) =>
         {
-            await using var transaction = await db.Database.BeginTransactionAsync();
-            await db.LockCollectionAsync(collectionId);
-            var state = await CollectionState.LoadAsync(db, collectionId);
+            return await db.RetryingAsync(async () =>
+            {
+                await using var transaction = await db.Database.BeginTransactionAsync();
+                await db.LockCollectionAsync(collectionId);
+                var state = await CollectionState.LoadAsync(db, collectionId);
 
-            if (state.RightsOf(http.Rights().PersonId) is not { } caller || !caller.Allows(CollectionRight.Manage))
-                return Forbidden();
-            if (state.Find(personId) is not { } target)
-                return Results.NotFound();
-            if (!PeopleRules.CanRemove(caller, state.RightsOf(personId)!))
-                return Forbidden();
+                if (state.RightsOf(http.Rights().PersonId) is not { } caller || !caller.Allows(CollectionRight.Manage))
+                    return Forbidden();
+                if (state.Find(personId) is not { } target)
+                    return Results.NotFound();
+                if (!PeopleRules.CanRemove(caller, state.RightsOf(personId)!))
+                    return Forbidden();
 
-            await RemoveMemberAsync(db, collectionId, target, clock.GetUtcNow());
-            await transaction.CommitAsync();
+                await RemoveMemberAsync(db, collectionId, target, clock.GetUtcNow());
+                await transaction.CommitAsync();
 
-            return Results.NoContent();
+                return Results.NoContent();
+            });
         })
         .RequireAuthorization(CollectionPolicies.Manage);
 
         collection.MapPost("/leave", async (Guid collectionId, HttpContext http, StiklingDbContext db, TimeProvider clock) =>
         {
-            await using var transaction = await db.Database.BeginTransactionAsync();
-            await db.LockCollectionAsync(collectionId);
-            var state = await CollectionState.LoadAsync(db, collectionId);
-
-            var callerId = http.Rights().PersonId;
-            if (state.Find(callerId) is not { } membership)
-                return Forbidden();
-
-            // An owner hands the collection over first
-            if (state.RightsOf(callerId)!.IsOwner)
+            return await db.RetryingAsync(async () =>
             {
-                return Results.Problem(
-                    "The owner can't leave. Hand the collection over to someone first.",
-                    statusCode: StatusCodes.Status409Conflict,
-                    extensions: new Dictionary<string, object?> { ["problem"] = "owner" });
-            }
+                await using var transaction = await db.Database.BeginTransactionAsync();
+                await db.LockCollectionAsync(collectionId);
+                var state = await CollectionState.LoadAsync(db, collectionId);
 
-            await RemoveMemberAsync(db, collectionId, membership, clock.GetUtcNow());
-            await transaction.CommitAsync();
+                var callerId = http.Rights().PersonId;
+                if (state.Find(callerId) is not { } membership)
+                    return Forbidden();
 
-            return Results.NoContent();
+                // An owner hands the collection over first
+                if (state.RightsOf(callerId)!.IsOwner)
+                {
+                    return Results.Problem(
+                        "The owner can't leave. Hand the collection over to someone first.",
+                        statusCode: StatusCodes.Status409Conflict,
+                        extensions: new Dictionary<string, object?> { ["problem"] = "owner" });
+                }
+
+                await RemoveMemberAsync(db, collectionId, membership, clock.GetUtcNow());
+                await transaction.CommitAsync();
+
+                return Results.NoContent();
+            });
         })
         .RequireAuthorization(CollectionPolicies.View);
 
         collection.MapPut("/owner", async (Guid collectionId, HandOverRequest request, HttpContext http, StiklingDbContext db) =>
         {
-            await using var transaction = await db.Database.BeginTransactionAsync();
-            await db.LockCollectionAsync(collectionId);
-            var state = await CollectionState.LoadAsync(db, collectionId);
+            return await db.RetryingAsync(async () =>
+            {
+                await using var transaction = await db.Database.BeginTransactionAsync();
+                await db.LockCollectionAsync(collectionId);
+                var state = await CollectionState.LoadAsync(db, collectionId);
 
-            if (state.RightsOf(http.Rights().PersonId) is not { IsOwner: true } caller)
-                return Forbidden();
-            if (request.PersonId == caller.PersonId)
+                if (state.RightsOf(http.Rights().PersonId) is not { IsOwner: true } caller)
+                    return Forbidden();
+                if (request.PersonId == caller.PersonId)
+                    return Results.NoContent();
+                if (state.Find(request.PersonId) is not { } next)
+                    return Results.NotFound();
+
+                next.Role = MemberRole.Editor;
+                next.ManagesPeople = true;
+                state.Collection.OwnerPersonId = next.PersonId;
+                await db.SaveChangesAsync();
+                await transaction.CommitAsync();
+
                 return Results.NoContent();
-            if (state.Find(request.PersonId) is not { } next)
-                return Results.NotFound();
-
-            next.Role = MemberRole.Editor;
-            next.ManagesPeople = true;
-            state.Collection.OwnerPersonId = next.PersonId;
-            await db.SaveChangesAsync();
-            await transaction.CommitAsync();
-
-            return Results.NoContent();
+            });
         })
         .RequireAuthorization(CollectionPolicies.Own);
 

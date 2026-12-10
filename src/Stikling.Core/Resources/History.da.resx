@@ -492,4 +492,7 @@
   <data name="VerdictRated" xml:space="preserve">
     <value>Bedømt {0} ud af 5</value>
   </data>
+  <data name="LeftBecause" xml:space="preserve">
+    <value>Årsag: {0}</value>
+  </data>
 </root>

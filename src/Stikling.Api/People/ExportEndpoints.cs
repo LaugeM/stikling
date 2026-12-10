@@ -1,3 +1,4 @@
+using Stikling.Api.Auth;
 using System.IO.Compression;
 using System.Net.Mime;
 using System.Text;
@@ -57,7 +58,9 @@ public static class ExportEndpoints
             await WriteZipAsync(http.Response.Body, person, body.Account, db, photos, fileStorage, now, http.RequestAborted);
             return Results.Empty;
         })
-        .RequireAuthorization();
+        .RequireAuthorization()
+        // At most a few written at once, for everyone together, since each reads a whole collection from storage
+        .RequireRateLimiting(RequestLimits.ExportPolicy);
 
         return app;
     }
@@ -155,9 +158,11 @@ public static class ExportEndpoints
             foreach (var file in storedFiles)
                 await WriteFileAsync(zip, fileStorage, file, cancel);
 
-            // Whether the plant's or propagation's page is shared, and with what settings
+            // Whether the plant's or propagation's page is shared, and with what settings. The links that are on
+            // now, and the ones this person turned on. A link someone else turned off before is theirs, and
+            // someone who joined later never saw it
             var shares = await db.ShareLinks.AsNoTracking()
-                .Where(l => l.CollectionId == collectionId)
+                .Where(l => l.CollectionId == collectionId && (l.TurnedOffAt == null || l.CreatedBy == person.Id))
                 .OrderBy(l => l.CreatedAt)
                 .ToListAsync(cancel);
             if (shares.Count > 0)
@@ -196,8 +201,10 @@ public static class ExportEndpoints
                 }), cancel);
 
             // The public page of the whole collection, with its settings. What it says is built from the records above.
+            // As for links, the page that is on and the ones this person turned on, so an old contact address
+            // someone else gave up doesn't reach a person who joined after
             var pages = await db.PublicPages.AsNoTracking()
-                .Where(p => p.CollectionId == collectionId)
+                .Where(p => p.CollectionId == collectionId && (p.TurnedOffAt == null || p.CreatedBy == person.Id))
                 .OrderBy(p => p.CreatedAt)
                 .ToListAsync(cancel);
             if (pages.Count > 0)
@@ -246,41 +253,36 @@ public static class ExportEndpoints
 
     private static async Task WriteImageAsync(ZipArchive zip, PhotoStorage photos, PhotoImage image, CancellationToken cancel)
     {
-        await using var blob = await photos.OpenAsync(image.CollectionId, image.PhotoId, image.Size);
+        await using var blob = await photos.OpenAsync(PhotoStorage.BlobNameOf(image), cancel);
         if (blob is null)
             return;
 
-        // An image is at most PhotoRules.MaxImageBytes, so one at a time can be held in memory
-        using var bytes = new MemoryStream();
-        await blob.CopyToAsync(bytes, cancel);
-        var content = bytes.GetBuffer().AsMemory(0, (int)bytes.Length);
-
-        var extension = PhotoRules.FormatOf(content.Span)?.Extension ?? "bin";
         var suffix = image.Size == PhotoSize.Full ? "" : "-small";
-
-        // Images are compressed already
-        var entry = zip.CreateEntry($"collections/{image.CollectionId}/photos/{image.PhotoId}{suffix}.{extension}", CompressionLevel.NoCompression);
-        await using var stream = await entry.OpenAsync(cancel);
-        await stream.WriteAsync(content, cancel);
+        await WriteBlobAsync(zip, blob, head => $"collections/{image.CollectionId}/photos/{image.PhotoId}{suffix}.{PhotoRules.FormatOf(head)?.Extension ?? "bin"}", cancel);
     }
 
     private static async Task WriteFileAsync(ZipArchive zip, FileStorage files, StoredFile file, CancellationToken cancel)
     {
-        await using var blob = await files.OpenAsync(file.CollectionId, file.FileId);
+        await using var blob = await files.OpenAsync(FileStorage.BlobNameOf(file), cancel);
         if (blob is null)
             return;
 
-        // A file is at most FileRules.MaxFileBytes, so one at a time can be held in memory
-        using var bytes = new MemoryStream();
-        await blob.CopyToAsync(bytes, cancel);
-        var content = bytes.GetBuffer().AsMemory(0, (int)bytes.Length);
+        await WriteBlobAsync(zip, blob, head => $"collections/{file.CollectionId}/files/{file.FileId}.{FileRules.FormatOf(head)?.Extension ?? "bin"}", cancel);
+    }
 
-        var extension = FileRules.FormatOf(content.Span)?.Extension ?? "bin";
+    /// <summary>
+    /// Copies a blob into the ZIP as it arrives. Only its first bytes are read ahead, to tell what kind it
+    /// is and so which extension it gets. Images and PDFs are compressed already, so they are stored as they are.
+    /// </summary>
+    private static async Task WriteBlobAsync(ZipArchive zip, Stream blob, Func<ReadOnlySpan<byte>, string> nameOf, CancellationToken cancel)
+    {
+        var head = new byte[16];
+        var read = await blob.ReadAtLeastAsync(head, head.Length, throwOnEndOfStream: false, cancel);
 
-        // Images and PDFs are compressed already
-        var entry = zip.CreateEntry($"collections/{file.CollectionId}/files/{file.FileId}.{extension}", CompressionLevel.NoCompression);
+        var entry = zip.CreateEntry(nameOf(head.AsSpan(0, read)), CompressionLevel.NoCompression);
         await using var stream = await entry.OpenAsync(cancel);
-        await stream.WriteAsync(content, cancel);
+        await stream.WriteAsync(head.AsMemory(0, read), cancel);
+        await blob.CopyToAsync(stream, cancel);
     }
 
     private static async Task WriteJsonAsync<T>(ZipArchive zip, string name, T value, CancellationToken cancel)
@@ -322,12 +324,12 @@ public static class ExportEndpoints
           <kind>.json     The records of one kind, such as plants or timeline, as the app stores
                           them. Something you deleted is in there as only its id and dates, since
                           the rest is removed from the server when it's deleted.
-          shareLinks.json The pages you shared with a link, and their settings. Left out if you
-                          have none.
+          shareLinks.json The pages shared with a link that are on now, and the ones you turned
+                          on, with their settings. Left out if there are none.
           invites.json    The invites you made to the collection, and when they run out or were
                           used or withdrawn. Left out if you made none.
-          publicPages.json The public page of the whole collection, and its settings. Left out
-                          if you never turned it on.
+          publicPages.json The public page of the whole collection while it is on, and the ones
+                          you turned on before, with their settings. Left out if there are none.
           photos/         Your photos. The file name is the photo's id. A file ending in -small
                           is the thumbnail.
           files/          The receipts, plant tags and other files you attached. The file name is

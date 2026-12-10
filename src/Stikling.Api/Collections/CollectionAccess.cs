@@ -45,6 +45,22 @@ public static class CollectionPolicies
     /// </summary>
     public static MemberRights Rights(this HttpContext http) =>
         http.Items[RightsKey] as MemberRights ?? throw new InvalidOperationException("The endpoint has no collection policy.");
+
+    /// <summary>
+    /// The person's rights in the collection as they are now, or null when they are no longer in it.
+    /// The policy read them when the request came in, and an endpoint that changes data reads them
+    /// again here after <see cref="StiklingDbContext.LockCollectionAsync"/>, since someone may have
+    /// removed the person or changed their role in between.
+    /// </summary>
+    public static Task<MemberRights?> RightsNowAsync(this StiklingDbContext db, Guid collectionId, Guid personId) =>
+        db.Memberships
+            .Where(m => m.CollectionId == collectionId && m.PersonId == personId)
+            .Select(m => new MemberRights(m.PersonId, m.Role, m.ManagesPeople, m.Collection.OwnerPersonId == m.PersonId))
+            .SingleOrDefaultAsync();
+
+    /// <summary>The answer when the caller lost the right they came in with while the request ran.</summary>
+    public static IResult NoLongerAllowed() =>
+        Results.Problem("You can't do that in this collection.", statusCode: StatusCodes.Status403Forbidden);
 }
 
 public sealed record CollectionAccessRequirement(CollectionRight Needed) : IAuthorizationRequirement;

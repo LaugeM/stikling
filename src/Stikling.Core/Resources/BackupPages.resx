@@ -52,6 +52,10 @@
     <value>No room</value>
     <comment>Group of plants that have no room.</comment>
   </data>
+  <data name="NotOwnPlant" xml:space="preserve">
+    <value>Sharing a pot or living elsewhere</value>
+    <comment>Group of plants potted in with another plant, or living with someone else, so not in the collection on their own.</comment>
+  </data>
   <data name="LeftCollection" xml:space="preserve">
     <value>No longer in the collection</value>
     <comment>Group of plants that died, were given away or sold.</comment>

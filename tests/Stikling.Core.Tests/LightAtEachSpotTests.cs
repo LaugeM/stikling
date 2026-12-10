@@ -183,6 +183,36 @@ public class GrowLightHistoryTests
         [.. (await timeline.GetForAsync(id)).Select(e => e.Text ?? "")];
 
     [Fact]
+    public async Task Without_a_clock_a_light_is_only_saved()
+    {
+        var plant = await PlantAt(room);
+        var unclocked = new GrowLightService(lights, plants, propagations, places, timeline);
+
+        await unclocked.SaveAsync(new GrowLight { Name = "Shelf LED", PlaceId = room.Id });
+
+        Assert.Single(await lights.GetAllAsync());
+        Assert.Empty(await HistoryOf(plant.Id));
+    }
+
+    [Fact]
+    public async Task A_light_writes_no_line_for_plants_not_in_the_collection_on_their_own()
+    {
+        var host = await PlantAt(room);
+        var potMate = await PlantAt(room);
+        potMate.PottedWithPlantId = host.Id;
+        await plants.SaveAsync(potMate);
+        var grandmas = await PlantAt(room);
+        grandmas.LivesElsewhere = true;
+        await plants.SaveAsync(grandmas);
+
+        await service.SaveAsync(new GrowLight { Name = "Shelf LED", PlaceId = room.Id });
+
+        Assert.Equal(["Got a grow light: Shelf LED"], await HistoryOf(host.Id));
+        Assert.Empty(await HistoryOf(potMate.Id));
+        Assert.Empty(await HistoryOf(grandmas.Id));
+    }
+
+    [Fact]
     public async Task A_light_on_a_room_writes_a_line_for_plants_in_the_room_and_its_spots()
     {
         var inRoom = await PlantAt(room);

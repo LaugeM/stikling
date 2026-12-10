@@ -17,7 +17,7 @@
         <text>@F(Strings.WhatsNew.YoureOnVersion, date)</text>
         @if (AppVersion.Commit is { } commit)
         {
-            <text> </text><a class="whats-new-commit" href="https://github.com/LaugeM/stikling/commit/@commit" target="_blank" rel="noopener">(@AppVersion.ShortCommit)</a>
+            <text> </text><a class="whats-new-commit" href="https://github.com/LaugeM/stikling/commit/@commit" target="_blank" rel="noopener">(@AppVersion.ShortCommit)<span class="visually-hidden"> @Strings.Common.OpensInNewTab</span></a>
         }
     }
     else
@@ -98,14 +98,11 @@
     [
         Strings.WhatsNew.ComingNextTranslating,
         Strings.WhatsNew.ComingNextAndroid,
-        Strings.WhatsNew.ComingNextEasierToUse,
         Strings.WhatsNew.ComingNextProblems,
         Strings.WhatsNew.ComingNextLeaving,
         Strings.WhatsNew.ComingNextRecords,
         Strings.WhatsNew.ComingNextBreeding,
-        Strings.WhatsNew.ComingNextBigCollection,
         Strings.WhatsNew.ComingNextSeasons,
-        Strings.WhatsNew.ComingNextSupplyDates,
         Strings.WhatsNew.ComingNextSharing,
         Strings.WhatsNew.ComingNextRootingTimes,
     ];
@@ -115,8 +112,20 @@
         new(LooseDate.Of(2026, 12),
         [
             Translated(Strings.WhatsNew.Dec2026KeepOrPass),
+            Translated(Strings.WhatsNew.Dec2026SavedViews),
+            Translated(Strings.WhatsNew.Dec2026LeaveReasons),
+            Translated(Strings.WhatsNew.Dec2026LeadUp),
+            Translated(Strings.WhatsNew.Dec2026NotLogged),
+            Translated(Strings.WhatsNew.Dec2026CurveEvents),
+            Translated(Strings.WhatsNew.Dec2026TidierMenus),
+            Translated(Strings.WhatsNew.Dec2026BackupWarnings),
+            Translated(Strings.WhatsNew.Dec2026DataAndPhotoFixes),
+            Translated(Strings.WhatsNew.Dec2026OwnFieldLinks),
+            Translated(Strings.WhatsNew.Dec2026ShareCards),
+            Translated(Strings.WhatsNew.Dec2026Catalogue),
+            Translated(Strings.WhatsNew.Dec2026OpenedUseBy),
+            Translated(Strings.WhatsNew.Dec2026DaysBeforeEating),
         ]),
-
         new(LooseDate.Of(2026, 11),
         [
             Translated(Strings.WhatsNew.Nov2026DescribePlant),

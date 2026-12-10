@@ -332,7 +332,10 @@ public sealed class PropagationService(
         if (propagation.ParentPlantId is { } parentId && await plants.GetAsync(parentId) is { } parentPlant)
         {
             foreach (var plant in newPlants)
+            {
                 CareLikes.Copy(parentPlant, plant, Enum.GetValues<LikesField>());
+                plant.EatsIt = parentPlant.EatsIt;
+            }
         }
 
         // Check everything before saving anything
@@ -534,9 +537,12 @@ public sealed class PropagationService(
             RootingAids = [.. source.RootingAids],
             DriedForHours = source.DriedForHours,
             WaterChangeDays = source.WaterChangeDays,
-            FirstRootOn = source.FirstRootOn,
+            // The batch's milestones only carry over as far as the stage the units split off are at:
+            // units that haven't rooted have no first root, and ones still rooting aren't rooted yet
+            FirstRootOn = stage == PropagationStage.Started ? null : source.FirstRootOn,
+            FirstGerminatedOn = stage == PropagationStage.Started ? null : source.FirstGerminatedOn,
             FirstLeafOn = source.FirstLeafOn,
-            RootedOn = source.RootedOn,
+            RootedOn = stage == PropagationStage.Rooted ? source.RootedOn : null,
             InitialCount = count,
             SplitFromId = source.Id,
             Verdict = source.Verdict,
@@ -549,7 +555,7 @@ public sealed class PropagationService(
         if (stage == PropagationStage.Rooted)
             split.RootedOn ??= day;
         else if (stage == PropagationStage.Rooting)
-            split.FirstRootOn ??= day;
+            split.NoteFirstSign(day);
         await propagations.SaveAsync(split);
 
         await CountAsync(source, p => p.SplitOffCount += count);

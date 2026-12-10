@@ -66,6 +66,12 @@ public enum PlantStatus
     Sold
 }
 
+/// <summary>Why a plant with the status Died left, when it wasn't simply that it died. Null on every plant that died, and on plants from before this was kept.</summary>
+public enum LeftBecause { LostTrack, Culled, Pests }
+
+/// <summary>Whether someone would get a plant again, asked when it leaves.</summary>
+public enum GetAgain { Yes, Maybe, No }
+
 /// <summary>What a plant is offered for: cuttings from it, or the plant itself.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<SpareMark>))]
 public enum SpareMark
@@ -390,30 +396,6 @@ public enum NameQualifier
 
     /// <summary>The name is lost.</summary>
     Unknown
-}
-
-/// <summary>Writes the qualifier as text and reads one this version doesn't know as null.</summary>
-public sealed class TolerantNameQualifierConverter : JsonConverter<NameQualifier?>
-{
-    public override bool HandleNull => true;
-
-    public override NameQualifier? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-    {
-        if (reader.TokenType == JsonTokenType.String
-            && Enum.TryParse<NameQualifier>(reader.GetString(), out var value)
-            && Enum.IsDefined(value))
-            return value;
-        reader.TrySkip();
-        return null;
-    }
-
-    public override void Write(Utf8JsonWriter writer, NameQualifier? value, JsonSerializerOptions options)
-    {
-        if (value is { } v)
-            writer.WriteStringValue(v.ToString());
-        else
-            writer.WriteNullValue();
-    }
 }
 
 /// <summary>

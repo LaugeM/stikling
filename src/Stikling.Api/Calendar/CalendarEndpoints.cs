@@ -19,7 +19,7 @@ public static class CalendarEndpoints
 {
     public static IEndpointRouteBuilder MapCalendar(this IEndpointRouteBuilder app)
     {
-        var me = app.MapGroup("/me/calendar").RequireAuthorization();
+        var me = app.MapGroup("/me/calendar").RequireAuthorization().WithJsonBodyLimit(JsonBodyLimits.Small);
 
         me.MapGet("", async (CurrentPerson current, StiklingDbContext db) =>
         {
@@ -69,7 +69,8 @@ public static class CalendarEndpoints
 
             return changed == 0 ? Results.NotFound() : Results.NoContent();
         })
-        .RequireAuthorization(CollectionPolicies.View);
+        .RequireAuthorization(CollectionPolicies.View)
+        .WithJsonBodyLimit(JsonBodyLimits.Medium);
 
         app.MapMethods("/calendar/{token}.ics", ["GET", "HEAD"], async (string token, StiklingDbContext db, TimeProvider clock, HttpContext http) =>
         {

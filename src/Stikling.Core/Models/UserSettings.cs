@@ -1,5 +1,7 @@
 using System.Text.Json.Serialization;
 
+using Stikling.Core.Models.Json;
+
 namespace Stikling.Core.Models;
 
 /// <summary>

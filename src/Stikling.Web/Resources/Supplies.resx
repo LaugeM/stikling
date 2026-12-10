@@ -152,7 +152,19 @@
     <comment>A row on the Supplies page.</comment>
   </data>
   <data name="SuppliesPestsHeading" xml:space="preserve">
-    <value>Pests and problems</value>
+    <value>Pests and treatments</value>
+  </data>
+  <data name="SuppliesGroupShopping" xml:space="preserve">
+    <value>Shopping and spending</value>
+    <comment>Quiet heading on Supplies over the shopping list, stock, orders, sellers and money.</comment>
+  </data>
+  <data name="SuppliesGroupPotting" xml:space="preserve">
+    <value>Pots, soil and feeds</value>
+    <comment>Quiet heading on Supplies over pots, soil mixes, products and feeds.</comment>
+  </data>
+  <data name="SuppliesGroupReference" xml:space="preserve">
+    <value>Guides and reference</value>
+    <comment>Quiet heading on Supplies over the guides and the shelf photos.</comment>
   </data>
   <data name="SuppliesPestsRow" xml:space="preserve">
     <value>Pest cases and problems</value>
@@ -1143,5 +1155,33 @@
   <data name="LinkNoSupplies" xml:space="preserve">
     <value>You have no supplies yet. Add them on the Stock page first.</value>
     <comment>Shown when a soil mix is to be linked to supplies but there are none.</comment>
+  </data>
+  <data name="FeedsKeeps" xml:space="preserve">
+    <value>Throw away after (months)</value>
+    <comment>Label of the months a can of a feed is kept after it is mixed, on the feed form.</comment>
+  </data>
+  <data name="FeedsKeepsHint" xml:space="preserve">
+    <value>Months after a can is mixed. Leave empty to not track it.</value>
+    <comment>Hint under the throw-away months on the feed form.</comment>
+  </data>
+  <data name="UseByDay" xml:space="preserve">
+    <value>use by {0}</value>
+    <comment>Part of a line in Use up soon, and on a feed or recipe. {0} is a day.</comment>
+  </data>
+  <data name="UseByPassed" xml:space="preserve">
+    <value>use by {0} has passed</value>
+    <comment>Same, when the day has passed.</comment>
+  </data>
+  <data name="ThrowAwayDay" xml:space="preserve">
+    <value>throw away after {0}</value>
+    <comment>Part of a line on a feed or recipe, and in Use up soon. {0} is a day.</comment>
+  </data>
+  <data name="ThrowAwayPassed" xml:space="preserve">
+    <value>throw away after {0} has passed</value>
+    <comment>Same, when the day has passed.</comment>
+  </data>
+  <data name="UseUpSoonHeading" xml:space="preserve">
+    <value>Use up soon · {0}</value>
+    <comment>Heading on the Supplies page over what is near its use-by or throw-away day. {0} is how many.</comment>
   </data>
 </root>

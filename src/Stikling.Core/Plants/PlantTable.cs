@@ -328,8 +328,11 @@ public static class PlantTable
                     ? DateOnly.ParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture)
                     : null;
             case OwnFieldKind.Choice:
-                var at = field.Choices.FindIndex(c => string.Equals(c.Trim(), value, StringComparison.CurrentCultureIgnoreCase));
-                return new ChoiceKey(at >= 0 ? at : int.MaxValue, value);
+                // With several picks the plant sorts where its first pick in the list is
+                var picks = OwnFieldValues.Picks(value);
+                if (picks.Count == 0)
+                    return null;
+                return new ChoiceKey(picks.Min(p => OwnFieldValues.PickRank(p, field.Choices)), string.Join(", ", picks));
             default:
                 return value;
         }

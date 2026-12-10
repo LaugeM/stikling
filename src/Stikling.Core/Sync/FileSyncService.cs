@@ -23,11 +23,11 @@ public interface IFileServer
     /// <summary>Which of these files have their bytes on the server.</summary>
     Task<IReadOnlyList<Guid>> GetStoredFilesAsync(Guid collectionId, IReadOnlyList<Guid> ids);
 
-    /// <summary>Sends the bytes kept on this device. <see cref="UploadOutcome.Refused"/> when the server will never take them.</summary>
-    Task<UploadOutcome> UploadFileAsync(Guid collectionId, Guid fileId);
+    /// <summary>Sends the bytes kept on this device. <see cref="UploadOutcome.Refused"/> or <see cref="UploadOutcome.Forbidden"/> when the server will never take them.</summary>
+    Task<UploadOutcome> UploadFileAsync(Guid collectionId, Guid fileId, CancellationToken cancellationToken = default);
 
     /// <summary>Fetches the bytes and keeps them on this device. False when the server doesn't have them.</summary>
-    Task<bool> DownloadFileAsync(Guid collectionId, Guid fileId);
+    Task<bool> DownloadFileAsync(Guid collectionId, Guid fileId, CancellationToken cancellationToken = default);
 }
 
 /// <param name="Uploaded">Files whose bytes reached the server.</param>
@@ -42,7 +42,7 @@ public sealed record FileSyncResult(int Uploaded, bool CollectionFull);
 public sealed class FileSyncService(IFileSyncStore store, IFileServer server)
 {
     /// <param name="me">The person's place in the collection. Only an editor adds files, so only an editor sends them.</param>
-    public async Task<FileSyncResult> SyncAsync(Guid collectionId, MemberAccess me)
+    public async Task<FileSyncResult> SyncAsync(Guid collectionId, MemberAccess me, CancellationToken cancellationToken = default)
     {
         if (!me.CanEdit)
             return new FileSyncResult(0, false);
@@ -51,6 +51,7 @@ public sealed class FileSyncService(IFileSyncStore store, IFileServer server)
         Guid? after = null;
         while (true)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var batch = await store.GetFileUploadsAsync(after, FileRules.BatchSize);
             if (batch.Count == 0)
                 break;
@@ -61,7 +62,7 @@ public sealed class FileSyncService(IFileSyncStore store, IFileServer server)
             var done = new List<Guid>(stored);
             foreach (var id in batch.Where(id => !stored.Contains(id)))
             {
-                var outcome = await server.UploadFileAsync(collectionId, id);
+                var outcome = await server.UploadFileAsync(collectionId, id, cancellationToken);
                 if (outcome == UploadOutcome.Full)
                 {
                     await store.RemoveFileUploadsAsync(done);

@@ -2,6 +2,7 @@
 @using Stikling.Api.Sharing
 @using Stikling.Core.Models
 @using Stikling.Core.Sharing
+@inject Microsoft.Extensions.Options.IOptions<ShareOptions> Share
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -125,7 +126,7 @@
 
         <footer class="foot">
             <p>Kept in Stikling, a free app for your plants and cuttings.</p>
-            <p><a class="start" href="@ShareStyles.AppUrl">Start your own</a></p>
+            <p><a class="start" href="@Share.Value.AppUrl">Start your own</a></p>
             <p class="meta">
                 Last updated @Date(UpdatedDay).
                 <a href="@ReportLink">Report this page</a>

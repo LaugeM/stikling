@@ -966,6 +966,10 @@ else
             await Collections.RemoveFromDeviceAsync(here.Id);
             await LoadAsync(refresh: true);
         }
+        catch (JSException)
+        {
+            message = Strings.People.RemoveFromDeviceFailed;
+        }
         finally
         {
             busy = false;
@@ -975,11 +979,16 @@ else
     private async Task RemoveFromDeviceAsync(Guid id)
     {
         busy = true;
+        message = null;
         try
         {
             await Collections.RemoveFromDeviceAsync(id);
             removingFromDevice = false;
             await LoadAsync(refresh: false);
+        }
+        catch (JSException)
+        {
+            message = Strings.People.RemoveFromDeviceFailed;
         }
         finally
         {

@@ -22,7 +22,7 @@ public class KeepOrPassTests
     private PropagationService PropagationService() =>
         new(propagations, plants, timeline, new FakePropagationCareLogRepository(), new FakeCareLogRepository(), new FakePhotoRepository(), new FixedTime(Now));
 
-    private string[] Texts() => [.. timeline.Entries.OrderBy(e => e.OccurredAt).Select(e => e.Text)];
+    private string[] Texts() => [.. timeline.Entries.OrderBy(e => e.OccurredAt).Select(e => e.Text!)];
 
     [Fact]
     public async Task A_verdict_on_a_plant_goes_on_its_history_and_a_change_of_mind_adds_a_line()

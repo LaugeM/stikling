@@ -644,6 +644,14 @@
   <data name="AccountRefused_Other" xml:space="preserve">
     <value>The server turned down {0} changes, and they will be tried again. If this keeps happening, check the date and time on this device.</value>
   </data>
+  <data name="AccountDropped_One" xml:space="preserve">
+    <value>{0} change couldn't be sent because of your role in this collection. It is still on this device, but the others won't get it.</value>
+    <comment>Shown under the sync line.</comment>
+  </data>
+  <data name="AccountDropped_Other" xml:space="preserve">
+    <value>{0} changes couldn't be sent because of your role in this collection. They are still on this device, but the others won't get them.</value>
+    <comment>Shown under the sync line.</comment>
+  </data>
   <data name="AccountPhotosFull" xml:space="preserve">
     <value>Your photos have used all the space they have on the server, so new ones stay on this device for now. Deleting photos you don't need makes room.</value>
   </data>
@@ -906,5 +914,20 @@
   <data name="BackupRemovedPhotos" xml:space="preserve">
     <value>Photos you removed keep their images here for 30 days, so they can be put back from Recently removed under Tidy up. They are not in a backup.</value>
     <comment>Under the size on the Backup and storage page.</comment>
+  </data>
+  <data name="BackupPhotosLeftOut_One" xml:space="preserve">
+    <value>{0} photo couldn't be found on this device, so it isn't in the backup.</value>
+  </data>
+  <data name="BackupPhotosLeftOut_Other" xml:space="preserve">
+    <value>{0} photos couldn't be found on this device, so they aren't in the backup.</value>
+  </data>
+  <data name="BackupFilesLeftOut_One" xml:space="preserve">
+    <value>{0} file couldn't be found on this device, so it isn't in the backup.</value>
+  </data>
+  <data name="BackupFilesLeftOut_Other" xml:space="preserve">
+    <value>{0} files couldn't be found on this device, so they aren't in the backup.</value>
+  </data>
+  <data name="BackupRestoreSmall" xml:space="preserve">
+    <value>This backup was saved without the full size photos, so restoring it brings back only the small versions.</value>
   </data>
 </root>

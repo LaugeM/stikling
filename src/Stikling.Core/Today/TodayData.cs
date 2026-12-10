@@ -38,4 +38,26 @@ public sealed record TodayData
     /// <summary>The timeline the list on the day back reads, for each day back that is within reach.</summary>
     public IReadOnlyDictionary<DateOnly, IReadOnlyList<TimelineEntry>> BackTimelines { get; init; } =
         new Dictionary<DateOnly, IReadOnlyList<TimelineEntry>>();
+
+    private TodayIndex? index;
+    private IReadOnlyList<CareLog>? indexedLogs;
+    private IReadOnlyList<TimelineEntry>? indexedChanges;
+
+    /// <summary>
+    /// <see cref="CareLogs"/> and <see cref="PlantChanges"/> grouped by plant, worked out once and kept.
+    /// Rebuilt when the lists are replaced, like a <c>with</c> copy with new ones is.
+    /// </summary>
+    public TodayIndex Index
+    {
+        get
+        {
+            if (index is null || !ReferenceEquals(indexedLogs, CareLogs) || !ReferenceEquals(indexedChanges, PlantChanges))
+            {
+                index = new TodayIndex(CareLogs, PlantChanges);
+                indexedLogs = CareLogs;
+                indexedChanges = PlantChanges;
+            }
+            return index;
+        }
+    }
 }

@@ -13,14 +13,28 @@ namespace Stikling.Api.Reports;
 /// </summary>
 public static class ErrorReporting
 {
-    public static void Configure(SentryAspNetCoreOptions options, string? dsn)
+    public static void Configure(SentryAspNetCoreOptions options, IConfiguration configuration, IHostEnvironment environment)
+    {
+        ConfigureShared(options, configuration, environment);
+        options.EnableLogs = false;
+        options.MaxRequestBodySize = RequestSize.None;
+    }
+
+    /// <summary>
+    /// What the API and the notification job have in common: no address means nothing is sent, the
+    /// environment comes from <c>Sentry:Environment</c> or else the host's (Production when hosted, so
+    /// "production"), and every report goes through the same scrubbing.
+    /// </summary>
+    public static void ConfigureShared(SentryOptions options, IConfiguration configuration, IHostEnvironment environment)
     {
         // An empty address turns the SDK off. Leaving it unset makes the SDK throw on start.
+        var dsn = configuration["Sentry:Dsn"];
         options.Dsn = string.IsNullOrWhiteSpace(dsn) ? string.Empty : dsn;
 
-        options.Environment = "production";
+        options.Environment = configuration["Sentry:Environment"] is { Length: > 0 } named
+            ? named
+            : environment.EnvironmentName.ToLowerInvariant();
         options.SendDefaultPii = false;
-        options.MaxRequestBodySize = RequestSize.None;
         options.AutoSessionTracking = false;
 
         // A deleted account is answered with 410, and a request that is cancelled is a client going away
@@ -33,6 +47,10 @@ public static class ErrorReporting
 
         options.SetBeforeSend(Scrub);
         options.SetBeforeBreadcrumb(ScrubBreadcrumb);
+
+        // Sentry's structured logs would send log lines with their values in them, and they don't go
+        // through Scrub, so none are sent
+        options.SetBeforeSendLog(_ => null);
     }
 
     /// <summary>

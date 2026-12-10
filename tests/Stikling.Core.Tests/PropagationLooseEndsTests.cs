@@ -126,10 +126,10 @@ public class PropagationLooseEndsTests
     [Fact]
     public void A_set_number_outside_1_to_60_is_refused_and_empty_is_fine()
     {
-        Assert.Empty(InWater(1, null).Validate(Today).Where(e => e.Contains("60")));
-        Assert.Empty(InWater(1, 60).Validate(Today).Where(e => e.Contains("60")));
-        Assert.NotEmpty(InWater(1, 0).Validate(Today).Where(e => e.Contains("60")));
-        Assert.NotEmpty(InWater(1, 61).Validate(Today).Where(e => e.Contains("60")));
+        Assert.DoesNotContain(InWater(1, null).Validate(Today), e => e.Contains("60"));
+        Assert.DoesNotContain(InWater(1, 60).Validate(Today), e => e.Contains("60"));
+        Assert.Contains(InWater(1, 0).Validate(Today), e => e.Contains("60"));
+        Assert.Contains(InWater(1, 61).Validate(Today), e => e.Contains("60"));
     }
 
     [Fact]

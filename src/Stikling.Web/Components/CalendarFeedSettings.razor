@@ -36,7 +36,7 @@ else
                autocomplete="off" autocapitalize="off" spellcheck="false" />
         <div class="d-flex flex-wrap gap-2 mt-2">
             <button type="button" class="btn btn-primary" @onclick="CopyAsync">@Strings.Calendar.Copy</button>
-            <a class="btn btn-outline-primary" href="@GoogleAddress" target="_blank" rel="noopener">@Strings.Calendar.AddToGoogle</a>
+            <a class="btn btn-outline-primary" href="@GoogleAddress" target="_blank" rel="noopener">@Strings.Calendar.AddToGoogle<span class="visually-hidden"> @Strings.Common.OpensInNewTab</span></a>
             <a class="btn btn-outline-primary" href="@WebcalAddress">@Strings.Calendar.OtherApps</a>
         </div>
         <p class="settings-hint">@Strings.Calendar.LinkHint</p>

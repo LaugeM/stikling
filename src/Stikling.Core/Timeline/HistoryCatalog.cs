@@ -26,6 +26,7 @@ public static partial class HistoryText
 
         Add("StatusChanged", En(typeof(PlantStatus)), En(typeof(PlantStatus)));
         Add("WhatHappened", Txt());
+        Add("LeftBecause", En(typeof(LeftBecause)));
         Add("DepartureSoldToFor", Txt(), Txt());
         Add("DepartureSoldTo", Txt());
         Add("DepartureSoldFor", Txt());

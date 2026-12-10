@@ -1,3 +1,6 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
 using Strings = Stikling.Core.Resources;
 
 namespace Stikling.Core.Models;
@@ -19,6 +22,12 @@ public sealed class TreatmentRecipe : Entity
 
     /// <summary>How to use it, e.g. "Both sides of the leaves, then the top of the soil".</summary>
     public string? Method { get; set; }
+
+    /// <summary>Months to keep a bottle of it after it is mixed, then throw it away. Null means it isn't tracked.</summary>
+    public int? KeepsMonths { get; set; }
+
+    /// <summary>Days to wait before eating, as the label says. Copied onto a treatment made with the recipe. Null when it isn't typed.</summary>
+    public int? DaysBeforeEating { get; set; }
 
     /// <summary>A copy with its own ingredient list, so editing a draft can't change the original.</summary>
     public TreatmentRecipe Copy()
@@ -52,6 +61,12 @@ public sealed class TreatmentRecipe : Entity
 
         errors.AddRange(RecipeIngredient.Validate(Ingredients));
 
+        if (!KeepsMonths.IsValidKeeps())
+            errors.Add(Strings.Stock.KeepsMonthsRange);
+
+        if (DaysBeforeEating is < 0 or > RecipeDaysBeforeEating.Max)
+            errors.Add(Strings.Pests.DaysBeforeEatingRange);
+
         return errors;
     }
 }
@@ -73,6 +88,10 @@ public sealed class RecipeIngredient
     public decimal Per { get; set; } = 1;
 
     public WaterUnit PerUnit { get; set; } = WaterUnit.Litres;
+
+    /// <summary>Fields this version of the app doesn't know, kept so saving doesn't erase what a newer version added.</summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? ExtensionData { get; set; }
 
     public RecipeIngredient Copy() => (RecipeIngredient)MemberwiseClone();
 

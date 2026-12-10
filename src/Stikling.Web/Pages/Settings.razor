@@ -12,6 +12,7 @@
 @inject RoomService RoomService
 @inject IPlantRepository Plants
 @inject DeviceFiles Files
+@inject CollectionsService Collections
 @inject SettingsService SettingsService
 @inject GooglePhotosService Google
 @inject IdentificationService Identification
@@ -34,6 +35,14 @@
 <ReloadOnSync Reload="LoadDataAsync" />
 
 <h1>@Strings.Settings.Title</h1>
+
+@* A phone shows every section on one long page, so chips at the top jump to each one *@
+<nav class="settings-jump" aria-label="@Strings.Settings.SectionsNav">
+    @foreach (var (id, title) in Sections)
+    {
+        <a class="chip" href="settings?section=@id" @onclick="() => JumpAsync(id)" @onclick:preventDefault>@title</a>
+    }
+</nav>
 
 <div class="settings-layout">
     <nav class="settings-nav" aria-label="@Strings.Settings.SectionsNav">
@@ -89,7 +98,7 @@
                 </select>
                 <p class="settings-hint">
                     @Strings.Settings.LanguageRestartHint
-                    <a href="https://github.com/LaugeM/stikling/blob/main/docs/dev/translating.md" target="_blank" rel="noopener">@Strings.Settings.HelpTranslate</a>
+                    <a href="https://github.com/LaugeM/stikling/blob/main/docs/dev/translating.md" target="_blank" rel="noopener">@Strings.Settings.HelpTranslate<span class="visually-hidden"> @Strings.Common.OpensInNewTab</span></a>
                 </p>
                 @if (Translators is { } translators)
                 {
@@ -270,8 +279,8 @@
                 </p>
             }
             <label class="form-label mt-4" for="plantnet-key">@Strings.Settings.PlantNetKey</label>
-            <input id="plantnet-key" class="form-control" value="@plantNetKey" autocomplete="off" autocapitalize="off" spellcheck="false"
-                   @onchange="SetPlantNetKeyAsync" />
+            <input id="plantnet-key" class="form-control" value="@(plantNetKeyEditing ? plantNetKeyDraft : plantNetKey)" autocomplete="off" autocapitalize="off" spellcheck="false"
+                   @onfocus="PlantNetKeyFocus" @oninput="PlantNetKeyInput" @onblur="PlantNetKeyBlur" @onchange="SetPlantNetKeyAsync" />
             <p class="settings-hint">
                 @Strings.Settings.PlantNetKeyHint
             </p>
@@ -662,7 +671,7 @@
         // Clerk is only loaded on a device where someone signed in, so it stays out of the way otherwise
         accountChecking = Account.IsAvailable && await Account.WasSignedInAsync();
         accountHintRead = true;
-        lastBackup = await Files.GetLastBackupAsync();
+        lastBackup = await Files.GetLastBackupAsync(Collections.OpenId);
         plantNetKey = await Identification.GetKeyAsync();
         await LoadDataAsync();
     }
@@ -715,9 +724,23 @@
 
     // On this device only: it is not a setting that follows the person, so it is not in UserSettings
     private string? plantNetKey;
+    // While the key box has focus, a sync reload must not write the stored value back over what is being typed
+    private bool plantNetKeyEditing;
+    private string? plantNetKeyDraft;
+
+    private void PlantNetKeyFocus()
+    {
+        plantNetKeyEditing = true;
+        plantNetKeyDraft = plantNetKey;
+    }
+
+    private void PlantNetKeyInput(ChangeEventArgs e) => plantNetKeyDraft = e.Value?.ToString();
+
+    private void PlantNetKeyBlur() => plantNetKeyEditing = false;
 
     private async Task SetPlantNetKeyAsync(ChangeEventArgs e)
     {
+        plantNetKeyEditing = false;
         plantNetKey = string.IsNullOrWhiteSpace(e.Value?.ToString()) ? null : e.Value!.ToString()!.Trim();
         await Identification.SetKeyAsync(plantNetKey);
     }
@@ -1087,6 +1110,22 @@
 
     private void Open(string id) => Navigation.NavigateTo($"settings?section={id}", replace: true);
 
+    // A chip on a phone: the section goes in the address like a wide screen's list, and the page scrolls to
+    // it straight away, also when the same chip is tapped again
+    private async Task JumpAsync(string id)
+    {
+        scrolledFor = id;
+        Open(id);
+        try
+        {
+            await Scripts.ScrollToSectionOnPhoneAsync(id);
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is going away
+        }
+    }
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         // A phone shows every section, so a link to one scrolls to it
@@ -1144,15 +1183,24 @@
 
     private void OnSyncChanged() => _ = InvokeAsync(StateHasChanged);
 
-    private async void OnAccountChanged(AccountState state)
-    {
-        // Clerk also reports each renewed token, which changes nothing shown here
-        if (state == account)
-            return;
+    private void OnAccountChanged(AccountState state) => _ = OnAccountChangedAsync(state);
 
-        account = state;
-        accountUnreachable = false;
-        await InvokeAsync(StateHasChanged);
+    private async Task OnAccountChangedAsync(AccountState state)
+    {
+        try
+        {
+            // Clerk also reports each renewed token, which changes nothing shown here
+            if (state == account)
+                return;
+
+            account = state;
+            accountUnreachable = false;
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (Exception e) when (e is HttpRequestException or JSException or TaskCanceledException or InvalidOperationException)
+        {
+            // The page can be on its way out when the account changes, and then there is nothing to update
+        }
     }
 
     /// <summary>"Off", or the address of the page without https://.</summary>

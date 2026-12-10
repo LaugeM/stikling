@@ -379,15 +379,14 @@ else if (sheet is not null)
         {
             var plants = result!.Added;
             var fields = result.FieldsMade.Count;
-            var culture = System.Globalization.CultureInfo.CurrentCulture;
             return (plants == 1, fields) switch
             {
                 (true, 0) => Strings.Account.ImportUndone_Plant,
                 (true, 1) => Strings.Account.ImportUndone_PlantField,
-                (true, _) => string.Format(culture, Strings.Account.ImportUndone_PlantFields, fields),
-                (false, 0) => string.Format(culture, Strings.Account.ImportUndone_Plants, plants),
-                (false, 1) => string.Format(culture, Strings.Account.ImportUndone_PlantsField, plants),
-                _ => string.Format(culture, Strings.Account.ImportUndone_PlantsFields, plants, fields)
+                (true, _) => F(Strings.Account.ImportUndone_PlantFields, fields),
+                (false, 0) => F(Strings.Account.ImportUndone_Plants, plants),
+                (false, 1) => F(Strings.Account.ImportUndone_PlantsField, plants),
+                _ => F(Strings.Account.ImportUndone_PlantsFields, plants, fields)
             };
         }
     }
@@ -583,10 +582,13 @@ else if (sheet is not null)
         if (value == NewFieldValue && NewFieldName(column) is { } name)
         {
             var cells = sheet!.Rows.Select(r => column < r.Count ? r[column] : "");
-            target = new ImportOwnField(name, ImportFields.GuessKind(cells, chosenOrder, Today), null);
+            var values = cells.ToList();
+            target = ImportFields.LooksLikeLinks(values)
+                ? new ImportOwnField(name, OwnFieldKind.Text, null, IsLink: true)
+                : new ImportOwnField(name, ImportFields.GuessKind(values, chosenOrder, Today), null);
         }
         else if (Guid.TryParse(value[ExistingFieldValue.Length..], out var id) && liveFields.FirstOrDefault(f => f.Id == id) is { } live)
-            target = new ImportOwnField(live.Name, live.Kind, live.Id);
+            target = new ImportOwnField(live.Name, live.Kind, live.Id, live.IsLink, live.SeveralPicks, [.. live.Choices]);
 
         if (target is null)
             return;
@@ -666,12 +668,11 @@ else if (sheet is not null)
 
     private static string MetaLine(ImportRow row)
     {
-        var culture = System.Globalization.CultureInfo.CurrentCulture;
-        var parts = new List<string> { string.Format(culture, Strings.Account.ImportRowLine, row.Line) };
+        var parts = new List<string> { F(Strings.Account.ImportRowLine, row.Line) };
         if (!string.IsNullOrWhiteSpace(row.Place))
             parts.Add(row.Place);
         if (row.Draft.AcquiredOn is { } got)
-            parts.Add(string.Format(culture, Strings.Account.ImportGot, got.Text()));
+            parts.Add(F(Strings.Account.ImportGot, got.Text()));
         foreach (var care in row.Care)
         {
             var word = care.Kind switch
@@ -681,7 +682,7 @@ else if (sheet is not null)
                 CareKind.Repotted => Strings.Account.ImportCareRepotted,
                 _ => Labels.For(care.Kind)
             };
-            parts.Add(string.Format(culture, Strings.Account.ImportCareDate, word, Labels.Date(care.On)));
+            parts.Add(F(Strings.Account.ImportCareDate, word, Labels.Date(care.On)));
         }
         return string.Join(" · ", parts);
     }

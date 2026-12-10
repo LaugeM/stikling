@@ -11,7 +11,7 @@
           AnswerNoneLabel="@(form == WateringForm.TopWatered ? Strings.Care.TodayNoMeter : form == WateringForm.Reservoir ? Strings.Care.TodayNoReservoirReading : null)"
           AnswerGroupLabel="@(form == WateringForm.Reservoir ? Strings.Care.TodayReservoirLevel : Strings.Care.RoundMeterReading)"
           DoneIsCare="true" OnPutOff="OnPutOff">
-    <a class="item-card" href="plants/@Due.Plant.Id" aria-label="@CardSentences.TodayWaterRow(Due.Plant.DisplayName, Line)">
+    <a class="item-card" href="plants/@(Due.Plant.Id)?from=today" aria-label="@CardSentences.TodayWaterRow(Due.Plant.DisplayName, Line)">
         <SubjectThumb Subject="Due.Plant" />
         <div class="item-text">
             <div class="item-name">@Due.Plant.DisplayName</div>

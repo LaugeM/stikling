@@ -12,6 +12,8 @@ namespace Stikling.Core.Tests;
 
 public class HistoryTextTests
 {
+    private static readonly DateTimeOffset RestoreTime = new(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);
+
     private static readonly DateTimeOffset Now = new(2026, 9, 19, 18, 0, 0, TimeSpan.Zero);
     private static readonly DateOnly Today = new(2026, 9, 19);
     private static readonly CultureInfo Danish = CultureInfo.GetCultureInfo("da-DK");
@@ -62,6 +64,7 @@ public class HistoryTextTests
     [
         (L("StatusChanged", PlantStatus.Died, PlantStatus.Active), "Status: Died (was Active)"),
         (L("WhatHappened", "Rot"), "What happened: Rot"),
+        (L("LeftBecause", LeftBecause.Culled), "Reason: Culled"),
         (L("DepartureSoldToFor", "Anna", "150"), "Sold to Anna for 150"),
         (L("DepartureSoldTo", "Anna"), "Sold to Anna"),
         (L("DepartureSoldFor", "150"), "Sold for 150"),
@@ -545,7 +548,7 @@ public class HistoryTextTests
         Assert.Equal(entry.Text, restored.Text);
         Assert.Equal(JsonSerializer.Serialize(entry.Lines, options), JsonSerializer.Serialize(restored.Lines, options));
         Assert.Contains("\"enum\":\"PlantStatus.Died\"", json);
-        Assert.Equal(1, BackupMerge.Merge<TimelineEntry>([], back.Timeline).Added);
+        Assert.Equal(1, BackupMerge.Merge<TimelineEntry>([], back.Timeline, RestoreTime).Added);
 
         var old = JsonSerializer.Deserialize<BackupData>(
             """{"version":1,"app":"Stikling","timeline":[{"id":"7d2d5a2e-0c63-4b5e-8a4c-5e1c0b9a1111","kind":"Change","text":"Went dormant"}]}""", options)!;

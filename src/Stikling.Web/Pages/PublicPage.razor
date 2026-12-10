@@ -66,7 +66,7 @@ else
         <p class="pp-address">@Address(page)</p>
         <div class="settings-actions pp-actions">
             <button type="button" class="btn btn-primary" @onclick="() => CopyAsync(page)">@Strings.PublicPage.Copy</button>
-            <a class="btn btn-outline-primary" href="@Address(page)" target="_blank" rel="noopener">@Strings.PublicPage.Open</a>
+            <a class="btn btn-outline-primary" href="@Address(page)" target="_blank" rel="noopener">@Strings.PublicPage.Open<span class="visually-hidden"> @Strings.Common.OpensInNewTab</span></a>
         </div>
         @if (copied)
         {
@@ -74,7 +74,7 @@ else
         }
         @if (page.NamedUrl is not null)
         {
-            <p class="settings-hint pp-also">@string.Format(CultureInfo.CurrentCulture, Strings.PublicPage.AlsoOpensAt, page.Url)</p>
+            <p class="settings-hint pp-also">@F(Strings.PublicPage.AlsoOpensAt, page.Url)</p>
         }
     </section>
 
@@ -103,7 +103,7 @@ else
         else if (confirmingRemoveName)
         {
             <div class="confirm-card confirm-card-danger">
-                <p>@string.Format(CultureInfo.CurrentCulture, Strings.PublicPage.RemoveNameConfirm, page.Name)</p>
+                <p>@F(Strings.PublicPage.RemoveNameConfirm, page.Name)</p>
                 <div class="settings-actions">
                     <button type="button" class="btn btn-danger" disabled="@busy" @onclick="RemoveNameAsync">@Strings.PublicPage.RemoveName</button>
                     <button type="button" class="btn btn-link" disabled="@busy" @onclick="() => confirmingRemoveName = false">@Strings.Common.Cancel</button>
@@ -192,11 +192,11 @@ else
             <h2 class="pp-label">@Strings.PublicPage.HiddenHeading</h2>
             <div class="settings-rows">
                 <SettingsRow Href="settings/public-page/plants" Title="@Strings.PublicPage.HiddenPlants"
-                             Detail="@string.Format(CultureInfo.CurrentCulture, Strings.PublicPage.HiddenDetail, shownPlants, hiddenPlants)" />
+                             Detail="@F(Strings.PublicPage.HiddenDetail, shownPlants, hiddenPlants)" />
                 @if (page.ShowPropagations)
                 {
                     <SettingsRow Href="settings/public-page/cuttings" Title="@Strings.PublicPage.HiddenCuttings"
-                                 Detail="@string.Format(CultureInfo.CurrentCulture, Strings.PublicPage.HiddenDetail, shownCuttings, hiddenCuttings)" />
+                                 Detail="@F(Strings.PublicPage.HiddenDetail, shownCuttings, hiddenCuttings)" />
                 }
             </div>
         </section>
@@ -360,8 +360,8 @@ else
 
     private string NameWords(NameProblem problem) => problem switch
     {
-        NameProblem.TooShort => string.Format(CultureInfo.CurrentCulture, Strings.PublicPage.NameTooShort, PublicPageRules.MinNameLength),
-        NameProblem.TooLong => string.Format(CultureInfo.CurrentCulture, Strings.PublicPage.NameTooLong, PublicPageRules.MaxNameLength),
+        NameProblem.TooShort => F(Strings.PublicPage.NameTooShort, PublicPageRules.MinNameLength),
+        NameProblem.TooLong => F(Strings.PublicPage.NameTooLong, PublicPageRules.MaxNameLength),
         NameProblem.Characters => Strings.PublicPage.NameCharacters,
         NameProblem.Hyphens => Strings.PublicPage.NameHyphens,
         _ => Strings.PublicPage.NameReserved

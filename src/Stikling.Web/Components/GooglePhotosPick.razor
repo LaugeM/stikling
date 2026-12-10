@@ -16,7 +16,7 @@
             <p class="composer-status" role="status">@(opened ? Strings.Shared.GoogleWaitingForPick : Strings.Shared.GooglePickThenReturn)</p>
             <div class="google-pick-actions">
                 <a class="btn btn-primary btn-sm" href="@pickerUri" target="_blank" rel="noopener"
-                   @onclick="() => opened = true">@(opened ? Strings.Shared.GoogleOpenAgain : Strings.Shared.GoogleOpen)</a>
+                   @onclick="() => opened = true">@(opened ? Strings.Shared.GoogleOpenAgain : Strings.Shared.GoogleOpen)<span class="visually-hidden"> @Strings.Common.OpensInNewTab</span></a>
                 <button type="button" class="btn btn-link btn-sm" @onclick="CancelAsync">@Strings.Common.Cancel</button>
             </div>
         }

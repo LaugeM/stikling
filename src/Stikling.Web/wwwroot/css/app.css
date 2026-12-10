@@ -49,6 +49,11 @@
     --bs-body-bg: var(--pa-bg);
     --bs-body-color: var(--pa-text);
 
+    /* Bootstrap's muted text (text-muted, form-text) and hairlines take the warm neutrals,
+       not its cool greys */
+    --bs-secondary-color: var(--pa-muted);
+    --bs-border-color: var(--pa-border);
+
     /* Where the navigation is. On a phone it is the tab bar along the bottom, and anything fixed
        to the bottom sits on top of it. On a wide screen it is the menu down the left side, and
        fixed bars start where it ends. */
@@ -62,7 +67,11 @@
     /* The page column and the space inside it at each side. Lists and plant and propagation
        pages widen the column on a wide screen. */
     --pa-column: 48rem;
-    --pa-gutter: 1rem;
+    --pa-gutter: calc(1rem + var(--pa-safe-x));
+
+    /* A phone held sideways puts its notch and rounded corners at a side. The page keeps the same
+       room at both sides so the column stays centred. */
+    --pa-safe-x: max(env(safe-area-inset-left), env(safe-area-inset-right));
 
     /* Side padding that lines a bar fixed across the screen up with the page column */
     --pa-column-inset: max(var(--pa-gutter), calc((100% - var(--pa-nav-side) - var(--pa-column)) / 2 + var(--pa-gutter)));
@@ -74,7 +83,7 @@
         --pa-nav-bottom: env(safe-area-inset-bottom);
         --pa-nav-side: 14rem;
         --pa-header-height: 0px;
-        --pa-gutter: 2rem;
+        --pa-gutter: calc(2rem + var(--pa-safe-x));
     }
 
     :root:has(.page-wide) {
@@ -137,6 +146,7 @@
     --bs-body-bg: var(--pa-bg);
     --bs-body-color: var(--pa-text);
     --bs-border-color: var(--pa-border);
+    --bs-secondary-color: var(--pa-muted);
 }
 
 /* The look settings: theme.js sets these attributes on <html> from the person's switches and from what the
@@ -311,11 +321,34 @@ h1 {
     --bs-alert-border-color: color-mix(in srgb, var(--pa-alert) 30%, transparent);
 }
 
+/* The other notices take the bench's own tones instead of Bootstrap's yellow, grey and mint:
+   a warning is clay, done is green and a plain note is the page's surface */
+.alert-warning,
+.alert-success,
+.alert-secondary {
+    --bs-alert-color: var(--pa-text);
+    --bs-alert-link-color: var(--pa-green-dark);
+}
+
+.alert-warning {
+    --bs-alert-bg: var(--pa-clay-soft);
+    --bs-alert-border-color: color-mix(in srgb, var(--pa-clay) 35%, transparent);
+}
+
+.alert-success {
+    --bs-alert-bg: var(--pa-green-soft);
+    --bs-alert-border-color: color-mix(in srgb, var(--pa-green) 35%, transparent);
+}
+
+.alert-secondary {
+    --bs-alert-bg: var(--pa-surface);
+    --bs-alert-border-color: var(--pa-border);
+}
+
 /* Counts, days and doses line up when they're stacked */
 .item-meta,
 .detail-list,
 .experiment-result,
-.prop-summary,
 .today-counts {
     font-variant-numeric: tabular-nums;
 }
@@ -415,8 +448,15 @@ main.app-content.with-banner .fab {
 }
 
 :root[data-bs-theme="dark"] .fab,
-:root[data-bs-theme="dark"] .fab:hover {
+:root[data-bs-theme="dark"] .fab:hover,
+:root[data-bs-theme="dark"] .fab:focus-visible {
     color: #0f1a13;
+}
+
+/* A ring around the button as well as the darker fill, so focus shows on any background */
+.fab:focus-visible {
+    outline: 3px solid var(--pa-green-dark);
+    outline-offset: 3px;
 }
 
 /* A smaller round button stacked above the add button, for the thing done second most: its centre
@@ -598,7 +638,7 @@ a.item-card:active {
 .item-count {
     flex: none;
     margin-left: 0.35rem;
-    font-family: var(--pa-font-body, inherit);
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     font-size: 0.875rem;
     font-weight: 400;
     color: var(--pa-muted);
@@ -1156,7 +1196,7 @@ a.item-card:active {
 .detail-hero {
     margin: 0 -1rem 1rem;
     aspect-ratio: 4 / 3;
-    max-height: 60vh;
+    max-height: 60dvh;
     overflow: hidden;
     background: var(--pa-green-soft);
 }
@@ -1225,30 +1265,6 @@ img.framed {
         margin-inline: 0;
         border-radius: 0.9rem;
     }
-}
-
-.detail-tabs {
-    display: flex;
-    gap: 0.25rem;
-    margin-bottom: 1rem;
-    border-bottom: 1px solid var(--pa-border);
-}
-
-.detail-tab {
-    padding: 0.55rem 1rem;
-    border: 0;
-    border-bottom: 2px solid transparent;
-    margin-bottom: -1px;
-    background: transparent;
-    color: var(--pa-muted);
-    font-family: var(--pa-font-display);
-    font-weight: 500;
-}
-
-.detail-tab.active {
-    color: var(--pa-green-dark);
-    border-bottom-color: var(--pa-green);
-    font-weight: 600;
 }
 
 .detail-header {
@@ -1348,7 +1364,7 @@ img.framed {
     list-style: none;
     margin: 0 0 0.75rem;
     padding: 0;
-    max-height: 40vh;
+    max-height: 40dvh;
     overflow-y: auto;
 }
 
@@ -2691,6 +2707,29 @@ a.tag-label:hover {
     padding: 1rem;
 }
 
+/* A full-screen overlay (the photo viewer, comparing photos, the Same angle camera, the label scanner) is a
+   native dialog opened with showModal (OverlayDialog). Each one's own CSS gives it its look; this takes away
+   the browser's box around a dialog, and keeps a closed one hidden even though its CSS sets display. */
+dialog.overlay-dialog {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    overscroll-behavior: contain;
+}
+
+dialog.overlay-dialog:not([open]) {
+    display: none !important;
+}
+
+dialog.overlay-dialog::backdrop {
+    background: #0b0f0c;
+}
+
 /* Bottom sheet: one small task at a time, sliding up over the page (see Sheet.razor) */
 .sheet {
     width: 100%;
@@ -2701,7 +2740,7 @@ a.tag-label:hover {
     border: 0;
     border-radius: 0.9rem 0.9rem 0 0;
     background: var(--pa-surface);
-    color: var(--pa-ink);
+    color: var(--pa-text);
     box-shadow: 0 -4px 12px rgb(0 0 0 / 0.08);
     overscroll-behavior: contain;
 }
@@ -2810,6 +2849,52 @@ a.tag-label:hover {
     border-top: 1px solid var(--pa-border);
 }
 
+/* A long list of actions in a sheet is split into groups, each under a quiet label */
+.sheet-group-label {
+    margin: 1.25rem 0 0.25rem;
+    padding-inline: 0.25rem;
+}
+
+.sheet-group-label:first-of-type {
+    margin-top: 0.25rem;
+}
+
+/* A row that folds out more rows under it, for actions few people need */
+.sheet-more > summary {
+    cursor: pointer;
+    list-style: none;
+}
+
+.sheet-more > summary::-webkit-details-marker {
+    display: none;
+}
+
+.sheet-more > summary::after {
+    content: "";
+    flex: none;
+    width: 0.55rem;
+    height: 0.55rem;
+    margin-inline: auto 0.5rem;
+    border-right: 2px solid var(--pa-muted);
+    border-bottom: 2px solid var(--pa-muted);
+    transform: rotate(45deg);
+    transition: transform 0.2s ease-out;
+}
+
+.sheet-more[open] > summary::after {
+    transform: rotate(225deg);
+}
+
+.sheet-more > .sheet-actions {
+    padding-inline-start: 1.25rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sheet-more > summary::after {
+        transition: none;
+    }
+}
+
 /* A list of actions in a sheet: whole-width rows with an icon, like the settings rows */
 .sheet-actions {
     list-style: none;
@@ -2827,7 +2912,7 @@ a.tag-label:hover {
     border: 0;
     border-radius: 0.6rem;
     background: transparent;
-    color: var(--pa-ink);
+    color: var(--pa-text);
     text-align: start;
     text-decoration: none;
 }
@@ -2835,7 +2920,7 @@ a.tag-label:hover {
 .sheet-action:hover,
 .sheet-action:focus-visible {
     background: var(--pa-green-soft);
-    color: var(--pa-ink);
+    color: var(--pa-text);
 }
 
 .sheet-action > svg {
@@ -2950,6 +3035,21 @@ main.app-content:has(.page-dock) ~ .first-sync-banner {
 main.app-content:has(.form-bar) ~ .update-banner,
 main.app-content:has(.form-bar) ~ .first-sync-banner {
     bottom: calc(var(--pa-nav-bottom) + 3.75rem);
+}
+
+/* Selecting, a watering round and a reply to a comparison each have a bar that grows with what is
+   open in it, so a banner can't be lifted a fixed height above it. The banner steps aside while
+   the bar is there and comes back when it closes, instead of covering the bar's buttons. */
+main.app-content:has(.bulk-bar, .pass-progress) ~ .update-banner,
+main.app-content:has(.bulk-bar, .pass-progress) ~ .first-sync-banner {
+    display: none;
+}
+
+@media (max-width: 63.999rem) {
+    main.app-content:has(.compare-reply-bar) ~ .update-banner,
+    main.app-content:has(.compare-reply-bar) ~ .first-sync-banner {
+        display: none;
+    }
 }
 
 /* The top of a plant or propagation page: who it is, and what matters about it right now */
@@ -3489,88 +3589,37 @@ main.app-content:has(.form-bar) {
     }
 }
 
-/* Printing the plant-sitter sheet: only the sheet goes on the paper, on A4, in the light colours.
-   The sheet's own rules are in Pages/SitterSheet.razor.css. */
+/* Printing. The plant-sitter sheet, the catalogue, a plant's story and the labels each print only their
+   own page, on A4 in the light colours. Their own rules are in their .razor.css files, and labels.js adds
+   the page rule for the size of the labels. On any page, the parts that float over it stay off the paper. */
 @media print {
     @page {
         size: A4;
         margin: 12mm;
     }
 
-    :root:has(.sitter-page),
-    body:has(.sitter-page) {
+    .tour-card,
+    .fab,
+    #blazor-error-ui {
+        display: none !important;
+    }
+
+    :root:has(.sitter-page, .catalogue-page, .story-page, .labels-page),
+    body:has(.sitter-page, .catalogue-page, .story-page, .labels-page) {
         background: #ffffff !important;
         color: #1d2520;
     }
 
-    body:has(.sitter-page) .app-header,
-    body:has(.sitter-page) .app-nav,
-    body:has(.sitter-page) .update-banner,
-    body:has(.sitter-page) .first-sync-banner {
+    body:has(.sitter-page, .catalogue-page, .story-page, .labels-page) :is(.app-header, .app-nav, .update-banner, .first-sync-banner) {
         display: none !important;
     }
 
-    body:has(.sitter-page) .app-shell {
+    body:has(.sitter-page, .catalogue-page, .story-page, .labels-page) .app-shell {
         display: block !important;
         min-height: 0 !important;
     }
 
-    body:has(.sitter-page) .app-content {
-        max-width: none !important;
-        margin: 0 !important;
-        padding: 0 !important;
-    }
-}
-
-/* A plant's story prints only its page, on the A4 set above. */
-@media print {
-    :root:has(.story-page),
-    body:has(.story-page) {
-        background: #ffffff !important;
-        color: #1d2520;
-    }
-
-    body:has(.story-page) .app-header,
-    body:has(.story-page) .app-nav,
-    body:has(.story-page) .update-banner,
-    body:has(.story-page) .first-sync-banner {
-        display: none !important;
-    }
-
-    body:has(.story-page) .app-shell {
-        display: block !important;
-        min-height: 0 !important;
-    }
-
-    body:has(.story-page) .app-content,
-    body:has(.story-page) .page-wide {
-        max-width: none !important;
-        margin: 0 !important;
-        padding: 0 !important;
-    }
-}
-
-/* The Labels page prints only the labels. The page rule for their size is added by labels.js. */
-@media print {
-    :root:has(.labels-page),
-    body:has(.labels-page) {
-        background: #ffffff !important;
-    }
-
-    body:has(.labels-page) .app-header,
-    body:has(.labels-page) .app-nav,
-    body:has(.labels-page) .update-banner,
-    body:has(.labels-page) .first-sync-banner {
-        display: none !important;
-    }
-
-    body:has(.labels-page) .app-shell {
-        display: block !important;
-        min-height: 0 !important;
-    }
-
-    body:has(.labels-page) .app-content,
-    body:has(.labels-page) .page-wide {
+    body:has(.sitter-page, .catalogue-page, .story-page, .labels-page) :is(.app-content, .page-wide) {
         max-width: none !important;
         margin: 0 !important;
         padding: 0 !important;
@@ -4529,7 +4578,7 @@ main.app-content.with-tour.tour-closing {
     justify-content: center;
     border: 3px solid var(--pa-green);
     border-radius: 1rem;
-    background-color: rgba(47, 125, 79, 0.12);
+    background-color: color-mix(in srgb, var(--pa-green) 12%, transparent);
     pointer-events: none;
 }
 

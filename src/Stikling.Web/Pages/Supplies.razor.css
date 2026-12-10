@@ -1,0 +1,59 @@
+/* What is near its use-by or throw-away day: a quiet list, red only for what has passed */
+.use-up-list {
+    list-style: none;
+    margin: 0 0 1.5rem;
+    padding: 0;
+}
+
+.use-up-list > li {
+    border-top: 1px solid var(--pa-border);
+}
+
+.use-up-list > li:first-child {
+    border-top: 0;
+}
+
+.use-up-list a {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.1rem 0.75rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 0;
+    color: inherit;
+    text-decoration: none;
+}
+
+.use-up-name {
+    font-weight: 600;
+}
+
+.use-up-when {
+    font-size: 0.9rem;
+    color: var(--pa-muted);
+}
+
+.use-up-when.text-danger {
+    color: var(--pa-alert);
+}
+
+/* The rows in four groups, each under a quiet label. A wide screen sets them two by two, so the page
+   reads as a board of what is on the bench rather than one long list. */
+.supplies-groups {
+    display: grid;
+    gap: 1.75rem;
+    margin-top: 1rem;
+}
+
+.supplies-groups .section-label {
+    margin-top: 0;
+}
+
+@media (min-width: 64rem) {
+    .supplies-groups {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.75rem 1.5rem;
+        align-items: start;
+    }
+}

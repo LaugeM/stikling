@@ -94,7 +94,7 @@ public sealed class CrossBook
             sowings.Sum(p => p.InitialCount),
             sowings.Sum(p => p.SeedsGerminated ?? 0),
             growing,
-            made.Count(p => p.Status == PlantStatus.Active) + growing,
+            made.Count(p => !p.IsGone) + growing,
             Counted(KeepVerdict.Keep),
             Counted(KeepVerdict.Pass));
     }

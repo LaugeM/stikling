@@ -781,14 +781,13 @@ else
     /// <summary>What deleting a pot does to the plants in it and to its photos, said before it happens.</summary>
     private string DeleteWarning(Pot pot)
     {
-        var culture = System.Globalization.CultureInfo.CurrentCulture;
         var deleted = photoCount == 0
             ? ""
-            : " " + string.Format(culture, photoCount == 1 ? Strings.Supplies.PotsPhotosDeletedToo_One : Strings.Supplies.PotsPhotosDeletedToo_Other, photoCount);
+            : " " + F(photoCount == 1 ? Strings.Supplies.PotsPhotosDeletedToo_One : Strings.Supplies.PotsPhotosDeletedToo_Other, photoCount);
 
         var gone = photoCount == 0
-            ? string.Format(culture, Strings.Supplies.PotsDeleteConfirm, pot.DisplayName)
-            : string.Format(culture, photoCount == 1 ? Strings.Supplies.PotsDeleteAndPhoto_One : Strings.Supplies.PotsDeleteAndPhoto_Other, pot.DisplayName, photoCount);
+            ? F(Strings.Supplies.PotsDeleteConfirm, pot.DisplayName)
+            : F(photoCount == 1 ? Strings.Supplies.PotsDeleteAndPhoto_One : Strings.Supplies.PotsDeleteAndPhoto_Other, pot.DisplayName, photoCount);
 
         if (pot.ForPropagation)
         {

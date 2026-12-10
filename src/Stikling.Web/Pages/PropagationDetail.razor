@@ -38,7 +38,7 @@
 
 @if (!InPane)
 {
-    <a class="back-link" href="propagations">@Strings.Propagations.ListTitle</a>
+    <BackLink Href="propagations" Text="@Strings.Propagations.ListTitle" />
 }
 
 @if (propagation is null)
@@ -421,13 +421,13 @@ else
                             <dd>
                                 @ToxicityText.Pets(careFor)@if (careFor?.PetsFrom is { } petsUrl)
                                 {
-                                    <text> · <a href="@petsUrl" target="_blank" rel="noopener">@careBook.SourceName(petsUrl)</a></text>
+                                    <text> · <a href="@petsUrl" target="_blank" rel="noopener">@careBook.SourceName(petsUrl)<span class="visually-hidden"> @Strings.Common.OpensInNewTab</span></a></text>
                                 }
                                 @if (ToxicityText.People(careFor) is { } peopleText)
                                 {
                                     <div class="detail-sub">@peopleText@if (careFor?.PeopleFrom is { } peopleUrl)
                                     {
-                                        <text> · <a href="@peopleUrl" target="_blank" rel="noopener">@careBook.SourceName(peopleUrl)</a></text>
+                                        <text> · <a href="@peopleUrl" target="_blank" rel="noopener">@careBook.SourceName(peopleUrl)<span class="visually-hidden"> @Strings.Common.OpensInNewTab</span></a></text>
                                     }</div>
                                 }
                             </dd>
@@ -548,12 +548,12 @@ else
                         <p class="mb-2">
                             @((MarkupString)F(Strings.Propagations.DetConfirmDelete, System.Net.WebUtility.HtmlEncode(propagation.DisplayName)))
                         </p>
-                        <button class="btn btn-danger btn-sm" @onclick="DeleteAsync">@Strings.Common.Delete</button>
-                        <button class="btn btn-link btn-sm" @onclick="() => confirmDelete = false">@Strings.Common.Cancel</button>
+                        <button type="button" class="btn btn-danger btn-sm" @onclick="DeleteAsync">@Strings.Common.Delete</button>
+                        <button type="button" class="btn btn-link btn-sm" @onclick="() => confirmDelete = false">@Strings.Common.Cancel</button>
                     }
                     else
                     {
-                        <button class="btn btn-link btn-sm text-danger link-action" @onclick="() => confirmDelete = true">@Strings.Propagations.DetDelete</button>
+                        <button type="button" class="btn btn-link btn-sm text-danger link-action" @onclick="() => confirmDelete = true">@Strings.Propagations.DetDelete</button>
                     }
                 </section>
                 </IfCan>
@@ -633,7 +633,7 @@ else
 
     <ShareSheet Open="shareOpen" OpenChanged="open => shareOpen = open" Tone="propagation" SubjectId="propagation.Id" StartOnLink="shareOnLink"
                 StartBeforeId="shareBeforeId" StartAfterId="shareAfterId"
-                CoverPhotoId="ShownCover" PhotoAge="day => PhotoDayCount.DayLabel(PhotoDayCount.StartOf(propagation), day)" Text="ShareCardText.ForPropagation(propagation, parent, Today)" />
+                CoverPhotoId="ShownCover" PhotoAge="day => PhotoDayCount.DayLabel(PhotoDayCount.StartOf(propagation), day)" Text="ShareCardText.ForPropagation(propagation, parent, Today)" ThisPropagation="propagation" Parent="parent" />
 
     <IfCan Log><PagePhotoDrop InputId="@photoInputId" Name="@propagation.DisplayName" Area="@(InPane ? ".side-pane" : null)" /></IfCan>
     <EntryComposer @key="propagation.Id" @ref="composer" SubjectType="SubjectType.Propagation" SubjectId="propagation.Id" PhotoInputId="@photoInputId" OnPicked="() => photoChoice = false"
@@ -1110,7 +1110,7 @@ else
                     break;
 
                 case More.Verdict:
-                    <VerdictEditor @key="propagation.Id" Verdict="propagation.Verdict" Reason="propagation.VerdictReason" Rating="propagation.VerdictRating"
+                    <VerdictEditor @key="propagation.Id" Verdict="propagation.Verdict" Reason="@propagation.VerdictReason" Rating="propagation.VerdictRating"
                                    Busy="busy" OnSave="SaveVerdictAsync" OnBack="() => more = More.Menu" />
                     break;
 
@@ -1268,7 +1268,11 @@ else
 
     private async Task RefreshGhostAsync()
     {
-        hasGhostPhotos = propagation is not null && PhotoKinds.GhostChoices(await PhotoRepository.GetForAsync(propagation.Id)).Count > 0;
+        var gen = loadGeneration;
+        IReadOnlyList<Photo> photos = propagation is null ? [] : await PhotoRepository.GetForAsync(propagation.Id);
+        if (gen != loadGeneration)
+            return;
+        hasGhostPhotos = PhotoKinds.GhostChoices(photos).Count > 0;
     }
 
     private async Task AddedAsync()
@@ -1415,10 +1419,15 @@ else
             await composer.PickFromGooglePhotos();
     }
 
+    private int loadGeneration; // bumped on every parameter set, so a load that finishes late is dropped
+
     protected override async Task OnParametersSetAsync()
     {
+        var gen = ++loadGeneration;
         googleOn = await Google.IsEnabledAsync();
         cameraAvailable = await Camera.IsAvailableAsync();
+        if (gen != loadGeneration)
+            return;
         if (propagation?.Id != Id)
         {
             confirmDelete = false;
@@ -1434,6 +1443,8 @@ else
         }
         await LoadAsync();
         await RefreshGhostAsync();
+        if (gen != loadGeneration)
+            return;
         // A care entry lives in the care sheet, so that opens to show it
         if (Entry is { } entryId && propagation?.IsActive == true && careLogs.Any(l => l.Id == entryId))
             careOpen = true;
@@ -1495,10 +1506,15 @@ else
 
     private async Task LoadAsync()
     {
+        var gen = loadGeneration;
         identifyOffered = await Identification.IsOfferedAsync();
+        if (gen != loadGeneration)
+            return;
         everyday = await Names.GetEverydayNamesAsync();
         careBook = await CommonCare.GetBookAsync();
         await Covers.EnsureLoadedAsync();
+        if (gen != loadGeneration)
+            return;
         propagation = await Repository.GetAsync(Id);
         // An open sheet saves on the propagation as it is stored now, not the copy it was opened with
         if (propagation is not null)
@@ -1513,8 +1529,12 @@ else
                 split.Propagation = propagation;
         }
         var plants = await PlantRepository.GetAllAsync();
+        if (gen != loadGeneration)
+            return;
         allPlants = plants;
         var propagations = allPropagations = await Repository.GetAllAsync();
+        if (gen != loadGeneration)
+            return;
         splitFrom = propagation?.SplitFromId is { } fromId ? propagations.FirstOrDefault(p => p.Id == fromId && !p.IsDeleted) : null;
         parent = propagation?.ParentPlantId is { } parentId ? plants.FirstOrDefault(p => p.Id == parentId) : null;
         generation = propagation is null ? null : PlantLineage.GenerationOf(propagation, plants);
@@ -1525,12 +1545,18 @@ else
         places = await RoomService.GetPlacesAsync();
         standingPlace = propagation is null ? null : places.Find(propagation.PlaceId)?.Id;
         standing = standingPlace is { } standsAt ? await ReadingService.ConditionsForAsync(standsAt) : null;
+        if (gen != loadGeneration)
+            return;
         sellers = await SellerService.GetSellersAsync();
+        if (gen != loadGeneration)
+            return;
         crossOrigin = null;
         seedLot = null;
         if (propagation?.SeedLotId is not null)
         {
             var crossBook = await CrossService.GetBookAsync();
+            if (gen != loadGeneration)
+                return;
             crossOrigin = crossBook.OriginOf(propagation);
             seedLot = crossBook.FindLot(propagation.SeedLotId.Value) is { } found ? crossBook.LotView(found) : null;
         }
@@ -1547,6 +1573,8 @@ else
         var settings = await SettingsService.GetAsync();
         nextRoundDay = RoundSchedule.Next(settings.RoundDays, Today);
         potUpWarnCm = PotSizeChange.WarnLimit(settings);
+        if (gen != loadGeneration)
+            return;
         await ReloadLeavesAsync();
     }
 
@@ -1559,7 +1587,10 @@ else
 
     private async Task ReloadLeavesAsync()
     {
+        var gen = loadGeneration;
         leaves = await LeafBook.ForPropagationAsync(Id);
+        if (gen != loadGeneration)
+            return;
         leafPhotos = (await TimelineRepository.GetForAsync(Id))
             .Where(e => e.PhotoIds.Count > 0)
             .ToDictionary(e => e.Id, e => e.PhotoIds[0]);

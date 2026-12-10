@@ -19,7 +19,9 @@ async function onShareTarget(request) {
         const form = await request.formData();
         const cache = await caches.open('stikling-share-inbox');
         for (const file of form.getAll('photos')) {
-            if (!(file instanceof File) || !file.type.startsWith('image/')) continue;
+            // A share with no type is still taken when the name ends in a known image extension
+            const knownImage = /\.(jpe?g|png|webp|heic|avif)$/i.test(file.name ?? '');
+            if (!(file instanceof File) || (!file.type.startsWith('image/') && !(file.type === '' && knownImage))) continue;
             // One file that can't be kept (a full disk, say) must not drop the ones after it
             try {
                 await cache.put(`${scope}share-inbox/${crypto.randomUUID()}`, new Response(file, {

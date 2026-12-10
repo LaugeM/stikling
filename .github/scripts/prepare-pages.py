@@ -26,24 +26,13 @@ from html.parser import HTMLParser
 SITE = "https://stikling.app/"
 PAGES = ("help", "privacy", "deletion")
 
-root = pathlib.Path(sys.argv[1])
-base_path = sys.argv[2]
-rendered = pathlib.Path(sys.argv[3])
-if not (base_path.startswith("/") and base_path.endswith("/")):
-    sys.exit(f"Base path must start and end with '/': {base_path}")
-
-index = root / "index.html"
-template = index.read_text(encoding="utf-8")
-template, count = re.subn(r'<base href="[^"]*"\s*/>', f'<base href="{base_path}" />', template)
-if count != 1:
-    sys.exit("Expected exactly one <base href> tag in index.html")
-
-# The languages that are ready, in the order the app lists them. English is the one at the root.
-languages = json.loads((rendered / "languages.json").read_text(encoding="utf-8"))
-codes = [language["code"] for language in languages]
-if "en" not in codes:
-    sys.exit("languages.json has no English")
-texts = {code: json.loads((rendered / code / "text.json").read_text(encoding="utf-8")) for code in codes}
+# Set by main() from its arguments, and read by the functions below
+root = None
+template = ""
+languages = []
+codes = []
+texts = {}
+CLERK = API = SENTRY = ""
 
 
 def prefix(code):
@@ -164,6 +153,15 @@ def make_page(code, name, title, description, body):
     # like the release the .NET side reports.
     page = fill(r'(<meta name="stikling-release" content=")[^"]*(" />)', attribute(os.environ.get("GITHUB_SHA", "")), page)
 
+    # The shell text of every language, so the icon and the error bar follow the language the person uses. The
+    # static pages (help, privacy, deletion) start the app too, so they need it as much as the front page.
+    shell = {
+        c: {key[len("shell"):].lower(): value for key, value in texts[c].items() if key.startswith("shell")}
+        for c in codes
+    }
+    page = fill(r'(<script type="application/json" id="shell-text">)[^<]*(</script>)',
+                json.dumps(shell, ensure_ascii=False).replace("</", "<\\/"), page)
+
     body = keep_in_language(plain_characters(body), code)
     if name == "":
         # What a first visit sees while the app downloads, with the other languages in the footer
@@ -178,13 +176,6 @@ def make_page(code, name, title, description, body):
         page, count = re.subn(r"<!-- intro:.*?<!-- /intro -->", lambda m: body, page, count=1, flags=re.S)
         if count != 1:
             sys.exit("Expected exactly one <!-- intro: --> ... <!-- /intro --> block in index.html")
-        # The shell text of every language, so the icon and the error bar follow the language the person uses
-        shell = {
-            c: {key[len("shell"):].lower(): value for key, value in texts[c].items() if key.startswith("shell")}
-            for c in codes
-        }
-        page = fill(r'(<script type="application/json" id="shell-text">)[^<]*(</script>)',
-                    json.dumps(shell, ensure_ascii=False).replace("</", "<\\/"), page)
     else:
         # A page the app also has, as plain HTML with its text in place of the front page. Pages serves name.html
         # for /name with a 200, and search engines, AI tools and Meta's check for the deletion page read it
@@ -208,9 +199,6 @@ def make_page(code, name, title, description, body):
 # The Content Security Policy every page gets, as a meta tag since GitHub Pages can't send headers. It lists the
 # origins the app talks to and a hash of each inline script, so a script someone manages to put in the page doesn't run.
 # A meta tag can't set frame-ancestors or report violations; that needs a server in front of Pages.
-settings = json.loads((root / "appsettings.Production.json").read_text(encoding="utf-8"))
-
-
 def origin(address):
     match = re.match(r"https://(?:[^@/]*@)?([^/]+)", address or "")
     if not match:
@@ -218,15 +206,14 @@ def origin(address):
     return "https://" + match.group(1)
 
 
-CLERK = origin(settings["Clerk"]["FrontendApi"])
-API = origin(settings["Api"]["Address"])
-SENTRY = origin(settings["Sentry"]["Dsn"])
 # Clerk's bot check on sign-up runs in a Cloudflare Turnstile frame
 TURNSTILE = "https://challenges.cloudflare.com"
 # Google's sign-in for the Photos picker (googlephotos.js), its API, and the photos it hands out
 GOOGLE_SIGN_IN = "https://accounts.google.com/gsi/"
 GOOGLE_PHOTOS = "https://photospicker.googleapis.com https://www.googleapis.com https://*.googleusercontent.com"
 PLANTNET = "https://my-api.plantnet.org"
+# The public pages of share links (shareDomain in infra/main.bicepparam). Compare shows a friend's cover photos from there.
+SHARE = "https://share.stikling.app"
 # The stylesheets load with media="print" and switch to all with this handler, which 'unsafe-hashes' lets run
 LINK_ONLOAD = "this.media='all'"
 
@@ -259,7 +246,8 @@ def content_security_policy(page):
         f"{CLERK} {TURNSTILE} {GOOGLE_SIGN_IN}client",
         # Blazor, Clerk and the app set styles on elements
         f"style-src 'self' 'unsafe-inline' {GOOGLE_SIGN_IN}style",
-        "img-src 'self' data: blob: https://img.clerk.com",
+        # The API serves the photos of a plant someone sent (Received), the share host a friend's covers (Compare)
+        f"img-src 'self' data: blob: https://img.clerk.com {API} {SHARE}",
         "font-src 'self' data:",
         "media-src 'self' blob:",
         f"connect-src 'self' {API} {CLERK} {SENTRY} {PLANTNET} {GOOGLE_PHOTOS} {GOOGLE_SIGN_IN}",
@@ -289,50 +277,20 @@ def write_page(code, name, page):
     (folder / ("index.html" if name == "" else f"{name}.html")).write_text(page, encoding="utf-8", newline="\n")
 
 
-# The front page and the three static pages, in each language. Help and Privacy are rendered from the app's own
-# pages by tools/static-pages/render.cs, and so is the page on deleting your data, which Facebook's data deletion
-# setting links to. Privacy is linked from Google's, Facebook's and Discord's sign-in setup.
-for code in codes:
-    text = texts[code]
-    front = (rendered / code / "front.html").read_text(encoding="utf-8")
-    write_page(code, "", make_page(code, "", text["title"], text["description"], front))
-    for name in PAGES:
-        body = (rendered / code / f"{name}.html").read_text(encoding="utf-8")
-        write_page(code, name, make_page(code, name, f'{text[name + "Title"]} · Stikling', text[name + "Description"], body))
+# Elements that never have an end tag, so they don't open anything a skipped part has to wait to close
+VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 
-# Every page of the site, in every language
-sitemap = (
-    '<?xml version="1.0" encoding="UTF-8"?>\n'
-    "<!-- The pages that are served as plain HTML (see .github/scripts/prepare-pages.py), in every language that is ready. "
-    "Every other path loads the app. -->\n"
-    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-    + "".join(f"  <url><loc>{full_url(code, name)}</loc></url>\n" for code in codes for name in ("", *PAGES))
-    + "</urlset>\n"
-)
-(root / "sitemap.xml").write_text(sitemap, encoding="utf-8", newline="\n")
 
-# Keep the service worker's integrity check happy for the files changed above
-manifest = root / "service-worker-assets.js"
-manifest_text = manifest.read_text(encoding="utf-8")
-for name in ("index.html", "sitemap.xml"):
-    digest = base64.b64encode(hashlib.sha256((root / name).read_bytes()).digest()).decode()
-    manifest_text, count = re.subn(
-        r'("hash":\s*")sha256-[^"]+(",\s*"url":\s*"' + re.escape(name) + '")',
-        lambda m: f"{m.group(1)}sha256-{digest}{m.group(2)}",
-        manifest_text,
-    )
-    if count != 1:
-        sys.exit(f"Expected exactly one {name} entry in service-worker-assets.js")
-manifest.write_text(manifest_text, encoding="utf-8", newline="\n")
-
-# The pre-compressed copies would still contain the old files; Pages doesn't need them
-for name in ("index.html", "sitemap.xml"):
-    for stale in (f"{name}.gz", f"{name}.br"):
-        (root / stale).unlink(missing_ok=True)
-
-# GitHub Pages serves 404.html for unknown paths, which lets deep links like /plants load the app. It answers
-# with a 404, so search engines leave those paths out, and the pages above that should be found get their own file.
-shutil.copyfile(index, root / "404.html")
+# Where a link in the English Help page goes, as a full address. A link to a topic on the page itself ("#watering")
+# goes to that topic on the Help page, not to the front page.
+def help_link(href):
+    href = href or ""
+    if "://" in href or href.startswith("mailto:"):
+        return href
+    if href.startswith("#"):
+        return f"{SITE}help{href}"
+    href = re.sub(r"^\./", "", href)
+    return SITE + ("" if href == "." else href.lstrip("/"))
 
 
 class Markdown(HTMLParser):
@@ -349,7 +307,7 @@ class Markdown(HTMLParser):
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
         if self.skip or self.skipped(tag, attrs):
-            self.skip += tag not in ("br", "img")
+            self.skip += tag not in VOID_TAGS
             return
         if tag == "h2":
             self.out.append("\n\n### ")
@@ -362,10 +320,13 @@ class Markdown(HTMLParser):
         elif tag == "em":
             self.out.append("*")
         elif tag == "a":
-            self.href = attrs.get("href", "")
+            self.href = attrs.get("href") or ""
             self.out.append("[")
 
     def handle_endtag(self, tag):
+        # A self-closing <br /> comes here too, and closes nothing
+        if tag in VOID_TAGS:
+            return
         if self.skip:
             self.skip -= 1
         elif tag == "summary":
@@ -373,8 +334,7 @@ class Markdown(HTMLParser):
         elif tag == "em":
             self.out.append("*")
         elif tag == "a" and self.href is not None:
-            href = self.href if "://" in self.href or self.href.startswith("mailto:") else f"https://stikling.app/{self.href}"
-            self.out.append(f"]({href})")
+            self.out.append(f"]({help_link(self.href)})")
             self.href = None
 
     def handle_data(self, data):
@@ -388,32 +348,108 @@ class Markdown(HTMLParser):
         return re.sub(r"\n{3,}", "\n\n", text).strip() + "\n"
 
 
-# What Stikling is, for AI tools that read llms.txt (llmstxt.org). It stays in English. The answers come from the
-# English Help page, so they stay in step with the app.
-parser = Markdown()
-parser.feed(strip_back_link((rendered / "en" / "help.html").read_text(encoding="utf-8")))
-(root / "llms.txt").write_text(
-    "# Stikling\n\n"
-    "> A free app for keeping track of houseplants and the cuttings grown from them, with a history of photos "
-    "and notes for each one. It runs in the browser on a phone or a computer, works offline, and needs no "
-    "account. Signing in is optional and keeps the same plants on every device. It is open source.\n\n"
-    "Stikling is Danish for a cutting. A cutting, or anything else grown into a new plant from one you have "
-    "(a corm, an offset, a leaf, a division, seeds), gets its own record, linked to the plant it came from, "
-    "with what it is rooting in, its stage and how long it took. Once potted up it becomes a plant of its own "
-    "and keeps the link to its parent. The app also keeps a care log, pest cases with treatments, experiments "
-    "comparing rooting mediums, and the pots, soil mixes and fertilisers used. There are no ads, no analytics "
-    "and no tracking.\n\n"
-    "## Links\n\n"
-    "- [Stikling](https://stikling.app/): the app\n"
-    "- [Help](https://stikling.app/help): answers to common questions, the same as below\n"
-    "- [Privacy](https://stikling.app/privacy): what happens to what people put into the app\n"
-    "- [Source code](https://github.com/LaugeM/stikling): the code on GitHub\n\n"
-    "## Help\n\n" + parser.text(),
-    encoding="utf-8",
-    newline="\n",
-)
+def main(argv):
+    global root, template, languages, codes, texts, CLERK, API, SENTRY
 
-# Stop Jekyll from hiding folders that start with an underscore (_framework)
-(root / ".nojekyll").touch()
+    root = pathlib.Path(argv[1])
+    base_path = argv[2]
+    rendered = pathlib.Path(argv[3])
+    if not (base_path.startswith("/") and base_path.endswith("/")):
+        sys.exit(f"Base path must start and end with '/': {base_path}")
 
-print(f"Prepared {root} for base path {base_path}")
+    index = root / "index.html"
+    template = index.read_text(encoding="utf-8")
+    template, count = re.subn(r'<base href="[^"]*"\s*/>', f'<base href="{base_path}" />', template)
+    if count != 1:
+        sys.exit("Expected exactly one <base href> tag in index.html")
+
+    # The languages that are ready, in the order the app lists them. English is the one at the root.
+    languages = json.loads((rendered / "languages.json").read_text(encoding="utf-8"))
+    codes = [language["code"] for language in languages]
+    if "en" not in codes:
+        sys.exit("languages.json has no English")
+    texts = {code: json.loads((rendered / code / "text.json").read_text(encoding="utf-8")) for code in codes}
+
+    settings = json.loads((root / "appsettings.Production.json").read_text(encoding="utf-8"))
+    CLERK = origin(settings["Clerk"]["FrontendApi"])
+    API = origin(settings["Api"]["Address"])
+    SENTRY = origin(settings["Sentry"]["Dsn"])
+
+    # The front page and the three static pages, in each language. Help and Privacy are rendered from the app's own
+    # pages by tools/static-pages/render.cs, and so is the page on deleting your data, which Facebook's data deletion
+    # setting links to. Privacy is linked from Google's, Facebook's and Discord's sign-in setup.
+    for code in codes:
+        text = texts[code]
+        front = (rendered / code / "front.html").read_text(encoding="utf-8")
+        write_page(code, "", make_page(code, "", text["title"], text["description"], front))
+        for name in PAGES:
+            body = (rendered / code / f"{name}.html").read_text(encoding="utf-8")
+            write_page(code, name, make_page(code, name, f'{text[name + "Title"]} · Stikling', text[name + "Description"], body))
+
+    # Every page of the site, in every language
+    sitemap = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        "<!-- The pages that are served as plain HTML (see .github/scripts/prepare-pages.py), in every language that is ready. "
+        "Every other path loads the app. -->\n"
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + "".join(f"  <url><loc>{full_url(code, name)}</loc></url>\n" for code in codes for name in ("", *PAGES))
+        + "</urlset>\n"
+    )
+    (root / "sitemap.xml").write_text(sitemap, encoding="utf-8", newline="\n")
+
+    # Keep the service worker's integrity check happy for the files changed above
+    manifest = root / "service-worker-assets.js"
+    manifest_text = manifest.read_text(encoding="utf-8")
+    for name in ("index.html", "sitemap.xml"):
+        digest = base64.b64encode(hashlib.sha256((root / name).read_bytes()).digest()).decode()
+        manifest_text, count = re.subn(
+            r'("hash":\s*")sha256-[^"]+(",\s*"url":\s*"' + re.escape(name) + '")',
+            lambda m: f"{m.group(1)}sha256-{digest}{m.group(2)}",
+            manifest_text,
+        )
+        if count != 1:
+            sys.exit(f"Expected exactly one {name} entry in service-worker-assets.js")
+    manifest.write_text(manifest_text, encoding="utf-8", newline="\n")
+
+    # The pre-compressed copies would still contain the old files; Pages doesn't need them
+    for name in ("index.html", "sitemap.xml"):
+        for stale in (f"{name}.gz", f"{name}.br"):
+            (root / stale).unlink(missing_ok=True)
+
+    # GitHub Pages serves 404.html for unknown paths, which lets deep links like /plants load the app. It answers
+    # with a 404, so search engines leave those paths out, and the pages above that should be found get their own file.
+    shutil.copyfile(index, root / "404.html")
+
+    # What Stikling is, for AI tools that read llms.txt (llmstxt.org). It stays in English. The answers come from the
+    # English Help page, so they stay in step with the app.
+    parser = Markdown()
+    parser.feed(strip_back_link((rendered / "en" / "help.html").read_text(encoding="utf-8")))
+    (root / "llms.txt").write_text(
+        "# Stikling\n\n"
+        "> A free app for keeping track of houseplants and the cuttings grown from them, with a history of photos "
+        "and notes for each one. It runs in the browser on a phone or a computer, works offline, and needs no "
+        "account. Signing in is optional and keeps the same plants on every device. It is open source.\n\n"
+        "Stikling is Danish for a cutting. A cutting, or anything else grown into a new plant from one you have "
+        "(a corm, an offset, a leaf, a division, seeds), gets its own record, linked to the plant it came from, "
+        "with what it is rooting in, its stage and how long it took. Once potted up it becomes a plant of its own "
+        "and keeps the link to its parent. The app also keeps a care log, pest cases with treatments, experiments "
+        "comparing rooting mediums, and the pots, soil mixes and fertilisers used. There are no ads, no analytics "
+        "and no tracking.\n\n"
+        "## Links\n\n"
+        "- [Stikling](https://stikling.app/): the app\n"
+        "- [Help](https://stikling.app/help): answers to common questions, the same as below\n"
+        "- [Privacy](https://stikling.app/privacy): what happens to what people put into the app\n"
+        "- [Source code](https://github.com/LaugeM/stikling): the code on GitHub\n\n"
+        "## Help\n\n" + parser.text(),
+        encoding="utf-8",
+        newline="\n",
+    )
+
+    # Stop Jekyll from hiding folders that start with an underscore (_framework)
+    (root / ".nojekyll").touch()
+
+    print(f"Prepared {root} for base path {base_path}")
+
+
+if __name__ == "__main__":
+    main(sys.argv)

@@ -305,6 +305,10 @@ internal sealed class FakePhotoRepository : IPhotoRepository
         Task.FromResult<IReadOnlyList<Photo>>(
             Photos.Values.Where(p => p.SubjectType == subjectType && !p.IsDeleted).OrderByDescending(p => p.TakenAt).ToList());
 
+    public Task<IReadOnlyList<Photo>> GetAllAsync() =>
+        Task.FromResult<IReadOnlyList<Photo>>(
+            Photos.Values.Where(p => !p.IsDeleted).OrderByDescending(p => p.TakenAt).ToList());
+
     public Task<IReadOnlyDictionary<Guid, Photo>> GetNewestPerSubjectAsync() =>
         Task.FromResult<IReadOnlyDictionary<Guid, Photo>>(
             Photos.Values.Where(p => !p.IsDeleted && !p.IsReference)
@@ -652,9 +656,12 @@ internal sealed class FakeSyncStore : ISyncStore
         return Task.CompletedTask;
     }
 
-    public Task<IReadOnlyList<PendingRecord>> GetPendingAsync(IReadOnlyCollection<string> kinds, int max) =>
+    public Task<IReadOnlyList<PendingRecord>> GetPendingAsync(IReadOnlyCollection<string> kinds, int max, string? after = null) =>
         Task.FromResult<IReadOnlyList<PendingRecord>>(Pending
             .Where(p => kinds.Contains(p.Key.Kind))
+            // The change list is read in key order, skipping what the cursor already passed
+            .Where(p => after is null || string.CompareOrdinal($"{p.Key.Kind}/{p.Key.Id}", after) > 0)
+            .OrderBy(p => $"{p.Key.Kind}/{p.Key.Id}", StringComparer.Ordinal)
             .Take(max)
             .Select(p => new PendingRecord(p.Key.Kind, p.Key.Id, Records.TryGetValue(p.Key, out var data) ? data : null, p.Value))
             .ToList());
@@ -787,7 +794,7 @@ internal sealed class FakeSyncServer : ISyncServer
 
             Pushed.Add(record);
             RecordStamp.TryRead(record.Data, out var stamp);
-            var stored = JsonSerializer.Deserialize<JsonElement>(SyncRules.AsStored(record.Data));
+            var stored = JsonSerializer.Deserialize<JsonElement>(SyncRules.AsStored(record.Kind, record.Data));
             var key = (collectionId, record.Kind, stamp.Id);
             if (!records.TryGetValue(key, out var current))
                 records[key] = (++lastVersion, stored, Caller);
@@ -902,7 +909,7 @@ internal sealed class FakePhotoServer(FakePhotoSyncStore device) : IPhotoServer
         return Task.FromResult(stored);
     }
 
-    public Task<UploadOutcome> UploadAsync(Guid collectionId, Guid photoId, PhotoSize size)
+    public Task<UploadOutcome> UploadAsync(Guid collectionId, Guid photoId, PhotoSize size, CancellationToken cancellationToken = default)
     {
         UploadOutcome outcome;
         if (!device.Images.Contains((photoId, size)))
@@ -923,7 +930,7 @@ internal sealed class FakePhotoServer(FakePhotoSyncStore device) : IPhotoServer
         return Task.FromResult(outcome);
     }
 
-    public Task<bool> DownloadAsync(Guid collectionId, Guid photoId, PhotoSize size)
+    public Task<bool> DownloadAsync(Guid collectionId, Guid photoId, PhotoSize size, CancellationToken cancellationToken = default)
     {
         if (!Images.Contains((photoId, size)))
             return Task.FromResult(false);
@@ -1354,7 +1361,7 @@ internal sealed class FakeFileServer(FakeFileSyncStore device) : IFileServer
         return Task.FromResult<IReadOnlyList<Guid>>(ids.Where(Files.Contains).ToList());
     }
 
-    public Task<UploadOutcome> UploadFileAsync(Guid collectionId, Guid fileId)
+    public Task<UploadOutcome> UploadFileAsync(Guid collectionId, Guid fileId, CancellationToken cancellationToken = default)
     {
         UploadOutcome outcome;
         if (!device.Bytes.Contains(fileId))
@@ -1377,7 +1384,7 @@ internal sealed class FakeFileServer(FakeFileSyncStore device) : IFileServer
         return Task.FromResult(outcome);
     }
 
-    public Task<bool> DownloadFileAsync(Guid collectionId, Guid fileId)
+    public Task<bool> DownloadFileAsync(Guid collectionId, Guid fileId, CancellationToken cancellationToken = default)
     {
         if (!Files.Contains(fileId))
             return Task.FromResult(false);
@@ -1445,5 +1452,16 @@ internal sealed class FakeFeedMixingRepository() : FakeRepository<FeedMixing>(st
     {
         if (mixing.Validate().Count > 0)
             throw new InvalidOperationException("Invalid can");
+    }
+}
+
+internal sealed class FakeSavedViewRepository() : FakeRepository<SavedView>(stampsDates: true), ISavedViewRepository
+{
+    public Dictionary<Guid, SavedView> Views => Records;
+
+    protected override void Check(SavedView view)
+    {
+        if (view.Validate().Count > 0)
+            throw new InvalidOperationException("Invalid view");
     }
 }

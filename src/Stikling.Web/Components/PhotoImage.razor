@@ -5,6 +5,7 @@
 @using Stikling.Core.Sync
 @inject PhotoService Photos
 @inject SyncRunner Sync
+@inject PhotoMetadataCache PhotoMeta
 
 @if (url is not null)
 {
@@ -49,6 +50,7 @@ else
     private bool small;
     private bool fetching;
     private (Guid, bool) loadedFor;
+    private bool disposed;
     private PhotoFrame? frame;
     private double aspect;
     private Guid? frameFor;
@@ -63,11 +65,25 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
-        if (Framed && (frameFor != PhotoId || overrideFor != FrameOverride))
+        var id = PhotoId;
+        var overrideFrame = FrameOverride;
+        if (Framed && (frameFor != id || overrideFor != overrideFrame))
         {
-            frameFor = PhotoId;
-            overrideFor = FrameOverride;
-            UseFrameOf(await Photos.GetDetailsAsync(PhotoId));
+            frameFor = id;
+            overrideFor = overrideFrame;
+            try
+            {
+                var meta = await PhotoMeta.GetAsync(id);
+                if (disposed || frameFor != id || overrideFor != overrideFrame)
+                    return;
+                UseFrameOf(meta);
+            }
+            catch
+            {
+                if (disposed || frameFor != id || overrideFor != overrideFrame)
+                    return;
+                UseFrameOf(null);
+            }
         }
 
         if (loadedFor == (PhotoId, Thumbnail) && (url is not null || missing))
@@ -80,17 +96,38 @@ else
     private async Task LoadAsync()
     {
         var (id, thumbnail) = loadedFor;
-        url = await Photos.GetUrlAsync(id, thumbnail);
-        small = false;
+        // Still the load this call is for: the parameters may have moved on while awaiting
+        bool Current() => !disposed && loadedFor == (id, thumbnail);
 
-        if (url is null && !thumbnail)
+        try
         {
-            url = await Photos.GetUrlAsync(id, true);
-            small = url is not null;
-            _ = FetchFullAsync(id);
-        }
+            var nextUrl = await Photos.GetUrlAsync(id, thumbnail);
+            if (!Current())
+                return;
+            url = nextUrl;
+            small = false;
 
-        missing = url is null;
+            if (url is null && !thumbnail)
+            {
+                var thumbUrl = await Photos.GetUrlAsync(id, true);
+                if (!Current())
+                    return;
+                url = thumbUrl;
+                small = url is not null;
+                _ = FetchFullAsync(id);
+            }
+
+            missing = url is null;
+        }
+        catch
+        {
+            // A read that fails leaves the placeholder showing rather than an unhandled error
+            if (Current())
+            {
+                url = null;
+                missing = true;
+            }
+        }
     }
 
     private async Task FetchFullAsync(Guid id)
@@ -102,21 +139,41 @@ else
         {
             fetched = await Sync.FetchPhotoAsync(id, PhotoSize.Full);
         }
+        catch
+        {
+            // The fetch failing keeps the thumbnail that is already shown
+            fetched = false;
+        }
         finally
         {
             fetching = false;
         }
 
+        if (disposed)
+            return;
+
         if (!fetched || loadedFor != (id, false))
         {
-            StateHasChanged();
+            await InvokeAsync(StateHasChanged);
             return;
         }
 
-        url = await Photos.GetUrlAsync(id, false) ?? url;
-        missing = url is null;
-        small = false;
-        StateHasChanged();
+        try
+        {
+            var full = await Photos.GetUrlAsync(id, false);
+            if (disposed || loadedFor != (id, false))
+                return;
+            url = full ?? url;
+            missing = url is null;
+            small = false;
+            await InvokeAsync(StateHasChanged);
+        }
+        catch
+        {
+            // The thumbnail stays, which is what was shown before the fetch
+            if (!disposed && loadedFor == (id, false))
+                await InvokeAsync(StateHasChanged);
+        }
     }
 
     private void OnPhotosArrived()
@@ -128,7 +185,8 @@ else
         _ = InvokeAsync(async () =>
         {
             await LoadAsync();
-            StateHasChanged();
+            if (!disposed)
+                StateHasChanged();
         });
     }
 
@@ -155,12 +213,22 @@ else
 
         _ = InvokeAsync(async () =>
         {
-            var photo = await Photos.GetDetailsAsync(PhotoId);
-            if ((FrameOverride ?? photo?.Frame) == frame)
-                return;
+            var id = PhotoId;
+            try
+            {
+                var photo = await PhotoMeta.GetAsync(id);
+                if (disposed || id != PhotoId)
+                    return;
+                if ((FrameOverride ?? photo?.Frame) == frame)
+                    return;
 
-            UseFrameOf(photo);
-            StateHasChanged();
+                UseFrameOf(photo);
+                StateHasChanged();
+            }
+            catch
+            {
+                // Keep the existing frame when the metadata read fails
+            }
         });
     }
 
@@ -178,6 +246,7 @@ else
 
     public void Dispose()
     {
+        disposed = true;
         Sync.PhotosArrived -= OnPhotosArrived;
         Sync.Received -= OnReceived;
         Photos.FrameChanged -= OnFrameChanged;

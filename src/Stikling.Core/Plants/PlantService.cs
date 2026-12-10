@@ -149,7 +149,7 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
         after.PotsTaken = after.HasLeft ? after.Fit(after.PotsTaken) : PotsTaken.None;
         // Only a plant still in the collection can be resting, kept apart or need something done
         // (A plant that is only out because it lives elsewhere keeps them, for when it is ticked back.)
-        var onlyElsewhere = after.LivesElsewhere && after.Status == PlantStatus.Active && after.PottedWithPlantId is null;
+        var onlyElsewhere = after.LivesElsewhere && !after.IsGone && after.PottedWithPlantId is null;
         if (!after.InCollection && !onlyElsewhere)
         {
             after.DormantSince = null;
@@ -158,10 +158,24 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
             after.Attention = null;
             after.AttentionLater = null;
         }
-        // The cause only belongs to a plant that died
-        after.CauseOfDeath = after.Status == PlantStatus.Died && !string.IsNullOrWhiteSpace(after.CauseOfDeath)
+        // The reason it left only belongs to a plant that died, however it died
+        after.LeftBecause = after.Status == PlantStatus.Died ? after.LeftBecause : null;
+        // The cause only belongs to a plant that died or was thrown out for pests, not one culled or lost track of,
+        // where the form doesn't show it
+        after.CauseOfDeath = after.Status == PlantStatus.Died
+            && after.LeftBecause is not (LeftBecause.Culled or LeftBecause.LostTrack)
+            && !string.IsNullOrWhiteSpace(after.CauseOfDeath)
             ? after.CauseOfDeath.Trim()
             : null;
+        // Would you get it again only belongs to a plant that left, and the why is trimmed like the cause
+        // The why goes with the answer, so clearing the answer clears it too
+        if (after.IsGone && after.GetAgain is not null)
+            after.GetAgainWhy = string.IsNullOrWhiteSpace(after.GetAgainWhy) ? null : after.GetAgainWhy.Trim();
+        else
+        {
+            after.GetAgain = null;
+            after.GetAgainWhy = null;
+        }
         // Who got it and what it went for only belong to a plant that was given away or sold
         var gone = after.Status is PlantStatus.GivenAway or PlantStatus.Sold;
         after.LeftTo = gone && !string.IsNullOrWhiteSpace(after.LeftTo) ? after.LeftTo.Trim() : null;
@@ -225,6 +239,9 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
             other.LeftTo = plant.LeftTo;
             other.LeftFor = plant.LeftFor;
             other.CauseOfDeath = plant.CauseOfDeath;
+            other.LeftBecause = plant.LeftBecause;
+            other.GetAgain = plant.GetAgain;
+            other.GetAgainWhy = plant.GetAgainWhy;
             await UpdateAsync(before, other, label);
         }
     }
@@ -401,6 +418,67 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
         return changed;
     }
 
+    /// <summary>
+    /// "I lost track of watering" with a day it started: the days from <paramref name="from"/> to today are a
+    /// stretch not logged on each plant, so the gaps across it are left out of what the reminder learns while
+    /// everything before still counts. With no day, each plant's stretch starts on the last watering logged for
+    /// it. A plant with no watering to start from, or with the same stretch already, is left as it is. Nothing
+    /// goes on the history.
+    /// </summary>
+    /// <param name="logs">Care entries for any plants. Only needed without a day.</param>
+    /// <returns>How many plants were changed.</returns>
+    public async Task<int> NotLoggedAsync(IEnumerable<Plant> selected, IEnumerable<CareLog> logs, DateOnly? from)
+    {
+        var today = time.Today();
+        if (from > today)
+            throw new ArgumentOutOfRangeException(nameof(from), "A stretch not logged can't start after today.");
+
+        var byPlant = from is null ? logs.Where(l => !l.IsDeleted).ToLookup(l => l.PlantId) : null;
+        var changed = 0;
+        foreach (var plant in selected.Where(p => !p.IsDeleted))
+        {
+            var start = from ?? WateringGuess.Waterings(plant, byPlant![plant.Id]).Cast<DateOnly?>().LastOrDefault();
+            if (start is not { } day || day >= today)
+                continue;
+
+            var stretch = new NotLoggedStretch(day, today);
+            if (plant.NotLogged.Contains(stretch))
+                continue;
+
+            plant.NotLogged = [.. plant.NotLogged.Append(stretch).OrderBy(s => s.From).ThenBy(s => s.To)];
+            await plants.SaveAsync(plant);
+            changed++;
+        }
+
+        return changed;
+    }
+
+    /// <summary>
+    /// Changes the days of a stretch not logged on a plant. <paramref name="from"/> has to come before
+    /// <paramref name="to"/>, and <paramref name="to"/> can't be after today.
+    /// </summary>
+    public async Task ChangeNotLoggedAsync(Plant plant, NotLoggedStretch stretch, DateOnly from, DateOnly to)
+    {
+        if (from >= to || to > time.Today())
+            throw new ArgumentOutOfRangeException(nameof(to), "A stretch not logged runs forward and ends by today.");
+        if (!plant.NotLogged.Contains(stretch))
+            return;
+
+        var changed = new NotLoggedStretch(from, to);
+        plant.NotLogged = [.. plant.NotLogged.Where(s => s != stretch && s != changed).Append(changed).OrderBy(s => s.From).ThenBy(s => s.To)];
+        await plants.SaveAsync(plant);
+    }
+
+    /// <summary>Removes a stretch not logged from a plant, so the gaps across it count again.</summary>
+    public async Task RemoveNotLoggedAsync(Plant plant, NotLoggedStretch stretch)
+    {
+        if (!plant.NotLogged.Contains(stretch))
+            return;
+
+        plant.NotLogged = [.. plant.NotLogged.Where(s => s != stretch)];
+        await plants.SaveAsync(plant);
+    }
+
     /// <summary>Pins a plant to the top of the list, or unpins it. Nothing goes on the history.</summary>
     public async Task SetFavouriteAsync(Plant plant, bool favourite)
     {
@@ -447,14 +525,15 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
 
     /// <summary>
     /// Marks several plants as offered for swap, or clears the mark with null. Returns how many
-    /// changed. Plants that are gone are left alone.
+    /// changed. Plants that aren't in the collection on their own (gone, potted in with another, or
+    /// living elsewhere) are left alone.
     /// </summary>
     public async Task<int> SetSpareAsync(IEnumerable<Plant> selected, SpareMark? mark)
     {
         var changed = 0;
         foreach (var plant in selected)
         {
-            if (plant.IsDeleted || plant.Spare == mark)
+            if (plant.IsDeleted || !plant.InCollection || plant.Spare == mark)
                 continue;
             plant.Spare = mark;
             await plants.SaveAsync(plant);
@@ -467,14 +546,14 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
     /// <summary>
     /// Sets how several plants were raised, or clears it with null. Plants grown from seed or
     /// propagated here are left as they are, since how they were raised follows from that, and so are
-    /// plants that are gone. Returns how many changed.
+    /// plants that aren't in the collection on their own. Returns how many changed.
     /// </summary>
     public async Task<int> SetRaisedAsync(IEnumerable<Plant> selected, RaisedAs? raised)
     {
         var changed = 0;
         foreach (var plant in selected)
         {
-            if (plant.IsDeleted || !plant.AsksHowRaised || plant.RaisedAs == raised)
+            if (plant.IsDeleted || !plant.InCollection || !plant.AsksHowRaised || plant.RaisedAs == raised)
                 continue;
             plant.RaisedAs = raised;
             await plants.SaveAsync(plant);
@@ -656,8 +735,16 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
         {
             var split = plant.Duplicate();
             split.Nickname = name;
-            split.ParentPlantId = plant.Id;
             split.AcquiredOn = LooseDate.Of(date);
+            // It came from this plant, not from where this plant was bought, so what was paid stays
+            // with this plant and isn't counted again in what was spent
+            split.ParentPlantId = plant.Id;
+            split.ParentIsGuess = false;
+            split.Origin = PlantOrigin.Propagated;
+            split.RaisedAs = null;
+            split.Source = null;
+            split.SellerId = null;
+            split.PricePaid = null;
             return split;
         }).ToList();
         if (newPlants.SelectMany(p => p.Validate(time.Today())).FirstOrDefault() is { } error)

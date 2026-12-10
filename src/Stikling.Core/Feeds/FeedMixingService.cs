@@ -17,15 +17,45 @@ public sealed class FeedMixingService(
 {
     /// <summary>The day each feed was last mixed, for the feeds that have been.</summary>
     public static IReadOnlyDictionary<Guid, DateOnly> LastMixed(IEnumerable<FeedMixing> all) => all
-        .Where(m => !m.IsDeleted)
+        .Where(m => !m.IsDeleted && m.RecipeId is null)
         .GroupBy(m => m.FeedId)
+        .ToDictionary(g => g.Key, g => g.Max(m => m.MixedOn));
+
+    /// <summary>The day each treatment recipe was last mixed as a bottle, for the recipes that have been.</summary>
+    public static IReadOnlyDictionary<Guid, DateOnly> LastBottle(IEnumerable<FeedMixing> all) => all
+        .Where(m => !m.IsDeleted && m.RecipeId is not null)
+        .GroupBy(m => m.RecipeId!.Value)
         .ToDictionary(g => g.Key, g => g.Max(m => m.MixedOn));
 
     public async Task<IReadOnlyDictionary<Guid, DateOnly>> GetLastMixedAsync() => LastMixed(await mixings.GetAllAsync());
 
     /// <summary>The cans mixed of one feed, newest first.</summary>
     public async Task<IReadOnlyList<FeedMixing>> GetForFeedAsync(Guid feedId) =>
-        [.. (await mixings.GetAllAsync()).Where(m => m.FeedId == feedId).OrderByDescending(m => m.MixedOn).ThenByDescending(m => m.CreatedAt).ThenBy(m => m.Id)];
+        [.. (await mixings.GetAllAsync()).Where(m => m.FeedId == feedId && m.RecipeId is null && !m.IsDeleted).OrderByDescending(m => m.MixedOn).ThenByDescending(m => m.CreatedAt).ThenBy(m => m.Id)];
+
+    /// <summary>The bottles mixed of one treatment recipe, newest first.</summary>
+    public async Task<IReadOnlyList<FeedMixing>> GetForRecipeAsync(Guid recipeId) =>
+        [.. (await mixings.GetAllAsync()).Where(m => m.RecipeId == recipeId && !m.IsDeleted).OrderByDescending(m => m.MixedOn).ThenByDescending(m => m.CreatedAt).ThenBy(m => m.Id)];
+
+    public async Task<IReadOnlyDictionary<Guid, DateOnly>> GetLastBottleAsync() => LastBottle(await mixings.GetAllAsync());
+
+    /// <summary>
+    /// Saves a bottle of a treatment recipe. It is a record like a can, with no feed and no doses, and it
+    /// takes nothing off the stock, since the ingredients of a recipe are typed and not supplies.
+    /// </summary>
+    public async Task<FeedMixing> MixBottleAsync(TreatmentRecipe recipe, decimal litres, DateOnly day)
+    {
+        var mixing = new FeedMixing
+        {
+            FeedId = Guid.Empty,
+            RecipeId = recipe.Id,
+            FeedName = recipe.Name?.Trim(),
+            MixedOn = day,
+            Litres = litres
+        };
+        await mixings.SaveAsync(mixing);
+        return mixing;
+    }
 
     /// <summary>Saves a can with the feed's doses as they are today.</summary>
     public async Task<FeedMixing> MixAsync(Feed feed, decimal litres, DateOnly day)

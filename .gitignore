@@ -488,3 +488,7 @@ $RECYCLE.BIN/
 # Screenshots captured for design reviews
 .impeccable/review/
 .impeccable/hook.cache.json
+
+# Agent and session files: settings, agents, worktrees and design critiques. They stay on the machine that made them.
+.claude/
+.impeccable/critique/

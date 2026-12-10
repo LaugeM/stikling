@@ -52,6 +52,16 @@ public class PlantMatchesTests
     }
 
     [Fact]
+    public void DiedBefore_leaves_out_plants_that_were_culled_or_lost_track_of()
+    {
+        var culled = new Plant { Genus = "Hoya", Status = PlantStatus.Died, LeftBecause = LeftBecause.Culled };
+        var lost = new Plant { Genus = "Hoya", Status = PlantStatus.Died, LeftBecause = LeftBecause.LostTrack };
+        var pests = new Plant { Genus = "Hoya", Status = PlantStatus.Died, LeftBecause = LeftBecause.Pests };
+
+        Assert.Equal([pests], PlantMatches.DiedBefore(new Plant { Genus = "Hoya" }, [culled, lost, pests]));
+    }
+
+    [Fact]
     public void DiedBefore_matches_the_same_nickname_or_botanical_name_among_plants_that_died()
     {
         var zebrina = new Plant { Genus = "alocasia", Species = "Zebrina ", Status = PlantStatus.Died };
@@ -85,5 +95,45 @@ public class PlantMatchesTests
         var a = new Plant { Nickname = "a", Genus = "Ficus", Status = PlantStatus.Died };
 
         Assert.Equal([a, b], PlantMatches.DiedBefore(new Plant { Genus = "Ficus" }, [b, a]));
+    }
+
+    [Fact]
+    public void WouldNotGetAgain_matches_the_same_nickname_or_botanical_name_among_plants_answered_no()
+    {
+        var zebrina = new Plant { Genus = "alocasia", Species = "Zebrina ", Status = PlantStatus.Died, GetAgain = GetAgain.No };
+        var bertha = new Plant { Nickname = "Big Bertha", Status = PlantStatus.GivenAway, GetAgain = GetAgain.No };
+        Plant[] plants = [zebrina, bertha, Named, Thai];
+
+        Assert.Equal([zebrina], PlantMatches.WouldNotGetAgain(new Plant { Genus = "Alocasia", Species = "zebrina" }, plants));
+        Assert.Equal([bertha], PlantMatches.WouldNotGetAgain(new Plant { Nickname = "big bertha" }, plants));
+    }
+
+    [Fact]
+    public void WouldNotGetAgain_ignores_deleted_yes_maybe_and_active_plants()
+    {
+        var deleted = new Plant { Genus = "Hoya", Status = PlantStatus.Died, DeletedAt = DateTimeOffset.UnixEpoch, GetAgain = GetAgain.No };
+        var yes = new Plant { Genus = "Hoya", Status = PlantStatus.Died, GetAgain = GetAgain.Yes };
+        var maybe = new Plant { Genus = "Hoya", Status = PlantStatus.Sold, GetAgain = GetAgain.Maybe };
+        var answeredActive = new Plant { Genus = "Hoya", GetAgain = GetAgain.No };
+        var unanswered = new Plant { Genus = "Hoya", Status = PlantStatus.Died };
+
+        Assert.Empty(PlantMatches.WouldNotGetAgain(new Plant { Genus = "Hoya" }, [deleted, yes, maybe, answeredActive, unanswered]));
+    }
+
+    [Fact]
+    public void WouldNotGetAgain_ignores_the_draft_itself()
+    {
+        var no = new Plant { Genus = "Alocasia", Species = "zebrina", Status = PlantStatus.Died, GetAgain = GetAgain.No };
+
+        Assert.Empty(PlantMatches.WouldNotGetAgain(no, [no]));
+    }
+
+    [Fact]
+    public void WouldNotGetAgain_is_sorted_by_name()
+    {
+        var b = new Plant { Nickname = "B", Genus = "Ficus", Status = PlantStatus.Died, GetAgain = GetAgain.No };
+        var a = new Plant { Nickname = "a", Genus = "Ficus", Status = PlantStatus.Sold, GetAgain = GetAgain.No };
+
+        Assert.Equal([a, b], PlantMatches.WouldNotGetAgain(new Plant { Genus = "Ficus" }, [b, a]));
     }
 }

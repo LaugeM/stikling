@@ -11,6 +11,14 @@ public class ImportValuesTests
         ImportValues.ReadDate(text, order, Today)?.ToString();
 
     [Theory]
+    [InlineData("99999999999 april 2024")]
+    [InlineData("3 april 99999999999")]
+    [InlineData("april 99999999999999")]
+    [InlineData("99999999999999 april")]
+    public void A_number_too_big_for_a_date_part_is_no_date(string text) =>
+        Assert.Null(Date(text));
+
+    [Theory]
     [InlineData("2024", "2024")]
     [InlineData("2024-04", "2024-04")]
     [InlineData("2024-04-03", "2024-04-03")]

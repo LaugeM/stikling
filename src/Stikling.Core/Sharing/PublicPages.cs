@@ -140,14 +140,41 @@ public static class PublicPageRules
     /// <summary>Whether a contact is something a visitor can use: an https link with a host, or an email address.</summary>
     public static bool IsContact(string contact)
     {
-        if (contact.Length == 0 || contact.Length > MaxContactLength || contact.Any(char.IsWhiteSpace))
+        if (contact.Length == 0 || contact.Length > MaxContactLength || contact.Any(c => char.IsWhiteSpace(c) || char.IsControl(c)))
             return false;
 
         if (contact.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
             return Uri.TryCreate(contact, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps && uri.Host.Length > 0;
 
+        return IsEmailAddress(contact);
+    }
+
+    // The characters an address may have before the @ besides letters and digits. Anything that means
+    // something in a mailto: link, like ? & # % or a comma, is left out, so the link can only ever open
+    // a message to that one address with nothing filled in.
+    private const string LocalPartSymbols = ".!$'*+-/=^_`{|}~";
+
+    /// <summary>
+    /// An email address that is safe to put after mailto:. One @, a local part of letters, digits and
+    /// <see cref="LocalPartSymbols"/>, and a domain of letters, digits and hyphens in parts split by
+    /// dots, with at least one dot.
+    /// </summary>
+    private static bool IsEmailAddress(string contact)
+    {
         var at = contact.IndexOf('@');
-        return at > 0 && at == contact.LastIndexOf('@') && contact.IndexOf('.', at) is var dot && dot > at + 1 && dot < contact.Length - 1;
+        if (at <= 0 || at != contact.LastIndexOf('@'))
+            return false;
+
+        var local = contact[..at];
+        var domain = contact[(at + 1)..];
+        if (!local.All(c => char.IsLetterOrDigit(c) || LocalPartSymbols.Contains(c)))
+            return false;
+
+        var labels = domain.Split('.');
+        return labels.Length >= 2 && labels.All(label =>
+            label.Length > 0
+            && !label.StartsWith('-') && !label.EndsWith('-')
+            && label.All(c => char.IsLetterOrDigit(c) || c == '-'));
     }
 
     /// <summary>The name trimmed, in lower case and without a leading @, or null when nothing is left.</summary>

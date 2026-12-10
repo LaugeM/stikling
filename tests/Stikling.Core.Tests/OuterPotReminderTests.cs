@@ -114,6 +114,46 @@ public class OuterPotReminderTests
     }
 
     [Fact]
+    public void A_watering_entered_later_for_an_earlier_day_does_not_hide_today_s()
+    {
+        var plant = InOuterPot();
+        var today = Water(plant);
+        // Entered half an hour later, for a watering two days ago
+        var backDated = Water(plant, at: Watered.AddMinutes(30), on: new DateOnly(2026, 10, 26));
+
+        Assert.Equal(today.Id, Assert.Single(Due(plant, [today, backDated], 90)).CareLogId);
+    }
+
+    [Fact]
+    public void Today_s_reminder_is_not_shown_on_a_later_day()
+    {
+        var plant = InOuterPot();
+        var log = Water(plant);
+
+        // Not ticked by the evening, it's still there that day
+        Assert.Single(Due(plant, [log], 10 * 60));
+        // On the days ahead, as Today's notice and the calendar work them out, it isn't
+        var tomorrow = DayClock.On(At(120), new DateOnly(2026, 10, 29));
+        Assert.Empty(OuterPotReminders.Find([plant], [log], new UserSettings(), tomorrow).Due);
+        var nextWeek = DayClock.On(At(120), new DateOnly(2026, 11, 4));
+        Assert.Empty(OuterPotReminders.Find([plant], [log], new UserSettings(), nextWeek).Due);
+    }
+
+    [Fact]
+    public void A_reminder_that_comes_due_after_midnight_shows_that_day()
+    {
+        var plant = InOuterPot();
+        // Watered at 23:30 with the usual hour to wait, so it's due at 00:30
+        var late = new DateTimeOffset(2026, 10, 28, 23, 30, 0, TimeSpan.Zero);
+        var log = Water(plant, at: late);
+
+        Assert.Single(OuterPotReminders.Find([plant], [log], new UserSettings(), new FixedTime(late.AddMinutes(70))).Due);
+        // It stays for the day it came due, and is gone the day after
+        Assert.Single(OuterPotReminders.Find([plant], [log], new UserSettings(), new FixedTime(late.AddDays(1))).Due);
+        Assert.Empty(OuterPotReminders.Find([plant], [log], new UserSettings(), new FixedTime(late.AddDays(2))).Due);
+    }
+
+    [Fact]
     public void The_day_is_the_local_one()
     {
         var plant = InOuterPot();

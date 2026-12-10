@@ -5,6 +5,10 @@
     <a class="guide-link" href="@(guide is null ? GuideLinks.Index : GuideLinks.Href(guide.Id, From))" target="@(NewTab ? "_blank" : null)" rel="@(NewTab ? "noopener" : null)">
         <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Book</svg>
         <span>@(Text ?? GuideLinks.Text(guide!.LinkKey))</span>
+        @if (NewTab)
+        {
+            <span class="visually-hidden"> @Strings.Common.OpensInNewTab</span>
+        }
     </a>
 }
 

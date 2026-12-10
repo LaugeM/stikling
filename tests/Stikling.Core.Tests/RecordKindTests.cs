@@ -13,6 +13,8 @@ namespace Stikling.Core.Tests;
 /// </summary>
 public class RecordKindTests
 {
+    private static readonly DateTimeOffset RestoreTime = new(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);
+
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private static readonly DateTimeOffset Now = new(2026, 11, 1, 12, 0, 0, TimeSpan.Zero);
 
@@ -122,17 +124,17 @@ public class RecordKindTests
         var empty = new InMemoryRecordStore();
         var first = new MergeCounts();
         foreach (var list in BackupData.Lists)
-            first += await list.RestoreAsync(data, empty);
+            first += await list.RestoreAsync(data, empty, RestoreTime);
 
-        Assert.Equal(new MergeCounts(48, 0, 0, 0), first);
+        Assert.Equal(new MergeCounts(49, 0, 0, 0), first);
         foreach (var kind in RecordKinds.All)
             Assert.Equal([ids[kind.Name]], empty.IdsOf(kind));
 
         var second = new MergeCounts();
         foreach (var list in BackupData.Lists)
-            second += await list.RestoreAsync(data, empty);
+            second += await list.RestoreAsync(data, empty, RestoreTime);
 
-        Assert.Equal(new MergeCounts(0, 0, 0, 48), second);
+        Assert.Equal(new MergeCounts(0, 0, 0, 49), second);
     }
 
     [Fact]
@@ -156,7 +158,7 @@ public class RecordKindTests
             "plants,propagations,propagationCareLogs,timeline,photos,careLogs,pestCases,pestTreatments,pots,soilMixes,"
             + "products,feeds,treatmentRecipes,places,putOffs,growLights,receivedHistories,awayStretches,sitterSheets,"
             + "floweringMarks,problems,problemUpdates,wishes,sellers,ownCareKinds,ownFields,careIntervals,treatmentPlans,"
-            + "orders,orderItems,leaves,photoMarks,supplies,supplyEntries,shoppingItems,measurements,ownMeasureKinds,photoMarkups,placeReadings,nameNotes,files,crosses,seedLots,pollen,soilBatches,batchMixings,feedMixings,settings",
+            + "orders,orderItems,leaves,photoMarks,supplies,supplyEntries,shoppingItems,measurements,ownMeasureKinds,photoMarkups,placeReadings,nameNotes,files,crosses,seedLots,pollen,soilBatches,batchMixings,feedMixings,savedViews,settings",
             string.Join(",", SyncKinds.All));
     }
 

@@ -6,8 +6,20 @@ namespace Stikling.Core.Search;
 /// <summary>Makes text comparable for search: no accents, no capitals.</summary>
 public static class SearchText
 {
-    /// <summary>"Café" becomes "cafe" and "ALOCASIA" becomes "alocasia". Null becomes an empty string.</summary>
-    public static string Fold(string? text) => FoldedText.From(text).Text;
+    /// <summary>
+    /// "Café" becomes "cafe" and "ALOCASIA" becomes "alocasia". Null becomes an empty string. The Danish
+    /// letters go the way å already did by losing its ring: å to a, ø to o (as ö), and æ to ae, so
+    /// "Blåbær" and "blabaer" find each other and so do "Rød" and "rod".
+    /// </summary>
+    public static string Fold(string? text)
+    {
+        if (string.IsNullOrEmpty(text))
+            return "";
+        var folded = new StringBuilder(text.Length);
+        foreach (var rune in text.EnumerateRunes())
+            FoldedText.Append(folded, rune, null, null, 0);
+        return folded.ToString();
+    }
 
     /// <summary>The words of a query, folded. Empty for an empty or blank query.</summary>
     public static IReadOnlyList<string> Words(string? query) =>
@@ -49,19 +61,53 @@ internal sealed class FoldedText
         var at = 0;
         foreach (var rune in original.EnumerateRunes())
         {
-            var length = rune.Utf16SequenceLength;
-            // An accented letter splits into the letter and a mark, and the mark is dropped
-            foreach (var c in rune.ToString().Normalize(NormalizationForm.FormD))
-            {
-                if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark)
-                    continue;
-                text.Append(char.ToLowerInvariant(c));
-                starts.Add(at);
-                ends.Add(at + length);
-            }
-            at += length;
+            Append(text, rune, starts, ends, at);
+            at += rune.Utf16SequenceLength;
         }
 
         return new(text.ToString(), [.. starts], [.. ends]);
+    }
+
+    /// <summary>
+    /// Adds the folded characters of one rune that starts at <paramref name="at"/> in the original, and
+    /// where each came from when the lists are given.
+    /// </summary>
+    internal static void Append(StringBuilder text, Rune rune, List<int>? starts, List<int>? ends, int at)
+    {
+        var length = rune.Utf16SequenceLength;
+        void Add(char c)
+        {
+            text.Append(c);
+            starts?.Add(at);
+            ends?.Add(at + length);
+        }
+
+        // Plain ASCII has no accents to drop
+        if (rune.IsAscii)
+        {
+            Add(char.ToLowerInvariant((char)rune.Value));
+            return;
+        }
+
+        // An accented letter splits into the letter and a mark, and the mark is dropped
+        foreach (var c in rune.ToString().Normalize(NormalizationForm.FormD))
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark)
+                continue;
+            switch (char.ToLowerInvariant(c))
+            {
+                // Letters of their own that don't split, folded like å, which does
+                case 'ø':
+                    Add('o');
+                    break;
+                case 'æ':
+                    Add('a');
+                    Add('e');
+                    break;
+                case var lower:
+                    Add(lower);
+                    break;
+            }
+        }
     }
 }

@@ -7,11 +7,12 @@ using Strings = Stikling.Web.Resources;
 namespace Stikling.Web.Services;
 
 /// <summary>What to draw on a card. The words come from <see cref="ShareCardText"/>, edited or not.</summary>
-/// <param name="Format">"square", "portrait" or "story".</param>
+/// <param name="Format">"square", "portrait", "pin" or "story".</param>
 /// <param name="Tone">"plant" or "propagation", which sets the colour of a card without a photo.</param>
 /// <param name="PhotoId">The photo to put on the card, or null for the card built around the number.</param>
 /// <param name="Pair">Two photos for the before and after card. When set, <paramref name="PhotoId"/> and <paramref name="Frame"/> are not used.</param>
 /// <param name="Marks">The circles and arrows to draw on the photo, when the card is asked to have them.</param>
+/// <param name="Method">The method card of a cutting: up to three photos and a few rows of words. When set, it is drawn instead of the other cards.</param>
 public sealed record ShareCardSpec(
     string Format,
     string Tone,
@@ -23,7 +24,8 @@ public sealed record ShareCardSpec(
     string? PhotoId,
     PhotoFrame? Frame,
     ShareCardPair? Pair = null,
-    IReadOnlyList<ShareCardMark>? Marks = null);
+    IReadOnlyList<ShareCardMark>? Marks = null,
+    ShareCardMethod? Method = null);
 
 /// <summary>A circle or an arrow on a photo, as drawn on a card. Shape is "circle" or "arrow"; the points are from 0 to 1 across the photo.</summary>
 public sealed record ShareCardMark(string Shape, double X1, double Y1, double X2, double Y2, string? Label)
@@ -41,6 +43,12 @@ public sealed record ShareCardMark(string Shape, double X1, double Y1, double X2
 
 /// <summary>One side of a before and after card. Label is the date, already formatted.</summary>
 public sealed record ShareCardSide(string PhotoId, PhotoFrame? Frame, string Label, IReadOnlyList<ShareCardMark>? Marks = null);
+
+/// <summary>The photos of a method card, oldest first, and the rows under them: a label over its value.</summary>
+public sealed record ShareCardMethod(IReadOnlyList<ShareCardSide> Photos, IReadOnlyList<ShareCardRow> Rows);
+
+/// <summary>One row of a method card, like "Medium" over "LECA".</summary>
+public sealed record ShareCardRow(string Label, string Value);
 
 /// <summary>The older photo is first and is drawn first, whatever order the person picked them in.</summary>
 public sealed record ShareCardPair(ShareCardSide Before, ShareCardSide After);
@@ -76,11 +84,28 @@ public sealed class ShareCardService(IJSRuntime js, DeviceFiles files) : JsModul
         ("story", "9:16"),
     ];
 
+    /// <summary>The sizes of a card. The time-lapse, the Swap and Year cards and the experiment card keep to <see cref="Formats"/>.</summary>
+    public static IReadOnlyList<(string Value, string Label)> CardFormats =>
+    [
+        .. Formats,
+        ("pin", "2:3"),
+    ];
+
     /// <summary>The format used last on this device. A format that doesn't exist any more comes back as square.</summary>
     public async Task<string> GetFormatAsync()
     {
         var saved = await files.GetAsync(FormatKey);
-        return Formats.Any(f => f.Value == saved) ? saved! : "square";
+        return CardFormats.Any(f => f.Value == saved) ? saved! : "square";
+    }
+
+    /// <summary>
+    /// The same remembered size for the cards that have only <see cref="Formats"/> (Swap, the experiment card). Where the last
+    /// size was 2:3 they start on square.
+    /// </summary>
+    public async Task<string> GetPlainFormatAsync()
+    {
+        var saved = await GetFormatAsync();
+        return Formats.Any(f => f.Value == saved) ? saved : "square";
     }
 
     public Task SetFormatAsync(string format) => files.SetAsync(FormatKey, format);

@@ -17,6 +17,12 @@ public sealed class InMemoryRecordStore : IRecordStore
     public Task<List<T>> GetAllAsync<T>(RecordKind<T> kind) where T : Entity =>
         Task.FromResult(Stored(kind).Values.Select(json => JsonSerializer.Deserialize<T>(json, Json)!).ToList());
 
+    public Task<T?> GetAsync<T>(RecordKind<T> kind, Guid id) where T : Entity =>
+        Task.FromResult(Stored(kind).TryGetValue(id, out var json) ? JsonSerializer.Deserialize<T>(json, Json) : null);
+
+    public Task<long> CountAsync<T>(RecordKind<T> kind) where T : Entity =>
+        Task.FromResult((long)Stored(kind).Count);
+
     public Task PutAsync<T>(RecordKind<T> kind, T value) where T : Entity
     {
         Stored(kind)[value.Id] = JsonSerializer.Serialize(value, Json);

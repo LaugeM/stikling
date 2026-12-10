@@ -14,6 +14,7 @@ namespace Stikling.Core.Names;
 /// <param name="Propagations">Propagations still going.</param>
 /// <param name="Wishes">Wishes not got yet.</param>
 /// <param name="Had">Plants that died or went to someone else.</param>
+/// <param name="GetAgain">How many of the plants that left you would get again: yes, maybe or no.</param>
 /// <param name="Past">Propagations that are finished: rooted and done, or failed.</param>
 /// <param name="Results">One row per medium used, from every propagation of the name, finished or not.</param>
 /// <param name="Note">The person's note on the name, or null.</param>
@@ -22,12 +23,23 @@ public sealed record Yours(
     IReadOnlyList<Propagation> Propagations,
     IReadOnlyList<Wish> Wishes,
     IReadOnlyList<Plant> Had,
+    GetAgainCounts GetAgain,
     IReadOnlyList<Propagation> Past,
     IReadOnlyList<PropagationResult<GrowingMedium>> Results,
     NameNote? Note)
 {
     /// <summary>True when there is something besides the note to show.</summary>
     public bool HasAnything => Plants.Count + Propagations.Count + Wishes.Count + Had.Count + Past.Count > 0;
+}
+
+/// <summary>How many of the plants that left you would get again, per answer.</summary>
+/// <param name="Yes">Plants you would get again.</param>
+/// <param name="Maybe">Plants you might get again.</param>
+/// <param name="No">Plants you wouldn't get again.</param>
+public sealed record GetAgainCounts(int Yes, int Maybe, int No)
+{
+    /// <summary>True when at least one plant that left was answered.</summary>
+    public bool Any => Yes > 0 || Maybe > 0 || No > 0;
 }
 
 /// <summary>How many plants and propagations still going the person has, per genus and per species.</summary>
@@ -97,11 +109,12 @@ public sealed class DictionaryService(
             return c.Length == 0 || NameKey.Of(recordCultivar) == c;
         }
 
-        var mine = (await plants.GetAllAsync())
-            .Where(p => p.Status == PlantStatus.Active && Matches(p.Genus, p.KnownSpecies, p.Cultivar))
+        var all = await plants.GetAllAsync();
+        var mine = all
+            .Where(p => p.InCollection && Matches(p.Genus, p.KnownSpecies, p.Cultivar))
             .OrderBy(p => p.DisplayName, StringComparer.CurrentCultureIgnoreCase).ToList();
-        var had = (await plants.GetAllAsync())
-            .Where(p => p.Status != PlantStatus.Active && Matches(p.Genus, p.KnownSpecies, p.Cultivar))
+        var had = all
+            .Where(p => p.IsGone && Matches(p.Genus, p.KnownSpecies, p.Cultivar))
             .OrderBy(p => p.DisplayName, StringComparer.CurrentCultureIgnoreCase).ToList();
         var ofName = (await propagations.GetAllAsync())
             .Where(p => Matches(p.Genus, p.KnownSpecies, p.Cultivar)).ToList();
@@ -114,8 +127,12 @@ public sealed class DictionaryService(
         var wished = (await wishes.GetAllAsync())
             .Where(w => !w.IsGot && Matches(w.Genus, w.KnownSpecies, w.Cultivar))
             .OrderBy(w => w.DisplayName, StringComparer.CurrentCultureIgnoreCase).ToList();
+        var getAgain = new GetAgainCounts(
+            had.Count(p => p.GetAgain == Models.GetAgain.Yes),
+            had.Count(p => p.GetAgain == Models.GetAgain.Maybe),
+            had.Count(p => p.GetAgain == Models.GetAgain.No));
         var level = c.Length > 0 ? NameLevel.Cultivar : s.Length > 0 ? NameLevel.Species : NameLevel.Genus;
-        return new Yours(mine, going, wished, had, past, PropagationResults.ByMedium(ofName),
+        return new Yours(mine, going, wished, had, getAgain, past, PropagationResults.ByMedium(ofName),
             await notes.GetAsync(level, genus, species, cultivar));
     }
 
@@ -133,7 +150,7 @@ public sealed class DictionaryService(
                 counts.Add(now, nowSpecies ?? "");
         }
 
-        foreach (var plant in (await plants.GetAllAsync()).Where(p => p.Status == PlantStatus.Active))
+        foreach (var plant in (await plants.GetAllAsync()).Where(p => p.InCollection))
             Count(plant.Genus, plant.KnownSpecies);
         foreach (var propagation in (await propagations.GetAllAsync()).Where(p => p.IsActive))
             Count(propagation.Genus, propagation.KnownSpecies);

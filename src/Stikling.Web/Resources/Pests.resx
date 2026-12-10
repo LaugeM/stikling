@@ -775,6 +775,26 @@
     <value>What you did then, and how it ended.</value>
     <comment>Hint under the heading of earlier problems.</comment>
   </data>
+  <data name="LeadUpHeading" xml:space="preserve">
+    <value>In the 30 days before</value>
+    <comment>Heading of the section on an open problem's page that lists what happened to the plant before the problem started.</comment>
+  </data>
+  <data name="LeadUpHint" xml:space="preserve">
+    <value>What the history and care log show, oldest first. It doesn't say what caused it.</value>
+    <comment>Hint under the heading of the section that lists what happened before a problem started.</comment>
+  </data>
+  <data name="LeadUpNone" xml:space="preserve">
+    <value>Nothing was logged in the 30 days before.</value>
+    <comment>Shown instead of the list when nothing happened to the plant in the 30 days before a problem started.</comment>
+  </data>
+  <data name="LeadUpPestNearby" xml:space="preserve">
+    <value>{0} on {1} nearby</value>
+    <comment>One line in the list of what happened before a problem started, for a pest case on another plant in the same room. {0} is the pest, {1} is the other plant's name. The line links to the pest case.</comment>
+  </data>
+  <data name="LeadUpReading" xml:space="preserve">
+    <value>Reading at {0}: {1}</value>
+    <comment>One line in the list of what happened before a problem started, for a reading of the plant's place. {0} is the place's name, {1} is the values read, like '1,200 lux · 19.5 °C'.</comment>
+  </data>
   <data name="ProblemDeleteConfirm" xml:space="preserve">
     <value>Delete this problem and its updates? The lines on the plant's history go too.</value>
     <comment>Asks before deleting a problem.</comment>
@@ -1541,5 +1561,57 @@
   <data name="CaseLogTreatmentOtherHint" xml:space="preserve">
     <value>For a treatment you've already done, or natural enemies you released</value>
     <comment>Tooltip of the Log a treatment button.</comment>
+  </data>
+  <data name="RecipesKeeps" xml:space="preserve">
+    <value>Throw away after (months)</value>
+    <comment>Label of the months a bottle of a recipe is kept after it is mixed, on the recipe form.</comment>
+  </data>
+  <data name="RecipesKeepsHint" xml:space="preserve">
+    <value>Months after a bottle is mixed. Leave empty to not track it.</value>
+    <comment>Hint under the throw-away months on the recipe form.</comment>
+  </data>
+  <data name="RecipesMixedBottle" xml:space="preserve">
+    <value>Mixed a bottle</value>
+    <comment>Button on a treatment recipe that saves that a bottle of it was mixed, with the size typed.</comment>
+  </data>
+  <data name="RecipesBottleNeedsSize" xml:space="preserve">
+    <value>Type the size of the bottle first.</value>
+    <comment>Error when Mixed a bottle is pressed with no size typed.</comment>
+  </data>
+  <data name="RecipesBottleMixed" xml:space="preserve">
+    <value>Mixed {0}</value>
+    <comment>Line on a recipe. {0} is the day a bottle of it was last mixed.</comment>
+  </data>
+  <data name="TreatDaysBeforeEating" xml:space="preserve">
+    <value>Days before eating</value>
+    <comment>Label of the days to wait before eating from the plants, on the treatment sheet.</comment>
+  </data>
+  <data name="TreatDaysBeforeEatingHint" xml:space="preserve">
+    <value>As the label on what you used says. Leave it empty when it doesn't say.</value>
+    <comment>Hint under the days before eating on the treatment sheet.</comment>
+  </data>
+  <data name="RecipesDaysBeforeEating" xml:space="preserve">
+    <value>Days before eating</value>
+    <comment>Label of the days to wait before eating, on the recipe form.</comment>
+  </data>
+  <data name="RecipesDaysBeforeEatingHint" xml:space="preserve">
+    <value>As the label says. Copied onto a treatment made with the recipe. Leave it empty when it doesn't say.</value>
+    <comment>Hint under the days before eating on the recipe form.</comment>
+  </data>
+  <data name="WaitUntil" xml:space="preserve">
+    <value>The label says to wait until {0}</value>
+    <comment>Line on a pest case, on Today and in the harvest sheet, when a treatment says to wait before eating. {0} is the day the wait ends.</comment>
+  </data>
+  <data name="CaseWaitBeforeEating" xml:space="preserve">
+    <value>Wait before eating</value>
+    <comment>Label in the details on a pest case, for the day the label's wait ends.</comment>
+  </data>
+  <data name="WaitDays_One" xml:space="preserve">
+    <value>The label says to wait {0} day before eating</value>
+    <comment>Line on a treatment recipe. {0} is the number of days the label says to wait.</comment>
+  </data>
+  <data name="WaitDays_Other" xml:space="preserve">
+    <value>The label says to wait {0} days before eating</value>
+    <comment>Line on a treatment recipe. {0} is the number of days the label says to wait.</comment>
   </data>
 </root>

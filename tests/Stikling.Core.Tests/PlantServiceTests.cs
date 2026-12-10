@@ -440,6 +440,147 @@ public class PlantServiceTests
     }
 
     [Fact]
+    public async Task Marking_a_plant_as_left_for_a_reason_keeps_it_and_writes_it_in_the_history()
+    {
+        var plant = new Plant { Nickname = "Basil" };
+        plants.Plants[plant.Id] = plant;
+        var before = plant.Copy();
+        plant.Status = PlantStatus.Died;
+        plant.LeftBecause = LeftBecause.Culled;
+
+        await service.UpdateAsync(before, plant, Label);
+
+        Assert.Equal(PlantStatus.Died, plants.Plants[plant.Id].Status);
+        Assert.Equal(LeftBecause.Culled, plants.Plants[plant.Id].LeftBecause);
+        var entry = Assert.Single(timeline.Entries);
+        Assert.Equal("Status: Died (was Active)\nReason: Culled", entry.Text);
+    }
+
+    [Fact]
+    public async Task Changing_the_reason_writes_another_history_line()
+    {
+        var plant = new Plant { Nickname = "Basil", Status = PlantStatus.Died, LeftBecause = LeftBecause.Culled };
+        plants.Plants[plant.Id] = plant;
+        var before = plant.Copy();
+        plant.LeftBecause = LeftBecause.Pests;
+
+        await service.UpdateAsync(before, plant, Label);
+
+        Assert.Equal(LeftBecause.Pests, plants.Plants[plant.Id].LeftBecause);
+        var entry = Assert.Single(timeline.Entries);
+        Assert.Equal("Reason: Pests", entry.Text);
+    }
+
+    [Fact]
+    public async Task Bringing_a_plant_back_clears_the_reason_and_the_get_again_answer()
+    {
+        var plant = new Plant
+        {
+            Nickname = "Basil", Status = PlantStatus.Died, LeftBecause = LeftBecause.LostTrack,
+            GetAgain = GetAgain.No, GetAgainWhy = "Too fussy"
+        };
+        plants.Plants[plant.Id] = plant;
+        var before = plant.Copy();
+        plant.Status = PlantStatus.Active;
+
+        await service.UpdateAsync(before, plant, Label);
+
+        Assert.Null(plants.Plants[plant.Id].LeftBecause);
+        Assert.Null(plants.Plants[plant.Id].GetAgain);
+        Assert.Null(plants.Plants[plant.Id].GetAgainWhy);
+    }
+
+    [Fact]
+    public async Task Clearing_the_get_again_answer_clears_its_why()
+    {
+        var plant = new Plant { Nickname = "Basil", Status = PlantStatus.Died, GetAgain = GetAgain.Yes, GetAgainWhy = "Easy" };
+        plants.Plants[plant.Id] = plant;
+        var before = plant.Copy();
+        plant.GetAgain = null;
+
+        await service.UpdateAsync(before, plant, Label);
+
+        Assert.Null(plants.Plants[plant.Id].GetAgainWhy);
+    }
+
+    [Theory]
+    [InlineData(LeftBecause.Culled, null)]
+    [InlineData(LeftBecause.LostTrack, null)]
+    [InlineData(LeftBecause.Pests, "mealies")]
+    public async Task The_cause_is_only_kept_for_a_plant_that_died_or_was_thrown_out_for_pests(LeftBecause reason, string? kept)
+    {
+        var plant = new Plant { Nickname = "Basil", Status = PlantStatus.Died, CauseOfDeath = "mealies" };
+        plants.Plants[plant.Id] = plant;
+        var before = plant.Copy();
+        plant.LeftBecause = reason;
+
+        await service.UpdateAsync(before, plant, Label);
+
+        Assert.Equal(kept, plants.Plants[plant.Id].CauseOfDeath);
+    }
+
+    [Fact]
+    public async Task Giving_a_plant_away_clears_the_reason_but_keeps_the_get_again_answer()
+    {
+        var plant = new Plant
+        {
+            Nickname = "Basil", Status = PlantStatus.Died, LeftBecause = LeftBecause.Pests, CauseOfDeath = "mealies",
+            GetAgain = GetAgain.No, GetAgainWhy = "Too fussy"
+        };
+        plants.Plants[plant.Id] = plant;
+        var before = plant.Copy();
+        plant.Status = PlantStatus.GivenAway;
+
+        await service.UpdateAsync(before, plant, Label);
+
+        Assert.Null(plants.Plants[plant.Id].LeftBecause);
+        Assert.Null(plants.Plants[plant.Id].CauseOfDeath);
+        Assert.Equal(GetAgain.No, plants.Plants[plant.Id].GetAgain);
+        Assert.Equal("Too fussy", plants.Plants[plant.Id].GetAgainWhy);
+    }
+
+    [Fact]
+    public async Task The_get_again_why_is_trimmed_and_null_when_empty_while_the_plant_is_gone()
+    {
+        var plant = new Plant { Nickname = "Basil", Status = PlantStatus.Died, GetAgain = GetAgain.Maybe, GetAgainWhy = "   " };
+        plants.Plants[plant.Id] = plant;
+        var before = plant.Copy();
+
+        await service.UpdateAsync(before, plant, Label);
+
+        Assert.Equal(GetAgain.Maybe, plants.Plants[plant.Id].GetAgain);
+        Assert.Null(plants.Plants[plant.Id].GetAgainWhy);
+
+        plant.GetAgainWhy = "  A dry flat ";
+        before = plant.Copy();
+        await service.UpdateAsync(before, plant, Label);
+
+        Assert.Equal("A dry flat", plants.Plants[plant.Id].GetAgainWhy);
+    }
+
+    [Fact]
+    public async Task Plants_potted_with_a_plant_that_left_get_its_reason_and_answer()
+    {
+        var mother = new Plant { Nickname = "Mother" };
+        plants.Plants[mother.Id] = mother;
+        var pup = new Plant { Nickname = "Pup", PottedWithPlantId = mother.Id };
+        plants.Plants[pup.Id] = pup;
+
+        var before = mother.Copy();
+        mother.Status = PlantStatus.Died;
+        mother.LeftBecause = LeftBecause.Culled;
+        mother.GetAgain = GetAgain.No;
+        mother.GetAgainWhy = "Too big for the shelf";
+        await service.UpdateAsync(before, mother, Label);
+        await service.CarryStatusToPottedWithAsync(mother, before.Status, Label);
+
+        Assert.Equal(PlantStatus.Died, plants.Plants[pup.Id].Status);
+        Assert.Equal(LeftBecause.Culled, plants.Plants[pup.Id].LeftBecause);
+        Assert.Equal(GetAgain.No, plants.Plants[pup.Id].GetAgain);
+        Assert.Equal("Too big for the shelf", plants.Plants[pup.Id].GetAgainWhy);
+    }
+
+    [Fact]
     public async Task Selling_a_plant_saves_who_bought_it_and_the_price_and_adds_them_to_the_history()
     {
         var plant = new Plant { Nickname = "Basil" };

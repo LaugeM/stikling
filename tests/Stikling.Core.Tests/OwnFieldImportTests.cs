@@ -97,7 +97,8 @@ public class OwnFieldImportTests
         var guess = Guess("Name,sun\nBasil,Full\n", sun);
 
         Assert.Equal(ImportField.OwnField, guess.Matches[1]);
-        Assert.Equal(new ImportOwnField("Sun", OwnFieldKind.Choice, sun.Id), guess.Targets[1]);
+        Assert.Equal(sun.Id, guess.Targets[1]!.ExistingId);
+        Assert.Equal(["Full"], guess.Targets[1]!.Choices);
     }
 
     [Fact]
@@ -142,7 +143,7 @@ public class OwnFieldImportTests
         var plant = new Plant { Nickname = "Basil", CreatedAt = Now };
         plant.OwnFields[clone.Id] = "Clone 7";
         plant.OwnFields[size.Id] = "12";
-        var csv = CsvExport.Plants([plant], Places.None, [clone, size]);
+        var csv = CsvExport.Plants([plant], Places.None, [clone, size], TimeProvider.System);
 
         var guess = Guess(csv);
 
@@ -178,6 +179,23 @@ public class OwnFieldImportTests
         Assert.Equal("Full", rows[0].Draft.OwnFields[sun]);
         Assert.Empty(rows[0].Problems);
         Assert.Null(rows[0].Draft.Notes);
+    }
+
+    [Fact]
+    public void A_cell_with_nothing_to_store_leaves_the_field_empty_without_a_problem()
+    {
+        var csv = "Name,Blooms,Page\nBasil,\";\",etsy.com/x\n";
+        var guess = Guess(csv);
+        var targets = guess.Targets.ToList();
+        targets[1] = new ImportOwnField("Blooms", OwnFieldKind.Choice, null, SeveralPicks: true, Choices: ["May", "June"]);
+        targets[2] = new ImportOwnField("Page", OwnFieldKind.Text, null, IsLink: true);
+
+        var row = Assert.Single(Preview(csv, new ImportGuess(guess.Matches, targets)));
+
+        Assert.False(row.Draft.OwnFields.ContainsKey(OwnField.IdFor("Blooms")));
+        Assert.DoesNotContain(row.Draft.OwnFields.Values, v => v.Length == 0);
+        Assert.Equal("https://etsy.com/x", row.Draft.OwnFields[OwnField.IdFor("Page")]);
+        Assert.Empty(row.Problems);
     }
 
     [Fact]

@@ -1,6 +1,8 @@
 using Strings = Stikling.Core.Resources;
 using System.Text.Json.Serialization;
 
+using Stikling.Core.Models.Json;
+
 namespace Stikling.Core.Models;
 
 /// <summary>
@@ -14,7 +16,7 @@ public sealed class Wish : Entity
     public string? Cultivar { get; set; }
 
     /// <summary>How sure the name is: cf., aff., sp. or lost. Null when it is sure.</summary>
-    [JsonConverter(typeof(TolerantNameQualifierConverter))]
+    [JsonConverter(typeof(TolerantNullableEnumConverter<NameQualifier>))]
     public NameQualifier? NameQualifier { get; set; }
 
     /// <summary>How much it is wanted. Null when not set, which sorts and filters as Want.</summary>

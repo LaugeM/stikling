@@ -582,6 +582,12 @@
   <data name="AccountRefused_Other" xml:space="preserve">
     <value>Serveren afviste {0} ændringer, og de bliver sendt igen. Sker det igen og igen, så tjek dato og klokkeslæt på denne enhed.</value>
   </data>
+  <data name="AccountDropped_One" xml:space="preserve">
+    <value>{0} ændring kunne ikke sendes på grund af din rolle i samlingen. Den er stadig på denne enhed, men de andre får den ikke.</value>
+  </data>
+  <data name="AccountDropped_Other" xml:space="preserve">
+    <value>{0} ændringer kunne ikke sendes på grund af din rolle i samlingen. De er stadig på denne enhed, men de andre får dem ikke.</value>
+  </data>
   <data name="AccountPhotosFull" xml:space="preserve">
     <value>Dine billeder har brugt al den plads de har på serveren, så nye bliver på denne enhed indtil videre. Sletter du billeder du ikke har brug for, bliver der plads.</value>
   </data>
@@ -815,5 +821,20 @@
   </data>
   <data name="BackupRemovedPhotos" xml:space="preserve">
     <value>Billeder du har fjernet, bliver gemt her i 30 dage, så du kan sætte dem tilbage fra "Fjernet for nylig" under Ryd op. De kommer ikke med i en sikkerhedskopi.</value>
+  </data>
+  <data name="BackupPhotosLeftOut_One" xml:space="preserve">
+    <value>{0} billede blev ikke fundet på denne enhed, så det kommer ikke med i sikkerhedskopien.</value>
+  </data>
+  <data name="BackupPhotosLeftOut_Other" xml:space="preserve">
+    <value>{0} billeder blev ikke fundet på denne enhed, så de kommer ikke med i sikkerhedskopien.</value>
+  </data>
+  <data name="BackupFilesLeftOut_One" xml:space="preserve">
+    <value>{0} fil blev ikke fundet på denne enhed, så den kommer ikke med i sikkerhedskopien.</value>
+  </data>
+  <data name="BackupFilesLeftOut_Other" xml:space="preserve">
+    <value>{0} filer blev ikke fundet på denne enhed, så de kommer ikke med i sikkerhedskopien.</value>
+  </data>
+  <data name="BackupRestoreSmall" xml:space="preserve">
+    <value>Denne sikkerhedskopi er gemt uden billederne i fuld størrelse. Gendanner du den, får du kun de små udgaver tilbage.</value>
   </data>
 </root>

@@ -73,7 +73,7 @@
 }
 
 .swap-preview {
-    max-height: 40vh;
+    max-height: 40dvh;
     margin: 0.5rem 0 1rem;
     padding: 0.75rem;
     overflow: auto;

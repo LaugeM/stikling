@@ -225,12 +225,15 @@ public static class SpreadsheetImport
                 if (column >= cells.Count || cells[column].Trim() is not { Length: > 0 } cell)
                     continue;
                 var stored = ReadOwnValue(target, cell, order, today, out var problem);
-                if (stored is not null)
+                if (stored is { Length: > 0 })
                 {
                     draft.OwnFields[target.PreviewId] = stored;
                     continue;
                 }
-                problems.Add(problem!);
+                // Nothing to store and nothing wrong: the field is left empty rather than holding ""
+                if (problem is null)
+                    continue;
+                problems.Add(problem);
                 unread.Add((column, cell));
             }
 
@@ -265,7 +268,8 @@ public static class SpreadsheetImport
         return rows;
     }
 
-    // The text a plant stores for a cell, or null with the problem to show when it can't be read as the field's kind
+    // The text a plant stores for a cell, or null with the problem to show when it can't be read as the field's kind.
+    // Null without a problem when there is nothing to store, like a cell of only commas for a field of several picks.
     private static string? ReadOwnValue(ImportOwnField target, string cell, DateOrder order, DateOnly today, out string? problem)
     {
         problem = null;
@@ -292,7 +296,22 @@ public static class SpreadsheetImport
                     return null;
                 }
                 return date.Start.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            case OwnFieldKind.Choice when target.TakesSeveral:
+                var picks = SplitPicks(target, cell);
+                var joined = OwnFieldValues.JoinPicks(picks, target.Choices ?? []);
+                if (joined is { Length: > OwnFieldValues.MaxTextLength })
+                {
+                    problem = F(Strings.Account.ProblemOwnTooLong, joined.Replace('\n', ','), target.Name);
+                    return null;
+                }
+                return joined;
             default:
+                if (target.HoldsLink)
+                {
+                    if (OwnFieldValues.TidyLink(cell) is not { } link)
+                        return null;
+                    cell = link;
+                }
                 if (cell.Length > OwnFieldValues.MaxTextLength)
                 {
                     problem = F(Strings.Account.ProblemOwnTooLong, cell, target.Name);
@@ -300,6 +319,18 @@ public static class SpreadsheetImport
                 }
                 return cell;
         }
+    }
+
+    // The picks in a cell: one per line, or when there is no line break and the cell as a whole isn't
+    // a choice, one on each side of a comma or semicolon
+    private static List<string> SplitPicks(ImportOwnField target, string cell)
+    {
+        if (cell.Contains((char)10) || cell.Contains((char)13))
+            return OwnFieldValues.Picks(cell.Replace((char)13, (char)10));
+        var whole = cell.Trim();
+        if (target.Choices?.Any(c => string.Equals(c.Trim(), whole, StringComparison.CurrentCultureIgnoreCase)) == true)
+            return OwnFieldValues.Picks(whole);
+        return [.. whole.Split(',', ';').Select(p => p.Trim()).Where(p => p.Length > 0)];
     }
 
     private static readonly (ImportField Field, CareKind Kind)[] CareColumns =

@@ -320,6 +320,7 @@ else
     private DateOnly Today => Time.Today();
 
     private bool loaded;
+    private int loadGeneration; // bumped on every parameter set, so a load that finishes late is dropped
     private bool placeMissing;
     private bool busy;
     private bool endHandled;
@@ -393,11 +394,27 @@ else
 
     private string MoveClass => moveForward ? "from-right" : "from-left";
 
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnParametersSetAsync()
     {
-        places = await RoomService.GetPlacesAsync();
-        cameraAvailable = await Camera.IsAvailableAsync();
-        hasPhoto = [.. (await PhotoRepository.GetNewestPerSubjectAsync()).Keys];
+        // The round routes (/round/due, /round/next, /round/back, /round/{id}) share this page, so every parameter set loads
+        var gen = ++loadGeneration;
+        loaded = false;
+        placeMissing = false;
+        endHandled = false;
+        roundPutOff = false;
+        status = null;
+        cameraOpen = false;
+        // The header reads first, so a missing place can bail out before the heavy reads
+        var placesTask = RoomService.GetPlacesAsync();
+        var cameraTask = Camera.IsAvailableAsync();
+        var newestPhotosTask = PhotoRepository.GetNewestPerSubjectAsync();
+        await Task.WhenAll(placesTask, cameraTask, newestPhotosTask);
+        if (gen != loadGeneration)
+            return;
+
+        places = placesTask.Result;
+        cameraAvailable = cameraTask.Result;
+        hasPhoto = [.. newestPhotosTask.Result.Keys];
         if (PlaceId != Guid.Empty && places.Find(PlaceId) is null)
         {
             placeMissing = true;
@@ -405,26 +422,47 @@ else
             return;
         }
 
-        var plants = await Plants.GetAllAsync();
-        var propagations = await Propagations.GetAllAsync();
-        careLogs = await CareLogs.GetAllAsync();
-        var plantChanges = await Entries.GetPlantChangesAsync();
-        var lights = await LightService.GetAllAsync();
-        var stretches = await AwayService.GetAllAsync();
-        var pots = (await PotRepository.GetAllAsync()).ToDictionary(p => p.Id);
-        var userSettings = await SettingsService.GetAsync();
+        // Every store is read once, all at the same time
+        var plantsTask = Plants.GetAllAsync();
+        var propagationsTask = Propagations.GetAllAsync();
+        var careLogsTask = CareLogs.GetAllAsync();
+        var plantChangesTask = Entries.GetPlantChangesAsync();
+        var lightsTask = LightService.GetAllAsync();
+        var stretchesTask = AwayService.GetAllAsync();
+        var potsTask = PotRepository.GetAllAsync();
+        var userSettingsTask = SettingsService.GetAsync();
+        var todayEntriesTask = Entries.GetSinceAsync(StartOfToday);
+        await Task.WhenAll(plantsTask, propagationsTask, careLogsTask, plantChangesTask, lightsTask, stretchesTask,
+            potsTask, userSettingsTask, todayEntriesTask);
+        if (gen != loadGeneration)
+            return;
+
+        var plants = plantsTask.Result;
+        var propagations = propagationsTask.Result;
+        careLogs = careLogsTask.Result;
+        var plantChanges = plantChangesTask.Result;
+        var lights = lightsTask.Result;
+        var stretches = stretchesTask.Result;
+        var pots = potsTask.Result.ToDictionary(p => p.Id);
+        var userSettings = userSettingsTask.Result;
         var wateringOn = userSettings.WateringReminder;
         var roundDays = userSettings.RoundDays;
-        todayEntries = await Entries.GetSinceAsync(StartOfToday);
-        var hemisphere = Seasons.HemisphereOf(TimeZoneInfo.Local);
+        todayEntries = todayEntriesTask.Result;
+        var hemisphere = Seasons.HemisphereOf(Time);
+        // Every branch below reads today's put-offs, so it is read once
+        var putOffsTask = PutOffService.GetAsync(Today);
 
         if (IsBack)
         {
-            var putOffs = await PutOffService.GetAsync(Today);
-            var settings = await SettingsService.GetAsync();
+            var settingsTask = SettingsService.GetAsync();
             var backDay = AwayTime.BackDay(stretches, Today);
-            var rows = backDay is { } day
-                ? BackList.Of(day, plants, propagations, careLogs, await BackTimeline.LoadAsync(Entries, day, Time), await PestCases.GetAllAsync(),
+            var backTimelineTask = backDay is { } day ? BackTimeline.LoadAsync(Entries, day, Time) : Task.FromResult<IReadOnlyList<TimelineEntry>>([]);
+            var backPestCasesTask = PestCases.GetAllAsync();
+            await Task.WhenAll(putOffsTask, settingsTask, backTimelineTask, backPestCasesTask);
+            var putOffs = putOffsTask.Result;
+            var settings = settingsTask.Result;
+            var rows = backDay is { } rowsDay
+                ? BackList.Of(rowsDay, plants, propagations, careLogs, backTimelineTask.Result, backPestCasesTask.Result,
                     id => pots.GetValueOrDefault(id), lights, places, stretches, hemisphere, Time, settings.BackListLength)
                 : [];
             cards = GoingRoundLogic.ForBack(rows, plants, careLogs, plantChanges, id => pots.GetValueOrDefault(id), lights, places,
@@ -432,14 +470,14 @@ else
         }
         else if (IsNext)
         {
-            var putOffs = await PutOffService.GetAsync(Today);
+            var putOffs = await putOffsTask;
             cards = wateringOn
                 ? GoingRoundLogic.ForNext(plants, careLogs, plantChanges, id => pots.GetValueOrDefault(id), lights, places, stretches, hemisphere, Time, putOffs, roundDays)
                 : [];
         }
         else if (IsDue)
         {
-            var putOffs = await PutOffService.GetAsync(Today);
+            var putOffs = await putOffsTask;
             cards = wateringOn
                 ? GoingRoundLogic.ForDue(plants, careLogs, plantChanges, id => pots.GetValueOrDefault(id), lights, places, stretches, hemisphere, Time, putOffs, roundDays)
                 : [];
@@ -448,12 +486,16 @@ else
         {
             cards = GoingRoundLogic.ForPlace(
                 PlaceId, plants, propagations, careLogs, plantChanges, id => pots.GetValueOrDefault(id), lights, places,
-                stretches, hemisphere, Time, wateringOn, await PutOffService.GetAsync(Today));
+                stretches, hemisphere, Time, wateringOn, await putOffsTask);
         }
 
+        if (gen != loadGeneration)
+            return;
         days = GoingRoundLogic.Days(cards, careLogs, todayEntries, Time);
         anyNeedsHand = cards.Any(c => c.Subject is Plant { NeedsAHand.Count: > 0 });
         leaveOutHand = anyNeedsHand && await Files.GetAsync(LeaveOutHandKey) == Today.ToString("yyyy-MM-dd");
+        if (gen != loadGeneration)
+            return;
         BuildQueue(GoingRoundLogic.StartAt(cards, days));
         loaded = true;
         focusNext = true;

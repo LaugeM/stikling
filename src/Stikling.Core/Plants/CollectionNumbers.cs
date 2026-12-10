@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Stikling.Core.Models;
 using Stikling.Core.Text;
@@ -59,7 +60,7 @@ public static partial class CollectionNumbers
     /// optional digits: 117, 117c, 117c2, 117c-a. Every group after the first starts with a hyphen,
     /// so no two groups can match the same text and the check never backtracks.
     /// </summary>
-    [GeneratedRegex(@"^\d{1,6}(?:[a-z]+\d*)?(?:-[a-z]+\d*)*$")]
+    [GeneratedRegex(@"^\d{1,6}(?:[a-z]+\d*)?(?:-[a-z]+\d*)*$", RegexOptions.ECMAScript)]
     private static partial Regex Shape();
 
     private const int MaxLength = 24;
@@ -86,7 +87,7 @@ public static partial class CollectionNumbers
         var digits = 0;
         while (digits < code.Length && char.IsAsciiDigit(code[digits]))
             digits++;
-        return digits is > 0 and <= 9 ? int.Parse(code[..digits]) : null;
+        return digits is > 0 and <= 9 ? int.Parse(code[..digits], CultureInfo.InvariantCulture) : null;
     }
 
     /// <summary>

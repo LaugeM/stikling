@@ -63,13 +63,22 @@ public static class IdentificationEndpoints
         if (image.Length > MaxImageBytes)
             return Results.Problem("The image can be at most 10 MB.", statusCode: StatusCodes.Status400BadRequest);
 
-        var bytes = new byte[image.Length];
+        // By what the bytes are, not by what the caller says they are. The first few are enough to tell,
+        // so something that isn't an image is turned away before room is made for all of it
+        byte[] bytes;
+        string contentType;
         await using (var stream = image.OpenReadStream())
-            await stream.ReadExactlyAsync(bytes, cancellation);
+        {
+            var head = new byte[8];
+            var read = await stream.ReadAtLeastAsync(head, head.Length, throwOnEndOfStream: false, cancellation);
+            if (ImageType(head.AsSpan(0, read)) is not { } type)
+                return Results.Problem("The image must be a JPEG or a PNG.", statusCode: StatusCodes.Status400BadRequest);
 
-        // By what the bytes are, not by what the caller says they are
-        if (ImageType(bytes) is not { } contentType)
-            return Results.Problem("The image must be a JPEG or a PNG.", statusCode: StatusCodes.Status400BadRequest);
+            contentType = type;
+            bytes = new byte[image.Length];
+            head.AsSpan(0, read).CopyTo(bytes);
+            await stream.ReadExactlyAsync(bytes.AsMemory(read), cancellation);
+        }
 
         var settings = options.Value;
         var person = await current.FindOrCreateAsync();
@@ -150,11 +159,11 @@ public static class IdentificationEndpoints
             .ExecuteUpdateAsync(set => set.SetProperty(u => u.Count, u => u.Count - 1), CancellationToken.None);
 
     /// <summary>"image/jpeg" or "image/png" by how the bytes start, otherwise null.</summary>
-    internal static string? ImageType(byte[] bytes)
+    internal static string? ImageType(ReadOnlySpan<byte> bytes)
     {
         if (bytes.Length >= 3 && bytes[0] == 0xFF && bytes[1] == 0xD8 && bytes[2] == 0xFF)
             return "image/jpeg";
-        if (bytes.Length >= 8 && bytes.AsSpan(0, 8).SequenceEqual(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A }))
+        if (bytes.Length >= 8 && bytes[..8].SequenceEqual(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A }))
             return "image/png";
         return null;
     }

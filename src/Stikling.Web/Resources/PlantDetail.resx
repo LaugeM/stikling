@@ -595,6 +595,30 @@
   <data name="MenuPropagateHint" xml:space="preserve">
     <value>Took a cutting, a pup or a leaf</value>
   </data>
+  <data name="MenuGroupCare" xml:space="preserve">
+    <value>Care and health</value>
+    <comment>Quiet heading over the care, pest and quarantine actions in a plant's More sheet.</comment>
+  </data>
+  <data name="MenuGroupGrowth" xml:space="preserve">
+    <value>Growth and propagation</value>
+    <comment>Quiet heading over propagating, flowering, leaves and swapping in a plant's More sheet.</comment>
+  </data>
+  <data name="MenuGroupShare" xml:space="preserve">
+    <value>Share and print</value>
+    <comment>Quiet heading over the label, link, description, story and file actions in a plant's More sheet.</comment>
+  </data>
+  <data name="MenuGroupStatus" xml:space="preserve">
+    <value>Status and pot</value>
+    <comment>Quiet heading over moving to semi-hydro, potting together, giving away and dying in a plant's More sheet.</comment>
+  </data>
+  <data name="MenuCrossing" xml:space="preserve">
+    <value>Crossing and pollen</value>
+    <comment>A row in a plant's More sheet that opens the three crossing actions. It starts open once the plant has a cross.</comment>
+  </data>
+  <data name="MenuCrossingHint" xml:space="preserve">
+    <value>Record a cross with this plant, or collect its pollen</value>
+    <comment>The small line under Crossing and pollen in a plant's More sheet.</comment>
+  </data>
   <data name="FlagIt" xml:space="preserve">
     <value>Flag it</value>
   </data>
@@ -862,6 +886,30 @@
   </data>
   <data name="CausePlaceholder" xml:space="preserve">
     <value>e.g. root rot after repotting</value>
+  </data>
+  <data name="HowItLeft" xml:space="preserve">
+    <value>How it left</value>
+    <comment>Title of the choices of how a plant that died left: it died, lost track of it, culled, thrown out for pests.</comment>
+  </data>
+  <data name="WouldGetAgain" xml:space="preserve">
+    <value>Would you get it again?</value>
+    <comment>Asked when a plant leaves the collection, however it left.</comment>
+  </data>
+  <data name="GetAgainWhy" xml:space="preserve">
+    <value>Why?</value>
+    <comment>The optional reason for the answer to "Would you get it again?".</comment>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>Clear</value>
+    <comment>Clears the picked answer to "Would you get it again?".</comment>
+  </data>
+  <data name="WouldGetAgainLine" xml:space="preserve">
+    <value>Would get it again: {0}</value>
+    <comment>Shown on the plant's page when it left. {0} is the answer, Yes, Maybe or No.</comment>
+  </data>
+  <data name="WouldGetAgainLineWhy" xml:space="preserve">
+    <value>Would get it again: {0}. {1}</value>
+    <comment>Shown on the plant's page when it left and a reason was given. {0} is the answer, {1} the reason.</comment>
   </data>
   <data name="WhoBought" xml:space="preserve">
     <value>Who bought it?</value>

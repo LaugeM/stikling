@@ -220,9 +220,10 @@ public static class PlantYear
         if (best is null)
             return null;
 
-        // The cover when it still exists, otherwise its newest photo
+        // The cover when it still exists, otherwise its newest photo. A photo that came with a plant
+        // someone sent is theirs, so it is left out here as it is from the year's photos.
         Guid? photoId = null;
-        if (best.CoverPhotoId is { } cover && allPhotos.Any(p => p.Id == cover && !p.IsDeleted && !p.IsReference))
+        if (best.CoverPhotoId is { } cover && allPhotos.Any(p => p.Id == cover && !p.IsDeleted && !p.IsReference && p.ReceivedHistoryId is null))
             photoId = cover;
         else
             photoId = counted
