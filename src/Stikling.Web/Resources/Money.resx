@@ -22,15 +22,15 @@
   </data>
   <data name="Intro" xml:space="preserve">
     <value>Only what has a price is counted.</value>
-    <comment>Line under the totals. Prices are plain numbers with no currency.</comment>
+    <comment>Line above the totals. Prices are plain numbers with no currency.</comment>
   </data>
   <data name="Empty" xml:space="preserve">
     <value>Nothing has a price yet. Prices typed on plants, orders and supplies are added up here.</value>
     <comment>Shown when no plant, order or supply has a price.</comment>
   </data>
-  <data name="Spent" xml:space="preserve">
-    <value>Spent</value>
-    <comment>Total of everything bought in a year.</comment>
+  <data name="SpentIn" xml:space="preserve">
+    <value>Spent in {0}</value>
+    <comment>Total of everything bought in a year. {0} is the year, like 2026.</comment>
   </data>
   <data name="BroughtIn" xml:space="preserve">
     <value>Brought in</value>

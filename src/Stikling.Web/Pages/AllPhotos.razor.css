@@ -5,6 +5,11 @@
     margin-bottom: 1.25rem;
 }
 
+/* A plant with a long name would make its list of choices wider than a phone */
+.all-photos-filters .form-select {
+    max-width: 100%;
+}
+
 .all-photos-month {
     margin-bottom: 1.5rem;
 }

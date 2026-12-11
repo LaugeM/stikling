@@ -42,6 +42,7 @@
    reads as a board of what is on the bench rather than one long list. */
 .supplies-groups {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 1.75rem;
     margin-top: 1rem;
 }

@@ -24,6 +24,20 @@
     gap: 0.35rem;
 }
 
+/* Says what the chips under it are about. Left out on the widths where the filters share lines. */
+.filter-heading {
+    flex: 0 0 100%;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--pa-muted);
+}
+
+@media (min-width: 64rem) and (max-width: 79.99rem) {
+    .filter-heading {
+        display: none;
+    }
+}
+
 .saved-views .link-action {
     min-height: 2.25rem;
 }
@@ -52,9 +66,9 @@
     font-weight: 600;
 }
 
-/* A phone shows the search, the status, the room and how the list is sorted and shown. Needs, own
-   fields, the chips and the light wait behind Filters until it is opened. A wide screen has room for
-   them all and never folds them. */
+/* A phone shows the search, the status and a picked room, so the plants start near the top. The rest of
+   the filters, the sorting and the view wait behind Filters until it is opened. A wide screen has room
+   for them all and never folds them. */
 @media (max-width: 63.999rem) {
     .plant-filters:not(.folds-open) .phone-fold {
         display: none !important;
@@ -121,13 +135,6 @@
 /* Leave room at the end of the list for the add button and the action bar */
 .plant-list {
     padding-bottom: 5rem;
-}
-
-/* On a phone the small camera button stacks above the add button, so the last row needs 3.5rem more to clear both */
-@media (max-width: 63.98rem) {
-    .plant-list {
-        padding-bottom: 8.5rem;
-    }
 }
 
 /* Narrowing to a spot once a room is picked */
