@@ -36,43 +36,60 @@
                     Placeholder="@(photos.Count > 0 ? Strings.Propagations.ComposerPhotoNoteHint : Strings.Propagations.ComposerNoteHint)" />
         <PublicNoteHint SubjectId="SubjectId" />
 
-        <div class="composer-date">
-            @if (pickDate)
-            {
-                <label for="@dateId">@Strings.Propagations.TlHappenedOn</label>
-                <input id="@dateId" type="date" class="form-control form-control-sm" @bind="occurredOn" max="@Today.ToString("yyyy-MM-dd")" />
-                <button type="button" class="btn btn-link btn-sm link-action" @onclick="ResetDate">@(photos.Count > 0 ? Strings.Propagations.ComposerUsePhotoDates : Strings.Propagations.ComposerUseToday)</button>
-            }
-            else
-            {
-                @if (PhotoDay is { } day)
-                {
-                    <span class="composer-when">@TakenText(day)</span>
-                }
-                <button type="button" class="btn btn-link btn-sm link-action" @onclick="() => pickDate = true">@Strings.Propagations.ComposerEarlier</button>
-            }
-            @if (photos.Any(p => fromCamera.Contains(p.Id)))
-            {
-                <button type="button" class="btn btn-link btn-sm link-action" @onclick="RetakeAsync" disabled="@busy">@Strings.Camera.Retake</button>
-            }
-        </div>
+        @* What most entries don't need waits behind one link, so the sheet is a text box and Add *@
+        <button type="button" class="btn btn-link btn-sm link-action composer-more p-0" aria-expanded="@(moreOpen ? "true" : "false")"
+                aria-controls="@moreId" @onclick="() => moreOpen = !moreOpen">
+            @Strings.Propagations.ComposerMore
+            <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.ChevronDown</svg>
+        </button>
 
-        @* Measurements are records of their own, which a helper can't send *@
-        <IfCan Edit><MeasureFields Draft="measure" Changed="() => { }" Disabled="busy" /></IfCan>
-
-        @if (photos.Count == 0)
+        @if (moreOpen)
         {
-            <BringItBack Choice="bringBack" NoteDay="NoteDay" Changed="() => { }" />
+            <div id="@moreId">
+                <div class="composer-date">
+                    @if (pickDate)
+                    {
+                        <label for="@dateId">@Strings.Propagations.TlHappenedOn</label>
+                        <input id="@dateId" type="date" class="form-control form-control-sm" @bind="occurredOn" max="@Today.ToString("yyyy-MM-dd")" />
+                        <button type="button" class="btn btn-link btn-sm link-action" @onclick="ResetDate">@(photos.Count > 0 ? Strings.Propagations.ComposerUsePhotoDates : Strings.Propagations.ComposerUseToday)</button>
+                    }
+                    else
+                    {
+                        @if (PhotoDay is { } day)
+                        {
+                            <span class="composer-when">@TakenText(day)</span>
+                        }
+                        <button type="button" class="btn btn-link btn-sm link-action" @onclick="() => pickDate = true">@Strings.Propagations.ComposerEarlier</button>
+                    }
+                    @if (photos.Any(p => fromCamera.Contains(p.Id)))
+                    {
+                        <button type="button" class="btn btn-link btn-sm link-action" @onclick="RetakeAsync" disabled="@busy">@Strings.Camera.Retake</button>
+                    }
+                </div>
+
+                @* Measurements are records of their own, which a helper can't send *@
+                <IfCan Edit><MeasureFields Draft="measure" Changed="() => { }" Disabled="busy" /></IfCan>
+
+                @if (photos.Count == 0)
+                {
+                    <BringItBack Choice="bringBack" NoteDay="NoteDay" Changed="() => { }" />
+                }
+
+                @if (googleOn)
+                {
+                    <button type="button" class="btn btn-outline-primary icon-btn composer-google" @onclick="StartGoogleAsync"
+                            disabled="@(busy || googleBusy)">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Cloud</svg>
+                        @Strings.Propagations.ComposerGoogle
+                    </button>
+                    <GooglePhotosPick @ref="googlePick" SubjectType="SubjectType" SubjectId="SubjectId" OnSaved="GoogleSavedAsync" BusyChanged="busy => googleBusy = busy" />
+                }
+            </div>
         }
 
         @if (Status is { } status)
         {
             <p class="composer-status" role="status">@status</p>
-        }
-
-        @if (googleOn)
-        {
-            <GooglePhotosPick @ref="googlePick" SubjectType="SubjectType" SubjectId="SubjectId" OnSaved="GoogleSavedAsync" BusyChanged="busy => googleBusy = busy" />
         }
 
         <div class="form-actions">
@@ -86,14 +103,6 @@
             </label>
             <input id="@sheetInputId" type="file" accept="image/*" multiple class="visually-hidden"
                    @ref="sheetInput" @onchange="() => AddPhotosAsync(sheetInput)" disabled="@busy" />
-            @if (googleOn)
-            {
-                <button type="button" class="btn btn-outline-primary icon-btn" @onclick="StartGoogleAsync"
-                        disabled="@(busy || googleBusy)">
-                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Cloud</svg>
-                    @Strings.Propagations.ComposerGoogle
-                </button>
-            }
             <button type="button" class="btn btn-link ms-auto" @onclick="DiscardAsync">@Strings.Common.Cancel</button>
         </div>
     </div>
@@ -134,6 +143,7 @@
 
     private readonly string sheetInputId = $"composer-photo-{Guid.NewGuid():N}";
     private readonly string dateId = $"composer-date-{Guid.NewGuid():N}";
+    private readonly string moreId = $"composer-more-{Guid.NewGuid():N}";
     private ElementReference pageInput;
     private ElementReference sheetInput;
     private GooglePhotosPick? googlePick;
@@ -160,6 +170,7 @@
     private bool pickDate;
     private BringBackChoice bringBack = new();
     private readonly MeasureDraft measure = new();
+    private bool moreOpen;
     private bool open;
     private bool busy;
     private bool forNote;
@@ -462,6 +473,7 @@
         undated = 0;
         error = null;
         bringBack = new();
+        moreOpen = false;
         ResetDate();
     }
 

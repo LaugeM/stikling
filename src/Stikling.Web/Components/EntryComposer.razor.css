@@ -12,6 +12,40 @@
     width: auto;
 }
 
+/* The one link that folds out the date, the measurements, the day it comes back and Google Photos */
+.composer-more {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-top: 0.25rem;
+    min-height: 2.75rem;
+}
+
+.composer-more svg {
+    width: 1rem;
+    height: 1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 0.2s ease-out;
+}
+
+.composer-more[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .composer-more svg {
+        transition: none;
+    }
+}
+
+.composer-google {
+    margin-top: 0.5rem;
+}
+
 .composer-sheet .form-actions {
     margin-top: 1rem;
     /* With the Google Photos button the row is too wide for a phone, so it wraps instead of

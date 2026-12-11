@@ -28,6 +28,15 @@
     border-radius: 0.6rem;
 }
 
+/* What the app wrote itself: a change of room or pot, or the day it arrived. It stays out of the
+   way as one quiet line, so the history can be read for the notes and photos someone added. */
+.timeline-auto {
+    margin: 0 0 0.35rem;
+    padding-inline: 0.15rem;
+    font-size: 0.8rem;
+    color: var(--pa-muted);
+}
+
 .entry-head {
     display: flex;
     align-items: center;
@@ -188,9 +197,16 @@
 
 .entry-photos {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.35rem;
     margin-top: 0.5rem;
+}
+
+/* A wide screen has room for photos worth looking at, so the tiles grow to 12rem and fill the row */
+@media (min-width: 48rem) {
+    .entry-photos {
+        grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    }
 }
 
 .entry-photo {

@@ -19,3 +19,4 @@ en gardin | et gardin | gardin is an intetkøn noun
 en tynd gardin | et tyndt gardin | gardin is an intetkøn noun
 plantetag | plantemærke | not a Danish word, and reads as one of the app's tags
 venus-fluefanger | venusfluefanger | written as one word
+menuiens | menuens | misspelling

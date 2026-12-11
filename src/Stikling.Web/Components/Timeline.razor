@@ -48,8 +48,13 @@ else
         {
             <li class="timeline-day">
                 <h3>@DayLabel(day)</h3>
+                @{
+                    var dayRows = RowsOf(day, entries).ToList();
+                    var autoRows = dayRows.Where(row => row.Entry is { } written && IsAuto(written)).Select(row => row.Entry!).ToList();
+                    var ownRows = dayRows.Where(row => row.Entry is not { } written || !IsAuto(written)).ToList();
+                }
                 <ol>
-                    @foreach (var row in RowsOf(day, entries))
+                    @foreach (var row in ownRows)
                     {
                         @if (row.Shelf is { } shot)
                         {
@@ -95,19 +100,11 @@ else
                                     }
                                     else if (Access.CanChangeEntry(entry))
                                     {
-                                    <span class="entry-actions">
-                                        @if (TimelineService.CanCorrect(entry) && editId != entry.Id)
-                                        {
-                                            <button type="button" class="entry-action" @onclick="() => StartEdit(entry)"
-                                                    aria-label="@Strings.Propagations.TlCorrect" title="@Strings.Propagations.TlCorrect">
-                                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Pencil</svg>
-                                            </button>
-                                        }
-                                        <button type="button" class="entry-action" @onclick="() => AskDeleteAsync(entry)"
-                                                aria-label="@Strings.Propagations.TlDelete" title="@Strings.Propagations.TlDelete">
-                                            <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Close</svg>
+                                        @* One button for what can be done with the entry, so a day of notes is read as notes *@
+                                        <button type="button" class="entry-action" @onclick="() => OpenEntryMenu(entry)"
+                                                aria-label="@Strings.Propagations.TlEntryMore" title="@Strings.Propagations.TlEntryMore">
+                                            <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.More</svg>
                                         </button>
-                                    </span>
                                     }
                                 }
                             </div>
@@ -231,6 +228,11 @@ else
                             }
                         </li>
                     }
+                    @* What the app wrote itself says itself in one quiet line, so the day is read for what people added *@
+                    @if (autoRows.Count > 0)
+                    {
+                        <li class="timeline-auto">@string.Join(" · ", autoRows.Select(AutoLine))</li>
+                    }
                 </ol>
             </li>
         }
@@ -285,6 +287,30 @@ else
     </section>
 }
 
+@* What can be done with one entry of the history: change it, or take it out again *@
+<Sheet Title="@Strings.Propagations.TlEntryMore" Open="menuEntry is not null" OpenChanged="open => { if (!open) menuEntry = null; }">
+    @if (menuEntry is { } picked)
+    {
+        <ul class="sheet-actions">
+            @if (TimelineService.CanCorrect(picked))
+            {
+                <li>
+                    <button type="button" class="sheet-action" @onclick="() => EditFromMenu(picked)">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Pencil</svg>
+                        <span class="sheet-action-text"><b>@Strings.Common.Edit</b></span>
+                    </button>
+                </li>
+            }
+            <li>
+                <button type="button" class="sheet-action" @onclick="() => DeleteFromMenuAsync(picked)">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Close</svg>
+                    <span class="sheet-action-text"><b>@Strings.Common.Delete</b></span>
+                </button>
+            </li>
+        </ul>
+    }
+</Sheet>
+
 <PhotoViewer PhotoList="photos" @bind-Index="viewerIndex" CoverPhotoId="CoverPhotoId" PhotoAge="PhotoAge"
              OnSetCover="SetCoverAsync" OnSetReference="SetReferenceAsync" OnFrame="FrameAsync" OnDescribe="DescribeAsync" OnDelete="DeletePhotoAsync" KeptPhotoIds="earlierPhotoIds" OnCompare="OpenCompare" CanMarkUp="true" />
 
@@ -306,6 +332,10 @@ else
 
     [Parameter]
     public Guid? CoverPhotoId { get; set; }
+
+    /// <summary>An entry the address points at. It is never folded into a quiet line, so it can be scrolled to and marked.</summary>
+    [Parameter]
+    public Guid? TargetEntryId { get; set; }
 
     /// <summary>The day photos count from (day 0). Without it, no day count is shown.</summary>
     [Parameter]
@@ -361,6 +391,7 @@ else
 
     private bool busy;
     private Guid? confirmDeleteId;
+    private TimelineEntry? menuEntry;
     private int? viewerIndex;
     private CompareState? compare;
     private Guid? editId;
@@ -527,6 +558,41 @@ else
             : [];
         confirmDeleteId = entry.Id;
     }
+
+    private void OpenEntryMenu(TimelineEntry entry) => menuEntry = entry;
+
+    private void EditFromMenu(TimelineEntry entry)
+    {
+        menuEntry = null;
+        StartEdit(entry);
+    }
+
+    private async Task DeleteFromMenuAsync(TimelineEntry entry)
+    {
+        menuEntry = null;
+        await AskDeleteAsync(entry);
+    }
+
+    /// <summary>
+    /// Whether the app wrote the entry itself, as it does for a move, a pot change or the day something
+    /// arrived. Measurements someone typed are their own entry, so they stay as they are, and so does an
+    /// entry with photos or a link to a cutting, a plant or a pest case, since the quiet line has no room for them.
+    /// </summary>
+    private bool IsAuto(TimelineEntry entry) =>
+        !MeasuredEntries.IsMeasured(entry)
+        && entry.Kind is TimelineKind.Change or TimelineKind.Created or TimelineKind.Propagated
+        && entry.PhotoIds.Count == 0
+        && entry.RelatedId is null
+        && entry.PestCaseId is null
+        && entry.Mentions is not { Count: > 0 }
+        && entry.Id != TargetEntryId
+        && !earlierIds.Contains(entry.Id);
+
+    // The words of one of those lines, in the language of this device
+    private static string AutoLine(TimelineEntry entry) =>
+        TimelineEvents.Of(entry) == TimelineEvent.LookedOver || string.IsNullOrWhiteSpace(entry.Text)
+            ? KindLabel(entry)
+            : HistoryText.Show(entry, Labels.For, Labels.English, CultureInfo.CurrentUICulture);
 
     private async Task DeleteEntryAsync(TimelineEntry entry)
     {

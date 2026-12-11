@@ -6,7 +6,14 @@
 
 @if (href is not null)
 {
-    <dd class="dict-link-row"><a class="link-action" href="@href">@Strings.Dictionary.SeeInDictionary</a></dd>
+    if (Inline)
+    {
+        <a class="link-action" href="@href">@Strings.Dictionary.SeeInDictionary</a>
+    }
+    else
+    {
+        <dd class="dict-link-row"><a class="link-action" href="@href">@Strings.Dictionary.SeeInDictionary</a></dd>
+    }
 }
 
 @code {
@@ -21,6 +28,10 @@
 
     [Parameter]
     public NameQualifier? Qualifier { get; set; }
+
+    /// <summary>Just the link, for a row that holds it beside others. Without it, the link comes as a row of a details list.</summary>
+    [Parameter]
+    public bool Inline { get; set; }
 
     private string? href;
 

@@ -1815,4 +1815,10 @@
   <data name="PassOnAddNote" xml:space="preserve">
     <value>Tilføj {0} til navnet</value>
   </data>
+  <data name="ComposerMore" xml:space="preserve">
+    <value>Flere valg</value>
+  </data>
+  <data name="TlEntryMore" xml:space="preserve">
+    <value>Flere valg</value>
+  </data>
 </root>
