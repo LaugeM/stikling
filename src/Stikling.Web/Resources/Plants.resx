@@ -1147,4 +1147,8 @@
     <value>Code filter</value>
     <comment>Label of the group holding the chip for one collector code in the plants list.</comment>
   </data>
+  <data name="ListGoodThisMonth" xml:space="preserve">
+    <value>Good this month</value>
+    <comment>Label of the group of chips for what this month is good for in the plants list.</comment>
+  </data>
 </root>

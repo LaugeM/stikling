@@ -1,0 +1,37 @@
+@* The good months of one plant: one folded group per kind of care, with twelve month chips in it.
+   A tap toggles the month for that kind, and OnChanged lets the form show the new summary. *@
+@foreach (var kind in GoodMonths.Kinds)
+{
+    var picked = GoodMonths.Of(Plant, kind);
+    <details class="good-months-kind">
+        <summary>@F(Strings.PlantEdit.GoodMonthsValue, GoodMonthsText.KindName(kind), picked.Count > 0 ? GoodMonthsText.Months(picked) : Strings.Plants.ListNotSet)</summary>
+        <div class="chip-row good-months" role="group" aria-label="@GoodMonthsText.KindName(kind)">
+            @foreach (var month in Enumerable.Range(1, 12))
+            {
+                var on = picked.Contains(month);
+                <button type="button" class="chip @(on ? "picked" : null)" aria-pressed="@(on ? "true" : "false")"
+                        aria-label="@F(Strings.PlantEdit.GoodMonthsMonthButton, FloweringText.MonthName(month), GoodMonthsText.KindName(kind))"
+                        @onclick="() => ToggleAsync(kind, month)">@MonthShort(month)</button>
+            }
+        </div>
+    </details>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public Plant Plant { get; set; } = null!;
+
+    /// <summary>Called after a month is toggled, so the form's summary can show it.</summary>
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    private async Task ToggleAsync(GoodMonthKind kind, int month)
+    {
+        var picked = GoodMonths.Of(Plant, kind);
+        GoodMonths.Set(Plant, kind, picked.Contains(month) ? picked.Where(m => m != month) : picked.Append(month));
+        await OnChanged.InvokeAsync();
+    }
+
+    private static string MonthShort(int month) =>
+        new DateOnly(2000, month, 1).ToString("MMM", TextCulture.ForDates);
+}

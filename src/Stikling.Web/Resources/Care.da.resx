@@ -1806,4 +1806,10 @@
   <data name="RoundLookedOverAnnounce" xml:space="preserve">
     <value>{0}: tjekket</value>
   </data>
+  <data name="TodayGoodMonthFor" xml:space="preserve">
+    <value>God måned til</value>
+  </data>
+  <data name="TodayGoodMonthForKind" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
 </root>

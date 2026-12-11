@@ -1,0 +1,44 @@
+/* Month chips are a tap target of at least 44px, taller than the 36px chips elsewhere */
+.good-months .chip {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+}
+
+.good-months-kind summary {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    cursor: pointer;
+    list-style: none;
+}
+
+.good-months-kind summary::-webkit-details-marker {
+    display: none;
+}
+
+/* The same arrow as the sections of the form */
+.good-months-kind summary::after {
+    content: "";
+    flex-shrink: 0;
+    width: 1rem;
+    height: 1rem;
+    margin-left: auto;
+    background: var(--pa-muted);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.good-months-kind[open] summary::after {
+    transform: rotate(180deg);
+}
+
+.good-months-kind .good-months {
+    margin-top: 0.5rem;
+}
+
+/* On a narrow phone the twelve chips wrap into even rows */
+@media (max-width: 360px) {
+    .good-months .chip {
+        flex: 1 1 calc(25% - 0.35rem);
+    }
+}

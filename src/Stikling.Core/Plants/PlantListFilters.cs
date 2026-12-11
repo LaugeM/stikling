@@ -26,6 +26,7 @@ public sealed record PlantListFilters
     public bool Problem { get; init; }
     public bool UnderGrowLight { get; init; }
     public LightLevel? LightAt { get; init; }
+    public GoodMonthKind? GoodFor { get; init; }
 
     /// <summary>The filters as text: key=value pairs joined with &amp;, each value escaped, keys in a fixed order.</summary>
     public static string Write(PlantListFilters filters)
@@ -63,6 +64,8 @@ public sealed record PlantListFilters
             pairs.Add("growlight=1");
         if (filters.LightAt is { } lightAt)
             pairs.Add($"light={lightAt}");
+        if (filters.GoodFor is { } goodFor)
+            pairs.Add($"goodfor={goodFor}");
 
         return string.Join('&', pairs);
     }
@@ -88,6 +91,7 @@ public sealed record PlantListFilters
         var problem = false;
         var growLight = false;
         LightLevel? lightAt = null;
+        GoodMonthKind? goodFor = null;
 
         foreach (var part in text.Split('&'))
         {
@@ -164,6 +168,10 @@ public sealed record PlantListFilters
                     if (TryEnum<LightLevel>(value, out var lightValue))
                         lightAt = lightValue;
                     break;
+                case "goodfor":
+                    if (TryEnum<GoodMonthKind>(value, out var goodForValue))
+                        goodFor = goodForValue;
+                    break;
             }
         }
 
@@ -183,7 +191,8 @@ public sealed record PlantListFilters
             Dormant = dormant,
             Problem = problem,
             UnderGrowLight = growLight,
-            LightAt = lightAt
+            LightAt = lightAt,
+            GoodFor = goodFor
         };
     }
 

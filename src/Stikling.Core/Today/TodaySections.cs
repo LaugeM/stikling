@@ -64,6 +64,12 @@ public sealed record TodaySections
     public IReadOnlyList<PhotoDue> PhotosDue { get; init; } = [];
     public bool PhotoRoundShows { get; init; }
 
+    /// <summary>
+    /// How many plants each kind of care suits this month, on the first of the month when the line is
+    /// turned on in Settings. A hint only: never counted as due, and never on an easy day.
+    /// </summary>
+    public IReadOnlyList<GoodMonthCount> GoodMonthsNow { get; init; } = [];
+
     /// <summary>Everything listed as due, except care rows already ticked off, which the page knows about.</summary>
     public int DueCount { get; init; }
 
@@ -109,6 +115,7 @@ public sealed record TodaySections
         NextRoundChecks = null,
         PhotosDue = [],
         PhotoRoundShows = false,
+        GoodMonthsNow = [],
         DueCount = Away ? 0 : DueTreatments.Count + FlaggedNow.Count + (Holding ? BackRows.Count : WaterChanges.Count)
     };
 
@@ -202,6 +209,11 @@ public sealed record TodaySections
 
         var waterChanges = WaterChangeReminders.Due(propagations, data.PropagationCareLogs, day);
 
+        // One quiet line on the first of the month, when it's turned on: what the month is good for
+        var goodMonthsNow = settings.GoodMonthsLine && day.Day == 1
+            ? GoodMonths.In(day.Month, plants)
+            : [];
+
         // A case that is ready to resolve is asked about under Ready to resolve instead of a weekly check
         var dueChecks = dueTreatments
             .Where(v => v.IsCheck && !(v.ReadyToResolve && !putOffs.IsPutOff(PutOffs.Resolve(v.Case.Id), day))).ToList();
@@ -281,6 +293,7 @@ public sealed record TodaySections
             WaterChanges = waterChanges,
             PhotosDue = photoRound,
             PhotoRoundShows = photoShows,
+            GoodMonthsNow = goodMonthsNow,
             DueCount = dueCount,
             IsEasyDay = settings.EasyDay == day
         };

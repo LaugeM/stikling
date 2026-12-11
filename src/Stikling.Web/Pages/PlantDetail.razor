@@ -532,12 +532,23 @@ else
                                 plant.LikesHumidity is { } wantsHumidity ? Labels.For(wantsHumidity) : null,
                                 plant.LowestTemperature is { } lowest ? F(Strings.Plants.DownTo, Climate.Temperature(lowest)) : null
                             }.Where(t => t is not null));
+                            // Whether a line has been shown above the next detail-sub, so the first one carries no separator when it stands alone
+                            var sub = likesLine.Length > 0;
                             <dt>@Strings.PlantDetail.Likes</dt>
                             <dd>
                                 @likesLine
                                 @if (plant.GrowingSeason is { } season)
                                 {
-                                    <div class="@(likesLine.Length > 0 ? "detail-sub" : null)">@Labels.For(season)@(plant.RestHow is { } rest ? $", {Labels.For(rest)}" : "")</div>
+                                    <div class="@(sub ? "detail-sub" : null)">@Labels.For(season)@(plant.RestHow is { } rest ? $", {Labels.For(rest)}" : "")</div>
+                                    sub = true;
+                                }
+                                @foreach (var kind in GoodMonths.Kinds)
+                                {
+                                    if (GoodMonths.Of(plant, kind) is { Count: > 0 } months)
+                                    {
+                                        <div class="@(sub ? "detail-sub" : null)">@F(Strings.PlantEdit.GoodMonthsValue, GoodMonthsText.KindName(kind), GoodMonthsText.Months(months))</div>
+                                        sub = true;
+                                    }
                                 }
                                 @if (CareLikes.Fit(plant) is { } fit and not LightFit.Fits)
                                 {

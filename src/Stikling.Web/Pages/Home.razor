@@ -608,6 +608,22 @@ else
         </section>
     }
 
+    @if (!sections.Away && sections.GoodMonthsNow.Count > 0)
+    {
+        <p class="text-body-secondary">
+            @(Strings.Care.TodayGoodMonthFor + " ")
+            @{ var goodMonthIndex = 0; }
+            @foreach (var goodMonth in sections.GoodMonthsNow)
+            {
+                if (goodMonthIndex++ > 0)
+                {
+                    <text> · </text>
+                }
+                <a href="plants?goodfor=@goodMonth.Kind">@F(Strings.Care.TodayGoodMonthForKind, GoodMonthsText.KindNameLower(goodMonth.Kind), Labels.Plants(goodMonth.Plants))</a>
+            }
+        </p>
+    }
+
     @if (!sections.Away && sections.OuterPot.Due.Count > 0)
     {
         <section class="today-section">

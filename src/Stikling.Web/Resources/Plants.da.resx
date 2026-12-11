@@ -981,4 +981,7 @@
   <data name="ListCodeFilter" xml:space="preserve">
     <value>Kodefilter</value>
   </data>
+  <data name="ListGoodThisMonth" xml:space="preserve">
+    <value>Godt i denne måned</value>
+  </data>
 </root>

@@ -1693,6 +1693,10 @@
     <value>When you set a growing season, Today asks whether the plant has gone dormant when its rest comes round.</value>
     <comment>Answer to "What is What it likes for?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
+  <data name="LikesForA4" xml:space="preserve">
+    <value>Good months are the months that suit taking cuttings, repotting, pruning or dividing the plant. They are only a hint: the Plants list shows what this month is good for, and on the first of the month Today can carry one quiet line about it. Nothing is ever due, and nothing is written to the plant's history.</value>
+    <comment>Answer to "What is What it likes for?" on the Help page.</comment>
+  </data>
   <data name="WhereSuggestionsForPlantLikesQ" xml:space="preserve">
     <value>Where do the suggestions for what a plant likes come from?</value>
     <comment>Question in the "Plants" part of the Help page.</comment>

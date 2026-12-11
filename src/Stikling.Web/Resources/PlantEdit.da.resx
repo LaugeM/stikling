@@ -444,4 +444,19 @@
   <data name="NoLowestTemperature" xml:space="preserve">
     <value>ingen laveste temperatur</value>
   </data>
+  <data name="GoodMonthsLegend" xml:space="preserve">
+    <value>Gode måneder</value>
+  </data>
+  <data name="GoodMonthsHelp" xml:space="preserve">
+    <value>De måneder der passer bedst til planten. Det er kun et tip, så du skal aldrig nå noget.</value>
+  </data>
+  <data name="GoodMonthsValue" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="NoGoodMonthsFor" xml:space="preserve">
+    <value>Ingen gode måneder til {0}</value>
+  </data>
+  <data name="GoodMonthsMonthButton" xml:space="preserve">
+    <value>{1} i {0}</value>
+  </data>
 </root>

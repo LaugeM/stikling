@@ -2074,4 +2074,12 @@
     <value>{0}: looked over</value>
     <comment>Read out by a screen reader after Looked over on Go round. {0} is the plant's or cutting's name.</comment>
   </data>
+  <data name="TodayGoodMonthFor" xml:space="preserve">
+    <value>Good month for</value>
+    <comment>Start of the quiet line on Today on the first of the month, followed by a link per kind of care.</comment>
+  </data>
+  <data name="TodayGoodMonthForKind" xml:space="preserve">
+    <value>{0}: {1}</value>
+    <comment>One kind of care on the good months line on Today, e.g. "repotting: 6 plants". {0} is the kind in lowercase, {1} how many plants it suits.</comment>
+  </data>
 </root>

@@ -661,4 +661,12 @@
     <value>The phone doesn't lock while you have Water plants, the round, the photo round, the plant-sitter sheet or Mix a batch open.</value>
     <comment>Small text under the switch. Water plants and Go round are names of pages.</comment>
   </data>
+  <data name="GoodMonthsLine" xml:space="preserve">
+    <value>Good months on Today</value>
+    <comment>Switch in Settings, in the care group.</comment>
+  </data>
+  <data name="GoodMonthsLineHint" xml:space="preserve">
+    <value>On the first of the month, one line on Today says what the month is good for.</value>
+    <comment>Small text under the switch. Today is the name of the Today page.</comment>
+  </data>
 </root>

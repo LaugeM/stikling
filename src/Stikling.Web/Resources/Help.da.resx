@@ -1275,6 +1275,9 @@
   <data name="LikesForA3" xml:space="preserve">
     <value>Når du har sat en vækstsæson, spørger I dag om planten er gået i hvile når den tid kommer.</value>
   </data>
+  <data name="LikesForA4" xml:space="preserve">
+    <value>Gode måneder er de måneder der passer til at tage stiklinger, ompotte, beskære eller dele planten. Det er kun et tip. Plantelisten viser hvad denne måned er god til, og den første i måneden kan "I dag" vise en enkelt linje om det. Du skal aldrig nå noget, og der bliver ikke skrevet noget i plantens historik.</value>
+  </data>
   <data name="WhereSuggestionsForPlantLikesQ" xml:space="preserve">
     <value>Hvor kommer forslagene i "Hvad den kan lide" fra?</value>
   </data>

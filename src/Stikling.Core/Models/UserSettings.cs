@@ -33,6 +33,12 @@ public sealed class UserSettings : Entity
     /// <summary>The monthly photo reminder on Today. Off until turned on in Settings.</summary>
     public bool PhotoReminder { get; set; }
 
+    /// <summary>
+    /// The line on Today on the first of the month with what the month is good for. Off until turned on in
+    /// Settings. Older settings without it read as off.
+    /// </summary>
+    public bool GoodMonthsLine { get; set; }
+
     /// <summary>Picking photos from Google Photos. Off until turned on in Settings.</summary>
     public bool GooglePhotos { get; set; }
 

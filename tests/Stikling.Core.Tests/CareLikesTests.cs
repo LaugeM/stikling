@@ -301,6 +301,35 @@ public class CareLikesTests
         Assert.Empty(timeline.Entries);
     }
 
+    [Fact]
+    public void Copying_one_good_month_kind_leaves_the_other_kinds_of_the_other_plant_alone()
+    {
+        var from = Monstera();
+        GoodMonths.Set(from, GoodMonthKind.Cuttings, [3, 4, 5]);
+        GoodMonths.Set(from, GoodMonthKind.Repotting, [6]);
+        var to = Monstera();
+        GoodMonths.Set(to, GoodMonthKind.Repotting, [9]);
+        GoodMonths.Set(to, GoodMonthKind.Pruning, [2]);
+
+        CareLikes.Copy(from, to, [LikesField.GoodForCuttings]);
+
+        Assert.Equal([3, 4, 5], GoodMonths.Of(to, GoodMonthKind.Cuttings));
+        Assert.Equal([9], GoodMonths.Of(to, GoodMonthKind.Repotting));
+        Assert.Equal([2], GoodMonths.Of(to, GoodMonthKind.Pruning));
+    }
+
+    [Fact]
+    public void HasAny_and_Changed_cover_the_good_months()
+    {
+        var plain = Monstera();
+        var withMonths = Monstera();
+        GoodMonths.Set(withMonths, GoodMonthKind.Dividing, [1]);
+
+        Assert.False(CareLikes.HasAny(plain));
+        Assert.True(CareLikes.HasAny(withMonths));
+        Assert.Equal([LikesField.GoodForDividing], CareLikes.Changed(plain, withMonths));
+    }
+
     private static PropagationService PropagationsWith(FakePlantRepository plants) => new(
         new FakePropagationRepository(), plants, new FakeTimelineRepository(),
         new FakePropagationCareLogRepository(), new FakeCareLogRepository(), new FakePhotoRepository(), new FixedTime(Now));
