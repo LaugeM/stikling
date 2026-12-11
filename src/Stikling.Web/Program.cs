@@ -131,6 +131,7 @@ builder.Services.AddScoped<PlantCareService>();
 builder.Services.AddScoped<PlantRegionService>();
 builder.Services.AddScoped<DictionaryService>();
 builder.Services.AddScoped<RoomService>();
+builder.Services.AddScoped<PlaceMoves>();
 builder.Services.AddScoped<MovingService>();
 builder.Services.AddScoped<SpotHistoryService>();
 builder.Services.AddScoped<SellerService>();

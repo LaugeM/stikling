@@ -27,7 +27,7 @@ public class RoomMapPageTests : RoomMapTestSupport
             ["Shelf", "Table", "Windowsill", "Elsewhere in the room"],
             rows.Select(row => row.QuerySelector(".item-name")!.TextContent));
         Assert.Equal(
-            ["1 plant", "0 plants", "2 plants", "1 plant"],
+            ["1 plant", "empty", "2 plants", "1 plant"],
             rows.Select(row => row.QuerySelector(".map-row-count")!.TextContent));
     }
 
@@ -138,7 +138,7 @@ public class RoomMapPageTests : RoomMapTestSupport
         await page.FindAll(".map-plant")[0].ClickAsync();
 
         Assert.Contains("Ivy", page.Find(".map-card").TextContent);
-        Assert.Empty(page.FindAll(".map-card-actions button"));
+        Assert.DoesNotContain(page.FindAll(".map-card-actions button"), button => button.TextContent.Trim().StartsWith("All on"));
     }
 
     [Fact]

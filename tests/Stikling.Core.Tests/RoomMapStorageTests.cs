@@ -204,8 +204,8 @@ public class RoomMapStorageTests
 
         Assert.Equal(room, data.Room);
         Assert.Null(data.Spot);
-        Assert.Equal([here], data.Plants);
-        Assert.Equal([here], data.Scene.Spots.Single().Plants);
+        Assert.Same(here, Assert.Single(data.Items).Subject);
+        Assert.Same(here, Assert.Single(data.Scene.Spots.Single().Items).Subject);
     }
 
     [Fact]
@@ -255,7 +255,7 @@ public class RoomMapStorageTests
 
         Assert.Equal(spot, data.Room);
         Assert.Null(data.Spot);
-        Assert.Equal([plant], data.Scene.Elsewhere!.Plants);
+        Assert.Same(plant, Assert.Single(data.Scene.Elsewhere!.Items).Subject);
     }
 
     [Fact]

@@ -1,4 +1,5 @@
 using Stikling.Core.Models;
+using Stikling.Core.Pots;
 using Stikling.Core.Rooms;
 
 namespace Stikling.Core.Tests;
@@ -8,12 +9,17 @@ public class RoomMapTests
 {
     private readonly FakePlaceRepository places = new();
     private readonly List<Plant> plants = [];
+    private readonly List<Propagation> cuttings = [];
+    private readonly ContainerList containers = new([]);
     private readonly Place room;
 
     public RoomMapTests() => room = places.Add("Living room");
 
+    private IEnumerable<MapItem> Items() =>
+        plants.Select(MapItem.Of).Concat(cuttings.Select(c => MapItem.Of(c, containers)));
+
     private RoomScene Build(IReadOnlyDictionary<Guid, PlaceMap>? drafts = null) =>
-        RoomMap.Build(room, places.Current, plants, drafts);
+        RoomMap.Build(room, places.Current, Items(), drafts);
 
     private Place AddSpot(string name, int plantCount = 0)
     {
@@ -30,11 +36,18 @@ public class RoomMapTests
         return plant;
     }
 
+    private Propagation AddCutting(string name, Place? place)
+    {
+        var cutting = new Propagation { Nickname = name, PlaceId = place?.Id };
+        cuttings.Add(cutting);
+        return cutting;
+    }
+
     private SceneSpot SpotOf(Place place) => Build().Spots.Single(s => s.Id == place.Id);
 
-    private static string[] NamesOf(IEnumerable<Plant> plants) => [.. plants.Select(p => p.DisplayName)];
+    private static string[] NamesOf(IEnumerable<MapItem> items) => [.. items.Select(i => i.Name)];
 
-    private static string[] NamesOf(IEnumerable<ScenePlant> plants) => NamesOf(plants.Select(p => p.Plant));
+    private static string[] NamesOf(IEnumerable<SceneItem> shown) => NamesOf(shown.Select(i => i.Item));
 
     private static bool Overlap(SceneSpot a, SceneSpot b) =>
         a.X < b.X + b.W - 0.001 && b.X < a.X + a.W - 0.001 && a.Y < b.Y + b.D - 0.001 && b.Y < a.Y + a.D - 0.001;
@@ -570,7 +583,7 @@ public class RoomMapTests
         AddPlant("aloe", shelf);
         AddPlant("Monstera", shelf);
 
-        Assert.Equal(["aloe", "Monstera", "Pilea"], NamesOf(SpotOf(shelf).Plants));
+        Assert.Equal(["aloe", "Monstera", "Pilea"], NamesOf(SpotOf(shelf).Items));
     }
 
     [Fact]
@@ -584,7 +597,7 @@ public class RoomMapTests
         AddPlant("Dracaena", sill);
         room.RoundOrder = [coleus.Id, Guid.NewGuid(), basil.Id, aloe.Id];
 
-        Assert.Equal(["Coleus", "Aloe", "Dracaena"], NamesOf(SpotOf(sill).Plants));
+        Assert.Equal(["Coleus", "Aloe", "Dracaena"], NamesOf(SpotOf(sill).Items));
     }
 
     [Theory]
@@ -634,7 +647,7 @@ public class RoomMapTests
         var perLevel = drawn.Levels.Reverse().Select(z => drawn.Shown.Count(p => p.Z == z));
         Assert.Equal([2, 2, 1, 1], perLevel);
         Assert.Equal(drawn.Levels[^1], drawn.Shown[0].Z);
-        Assert.Equal(NamesOf(drawn.Plants), NamesOf(drawn.Shown));
+        Assert.Equal(NamesOf(drawn.Items), NamesOf(drawn.Shown));
     }
 
     [Fact]
@@ -644,10 +657,10 @@ public class RoomMapTests
 
         var drawn = SpotOf(sill);
 
-        Assert.Equal(15, drawn.Plants.Count);
+        Assert.Equal(15, drawn.Items.Count);
         Assert.Equal(12, drawn.Shown.Count);
         Assert.Equal(3, drawn.More);
-        Assert.Equal(NamesOf(drawn.Plants).Take(12), NamesOf(drawn.Shown));
+        Assert.Equal(NamesOf(drawn.Items).Take(12), NamesOf(drawn.Shown));
         AssertInside(Build());
     }
 
@@ -676,7 +689,7 @@ public class RoomMapTests
         AddPlant("Deleted", shelf).DeletedAt = DateTimeOffset.UnixEpoch;
         AddPlant("Potted in", shelf).PottedWithPlantId = Guid.NewGuid();
 
-        Assert.Equal(["Here"], NamesOf(SpotOf(shelf).Plants));
+        Assert.Equal(["Here"], NamesOf(SpotOf(shelf).Items));
         Assert.Null(Build().Elsewhere);
     }
 
@@ -693,8 +706,8 @@ public class RoomMapTests
 
         var scene = Build();
 
-        Assert.Equal(["On the old shelf"], NamesOf(scene.Spots.Single(s => s.Id == mine.Id).Plants));
-        Assert.Equal(["In the old room"], NamesOf(scene.Elsewhere!.Plants));
+        Assert.Equal(["On the old shelf"], NamesOf(scene.Spots.Single(s => s.Id == mine.Id).Items));
+        Assert.Equal(["In the old room"], NamesOf(scene.Elsewhere!.Items));
     }
 
     // Plants on no spot
@@ -750,5 +763,81 @@ public class RoomMapTests
         Assert.Equal(12, scene.Elsewhere!.Shown.Count);
         AssertInside(scene);
         Assert.All(scene.Elsewhere.Shown, p => Assert.True(p.X is > 0 and < 1 && p.Y is > 0 and < 1));
+    }
+
+    // Cuttings
+
+    [Fact]
+    public void Cuttings_stand_with_the_plants_in_the_walking_order()
+    {
+        var sill = AddSpot("Windowsill");
+        var shelf = AddSpot("Shelf");
+        AddPlant("Pilea", sill);
+        AddPlant("Aloe", sill);
+        AddCutting("Zulu", sill);
+        AddCutting("Basil", sill);
+        AddPlant("Coleus", shelf);
+
+        var drawn = SpotOf(sill);
+
+        Assert.Equal(["Aloe", "Pilea", "Basil", "Zulu"], NamesOf(drawn.Items));
+        Assert.Equal(NamesOf(drawn.Items), NamesOf(drawn.Shown));
+        Assert.Equal(["Coleus"], NamesOf(SpotOf(shelf).Items));
+    }
+
+    [Fact]
+    public void The_rooms_walking_order_runs_over_plants_and_cuttings_together()
+    {
+        var sill = AddSpot("Windowsill");
+        var aloe = AddPlant("Aloe", sill);
+        var basil = AddCutting("Basil", sill);
+        var coleus = AddPlant("Coleus", sill);
+        room.RoundOrder = [basil.Id, coleus.Id, aloe.Id];
+
+        Assert.Equal(["Basil", "Coleus", "Aloe"], NamesOf(SpotOf(sill).Items));
+    }
+
+    [Fact]
+    public void Plants_and_cuttings_share_the_twelve_places_on_a_spot()
+    {
+        var sill = AddSpot("Windowsill");
+        for (var i = 0; i < 8; i++)
+            AddPlant($"Plant {i:00}", sill);
+        for (var i = 0; i < 8; i++)
+            AddCutting($"Cutting {i:00}", sill);
+
+        var drawn = SpotOf(sill);
+
+        Assert.Equal(16, drawn.Items.Count);
+        Assert.Equal(12, drawn.Shown.Count);
+        Assert.Equal(4, drawn.More);
+        Assert.Equal(NamesOf(drawn.Items).Take(12), NamesOf(drawn.Shown));
+        AssertInside(Build());
+    }
+
+    [Fact]
+    public void Finished_and_deleted_cuttings_are_not_drawn()
+    {
+        var sill = AddSpot("Windowsill");
+        AddCutting("Active", sill);
+        var done = AddCutting("Done", sill);
+        done.Stage = PropagationStage.Done;
+        var deleted = AddCutting("Deleted", sill);
+        deleted.DeletedAt = DateTimeOffset.UnixEpoch;
+
+        Assert.Equal(["Active"], NamesOf(SpotOf(sill).Items));
+    }
+
+    [Fact]
+    public void Cuttings_on_no_spot_stand_with_the_plants_elsewhere_in_the_room()
+    {
+        AddSpot("Shelf", plantCount: 1);
+        AddPlant("Plant B", room);
+        AddCutting("Cutting A", room);
+        AddPlant("Plant C", room);
+
+        var rest = Build().Elsewhere!;
+
+        Assert.Equal(["Plant B", "Plant C", "Cutting A"], NamesOf(rest.Items));
     }
 }

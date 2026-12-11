@@ -23,6 +23,24 @@
     margin-block: 0;
 }
 
+/* What the drawing is coloured by. Four buttons, whose text may wrap, each at least 44px tall. */
+.map-colours {
+    display: flex;
+    width: 100%;
+    margin-bottom: 0.5rem;
+}
+
+.map-colours .btn {
+    display: grid;
+    flex: 1 1 0;
+    place-items: center;
+    min-height: 2.75rem;
+    padding: 0.3rem 0.4rem;
+    font-size: 0.875rem;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+}
+
 /* The drawing goes out to the edges of a phone, and leaves room for the card under it */
 .map-stage {
     position: relative;
@@ -155,6 +173,104 @@
     overflow-wrap: anywhere;
 }
 
+/* After a move: what happened, Undo, and the question about quarantine for a plant that came in */
+.map-moved {
+    margin-bottom: 1rem;
+    padding: 0.7rem 0.85rem;
+    background: var(--pa-green-soft);
+    border-radius: 0.75rem;
+}
+
+.map-moved:focus:not(:focus-visible) {
+    outline: none;
+}
+
+.map-moved p {
+    margin: 0;
+}
+
+.map-moved .map-moved-error {
+    margin-top: 0.25rem;
+    font-size: 0.875rem;
+    color: var(--pa-alert);
+}
+
+.map-moved-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.6rem;
+}
+
+.map-moved-actions .btn {
+    display: grid;
+    place-items: center;
+    min-height: 2.75rem;
+}
+
+.map-came-in {
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--pa-border);
+}
+
+/* Under a spot where pests were seen: which case, and the others on it to check */
+.map-pests {
+    padding: 0.1rem 0.85rem 0.75rem;
+    font-size: 0.875rem;
+}
+
+.map-pests p {
+    margin: 0.35rem 0 0;
+}
+
+.map-pests a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    color: var(--pa-alert);
+    font-weight: 600;
+}
+
+.map-pests-hint {
+    color: var(--pa-muted);
+}
+
+.map-checks {
+    display: grid;
+    gap: 0.4rem;
+    margin: 0.4rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.map-checks li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.35rem 0.75rem;
+    padding: 0.4rem 0.6rem;
+    border: 1px solid var(--pa-alert);
+    background: var(--pa-alert-soft);
+    border-radius: 0.5rem;
+}
+
+.map-check-text > span {
+    display: block;
+}
+
+.map-checks .btn {
+    min-height: 2.75rem;
+}
+
+.map-round {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    margin: 0 0.85rem 0.4rem;
+}
+
 /* The spots, one block divided by hairlines, with the plants of the open one under it */
 .map-list {
     margin: 0;
@@ -264,6 +380,14 @@
     height: 2.75rem;
 }
 
+.map-plant-text {
+    min-width: 0;
+}
+
+.map-plant-text > span {
+    display: block;
+}
+
 .map-plant-name {
     min-width: 0;
     font-family: var(--pa-font-display);
@@ -288,6 +412,11 @@
     min-height: 4rem;
 }
 
+:root[data-large-buttons] :is(.map-colours, .map-moved-actions, .map-checks) .btn,
+:root[data-large-buttons] .map-round {
+    min-height: 3.25rem;
+}
+
 :root[data-contrast="more"] .map-list,
 :root[data-contrast="more"] .map-card {
     border-width: 2px;
@@ -298,8 +427,8 @@
     .map-page {
         display: grid;
         grid-template-columns: minmax(0, 1fr) clamp(20rem, 26%, 27rem);
-        grid-template-rows: auto 1fr;
-        grid-template-areas: "head bar" "stage side";
+        grid-template-rows: auto auto 1fr;
+        grid-template-areas: "head bar" "head colours" "stage side";
         column-gap: clamp(1.5rem, 2.5%, 2.5rem);
     }
 
@@ -325,6 +454,11 @@
         background: none;
         border: 0;
         box-shadow: none;
+    }
+
+    .map-colours {
+        grid-area: colours;
+        align-self: end;
     }
 
     .map-side {

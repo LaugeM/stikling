@@ -110,6 +110,30 @@ public static class GoingRound
         });
 
     /// <summary>
+    /// The cards with the ones on a spot first, then the ones after it, then the ones before it.
+    /// Unchanged when nothing stands on the spot.
+    /// </summary>
+    public static IReadOnlyList<RoundCard> StartingAt(IReadOnlyList<RoundCard> cards, Guid spotId, Places places)
+    {
+        if (places.Find(spotId) is not { IsSpot: true } spot)
+            return cards;
+
+        var list = cards.ToList();
+        bool OnSpot(RoundCard card) => places.Find(card.Subject switch
+        {
+            Plant plant => plant.PlaceId,
+            Propagation propagation => propagation.PlaceId,
+            _ => null
+        })?.Id == spot.Id;
+
+        var first = list.FindIndex(OnSpot);
+        if (first < 0)
+            return cards;
+
+        return [.. list.Where(OnSpot), .. list.Skip(first).Where(c => !OnSpot(c)), .. list.Take(first).Where(c => !OnSpot(c))];
+    }
+
+    /// <summary>
     /// The plants Today says are due for a check on watering, in the order of the rooms: by room
     /// name, what is in the room itself before its spots, the spot's name, then the plant's name.
     /// Plants with no place come last. Propagations have no watering, so none are on it.

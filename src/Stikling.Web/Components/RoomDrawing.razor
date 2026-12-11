@@ -31,6 +31,17 @@
     [Parameter]
     public string? Class { get; set; }
 
+    /// <summary>What everything is coloured by, with its tones, marks and tags.</summary>
+    [Parameter]
+    public RoomMapPaint Paint { get; set; } = RoomMapPaint.Plain;
+
+    /// <summary>
+    /// While something is moved: the spot it stands on now, or the room's id for on no spot. A tap on any other spot,
+    /// or on anything on it, picks that spot, and nothing else does.
+    /// </summary>
+    [Parameter]
+    public Guid? MovingFrom { get; set; }
+
     [Parameter]
     public EventCallback<MapPick> OnPick { get; set; }
 
@@ -41,7 +52,7 @@
     private ElementReference svg;
     private IJSObjectReference? drawing;
     private DotNetObjectReference<RoomDrawing>? self;
-    private RoomScene? drawn;
+    private (RoomScene Scene, RoomMapPaint Paint, Guid? From)? drawn;
     private RoomMapView.State? shown;
     private int turn;
     private bool attaching;
@@ -57,8 +68,8 @@
                     return;
                 attaching = true;
                 self ??= DotNetObjectReference.Create(this);
-                (drawn, shown) = (Scene, Wanted);
-                var attached = await Map.AttachAsync(svg, RoomMapView.DrawingOf(Scene), Wanted, self);
+                (drawn, shown) = (Drawn, Wanted);
+                var attached = await Map.AttachAsync(svg, RoomMapView.DrawingOf(Scene, Paint, MovingFrom), Wanted, self);
                 if (disposed)
                 {
                     await LetGoAsync(attached);
@@ -69,10 +80,10 @@
                 await TurnedAsync(await attached.InvokeAsync<RoomMapView.Answer>("show", shown));
             }
 
-            if (!ReferenceEquals(drawn, Scene))
+            if (!IsDrawn)
             {
-                drawn = Scene;
-                await TurnedAsync(await drawing.InvokeAsync<RoomMapView.Answer>("update", RoomMapView.DrawingOf(Scene)));
+                drawn = Drawn;
+                await TurnedAsync(await drawing.InvokeAsync<RoomMapView.Answer>("update", RoomMapView.DrawingOf(Scene, Paint, MovingFrom)));
             }
             if (shown != Wanted)
             {
@@ -86,7 +97,13 @@
         }
     }
 
-    private RoomMapView.State Wanted => RoomMapView.StateOf(View, SpotId, PlantId, Zoomed, Wall);
+    private RoomMapView.State Wanted => RoomMapView.StateOf(View, SpotId, PlantId, Zoomed, Wall, MovingFrom is not null);
+
+    private (RoomScene, RoomMapPaint, Guid?) Drawn => (Scene, Paint, MovingFrom);
+
+    // The same scene and paint, not only equal ones, since a new load makes new ones
+    private bool IsDrawn => drawn is var (scene, paint, from)
+        && ReferenceEquals(scene, Scene) && ReferenceEquals(paint, Paint) && from == MovingFrom;
 
     /// <summary>Turns the room a quarter, or goes to the next wall, and shows the whole of it.</summary>
     public async Task TurnAsync()

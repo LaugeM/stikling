@@ -273,7 +273,7 @@ else
         if (data is null)
             return;
         message = null;
-        scene = CoreMap.Build(data.Room, data.Places, data.Plants, drafts);
+        scene = CoreMap.Build(data.Room, data.Places, data.Items, drafts);
     }
 
     private void Change(Action<PlaceMap, SceneSpot> change)

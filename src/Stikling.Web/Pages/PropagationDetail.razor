@@ -292,6 +292,10 @@ else
                     <svg class="link-chevron" viewBox="0 0 24 24" aria-hidden="true">@Icons.ChevronRight</svg>
                 </button>
                 <IfCan Edit><a class="btn btn-link btn-sm link-action" href="propagations/@propagation.Id/edit">@Strings.Common.Edit</a></IfCan>
+                @if (propagation.IsActive && places.Find(propagation.PlaceId) is not null)
+                {
+                    <a class="btn btn-link btn-sm link-action" href="rooms/@places.RoomOf(propagation.PlaceId)!.Id/map?propagation=@propagation.Id">@Strings.HomeMap.ShowOnMap</a>
+                }
                 <button type="button" class="btn btn-link btn-sm link-action" @onclick="OpenShare">@Strings.Propagations.DetShare</button>
             </div>
 

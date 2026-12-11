@@ -234,4 +234,139 @@
   <data name="LevelsMore" xml:space="preserve">
     <value>En hylde mere</value>
   </data>
+  <data name="Colours" xml:space="preserve">
+    <value>Farver</value>
+  </data>
+  <data name="ColourPlants" xml:space="preserve">
+    <value>Planter</value>
+  </data>
+  <data name="ColourWatered" xml:space="preserve">
+    <value>Sidst vandet</value>
+  </data>
+  <data name="ColourLight" xml:space="preserve">
+    <value>Lys</value>
+  </data>
+  <data name="ColourPests" xml:space="preserve">
+    <value>Skadedyr</value>
+  </data>
+  <data name="KeyLabel" xml:space="preserve">
+    <value>Hvad farverne betyder</value>
+  </data>
+  <data name="WaterWeek" xml:space="preserve">
+    <value>Inden for en uge</value>
+  </data>
+  <data name="WaterTwoWeeks" xml:space="preserve">
+    <value>1 til 2 uger siden</value>
+  </data>
+  <data name="WaterLonger" xml:space="preserve">
+    <value>Over 2 uger siden</value>
+  </data>
+  <data name="WaterNotLogged" xml:space="preserve">
+    <value>Ikke logget</value>
+  </data>
+  <data name="WaterNote" xml:space="preserve">
+    <value>Viser kun hvornår vanding sidst blev logget. Det siger ikke hvad der trænger til vand.</value>
+  </data>
+  <data name="WaterNone" xml:space="preserve">
+    <value>Der er ikke logget nogen vanding i rummet.</value>
+  </data>
+  <data name="WateredAgo" xml:space="preserve">
+    <value>Vandet {0}</value>
+  </data>
+  <data name="WaterChangedAgo" xml:space="preserve">
+    <value>Vand skiftet {0}</value>
+  </data>
+  <data name="DaysTag" xml:space="preserve">
+    <value>{0}d</value>
+  </data>
+  <data name="LightNote" xml:space="preserve">
+    <value>Fra den nyeste lysmåling på hver plads. En måling gælder kun for lige det øjeblik.</value>
+  </data>
+  <data name="LightLow" xml:space="preserve">
+    <value>Lidt lys, under {0}</value>
+  </data>
+  <data name="LightMedium" xml:space="preserve">
+    <value>Moderat lys, {0} til {1}</value>
+  </data>
+  <data name="LightBright" xml:space="preserve">
+    <value>Lyst, {0} til {1}</value>
+  </data>
+  <data name="LightVeryBright" xml:space="preserve">
+    <value>Meget lyst, over {0}</value>
+  </data>
+  <data name="LightNoReading" xml:space="preserve">
+    <value>Ingen måling</value>
+  </data>
+  <data name="LightNone" xml:space="preserve">
+    <value>Der er ikke målt lys i rummet endnu. Tilføj en måling på siden for en plads, så får den sin farve her.</value>
+  </data>
+  <data name="LightReading" xml:space="preserve">
+    <value>{0} den {1}</value>
+  </data>
+  <data name="UnderGrowLight" xml:space="preserve">
+    <value>Under et vækstlys: {0}</value>
+  </data>
+  <data name="PestsSeen" xml:space="preserve">
+    <value>Skadedyr set</value>
+  </data>
+  <data name="PestsToCheck" xml:space="preserve">
+    <value>På samme plads, skal tjekkes</value>
+  </data>
+  <data name="PestsChecked" xml:space="preserve">
+    <value>På samme plads, tjekket</value>
+  </data>
+  <data name="PestsInCase" xml:space="preserve">
+    <value>Med i en åben sag</value>
+  </data>
+  <data name="PestSeenOn" xml:space="preserve">
+    <value>{0} er set på {1}.</value>
+  </data>
+  <data name="PestCheckThese" xml:space="preserve">
+    <value>Tjek også dem her, de står på samme plads.</value>
+  </data>
+  <data name="PestUnmarked" xml:space="preserve">
+    <value>Ingen plante er markeret som angrebet endnu.</value>
+  </data>
+  <data name="PestsNone" xml:space="preserve">
+    <value>Der er ingen åbne sager om skadedyr i rummet.</value>
+  </data>
+  <data name="Move" xml:space="preserve">
+    <value>Flyt</value>
+  </data>
+  <data name="MoveWhere" xml:space="preserve">
+    <value>Hvor skal {0} hen?</value>
+  </data>
+  <data name="MoveHint" xml:space="preserve">
+    <value>Tryk på den nye plads på tegningen, eller vælg den her.</value>
+  </data>
+  <data name="MoveHereNow" xml:space="preserve">
+    <value>Står her nu</value>
+  </data>
+  <data name="MoveNoSpot" xml:space="preserve">
+    <value>I rummet, uden plads</value>
+  </data>
+  <data name="MoveAnotherRoom" xml:space="preserve">
+    <value>Et andet rum</value>
+  </data>
+  <data name="Moved" xml:space="preserve">
+    <value>{0} er flyttet til {1}.</value>
+  </data>
+  <data name="MovedBack" xml:space="preserve">
+    <value>{0} er tilbage hvor den stod.</value>
+  </data>
+  <data name="MovedAgain" xml:space="preserve">
+    <value>{0} er flyttet igen i mellemtiden, så den bliver hvor den er.</value>
+  </data>
+  <data name="Undo" xml:space="preserve">
+    <value>Fortryd</value>
+  </data>
+  <data name="ShowItThere" xml:space="preserve">
+    <value>Vis den på kortet</value>
+  </data>
+  <data name="GoRoundFromHere" xml:space="preserve">
+    <value>Gå runden herfra</value>
+  </data>
+  <data name="OpenCutting" xml:space="preserve">
+    <value>Åbn stikling</value>
+  </data>
 </root>

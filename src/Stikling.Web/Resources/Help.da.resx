@@ -760,7 +760,7 @@
     <value>Åbn et rum fra dagens runde i I dag, tryk på &lt;em&gt;Gå en runde med dem&lt;/em&gt; under Vand i I dag, filtrér plantelisten til et rum og tryk på &lt;em&gt;Gå runden&lt;/em&gt;, eller tryk på &lt;em&gt;Gå runden&lt;/em&gt; ved et rum under Rum og tags. Hver plante får et kort med en fugtmåling, &lt;em&gt;Vandet&lt;/em&gt;, &lt;em&gt;Tjekket&lt;/em&gt;, et billede eller &lt;em&gt;Spring over&lt;/em&gt;. Stiklingerne kommer efter planterne. Kræver en plante en ekstra hånd, står det på dens kort.</value>
   </data>
   <data name="GoRoundRoomA2" xml:space="preserve">
-    <value>&lt;em&gt;Tjekket&lt;/em&gt; kommer i plantens historik og fortæller vandingspåmindelsen at planten ikke er klar endnu. Du kan sagtens stoppe halvvejs. Åbner du runden igen samme dag, starter den ved den første uden noget logget. I starten er der et link til &lt;em&gt;Bare én plante&lt;/em&gt; og en kontakt til at springe de planter over der kræver en ekstra hånd.</value>
+    <value>&lt;em&gt;Tjekket&lt;/em&gt; kommer i plantens historik og fortæller vandingspåmindelsen at planten ikke er klar endnu. Du kan sagtens stoppe halvvejs. Åbner du runden igen samme dag, starter den ved den første uden noget logget. I starten er der et link til &lt;em&gt;Bare én plante&lt;/em&gt; og en kontakt til at springe de planter over der kræver en ekstra hånd. Du kan også starte en runde ved en plads på rummets kort, med &lt;em&gt;Gå runden herfra&lt;/em&gt;.</value>
   </data>
   <data name="WalkingOrderQ" xml:space="preserve">
     <value>Kan jeg selv vælge rækkefølgen når jeg går runden i et rum?</value>
@@ -1442,6 +1442,24 @@
   </data>
   <data name="HomeMapA2" xml:space="preserve">
     <value>Indtil du indretter rummet, gætter kortet ud fra hvad pladserne hedder, for eksempel vindueskarm eller reol. Tryk på &lt;em&gt;Indret&lt;/em&gt; for at rette det: hvor stort rummet er, og for hver plads hvad den er, hvor den er, og hvor stor den er. Du kan flytte en væghylde eller en hængende plads højere op eller længere ned, og en reol kan have flere eller færre hylder. Der bliver ikke ændret noget før du trykker på &lt;em&gt;Gem&lt;/em&gt;.</value>
+  </data>
+  <data name="HomeMapA3" xml:space="preserve">
+    <value>Dine stiklinger er også på kortet. En der står i vand, er tegnet som et glas, en i en kasse eller under en fugtighedskuppel som en lav, gennemsigtig kasse med låg, og alle andre som en lille, gennemsigtig potte. De står også i listen ved siden af tegningen, og kortet for en stikling har en knap der åbner dens side. Siden for en stikling har &lt;em&gt;Vis på kortet&lt;/em&gt;, ligesom siden for en plante. Vil du flytte noget, vælger du det, trykker på &lt;em&gt;Flyt&lt;/em&gt; og trykker så på den nye plads på tegningen eller vælger den i panelet. Flytningen gemmes med det samme, ligesom andre flytninger, og kommer i historikken. I beskeden står &lt;em&gt;Fortryd&lt;/em&gt;, så du kan sætte den tilbage. Flytter du en plante ind fra et andet rum, bliver du spurgt om karantæne, ligesom i plantelisten. Du skal kunne redigere samlingen for at flytte noget, og du kan ikke flytte i et rum fra før en flytning. En plads du åbner i listen, har &lt;em&gt;Gå runden herfra&lt;/em&gt;, som starter rummets runde ved den plads og går videre gennem rummet.</value>
+  </data>
+  <data name="MapColoursQ" xml:space="preserve">
+    <value>Hvad betyder farverne på kortet?</value>
+  </data>
+  <data name="MapColoursA1" xml:space="preserve">
+    <value>&lt;em&gt;Farver&lt;/em&gt; har fire valg: &lt;em&gt;Planter&lt;/em&gt;, &lt;em&gt;Sidst vandet&lt;/em&gt;, &lt;em&gt;Lys&lt;/em&gt; og &lt;em&gt;Skadedyr&lt;/em&gt;. &lt;em&gt;Planter&lt;/em&gt; er sådan kortet ser ud ellers. Forklaringen under tegningen siger hvad hver farve betyder, og listen ved siden af siger det samme med ord.</value>
+  </data>
+  <data name="MapColoursA2" xml:space="preserve">
+    <value>&lt;em&gt;Sidst vandet&lt;/em&gt; farver hver plante efter hvornår den sidst blev logget som vandet, i de samme grupper for alle planter: inden for en uge, 1 til 2 uger siden, over 2 uger siden eller ikke logget. Farven viser kun hvad der er logget, aldrig at en plante trænger til vand. Vandinger fra før &lt;em&gt;Jeg har mistet overblikket over vandingen&lt;/em&gt;, eller fra før du startede forfra i dag, tæller som ikke logget.</value>
+  </data>
+  <data name="MapColoursA3" xml:space="preserve">
+    <value>&lt;em&gt;Lys&lt;/em&gt; farver en plads efter den nyeste lysmåling du har skrevet ind for den, og gulvet efter rummets nyeste måling, fra mørkt til gult, med samme grænser som i lystjekket. En plads under et vækstlys viser en lampe. En plads ingen har målt, har ingen farve, og kortet gætter aldrig: tilføj en måling på pladsens side, så får pladsen sin farve.</value>
+  </data>
+  <data name="MapColoursA4" xml:space="preserve">
+    <value>Planter som skadedyret er set på, er røde og har et insekt tegnet på. De andre der står på samme plads, får en rød ring til de er tjekket, og listen har &lt;em&gt;Tjekket, ingen tegn&lt;/em&gt; ved hver af dem. En sag for hele rummet hvor ingen plante er markeret, bliver ikke tegnet, men listen nævner den.</value>
   </data>
   <data name="MovingHouseQ" xml:space="preserve">
     <value>Vi er flyttet. Hvad gør jeg?</value>

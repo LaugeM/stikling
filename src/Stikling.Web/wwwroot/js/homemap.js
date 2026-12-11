@@ -37,6 +37,14 @@ const quarter = turn => ((Math.round(turn) % 4) + 4) % 4;
 const number = (value, fallback) => typeof value === "number" && Number.isFinite(value) ? value : fallback;
 const list = value => Array.isArray(value) ? value.filter(v => v !== null && v !== undefined) : [];
 
+// How a thing on a spot is drawn: a plant in its pot, or a cutting in a glass, a box or a small pot
+const SHAPES = ["plant", "glass", "box", "pot"];
+// The marks a plant can have on top of its colour: pests seen on it, one to check, checked, or in a case
+const MARKS = ["bug", "check", "tick", "case"];
+// What a colour means is worked out by the page. Here a tone is only the end of a class name.
+const tidyTone = value => typeof value === "string" && /^[a-z0-9-]{1,24}$/.test(value) ? value : null;
+const tidyTag = value => typeof value === "string" && value.trim() ? value.trim().slice(0, 32) : null;
+
 // --- What the page sends, with anything missing or odd replaced, so the rest never has to wonder ---
 
 export function tidyScene(scene) {
@@ -65,7 +73,12 @@ export function tidyScene(scene) {
             x: clamp(number(plant.x, x + w / 2), 0, width),
             y: clamp(number(plant.y, y + d / 2), 0, depth),
             z: clamp(number(plant.z, levels[0]), 0, 20),
-            look: Math.abs(Math.trunc(number(plant.look, 0)))
+            look: Math.abs(Math.trunc(number(plant.look, 0))),
+            // Not said is a plant, as before there were cuttings on the map. Something unknown is a small pot.
+            shape: plant.shape === undefined || plant.shape === null ? "plant" : SHAPES.includes(plant.shape) ? plant.shape : "pot",
+            tone: tidyTone(plant.tone),
+            mark: MARKS.includes(plant.mark) ? plant.mark : null,
+            tag: tidyTag(plant.tag)
         }));
         return {
             id: String(spot.id),
@@ -76,10 +89,16 @@ export function tidyScene(scene) {
             plantScale: clamp(number(spot.plantScale, 1), 0.2, 2),
             more: Math.max(0, Math.trunc(number(spot.more, 0))),
             // The names of the plants that are only counted, by id
-            rest: new Map(list(spot.rest).map(plant => [String(plant.id), String(plant.name ?? "")]))
+            rest: new Map(list(spot.rest).map(plant => [String(plant.id), String(plant.name ?? "")])),
+            tone: tidyTone(spot.tone),
+            mark: spot.mark === "lamp" ? "lamp" : null,
+            tag: tidyTag(spot.tag),
+            // While moving something: where it can go, and where it stands now
+            target: spot.target === true,
+            here: spot.here === true
         };
     });
-    return { width, depth, height, spots };
+    return { width, depth, height, floorTone: tidyTone(scene?.floorTone), spots };
 }
 
 const tidyState = state => ({
@@ -88,7 +107,9 @@ const tidyState = state => ({
     plant: state?.plant === null || state?.plant === undefined ? null : String(state.plant),
     zoomed: state?.zoomed === true,
     // The middle is no wall to point out, but turns the room to the way it is seen when the map first opens
-    wall: WALLS.includes(state?.wall) || state?.wall === "middle" ? state.wall : null
+    wall: WALLS.includes(state?.wall) || state?.wall === "middle" ? state.wall : null,
+    // Something is being moved: a tap on a spot, or on anything on it, says where it goes
+    moving: state?.moving === true
 });
 
 // --- Looking at the room ---
@@ -444,6 +465,9 @@ export function attach(svg, scene, state, dotnet) {
     const glassLayer = make("g", "map-glasses", svg);
     const glass = WALLS.map(() => make("polygon", "map-glass", glassLayer));
     const overLayer = make("g", "map-over", svg);
+    // Lamps over spots under a grow light, the days or lux each thing has, and the marks for pests
+    const tagLayer = make("g", "map-tags", overLayer);
+    const signLayer = make("g", "map-signs", overLayer);
     const badgeLayer = make("g", "map-badges", overLayer);
     const spotLabel = makePill("map-label", overLayer);
     const plantLabel = makePill("map-label", overLayer);
@@ -507,21 +531,30 @@ export function attach(svg, scene, state, dotnet) {
         const halo = make("ellipse", "map-halo", body);
         const picked = make("circle", "map-ring", body);
         put(picked, "r", 20);
+        // A ring for pests: one to check, checked, or in a case. Inside the ring of the picked one.
+        const marked = make("circle", "map-mark-ring", body);
+        put(marked, "r", 16.5);
+        display(marked, false);
         const above = make("g", null, body);
         put(above, "transform", "scale(0.85)");
         const front = make("g", null, body);
-        return { node, drop, ring, cords, body, halo, picked, above, front, form: null };
+        return { node, drop, ring, cords, body, halo, picked, marked, above, front, form: null, sign: null, tag: null };
     }
 
     // A plant itself, from above and from the front. Made again only if it is to look different.
-    function drawPlant(drawn, form, look) {
-        if (drawn.form === `${form} ${look}`)
+    function drawPlant(drawn, form, look, shape) {
+        if (drawn.form === `${shape} ${form} ${look}`)
             return;
-        drawn.form = `${form} ${look}`;
+        drawn.form = `${shape} ${form} ${look}`;
         const { above, front } = drawn;
         for (const part of [above, front])
             while (part.firstChild)
                 part.firstChild.remove();
+
+        if (shape !== "plant") {
+            drawCutting(above, front, shape, look);
+            return;
+        }
 
         put(make("circle", "map-clay", above), "r", 10);
         for (let i = 0; i < 6; i++)
@@ -550,6 +583,72 @@ export function attach(svg, scene, state, dotnet) {
         }
     }
 
+    // A cutting, about three quarters of a plant: in a glass of water, in a clear box with a lid, or in a small
+    // see-through pot. The leaves take the colour the plants do, and the glass, box and pot keep their own.
+    function drawCutting(above, front, shape, look) {
+        const way = look % 2 ? -1 : 1;
+        const top = make("g", null, above);
+        const side = make("g", null, front);
+        put(top, "transform", "scale(0.75)");
+        put(side, "transform", "scale(0.75)");
+        const path = (className, d, parent = side) => put(make("path", className, parent), "d", d);
+        const circle = (className, r, parent = top) => put(make("circle", className, parent), "r", r);
+        const shadow = wide => {
+            const element = make("ellipse", "map-shadow", side);
+            put(element, "cy", 1);
+            put(element, "rx", wide);
+            put(element, "ry", 3.5);
+        };
+        // A small stem with two leaves, from where it comes out to x, y
+        const sprout = (parent, x, from, to, size, turn = 0) => {
+            const at = make("g", null, parent);
+            put(at, "transform", `translate(${x} 0)`);
+            path("map-stem", `M0 ${from}Q${way} ${(from + to) / 2} 0 ${to}`, at);
+            makeLeaf(at, [(-52 + turn) * way, size, size * 0.38], to + 1, 1);
+            makeLeaf(at, [(44 + turn) * way, size * 1.1, size * 0.4], to, 3);
+        };
+
+        if (shape === "glass") {
+            circle("map-glassware", 9);
+            circle("map-water", 7.2);
+            makeLeaf(top, [look % 60 - 40, 12, 4], 0, 1);
+            makeLeaf(top, [look % 60 + 140, 12.5, 4.2], 0, 3);
+
+            shadow(8.5);
+            path("map-water", "M-6.3-7H6.3L5.3 1.2Q0 2.8-5.3 1.2Z");
+            path("map-root", "M0-4Q-3-1-2.4 1.6M0-4Q2.6-2 2 1.4M0-5Q-.6-1 .6 1.8");
+            path("map-stem", `M0-4C${-way}-10 ${way}-15 0-22`);
+            path("map-glassware", "M-7.6-16H7.6L5.8 1.3Q0 3.2-5.8 1.3Z");
+            path("map-glass-shine", "M-4.6-13.5L-3.8-1");
+            makeLeaf(side, [-46 * way, 12, 4.2], -21, 1);
+            makeLeaf(side, [38 * way, 13.5, 4.4], -22, 3);
+        } else if (shape === "box") {
+            const lid = make("rect", "map-glassware", top);
+            for (const [name, value] of [["x", -15], ["y", -11], ["width", 30], ["height", 22], ["rx", 5]])
+                put(lid, name, value);
+            for (const x of [-8, 0, 8])
+                makeLeaf(top, [(look + x * 13) % 360, 6.5, 2.6], 0, x ? 1 : 3);
+
+            shadow(15);
+            path("map-soil", "M-13.4-4.5H13.4V.6H-13.4Z");
+            [-8, 0, 8].forEach((x, i) => sprout(side, x, -4.5, i === 1 ? -12 : -10.5, 6, (i - 1) * 10));
+            path("map-glassware", "M-14.5-9.5H14.5V1.2H-14.5Z");
+            path("map-lid", "M-15.2-9.5H15.2Q14-16.5 0-17Q-14-16.5-15.2-9.5Z");
+            path("map-glass-shine", "M-11-14.2Q-6-15.6-1-15.8");
+        } else {
+            circle("map-nursery", 7.8);
+            circle("map-soil", 6.2);
+            makeLeaf(top, [look % 360, 10, 3.6], 0, 1);
+            makeLeaf(top, [(look + 160) % 360, 9, 3.4], 0, 3);
+
+            shadow(7.5);
+            path("map-soil", "M-5.6-6.4H5.6L4.4.6H-4.4Z");
+            sprout(side, 0, -6.4, -17, 10);
+            path("map-nursery", "M-6.6-11.2H6.6L5 1.1H-5Z");
+            path("map-nursery-rim", "M-7.4-12.8H7.4V-10.6H-7.4Z");
+        }
+    }
+
     function makeWindow() {
         const node = make("g", null, windowLayer);
         return { node, pane: make("polygon", "map-pane", node), bars: make("path", "map-bars", node), line: make("path", "map-window-line", windowLayer) };
@@ -567,7 +666,7 @@ export function attach(svg, scene, state, dotnet) {
         for (const spot of room.spots) {
             let item = spots.get(spot.id);
             if (!item) {
-                item = { node: make("g", "map-spot"), shape: null, badge: null, window: null };
+                item = { node: make("g", "map-spot"), shape: null, badge: null, window: null, lamp: null, tag: null };
                 spots.set(spot.id, item);
             }
             item.spot = spot;
@@ -592,7 +691,7 @@ export function attach(svg, scene, state, dotnet) {
                 drawn.plant = plant;
                 drawn.spot = spot;
                 drawn.level = spot.levels.reduce((best, z, i) => Math.abs(z - plant.z) < Math.abs(spot.levels[best] - plant.z) ? i : best, 0);
-                drawPlant(drawn, formOf(plant, spot), plant.look);
+                drawPlant(drawn, formOf(plant, spot), plant.look, plant.shape);
                 nameIt(drawn, plant.name);
                 // On no spot, each plant is sorted by itself among the furniture
                 if (spot.kind === "elsewhere") {
@@ -612,6 +711,8 @@ export function attach(svg, scene, state, dotnet) {
             if (!keptPlants.has(id)) {
                 drawn.node.remove();
                 drawn.holder?.remove();
+                drawn.sign?.node.remove();
+                drawn.tag?.node.remove();
                 plants.delete(id);
             }
         }
@@ -619,6 +720,8 @@ export function attach(svg, scene, state, dotnet) {
             if (!room.spots.includes(item.spot)) {
                 item.node.remove();
                 item.badge?.node.remove();
+                item.lamp?.remove();
+                item.tag?.node.remove();
                 removeWindow(item);
                 spots.delete(id);
             } else if (item.spot.kind === "elsewhere") {
@@ -741,7 +844,8 @@ export function attach(svg, scene, state, dotnet) {
         for (const item of spots.values()) {
             // On a wall we look through, a spot is faint
             item.through = item.spot.wall < 0 ? 0 : clamp(-eye.facing(item.spot.wall) * 3) * (1 - now.face) * look.standing;
-            item.opacity = (now.shown[item.spot.id] ?? 1) * (1 - 0.55 * item.through);
+            // While moving, a spot on a wall we look through is somewhere to put it like any other, so it shows more
+            item.opacity = (now.shown[item.spot.id] ?? 1) * (1 - (wanted.moving && item.spot.target ? 0.3 : 0.55) * item.through);
             item.hidden = item.opacity < 0.03;
         }
         things = drawingOrder(things.map(spaceOf), eye).map(i => things[i]);
@@ -752,7 +856,8 @@ export function attach(svg, scene, state, dotnet) {
             display(node, !item.hidden);
             if (item.hidden)
                 continue;
-            const state = `${spot.id === wanted.spot ? wanted.zoomed ? " is-picked is-open" : " is-picked" : ""}${item.through > 0.5 && ON_WALL.includes(spot.kind) ? " is-through" : ""}`;
+            const state = `${spot.id === wanted.spot ? wanted.zoomed ? " is-picked is-open" : " is-picked" : ""}${item.through > 0.5 && ON_WALL.includes(spot.kind) ? " is-through" : ""}`
+                + `${spot.tone ? ` tone-${spot.tone}` : ""}${wanted.moving && spot.target ? " is-target" : ""}${wanted.moving && spot.here ? " is-here" : ""}`;
             put(node, "class", `map-spot map-kind-${spot.kind}${state}`);
             put(node, "opacity", finely(item.opacity));
             if (spot.kind !== "elsewhere")
@@ -785,6 +890,7 @@ export function attach(svg, scene, state, dotnet) {
         const { width, depth, height } = room;
         const ground = dots([at(0, 0), at(width, 0), at(width, depth), at(0, depth)]);
         put(floor, "points", ground);
+        put(floor, "class", room.floorTone ? `map-floor tone-${room.floorTone}` : "map-floor");
         put(outside, "points", ground);
         display(outside, standing < 1);
         put(outside, "opacity", finely(1 - standing));
@@ -951,7 +1057,13 @@ export function attach(svg, scene, state, dotnet) {
         const [px, py] = at(plant.x, plant.y, plant.z);
         const k = clamp(scale * PLANT_UNIT * spot.plantScale, 0.26, 3.4);
         const hanging = spot.kind === "hanging";
-        put(drawn.node, "class", `map-pot map-green-${plant.look % 5}${plant.id === wanted.plant ? " is-picked" : ""}`);
+        put(drawn.node, "class", `map-pot map-green-${plant.look % 5} is-${plant.shape}${plant.tone ? ` tone-${plant.tone}` : ""}${plant.id === wanted.plant ? " is-picked" : ""}`);
+        const ringed = plant.mark === "check" || plant.mark === "tick" || plant.mark === "case";
+        display(drawn.marked, ringed);
+        if (ringed) {
+            put(drawn.marked, "class", `map-mark-ring is-${plant.mark}`);
+            put(drawn.marked, "cy", finely(-14 * standing));
+        }
         put(drawn.body, "transform", `translate(${pixel(px)} ${pixel(py)}) scale(${finely(k)})`);
         display(drawn.above, standing < 1);
         display(drawn.front, standing > 0);
@@ -979,7 +1091,9 @@ export function attach(svg, scene, state, dotnet) {
 
         drawn.place = { x: px, k, top: py - lerp(16, 32, standing) * k, bottom: py + lerp(16, hanging ? 11 : 3, standing) * k };
         // From above, the plants on the lower boards of a shelf can't be seen, so they can't be tapped either
-        if (standing > 0.5 || spot.levels[drawn.level] === spot.levels.at(-1))
+        drawn.item = item;
+        drawn.seen = standing > 0.5 || spot.levels[drawn.level] === spot.levels.at(-1);
+        if (drawn.seen)
             targets.push({
                 spot: spot.id, plant: plant.id, faint: item.opacity < 0.9,
                 shape: square(px - 12 * k, drawn.place.top, px + 12 * k, drawn.place.bottom)
@@ -1024,6 +1138,9 @@ export function attach(svg, scene, state, dotnet) {
 
         for (const item of spots.values())
             drawBadge(item, at);
+        drawSpotSigns();
+        for (const drawn of plants.values())
+            drawSigns(drawn);
 
         // The spot that is picked: above it in the room, and under it when it fills the drawing
         const spot = pickedSpot();
@@ -1031,7 +1148,8 @@ export function attach(svg, scene, state, dotnet) {
         const [xs, ys] = [points.map(p => p[0]), points.map(p => p[1])];
         let named = null;
         if (points.length && spot.name) {
-            write(spotLabel, spot.name, most);
+            // Zoomed in, with its lux or whatever else the colour says about it
+            write(spotLabel, spot.tag && wanted.zoomed ? `${spot.name} · ${spot.tag}` : spot.name, most);
             const above = Math.min(...ys) - spotLabel.height - 8;
             named = movePill(spotLabel, (Math.min(...xs) + Math.max(...xs)) / 2, lerp(above, Math.max(...ys) + 10, now.zoom));
         } else {
@@ -1053,6 +1171,91 @@ export function attach(svg, scene, state, dotnet) {
             display(plantLabel.node, false);
         }
 
+    }
+
+    // With more contrast the tags show on everything, not only on the spot that fills the drawing
+    const moreContrast = () => doc.documentElement?.getAttribute?.("data-contrast") === "more";
+
+    // How far a spot reaches in the drawing, from what can be tapped on it, or null when nothing can be
+    function extentOf(spot) {
+        const points = targets.filter(target => target.spot === spot.id).flatMap(target => target.shape);
+        if (!points.length)
+            return null;
+        const [xs, ys] = [points.map(p => p[0]), points.map(p => p[1])];
+        return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) };
+    }
+
+    // A lamp over a spot under a grow light, and with more contrast its tag under it
+    function drawSpotSigns() {
+        const zoomed = wanted.zoomed ? pickedSpot() : null;
+        for (const item of spots.values()) {
+            const { spot } = item;
+            const extent = item.hidden || spot.kind === "elsewhere" ? null : extentOf(spot);
+            const lamp = extent !== null && spot.mark === "lamp" && (zoomed === null || zoomed === spot);
+            if (lamp && !item.lamp) {
+                item.lamp = make("g", "map-lamp", signLayer);
+                put(make("circle", "map-sign-back", item.lamp), "r", 9);
+                put(make("path", "map-lamp-shade", item.lamp), "d", "M-5.5 1.5H5.5L3.4-4H-3.4Z");
+                put(make("path", "map-lamp-light", item.lamp), "d", "M-3.4 4.2L-4.4 6.4M0 4.4V6.8M3.4 4.2L4.4 6.4M0-4V-6.5");
+            }
+            if (item.lamp) {
+                display(item.lamp, lamp);
+                if (lamp)
+                    put(item.lamp, "transform", `translate(${pixel(clamp(extent.left + 6, 12, size.width - 12))} ${pixel(clamp(extent.top - 4, 12, size.height - 12))})`);
+            }
+            const tagged = extent !== null && spot.tag !== null && zoomed === null && moreContrast();
+            if (tagged) {
+                item.tag ??= makePill("map-tag map-spot-tag", tagLayer);
+                write(item.tag, spot.tag, size.width);
+                movePill(item.tag, (extent.left + extent.right) / 2, extent.bottom + 3);
+            } else if (item.tag) {
+                display(item.tag.node, false);
+            }
+        }
+    }
+
+    // The days or lux a thing has under it, and over it the bug or the tick for pests
+    function drawSigns(drawn) {
+        const { plant, spot, item } = drawn;
+        const seen = drawn.seen && item && !item.hidden && drawn.place;
+        const open = wanted.zoomed && spot.id === wanted.spot;
+        const tagged = seen && plant.tag !== null && (open || moreContrast());
+        if (tagged) {
+            drawn.tag ??= makePill("map-tag", tagLayer);
+            write(drawn.tag, plant.tag, size.width);
+            put(drawn.tag.node, "opacity", finely(item.opacity));
+            movePill(drawn.tag, drawn.place.x, drawn.place.bottom + 2);
+        } else if (drawn.tag) {
+            display(drawn.tag.node, false);
+        }
+
+        const signed = seen && (plant.mark === "bug" || plant.mark === "tick");
+        if (signed && !drawn.sign) {
+            const node = make("g", "map-sign", signLayer);
+            put(make("circle", "map-sign-back", node), "r", 7.5);
+            const bug = make("g", "map-sign-bug", node);
+            const body = make("ellipse", null, bug);
+            for (const [name, value] of [["cy", 1], ["rx", 2.4], ["ry", 3.1]])
+                put(body, name, value);
+            const head = make("circle", null, bug);
+            put(head, "cy", -3.1);
+            put(head, "r", 1.4);
+            put(make("path", "map-sign-legs", bug), "d", "M-2.3-.4H-4.8M2.3-.4H4.8M-2.1 2.2L-4.2 3.8M2.1 2.2L4.2 3.8M-1.8-2.2L-3.6-4M1.8-2.2L3.6-4");
+            const tick = make("path", "map-sign-tick", node);
+            put(tick, "d", "M-3.4.2L-1.2 2.4 3.4-2.4");
+            drawn.sign = { node, bug, tick };
+        }
+        if (drawn.sign) {
+            display(drawn.sign.node, signed);
+            if (signed) {
+                put(drawn.sign.node, "class", `map-sign is-${plant.mark}`);
+                display(drawn.sign.bug, plant.mark === "bug");
+                display(drawn.sign.tick, plant.mark === "tick");
+                put(drawn.sign.node, "opacity", finely(item.opacity));
+                const { x, k, top } = drawn.place;
+                put(drawn.sign.node, "transform", `translate(${pixel(clamp(x + 10 * k + 3, 9, size.width - 9))} ${pixel(clamp(top + 6, 9, size.height - 9))})`);
+            }
+        }
     }
 
     // The name of the plant that is picked when it is one of those a spot only counts, or null
@@ -1101,6 +1304,12 @@ export function attach(svg, scene, state, dotnet) {
             return null;
         const x = (event.clientX - box.left) / box.width * size.width;
         const y = (event.clientY - box.top) / box.height * size.height;
+        // While moving, a plant stands for its spot, and only a spot it can go to counts. What is hit is found
+        // among everything, so a tap on what stands next to such a spot doesn't land on the spot.
+        if (wanted.moving) {
+            const found = tapped(targets, x, y, { touch: true });
+            return found && spots.get(found.spot)?.spot.target ? { spot: found.spot, plant: null } : null;
+        }
         return tapped(targets, x, y, { touch, zoomed: wanted.zoomed ? pickedSpot()?.id ?? null : null });
     }
 

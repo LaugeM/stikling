@@ -921,3 +921,138 @@ test("odd things in the scene never stop it", () => {
     map.update(home());
     map.update(odd);
 });
+
+// --- Cuttings, colours, marks and moving ---
+
+// A bench with a glass, a box, a small pot and something this version doesn't know, next to a plant
+const cuttings = () => {
+    const scene = home();
+    scene.spots.push(spot("bench", {
+        x: 0.8, y: 0.6, w: 3, d: 0.5, z1: 0.5, levels: [0.5],
+        plants: [
+            plant("c0", 1.1, 0.85, 0.5),
+            plant("c1", 1.7, 0.85, 0.5, { shape: "glass" }),
+            plant("c2", 2.3, 0.85, 0.5, { shape: "box" }),
+            plant("c3", 2.9, 0.85, 0.5, { shape: "pot" }),
+            plant("c4", 3.5, 0.85, 0.5, { shape: "terrarium" })
+        ]
+    }));
+    return scene;
+};
+const bench = scene => scene.spots.at(-1);
+
+const potOf = (svg, name) => drawnAt(svg, name).group;
+const classes = element => element.attributes.class.split(" ");
+
+test("cuttings are drawn as a glass, a box and a small pot, and something unknown as the pot", () => {
+    const p = page();
+    const map = attach(p.svg, cuttings(), look("d3", { spot: "bench", zoomed: true }), p.dotnet);
+    const shapeOf = name => classes(potOf(p.svg, name)).find(c => /^is-(plant|glass|box|pot)$/.test(c));
+    assert.deepEqual(["Plant c0", "Plant c1", "Plant c2", "Plant c3", "Plant c4"].map(shapeOf),
+        ["is-plant", "is-glass", "is-box", "is-pot", "is-pot"]);
+    assert.ok(potOf(p.svg, "Plant c1").withClass("map-water").length > 0);
+    assert.ok(potOf(p.svg, "Plant c2").withClass("map-lid").length > 0);
+    assert.ok(potOf(p.svg, "Plant c3").withClass("map-nursery").length > 0);
+    assert.equal(potOf(p.svg, "Plant c0").withClass("map-glassware").length, 0);
+    // Each can be tapped, zoomed in and from above
+    for (const view of ["d3", "flat"]) {
+        map.show(look(view, { spot: "bench", zoomed: true }));
+        for (const name of ["Plant c1", "Plant c2", "Plant c3"]) {
+            p.tap(...on(p, name), "mouse");
+            assert.deepEqual(p.picks.at(-1), ["bench", name.slice(6)]);
+        }
+    }
+});
+
+test("changing a tone, a mark or a tag changes the classes and text, not the elements", () => {
+    const p = page();
+    const scene = cuttings();
+    const map = attach(p.svg, scene, look("d3", { spot: "bench", zoomed: true }), p.dotnet);
+    const MARKS = ["bug", "check", "tick", "case"];
+    const marked = (shift = 0) => {
+        const next = cuttings();
+        next.floorTone = "light-2";
+        Object.assign(bench(next), { tone: shift ? "light-1" : "light-3", mark: "lamp", tag: "1,800 lux" });
+        bench(next).plants = bench(next).plants.map((one, i) => ({
+            ...one, tone: shift ? "pest-none" : `water-${i % 3 + 1}`, mark: MARKS[(i + shift) % 4], tag: `${i + shift * 9}d`
+        }));
+        return next;
+    };
+    // Made the first time they are needed, and then kept
+    map.update(marked(1));
+    map.update(marked());
+    const before = new Set(p.svg.all());
+    const count = made;
+    map.update(marked(1));
+    map.update(marked());
+    map.update(cuttings());
+    map.update(marked());
+    assert.equal(made, count);
+    assert.deepEqual(new Set(p.svg.all()), before);
+
+    assert.ok(classes(potOf(p.svg, "Plant c0")).includes("tone-water-1"));
+    assert.ok(classes(p.svg.withClass("map-floor")[0]).includes("tone-light-2"));
+    assert.ok(p.svg.withClass("map-spot").some(e => classes(e).includes("tone-light-3")));
+    const tags = p.svg.withClass("map-tag").filter(isShown).map(e => e.withClass("map-text")[0].textContent);
+    assert.deepEqual(tags.sort(), ["0d", "1d", "2d", "3d", "4d"]);
+    assert.ok(labels(p.svg).includes("Spot bench · 1,800 lux"));
+    assert.equal(p.svg.withClass("map-lamp").filter(isShown).length, 1);
+    assert.deepEqual(p.svg.withClass("map-sign").filter(isShown).map(e => classes(e)[1]).sort(), ["is-bug", "is-bug", "is-tick"]);
+    assert.equal(p.svg.withClass("map-mark-ring").filter(isShown).length, 3);
+});
+
+test("tags only show on the spot that fills the drawing, unless there is more contrast", () => {
+    const p = page();
+    const scene = cuttings();
+    bench(scene).plants[0].tag = "9d";
+    scene.spots[1].plants[0].tag = "3d";
+    scene.spots[1].tag = "1,800 lux";
+    const map = attach(p.svg, scene, look(), p.dotnet);
+    const tags = () => p.svg.withClass("map-tag").filter(isShown).map(e => e.withClass("map-text")[0].textContent).sort();
+    assert.deepEqual(tags(), []);
+    map.show(look("d3", { spot: "shelf", zoomed: true }));
+    assert.deepEqual(tags(), ["3d"]);
+    doc.documentElement = { getAttribute: name => name === "data-contrast" ? "more" : null };
+    try {
+        map.show(look());
+        assert.deepEqual(tags(), ["1,800 lux", "3d", "9d"]);
+    } finally {
+        delete doc.documentElement;
+    }
+});
+
+test("a tag with < in it stays text", () => {
+    const p = page();
+    const scene = cuttings();
+    const tag = "<b>9d</b>";
+    bench(scene).plants[0].tag = tag;
+    bench(scene).tag = tag;
+    attach(p.svg, scene, look("d3", { spot: "bench", zoomed: true }), p.dotnet);
+    const shown = p.svg.all().filter(e => e.ownText.includes(tag));
+    assert.ok(shown.length >= 2);
+    assert.ok(shown.every(e => e.name === "text"));
+});
+
+test("while moving, a tap on a spot or on a plant on it gives the spot, and nothing else counts", () => {
+    const p = page();
+    const scene = home();
+    for (const one of scene.spots)
+        Object.assign(one, { target: one.id !== "table" && one.kind !== "elsewhere", here: one.id === "table" });
+    const map = attach(p.svg, scene, look("d3", { spot: "table", plant: "t1", moving: true }), p.dotnet);
+    p.tap(...on(p, "Plant s3"), "mouse");
+    p.tap(...on(p, "Plant s3"), "touch");
+    p.tap(...on(p, "Plant h1"), "mouse");
+    // Where it stands now, a plant on no spot, and the empty floor
+    p.tap(...on(p, "Plant t2"), "mouse");
+    p.tap(...on(p, "Plant e1"), "mouse");
+    p.tap(5, 5, "mouse");
+    assert.deepEqual(p.picks, [["shelf", null], ["shelf", null], ["hook", null]]);
+    assert.ok(p.svg.withClass("is-target").length >= 3);
+    assert.equal(p.svg.withClass("is-here").length, 1);
+
+    // Out of it, the plant again
+    map.show(look("d3"));
+    p.tap(...on(p, "Plant s3"), "mouse");
+    assert.deepEqual(p.picks.at(-1), ["shelf", "s3"]);
+    assert.equal(p.svg.withClass("is-target").length, 0);
+});

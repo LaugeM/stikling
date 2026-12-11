@@ -91,6 +91,22 @@ public class GuardrailTests
         Assert.Empty(Matches(SourceFiles("src/Stikling.Web", "*.razor", "*.html", "*.js", "*.cs"), new Regex(@"role\s*=\s*\\?[""']dialog")));
     }
 
+    // The room map's colours are only used on the map, so a missing dark value would go unseen elsewhere
+    [Fact]
+    public void Every_map_colour_has_a_dark_value()
+    {
+        var css = File.ReadAllText(RepoFile("src", "Stikling.Web", "wwwroot", "css", "app.css"));
+        static IReadOnlySet<string> TokensIn(string block) =>
+            Regex.Matches(block, @"(--pa-map-[a-z0-9-]+)\s*:").Select(m => m.Groups[1].Value).ToHashSet();
+        string Block(string selector) =>
+            Regex.Match(css, Regex.Escape(selector) + @"\s*\{([^}]*)\}").Groups[1].Value;
+
+        var light = TokensIn(Block(":root"));
+        var dark = TokensIn(Block(":root[data-bs-theme=\"dark\"]"));
+        Assert.NotEmpty(light);
+        Assert.Empty(light.Except(dark));
+    }
+
     // The sources the policy allows for what the app fetches or shows, with the script's constants filled in
     private static IReadOnlyList<string> PolicySources()
     {

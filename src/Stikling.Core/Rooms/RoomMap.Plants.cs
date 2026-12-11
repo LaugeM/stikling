@@ -2,7 +2,7 @@ using Stikling.Core.Models;
 
 namespace Stikling.Core.Rooms;
 
-// Which plants are on the map, and where on a spot or on the floor each one stands
+// Which plants and cuttings are on the map, and where on a spot or on the floor each one stands
 public static partial class RoomMap
 {
     /// <summary>How far apart plants stand, in metres, when they are drawn at full size.</summary>
@@ -13,35 +13,45 @@ public static partial class RoomMap
 
     private const double SmallestScale = 0.45;
 
-    /// <summary>The plants in the room and its spots, in the order they are visited in when going round it.</summary>
-    private static IReadOnlyList<Plant> InWalkingOrder(Place room, Places places, IEnumerable<Plant> plants)
+    /// <summary>The plants and cuttings in the room and its spots, in the order they are visited in when going round it.</summary>
+    private static IReadOnlyList<MapItem> InWalkingOrder(Place room, Places places, IEnumerable<MapItem> items)
     {
-        // The same plants in the same order as on the room's page
-        var usual = plants
-            .Where(p => !p.IsDeleted && p.InCollection && places.RoomOf(p.PlaceId)?.Id == room.Id)
-            .Select(p => (Plant: p, Spot: places.Find(p.PlaceId) is { } at && at.Id != room.Id ? at.Name : null))
-            .OrderBy(x => x.Spot is not null).ThenBy(x => x.Spot, StringComparer.CurrentCultureIgnoreCase)
-            .ThenBy(x => x.Plant.DisplayName, StringComparer.CurrentCultureIgnoreCase)
-            .Select(x => x.Plant)
+        bool Here(MapItem item) => item.Subject switch
+        {
+            Plant plant => !plant.IsDeleted && plant.InCollection,
+            Propagation cutting => !cutting.IsDeleted && cutting.IsActive,
+            _ => false
+        } && places.RoomOf(item.PlaceId)?.Id == room.Id;
+
+        // The plants in the same order as on the room's page, then the cuttings in the same kind of
+        // order: the room itself first, then by spot name, then by name
+        var usual = items
+            .Where(Here)
+            .Select(i => (Item: i, Cutting: i.Propagation is not null,
+                Spot: places.Find(i.PlaceId) is { } at && at.Id != room.Id ? at.Name : null))
+            .OrderBy(x => x.Cutting)
+            .ThenBy(x => x.Spot is not null).ThenBy(x => x.Spot, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(x => x.Item.Name, StringComparer.CurrentCultureIgnoreCase)
+            .Select(x => x.Item)
             .ToList();
 
         return room.RoundOrder is { Count: > 0 } order
-            ? RoundOrders.Apply(usual, order, p => p.Id, p => places.Find(p.PlaceId)?.Id)
+            ? RoundOrders.Apply(usual, order, i => i.Id, i => places.Find(i.PlaceId)?.Id)
             : usual;
     }
 
-    /// <summary>Where each plant stands on a spot, and how big they are drawn.</summary>
-    private static (IReadOnlyList<ScenePlant> Shown, double Scale) Stand(
-        IReadOnlyList<Plant> plants, SpotKind kind, MapWall wall, Box box, IReadOnlyList<double> levels)
+    /// <summary>Where each plant or cutting stands on a spot, and how big they are drawn.</summary>
+    private static (IReadOnlyList<SceneItem> Shown, double Scale) Stand(
+        IReadOnlyList<MapItem> items, SpotKind kind, MapWall wall, Box box, IReadOnlyList<double> levels)
     {
         var (along, outwards) = wall is MapWall.Left or MapWall.Right ? (box.D, box.W) : (box.W, box.D);
-        var shown = new List<ScenePlant>();
+        var shown = new List<SceneItem>();
         var scale = levels.Count > 1 ? (levels[1] - levels[0]) / FullSizeTall : 1;
 
         // From the top level down, with the ones left over on the upper levels
         for (var i = 0; i < levels.Count; i++)
         {
-            var count = plants.Count / levels.Count + (i < plants.Count % levels.Count ? 1 : 0);
+            var count = items.Count / levels.Count + (i < items.Count % levels.Count ? 1 : 0);
             var (points, apart) = InRows(count, along, outwards, oneRow: kind == SpotKind.Hanging);
             scale = Math.Min(scale, apart / FullSizeApart);
 
@@ -55,7 +65,7 @@ public static partial class RoomMap
                     MapWall.Front => (box.X + box.W - u, box.Y + box.D - v),
                     _ => (box.X + u, box.Y + v)
                 };
-                shown.Add(new ScenePlant(plants[shown.Count], x, y, levels[^(i + 1)]));
+                shown.Add(new SceneItem(items[shown.Count], x, y, levels[^(i + 1)]));
             }
         }
         return (shown, Math.Clamp(scale, SmallestScale, 1));
@@ -86,18 +96,18 @@ public static partial class RoomMap
         return (points, apart);
     }
 
-    /// <summary>The plants in the room but on no spot, on the free floor nearest the middle of the room.</summary>
+    /// <summary>The plants and cuttings in the room but on no spot, on the free floor nearest the middle of the room.</summary>
     private static SceneSpot? ElsewhereIn(
-        Place room, IReadOnlyList<Plant> plants, IReadOnlyList<DrawnSpot> spots, double width, double depth)
+        Place room, IReadOnlyList<MapItem> items, IReadOnlyList<DrawnSpot> spots, double width, double depth)
     {
-        if (plants.Count == 0)
+        if (items.Count == 0)
             return null;
 
         var inTheWay = spots.Where(s => s.TakesFloor).Select(s => s.BoxIn(width, depth)).ToList();
         bool IsFree(double x, double y) => !inTheWay.Any(b => b.IsNear(new Box(x, y, 0, 0), 0.1));
 
         // Closer together when they don't fit, and at last among the furniture
-        var count = Math.Min(plants.Count, MostShown);
+        var count = Math.Min(items.Count, MostShown);
         var points = new List<(double X, double Y)>();
         var apart = 0.5;
         foreach (var (step, anywhere) in new[] { (0.5, false), (0.25, false), (0.125, false), (0.25, true), (0.125, true) })
@@ -121,8 +131,8 @@ public static partial class RoomMap
             room.Id, room.Name, SpotKind.Floor, MapWall.Middle, shareX, shareY,
             box.X, box.Y, box.W, box.D, Z0: 0, Z1: 0, Levels: [0],
             PlantScale: count == 1 ? 1 : Math.Clamp(apart / FullSizeApart, SmallestScale, 1),
-            Size: null, plants,
-            Shown: [.. points.Zip(plants, (p, plant) => new ScenePlant(plant, p.X, p.Y, 0))],
+            Size: null, items,
+            Shown: [.. points.Zip(items, (p, item) => new SceneItem(item, p.X, p.Y, 0))],
             Guessed: true);
     }
 

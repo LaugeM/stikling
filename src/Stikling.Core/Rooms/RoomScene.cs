@@ -10,8 +10,8 @@ public enum MapSize
     Large
 }
 
-/// <summary>A plant that is drawn on the map, and where it stands in the room, in metres.</summary>
-public sealed record ScenePlant(Plant Plant, double X, double Y, double Z);
+/// <summary>A plant or cutting that is drawn on the map, and where it stands in the room, in metres.</summary>
+public sealed record SceneItem(MapItem Item, double X, double Y, double Z);
 
 /// <summary>A spot as it is drawn on the map of its room. All measures are in metres.</summary>
 /// <param name="Kind">What it is: as arranged, or else guessed from its name.</param>
@@ -26,7 +26,7 @@ public sealed record ScenePlant(Plant Plant, double X, double Y, double Z);
 /// <param name="Levels">The heights plants stand at, lowest first: one for most, several for a standing shelf.</param>
 /// <param name="PlantScale">1 draws a plant about 0.45 m tall. Smaller when they stand close, or the levels do.</param>
 /// <param name="Size">The size its measures match, or null when they match none.</param>
-/// <param name="Plants">Every plant on it, in the room's walking order.</param>
+/// <param name="Items">Every plant and cutting on it, in the room's walking order.</param>
 /// <param name="Shown">The first <see cref="RoomMap.MostShown"/> of them.</param>
 /// <param name="Guessed">Nothing is stored for it, so all of it is worked out.</param>
 public sealed record SceneSpot(
@@ -37,12 +37,12 @@ public sealed record SceneSpot(
     IReadOnlyList<double> Levels,
     double PlantScale,
     MapSize? Size,
-    IReadOnlyList<Plant> Plants,
-    IReadOnlyList<ScenePlant> Shown,
+    IReadOnlyList<MapItem> Items,
+    IReadOnlyList<SceneItem> Shown,
     bool Guessed)
 {
-    /// <summary>How many of its plants aren't drawn.</summary>
-    public int More => Plants.Count - Shown.Count;
+    /// <summary>How many of its plants and cuttings aren't drawn.</summary>
+    public int More => Items.Count - Shown.Count;
 }
 
 /// <summary>
@@ -53,7 +53,7 @@ public sealed record SceneSpot(
 /// <param name="Guessed">Nothing is stored about the layout of the room or any spot in it.</param>
 /// <param name="Spots">The spots in the room, oldest first.</param>
 /// <param name="Elsewhere">
-/// The plants in the room but on no spot, with the room's id. Null when there are none.
+/// The plants and cuttings in the room but on no spot, with the room's id. Null when there are none.
 /// </param>
 public sealed record RoomScene(
     Guid RoomId, string Name, double Width, double Depth, double Height, MapSize? Size,
@@ -70,5 +70,5 @@ public sealed record MapAtStart(PlaceMap Drawn, PlaceMap? Stored);
 /// <param name="Room">The room as stored.</param>
 /// <param name="Spot">The spot that was asked for, when it was one in the room.</param>
 /// <param name="Places">Every room and spot, to draw the scene again while arranging it.</param>
-/// <param name="Plants">The plants in the room and its spots, to draw the scene again while arranging it.</param>
-public sealed record RoomMapData(Place Room, Place? Spot, RoomScene Scene, Places Places, IReadOnlyList<Plant> Plants);
+/// <param name="Items">The plants and cuttings in the room and its spots, to draw the scene again while arranging it.</param>
+public sealed record RoomMapData(Place Room, Place? Spot, RoomScene Scene, Places Places, IReadOnlyList<MapItem> Items);

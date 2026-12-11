@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using Strings = Stikling.Core.Resources;
 using Stikling.Core.Models;
 using Stikling.Core.Plants;
+using Stikling.Core.Pots;
 using Stikling.Core.Propagations;
 using static Stikling.Core.Text.Format;
 
@@ -20,7 +21,8 @@ public sealed record RoomRename(string Name, int Plants, int Propagations, bool 
 /// name that already exists merges the two, which is how duplicates like "Stue" and
 /// "Living room" get sorted out.
 /// </summary>
-public sealed class RoomService(IPlaceRepository places, IPlantRepository plants, IPropagationRepository propagations)
+public sealed class RoomService(
+    IPlaceRepository places, IPlantRepository plants, IPropagationRepository propagations, IPotRepository? pots = null)
 {
     // A number too big to hold is read as infinity, which can't be written without this
     private static readonly JsonSerializerOptions MapJson = new(JsonSerializerDefaults.Web)
@@ -291,12 +293,19 @@ public sealed class RoomService(IPlaceRepository places, IPlantRepository plants
         if (all.Find(id) is not { } place || all.RoomOf(id) is not { } room)
             return null;
 
-        // The same plants as on the room's page
-        var here = (await plants.GetAllAsync())
+        // The same plants as on the room's page, and the active cuttings too
+        var herePlants = (await plants.GetAllAsync())
             .Where(p => !p.IsDeleted && p.InCollection && all.RoomOf(p.PlaceId)?.Id == room.Id)
             .ToList();
+        var hereCuttings = (await propagations.GetAllAsync())
+            .Where(p => !p.IsDeleted && p.IsActive && all.RoomOf(p.PlaceId)?.Id == room.Id)
+            .ToList();
+        var containers = pots is null ? new ContainerList([]) : await pots.GetContainersAsync();
+        var items = herePlants.Select(MapItem.Of)
+            .Concat(hereCuttings.Select(p => MapItem.Of(p, containers)))
+            .ToList();
         // A spot whose room was removed on another device is a room of its own, so it's no spot here
-        return new RoomMapData(room, place.Id == room.Id ? null : place, RoomMap.Build(room, all, here), all, here);
+        return new RoomMapData(room, place.Id == room.Id ? null : place, RoomMap.Build(room, all, items), all, items);
     }
 
     /// <summary>

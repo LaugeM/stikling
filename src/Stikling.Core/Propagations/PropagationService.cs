@@ -114,11 +114,11 @@ public sealed class PropagationService(
     /// <summary>
     /// Saves an edited propagation and records what changed. A failure in the history after the
     /// save comes as a <see cref="PartlySavedException"/>, since running it again would record the
-    /// change twice.
+    /// change twice. Returns the id of the history entry it wrote, null when it wrote none.
     /// </summary>
     /// <param name="placeName">Turns a room or spot id into its name, so the history can say where it went.</param>
     /// <param name="lampLines">For a move to another place: the lines about grow lights to add to its entry.</param>
-    public async Task UpdateAsync(
+    public async Task<Guid?> UpdateAsync(
         Propagation before,
         Propagation after,
         Func<Enum, string> label,
@@ -133,16 +133,18 @@ public sealed class PropagationService(
         after.NoteRooted(Today);
         await propagations.SaveAsync(after);
 
+        Guid? entryId = null;
         await PartlySavedException.AfterSaveAsync(async () =>
         {
             var changes = PropagationChanges.Lines(before, after, placeName);
             if (changes.Count > 0 && before.PlaceId != after.PlaceId && lampLines is not null)
                 changes = [.. changes, .. lampLines(before.PlaceId, after.PlaceId)];
             if (changes.Count > 0)
-                await AddChangeAsync(after, changes, label: label);
+                entryId = await AddChangeAsync(after, changes, label: label);
             if (PlantNames.WasIdentified(before.NameQualifier, after.NameQualifier))
-                await AddChangeAsync(after, [HistoryText.Line("IdentifiedAs", HistoryArg.Of(after.BotanicalName ?? after.DisplayName))], @event: TimelineEvent.Identified);
+                entryId = await AddChangeAsync(after, [HistoryText.Line("IdentifiedAs", HistoryArg.Of(after.BotanicalName ?? after.DisplayName))], @event: TimelineEvent.Identified) ?? entryId;
         });
+        return entryId;
     }
 
     /// <summary>Marks a propagation dormant from the given day, or woken up again with null.</summary>
@@ -675,7 +677,7 @@ public sealed class PropagationService(
     }
 
     // The label turns the enums in the lines into the English words that are saved in Text
-    private Task AddChangeAsync(Propagation propagation, IReadOnlyList<HistoryLine> lines, DateTimeOffset? occurredAt = null, Guid? plantId = null, TimelineEvent? @event = null,
+    private async Task<Guid?> AddChangeAsync(Propagation propagation, IReadOnlyList<HistoryLine> lines, DateTimeOffset? occurredAt = null, Guid? plantId = null, TimelineEvent? @event = null,
         FailReason? failReason = null, int? count = null, Func<Enum, string>? label = null, decimal? price = null)
     {
         var entry = new TimelineEntry
@@ -692,6 +694,7 @@ public sealed class PropagationService(
             RelatedId = plantId
         };
         HistoryText.Set(entry, lines, label ?? (e => e.ToString()));
-        return timeline.AddAsync(entry);
+        await timeline.AddAsync(entry);
+        return entry.Id;
     }
 }

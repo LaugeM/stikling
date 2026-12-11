@@ -367,4 +367,71 @@ public class GoingRoundTests
 
         Assert.Equal(new RoundSummary(Watered: 2, LookedOver: 2, Readings: 2, Photos: 1, Skipped: 1), summary);
     }
+
+    // StartingAt
+
+    [Fact]
+    public void Starting_at_a_spot_puts_its_cards_first_in_the_usual_order()
+    {
+        Plant("Yam", living);
+        Plant("Cee", shelf);
+        Plant("Bee", windowsill);
+        Plant("Zed", windowsill);
+        var cards = ForPlace(living);
+
+        var started = GoingRound.StartingAt(cards, windowsill.Id, Places);
+
+        Assert.Equal(["Bee", "Zed", "Yam", "Cee"], started.Select(c => c.Name));
+    }
+
+    [Fact]
+    public void Starting_at_a_spot_works_when_its_cards_are_not_next_to_each_other()
+    {
+        var a = Plant("A", living);
+        var b = Plant("B", windowsill);
+        var c = Plant("C", shelf);
+        var d = Plant("D", windowsill);
+        RoundCard[] cards = [CardOf(a), CardOf(b), CardOf(c), CardOf(d)];
+
+        var started = GoingRound.StartingAt(cards, windowsill.Id, Places);
+
+        Assert.Equal([b, d, c, a], started.Select(card => card.Subject));
+    }
+
+    [Fact]
+    public void Cuttings_on_the_spot_come_first_too()
+    {
+        var plant = Plant("A", living);
+        var cutting = Propagation("Cut", windowsill);
+        var onSpot = Plant("B", windowsill);
+        RoundCard[] cards = [CardOf(plant), CardOf(cutting), CardOf(onSpot)];
+
+        var started = GoingRound.StartingAt(cards, windowsill.Id, Places);
+
+        Assert.Equal([cutting, onSpot, plant], started.Select(card => card.Subject));
+    }
+
+    [Fact]
+    public void Starting_at_a_spot_nothing_stands_on_changes_nothing()
+    {
+        var a = Plant("A", living);
+        var b = Plant("B", shelf);
+        RoundCard[] cards = [CardOf(a), CardOf(b)];
+
+        Assert.Same(cards, GoingRound.StartingAt(cards, windowsill.Id, Places));
+    }
+
+    [Fact]
+    public void Starting_at_a_room_a_spot_in_another_room_or_nothing_changes_nothing()
+    {
+        var kitchenSill = new Place { Name = "Kitchen sill", RoomId = kitchen.Id, CreatedAt = Created.AddDays(4) };
+        placeList.Add(kitchenSill);
+        var a = Plant("A", windowsill);
+        var b = Plant("B", living);
+        RoundCard[] cards = [CardOf(a), CardOf(b)];
+
+        Assert.Same(cards, GoingRound.StartingAt(cards, living.Id, Places));
+        Assert.Same(cards, GoingRound.StartingAt(cards, kitchenSill.Id, Places));
+        Assert.Same(cards, GoingRound.StartingAt(cards, Guid.NewGuid(), Places));
+    }
 }

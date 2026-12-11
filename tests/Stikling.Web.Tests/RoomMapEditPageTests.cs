@@ -38,25 +38,18 @@ public class RoomMapEditPageTests : RoomMapTestSupport
     {
         var room = await AddRoomAsync("Living room");
 
-        // The unit changes what is shown and typed app-wide, so it is put back afterwards
-        Lengths.Unit = LengthUnit.Inches;
-        try
-        {
-            var page = ArrangePage(room.Id);
+        // Only for this test's own flow, so tests running at the same time keep centimetres
+        using var inches = Lengths.Scope(LengthUnit.Inches);
+        var page = ArrangePage(room.Id);
 
-            Assert.Equal("Width (ft)", page.Find("label[for='room-width']").TextContent);
-            Assert.Contains("13.78 ft by 11.15 ft", page.Find(".form-section-summary").TextContent);
+        Assert.Equal("Width (ft)", page.Find("label[for='room-width']").TextContent);
+        Assert.Contains("13.78 ft by 11.15 ft", page.Find(".form-section-summary").TextContent);
 
-            page.Find("#room-width").Change("12");
-            await Save(page);
+        page.Find("#room-width").Change("12");
+        await Save(page);
 
-            // 12 says feet, and a foot is 0.3048 m. The room is kept to the millimetre, so 3.6576 is stored as 3.658.
-            Assert.Equal(3.6576, PlaceStore.Places[room.Id].Map!.Width!.Value, 3);
-        }
-        finally
-        {
-            Lengths.Unit = LengthUnit.Centimetres;
-        }
+        // 12 says feet, and a foot is 0.3048 m. The room is kept to the millimetre, so 3.6576 is stored as 3.658.
+        Assert.Equal(3.6576, PlaceStore.Places[room.Id].Map!.Width!.Value, 3);
     }
 
     [Fact]

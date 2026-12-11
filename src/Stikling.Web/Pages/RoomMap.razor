@@ -3,6 +3,7 @@
 @implements IDisposable
 @inject RoomService RoomService
 @inject IPlantRepository PlantRepository
+@inject IPropagationRepository PropagationRepository
 @inject CoverPhotos Covers
 @inject PageScripts Page
 
@@ -35,7 +36,7 @@ else
             {
                 <p class="map-guess">@F(Strings.Moving.FromBeforeTheMove, Labels.Date(left))</p>
             }
-            else if (GuessLine is not null || Access.CanEdit)
+            else if (GuessLine is not null || Access.CanEdit || CanGoRound)
             {
                 <p class="map-guess">
                     @if (GuessLine is { } line)
@@ -43,14 +44,28 @@ else
                         <span>@line</span>
                     }
                     <IfCan Edit><a class="link-action" href="@ArrangeHref">@Strings.HomeMap.Arrange</a></IfCan>
+                    @if (CanGoRound)
+                    {
+                        <a class="link-action" href="round/@scene.RoomId?from=map">@Strings.Shared.RoomsGoRound</a>
+                    }
                 </p>
             }
         </div>
 
+        @* What the drawing is coloured by. Above the drawing on a phone, and under View and Turn on a wide screen. *@
+        <div class="map-colours btn-group segmented" role="radiogroup" aria-label="@Strings.HomeMap.Colours">
+            @foreach (var option in Enum.GetValues<MapColour>())
+            {
+                <input type="radio" class="btn-check" name="map-colour" id="map-colour-@option" autocomplete="off"
+                       checked="@(option == Colour)" @onchange="() => PickColour(option)" />
+                <label class="btn btn-outline-primary" for="map-colour-@option">@ColourName(option)</label>
+            }
+        </div>
+
         @* In Wall view the wall's shape, so the drawing is as tall as the wall is on a phone *@
-        <div class="map-stage @(view == RoomViewpoint.Wall ? "is-wall" : null)" style="@WallShape">
+        <div id="map-stage" class="map-stage @(view == RoomViewpoint.Wall ? "is-wall" : null)" style="@WallShape">
             <RoomDrawing @key="scene.RoomId" @ref="drawing" Scene="scene" View="view" SpotId="spotId" PlantId="plantId" Zoomed="zoomed"
-                         OnPick="PickOnDrawing" OnTurned="Turned" />
+                         Paint="paint" MovingFrom="MovingFrom" OnPick="PickOnDrawing" OnTurned="Turned" />
             @if (view == RoomViewpoint.Wall && !zoomed)
             {
                 <p class="map-wall-name" role="status">@RoomMapText.Wall(WallShown)</p>
@@ -77,39 +92,93 @@ else
         </div>
 
         <div class="map-side">
-            @if (Picked is var (plant, on))
+            @if (Colour != MapColour.Plants && rows.Count > 0)
+            {
+                var key = Key;
+                <MapKey Entries="key.Entries" Empty="@key.Empty" Note="@key.Note">
+                    @if (Colour == MapColour.Pests && pests is not null)
+                    {
+                        @foreach (var unmarked in pests.Unmarked)
+                        {
+                            <p class="map-key-case"><a href="pests/@unmarked.Id">@Labels.For(unmarked.Pest)</a>: @Strings.HomeMap.PestUnmarked</p>
+                        }
+                    }
+                </MapKey>
+            }
+
+            @if (moveMessage is not null)
+            {
+                <div class="map-moved" tabindex="-1" @ref="messageRef">
+                    <p>@moveMessage</p>
+                    @if (moveError is not null)
+                    {
+                        <p class="map-moved-error">@moveError</p>
+                    }
+                    @if (lastMove is { } move)
+                    {
+                        <div class="map-moved-actions">
+                            <button type="button" class="btn btn-outline-primary" disabled="@busy" @onclick="UndoAsync">@Strings.HomeMap.Undo</button>
+                            @if (movedToRoom is not null && movedToRoom != Id)
+                            {
+                                <a class="btn btn-outline-primary" href="@ShowItThereHref(move)">@Strings.HomeMap.ShowItThere</a>
+                            }
+                        </div>
+                        @if (cameIn)
+                        {
+                            <div class="map-came-in" role="group" aria-label="@Strings.Plants.ListCameInGroup">
+                                <p>@F(Strings.Plants.ListCameIn, Labels.Plants(1))</p>
+                                <div class="map-moved-actions">
+                                    <button type="button" class="btn btn-outline-primary" disabled="@busy" @onclick="QuarantineMovedAsync">@Strings.Plants.ListPutInQuarantine</button>
+                                    <button type="button" class="btn btn-outline-primary" disabled="@busy" @onclick="CheckedMovedAsync">@Strings.Plants.ListCheckedNoSigns</button>
+                                    <button type="button" class="btn btn-link" @onclick="NotNow">@Strings.Plants.ListNotNow</button>
+                                </div>
+                            </div>
+                        }
+                    }
+                </div>
+            }
+
+            @if (moving is { } moved)
+            {
+                <MapMovePanel Name="@moved.Name" Options="MoveOptions" Rooms="allRooms" Busy="busy"
+                              OnMove="MoveToAsync" OnMoveToRoom="MoveToRoomAsync" OnCancel="CancelMove" />
+            }
+            else if (Picked is var (item, on))
             {
                 <section class="map-card" aria-labelledby="map-card-name">
-                    <div class="item-thumb potted" aria-hidden="true">
-                        @if (Covers.Shown(plant.CoverPhotoId) is { } coverId)
-                        {
-                            <PhotoImage @key="coverId" PhotoId="coverId" />
-                        }
-                        else
-                        {
-                            <svg viewBox="0 0 24 24">@Icons.Sprout</svg>
-                        }
-                    </div>
+                    <SubjectThumb Subject="item.Subject" />
                     <div class="map-card-text">
                         <h2 id="map-card-name" tabindex="-1" @ref="cardName">
-                            @if (string.IsNullOrWhiteSpace(plant.Nickname) && plant.BotanicalName is not null)
+                            @if (item.Plant is { } plant && string.IsNullOrWhiteSpace(plant.Nickname) && plant.BotanicalName is not null)
                             {
                                 <BotanicalName Genus="@plant.Genus" Species="@plant.Species" Cultivar="@plant.Cultivar" Qualifier="@plant.NameQualifier" Note="@plant.NameNote" />
                             }
                             else
                             {
-                                @plant.DisplayName
+                                @item.Name
                             }
                         </h2>
-                        @if (!string.IsNullOrWhiteSpace(plant.Nickname) && plant.BotanicalName is not null)
+                        @if (item.Plant is { } named && !string.IsNullOrWhiteSpace(named.Nickname) && named.BotanicalName is not null)
                         {
-                            <p><BotanicalName Genus="@plant.Genus" Species="@plant.Species" Cultivar="@plant.Cultivar" Qualifier="@plant.NameQualifier" Note="@plant.NameNote" /></p>
+                            <p><BotanicalName Genus="@named.Genus" Species="@named.Species" Cultivar="@named.Cultivar" Qualifier="@named.NameQualifier" Note="@named.NameNote" /></p>
+                        }
+                        @if (item.Propagation is { } cutting)
+                        {
+                            <p>@Labels.Stage(cutting.Stage, cutting.Type)</p>
                         }
                         <p>@NameOf(on)</p>
+                        @if (ColourLine(item) is { } line)
+                        {
+                            <p>@line</p>
+                        }
                     </div>
                     <div class="map-card-actions">
-                        <a class="btn btn-primary" href="plants/@plant.Id">@Strings.HomeMap.OpenPlant</a>
-                        @if (on.Plants.Count > 1)
+                        <a class="btn btn-primary" href="@SubjectThumb.LinkTo(item.Subject)">@(item.Plant is not null ? Strings.HomeMap.OpenPlant : Strings.HomeMap.OpenCutting)</a>
+                        @if (CanMove)
+                        {
+                            <button type="button" class="btn btn-outline-primary" @onclick="() => StartMoveAsync(item)">@Strings.HomeMap.Move</button>
+                        }
+                        @if (on.Items.Count > 1)
                         {
                             <button type="button" class="btn btn-outline-primary" @onclick="BackToSpot">@(IsElsewhere(on) ? Strings.HomeMap.AllElsewhere : F(Strings.HomeMap.AllOnSpot, on.Name))</button>
                         }
@@ -129,38 +198,88 @@ else
             {
                 <h2 class="section-label">@Strings.HomeMap.ListHeading</h2>
                 <ul class="map-list">
-                    @foreach (var row in rows)
+                    @foreach (var row in RowsInOrder)
                     {
                         var open = spotId == row.Id;
+                        var seen = SeenOn(row);
+                        var toCheck = ToCheckOn(row);
                         <li @key="row.Id">
                             <button type="button" id="@RowId(row.Id)" class="map-row @(open ? "open" : null)" aria-expanded="@(open ? "true" : "false")"
                                     @onclick="() => PickInList(row)">
                                 <span class="map-row-text">
                                     <span class="item-name">@NameOf(row)</span>
-                                    <span class="map-row-count">@Plural.Of(row.Plants.Count, Strings.HomeMap.Plants_One, Strings.HomeMap.Plants_Other)</span>
+                                    <span class="map-row-count">@Held(row)</span>
+                                    @foreach (var lightLine in LightLines(row))
+                                    {
+                                        <span class="map-row-count">@lightLine</span>
+                                    }
                                 </span>
                                 <svg class="map-row-chevron" viewBox="0 0 24 24" aria-hidden="true">@Icons.ChevronRight</svg>
                             </button>
+                            @if (seen.Count > 0)
+                            {
+                                <div class="map-pests">
+                                    @foreach (var (pestCase, names) in seen)
+                                    {
+                                        <p><a href="pests/@pestCase.Id">@F(Strings.HomeMap.PestSeenOn, Labels.For(pestCase.Pest), names)</a></p>
+                                    }
+                                    @if (toCheck.Count > 0)
+                                    {
+                                        <p class="map-pests-hint">@Strings.HomeMap.PestCheckThese</p>
+                                        <ul class="map-checks">
+                                            @foreach (var (other, state) in toCheck)
+                                            {
+                                                <li @key="other.Id">
+                                                    <span class="map-check-text">
+                                                        <span class="map-plant-name">@other.Name</span>
+                                                        <span class="map-row-count">@CheckedText(state)</span>
+                                                    </span>
+                                                    @if (state.Mark == PestMark.ToCheck && other.Plant is { } toLook)
+                                                    {
+                                                        <IfCan Edit>
+                                                            <button type="button" class="btn btn-outline-primary btn-sm" disabled="@busy" @onclick="() => CheckedNoSignsAsync(toLook)">@Strings.Plants.ListCheckedNoSigns</button>
+                                                        </IfCan>
+                                                    }
+                                                </li>
+                                            }
+                                        </ul>
+                                    }
+                                </div>
+                            }
                             @if (open)
                             {
-                                @if (row.Plants.Count == 0)
+                                @if (row.Items.Count == 0)
                                 {
                                     <p class="map-none">@Strings.HomeMap.NothingHere</p>
                                 }
                                 else
                                 {
                                     <ul class="map-plants">
-                                        @foreach (var p in row.Plants)
+                                        @foreach (var item in row.Items)
                                         {
-                                            <li @key="p.Id">
-                                                <button type="button" class="map-plant @(plantId == p.Id ? "picked" : null)" aria-pressed="@(plantId == p.Id ? "true" : "false")"
-                                                        @onclick="() => Pick(row.Id, p.Id, fromDrawing: false)">
-                                                    <SubjectThumb Subject="p" />
-                                                    <span class="map-plant-name">@p.DisplayName</span>
+                                            <li @key="item.Id">
+                                                <button type="button" class="map-plant @(plantId == item.Id ? "picked" : null)" aria-pressed="@(plantId == item.Id ? "true" : "false")"
+                                                        @onclick="() => Pick(row.Id, item.Id, fromDrawing: false)">
+                                                    <SubjectThumb Subject="item.Subject" />
+                                                    <span class="map-plant-text">
+                                                        <span class="map-plant-name">@item.Name</span>
+                                                        @if (item.Propagation is { } cutting)
+                                                        {
+                                                            <span class="map-row-count">@Labels.Stage(cutting.Stage, cutting.Type)</span>
+                                                        }
+                                                        @if (ColourLine(item) is { } line)
+                                                        {
+                                                            <span class="map-row-count">@line</span>
+                                                        }
+                                                    </span>
                                                 </button>
                                             </li>
                                         }
                                     </ul>
+                                    @if (CanGoRound && !IsElsewhere(row))
+                                    {
+                                        <a class="link-action map-round" href="@RoundFrom(row)">@Strings.HomeMap.GoRoundFromHere</a>
+                                    }
                                 }
                             }
                         </li>
@@ -219,11 +338,11 @@ else
         await LoadAsync();
 
         // Opened at a plant or at a spot: straight to it. Only once, so it isn't picked again after the person looked elsewhere
-        if (gen != loadGeneration || !loaded || scene is null || openedFor == (Id, PlantId))
+        if (gen != loadGeneration || !loaded || scene is null || openedFor == (Id, PlantId ?? PropagationId))
             return;
-        openedFor = (Id, PlantId);
+        openedFor = (Id, PlantId ?? PropagationId);
         (view, spotId, plantId, zoomed, turn) = (RoomViewpoint.ThreeD, null, null, false, 0);
-        if (PlantId is { } wanted && rows.FirstOrDefault(s => s.Plants.Any(p => p.Id == wanted)) is { } stands)
+        if ((PlantId ?? PropagationId) is { } wanted && rows.FirstOrDefault(s => s.Items.Any(i => i.Id == wanted)) is { } stands)
             (spotId, plantId, zoomed) = (stands.Id, wanted, true);
         else if (data?.Spot is { } spot && rows.Any(s => s.Id == spot.Id))
             (spotId, zoomed) = (spot.Id, true);
@@ -244,10 +363,15 @@ else
             : [.. scene.Spots.OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase), .. scene.Elsewhere is { } rest ? [rest] : Array.Empty<SceneSpot>()];
 
         // A sync can have taken what was picked away, or put the plant on another spot
-        if (plantId is { } plant && rows.FirstOrDefault(s => s.Id == spotId)?.Plants.Any(p => p.Id == plant) != true)
+        if (plantId is { } plant && rows.FirstOrDefault(s => s.Id == spotId)?.Items.Any(i => i.Id == plant) != true)
             plantId = null;
         if (spotId is { } spot && rows.All(s => s.Id != spot))
             (spotId, zoomed) = (null, false);
+        if (moving is { } item && !rows.Any(s => s.Items.Any(i => i.Id == item.Id)))
+            moving = null;
+        await PaintAsync();
+        if (gen != loadGeneration)
+            return;
         loaded = true;
     }
 
@@ -256,6 +380,8 @@ else
     {
         if (PlantId is { } id && await PlantRepository.GetAsync(id) is { IsDeleted: false } plant)
             return ($"plants/{id}", plant.DisplayName);
+        if (PropagationId is { } cuttingId && await PropagationRepository.GetAsync(cuttingId) is { IsDeleted: false } cutting)
+            return ($"propagations/{cuttingId}", cutting.ListName);
         return found is null ? ("rooms-and-tags", Strings.Shared.RoomsTitle) : ($"rooms/{found.Room.Id}", found.Room.Name);
     }
 
@@ -268,9 +394,13 @@ else
     private string ArrangeHref =>
         $"rooms/{scene!.RoomId}/map/edit" + (spotId is { } id && id != scene.RoomId ? $"?spot={id}" : "");
 
-    private (Plant Plant, SceneSpot On)? Picked =>
-        plantId is { } id && rows.FirstOrDefault(s => s.Id == spotId) is { } on && on.Plants.FirstOrDefault(p => p.Id == id) is { } plant
-            ? (plant, on) : null;
+    private (MapItem Item, SceneSpot On)? Picked =>
+        plantId is { } id && rows.FirstOrDefault(s => s.Id == spotId) is { } on && on.Items.FirstOrDefault(i => i.Id == id) is { } item
+            ? (item, on) : null;
+
+    // "3 plants, 1 propagation"
+    private static string Held(SceneSpot row) =>
+        RoomText.Held(row.Items.Count(i => i.Plant is not null), row.Items.Count(i => i.Propagation is not null));
 
     // The plants on no spot have the room's id
     private bool IsElsewhere(SceneSpot spot) => spot.Id == scene!.RoomId;
@@ -287,10 +417,18 @@ else
     private string? WallShape => view != RoomViewpoint.Wall ? null
         : FormattableString.Invariant($"--map-wall-shape: {scene!.Height / (WallShown is MapWall.Left or MapWall.Right ? scene.Depth : scene.Width):0.###}");
 
-    private void PickOnDrawing(MapPick pick) => Pick(pick.SpotId, pick.PlantId, fromDrawing: true);
+    // While moving, the drawing only says where it goes
+    private async Task PickOnDrawing(MapPick pick)
+    {
+        if (moving is not null)
+            await MoveToAsync(pick.SpotId);
+        else
+            Pick(pick.SpotId, pick.PlantId, fromDrawing: true);
+    }
 
     private void PickInList(SceneSpot row)
     {
+        ClearMoved();
         // Picking the open one again goes back to the whole room
         if (spotId == row.Id)
             ZoomOut();
@@ -302,6 +440,9 @@ else
     {
         if (rows.FirstOrDefault(s => s.Id == spot) is not { } picked)
             return;
+        // Undo is there until something else is picked
+        if (lastMove is not null && plant != lastMove.Id)
+            ClearMoved();
 
         (spotId, plantId, zoomed) = (spot, plant, true);
         // What stands in the middle of the room is on no wall
@@ -321,7 +462,11 @@ else
         focusSpot = spotId;
     }
 
-    private void ZoomOut() => (spotId, plantId, zoomed) = (null, null, false);
+    private void ZoomOut()
+    {
+        (spotId, plantId, zoomed) = (null, null, false);
+        ClearMoved();
+    }
 
     private void Look(RoomViewpoint chosen)
     {
@@ -352,6 +497,12 @@ else
             {
                 focusCard = false;
                 await cardName.FocusAsync(focusWithoutScroll);
+            }
+            // What was said is read out already, so only the keyboard goes on from it
+            else if (focusMessage)
+            {
+                focusMessage = false;
+                await messageRef.FocusAsync();
             }
         }
         catch (JSDisconnectedException)

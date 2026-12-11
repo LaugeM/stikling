@@ -402,6 +402,9 @@
   <data name="Dec2026NotLogged" xml:space="preserve">
     <value>"Jeg har mistet overblikket over vandingen" spørger nu hvornår du stoppede med at logge, så det du loggede før, stadig tæller. Perioden står på plantens side, hvor du kan rette eller fjerne den.</value>
   </data>
+  <data name="Dec2026MapActions" xml:space="preserve">
+    <value>Kortet over et rum viser nu også dine stiklinger, og du kan flytte en plante ved at trykke på dens nye plads. Du kan også farve det efter hvornår du sidst vandede, det lys du har målt eller skadedyr.</value>
+  </data>
   <data name="Dec2026HomeMap" xml:space="preserve">
     <value>Hvert rum har et kort der viser hvor planterne står. Åbn det fra rummets side eller med "Vis på kortet" på en plante.</value>
   </data>

@@ -1,11 +1,17 @@
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using Stikling.Core.Care;
+using Stikling.Core.Lights;
 using Stikling.Core.Models;
 using Stikling.Core.People;
+using Stikling.Core.Pests;
 using Stikling.Core.Plants;
 using Stikling.Core.Propagations;
+using Stikling.Core.Readings;
 using Stikling.Core.Rooms;
+using Stikling.Core.Settings;
+using Stikling.Core.Timeline;
 using Stikling.Web.Services;
 using RoomMapEditPage = Stikling.Web.Pages.RoomMapEdit;
 using RoomMapPage = Stikling.Web.Pages.RoomMap;
@@ -20,6 +26,20 @@ public abstract class RoomMapTestSupport : BunitContext, IAsyncLifetime
 {
     private readonly InMemoryPlaces placeStore = new();
     private readonly InMemoryPlants plantStore = new();
+    private readonly InMemoryPropagations propagationStore = new();
+    private readonly InMemoryTimeline timelineStore = new();
+    private readonly InMemoryCareLogs careLogStore = new();
+    private readonly InMemoryCuttingLogs cuttingLogStore = new();
+    private readonly InMemoryReadings readingStore = new();
+    private readonly InMemoryGrowLights growLightStore = new();
+    private readonly InMemoryPestCases pestCaseStore = new();
+    private readonly InMemoryPestTreatments pestTreatmentStore = new();
+
+    /// <summary>The clock the pages get: one fixed day, so "today" and "3 days ago" don't move between runs.</summary>
+    protected static readonly TimeProvider Clock = new FixedTimeProvider(new DateTimeOffset(2026, 6, 15, 12, 0, 0, TimeSpan.Zero));
+
+    /// <summary>Today, as the pages see it.</summary>
+    protected static DateOnly Today => Clock.Today();
 
     protected RoomMapTestSupport()
     {
@@ -35,18 +55,40 @@ public abstract class RoomMapTestSupport : BunitContext, IAsyncLifetime
         var pageScripts = JSInterop.SetupModule("./js/page.js");
         pageScripts.Mode = JSRuntimeMode.Loose;
 
-        var propagations = EmptyRepository.Of<IPropagationRepository>();
-        Rooms = new RoomService(placeStore, plantStore, propagations);
+        Rooms = new RoomService(placeStore, plantStore, propagationStore);
 
         Services.AddSingleton<IPlaceRepository>(placeStore);
         Services.AddSingleton<IPlantRepository>(plantStore);
-        Services.AddSingleton(propagations);
+        Services.AddSingleton<IPropagationRepository>(propagationStore);
         Services.AddSingleton(Rooms);
+
+        // The map page reads the colours and can move a plant, so it asks for the logs, readings,
+        // lights, pest cases and the move service too. They keep what a test saves in them
+        Services.AddSingleton<ITimelineRepository>(timelineStore);
+        Services.AddSingleton<ICareLogRepository>(careLogStore);
+        Services.AddSingleton<IPropagationCareLogRepository>(cuttingLogStore);
+        Services.AddSingleton<IPlaceReadingRepository>(readingStore);
+        Services.AddSingleton<IGrowLightRepository>(growLightStore);
+        Services.AddSingleton<IPestCaseRepository>(pestCaseStore);
+        Services.AddSingleton<IPestTreatmentRepository>(pestTreatmentStore);
+        Services.AddSingleton(new SettingsService(EmptyRepository.Of<ISettingsRepository>()));
+        Services.AddSingleton(new Announcer());
+        var plantService = new PlantService(plantStore, timelineStore, Clock);
+        Services.AddSingleton(plantService);
+        var propagationService = new PropagationService(propagationStore, plantStore, timelineStore,
+            cuttingLogStore, careLogStore, EmptyRepository.Of<IPhotoRepository>(), Clock);
+        Services.AddSingleton(propagationService);
+        var lightService = new GrowLightService(growLightStore, places: placeStore);
+        Services.AddSingleton(lightService);
+        Services.AddSingleton(new PlaceMoves(placeStore, plantStore, propagationStore, timelineStore,
+            plantService, propagationService, lightService));
         Services.AddScoped(_ => new RoomMapView(JSInterop.JSRuntime));
         Services.AddScoped(_ => new PageScripts(JSInterop.JSRuntime));
         Services.AddSingleton(Sync());
 
         this.AddTileServices();
+        // After the tile services, so the pages' own clock is the fixed one
+        Services.AddSingleton(Clock);
     }
 
     public Task InitializeAsync() => Task.CompletedTask;
@@ -59,6 +101,30 @@ public abstract class RoomMapTestSupport : BunitContext, IAsyncLifetime
 
     /// <summary>Every plant, as the pages save them.</summary>
     protected InMemoryPlants PlantStore => plantStore;
+
+    /// <summary>Every cutting, as the pages save them.</summary>
+    protected InMemoryPropagations PropagationStore => propagationStore;
+
+    /// <summary>The history entries of a test.</summary>
+    protected InMemoryTimeline TimelineStore => timelineStore;
+
+    /// <summary>The plant care log entries of a test.</summary>
+    protected InMemoryCareLogs CareLogStore => careLogStore;
+
+    /// <summary>The cutting care log entries of a test.</summary>
+    protected InMemoryCuttingLogs CuttingLogStore => cuttingLogStore;
+
+    /// <summary>The light readings of a test.</summary>
+    protected InMemoryReadings ReadingStore => readingStore;
+
+    /// <summary>The grow lights of a test.</summary>
+    protected InMemoryGrowLights GrowLightStore => growLightStore;
+
+    /// <summary>The pest cases of a test.</summary>
+    protected InMemoryPestCases PestCaseStore => pestCaseStore;
+
+    /// <summary>The pest treatments of a test.</summary>
+    protected InMemoryPestTreatments PestTreatmentStore => pestTreatmentStore;
 
     /// <summary>The rooms service over the places and plants in memory.</summary>
     protected RoomService Rooms { get; }
@@ -106,9 +172,67 @@ public abstract class RoomMapTestSupport : BunitContext, IAsyncLifetime
         return plant;
     }
 
+    /// <summary>An active cutting standing in a place, at a stage of its own.</summary>
+    protected async Task<Propagation> AddCuttingAsync(Place place, string name,
+        PropagationType type = PropagationType.Cutting, PropagationStage stage = PropagationStage.Rooting)
+    {
+        var cutting = new Propagation
+        {
+            Nickname = name,
+            Type = type,
+            Stage = stage,
+            PlaceId = place.Id,
+            StartedOn = Today.AddDays(-10)
+        };
+        await propagationStore.SaveAsync(cutting);
+        return cutting;
+    }
+
+    /// <summary>A watering of a plant, logged on a day.</summary>
+    protected async Task<CareLog> AddWateringAsync(Plant plant, DateOnly day)
+    {
+        var log = new CareLog { PlantId = plant.Id, OccurredOn = day, Kind = CareKind.Watered };
+        await careLogStore.SaveAsync(log);
+        return log;
+    }
+
+    /// <summary>A light reading taken at a place, in whole lux.</summary>
+    protected async Task<PlaceReading> AddReadingAsync(Place spot, int lux, DateOnly? day = null)
+    {
+        var reading = new PlaceReading { PlaceId = spot.Id, Day = day ?? Today, Lux = lux };
+        await readingStore.SaveAsync(reading);
+        return reading;
+    }
+
+    /// <summary>An open pest case, over picked plants or a room, with the plants it was seen on.</summary>
+    protected async Task<PestCase> AddPestCaseAsync(Pest pest, DateOnly startedOn, PestScope scope,
+        IReadOnlyList<Guid>? plants = null, IReadOnlyList<Guid>? foundOn = null, Guid? placeId = null)
+    {
+        var pestCase = new PestCase
+        {
+            Pest = pest,
+            StartedOn = startedOn,
+            Status = PestCaseStatus.Active,
+            Scope = scope,
+            PlantIds = [.. plants ?? []],
+            FoundOnPlantIds = [.. foundOn ?? []],
+            PlaceId = placeId
+        };
+        await pestCaseStore.SaveAsync(pestCase);
+        return pestCase;
+    }
+
+    /// <summary>A room the app counts as outside, like a balcony.</summary>
+    protected async Task<Place> AddOutdoorRoomAsync(string name)
+    {
+        var room = new Place { Name = name, Outdoors = true };
+        await placeStore.SaveAsync(room);
+        return room;
+    }
+
     // The runner only has its Received event used, so nothing it is built from is touched
     private static SyncRunner Sync() =>
-        new(null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, TimeProvider.System);
+        new(null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, Clock);
 }
 
 /// <summary>The rooms and spots of a test, kept the way the app keeps them.</summary>
@@ -164,4 +288,117 @@ public sealed class InMemoryPlants : IPlantRepository
 
     public Task<bool> IsDeletedAsync(Guid id) =>
         Task.FromResult(Plants.TryGetValue(id, out var plant) && plant.IsDeleted);
+}
+
+/// <summary>A clock that always says the same moment, so the pages' "today" is stable in tests.</summary>
+public sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
+{
+    public override DateTimeOffset GetUtcNow() => now;
+
+    public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+}
+
+/// <summary>The four methods every kind of stored record shares, kept in memory in a dictionary.</summary>
+public abstract class InMemoryRecords<T> : IRepository<T> where T : Entity
+{
+    public Dictionary<Guid, T> Records { get; } = [];
+
+    public Task<IReadOnlyList<T>> GetAllAsync() =>
+        Task.FromResult<IReadOnlyList<T>>([.. Records.Values.Where(r => !r.IsDeleted)]);
+
+    public Task<T?> GetAsync(Guid id) =>
+        Task.FromResult(Records.TryGetValue(id, out var record) && !record.IsDeleted ? record : null);
+
+    public Task SaveAsync(T item)
+    {
+        Records[item.Id] = item;
+        return Task.CompletedTask;
+    }
+
+    public Task DeleteAsync(Guid id)
+    {
+        if (Records.TryGetValue(id, out var record))
+            record.DeletedAt = DateTimeOffset.UtcNow;
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>The cuttings of a test, kept the way the app keeps them.</summary>
+public sealed class InMemoryPropagations : InMemoryRecords<Propagation>, IPropagationRepository
+{
+    public Task<bool> IsDeletedAsync(Guid id) =>
+        Task.FromResult(Records.TryGetValue(id, out var propagation) && propagation.IsDeleted);
+}
+
+/// <summary>The plant care log of a test.</summary>
+public sealed class InMemoryCareLogs : InMemoryRecords<CareLog>, ICareLogRepository;
+
+/// <summary>The cutting care log of a test.</summary>
+public sealed class InMemoryCuttingLogs : InMemoryRecords<PropagationCareLog>, IPropagationCareLogRepository;
+
+/// <summary>The light readings of a test.</summary>
+public sealed class InMemoryReadings : InMemoryRecords<PlaceReading>, IPlaceReadingRepository;
+
+/// <summary>The grow lights of a test.</summary>
+public sealed class InMemoryGrowLights : InMemoryRecords<GrowLight>, IGrowLightRepository;
+
+/// <summary>The pest cases of a test.</summary>
+public sealed class InMemoryPestCases : InMemoryRecords<PestCase>, IPestCaseRepository;
+
+/// <summary>The pest treatments of a test.</summary>
+public sealed class InMemoryPestTreatments : InMemoryRecords<PestTreatment>, IPestTreatmentRepository;
+
+/// <summary>The history of a test, kept the way the app keeps it.</summary>
+public sealed class InMemoryTimeline : ITimelineRepository
+{
+    public List<TimelineEntry> Entries { get; } = [];
+
+    private IReadOnlyList<TimelineEntry> Live => [.. Entries.Where(e => !e.IsDeleted)];
+
+    public Task<IReadOnlyList<TimelineEntry>> GetForAsync(Guid subjectId) =>
+        Task.FromResult<IReadOnlyList<TimelineEntry>>([.. Live.Where(e => e.SubjectId == subjectId).OrderByDescending(e => e.OccurredAt)]);
+
+    public Task<IReadOnlyDictionary<Guid, TimelineEntry>> GetLatestPerSubjectAsync() =>
+        Task.FromResult<IReadOnlyDictionary<Guid, TimelineEntry>>(
+            Live.GroupBy(e => e.SubjectId).ToDictionary(g => g.Key, g => g.OrderByDescending(e => e.OccurredAt).First()));
+
+    public Task<IReadOnlyList<TimelineEntry>> GetRecentAsync(
+        int count, IReadOnlySet<Guid> subjectIds, DateTimeOffset since, IReadOnlySet<Guid>? referencePhotoIds = null) =>
+        Task.FromResult<IReadOnlyList<TimelineEntry>>(
+            [.. Live.Where(e => e.OccurredAt >= since && subjectIds.Contains(e.SubjectId)).OrderByDescending(e => e.OccurredAt).Take(count)]);
+
+    public Task<IReadOnlyList<TimelineEntry>> GetPlantChangesAsync() =>
+        Task.FromResult<IReadOnlyList<TimelineEntry>>(
+            [.. Live.Where(e => e.Kind == TimelineKind.Change && e.SubjectType == SubjectType.Plant)]);
+
+    public Task<IReadOnlyDictionary<Guid, DateTimeOffset>> GetLastActivityBeforeAsync(DateTimeOffset before) =>
+        Task.FromResult<IReadOnlyDictionary<Guid, DateTimeOffset>>(
+            Live.Where(e => e.OccurredAt < before).GroupBy(e => e.SubjectId).ToDictionary(g => g.Key, g => g.Max(e => e.OccurredAt)));
+
+    public Task<IReadOnlyList<TimelineEntry>> GetComingBackAsync() =>
+        Task.FromResult<IReadOnlyList<TimelineEntry>>([]);
+
+    public Task<IReadOnlyList<TimelineEntry>> GetSinceAsync(DateTimeOffset since) =>
+        Task.FromResult<IReadOnlyList<TimelineEntry>>([.. Live.Where(e => e.OccurredAt >= since)]);
+
+    public Task AddAsync(TimelineEntry entry)
+    {
+        Entries.RemoveAll(e => e.Id == entry.Id);
+        Entries.Add(entry);
+        return Task.CompletedTask;
+    }
+
+    public Task UpdateAsync(TimelineEntry entry)
+    {
+        Entries.RemoveAll(e => e.Id == entry.Id);
+        Entries.Add(entry);
+        return Task.CompletedTask;
+    }
+
+    public Task DeleteAsync(Guid id)
+    {
+        if (Entries.FirstOrDefault(e => e.Id == id) is { } entry)
+            entry.DeletedAt = DateTimeOffset.UtcNow;
+        return Task.CompletedTask;
+    }
 }

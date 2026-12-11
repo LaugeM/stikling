@@ -102,6 +102,10 @@ else if (pos >= queue.Count)
         }
         <div class="round-end-actions">
             <a class="btn btn-primary" href="">@Strings.Care.RoundBackToTodayButton</a>
+            @if (FromMap)
+            {
+                <a class="btn btn-outline-primary" href="@BackHref">@Strings.HomeMap.ShowMap</a>
+            }
             @if (summary.Skipped > 0)
             {
                 <button type="button" class="btn btn-outline-primary" @onclick="GoThroughSkipped">
@@ -299,6 +303,10 @@ else
     [SupplyParameterFromQuery(Name = "daily")]
     public bool Daily { get; set; }
 
+    /// <summary>A spot in the room to start with, from its map. The round goes on through the room after it.</summary>
+    [SupplyParameterFromQuery(Name = "start")]
+    public Guid? Start { get; set; }
+
     // The two rounds that aren't a room have no place id
     private bool IsBack => PlaceId == Guid.Empty
         && Navigation.ToBaseRelativePath(Navigation.Uri).StartsWith("round/back", StringComparison.OrdinalIgnoreCase);
@@ -311,9 +319,18 @@ else
     // From the page of a room it goes back there, with the name of the room as the link
     private bool FromRoom => From == "room" && PlaceId != Guid.Empty && places.Find(PlaceId) is not null;
 
-    private string BackHref => FromRoom ? $"rooms/{PlaceId}" : From switch { "plants" => "plants", "rooms" => "rooms-and-tags", _ => "" };
+    // From a room's map it goes back to the map, at the spot the round started from
+    private bool FromMap => From == "map" && PlaceId != Guid.Empty && places.Find(PlaceId) is not null;
 
-    private string BackLabel => FromRoom ? places.NameOf(PlaceId)! : From switch { "plants" => Strings.Care.RoundBackPlants, "rooms" => Strings.Care.RoundBackRooms, _ => Strings.Care.RoundBackToday };
+    // A start that isn't a spot in this room is left out, and the round starts as usual
+    private Guid? StartSpot => Start is { } start && places.Find(start) is { } spot && spot.Id != places.Find(PlaceId)?.Id
+        && places.RoomOf(spot.Id)?.Id == places.Find(PlaceId)?.Id ? spot.Id : null;
+
+    private string BackHref => FromRoom ? $"rooms/{PlaceId}" : FromMap ? $"rooms/{StartSpot ?? PlaceId}/map"
+        : From switch { "plants" => "plants", "rooms" => "rooms-and-tags", _ => "" };
+
+    private string BackLabel => FromRoom || FromMap ? places.NameOf(FromMap ? StartSpot ?? PlaceId : PlaceId)!
+        : From switch { "plants" => Strings.Care.RoundBackPlants, "rooms" => Strings.Care.RoundBackRooms, _ => Strings.Care.RoundBackToday };
 
     private string Title => IsBack ? Strings.Care.AwayLookFirst : IsNext ? Strings.Care.RoundTitleNext : IsDue ? Strings.Care.RoundTitleDue : places.NameOf(PlaceId) ?? Strings.Care.RoundGoingRound;
 
@@ -487,6 +504,8 @@ else
             cards = GoingRoundLogic.ForPlace(
                 PlaceId, plants, propagations, careLogs, plantChanges, id => pots.GetValueOrDefault(id), lights, places,
                 stretches, hemisphere, Time, wateringOn, await putOffsTask);
+            if (StartSpot is { } start)
+                cards = GoingRoundLogic.StartingAt(cards, start, places);
         }
 
         if (gen != loadGeneration)

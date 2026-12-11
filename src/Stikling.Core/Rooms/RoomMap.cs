@@ -3,7 +3,7 @@ using Stikling.Core.Models;
 namespace Stikling.Core.Rooms;
 
 /// <summary>
-/// The map of a room: where its spots are and which plants stand on them. What is stored on
+/// The map of a room: where its spots are and which plants and cuttings stand on them. What is stored on
 /// <see cref="Place.Map"/> is drawn as it is, and the rest is worked out the same way every time, so a
 /// room that was never arranged has a map too. Looking at a map saves nothing.
 /// </summary>
@@ -13,7 +13,7 @@ namespace Stikling.Core.Rooms;
 /// </remarks>
 public static partial class RoomMap
 {
-    /// <summary>How many plants are drawn on a spot. The rest are only counted.</summary>
+    /// <summary>How many plants and cuttings are drawn on a spot. The rest are only counted.</summary>
     public const int MostShown = 12;
 
     /// <summary>How high the walls of a room are, in metres, unless it's set.</summary>
@@ -38,15 +38,15 @@ public static partial class RoomMap
 
     /// <summary>The room as it is drawn.</summary>
     /// <param name="places">Every room and spot, for finding the spots of the room and what was merged into them.</param>
-    /// <param name="plants">Any plants. The ones that aren't in the room, or in the collection, are left out.</param>
+    /// <param name="items">Any plants and cuttings. The ones that aren't in the room, in the collection or still active are left out.</param>
     /// <param name="drafts">Maps to draw instead of the stored ones, by the id of the room or spot, while they are being arranged.</param>
     public static RoomScene Build(
-        Place room, Places places, IEnumerable<Plant> plants, IReadOnlyDictionary<Guid, PlaceMap>? drafts = null)
+        Place room, Places places, IEnumerable<MapItem> items, IReadOnlyDictionary<Guid, PlaceMap>? drafts = null)
     {
         PlaceMap? MapFor(Place place) =>
             drafts is not null && drafts.TryGetValue(place.Id, out var draft) ? draft : place.Map;
 
-        var byPlace = InWalkingOrder(room, places, plants).ToLookup(p => places.Find(p.PlaceId)!.Id);
+        var byPlace = InWalkingOrder(room, places, items).ToLookup(i => places.Find(i.PlaceId)!.Id);
         var spots = places.SpotsIn(room.Id)
             .Where(s => s.Id != room.Id)
             .Select(s => new DrawnSpot(s, MapFor(s), byPlace[s.Id].ToList()))
@@ -240,13 +240,13 @@ public static partial class RoomMap
     {
         var box = spot.BoxIn(roomWidth, roomDepth);
         var (z0, z1, levels) = HeightsOf(spot, roomHeight);
-        var (shown, scale) = Stand(spot.Plants.Take(MostShown).ToList(), spot.Kind, spot.WallOrMiddle, box, levels);
+        var (shown, scale) = Stand(spot.Items.Take(MostShown).ToList(), spot.Kind, spot.WallOrMiddle, box, levels);
 
         return new SceneSpot(
             spot.Place.Id, spot.Place.Name, spot.Kind, spot.WallOrMiddle, spot.ShareX ?? 0.5, spot.ShareY ?? 0.5,
             box.X, box.Y, box.W, box.D, z0, z1, levels, scale,
             SpotSizeOf(spot.Kind, spot.Width, spot.Depth, spot.Height),
-            spot.Plants, shown, spot.Guessed);
+            spot.Items, shown, spot.Guessed);
     }
 
     private static (double Z0, double Z1, IReadOnlyList<double> Levels) HeightsOf(DrawnSpot spot, double ceiling)
@@ -283,17 +283,17 @@ public static partial class RoomMap
     /// <summary>A spot on its way to being drawn: what is stored for it, and what is worked out where nothing is.</summary>
     private sealed class DrawnSpot
     {
-        public DrawnSpot(Place place, PlaceMap? stored, IReadOnlyList<Plant> plants)
+        public DrawnSpot(Place place, PlaceMap? stored, IReadOnlyList<MapItem> items)
         {
             var map = stored?.Copy() ?? new PlaceMap();
             Tidy(map);
 
             Place = place;
-            Plants = plants;
+            Items = items;
             Guessed = !IsArranged(map, isSpot: true);
             Kind = map.Kind ?? GuessKind(place.Name) ?? SpotKind.Table;
 
-            var usual = SpotMeasures(Kind, plants.Count switch { <= 3 => MapSize.Small, <= 8 => MapSize.Medium, _ => MapSize.Large });
+            var usual = SpotMeasures(Kind, items.Count switch { <= 3 => MapSize.Small, <= 8 => MapSize.Medium, _ => MapSize.Large });
             Width = map.Width ?? usual.Width;
             Depth = map.Depth ?? usual.Depth;
             Height = map.Height ?? usual.Height;
@@ -306,7 +306,7 @@ public static partial class RoomMap
         }
 
         public Place Place { get; }
-        public IReadOnlyList<Plant> Plants { get; }
+        public IReadOnlyList<MapItem> Items { get; }
 
         /// <summary>Nothing is stored for it.</summary>
         public bool Guessed { get; }

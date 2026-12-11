@@ -30,6 +30,17 @@
     --pa-alert: #b3261e;
     --pa-alert-soft: #fbe3e0;
 
+    /* The room map's two scales, the only blue and yellow in the app. Last watered goes from the
+       newest (strong blue) to the oldest (pale, still blue, never grey). Light goes from dark to
+       bright, since it is about how bright the place is. */
+    --pa-map-water-1: #1f5f94;
+    --pa-map-water-2: #5b96c4;
+    --pa-map-water-3: #a7c8e4;
+    --pa-map-light-1: #7d8a80;
+    --pa-map-light-2: #a9b08f;
+    --pa-map-light-3: #dccb7a;
+    --pa-map-light-4: #f6dd6a;
+
     /* Delete buttons and links use the same red as pests, so the app has one red */
     --bs-danger: var(--pa-alert);
     --bs-danger-rgb: 179, 38, 30;
@@ -133,6 +144,14 @@
     --pa-alert: #ff978b;
     --pa-alert-soft: #3d1c1a;
 
+    --pa-map-water-1: #8cc8f5;
+    --pa-map-water-2: #4f8fc0;
+    --pa-map-water-3: #38678a;
+    --pa-map-light-1: #414c45;
+    --pa-map-light-2: #6c7258;
+    --pa-map-light-3: #b8a64f;
+    --pa-map-light-4: #f2d659;
+
     --bs-danger: var(--pa-alert);
     --bs-danger-rgb: 255, 151, 139;
     --bs-danger-text-emphasis: var(--pa-alert);
@@ -172,6 +191,9 @@ html[data-text-size="largest"] {
     --pa-green-dark: #123f25;
     --pa-clay: #8f4026;
     --pa-alert: #8c1d17;
+    --pa-map-water-1: #0f4470;
+    --pa-map-water-2: #3d7fb0;
+    --pa-map-water-3: #7fa8cc;
 
     --bs-primary-rgb: 31, 107, 63;
     --bs-link-color-rgb: 18, 63, 37;
@@ -191,6 +213,9 @@ html[data-text-size="largest"] {
     --pa-green-dark: #b5f0cc;
     --pa-clay: #f0a581;
     --pa-alert: #ffb4aa;
+    --pa-map-water-1: #b5ddff;
+    --pa-map-water-2: #6fb0e2;
+    --pa-map-water-3: #4a7ca3;
 
     --bs-primary-rgb: 143, 224, 176;
     --bs-link-color-rgb: 181, 240, 204;

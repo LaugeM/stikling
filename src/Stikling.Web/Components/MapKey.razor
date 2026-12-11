@@ -1,0 +1,43 @@
+@* The key under a room's map: what each colour in the drawing means, as text with a swatch, for what is in the room
+   now. The list on the page says the same of each thing in words, so nothing depends on seeing the colour. *@
+
+<section class="map-key" aria-label="@Strings.HomeMap.KeyLabel">
+    @if (Empty is not null)
+    {
+        <p class="map-key-empty">@Empty</p>
+    }
+    else if (Entries.Count > 0)
+    {
+        <ul class="map-key-list">
+            @foreach (var entry in Entries)
+            {
+                <li><span class="map-swatch swatch-@entry.Swatch" aria-hidden="true"></span>@entry.Label</li>
+            }
+        </ul>
+    }
+    @if (Note is not null)
+    {
+        <p class="map-key-note">@Note</p>
+    }
+    @ChildContent
+</section>
+
+@code {
+    /// <summary>One line of the key.</summary>
+    /// <param name="Swatch">The end of the swatch's class name, the same as the tone or mark in the drawing.</param>
+    public sealed record Entry(string Swatch, string Label);
+
+    [Parameter]
+    public IReadOnlyList<Entry> Entries { get; set; } = [];
+
+    /// <summary>Said in place of the entries when the colour has nothing to show in this room.</summary>
+    [Parameter]
+    public string? Empty { get; set; }
+
+    /// <summary>A quiet line under the entries, on what the colour is from.</summary>
+    [Parameter]
+    public string? Note { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

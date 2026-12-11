@@ -305,4 +305,184 @@
     <value>One shelf more</value>
     <comment>For screen readers: button with a plus.</comment>
   </data>
+  <data name="Colours" xml:space="preserve">
+    <value>Colours</value>
+    <comment>Label of the control that picks what the drawing is coloured by.</comment>
+  </data>
+  <data name="ColourPlants" xml:space="preserve">
+    <value>Plants</value>
+    <comment>Colour option: the plants' own colours.</comment>
+  </data>
+  <data name="ColourWatered" xml:space="preserve">
+    <value>Last watered</value>
+    <comment>Colour option: by when each was last watered.</comment>
+  </data>
+  <data name="ColourLight" xml:space="preserve">
+    <value>Light</value>
+    <comment>Colour option: by the light measured at each spot.</comment>
+  </data>
+  <data name="ColourPests" xml:space="preserve">
+    <value>Pests</value>
+    <comment>Colour option: by open pest cases.</comment>
+  </data>
+  <data name="KeyLabel" xml:space="preserve">
+    <value>What the colours mean</value>
+    <comment>For screen readers: the key under the drawing.</comment>
+  </data>
+  <data name="WaterWeek" xml:space="preserve">
+    <value>Within a week</value>
+    <comment>Key: last watered 0 to 6 days ago.</comment>
+  </data>
+  <data name="WaterTwoWeeks" xml:space="preserve">
+    <value>1 to 2 weeks ago</value>
+    <comment>Key: last watered 7 to 13 days ago.</comment>
+  </data>
+  <data name="WaterLonger" xml:space="preserve">
+    <value>Over 2 weeks ago</value>
+    <comment>Key: last watered 14 days ago or more.</comment>
+  </data>
+  <data name="WaterNotLogged" xml:space="preserve">
+    <value>Not logged</value>
+    <comment>Key and list: no watering logged, or the log can't be trusted.</comment>
+  </data>
+  <data name="WaterNote" xml:space="preserve">
+    <value>When it was last logged, nothing more. It doesn't say what needs water.</value>
+    <comment>Under the key for Last watered.</comment>
+  </data>
+  <data name="WaterNone" xml:space="preserve">
+    <value>No watering is logged for anything in this room.</value>
+    <comment>Last watered, when nothing in the room has a watering logged.</comment>
+  </data>
+  <data name="WateredAgo" xml:space="preserve">
+    <value>Watered {0}</value>
+    <comment>In the list. {0} is how long ago, like 'today' or '9 days ago'.</comment>
+  </data>
+  <data name="WaterChangedAgo" xml:space="preserve">
+    <value>Water changed {0}</value>
+    <comment>In the list, for a cutting in water. {0} is how long ago.</comment>
+  </data>
+  <data name="DaysTag" xml:space="preserve">
+    <value>{0}d</value>
+    <comment>Short tag on the drawing: days since last watered.</comment>
+  </data>
+  <data name="LightNote" xml:space="preserve">
+    <value>From the newest light reading at each spot. A reading is one moment on one day.</value>
+    <comment>Under the key for Light.</comment>
+  </data>
+  <data name="LightLow" xml:space="preserve">
+    <value>Low, under {0}</value>
+    <comment>Key. {0} is light with its unit, like '2,153 lux'.</comment>
+  </data>
+  <data name="LightMedium" xml:space="preserve">
+    <value>Medium, {0} to {1}</value>
+    <comment>Key. {0} and {1} are light with its unit.</comment>
+  </data>
+  <data name="LightBright" xml:space="preserve">
+    <value>Bright, {0} to {1}</value>
+    <comment>Key. {0} and {1} are light with its unit.</comment>
+  </data>
+  <data name="LightVeryBright" xml:space="preserve">
+    <value>Very bright, over {0}</value>
+    <comment>Key. {0} is light with its unit.</comment>
+  </data>
+  <data name="LightNoReading" xml:space="preserve">
+    <value>No reading</value>
+    <comment>Key and list: a spot nobody has measured.</comment>
+  </data>
+  <data name="LightNone" xml:space="preserve">
+    <value>No light is measured in this room yet. Add a reading on a spot's page and it gets its colour here.</value>
+    <comment>Light, when nothing in the room has a reading.</comment>
+  </data>
+  <data name="LightReading" xml:space="preserve">
+    <value>{0} on {1}</value>
+    <comment>In the list under a spot. {0} is the light, like '1,800 lux', {1} the day.</comment>
+  </data>
+  <data name="UnderGrowLight" xml:space="preserve">
+    <value>Under a grow light: {0}</value>
+    <comment>In the list under a spot. {0} is the names of the lights.</comment>
+  </data>
+  <data name="PestsSeen" xml:space="preserve">
+    <value>Pests seen</value>
+    <comment>Key and list: the pest was seen on this plant.</comment>
+  </data>
+  <data name="PestsToCheck" xml:space="preserve">
+    <value>On the same spot, to check</value>
+    <comment>Key and list: stands with a plant that has pests.</comment>
+  </data>
+  <data name="PestsChecked" xml:space="preserve">
+    <value>On the same spot, checked</value>
+    <comment>Key and list: stands with a plant that has pests, and was checked.</comment>
+  </data>
+  <data name="PestsInCase" xml:space="preserve">
+    <value>In an open case</value>
+    <comment>Key and list: covered by an open pest case.</comment>
+  </data>
+  <data name="PestSeenOn" xml:space="preserve">
+    <value>{0} seen on {1}.</value>
+    <comment>In the list. {0} is the pest, like 'Spider mites', {1} the plant.</comment>
+  </data>
+  <data name="PestCheckThese" xml:space="preserve">
+    <value>Check these too, they stand on the same spot.</value>
+    <comment>In the list, over the plants that stand with one that has pests.</comment>
+  </data>
+  <data name="PestUnmarked" xml:space="preserve">
+    <value>No plant is marked as having them yet.</value>
+    <comment>After the name of a pest case for the whole room.</comment>
+  </data>
+  <data name="PestsNone" xml:space="preserve">
+    <value>No open pest cases for anything in this room.</value>
+    <comment>Pests, when no open case covers anything in the room.</comment>
+  </data>
+  <data name="Move" xml:space="preserve">
+    <value>Move</value>
+    <comment>Button on the card of a plant or cutting.</comment>
+  </data>
+  <data name="MoveWhere" xml:space="preserve">
+    <value>Where does {0} go?</value>
+    <comment>Heading while moving. {0} is the plant's name.</comment>
+  </data>
+  <data name="MoveHint" xml:space="preserve">
+    <value>Tap its new spot in the drawing, or pick it here.</value>
+    <comment>Under the heading while moving.</comment>
+  </data>
+  <data name="MoveHereNow" xml:space="preserve">
+    <value>Here now</value>
+    <comment>Next to the spot it stands on now, while moving.</comment>
+  </data>
+  <data name="MoveNoSpot" xml:space="preserve">
+    <value>In the room, on no spot</value>
+    <comment>Button while moving: in this room but on no spot.</comment>
+  </data>
+  <data name="MoveAnotherRoom" xml:space="preserve">
+    <value>Another room</value>
+    <comment>Button while moving, and the title of the sheet it opens.</comment>
+  </data>
+  <data name="Moved" xml:space="preserve">
+    <value>Moved {0} to {1}.</value>
+    <comment>{0} is the plant's name, {1} where it went.</comment>
+  </data>
+  <data name="MovedBack" xml:space="preserve">
+    <value>{0} is back where it was.</value>
+    <comment>After Undo. {0} is the plant's name.</comment>
+  </data>
+  <data name="MovedAgain" xml:space="preserve">
+    <value>{0} has been moved again since, so it stays where it is.</value>
+    <comment>When Undo can't be done. {0} is the plant's name.</comment>
+  </data>
+  <data name="Undo" xml:space="preserve">
+    <value>Undo</value>
+    <comment>Button after a move.</comment>
+  </data>
+  <data name="ShowItThere" xml:space="preserve">
+    <value>Show it there</value>
+    <comment>Link to the map of the room a plant was moved to.</comment>
+  </data>
+  <data name="GoRoundFromHere" xml:space="preserve">
+    <value>Go round from here</value>
+    <comment>Link under a spot: the room's round, starting at this spot.</comment>
+  </data>
+  <data name="OpenCutting" xml:space="preserve">
+    <value>Open cutting</value>
+    <comment>Button on the card of a cutting.</comment>
+  </data>
 </root>
