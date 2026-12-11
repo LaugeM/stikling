@@ -125,8 +125,8 @@ else
                         </div>
                         @if (cameIn)
                         {
-                            <div class="map-came-in" role="group" aria-label="@Strings.Plants.ListCameInGroup">
-                                <p>@F(Strings.Plants.ListCameIn, Labels.Plants(1))</p>
+                            <div class="map-came-in" role="group" aria-labelledby="map-came-in-text">
+                                <p id="map-came-in-text">@F(Strings.Plants.ListCameIn, move.Name)</p>
                                 <div class="map-moved-actions">
                                     <button type="button" class="btn btn-outline-primary" disabled="@busy" @onclick="QuarantineMovedAsync">@Strings.Plants.ListPutInQuarantine</button>
                                     <button type="button" class="btn btn-outline-primary" disabled="@busy" @onclick="CheckedMovedAsync">@Strings.Plants.ListCheckedNoSigns</button>
@@ -308,6 +308,7 @@ else
 
     private bool loaded;
     private (Guid, Guid?)? openedFor;
+    private Guid? shownRoom;
     private RoomMapData? data;
     private RoomScene? scene;
     private IReadOnlyList<SceneSpot> rows = [];
@@ -334,6 +335,13 @@ else
     protected override async Task OnParametersSetAsync()
     {
         var gen = ++loadGeneration;
+        // Another room's map, as after Show it there: the last move's message and Undo belong to the room it was made on
+        if (shownRoom != Id)
+        {
+            shownRoom = Id;
+            moving = null;
+            ClearMoved();
+        }
         await Covers.EnsureLoadedAsync();
         await LoadAsync();
 

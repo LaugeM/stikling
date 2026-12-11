@@ -249,6 +249,7 @@ public partial class RoomMap
     private string? moveError;
     private Guid? movedToRoom;          // when it went to another room: that room, for Show it there
     private bool cameIn;                // asking about quarantine, for a plant that came in from outside
+    private Guid? madeForMove;          // a room or spot the move to another room made, which Undo takes away again
     private bool busy;
     private bool focusMessage;
     private ElementReference messageRef;
@@ -287,8 +288,32 @@ public partial class RoomMap
     {
         if (moving is null)
             return;
-        if (await RoomService.PlaceIdAsync(text) is { } id)
-            await MoveToAsync(id);
+        var before = await RoomService.GetPlacesAsync();
+        if (await RoomService.PlaceIdAsync(text) is not { } id)
+            return;
+
+        // A typed name can make a new room, or a new spot in a room. Remembered so Undo takes it away too
+        var after = await RoomService.GetPlacesAsync();
+        Guid? made = after.RoomOf(id) is { } room && before.Find(room.Id) is null ? room.Id
+            : before.Find(id) is null ? id
+            : null;
+        await MoveToAsync(id);
+        if (lastMove is { } move && move.To == id)
+            madeForMove = made;
+        else if (made is { } unused)
+            await RemoveIfEmptyAsync(unused);
+    }
+
+    private async Task RemoveIfEmptyAsync(Guid id)
+    {
+        try
+        {
+            await RoomService.RemoveAsync(id);
+        }
+        catch (Exception e) when (e is InvalidOperationException or ArgumentException)
+        {
+            // Something stands there now, or it is gone already: it stays as it is
+        }
     }
 
     /// <summary>Saves the move at once, as the app's other moves do, with Undo in the message.</summary>
@@ -339,8 +364,11 @@ public partial class RoomMap
         busy = true;
         try
         {
+            var made = madeForMove;
             var back = await Moves.UndoAsync(move);
             ClearMoved();
+            if (back && made is { } place)
+                await RemoveIfEmptyAsync(place);
             await LoadAsync();
             if (back && rows.FirstOrDefault(r => r.Items.Any(i => i.Id == move.Id)) is { } on)
                 (spotId, plantId, zoomed) = (on.Id, move.Id, true);
@@ -402,7 +430,7 @@ public partial class RoomMap
 
     private void ClearMoved()
     {
-        (lastMove, moveMessage, moveError, movedToRoom, cameIn) = (null, null, null, null, false);
+        (lastMove, moveMessage, moveError, movedToRoom, cameIn, madeForMove) = (null, null, null, null, false, null);
     }
 
     private string ShowItThereHref(PlaceMove move) =>

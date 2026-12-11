@@ -100,7 +100,8 @@ public sealed class PlaceMoves(
                 || all.Find(plant.PlaceId)?.Id != move.To
                 || !CanGoBack(move.From, all))
                 return false;
-            plant.PlaceId = move.From;
+            // The place as it is now, in case it was merged into another since
+            plant.PlaceId = all.Find(move.From)?.Id;
             await plants.SaveAsync(plant);
         }
         else
@@ -109,7 +110,8 @@ public sealed class PlaceMoves(
                 || all.Find(propagation.PlaceId)?.Id != move.To
                 || !CanGoBack(move.From, all))
                 return false;
-            propagation.PlaceId = move.From;
+            // The place as it is now, in case it was merged into another since
+            propagation.PlaceId = all.Find(move.From)?.Id;
             await propagations.SaveAsync(propagation);
         }
 

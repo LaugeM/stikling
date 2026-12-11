@@ -1459,7 +1459,7 @@
     <value>&lt;em&gt;Lys&lt;/em&gt; farver en plads efter den nyeste lysmåling du har skrevet ind for den, og gulvet efter rummets nyeste måling, fra mørkt til gult, med samme grænser som i lystjekket. En plads under et vækstlys viser en lampe. En plads ingen har målt, har ingen farve, og kortet gætter aldrig: tilføj en måling på pladsens side, så får pladsen sin farve.</value>
   </data>
   <data name="MapColoursA4" xml:space="preserve">
-    <value>Planter som skadedyret er set på, er røde og har et insekt tegnet på. De andre der står på samme plads, får en rød ring til de er tjekket, og listen har &lt;em&gt;Tjekket, ingen tegn&lt;/em&gt; ved hver af dem. En sag for hele rummet hvor ingen plante er markeret, bliver ikke tegnet, men listen nævner den.</value>
+    <value>Planter som skadedyret er set på, er røde og har et insekt tegnet på. De andre der står på samme plads, får en rød ring til de er tjekket, og listen har &lt;em&gt;Tjekket, ingen tegn&lt;/em&gt; ved hver af dem. Stiklinger får ingen ring, da en stikling ikke bliver tjekket for skadedyr. En sag for hele rummet hvor ingen plante er markeret, bliver ikke tegnet, men listen nævner den.</value>
   </data>
   <data name="MovingHouseQ" xml:space="preserve">
     <value>Vi er flyttet. Hvad gør jeg?</value>

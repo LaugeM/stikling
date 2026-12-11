@@ -158,7 +158,7 @@ public class RoomMapActionsTests : RoomMapTestSupport
 
         Assert.Contains("Moved Fern to Living room.", page.Find(".map-moved").TextContent);
         var cameIn = page.Find(".map-came-in");
-        Assert.Contains("1 plant came in from outside.", cameIn.TextContent);
+        Assert.Contains("Fern came in from outside.", cameIn.TextContent);
 
         await cameIn.QuerySelectorAll("button").Single(b => b.TextContent.Trim() == "Checked, no signs").ClickAsync();
 
@@ -168,6 +168,55 @@ public class RoomMapActionsTests : RoomMapTestSupport
         Assert.Equal(Today, saved.OccurredOn);
         Assert.Contains("Checked 1 plant for pests.", page.Find(".map-moved").TextContent);
         Assert.Empty(page.FindAll(".map-came-in"));
+    }
+
+    [Fact]
+    public async Task Undo_of_a_move_to_a_new_room_takes_the_new_room_away_too()
+    {
+        var room = await AddRoomAsync("Living room");
+        var shelf = await AddSpotAsync(room, "Shelf");
+        var fern = await AddPlantAsync(shelf, "Fern");
+
+        var page = MapPage(room.Id);
+        await page.Find(".map-row").ClickAsync();
+        await page.Find(".map-plant").ClickAsync();
+        await page.FindAll(".map-card-actions button").Single(b => b.TextContent.Trim() == "Move").ClickAsync();
+        await page.FindAll(".map-move-to").Single(b => b.TextContent.Trim() == "Another room").ClickAsync();
+        await page.Find(".room-chip.new").ClickAsync();
+        page.Find("input.form-control").Input("Bedroom");
+        await page.Find(".sheet-actions .btn-primary").ClickAsync();
+
+        var bedroom = Assert.Single(PlaceStore.Places.Values, p => !p.IsDeleted && p.Name == "Bedroom");
+        Assert.Equal(bedroom.Id, PlantStore.Plants[fern.Id].PlaceId);
+
+        await page.FindAll(".map-moved-actions button").Single(b => b.TextContent.Trim() == "Undo").ClickAsync();
+
+        Assert.Equal(shelf.Id, PlantStore.Plants[fern.Id].PlaceId);
+        Assert.True(PlaceStore.Places[bedroom.Id].IsDeleted);
+        Assert.False(PlaceStore.Places[room.Id].IsDeleted);
+    }
+
+    [Fact]
+    public async Task The_last_move_is_not_offered_on_another_rooms_map()
+    {
+        var room = await AddRoomAsync("Living room");
+        var shelf = await AddSpotAsync(room, "Shelf");
+        await AddPlantAsync(shelf, "Fern");
+        var bedroom = await AddRoomAsync("Bedroom");
+
+        var page = MapPage(room.Id);
+        await page.Find(".map-row").ClickAsync();
+        await page.Find(".map-plant").ClickAsync();
+        await page.FindAll(".map-card-actions button").Single(b => b.TextContent.Trim() == "Move").ClickAsync();
+        await page.FindAll(".map-move-to").Single(b => b.TextContent.Trim() == "Another room").ClickAsync();
+        await page.FindAll(".room-chip").Single(chip => chip.TextContent.Trim() == "Bedroom").ClickAsync();
+        await page.Find(".sheet-actions .btn-primary").ClickAsync();
+        Assert.NotEmpty(page.FindAll(".map-moved"));
+
+        // As Show it there does: the same page, opened on the other room
+        page.Render(p => p.Add(m => m.Id, bedroom.Id));
+
+        Assert.Empty(page.FindAll(".map-moved"));
     }
 
     [Fact]

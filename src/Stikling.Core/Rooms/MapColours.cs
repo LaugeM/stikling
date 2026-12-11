@@ -203,7 +203,8 @@ public static class MapPests
             if (result.ContainsKey(item.Id))
                 continue;
 
-            if (SpotOf(item) is { } spot && seenSpots.Contains(spot))
+            // Only plants are to check: a cutting can't be looked over for pests, so it would stay to check
+            if (item.Plant is not null && SpotOf(item) is { } spot && seenSpots.Contains(spot))
             {
                 // To check because the pest was seen on a neighbour on the same spot, unless the
                 // plant was looked over since the case started and within the check week

@@ -1928,7 +1928,7 @@
     <comment>Answer to "What do the colours on the map mean?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="MapColoursA4" xml:space="preserve">
-    <value>Plants the pest was seen on are red and carry a bug. The others that stand on the same spot get a red ring until they are checked, and the list has &lt;em&gt;Checked, no signs&lt;/em&gt; for each of them. A case for a whole room with no plant marked draws nothing, and the list names it.</value>
+    <value>Plants the pest was seen on are red and carry a bug. The others that stand on the same spot get a red ring until they are checked, and the list has &lt;em&gt;Checked, no signs&lt;/em&gt; for each of them. Cuttings get no ring, since a cutting isn't checked for pests. A case for a whole room with no plant marked draws nothing, and the list names it.</value>
     <comment>Answer to "What do the colours on the map mean?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="MovingHouseQ" xml:space="preserve">

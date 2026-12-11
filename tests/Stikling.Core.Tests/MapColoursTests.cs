@@ -579,7 +579,7 @@ public class MapColoursTests
     }
 
     [Fact]
-    public void A_cutting_can_be_to_check_but_never_seen_or_in_case()
+    public void A_cutting_is_never_to_check_seen_or_in_case()
     {
         var seen = Plant("Seen", sill);
         var cutting = Cutting("Basil", sill);
@@ -590,7 +590,8 @@ public class MapColoursTests
 
         var pests = PestsOf([ItemOf(seen), ItemOf(cutting), ItemOf(elsewhere)]);
 
-        Assert.Equal(PestMark.ToCheck, pests.Items[cutting.Id].Mark);
+        // A cutting can't be looked over for pests, so it would stay to check for as long as the case is open
+        Assert.Equal(PestMark.None, pests.Items[cutting.Id].Mark);
         Assert.Equal(PestMark.None, pests.Items[elsewhere.Id].Mark);
     }
 
