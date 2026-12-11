@@ -68,6 +68,13 @@ public sealed class Plant : Entity
     /// </summary>
     public decimal? LowestTemperature { get; set; }
 
+    /// <summary>
+    /// The months that suit a kind of care, 1 to 12, by the kind's name (see <see cref="Plants.GoodMonths"/>,
+    /// which reads and changes it). The kind is text so a version that doesn't know one keeps it and skips it.
+    /// Null when none are picked. Older versions ignore it.
+    /// </summary>
+    public Dictionary<string, List<int>>? GoodMonths { get; set; }
+
     public PlantOrigin Origin { get; set; } = PlantOrigin.Purchased;
 
     /// <summary>
@@ -563,6 +570,7 @@ public sealed class Plant : Entity
         copy.ArrivalProblems = [.. ArrivalProblems];
         copy.NotLogged = [.. NotLogged];
         copy.OwnFields = new(OwnFields);
+        copy.GoodMonths = Plants.GoodMonths.CopyOf(GoodMonths);
         return copy;
     }
 
@@ -587,6 +595,7 @@ public sealed class Plant : Entity
         RestHow = RestHow,
         EatsIt = EatsIt,
         LowestTemperature = LowestTemperature,
+        GoodMonths = Plants.GoodMonths.CopyOf(GoodMonths),
         Origin = Origin,
         RaisedAs = RaisedAs,
         Source = Source,

@@ -53,9 +53,6 @@
   <data name="ComingNextBreeding" xml:space="preserve">
     <value>For crosses and swaps: germination tests for seed, and cuttings promised to someone.</value>
   </data>
-  <data name="ComingNextSeasons" xml:space="preserve">
-    <value>Cold and the seasons: a list of plants to bring in before frost, and good months for repotting.</value>
-  </data>
   <data name="ComingNextSharing" xml:space="preserve">
     <value>A public page for just one genus or tag.</value>
   </data>
@@ -524,5 +521,13 @@
   <data name="Dec2026WildOrigin" xml:space="preserve">
     <value>Cuttings and seedlings of wild collected plants now say where the wild material came from, and plants that share a collector code can be listed together.</value>
     <comment>A line in What&apos;s new, December 2026.</comment>
+  </data>
+  <data name="Dec2026GoodMonths" xml:space="preserve">
+    <value>Pick the good months for cuttings, repotting, pruning and dividing a plant, and see on the Plants list what this month is good for.</value>
+    <comment>A line in What&apos;s new, December 2026.</comment>
+  </data>
+  <data name="Dec2026Frost" xml:space="preserve">
+    <value>Type your frost dates in Settings, and Today lists the plants to bring in before the frost and the ones to put out again in spring.</value>
+    <comment>A line in What's new, December 2026.</comment>
   </data>
 </root>

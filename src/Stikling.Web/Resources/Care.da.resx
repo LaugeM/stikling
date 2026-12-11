@@ -1806,4 +1806,37 @@
   <data name="RoundLookedOverAnnounce" xml:space="preserve">
     <value>{0}: tjekket</value>
   </data>
+  <data name="TodayGoodMonthFor" xml:space="preserve">
+    <value>God måned til</value>
+  </data>
+  <data name="TodayGoodMonthForKind" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="TodayBringIn" xml:space="preserve">
+    <value>Skal ind før frosten</value>
+  </data>
+  <data name="TodayBringInText" xml:space="preserve">
+    <value>Den første frost kommer som regel omkring {0}. De her planter står udendørs.</value>
+  </data>
+  <data name="TodayBringInRoom" xml:space="preserve">
+    <value>Flyt dem til</value>
+  </data>
+  <data name="TodayBringInPick" xml:space="preserve">
+    <value>Vælg et rum først.</value>
+  </data>
+  <data name="TodayBringInLowest" xml:space="preserve">
+    <value>tåler ned til {0}</value>
+  </data>
+  <data name="TodayMovedIn" xml:space="preserve">
+    <value>Flyttet ind</value>
+  </data>
+  <data name="TodayMoveAllIn" xml:space="preserve">
+    <value>Flyt alle ind</value>
+  </data>
+  <data name="TodayPutOut" xml:space="preserve">
+    <value>Kan komme ud igen</value>
+  </data>
+  <data name="TodayPutOutText" xml:space="preserve">
+    <value>Den sidste frost plejer at være ovre nu. De her planter stod udendørs sidste sommer.</value>
+  </data>
 </root>

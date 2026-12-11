@@ -1,0 +1,12 @@
+.frost-date {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.frost-date .form-select {
+    min-height: 2.75rem;
+}
+
+.frost-date .form-select + .form-select {
+    flex: 0 0 6rem;
+}

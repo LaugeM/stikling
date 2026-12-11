@@ -189,6 +189,14 @@
                 @Strings.Settings.PhotoReminderHint
             </p>
             <div class="form-check form-switch mt-4">
+                <input class="form-check-input" type="checkbox" role="switch" id="good-months-line"
+                       checked="@goodMonthsLine" @onchange="SetGoodMonthsLineAsync" />
+                <label class="form-check-label" for="good-months-line">@Strings.Settings.GoodMonthsLine</label>
+            </div>
+            <p class="settings-hint">
+                @Strings.Settings.GoodMonthsLineHint
+            </p>
+            <div class="form-check form-switch mt-4">
                 <input class="form-check-input" type="checkbox" role="switch" id="watering-reminder"
                        checked="@wateringReminder" @onchange="SetWateringReminderAsync" />
                 <label class="form-check-label" for="watering-reminder">@Strings.Settings.WateringReminder</label>
@@ -251,6 +259,11 @@
                 @Strings.Settings.RoundDaysHint
             </p>
             <LatitudeSetting />
+            <FrostDateInput Id="first-frost" Label="@Strings.Settings.FirstFrost" Value="@firstFrost" ValueChanged="SetFirstFrostAsync" />
+            <FrostDateInput Id="last-frost" Label="@Strings.Settings.LastFrost" Value="@lastFrost" ValueChanged="SetLastFrostAsync" />
+            <p class="settings-hint">
+                @Strings.Settings.FrostHint
+            </p>
         </section>
 
         <section class="settings-group @Closed("plants")" id="plants">
@@ -646,6 +659,9 @@
     private int tagCount;
     private DateOnly? lastBackup;
     private bool photoReminder;
+    private bool goodMonthsLine;
+    private string? firstFrost;
+    private string? lastFrost;
     private TextSize textSize;
     private bool highContrast;
     private bool reduceMotion;
@@ -683,6 +699,9 @@
         mode = await Theme.GetModeAsync();
         var settings = await SettingsService.GetAsync();
         photoReminder = settings.PhotoReminder;
+        goodMonthsLine = settings.GoodMonthsLine;
+        firstFrost = settings.FirstFrost;
+        lastFrost = settings.LastFrost;
         textSize = settings.TextSize ?? TextSize.Normal;
         highContrast = settings.HighContrast;
         reduceMotion = settings.ReduceMotion;
@@ -721,6 +740,24 @@
     {
         photoReminder = e.Value is true;
         await SettingsService.SetPhotoReminderAsync(photoReminder);
+    }
+
+    private async Task SetFirstFrostAsync(string? date)
+    {
+        firstFrost = date;
+        await SettingsService.SetFirstFrostAsync(date);
+    }
+
+    private async Task SetLastFrostAsync(string? date)
+    {
+        lastFrost = date;
+        await SettingsService.SetLastFrostAsync(date);
+    }
+
+    private async Task SetGoodMonthsLineAsync(ChangeEventArgs e)
+    {
+        goodMonthsLine = e.Value is true;
+        await SettingsService.SetGoodMonthsLineAsync(goodMonthsLine);
     }
 
     // On this device only: it is not a setting that follows the person, so it is not in UserSettings

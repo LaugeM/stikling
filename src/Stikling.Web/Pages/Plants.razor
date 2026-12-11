@@ -361,6 +361,17 @@ else
             </div>
         }
 
+        @if (goodFor is not null || goodMonthKinds.Count > 0)
+        {
+            <div class="tag-filters phone-fold" role="group" aria-label="@Strings.Plants.ListGoodThisMonth">
+                @foreach (var kind in GoodMonths.Kinds.Where(k => goodFor == k || goodMonthKinds.Contains(k)))
+                {
+                    <button type="button" class="chip @(goodFor == kind ? "picked" : null)"
+                            aria-pressed="@(goodFor == kind ? "true" : "false")" @onclick="() => PickGoodFor(kind)">@GoodMonthsText.KindName(kind)</button>
+                }
+            </div>
+        }
+
         @if (codePick is not null)
         {
             <div class="tag-filters" role="group" aria-label="@Strings.Plants.ListCodeFilter">
@@ -894,6 +905,10 @@ else
     [SupplyParameterFromQuery(Name = "genus")]
     public string? GenusFilter { get; set; }
 
+    /// <summary>Starts the list on what this month is good for, from the good months line on Today.</summary>
+    [SupplyParameterFromQuery(Name = "goodfor")]
+    public string? GoodForFilter { get; set; }
+
     /// <summary>Starts the list on the plants that share a collector code, from a plant's page.</summary>
     [SupplyParameterFromQuery(Name = "code")]
     public string? CodeFilter { get; set; }
@@ -985,6 +1000,9 @@ else
     private bool dormant;
     private bool underGrowLight;
     private LightLevel? lightAt;
+    private GoodMonthKind? goodFor; // what this month is good for, if picked
+    private int month; // the month of the page's own today, for the good months chips
+    private HashSet<GoodMonthKind> goodMonthKinds = []; // what this month is good for among the plants
     private HashSet<Guid> litIds = [];
     private bool problem;
     private HashSet<Guid> problemPlants = [];
@@ -1047,6 +1065,8 @@ else
             noGenus = GenusFilter.Trim().Equals("none", StringComparison.OrdinalIgnoreCase);
             genus = noGenus ? null : GenusFilter.Trim();
         }
+        if (Enum.TryParse<GoodMonthKind>(GoodForFilter, true, out var goodForAsked) && Enum.IsDefined(goodForAsked))
+            goodFor = goodForAsked;
         codeSeen = CodeFilter;
         if (CodeAsked is { } code)
             PickCode(code);
@@ -1189,6 +1209,8 @@ else
         problemPlants = problemsTask.Result.Where(p => p.IsOpen).Select(p => p.SubjectId).ToHashSet();
         savedViews = viewsTask.Result;
         var today = Time.Today();
+        month = today.Month;
+        goodMonthKinds = [.. GoodMonths.In(month, all).Select(c => c.Kind)];
         var marks = marksTask.Result.ToLookup(m => m.PlantId);
         flowering = all
             .Select(p => (p.Id, Now: FloweringNow.Of(Flowerings.Of(marks[p.Id], p.Id, today), today)))
@@ -1226,7 +1248,7 @@ else
             ? potted.DisplayName
             : null;
 
-    private bool HasLikesChoice => (all ?? []).Any(p => !p.IsDeleted && p.InCollection && CareLikes.HasAny(p));
+    private bool HasLikesChoice => (all ?? []).Any(p => !p.IsDeleted && p.InCollection && CareLikes.HasNeeds(p));
 
     /// <summary>The fields dropdown is worth showing once there is a choice field, or a plant that says how it was raised.</summary>
     private bool HasFieldChoice =>
@@ -1319,6 +1341,13 @@ else
         Refresh();
     }
 
+    private void PickGoodFor(GoodMonthKind kind)
+    {
+        goodFor = goodFor == kind ? null : kind;
+        Refresh();
+    }
+
+
     private void ToggleDormant()
     {
         dormant = !dormant;
@@ -1327,12 +1356,12 @@ else
 
     /// <summary>Anything besides the status is narrowing the list.</summary>
     private bool Narrowed =>
-        !string.IsNullOrWhiteSpace(search) || !string.IsNullOrEmpty(room) || genus is not null || noGenus || codePick is not null || likes is not null || pickedTags.Count > 0 || picks.Count > 0 || quarantine || dormant || problem || underGrowLight || lightAt is not null;
+        !string.IsNullOrWhiteSpace(search) || !string.IsNullOrEmpty(room) || genus is not null || noGenus || codePick is not null || likes is not null || pickedTags.Count > 0 || picks.Count > 0 || quarantine || dormant || problem || underGrowLight || lightAt is not null || goodFor is not null;
 
     /// <summary>How many of the filters in Narrowed are on, for the Filters button.</summary>
     private int FilterCount =>
         (string.IsNullOrWhiteSpace(search) ? 0 : 1) + (string.IsNullOrEmpty(room) ? 0 : 1) + (genus is not null || noGenus ? 1 : 0) + (codePick is not null ? 1 : 0) + (likes is not null ? 1 : 0)
-        + pickedTags.Count + picks.Count + (quarantine ? 1 : 0) + (dormant ? 1 : 0) + (problem ? 1 : 0) + (underGrowLight ? 1 : 0) + (lightAt is not null ? 1 : 0);
+        + pickedTags.Count + picks.Count + (quarantine ? 1 : 0) + (dormant ? 1 : 0) + (problem ? 1 : 0) + (underGrowLight ? 1 : 0) + (lightAt is not null ? 1 : 0) + (goodFor is not null ? 1 : 0);
 
     // Leaves the status alone, since its buttons are always in view
     private void ClearFilters()
@@ -1352,6 +1381,7 @@ else
         problem = false;
         underGrowLight = false;
         lightAt = null;
+        goodFor = null;
         Refresh();
     }
 
@@ -1379,7 +1409,8 @@ else
         Dormant = dormant,
         Problem = problem,
         UnderGrowLight = underGrowLight,
-        LightAt = lightAt
+        LightAt = lightAt,
+        GoodFor = goodFor
     };
 
     /// <summary>
@@ -1411,6 +1442,7 @@ else
         problem = filters.Problem;
         underGrowLight = filters.UnderGrowLight;
         lightAt = filters.LightAt;
+        goodFor = filters.GoodFor;
         // A view doesn't store a code, and a code left on would narrow what the view shows
         codePick = null;
         codeIds = null;
@@ -1494,7 +1526,8 @@ else
                 pickedTags.Count > 0 ? pickedTags : null, quarantine, dormant, sort, places.NameOf, lastActivity,
                 p => everyday?.For(p.Genus, Stikling.Core.Models.PlantNames.SpeciesToLookUp(p.Species, p.NameQualifier), p.Cultivar), goneAs, problem ? problemPlants : null, likes, FieldWords, picks.Count > 0 ? [.. picks] : null,
                 genus, noGenus, FavouritesFirst: sort is not (PlantSort.Genus or PlantSort.Room), RoomName: id => places.RoomOf(id)?.Name,
-                UnderGrowLight: underGrowLight, LightAt: lightAt, IsLit: p => litIds.Contains(p.Id), CodeIds: codeIds);
+                UnderGrowLight: underGrowLight, LightAt: lightAt, IsLit: p => litIds.Contains(p.Id), CodeIds: codeIds,
+                GoodFor: goodFor, Month: month);
         visible = filter.Apply(all ?? []).ToList();
         total = filter.Total(all ?? []);
         FindGroups();
@@ -1753,12 +1786,12 @@ else
     private bool HasFoldedFilters => all is not null
         && (HasLikesChoice || likes is not null || HasFieldChoice
             || TagChoices.Count > 0 || all.Any(p => p.InQuarantine) || all.Any(p => p.IsDormant) || problemPlants.Count > 0
-            || litIds.Count > 0 || all.Any(p => p.Light is not null));
+            || litIds.Count > 0 || all.Any(p => p.Light is not null) || goodFor is not null || goodMonthKinds.Count > 0);
 
     // How many of the folded filters narrow the list, so Filters can say so while they are out of sight
     private int FoldedCount =>
         (likes is not null ? 1 : 0) + picks.Count + pickedTags.Count + (quarantine ? 1 : 0) + (dormant ? 1 : 0) + (problem ? 1 : 0)
-        + (underGrowLight ? 1 : 0) + (lightAt is not null ? 1 : 0);
+        + (underGrowLight ? 1 : 0) + (lightAt is not null ? 1 : 0) + (goodFor is not null ? 1 : 0);
     private bool coldOpen;
     private bool shareNicknames;
     private bool shareFooter = true;

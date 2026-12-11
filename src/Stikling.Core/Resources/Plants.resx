@@ -350,4 +350,28 @@
     <value>The lowest temperature has to be between {0} and {1}.</value>
     <comment>{0} and {1} are temperatures with their unit, like -60 °C and 40 °C.</comment>
   </data>
+  <data name="GoodMonthCuttings" xml:space="preserve">
+    <value>Cuttings</value>
+    <comment>The name of a kind of good months, on the plant form, the plant page and the Plants list. Taking cuttings from the plant.</comment>
+  </data>
+  <data name="GoodMonthRepotting" xml:space="preserve">
+    <value>Repotting</value>
+    <comment>The name of a kind of good months, on the plant form, the plant page and the Plants list. Repotting the plant.</comment>
+  </data>
+  <data name="GoodMonthPruning" xml:space="preserve">
+    <value>Pruning</value>
+    <comment>The name of a kind of good months, on the plant form, the plant page and the Plants list. Pruning the plant.</comment>
+  </data>
+  <data name="GoodMonthDividing" xml:space="preserve">
+    <value>Dividing</value>
+    <comment>The name of a kind of good months, on the plant form, the plant page and the Plants list. Dividing the plant.</comment>
+  </data>
+  <data name="GoodMonthsAllYear" xml:space="preserve">
+    <value>All year</value>
+    <comment>Shown for the good months of a kind of care when all twelve months are picked.</comment>
+  </data>
+  <data name="GoodMonthsRange" xml:space="preserve">
+    <value>{0}–{1}</value>
+    <comment>Three or more months in a row as a range. {0} is the first month like Mar, {1} the last like May. The dash between them is an en dash.</comment>
+  </data>
 </root>

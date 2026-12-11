@@ -355,6 +355,11 @@ else
                     </div>
                     <div id="likes-lowest-help" class="form-text">@Strings.PlantEdit.LowestTemperatureHelp</div>
                 </div>
+                <div class="mb-3" role="group" aria-labelledby="good-months-label" aria-describedby="good-months-help">
+                    <div id="good-months-label">@Strings.PlantEdit.GoodMonthsLegend</div>
+                    <div id="good-months-help" class="form-text mt-0">@Strings.PlantEdit.GoodMonthsHelp</div>
+                    <GoodMonthsInput Plant="plant" OnChanged="StateHasChanged" />
+                </div>
                 <div class="form-check form-switch mb-1">
                     <input class="form-check-input" type="checkbox" role="switch" id="eats-it"
                            checked="@plant.EatsIt" aria-describedby="eats-it-help"
@@ -879,8 +884,14 @@ else
         LikesField.Humidity => p.LikesHumidity is { } humidity ? Labels.For(humidity) : Strings.PlantEdit.NoHumidityNeed,
         LikesField.Season => p.GrowingSeason is { } season ? Labels.For(season) : Strings.PlantEdit.NoSeason,
         LikesField.LowestTemperature => p.LowestTemperature is { } lowest ? Climate.Temperature(lowest) : Strings.PlantEdit.NoLowestTemperature,
+        _ when CareLikes.KindOf(field) is { } kind => GoodMonthsValue(p, kind),
         _ => p.RestHow is { } rest ? Labels.For(rest) : Strings.PlantEdit.NoRest
     };
+
+    // One kind of good months: the kind and its months, or that there are none for it
+    private static string GoodMonthsValue(Plant p, GoodMonthKind kind) => GoodMonths.Of(p, kind) is { Count: > 0 } months
+        ? F(Strings.PlantEdit.GoodMonthsValue, GoodMonthsText.KindName(kind), GoodMonthsText.Months(months))
+        : F(Strings.PlantEdit.NoGoodMonthsFor, GoodMonthsText.KindNameLower(kind));
 
     // Typed in the unit chosen in Settings and stored in °C, with two decimals so a number typed in °F comes back as typed.
     // It is bound as text and kept as typed, so the box never rewrites it and a minus on its own stays. Empty clears it.
@@ -909,6 +920,7 @@ else
         plant.LikesHumidity is { } humidity ? Labels.For(humidity) : null,
         plant.GrowingSeason is { } season ? Labels.For(season) : null,
         plant.LowestTemperature is { } lowest ? F(Strings.Plants.DownTo, Climate.Temperature(lowest)) : null,
+        GoodMonths.HasAny(plant) ? Strings.PlantEdit.GoodMonthsLegend : null,
         plant.EatsIt ? Strings.PlantEdit.EatsIt : null);
     private bool openPot;
     private bool openTags;

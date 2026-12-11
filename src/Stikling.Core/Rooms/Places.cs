@@ -97,6 +97,13 @@ public sealed class Places
     public bool IsOutdoors(Guid? id) =>
         Find(id) is { } place && (place.Outdoors || (place.IsSpot && Find(place.RoomId)?.Outdoors == true));
 
+    /// <summary>True when the place, or the room around it, is marked as frost free.</summary>
+    public bool IsFrostFree(Guid? id) =>
+        Find(id) is { } place && (place.FrostFree || (place.IsSpot && Find(place.RoomId)?.FrostFree == true));
+
+    /// <summary>The outdoors rooms and spots that aren't frost free.</summary>
+    public IEnumerable<Place> InFrost => Live.Where(p => IsOutdoors(p.Id) && !IsFrostFree(p.Id));
+
     /// <summary>True when the place is the given one, or a spot inside it.</summary>
     public bool IsIn(Guid? placeId, Guid? scopeId)
     {

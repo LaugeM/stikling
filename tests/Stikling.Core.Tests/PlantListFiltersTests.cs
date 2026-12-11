@@ -32,6 +32,7 @@ public class PlantListFiltersTests
             Assert.False(filters.Problem);
             Assert.False(filters.UnderGrowLight);
             Assert.Null(filters.LightAt);
+            Assert.Null(filters.GoodFor);
         }
     }
 
@@ -57,7 +58,8 @@ public class PlantListFiltersTests
             Dormant = true,
             Problem = true,
             UnderGrowLight = true,
-            LightAt = LightLevel.BrightIndirect
+            LightAt = LightLevel.BrightIndirect,
+            GoodFor = GoodMonthKind.Repotting
         };
 
         var text = PlantListFilters.Write(filters);
@@ -80,6 +82,29 @@ public class PlantListFiltersTests
         Assert.True(back.Problem);
         Assert.True(back.UnderGrowLight);
         Assert.Equal(LightLevel.BrightIndirect, back.LightAt);
+        Assert.Equal(GoodMonthKind.Repotting, back.GoodFor);
+    }
+
+    [Fact]
+    public void Good_for_is_written_last_and_reads_whatever_the_case()
+    {
+        var filters = new PlantListFilters { LightAt = LightLevel.Low, GoodFor = GoodMonthKind.Pruning };
+
+        var text = PlantListFilters.Write(filters);
+
+        Assert.Equal("light=Low&goodfor=Pruning", text);
+        Assert.Equal(GoodMonthKind.Pruning, PlantListFilters.Parse(text).GoodFor);
+        Assert.Equal(GoodMonthKind.Dividing, PlantListFilters.Parse("goodfor=dividing").GoodFor);
+    }
+
+    [Fact]
+    public void An_unknown_good_for_is_skipped()
+    {
+        var filters = PlantListFilters.Parse("goodfor=Misting&light=Low");
+
+        Assert.Null(filters.GoodFor);
+        Assert.Equal(LightLevel.Low, filters.LightAt);
+        Assert.Equal("light=Low", PlantListFilters.Write(filters));
     }
 
     [Fact]
@@ -101,13 +126,14 @@ public class PlantListFiltersTests
             Dormant = true,
             Problem = true,
             UnderGrowLight = true,
-            LightAt = LightLevel.Low
+            LightAt = LightLevel.Low,
+            GoodFor = GoodMonthKind.Dividing
         };
 
         var keys = PlantListFilters.Write(filters).Split('&').Select(p => p.Split('=')[0]);
 
         Assert.Equal(
-            ["q", "status", "gone", "room", "spot", "genus", "nogenus", "likes", "tag", "tag", "field", "field", "raised", "quarantine", "dormant", "problem", "growlight", "light"],
+            ["q", "status", "gone", "room", "spot", "genus", "nogenus", "likes", "tag", "tag", "field", "field", "raised", "quarantine", "dormant", "problem", "growlight", "light", "goodfor"],
             keys);
     }
 
@@ -157,7 +183,7 @@ public class PlantListFiltersTests
     [Fact]
     public void Unknown_keys_bad_enums_bad_guids_and_parts_without_equals_are_skipped()
     {
-        var text = "bogus=1&status=Nope&status=9&gone=5&room=xyz&spot=&genus=&nogenus=0&likes=123&tag=&raised&field=nocolon&field=notaguid:x&quarantine=yes&dormant=2&light=Foo&light=9&q=";
+        var text = "bogus=1&status=Nope&status=9&gone=5&room=xyz&spot=&genus=&nogenus=0&likes=123&tag=&raised&field=nocolon&field=notaguid:x&quarantine=yes&dormant=2&light=Foo&light=9&goodfor=Misting&q=";
 
         var filters = PlantListFilters.Parse(text);
 
@@ -176,6 +202,7 @@ public class PlantListFiltersTests
         Assert.False(filters.Problem);
         Assert.False(filters.UnderGrowLight);
         Assert.Null(filters.LightAt);
+        Assert.Null(filters.GoodFor);
         Assert.Equal("", PlantListFilters.Write(filters));
     }
 

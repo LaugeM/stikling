@@ -68,6 +68,8 @@ public sealed record FieldPick(Guid? FieldId, string? Value);
 /// <param name="LightAt">Only the plants whose light where it stands (<see cref="Plant.Light"/>) is this.</param>
 /// <param name="IsLit">Says whether a plant is under a grow light. Without it nothing counts as lit.</param>
 /// <param name="CodeIds">Only the plants that share a collector code, see <see cref="LineageOrigins.SharingCode"/>. Null for no limit.</param>
+/// <param name="GoodFor">Only the plants whose good months for this kind of care include <paramref name="Month"/>. Null for no limit.</param>
+/// <param name="Month">The month the good months are looked at for, 1 to 12. Only matters with <paramref name="GoodFor"/>.</param>
 public sealed record PlantFilter(
     string? Search = null,
     StatusFilter Status = StatusFilter.Active,
@@ -91,7 +93,9 @@ public sealed record PlantFilter(
     bool UnderGrowLight = false,
     LightLevel? LightAt = null,
     Func<Plant, bool>? IsLit = null,
-    IReadOnlySet<Guid>? CodeIds = null)
+    IReadOnlySet<Guid>? CodeIds = null,
+    GoodMonthKind? GoodFor = null,
+    int Month = 0)
 {
     /// <summary>
     /// How many plants there are under the status picked, before the other filters. A dead or
@@ -112,6 +116,7 @@ public sealed record PlantFilter(
             .Where(p => LightAt is null || p.Light == LightAt)
             .Where(p => OnlyIds is null || OnlyIds.Contains(p.Id))
             .Where(p => CodeIds is null || CodeIds.Contains(p.Id))
+            .Where(p => GoodFor is null || GoodMonths.Suits(p, GoodFor.Value, Month))
             .Where(MatchesLikes)
             .Where(MatchesPicks)
             .Where(MatchesGenus)

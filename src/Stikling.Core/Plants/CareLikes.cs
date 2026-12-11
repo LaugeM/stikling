@@ -18,7 +18,11 @@ public enum LikesField
     Humidity,
     Season,
     Rest,
-    LowestTemperature
+    LowestTemperature,
+    GoodForCuttings,
+    GoodForRepotting,
+    GoodForPruning,
+    GoodForDividing
 }
 
 /// <summary>
@@ -37,7 +41,10 @@ public static class CareLikes
         return stands < likes ? LightFit.Darker : stands > likes ? LightFit.Brighter : LightFit.Fits;
     }
 
-    public static bool HasAny(Plant plant) =>
+    public static bool HasAny(Plant plant) => HasNeeds(plant) || GoodMonths.HasAny(plant);
+
+    /// <summary>Whether it has any need besides its good months, which the plant list filters on their own.</summary>
+    public static bool HasNeeds(Plant plant) =>
         plant.LikesLight is not null || plant.LikesWater is not null || plant.LikesHumidity is not null
         || plant.GrowingSeason is not null || plant.RestHow is not null || plant.LowestTemperature is not null;
 
@@ -51,6 +58,7 @@ public static class CareLikes
         if (before.GrowingSeason != after.GrowingSeason) changed.Add(LikesField.Season);
         if (before.RestHow != after.RestHow) changed.Add(LikesField.Rest);
         if (before.LowestTemperature != after.LowestTemperature) changed.Add(LikesField.LowestTemperature);
+        changed.AddRange(GoodMonths.Kinds.Where(kind => !GoodMonths.Same(before, after, kind)).Select(FieldOf));
         return changed;
     }
 
@@ -67,9 +75,32 @@ public static class CareLikes
                 case LikesField.Season: to.GrowingSeason = from.GrowingSeason; break;
                 case LikesField.Rest: to.RestHow = from.RestHow; break;
                 case LikesField.LowestTemperature: to.LowestTemperature = from.LowestTemperature; break;
+                default:
+                    if (KindOf(field) is { } kind)
+                        GoodMonths.Set(to, kind, GoodMonths.Of(from, kind));
+                    break;
             }
         }
     }
+
+    /// <summary>The need a kind of good months is, each on its own so setting one on other plants leaves the rest alone.</summary>
+    public static LikesField FieldOf(GoodMonthKind kind) => kind switch
+    {
+        GoodMonthKind.Cuttings => LikesField.GoodForCuttings,
+        GoodMonthKind.Repotting => LikesField.GoodForRepotting,
+        GoodMonthKind.Pruning => LikesField.GoodForPruning,
+        _ => LikesField.GoodForDividing
+    };
+
+    /// <summary>The kind of good months a need is. Null for the other needs.</summary>
+    public static GoodMonthKind? KindOf(LikesField field) => field switch
+    {
+        LikesField.GoodForCuttings => GoodMonthKind.Cuttings,
+        LikesField.GoodForRepotting => GoodMonthKind.Repotting,
+        LikesField.GoodForPruning => GoodMonthKind.Pruning,
+        LikesField.GoodForDividing => GoodMonthKind.Dividing,
+        _ => null
+    };
 
     /// <summary>
     /// The other plants still here with the same genus and species, ignoring case and the cultivar.

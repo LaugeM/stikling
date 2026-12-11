@@ -30,6 +30,12 @@ public sealed class Place : Entity
     public bool Outdoors { get; set; }
 
     /// <summary>
+    /// Outdoors, but without frost, like an unheated porch. Plants in it aren't listed to bring in
+    /// before the frost. False on records from before it existed.
+    /// </summary>
+    public bool FrostFree { get; set; }
+
+    /// <summary>
     /// One text about the place, like which window it is by or a draught in winter. It is edited as
     /// a whole, so the newest version wins when two devices change it. Null when there is none, and
     /// null on records from before it existed.

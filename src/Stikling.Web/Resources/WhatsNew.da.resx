@@ -48,9 +48,6 @@
   <data name="ComingNextBreeding" xml:space="preserve">
     <value>Til krydsninger og bytte: stiklinger der er lovet væk og spiretest af frø.</value>
   </data>
-  <data name="ComingNextSeasons" xml:space="preserve">
-    <value>Kulde og årstider: en liste over planter der skal ind før frosten, og gode måneder at ompotte i.</value>
-  </data>
   <data name="ComingNextSharing" xml:space="preserve">
     <value>En offentlig side for kun én slægt eller ét tag.</value>
   </data>
@@ -419,5 +416,11 @@
   </data>
   <data name="Dec2026WildOrigin" xml:space="preserve">
     <value>Stiklinger og frøplanter af planter indsamlet i naturen viser nu hvor materialet kommer fra, og planter med samme samlerkode kan vises sammen.</value>
+  </data>
+  <data name="Dec2026GoodMonths" xml:space="preserve">
+    <value>Vælg de måneder der passer til at tage stiklinger, ompotte, beskære eller dele en plante, og se på plantelisten hvad denne måned er god til.</value>
+  </data>
+  <data name="Dec2026Frost" xml:space="preserve">
+    <value>Skriv dine frostdatoer i Indstillinger, så viser "I dag" hvilke planter der skal ind før frosten og hvilke der kan komme ud igen til foråret.</value>
   </data>
 </root>

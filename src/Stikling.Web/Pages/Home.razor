@@ -582,6 +582,35 @@ else
         </section>
     }
 
+    @if (!sections.Away && !Easy)
+    {
+        <BringIn Listed="sections.BringInNow" Plants="plants" Places="data.Places" FirstFrost="sections.FirstFrost" OnChanged="LoadAsync"
+                 OnNotThisYear="NotBringingInAsync" />
+    }
+
+    @if (!sections.Away && sections.PutOutNow.Count > 0 && sections.LastFrost is { } lastFrost)
+    {
+        <section class="today-section">
+            <h2>@Strings.Care.TodayPutOut</h2>
+            <p class="text-body-secondary">@Strings.Care.TodayPutOutText</p>
+            <ul class="item-list">
+                @foreach (var plant in sections.PutOutNow)
+                {
+                    <li @key="plant.Id">
+                        <a class="item-card" href="plants/@(plant.Id)?from=today">
+                            <SubjectThumb Subject="plant" />
+                            <div class="item-text">
+                                <div class="item-name">@plant.DisplayName</div>
+                                <div class="item-meta">@data.Places.NameOf(plant.PlaceId)</div>
+                            </div>
+                        </a>
+                    </li>
+                }
+            </ul>
+            <IfCan Edit><button type="button" class="btn btn-outline-primary btn-sm today-winter-not" @onclick="() => PutOffAsync(FrostDates.PutOutKey(lastFrost), FrostDates.PutOutEnds(lastFrost))">@Strings.Care.TodayNotThisYear</button></IfCan>
+        </section>
+    }
+
     @if (!sections.Away && sections.WinterLightNow.Count > 0 && sections.WinterLightSeason is { } winter)
     {
         <section class="today-section">
@@ -606,6 +635,22 @@ else
             </ul>
             <IfCan Edit><button type="button" class="btn btn-outline-primary btn-sm today-winter-not" @onclick="() => PutOffAsync(WinterLight.Key(winter.Start), WinterLight.PutOffUntil(winter))">@LightStrings.WinterNot</button></IfCan>
         </section>
+    }
+
+    @if (!sections.Away && sections.GoodMonthsNow.Count > 0)
+    {
+        <p class="text-body-secondary">
+            @(Strings.Care.TodayGoodMonthFor + " ")
+            @{ var goodMonthIndex = 0; }
+            @foreach (var goodMonth in sections.GoodMonthsNow)
+            {
+                if (goodMonthIndex++ > 0)
+                {
+                    <text> · </text>
+                }
+                <a href="plants?goodfor=@goodMonth.Kind">@F(Strings.Care.TodayGoodMonthForKind, GoodMonthsText.KindNameLower(goodMonth.Kind), Labels.Plants(goodMonth.Plants))</a>
+            }
+        </p>
     }
 
     @if (!sections.Away && sections.OuterPot.Due.Count > 0)
@@ -1727,6 +1772,10 @@ else
     // The flowering plant is the pod parent, and the newest pollen of its genus is the one to start with
     private static string CrossHref(FlowerMatch match) =>
         $"crosses/new?pod={match.Plant.Id}&stored={match.Pollen[0].Pollen.Id}";
+
+    private Task NotBringingInAsync() => sections.FirstFrost is { } frost
+        ? PutOffAsync(FrostDates.BringInKey(frost), FrostDates.BringInEnds(frost))
+        : Task.CompletedTask;
 
     private async Task PutOffAsync(string key, DateOnly until)
     {

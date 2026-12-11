@@ -473,4 +473,24 @@
     <value>no lowest temperature</value>
     <comment>Shown in the offer to set the same on the other plants of the species, when the plant has no lowest temperature.</comment>
   </data>
+  <data name="GoodMonthsLegend" xml:space="preserve">
+    <value>Good months</value>
+    <comment>Heading of the good months under What it likes, and the summary tag when a plant has any good months set.</comment>
+  </data>
+  <data name="GoodMonthsHelp" xml:space="preserve">
+    <value>The months that suit this plant. A hint only, nothing is ever due.</value>
+    <comment>Help text under the Good months heading.</comment>
+  </data>
+  <data name="GoodMonthsValue" xml:space="preserve">
+    <value>{0}: {1}</value>
+    <comment>A kind of care and its good months, e.g. "Cuttings: Mar–May". {0} is the kind, {1} the months or Not set.</comment>
+  </data>
+  <data name="NoGoodMonthsFor" xml:space="preserve">
+    <value>No good months for {0}</value>
+    <comment>Shown in What it likes and in the offer to other plants when a kind of good months has none. {0} is the kind in lowercase.</comment>
+  </data>
+  <data name="GoodMonthsMonthButton" xml:space="preserve">
+    <value>{0} for {1}</value>
+    <comment>Read out for a month chip in the good months picker. {0} is the full month name, {1} the kind of care.</comment>
+  </data>
 </root>

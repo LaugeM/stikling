@@ -96,6 +96,27 @@ public sealed class SettingsService(ISettingsRepository settings)
         await settings.SaveAsync(current);
     }
 
+    public async Task SetGoodMonthsLineAsync(bool on)
+    {
+        var current = await GetAsync();
+        current.GoodMonthsLine = on;
+        await settings.SaveAsync(current);
+    }
+
+    public async Task SetFirstFrostAsync(string? date)
+    {
+        var current = await GetAsync();
+        current.FirstFrost = date;
+        await settings.SaveAsync(current);
+    }
+
+    public async Task SetLastFrostAsync(string? date)
+    {
+        var current = await GetAsync();
+        current.LastFrost = date;
+        await settings.SaveAsync(current);
+    }
+
     public async Task SetGooglePhotosAsync(bool on)
     {
         var current = await GetAsync();

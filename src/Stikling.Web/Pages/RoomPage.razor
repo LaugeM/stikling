@@ -144,6 +144,16 @@ else
                            checked="@outdoors" @onchange="e => SetOutdoorsAsync(e.Value is true)" />
                     <label class="form-check-label" for="room-outdoors">@Strings.Shared.RoomsOutdoors</label>
                 </div>
+                @if (outdoors)
+                {
+                    var roomFrostFree = here.Room?.FrostFree == true;
+                    <div class="form-check form-switch room-light">
+                        <input class="form-check-input" type="checkbox" role="switch" id="room-frost-free" disabled="@(busy || roomFrostFree)"
+                               aria-label="@F(Strings.Shared.RoomsFrostFreeFor, name)"
+                               checked="@(roomFrostFree || here.Place.FrostFree)" @onchange="e => SetFrostFreeAsync(e.Value is true)" />
+                        <label class="form-check-label" for="room-frost-free">@Strings.Shared.RoomsFrostFree</label>
+                    </div>
+                }
             </div>
         </div>
 
@@ -458,6 +468,27 @@ else
         catch (Exception ex)
         {
             Logger.LogError(ex, "Saving the note of a room or spot failed");
+            message = F(Strings.Shared.RoomsSaveError, ex.Message);
+        }
+
+        busy = false;
+    }
+
+    private async Task SetFrostFreeAsync(bool on)
+    {
+        if (view is not { } here)
+            return;
+
+        busy = true;
+        try
+        {
+            await RoomService.SetFrostFreeAsync(here.Place.Id, on);
+            message = null;
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Changing whether a room or spot is frost free failed");
             message = F(Strings.Shared.RoomsSaveError, ex.Message);
         }
 

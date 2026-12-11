@@ -1520,4 +1520,10 @@ Måske</value>
   <data name="ReadingBandDescription" xml:space="preserve">
     <value>Båndet viser hvor meget lys planterne her kan lide.</value>
   </data>
+  <data name="RoomsFrostFree" xml:space="preserve">
+    <value>Frostfrit</value>
+  </data>
+  <data name="RoomsFrostFreeFor" xml:space="preserve">
+    <value>Frostfrit: {0}</value>
+  </data>
 </root>

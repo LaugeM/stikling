@@ -324,4 +324,22 @@
   <data name="ErrLowestTemperature" xml:space="preserve">
     <value>Den laveste temperatur skal ligge mellem {0} og {1}.</value>
   </data>
+  <data name="GoodMonthCuttings" xml:space="preserve">
+    <value>Stiklinger</value>
+  </data>
+  <data name="GoodMonthRepotting" xml:space="preserve">
+    <value>Ompotning</value>
+  </data>
+  <data name="GoodMonthPruning" xml:space="preserve">
+    <value>Beskæring</value>
+  </data>
+  <data name="GoodMonthDividing" xml:space="preserve">
+    <value>Deling</value>
+  </data>
+  <data name="GoodMonthsAllYear" xml:space="preserve">
+    <value>Hele året</value>
+  </data>
+  <data name="GoodMonthsRange" xml:space="preserve">
+    <value>{0}–{1}</value>
+  </data>
 </root>

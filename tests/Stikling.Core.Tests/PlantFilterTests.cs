@@ -303,4 +303,21 @@ public class PlantFilterTests
         Assert.Equal(1, new PlantFilter(Status: StatusFilter.Gone, GoneAs: PlantStatus.Died).Total(All));
         Assert.Equal(5, new PlantFilter(Status: StatusFilter.All).Total(All));
     }
+
+    [Fact]
+    public void GoodFor_narrows_to_the_plants_whose_months_for_the_kind_include_the_month()
+    {
+        Plant[] plants =
+        [
+            new() { Nickname = "March", GoodMonths = new() { ["Repotting"] = [3, 4] } },
+            new() { Nickname = "Any", GoodMonths = new() { ["Repotting"] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] } },
+            new() { Nickname = "Prune", GoodMonths = new() { ["Pruning"] = [3] } },
+            new() { Nickname = "None" }
+        ];
+
+        Assert.Equal(["Any", "March"], new PlantFilter(GoodFor: GoodMonthKind.Repotting, Month: 3).Apply(plants).Select(p => p.Nickname));
+        Assert.Equal(["Prune"], new PlantFilter(GoodFor: GoodMonthKind.Pruning, Month: 3).Apply(plants).Select(p => p.Nickname));
+        Assert.Equal(["Any"], new PlantFilter(GoodFor: GoodMonthKind.Repotting, Month: 5).Apply(plants).Select(p => p.Nickname));
+        Assert.Equal(4, new PlantFilter().Apply(plants).Count());
+    }
 }

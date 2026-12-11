@@ -1,0 +1,152 @@
+@* The plants to bring in before the first frost, on Today: one room is picked for the lot, and each can be moved on its own.
+   Plants moved in from outside are offered quarantine or a check for pests, like on the Plants list. *@
+@using Stikling.Core.Settings
+@inject RoomService RoomService
+@inject PlantService PlantService
+@inject GrowLightService LightService
+@inject SettingsService SettingsService
+@inject IPestTreatmentRepository PestTreatments
+@inject TimeProvider Time
+@inject ILogger<BringIn> Logger
+
+@if (Listed.Count > 0 || cameIn.Count > 0 || message is not null)
+{
+    <section class="today-section">
+        <h2>@Strings.Care.TodayBringIn</h2>
+        @if (Listed.Count > 0 && FirstFrost is { } frost)
+        {
+            <p class="text-body-secondary">@F(Strings.Care.TodayBringInText, TextCulture.Date(frost, Strings.Care.TodayLongDayFormat))</p>
+            <IfCan Edit>
+                <RoomPicker @bind-Value="room" Rooms="IndoorRooms" Label="@Strings.Care.TodayBringInRoom" />
+            </IfCan>
+        }
+        <p role="status" class="bring-in-message">@message</p>
+        @if (Listed.Count > 0)
+        {
+            <ul class="item-list">
+                @foreach (var plant in Listed)
+                {
+                    <li @key="plant.Id" class="today-row">
+                        <div class="today-row-main">
+                            <a class="item-card" href="plants/@(plant.Id)?from=today">
+                                <SubjectThumb Subject="plant" />
+                                <div class="item-text">
+                                    <div class="item-name">@plant.DisplayName</div>
+                                    <div class="item-meta">@Meta(plant)</div>
+                                </div>
+                            </a>
+                            <IfCan Edit>
+                                <button type="button" class="row-btn" title="@Strings.Care.TodayMovedIn" aria-label="@Strings.Care.TodayMovedIn" disabled="@busy" @onclick="() => MoveAsync([plant])">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Check</svg>
+                                </button>
+                            </IfCan>
+                        </div>
+                    </li>
+                }
+            </ul>
+            <IfCan Edit>
+                <div class="bring-in-actions">
+                    <button type="button" class="btn btn-primary btn-sm" disabled="@busy" @onclick="() => MoveAsync(Listed)">@Strings.Care.TodayMoveAllIn</button>
+                    <button type="button" class="btn btn-outline-primary btn-sm" disabled="@busy" @onclick="OnNotThisYear">@Strings.Care.TodayNotThisYear</button>
+                </div>
+            </IfCan>
+        }
+        @if (cameIn.Count > 0)
+        {
+            <div class="came-in" role="group" aria-label="@Strings.Plants.ListCameInGroup">
+                <p class="mb-2">@F(Strings.Plants.ListCameIn, Labels.Plants(cameIn.Count))</p>
+                <button type="button" class="btn btn-outline-primary btn-sm" disabled="@busy" @onclick="QuarantineAsync">@Strings.Plants.ListPutInQuarantine</button>
+                <button type="button" class="btn btn-outline-primary btn-sm" disabled="@busy" @onclick="CheckedAsync">@Strings.Plants.ListCheckedNoSigns</button>
+                <button type="button" class="btn btn-link btn-sm link-action" disabled="@busy" @onclick="() => cameIn = []">@Strings.Plants.ListNotNow</button>
+            </div>
+        }
+    </section>
+}
+
+@code {
+    /// <summary>The plants to bring in.</summary>
+    [Parameter, EditorRequired] public required IReadOnlyList<Plant> Listed { get; set; }
+
+    /// <summary>Every plant and place, for the rooms to pick from and the ones moved in.</summary>
+    [Parameter, EditorRequired] public required IReadOnlyList<Plant> Plants { get; set; }
+
+    [Parameter, EditorRequired] public required Places Places { get; set; }
+    [Parameter] public DateOnly? FirstFrost { get; set; }
+
+    /// <summary>Something was saved, so Today should load again.</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    [Parameter] public EventCallback OnNotThisYear { get; set; }
+
+    private string? room;
+    private string? message;
+    private bool busy;
+    private List<Guid> cameIn = [];
+
+    private IReadOnlyList<Room> IndoorRooms =>
+        [.. Room.List(Places, Plants, []).Where(r => !Places.IsOutdoors(r.Id) || Places.IsFrostFree(r.Id))];
+
+    private string Meta(Plant plant)
+    {
+        var place = Places.NameOf(plant.PlaceId);
+        return plant.LowestTemperature is { } lowest
+            ? $"{place} · {F(Strings.Care.TodayBringInLowest, Climate.Temperature(lowest))}"
+            : place ?? "";
+    }
+
+    private async Task MoveAsync(IReadOnlyList<Plant> plants)
+    {
+        if (string.IsNullOrWhiteSpace(room))
+        {
+            message = Strings.Care.TodayBringInPick;
+            return;
+        }
+
+        busy = true;
+        message = null;
+        try
+        {
+            var to = await RoomService.PlaceIdAsync(room);
+            var places = await RoomService.GetPlacesAsync();
+            // Worked out before the move changes where they are
+            cameIn = [.. cameIn.Union(plants
+                .Where(p => !p.InQuarantine && p.PlaceId != to && PlantService.CameInside(p.PlaceId, to, places))
+                .Select(p => p.Id))];
+            var moved = await PlantService.MoveAsync(plants, to, Labels.For, id => places.NameOf(id), await LightService.MoveLinesAsync());
+            message = F(Strings.Plants.ListMoved, Labels.Plants(moved), room);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Moving plants in before the frost failed");
+            message = F(Strings.Shared.RoomsSaveError, ex.Message);
+        }
+
+        busy = false;
+        await OnChanged.InvokeAsync();
+    }
+
+    private async Task QuarantineAsync()
+    {
+        busy = true;
+        var days = (await SettingsService.GetAsync()).QuarantineDays;
+        var plants = Plants.Where(p => cameIn.Contains(p.Id) && !p.IsDeleted && !p.InQuarantine).ToList();
+        foreach (var plant in plants)
+            await PlantService.SetQuarantineAsync(plant, Time.Today(), Labels.For, days);
+        message = F(Strings.Plants.ListPutInQuarantineDone, Labels.Plants(plants.Count));
+        cameIn = [];
+        busy = false;
+        await OnChanged.InvokeAsync();
+    }
+
+    private async Task CheckedAsync()
+    {
+        busy = true;
+        var plants = Plants.Where(p => cameIn.Contains(p.Id) && !p.IsDeleted).ToList();
+        foreach (var plant in plants)
+            await PestTreatments.SaveAsync(PestService.StartPlantCheck(plant, Time.Today()));
+        message = F(Strings.Plants.ListCheckedForPests, Labels.Plants(plants.Count));
+        cameIn = [];
+        busy = false;
+        await OnChanged.InvokeAsync();
+    }
+}
