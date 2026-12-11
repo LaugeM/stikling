@@ -48,9 +48,11 @@ else if (current is null)
 }
 else
 {
+    <p class="settings-hint">@Strings.Money.Intro</p>
+
     <div class="money-totals">
         <div class="money-total">
-            <div class="money-total-label">@Strings.Money.Spent</div>
+            <div class="money-total-label">@F(Strings.Money.SpentIn, current.Year)</div>
             <div class="money-total-amount">@Labels.Money(current.Spent)</div>
             <dl class="money-parts">
                 @foreach (var (part, label) in SpentParts)
@@ -74,8 +76,6 @@ else
             </div>
         }
     </div>
-    <p class="settings-hint">@Strings.Money.Intro</p>
-
     @foreach (var (part, label) in AllParts)
     {
         var lines = current.Of(part);
