@@ -42,6 +42,14 @@ public sealed record TodaySections
     public IReadOnlyList<Plant> WinterLightNow { get; init; } = [];
     public (DateOnly Start, DateOnly End)? WinterLightSeason { get; init; }
 
+    /// <summary>Plants outdoors to bring in around the first frost date, when one is typed in Settings.</summary>
+    public IReadOnlyList<Plant> BringInNow { get; init; } = [];
+    public DateOnly? FirstFrost { get; init; }
+
+    /// <summary>Plants that were outdoors last summer, to put out after the last frost date.</summary>
+    public IReadOnlyList<Plant> PutOutNow { get; init; } = [];
+    public DateOnly? LastFrost { get; init; }
+
     /// <summary>Today's daylight hours, only when a latitude is set in Settings.</summary>
     public DaylightToday? Daylight { get; init; }
     public OuterPotReminders OuterPot { get; init; } = OuterPotReminders.None;
@@ -99,6 +107,8 @@ public sealed record TodaySections
         RestNow = [],
         WinterLightNow = [],
         WinterLightSeason = null,
+        BringInNow = [],
+        PutOutNow = [],
         Daylight = null,
         OuterPot = OuterPotReminders.None,
         WateringDue = [],
@@ -169,6 +179,9 @@ public sealed record TodaySections
             .Where(r => !putOffs.IsPutOff(PutOffs.Rest(r.Plant.Id, r.WindowStart), day)).ToList();
 
         var winterLight = WinterLight.Plants(plants, data.Lights, places, day, hemisphere, putOffs, settings.Latitude);
+
+        var bringIn = FrostDates.BringIn(plants, places, settings.FirstFrost, day, putOffs);
+        var putOut = FrostDates.PutOut(plants, data.PlantChanges, places, settings.LastFrost, day, putOffs, time.LocalDay);
 
         var wateringDue = settings.WateringReminder
             ? WateringRound.Due(plants, data.CareLogs, data.PlantChanges, PotOf, data.Lights, places, data.Stretches, hemisphere, clock, putOffs, roundDays, index: data.Index, seasonFactors: seasonFactors)
@@ -251,6 +264,7 @@ public sealed record TodaySections
         var dueCount = awayNow is not null ? 0
             : dueTreatmentList.Count + dueChecks.Count + readyNow.Count + planDoneNow.Count + flagged.Count + lookAgain.Count
               + quarantineNow.Count + transitionNow.Count + restAsk.Count + (winterLight.Count > 0 ? 1 : 0)
+              + (bringIn.Count > 0 ? 1 : 0) + (putOut.Count > 0 ? 1 : 0)
               + (holding ? backRows.Count : checksNow.Count + wateringDue.Count(d => d.DueNow))
               + (holding ? 0 : careNow.Sum(g => g.Items.Count) + waterChanges.Count)
               + (roundSuggestion is not null ? 1 : 0)
@@ -276,6 +290,10 @@ public sealed record TodaySections
             RestNow = restAsk,
             WinterLightNow = winterLight,
             WinterLightSeason = WinterLight.SeasonOf(day, hemisphere, settings.Latitude),
+            BringInNow = bringIn,
+            FirstFrost = FrostDates.FirstAround(settings.FirstFrost, day),
+            PutOutNow = putOut,
+            LastFrost = FrostDates.LastAround(settings.LastFrost, day),
             Daylight = settings.Latitude is { } latitude ? Lights.Daylight.Today(day, latitude) : null,
             OuterPot = OuterPotReminders.Find(plants, data.CareLogs, settings, clock),
             WateringDue = wateringDue,

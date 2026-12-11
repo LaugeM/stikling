@@ -669,4 +669,28 @@
     <value>On the first of the month, one line on Today says what the month is good for.</value>
     <comment>Small text under the switch. Today is the name of the Today page.</comment>
   </data>
+  <data name="FirstFrost" xml:space="preserve">
+    <value>First frost</value>
+    <comment>Label in Settings of the usual date of the first frost in autumn.</comment>
+  </data>
+  <data name="LastFrost" xml:space="preserve">
+    <value>Last frost</value>
+    <comment>Label in Settings of the usual date of the last frost in spring.</comment>
+  </data>
+  <data name="FrostMonth" xml:space="preserve">
+    <value>Month</value>
+    <comment>Name of the month picker of a frost date.</comment>
+  </data>
+  <data name="FrostDay" xml:space="preserve">
+    <value>Day</value>
+    <comment>Name of the day picker of a frost date.</comment>
+  </data>
+  <data name="FrostNotSet" xml:space="preserve">
+    <value>Not set</value>
+    <comment>First choice in the month picker of a frost date.</comment>
+  </data>
+  <data name="FrostHint" xml:space="preserve">
+    <value>When frost usually comes and goes where you live. Today then lists the plants to bring in, and the ones to put out again.</value>
+    <comment>Small text under the two frost dates. Today is the name of the Today page.</comment>
+  </data>
 </root>

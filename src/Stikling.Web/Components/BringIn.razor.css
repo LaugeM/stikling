@@ -1,0 +1,28 @@
+/* The same as the other sections on Today */
+.today-section {
+    margin-bottom: 1.75rem;
+}
+
+.today-section h2 {
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--pa-muted);
+    margin-bottom: 0.5rem;
+}
+
+.bring-in-message {
+    margin: 0.5rem 0;
+}
+
+.bring-in-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0.5rem 0;
+}
+
+.bring-in-actions .btn {
+    min-height: 2.75rem;
+}

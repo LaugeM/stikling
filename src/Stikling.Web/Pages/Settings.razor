@@ -259,6 +259,11 @@
                 @Strings.Settings.RoundDaysHint
             </p>
             <LatitudeSetting />
+            <FrostDateInput Id="first-frost" Label="@Strings.Settings.FirstFrost" Value="@firstFrost" ValueChanged="SetFirstFrostAsync" />
+            <FrostDateInput Id="last-frost" Label="@Strings.Settings.LastFrost" Value="@lastFrost" ValueChanged="SetLastFrostAsync" />
+            <p class="settings-hint">
+                @Strings.Settings.FrostHint
+            </p>
         </section>
 
         <section class="settings-group @Closed("plants")" id="plants">
@@ -655,6 +660,8 @@
     private DateOnly? lastBackup;
     private bool photoReminder;
     private bool goodMonthsLine;
+    private string? firstFrost;
+    private string? lastFrost;
     private TextSize textSize;
     private bool highContrast;
     private bool reduceMotion;
@@ -693,6 +700,8 @@
         var settings = await SettingsService.GetAsync();
         photoReminder = settings.PhotoReminder;
         goodMonthsLine = settings.GoodMonthsLine;
+        firstFrost = settings.FirstFrost;
+        lastFrost = settings.LastFrost;
         textSize = settings.TextSize ?? TextSize.Normal;
         highContrast = settings.HighContrast;
         reduceMotion = settings.ReduceMotion;
@@ -731,6 +740,18 @@
     {
         photoReminder = e.Value is true;
         await SettingsService.SetPhotoReminderAsync(photoReminder);
+    }
+
+    private async Task SetFirstFrostAsync(string? date)
+    {
+        firstFrost = date;
+        await SettingsService.SetFirstFrostAsync(date);
+    }
+
+    private async Task SetLastFrostAsync(string? date)
+    {
+        lastFrost = date;
+        await SettingsService.SetLastFrostAsync(date);
     }
 
     private async Task SetGoodMonthsLineAsync(ChangeEventArgs e)

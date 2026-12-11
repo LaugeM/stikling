@@ -2491,4 +2491,12 @@
     <value>A cutting or seedling of a plant marked &lt;em&gt;Wild collected&lt;/em&gt; says so under its name, with the locality or code written on the plant it came from, like &lt;em&gt;From wild material, Sumatra W&amp;amp;H 170&lt;/em&gt;. It is worked out from its parents each time it is shown, so nothing is written to the cuttings and older plants show it too. A plant that has no locality or code but a parent that has, shows the one from its parent line. Plants whose locality or code is written the same way, and has a number in it, count as sharing a code, which probably means the same collecting and the same clone. The plant page says how many other plants share it, lists them in the Family section and links to the Plants list narrowed to that code. A plant grown from a cross of two different plants shows a code only when both parents have the same one, and says it is from wild material only when both parents trace to wild collected plants. A parent marked as a guess (&lt;em&gt;probably from&lt;/em&gt;) is never followed. A locality is never filled in from where the species grows wild. When you pass a plant or cutting on, it offers to add the code to its name, so its page and the new owner get it too.</value>
     <comment>Answer to &quot;Where does From wild material come from?&quot; on the Help page. Keep the HTML tags where they are.</comment>
   </data>
+  <data name="FrostQ" xml:space="preserve">
+    <value>Can it remind me to bring plants in before the frost?</value>
+    <comment>Question on the Help page.</comment>
+  </data>
+  <data name="FrostA1" xml:space="preserve">
+    <value>Yes. Type when the first and last frost usually come under &lt;em&gt;Settings&lt;/em&gt;. From a week before the first frost, Today lists the plants in places marked as outdoors, with the ones that take no frost first. Pick a room and move them in one by one or all at once. In the four weeks after the last frost it lists the plants that were outdoors last summer. Mark a place as &lt;em&gt;Frost free&lt;/em&gt; on its page to leave it out, and &lt;em&gt;Not this year&lt;/em&gt; hides a list until next year. No weather is fetched.</value>
+    <comment>Answer on the Help page.</comment>
+  </data>
 </root>

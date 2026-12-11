@@ -39,6 +39,18 @@ public sealed class UserSettings : Entity
     /// </summary>
     public bool GoodMonthsLine { get; set; }
 
+    /// <summary>
+    /// The usual date of the first frost, as month and day like "10-15". Today lists the plants to bring in
+    /// around it. Null until it's typed in Settings. Older settings without it read as null.
+    /// </summary>
+    public string? FirstFrost { get; set; }
+
+    /// <summary>
+    /// The usual date of the last frost, as month and day like "05-10". Today lists the plants to put out
+    /// after it. Null until it's typed in Settings. Older settings without it read as null.
+    /// </summary>
+    public string? LastFrost { get; set; }
+
     /// <summary>Picking photos from Google Photos. Off until turned on in Settings.</summary>
     public bool GooglePhotos { get; set; }
 

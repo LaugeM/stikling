@@ -2082,4 +2082,40 @@
     <value>{0}: {1}</value>
     <comment>One kind of care on the good months line on Today, e.g. "repotting: 6 plants". {0} is the kind in lowercase, {1} how many plants it suits.</comment>
   </data>
+  <data name="TodayBringIn" xml:space="preserve">
+    <value>Bring in before the frost</value>
+    <comment>Heading on Today for plants standing outdoors around the first frost date.</comment>
+  </data>
+  <data name="TodayBringInText" xml:space="preserve">
+    <value>The first frost usually comes around {0}. These plants are outdoors.</value>
+    <comment>{0} is a date, like Thursday 15 October.</comment>
+  </data>
+  <data name="TodayBringInRoom" xml:space="preserve">
+    <value>Move them to</value>
+    <comment>Label of the room picker above the plants to bring in.</comment>
+  </data>
+  <data name="TodayBringInPick" xml:space="preserve">
+    <value>Pick a room first.</value>
+    <comment>Shown when Moved in is pressed with no room picked.</comment>
+  </data>
+  <data name="TodayBringInLowest" xml:space="preserve">
+    <value>takes down to {0}</value>
+    <comment>After the place of a plant. {0} is a temperature.</comment>
+  </data>
+  <data name="TodayMovedIn" xml:space="preserve">
+    <value>Moved in</value>
+    <comment>Button on a plant to bring in before the frost.</comment>
+  </data>
+  <data name="TodayMoveAllIn" xml:space="preserve">
+    <value>Move all in</value>
+    <comment>Button that moves every plant on the list to the room that is picked.</comment>
+  </data>
+  <data name="TodayPutOut" xml:space="preserve">
+    <value>Put out again</value>
+    <comment>Heading on Today for plants that stood outdoors last summer, after the last frost date.</comment>
+  </data>
+  <data name="TodayPutOutText" xml:space="preserve">
+    <value>The last frost has usually passed by now. These plants were outdoors last summer.</value>
+    <comment>Under the heading Put out again.</comment>
+  </data>
 </root>

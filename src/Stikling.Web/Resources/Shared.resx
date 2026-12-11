@@ -2021,4 +2021,12 @@ Maybe</value>
     <value>The band shows the light the plants here like.</value>
     <comment>Added to what the light curve says for screen readers, when the band is drawn on it.</comment>
   </data>
+  <data name="RoomsFrostFree" xml:space="preserve">
+    <value>Frost free</value>
+    <comment>Switch on an outdoors room, like an unheated porch, where it never freezes.</comment>
+  </data>
+  <data name="RoomsFrostFreeFor" xml:space="preserve">
+    <value>Frost free: {0}</value>
+    <comment>Name of the frost free switch, read out by a screen reader. {0} is the room or spot.</comment>
+  </data>
 </root>

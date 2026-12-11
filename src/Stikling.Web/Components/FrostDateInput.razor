@@ -1,0 +1,41 @@
+@* A month and a day without a year, stored as text like "10-15". Not set until a month is picked. *@
+<div class="theme-label mt-4" id="@Id-label">@Label</div>
+<div class="frost-date" role="group" aria-labelledby="@Id-label">
+    <select class="form-select" id="@Id-month" aria-label="@Strings.Settings.FrostMonth" value="@(picked?.Month.ToString() ?? "")" @onchange="MonthAsync">
+        <option value="">@Strings.Settings.FrostNotSet</option>
+        @for (var m = 1; m <= 12; m++)
+        {
+            var month = m;
+            <option value="@month">@FloweringText.MonthName(month)</option>
+        }
+    </select>
+    @if (picked is { } date)
+    {
+        <select class="form-select" id="@Id-day" aria-label="@Strings.Settings.FrostDay" value="@date.Day" @onchange="DayAsync">
+            @for (var d = 1; d <= FrostDates.DaysIn(date.Month); d++)
+            {
+                var day = d;
+                <option value="@day">@day</option>
+            }
+        </select>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public required string Id { get; set; }
+    [Parameter, EditorRequired] public required string Label { get; set; }
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+
+    private (int Month, int Day)? picked;
+
+    protected override void OnParametersSet() => picked = FrostDates.Read(Value);
+
+    private Task MonthAsync(ChangeEventArgs e) => ValueChanged.InvokeAsync(
+        int.TryParse(e.Value?.ToString(), out var month) ? FrostDates.Store(month, picked?.Day ?? 1) : null);
+
+    private Task DayAsync(ChangeEventArgs e) =>
+        picked is { } date && int.TryParse(e.Value?.ToString(), out var day)
+            ? ValueChanged.InvokeAsync(FrostDates.Store(date.Month, day))
+            : Task.CompletedTask;
+}

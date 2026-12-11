@@ -510,4 +510,22 @@
   <data name="GoodMonthsLineHint" xml:space="preserve">
     <value>Den første i hver måned viser "I dag" en enkelt linje om hvad måneden er god til.</value>
   </data>
+  <data name="FirstFrost" xml:space="preserve">
+    <value>Første frost</value>
+  </data>
+  <data name="LastFrost" xml:space="preserve">
+    <value>Sidste frost</value>
+  </data>
+  <data name="FrostMonth" xml:space="preserve">
+    <value>Måned</value>
+  </data>
+  <data name="FrostDay" xml:space="preserve">
+    <value>Dag</value>
+  </data>
+  <data name="FrostNotSet" xml:space="preserve">
+    <value>Ikke valgt</value>
+  </data>
+  <data name="FrostHint" xml:space="preserve">
+    <value>Hvornår frosten plejer at komme og gå hvor du bor. "I dag" viser så de planter der skal ind, og dem der kan komme ud igen.</value>
+  </data>
 </root>

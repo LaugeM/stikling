@@ -147,6 +147,19 @@ public sealed class RoomService(
         await places.SaveAsync(place);
     }
 
+    /// <summary>Marks an outdoors room or spot as frost free, or not.</summary>
+    public async Task SetFrostFreeAsync(Guid id, bool on)
+    {
+        var all = await places.GetPlacesAsync();
+        if (all.Find(id) is not { } place)
+            throw new ArgumentException(Strings.Shared.RoomGone, nameof(id));
+
+        if (place.FrostFree == on)
+            return;
+        place.FrostFree = on;
+        await places.SaveAsync(place);
+    }
+
     /// <summary>
     /// Removes a room or spot with nothing in it. A room goes together with its empty spots. Anything
     /// still in it, or in a spot of the room, makes this throw.
