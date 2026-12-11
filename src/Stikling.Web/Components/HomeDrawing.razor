@@ -50,7 +50,16 @@
                 attaching = true;
                 self ??= DotNetObjectReference.Create(this);
                 (drawn, shown) = ((Home, PlantId), Wanted);
-                var attached = await Map.AttachAsync(svg, HomeMapView.DrawingOf(Home, PlantId), Wanted, self);
+                IJSObjectReference attached;
+                try
+                {
+                    attached = await Map.AttachAsync(svg, HomeMapView.DrawingOf(Home, PlantId), Wanted, self);
+                }
+                finally
+                {
+                    // So a load that failed is tried again on the next render
+                    attaching = false;
+                }
                 if (disposed)
                 {
                     await LetGoAsync(attached);

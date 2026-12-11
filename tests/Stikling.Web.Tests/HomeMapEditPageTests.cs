@@ -32,6 +32,28 @@ public class HomeMapEditPageTests : RoomMapTestSupport
     }
 
     [Fact]
+    public async Task Changing_a_size_with_rooms_moved_asks_first_and_Cancel_stays()
+    {
+        var (living, _, _) = await ThreeRoomsAsync();
+
+        var page = ArrangeHomePage();
+        // Nothing moved yet: a plain link
+        Assert.Equal($"rooms/{living.Id}/map/edit", page.Find("a.arrange-size").GetAttribute("href"));
+
+        await page.Find("#home-move-Right").ClickAsync();
+        await page.Find("button.arrange-size").ClickAsync();
+
+        var ask = page.Find(".arrange-ask");
+        Assert.Equal("The rooms you moved here aren't saved yet.", ask.QuerySelector("p")!.TextContent);
+        Assert.Equal($"rooms/{living.Id}/map/edit", ask.QuerySelector("a")!.GetAttribute("href"));
+
+        await ask.QuerySelectorAll("button").Single(b => b.TextContent.Trim() == "Cancel").ClickAsync();
+
+        Assert.Empty(page.FindAll(".arrange-ask"));
+        Assert.Equal("Row 1 of 2 from the back, number 2 of 2 from the left.", page.Find("p.arrange-where").TextContent);
+    }
+
+    [Fact]
     public async Task Picking_another_chip_shows_that_room()
     {
         await ThreeRoomsAsync();

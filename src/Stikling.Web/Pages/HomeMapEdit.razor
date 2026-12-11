@@ -66,6 +66,7 @@ else
                             <div class="arrange-ask-actions">
                                 <button type="button" class="btn btn-primary" disabled="@busy" @onclick="() => SaveAsync(SizeHref(picked))">@Strings.HomeMap.HomeSaveAndGo</button>
                                 <a class="btn btn-outline-primary" href="@SizeHref(picked)">@Strings.HomeMap.HomeGoWithoutSaving</a>
+                                <button type="button" class="btn btn-link" @onclick="() => asking = false">@Strings.Common.Cancel</button>
                             </div>
                         </div>
                     }
@@ -106,8 +107,8 @@ else
     private HomeScene? start;
     private HomeScene? home;
 
-    // Where every room is, as it will be saved. All of them are saved as they are seen here, the ones that were only
-    // worked out too, so nothing moves by itself after someone has arranged the home.
+    // Where every room is, as it will be saved. The ones that were only worked out are saved too, so nothing moves by
+    // itself after someone has arranged the home, unless another device gave a room its place since.
     private IReadOnlyList<HomePlace> draft = [];
     private IReadOnlyList<HomePlace> started = [];
     private Guid? roomId;
@@ -189,7 +190,7 @@ else
         message = null;
         try
         {
-            await RoomService.SaveHomeAsync(draft);
+            await RoomService.SaveHomeAsync(draft, started);
             Navigation.NavigateTo(then ?? "map");
         }
         catch (Exception ex)

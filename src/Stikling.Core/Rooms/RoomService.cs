@@ -364,13 +364,19 @@ public sealed class RoomService(
     /// Saves where the rooms are on the map of the home. Only the ones that changed are saved, and a room
     /// that is gone, merged into another or left behind in a move house is skipped.
     /// </summary>
-    public async Task SaveHomeAsync(IReadOnlyList<HomePlace> home)
+    /// <param name="started">Where the rooms were when arranging began. A room that wasn't moved here is only
+    /// saved when it still has no place of its own, so a place another device gave it since is kept.</param>
+    public async Task SaveHomeAsync(IReadOnlyList<HomePlace> home, IReadOnlyList<HomePlace>? started = null)
     {
         // Read fresh, so nothing else about a room goes back to how it was when arranging began
         var rooms = (await places.GetPlacesAsync()).CurrentRooms.ToDictionary(r => r.Id);
+        var before = started?.ToDictionary(p => p.RoomId);
         foreach (var at in home)
         {
             if (!rooms.TryGetValue(at.RoomId, out var room))
+                continue;
+            if (before is not null && before.TryGetValue(at.RoomId, out var was) && was == at
+                && room.Map is { HomeRow: not null, HomeColumn: not null })
                 continue;
 
             var map = room.Map?.Copy() ?? new PlaceMap();
@@ -418,7 +424,7 @@ public sealed class RoomService(
         }
 
         // The place that stays keeps its place in the home, and takes the other one's when it has none
-        var home = into.Map is { } own && (own.HomeRow ?? own.HomeColumn) is not null ? own.Copy()
+        var home = into.Map is { HomeRow: not null, HomeColumn: not null } own ? own.Copy()
             : from.Map is { HomeRow: not null, HomeColumn: not null } ? from.Map.Copy()
             : null;
 

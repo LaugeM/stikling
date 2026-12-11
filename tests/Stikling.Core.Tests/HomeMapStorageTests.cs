@@ -126,6 +126,34 @@ public class HomeMapStorageTests
     }
 
     [Fact]
+    public async Task A_room_not_moved_here_keeps_the_place_another_device_gave_it_meanwhile()
+    {
+        var living = places.Add("Living room");
+        var kitchen = places.Add("Kitchen");
+        var started = (await service.GetHomeAsync()).Rooms.Select(r => r.At).ToList();
+        // While the home is being arranged here, another device places the kitchen
+        kitchen.Map = InHome(0, 1, 2);
+
+        await service.SaveHomeAsync(HomeMap.Move(started, living.Id, HomeMove.Turn), started);
+
+        Assert.Equal((0, 0, 1), At(living));
+        Assert.Equal((0, 1, 2), At(kitchen));
+    }
+
+    [Fact]
+    public async Task A_room_not_moved_here_is_still_saved_when_it_had_no_place_of_its_own()
+    {
+        places.Add("Living room");
+        var kitchen = places.Add("Kitchen");
+        var started = (await service.GetHomeAsync()).Rooms.Select(r => r.At).ToList();
+
+        await service.SaveHomeAsync(started, started);
+
+        // Its worked-out place is kept, so it doesn't move by itself later
+        Assert.Equal((1, 0, 0), At(kitchen));
+    }
+
+    [Fact]
     public async Task A_turn_that_is_missing_is_the_same_as_none()
     {
         var room = places.Add("Living room");
@@ -226,9 +254,11 @@ public class HomeMapStorageTests
     }
 
     [Fact]
-    public async Task Half_a_place_in_the_home_is_not_made_whole_with_the_others()
+    public async Task Half_a_place_in_the_home_gives_way_to_a_whole_one_and_is_never_mixed_with_it()
     {
-        Assert.Equal((2, null, null), At(await MergeAsync(from: InHome(1, 1, 1), into: InHome(2, null))));
+        // Half a place draws the room as never arranged, so the other room's whole place is taken, all of it
+        Assert.Equal((1, 1, 1), At(await MergeAsync(from: InHome(1, 1, 1), into: InHome(2, null))));
+        Assert.Equal((2, null, null), At(await MergeAsync(from: InHome(1, null), into: InHome(2, null))));
     }
 
     private sealed class CountingPlaces(FakePlaceRepository inner) : IPlaceRepository
