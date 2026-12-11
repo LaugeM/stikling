@@ -1172,7 +1172,7 @@
     <comment>Question in the "Photos and history" part of the Help page.</comment>
   </data>
   <data name="AddPhotosFromGalleryA1" xml:space="preserve">
-    <value>Yes. Open &lt;em&gt;Add photos&lt;/em&gt; on the Plants page, where it is under &lt;em&gt;More&lt;/em&gt; on a phone. Choose photos from your gallery, untick any you don't want, pick the plant or propagation they belong to and tap &lt;em&gt;Add&lt;/em&gt;. Or start a &lt;em&gt;New plant&lt;/em&gt; or &lt;em&gt;New propagation&lt;/em&gt; from them. Each photo lands on the day it was taken.</value>
+    <value>Yes. Open &lt;em&gt;Add photos&lt;/em&gt; on the Plants page. On a phone it is under &lt;em&gt;More&lt;/em&gt; at the top of that page. Choose photos from your gallery, untick any you don't want, pick the plant or propagation they belong to and tap &lt;em&gt;Add&lt;/em&gt;. Or start a &lt;em&gt;New plant&lt;/em&gt; or &lt;em&gt;New propagation&lt;/em&gt; from them. Each photo lands on the day it was taken.</value>
     <comment>Answer to "Can I add photos from my gallery to a plant in one go?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="AddPhotosFromGalleryA2" xml:space="preserve">

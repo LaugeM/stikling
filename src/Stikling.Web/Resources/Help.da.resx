@@ -883,7 +883,7 @@
     <value>Kan jeg tilføje billeder fra mit galleri til en plante på en gang?</value>
   </data>
   <data name="AddPhotosFromGalleryA1" xml:space="preserve">
-    <value>Ja. Åbn &lt;em&gt;Tilføj billeder&lt;/em&gt; på siden Planter, hvor den ligger under &lt;em&gt;Mere&lt;/em&gt; på en telefon. Vælg billeder fra dit galleri, fjern fluebenet ved dem du ikke vil have, vælg den plante eller stikling de hører til, og tryk &lt;em&gt;Tilføj&lt;/em&gt;. Eller start en &lt;em&gt;Ny plante&lt;/em&gt; eller &lt;em&gt;Ny stikling&lt;/em&gt; ud fra dem. Hvert billede lander på den dag det blev taget.</value>
+    <value>Ja. Åbn &lt;em&gt;Tilføj billeder&lt;/em&gt; på siden Planter. På en telefon finder du den under &lt;em&gt;Mere&lt;/em&gt; øverst på siden. Vælg billeder fra dit galleri, fjern fluebenet ved dem du ikke vil have, vælg den plante eller stikling de hører til, og tryk &lt;em&gt;Tilføj&lt;/em&gt;. Eller start en &lt;em&gt;Ny plante&lt;/em&gt; eller &lt;em&gt;Ny stikling&lt;/em&gt; ud fra dem. Hvert billede lander på den dag det blev taget.</value>
   </data>
   <data name="AddPhotosFromGalleryA2" xml:space="preserve">
     <value>På Android kan du også dele billeder direkte til Stikling fra galleriets delingsmenu. Det virker kun når appen er installeret fra Chrome, Edge eller Samsung Internet. Brave og Firefox laver ikke den slags installation, så der kan appen ikke stå i delingsmenuen. &lt;em&gt;Tilføj billeder&lt;/em&gt; virker alle steder.</value>
