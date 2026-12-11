@@ -6,7 +6,18 @@
     margin-bottom: 1rem;
 }
 
+/* At least 44px tall, so the field is easy to hit on a phone */
+.help-search .form-control {
+    min-height: 2.75rem;
+}
+
 .help-no-match {
+    margin-top: 0.75rem;
+    color: var(--pa-muted);
+}
+
+/* While searching, the line under the box says how many answers match */
+.help-count {
     margin-top: 0.75rem;
     color: var(--pa-muted);
 }
@@ -21,7 +32,14 @@
 .help-toc .chip {
     display: inline-flex;
     align-items: center;
+    min-height: 2.75rem;
     text-decoration: none;
+}
+
+/* While searching, a topic with no match left is greyed out */
+.help-toc .chip.empty {
+    color: var(--pa-muted);
+    opacity: 0.55;
 }
 
 .help-toc .chip:hover,
@@ -38,6 +56,17 @@
 
 .help-section {
     margin-bottom: 1.75rem;
+}
+
+/* While searching, the questions left in a topic line up in the order help.js gives them, with
+   the question matches first, so the section becomes a column */
+.help-section.help-searching {
+    display: flex;
+    flex-direction: column;
+}
+
+.help-section[hidden] {
+    display: none;
 }
 
 .help-section h2 {

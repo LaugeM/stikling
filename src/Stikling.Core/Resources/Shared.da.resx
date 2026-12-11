@@ -120,6 +120,12 @@
   <data name="SearchNumber" xml:space="preserve">
     <value>nummer {0}</value>
   </data>
+  <data name="SearchMedium" xml:space="preserve">
+    <value>Vækstmedie: {0}</value>
+  </data>
+  <data name="SearchPest" xml:space="preserve">
+    <value>Skadedyr: {0}</value>
+  </data>
   <data name="SearchLivesWith" xml:space="preserve">
     <value>bor hos {0}</value>
   </data>

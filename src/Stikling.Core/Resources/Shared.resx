@@ -156,6 +156,14 @@
     <value>number {0}</value>
     <comment>Why a plant matched a search: its collection number. {0} is the number.</comment>
   </data>
+  <data name="SearchMedium" xml:space="preserve">
+    <value>Medium: {0}</value>
+    <comment>Why a cutting matched a search: the medium it roots in. {0} is the medium.</comment>
+  </data>
+  <data name="SearchPest" xml:space="preserve">
+    <value>Pest: {0}</value>
+    <comment>Why a pest case matched a search: its kind of pest. {0} is the pest.</comment>
+  </data>
   <data name="SearchLivesWith" xml:space="preserve">
     <value>lives with {0}</value>
     <comment>Under a plant in the results that lives with someone else. {0} is the person.</comment>

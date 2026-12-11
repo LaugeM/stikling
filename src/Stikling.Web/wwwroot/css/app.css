@@ -4212,11 +4212,12 @@ main.app-content:has(.form-bar) {
     margin-bottom: 1rem;
 }
 
-/* The box and the hint are a line of text, so they keep a readable width when the results spread out */
+/* The box, the hint and the results are one readable column, as wide as the page's column */
 @media (min-width: 64rem) {
     .search-box,
-    .search-hint {
-        max-width: 40rem;
+    .search-hint,
+    .search-results {
+        max-width: 48rem;
     }
 }
 
@@ -4287,28 +4288,6 @@ button.search-recent svg {
 .search-snippet strong {
     font-weight: 700;
     color: var(--pa-text);
-}
-
-/* From a computer up the notes get their own column beside everything else. The grid has a row for
-   each group on the left and a last row that takes the rest, so the notes can be taller or shorter
-   than the left column without the groups there spreading apart. */
-@media (min-width: 64rem) {
-    .search-results.has-notes {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) clamp(20rem, 30%, 32rem);
-        grid-template-rows: repeat(var(--search-rows), auto) 1fr;
-        column-gap: 2rem;
-        align-items: start;
-    }
-
-    .search-results.has-notes > .search-group {
-        grid-column: 1;
-    }
-
-    .search-results.has-notes > .search-notes {
-        grid-column: 2;
-        grid-row: 1 / -1;
-    }
 }
 
 /* The item a result opened, marked for a moment: filled with Leaf Tint and fading out */

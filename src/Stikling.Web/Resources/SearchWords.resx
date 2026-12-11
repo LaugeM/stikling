@@ -1,0 +1,263 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Settings" xml:space="preserve">
+    <value>settings, preferences, options, configuration, setup, language, theme</value>
+    <comment>Everyday words that find the Settings page in Search.</comment>
+  </data>
+  <data name="Help" xml:space="preserve">
+    <value>help, questions, answers, faq, support, guide</value>
+    <comment>Everyday words that find the Help page in Search.</comment>
+  </data>
+  <data name="Water" xml:space="preserve">
+    <value>water, watering, drink, thirsty, pour</value>
+    <comment>Everyday words that find the Water page in Search.</comment>
+  </data>
+  <data name="Week" xml:space="preserve">
+    <value>week, week ahead, plan, schedule, coming days</value>
+    <comment>Everyday words that find the Week page in Search.</comment>
+  </data>
+  <data name="OnePlant" xml:space="preserve">
+    <value>one plant, single plant, today, focus, check one</value>
+    <comment>Everyday words that find the One plant today page in Search.</comment>
+  </data>
+  <data name="Round" xml:space="preserve">
+    <value>round, going round, check all, walk around, tour</value>
+    <comment>Everyday words that find Going round in Search.</comment>
+  </data>
+  <data name="Pests" xml:space="preserve">
+    <value>pests, bugs, insects, pest case, infestation, thrips, mealybugs</value>
+    <comment>Everyday words that find the Pests page in Search.</comment>
+  </data>
+  <data name="TreatmentPlans" xml:space="preserve">
+    <value>treatment plan, treatment, plan, cure, spray, schedule</value>
+    <comment>Everyday words that find the Treatment plans page in Search.</comment>
+  </data>
+  <data name="TreatmentRecipes" xml:space="preserve">
+    <value>treatment recipe, recipe, mix, spray, homemade</value>
+    <comment>Everyday words that find the Treatment recipes page in Search.</comment>
+  </data>
+  <data name="Away" xml:space="preserve">
+    <value>away, holiday, vacation, trip, sitter, watering while away, gone</value>
+    <comment>Everyday words that find the Away page in Search.</comment>
+  </data>
+  <data name="Wishlist" xml:space="preserve">
+    <value>wishlist, wish list, wanted plants, want, dreams</value>
+    <comment>Everyday words that find the Wishlist page in Search.</comment>
+  </data>
+  <data name="Swap" xml:space="preserve">
+    <value>swap, trade, exchange, cuttings to swap, give away</value>
+    <comment>Everyday words that find the Swap page in Search.</comment>
+  </data>
+  <data name="PropagationResults" xml:space="preserve">
+    <value>propagation results, results, outcome, rooted, cuttings done, success</value>
+    <comment>Everyday words that find the Propagation results page in Search.</comment>
+  </data>
+  <data name="Crosses" xml:space="preserve">
+    <value>crosses, breeding, hybrid, cross, pollination</value>
+    <comment>Everyday words that find the Crosses page in Search.</comment>
+  </data>
+  <data name="SeedLots" xml:space="preserve">
+    <value>seed lots, seeds, sowing, seed, seedlings</value>
+    <comment>Everyday words that find the Seed lots page in Search.</comment>
+  </data>
+  <data name="Pollen" xml:space="preserve">
+    <value>pollen, pollen storage, breeding pollen, freeze pollen</value>
+    <comment>Everyday words that find the Pollen page in Search.</comment>
+  </data>
+  <data name="Photos" xml:space="preserve">
+    <value>photos, pictures, all photos, album, gallery</value>
+    <comment>Everyday words that find the All photos page in Search.</comment>
+  </data>
+  <data name="AddPhotos" xml:space="preserve">
+    <value>add photos, upload photos, new photos, take photo, camera</value>
+    <comment>Everyday words that find the Add photos page in Search.</comment>
+  </data>
+  <data name="Flowering" xml:space="preserve">
+    <value>flowering, flowers, bloom, blossom, in flower</value>
+    <comment>Everyday words that find the Flowering page in Search.</comment>
+  </data>
+  <data name="Collection" xml:space="preserve">
+    <value>collection, collection number, number, catalogue, my plants</value>
+    <comment>Everyday words that find the Collection page in Search.</comment>
+  </data>
+  <data name="Year" xml:space="preserve">
+    <value>year, year in review, yearly, annual, stats for the year</value>
+    <comment>Everyday words that find the Year page in Search.</comment>
+  </data>
+  <data name="Labels" xml:space="preserve">
+    <value>labels, print labels, qr labels, stickers, print</value>
+    <comment>Everyday words that find the Labels page in Search.</comment>
+  </data>
+  <data name="Scan" xml:space="preserve">
+    <value>scan, qr code, scan code, barcode, scanner</value>
+    <comment>Everyday words that find the Scan page in Search.</comment>
+  </data>
+  <data name="Compare" xml:space="preserve">
+    <value>compare, friend, friends, who has what, plants in common, wishlists</value>
+    <comment>Everyday words that find the Compare page in Search.</comment>
+  </data>
+  <data name="Rooms" xml:space="preserve">
+    <value>rooms, room, rooms list, where plants live</value>
+    <comment>Everyday words that find the Rooms page in Search.</comment>
+  </data>
+  <data name="Map" xml:space="preserve">
+    <value>map, home map, floor plan, house, flat, layout</value>
+    <comment>Everyday words that find the home map in Search.</comment>
+  </data>
+  <data name="Shelf" xml:space="preserve">
+    <value>shelf, shelves, shelving, shelf photo, photo of the shelf</value>
+    <comment>Everyday words that find the Shelf page in Search.</comment>
+  </data>
+  <data name="RoomsAndTags" xml:space="preserve">
+    <value>rooms and tags, tags, assign room, edit rooms, tag rooms</value>
+    <comment>Everyday words that find the Rooms and tags page in Search.</comment>
+  </data>
+  <data name="MovingHouse" xml:space="preserve">
+    <value>moving, moving house, move, new home, relocate plants</value>
+    <comment>Everyday words that find the Moving house page in Search.</comment>
+  </data>
+  <data name="Supplies" xml:space="preserve">
+    <value>supplies, all supplies, inventory, stock overview, things</value>
+    <comment>Everyday words that find the All supplies page in Search.</comment>
+  </data>
+  <data name="ShoppingList" xml:space="preserve">
+    <value>shopping list, shopping, buy, to buy, cart</value>
+    <comment>Everyday words that find the Shopping list page in Search.</comment>
+  </data>
+  <data name="Stock" xml:space="preserve">
+    <value>stock, stock count, quantity, amount left, inventory</value>
+    <comment>Everyday words that find the Stock page in Search.</comment>
+  </data>
+  <data name="Orders" xml:space="preserve">
+    <value>orders, order, buy online, purchase, pending order</value>
+    <comment>Everyday words that find the Orders page in Search.</comment>
+  </data>
+  <data name="Sellers" xml:space="preserve">
+    <value>sellers, shops, stores, nurseries, where to buy</value>
+    <comment>Everyday words that find the Sellers page in Search.</comment>
+  </data>
+  <data name="Money" xml:space="preserve">
+    <value>money, costs, expenses, spending, price, budget</value>
+    <comment>Everyday words that find the Money page in Search.</comment>
+  </data>
+  <data name="Pots" xml:space="preserve">
+    <value>pots, pot, containers, cachepot, outer pot</value>
+    <comment>Everyday words that find the Pots page in Search.</comment>
+  </data>
+  <data name="SoilMixes" xml:space="preserve">
+    <value>soil mix, soil, mix, substrate, compost, repot mix</value>
+    <comment>Everyday words that find the Soil mixes page in Search.</comment>
+  </data>
+  <data name="Products" xml:space="preserve">
+    <value>products, care products, treatments, fertilizer, bottles</value>
+    <comment>Everyday words that find the Products page in Search.</comment>
+  </data>
+  <data name="Feeds" xml:space="preserve">
+    <value>feeds, feed, fertilizer, feeding, nutrients</value>
+    <comment>Everyday words that find the Feeds page in Search.</comment>
+  </data>
+  <data name="Dictionary" xml:space="preserve">
+    <value>dictionary, plant dictionary, names, latin names, botanical</value>
+    <comment>Everyday words that find the plant dictionary in Search.</comment>
+  </data>
+  <data name="Guides" xml:space="preserve">
+    <value>guides, how to, instructions, manual, read me</value>
+    <comment>Everyday words that find the Guides page in Search.</comment>
+  </data>
+  <data name="PlantNames" xml:space="preserve">
+    <value>plant names, names, everyday names, common names, nickname</value>
+    <comment>Everyday words that find the Plant names page in Search.</comment>
+  </data>
+  <data name="Account" xml:space="preserve">
+    <value>account, login, sign in, profile, user, password</value>
+    <comment>Everyday words that find the Account page in Search.</comment>
+  </data>
+  <data name="Backup" xml:space="preserve">
+    <value>backup, export, save, restore, copy</value>
+    <comment>Everyday words that find the Backup page in Search.</comment>
+  </data>
+  <data name="KindsOfCare" xml:space="preserve">
+    <value>care kinds, kinds of care, own care, custom care, care types</value>
+    <comment>Everyday words that find the Kinds of care page in Search.</comment>
+  </data>
+  <data name="CareIntervals" xml:space="preserve">
+    <value>care intervals, interval, how often, days between, reminder interval</value>
+    <comment>Everyday words that find the Care intervals page in Search.</comment>
+  </data>
+  <data name="Measurements" xml:space="preserve">
+    <value>measurements, measure, height, width, leaves, nodes, aerial roots</value>
+    <comment>Everyday words that find the Measurements page in Search.</comment>
+  </data>
+  <data name="OwnFields" xml:space="preserve">
+    <value>own fields, custom fields, extra fields, own columns, fields</value>
+    <comment>Everyday words that find the Own fields page in Search.</comment>
+  </data>
+  <data name="PublicPage" xml:space="preserve">
+    <value>public page, share, shared page, public collection, make public</value>
+    <comment>Everyday words that find the Public page settings in Search.</comment>
+  </data>
+  <data name="TidyUp" xml:space="preserve">
+    <value>tidy up, clean up, tidy, remove unused, declutter</value>
+    <comment>Everyday words that find the Tidy up page in Search.</comment>
+  </data>
+  <data name="TidyUpRemoved" xml:space="preserve">
+    <value>removed, deleted, removed plants, gone, trash, recently removed</value>
+    <comment>Everyday words that find the Removed page in Search.</comment>
+  </data>
+  <data name="WhatsNew" xml:space="preserve">
+    <value>what's new, news, updates, changelog, new features</value>
+    <comment>Everyday words that find the What's new page in Search.</comment>
+  </data>
+  <data name="Privacy" xml:space="preserve">
+    <value>privacy, privacy policy, data protection, personal data</value>
+    <comment>Everyday words that find the Privacy page in Search.</comment>
+  </data>
+  <data name="SettingsAccount" xml:space="preserve">
+    <value>account settings, login settings, sign in settings</value>
+    <comment>Everyday words that find the account section of Settings in Search.</comment>
+  </data>
+  <data name="SettingsLook" xml:space="preserve">
+    <value>look settings, appearance, theme, language, text size, display</value>
+    <comment>Everyday words that find the look section of Settings in Search.</comment>
+  </data>
+  <data name="SettingsCare" xml:space="preserve">
+    <value>care settings, reminders, watering reminder, photo reminder</value>
+    <comment>Everyday words that find the care section of Settings in Search.</comment>
+  </data>
+  <data name="SettingsPlants" xml:space="preserve">
+    <value>plant settings, plant defaults, plant display</value>
+    <comment>Everyday words that find the plants section of Settings in Search.</comment>
+  </data>
+  <data name="SettingsNotifications" xml:space="preserve">
+    <value>notifications, alerts, notify, email notifications, push</value>
+    <comment>Everyday words that find the notifications section of Settings in Search.</comment>
+  </data>
+  <data name="SettingsCalendar" xml:space="preserve">
+    <value>calendar settings, calendar feed, ics, today in calendar</value>
+    <comment>Everyday words that find the calendar section of Settings in Search.</comment>
+  </data>
+  <data name="SettingsPests" xml:space="preserve">
+    <value>pest settings, pest check, pest reminders, pest alerts</value>
+    <comment>Everyday words that find the pests section of Settings in Search.</comment>
+  </data>
+  <data name="SettingsData" xml:space="preserve">
+    <value>data settings, data, export, import, sync, backup settings</value>
+    <comment>Everyday words that find the data section of Settings in Search.</comment>
+  </data>
+  <data name="SettingsAbout" xml:space="preserve">
+    <value>about, about the app, version, credits, info</value>
+    <comment>Everyday words that find the about section of Settings in Search.</comment>
+  </data>
+</root>

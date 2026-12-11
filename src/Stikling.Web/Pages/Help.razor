@@ -27,6 +27,7 @@
     <div class="help-search">
         <input type="search" class="form-control" placeholder="@Strings.Help.SearchPlaceholder" aria-label="@Strings.Help.SearchLabel"
                autocomplete="off" @ref="searchInput" />
+        <div class="help-count" @ref="countLine" role="status" hidden></div>
         <div class="help-no-match" @ref="noMatch" hidden>
             @NoMatchParts[0]<button type="button" class="btn btn-link p-0 align-baseline" @onclick="ClearSearchAsync">@Strings.Help.ClearSearch</button>@NoMatchParts[1]
         </div>
@@ -464,74 +465,6 @@
     </details>
 
     <details class="help-item">
-        <summary>@Strings.Help.RoomsSpotsWorkQ</summary>
-        <p>@Strings.Help.RoomsSpotsWorkA1</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.RoomPageQ</summary>
-        <p>@((MarkupString)Strings.Help.RoomPageA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.HomeMapQ</summary>
-        <p>@((MarkupString)Strings.Help.HomeMapA1)</p>
-        <p>@((MarkupString)Strings.Help.HomeMapA2)</p>
-        <p>@((MarkupString)Strings.Help.HomeMapA3)</p>
-        <p>@((MarkupString)Strings.Help.HomeMapA4)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.MapColoursQ</summary>
-        <p>@((MarkupString)Strings.Help.MapColoursA1)</p>
-        <p>@((MarkupString)Strings.Help.MapColoursA2)</p>
-        <p>@((MarkupString)Strings.Help.MapColoursA3)</p>
-        <p>@((MarkupString)Strings.Help.MapColoursA4)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.MovingHouseQ</summary>
-        <p>@((MarkupString)Strings.Help.MovingHouseA1)</p>
-        <p>@((MarkupString)Strings.Help.MovingHouseA2)</p>
-        <p>@((MarkupString)Strings.Help.MovingHouseA3)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.SpotHistoryQ</summary>
-        <p>@Strings.Help.SpotHistoryA1</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.ReadingsKeepQ</summary>
-        <p>@Strings.Help.ReadingsKeepA1</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.LightGuessQ</summary>
-        <p>@Strings.Help.LightGuessA1</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.GrowLightsQ</summary>
-        <p>@((MarkupString)Strings.Help.GrowLightsA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.WindowDirectionQ</summary>
-        <p>@((MarkupString)Strings.Help.WindowDirectionA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.LightCheckQ</summary>
-        <p>@((MarkupString)Strings.Help.LightCheckA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.WinterLightQ</summary>
-        <p>@((MarkupString)Strings.Help.WinterLightA1)</p>
-    </details>
-
-    <details class="help-item">
         <summary>@Strings.Help.ColdNightQ</summary>
         <p>@((MarkupString)Strings.Help.ColdNightA1)</p>
     </details>
@@ -732,6 +665,78 @@
     <details class="help-item">
         <summary>@Strings.Help.SpeciesFactsQ</summary>
         <p>@Strings.Help.SpeciesFactsA1</p>
+    </details>
+</section>
+
+<section class="help-section" id="rooms">
+    <h2>@Strings.Help.SectionRoomsLightMaps</h2>
+
+    <details class="help-item">
+        <summary>@Strings.Help.RoomsSpotsWorkQ</summary>
+        <p>@Strings.Help.RoomsSpotsWorkA1</p>
+    </details>
+
+    <details class="help-item">
+        <summary>@Strings.Help.RoomPageQ</summary>
+        <p>@((MarkupString)Strings.Help.RoomPageA1)</p>
+    </details>
+
+    <details class="help-item">
+        <summary>@Strings.Help.HomeMapQ</summary>
+        <p>@((MarkupString)Strings.Help.HomeMapA1)</p>
+        <p>@((MarkupString)Strings.Help.HomeMapA2)</p>
+        <p>@((MarkupString)Strings.Help.HomeMapA3)</p>
+        <p>@((MarkupString)Strings.Help.HomeMapA4)</p>
+    </details>
+
+    <details class="help-item">
+        <summary>@Strings.Help.MapColoursQ</summary>
+        <p>@((MarkupString)Strings.Help.MapColoursA1)</p>
+        <p>@((MarkupString)Strings.Help.MapColoursA2)</p>
+        <p>@((MarkupString)Strings.Help.MapColoursA3)</p>
+        <p>@((MarkupString)Strings.Help.MapColoursA4)</p>
+    </details>
+
+    <details class="help-item">
+        <summary>@Strings.Help.MovingHouseQ</summary>
+        <p>@((MarkupString)Strings.Help.MovingHouseA1)</p>
+        <p>@((MarkupString)Strings.Help.MovingHouseA2)</p>
+        <p>@((MarkupString)Strings.Help.MovingHouseA3)</p>
+    </details>
+
+    <details class="help-item">
+        <summary>@Strings.Help.SpotHistoryQ</summary>
+        <p>@Strings.Help.SpotHistoryA1</p>
+    </details>
+
+    <details class="help-item">
+        <summary>@Strings.Help.ReadingsKeepQ</summary>
+        <p>@Strings.Help.ReadingsKeepA1</p>
+    </details>
+
+    <details class="help-item">
+        <summary>@Strings.Help.LightGuessQ</summary>
+        <p>@Strings.Help.LightGuessA1</p>
+    </details>
+
+    <details class="help-item">
+        <summary>@Strings.Help.GrowLightsQ</summary>
+        <p>@((MarkupString)Strings.Help.GrowLightsA1)</p>
+    </details>
+
+    <details class="help-item">
+        <summary>@Strings.Help.WindowDirectionQ</summary>
+        <p>@((MarkupString)Strings.Help.WindowDirectionA1)</p>
+    </details>
+
+    <details class="help-item">
+        <summary>@Strings.Help.LightCheckQ</summary>
+        <p>@((MarkupString)Strings.Help.LightCheckA1)</p>
+    </details>
+
+    <details class="help-item">
+        <summary>@Strings.Help.WinterLightQ</summary>
+        <p>@((MarkupString)Strings.Help.WinterLightA1)</p>
     </details>
 </section>
 
@@ -1428,9 +1433,11 @@
     private bool searchReady;
     private ElementReference searchInput;
     private ElementReference noMatch;
+    private ElementReference countLine;
     private IJSObjectReference? searchModule;
     private IJSObjectReference? search;
     private bool disposed;
+    private string? appliedQuery;
     private bool writeOpen;
     private string? writeQuestion;
     private DotNetObjectReference<Help>? self;
@@ -1472,17 +1479,26 @@
             }
             searchModule = importedModule;
 
-            var attached = await searchModule.InvokeAsync<IJSObjectReference>("attachSearch", searchInput, noMatch,
-                self ??= DotNetObjectReference.Create(this), Strings.Help.WriteToMeLink);
+            var attached = await searchModule.InvokeAsync<IJSObjectReference>("attachSearch", searchInput, noMatch, countLine,
+                self ??= DotNetObjectReference.Create(this), Strings.Help.WriteToMeLink,
+                Strings.Shared.SearchAnswer_One, Strings.Shared.SearchAnswer_Other);
             if (disposed)
             {
                 await ReleaseAsync(attached, "dispose");
                 return;
             }
             search = attached;
+        }
 
-            if (!string.IsNullOrWhiteSpace(Query))
-                await search.InvokeVoidAsync("setValue", Query);
+        // The search from the front page of Search, or from the Search overlay while Help is already open,
+        // where the page stays and only the query changes
+        // Leaving the search lets the same search apply again when it comes back
+        if (string.IsNullOrWhiteSpace(Query))
+            appliedQuery = null;
+        if (search is not null && !disposed && !string.IsNullOrWhiteSpace(Query) && Query != appliedQuery)
+        {
+            appliedQuery = Query;
+            await search.InvokeVoidAsync("setValue", Query);
         }
     }
 
@@ -1529,6 +1545,7 @@
         ("start", Strings.Help.TopicGettingStarted),
         ("data", Strings.Help.TopicDataBackups),
         ("plants", Strings.Help.TopicPlants),
+        ("rooms", Strings.Help.TopicRoomsLightMaps),
         ("propagations", Strings.Help.TopicPropagations),
         ("today", Strings.Help.TopicToday),
         ("history", Strings.Help.TopicHistory),

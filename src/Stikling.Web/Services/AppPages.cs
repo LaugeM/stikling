@@ -21,8 +21,10 @@ public enum AppPageGroup
 /// <param name="Href">Where it goes.</param>
 /// <param name="Title">What it is called, read when the page is drawn so it follows the language.</param>
 /// <param name="Group">The heading it stands under.</param>
+/// <param name="WordsKey">The key in SearchWords.resx with the everyday words people might type to find this page in Search.</param>
 /// <param name="Needs">What the person has to be allowed to open it, or null for everyone.</param>
-public sealed record AppPage(string Href, Func<string> Title, AppPageGroup Group, AccessLevel? Needs = null);
+/// <param name="OnMore">Whether the More page lists it. Pages that only Search finds, like the Settings sections, leave it off.</param>
+public sealed record AppPage(string Href, Func<string> Title, AppPageGroup Group, string WordsKey, AccessLevel? Needs = null, bool OnMore = true);
 
 /// <summary>
 /// Every page in the app, in the order the More page lists them. The titles are the headings of the pages
@@ -33,63 +35,76 @@ public static class AppPages
 {
     public static IReadOnlyList<AppPage> All =>
     [
-        new("settings", () => Strings.Layout.Settings, AppPageGroup.None),
-        new("help", () => Strings.Layout.Help, AppPageGroup.None),
+        new("settings", () => Strings.Layout.Settings, AppPageGroup.None, "Settings"),
+        new("help", () => Strings.Layout.Help, AppPageGroup.None, "Help"),
 
-        new("water", () => Strings.Care.WaterTitle, AppPageGroup.Care, AccessLevel.Log),
-        new("week", () => Strings.Care.WeekTitle, AppPageGroup.Care, AccessLevel.Log),
-        new("today/one-plant", () => Strings.Care.OnePlantTitle, AppPageGroup.Care, AccessLevel.Log),
-        new("pests", () => Strings.Pests.PestsTitle, AppPageGroup.Care),
-        new("treatment-plans", () => Strings.Pests.PlansTitle, AppPageGroup.Care),
-        new("treatment-recipes", () => Strings.Supplies.SuppliesRecipes, AppPageGroup.Care),
-        new("away", () => Strings.Care.AwayTitle, AppPageGroup.Care, AccessLevel.Edit),
+        new("water", () => Strings.Care.WaterTitle, AppPageGroup.Care, "Water", AccessLevel.Log),
+        new("week", () => Strings.Care.WeekTitle, AppPageGroup.Care, "Week", AccessLevel.Log),
+        new("today/one-plant", () => Strings.Care.OnePlantTitle, AppPageGroup.Care, "OnePlant", AccessLevel.Log),
+        new("round/due", () => Strings.Care.RoundGoingRound, AppPageGroup.Care, "Round", AccessLevel.Log),
+        new("pests", () => Strings.Pests.PestsTitle, AppPageGroup.Care, "Pests"),
+        new("treatment-plans", () => Strings.Pests.PlansTitle, AppPageGroup.Care, "TreatmentPlans"),
+        new("treatment-recipes", () => Strings.Supplies.SuppliesRecipes, AppPageGroup.Care, "TreatmentRecipes"),
+        new("away", () => Strings.Care.AwayTitle, AppPageGroup.Care, "Away", AccessLevel.Edit),
 
-        new("wishlist", () => Strings.Shared.WishlistTitle, AppPageGroup.Collection),
-        new("swap", () => Strings.Shared.SwapTitle, AppPageGroup.Collection),
-        new("propagations/results", () => Strings.Layout.MorePropagationResults, AppPageGroup.Collection),
-        new("crosses", () => Strings.Crosses.LogTitle, AppPageGroup.Collection),
-        new("seedlots", () => Strings.Crosses.LotsTitle, AppPageGroup.Collection),
-        new("pollen", () => Strings.Crosses.PollenTitle, AppPageGroup.Collection),
-        new("photos", () => Strings.Shared.AllPhotosTitle, AppPageGroup.Collection),
-        new("add-photos", () => Strings.AddPhotos.Title, AppPageGroup.Collection, AccessLevel.Log),
-        new("plants/flowering", () => Strings.Pests.FloweringTitle, AppPageGroup.Collection),
-        new("plants/collection", () => Strings.Plants.CollectionTitle, AppPageGroup.Collection),
-        new("year", () => Strings.Layout.MoreYear, AppPageGroup.Collection),
-        new("labels", () => Strings.Shared.LabelsTitle, AppPageGroup.Collection),
-        new("scan", () => Strings.QrLabels.ScanTitle, AppPageGroup.Collection),
-        new("compare", () => Strings.Compare.EntryLink, AppPageGroup.Collection),
+        new("wishlist", () => Strings.Shared.WishlistTitle, AppPageGroup.Collection, "Wishlist"),
+        new("swap", () => Strings.Shared.SwapTitle, AppPageGroup.Collection, "Swap"),
+        new("propagations/results", () => Strings.Layout.MorePropagationResults, AppPageGroup.Collection, "PropagationResults"),
+        new("crosses", () => Strings.Crosses.LogTitle, AppPageGroup.Collection, "Crosses"),
+        new("seedlots", () => Strings.Crosses.LotsTitle, AppPageGroup.Collection, "SeedLots"),
+        new("pollen", () => Strings.Crosses.PollenTitle, AppPageGroup.Collection, "Pollen"),
+        new("photos", () => Strings.Shared.AllPhotosTitle, AppPageGroup.Collection, "Photos"),
+        new("add-photos", () => Strings.AddPhotos.Title, AppPageGroup.Collection, "AddPhotos", AccessLevel.Log),
+        new("plants/flowering", () => Strings.Pests.FloweringTitle, AppPageGroup.Collection, "Flowering"),
+        new("plants/collection", () => Strings.Plants.CollectionTitle, AppPageGroup.Collection, "Collection"),
+        new("year", () => Strings.Layout.MoreYear, AppPageGroup.Collection, "Year"),
+        new("labels", () => Strings.Shared.LabelsTitle, AppPageGroup.Collection, "Labels"),
+        new("scan", () => Strings.QrLabels.ScanTitle, AppPageGroup.Collection, "Scan"),
+        new("compare", () => Strings.Compare.EntryLink, AppPageGroup.Collection, "Compare"),
 
-        new("rooms", () => Strings.Layout.Rooms, AppPageGroup.Rooms),
-        new("shelf", () => Strings.Shelf.ListTitle, AppPageGroup.Rooms),
-        new("rooms-and-tags", () => Strings.Shared.RoomsTitle, AppPageGroup.Rooms, AccessLevel.Edit),
-        new("moving-house", () => Strings.Moving.RowTitle, AppPageGroup.Rooms, AccessLevel.Edit),
+        new("rooms", () => Strings.Layout.Rooms, AppPageGroup.Rooms, "Rooms"),
+        new("map", () => Strings.HomeMap.HomeTitle, AppPageGroup.Rooms, "Map"),
+        new("shelf", () => Strings.Shelf.ListTitle, AppPageGroup.Rooms, "Shelf"),
+        new("rooms-and-tags", () => Strings.Shared.RoomsTitle, AppPageGroup.Rooms, "RoomsAndTags", AccessLevel.Edit),
+        new("moving-house", () => Strings.Moving.RowTitle, AppPageGroup.Rooms, "MovingHouse", AccessLevel.Edit),
 
-        new("supplies", () => Strings.Layout.AllSupplies, AppPageGroup.Supplies),
-        new("shopping-list", () => Strings.Stock.ShoppingTitle, AppPageGroup.Supplies),
-        new("stock", () => Strings.Stock.StockTitle, AppPageGroup.Supplies),
-        new("orders", () => Strings.Orders.ListTitle, AppPageGroup.Supplies),
-        new("sellers", () => Strings.Supplies.SellersTitle, AppPageGroup.Supplies),
-        new("money", () => Strings.Money.Title, AppPageGroup.Supplies),
-        new("pots", () => Strings.Supplies.PotsTitle, AppPageGroup.Supplies, AccessLevel.Edit),
-        new("soil-mixes", () => Strings.Supplies.MixesTitle, AppPageGroup.Supplies, AccessLevel.Edit),
-        new("products", () => Strings.Supplies.ProductsTitle, AppPageGroup.Supplies, AccessLevel.Edit),
-        new("feeds", () => Strings.Supplies.FeedsTitle, AppPageGroup.Supplies),
+        new("supplies", () => Strings.Layout.AllSupplies, AppPageGroup.Supplies, "Supplies"),
+        new("shopping-list", () => Strings.Stock.ShoppingTitle, AppPageGroup.Supplies, "ShoppingList"),
+        new("stock", () => Strings.Stock.StockTitle, AppPageGroup.Supplies, "Stock"),
+        new("orders", () => Strings.Orders.ListTitle, AppPageGroup.Supplies, "Orders"),
+        new("sellers", () => Strings.Supplies.SellersTitle, AppPageGroup.Supplies, "Sellers"),
+        new("money", () => Strings.Money.Title, AppPageGroup.Supplies, "Money"),
+        new("pots", () => Strings.Supplies.PotsTitle, AppPageGroup.Supplies, "Pots", AccessLevel.Edit),
+        new("soil-mixes", () => Strings.Supplies.MixesTitle, AppPageGroup.Supplies, "SoilMixes", AccessLevel.Edit),
+        new("products", () => Strings.Supplies.ProductsTitle, AppPageGroup.Supplies, "Products", AccessLevel.Edit),
+        new("feeds", () => Strings.Supplies.FeedsTitle, AppPageGroup.Supplies, "Feeds"),
 
-        new("dictionary", () => Strings.Dictionary.Title, AppPageGroup.LookUp),
-        new("guides", () => Strings.Guides.Title, AppPageGroup.LookUp),
-        new("plant-names", () => Strings.Shared.PlantNamesTitle, AppPageGroup.LookUp),
+        new("dictionary", () => Strings.Dictionary.Title, AppPageGroup.LookUp, "Dictionary"),
+        new("guides", () => Strings.Guides.Title, AppPageGroup.LookUp, "Guides"),
+        new("plant-names", () => Strings.Shared.PlantNamesTitle, AppPageGroup.LookUp, "PlantNames"),
 
-        new("account", () => Strings.Account.AccountTitle, AppPageGroup.Settings),
-        new("backup", () => Strings.Account.BackupTitle, AppPageGroup.Settings),
-        new("kinds-of-care", () => Strings.Care.KindsTitle, AppPageGroup.Settings, AccessLevel.Edit),
-        new("care-intervals", () => Strings.Care.IntervalListTitle, AppPageGroup.Settings, AccessLevel.Edit),
-        new("settings/measurements", () => Strings.Measurements.Title, AppPageGroup.Settings, AccessLevel.Edit),
-        new("fields", () => Strings.Shared.OwnFieldsTitle, AppPageGroup.Settings, AccessLevel.Edit),
-        new("settings/public-page", () => Strings.PublicPage.RowTitle, AppPageGroup.Settings, AccessLevel.Edit),
-        new("settings/tidy-up", () => Strings.Tidy.Title, AppPageGroup.Settings, AccessLevel.Edit),
-        new("settings/tidy-up/removed", () => Strings.Tidy.RemovedTitle, AppPageGroup.Settings, AccessLevel.Edit),
-        new("settings/whats-new", () => Strings.Settings.WhatsNew, AppPageGroup.Settings),
-        new("privacy", () => Strings.Settings.Privacy, AppPageGroup.Settings)
+        new("account", () => Strings.Account.AccountTitle, AppPageGroup.Settings, "Account"),
+        new("backup", () => Strings.Account.BackupTitle, AppPageGroup.Settings, "Backup"),
+        new("kinds-of-care", () => Strings.Care.KindsTitle, AppPageGroup.Settings, "KindsOfCare", AccessLevel.Edit),
+        new("care-intervals", () => Strings.Care.IntervalListTitle, AppPageGroup.Settings, "CareIntervals", AccessLevel.Edit),
+        new("settings/measurements", () => Strings.Measurements.Title, AppPageGroup.Settings, "Measurements", AccessLevel.Edit),
+        new("fields", () => Strings.Shared.OwnFieldsTitle, AppPageGroup.Settings, "OwnFields", AccessLevel.Edit),
+        new("settings/public-page", () => Strings.PublicPage.RowTitle, AppPageGroup.Settings, "PublicPage", AccessLevel.Edit),
+        new("settings/tidy-up", () => Strings.Tidy.Title, AppPageGroup.Settings, "TidyUp", AccessLevel.Edit),
+        new("settings/tidy-up/removed", () => Strings.Tidy.RemovedTitle, AppPageGroup.Settings, "TidyUpRemoved", AccessLevel.Edit),
+        new("settings/whats-new", () => Strings.Settings.WhatsNew, AppPageGroup.Settings, "WhatsNew"),
+        new("privacy", () => Strings.Settings.Privacy, AppPageGroup.Settings, "Privacy"),
+
+        // The sections of the Settings page, found by Search only
+        new("settings?section=account", () => Strings.Settings.SectionAccount, AppPageGroup.Settings, "SettingsAccount", OnMore: false),
+        new("settings?section=look", () => Strings.Settings.SectionLook, AppPageGroup.Settings, "SettingsLook", OnMore: false),
+        new("settings?section=care", () => Strings.Settings.SectionCare, AppPageGroup.Settings, "SettingsCare", OnMore: false),
+        new("settings?section=plants", () => Strings.Settings.SectionPlants, AppPageGroup.Settings, "SettingsPlants", OnMore: false),
+        new("settings?section=notifications", () => Strings.Settings.SectionNotifications, AppPageGroup.Settings, "SettingsNotifications", OnMore: false),
+        new("settings?section=calendar", () => Strings.Calendar.SectionTitle, AppPageGroup.Settings, "SettingsCalendar", OnMore: false),
+        new("settings?section=pests", () => Strings.Settings.SectionPests, AppPageGroup.Settings, "SettingsPests", OnMore: false),
+        new("settings?section=data", () => Strings.Settings.SectionData, AppPageGroup.Settings, "SettingsData", OnMore: false),
+        new("settings?section=about", () => Strings.Settings.SectionAbout, AppPageGroup.Settings, "SettingsAbout", OnMore: false)
     ];
 
     /// <summary>The heading a group stands under, or null for the two pages at the top.</summary>

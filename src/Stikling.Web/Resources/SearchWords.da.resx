@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Settings" xml:space="preserve">
+    <value>indstillinger, opsætning, sprog, tema, udseende</value>
+  </data>
+  <data name="Help" xml:space="preserve">
+    <value>hjælp, spørgsmål, svar, ofte stillede spørgsmål, support</value>
+  </data>
+  <data name="Water" xml:space="preserve">
+    <value>vand, vande, vanding, tørstig, tør jord, vandkande</value>
+  </data>
+  <data name="Week" xml:space="preserve">
+    <value>uge, ugeplan, kommende uge, de næste dage, plan, planlægning</value>
+  </data>
+  <data name="OnePlant" xml:space="preserve">
+    <value>én plante, en enkelt plante, kun én, i dag, fokus</value>
+  </data>
+  <data name="Round" xml:space="preserve">
+    <value>runde, gå runden, gå rundt, tjek alle, gennemgang</value>
+  </data>
+  <data name="Pests" xml:space="preserve">
+    <value>skadedyr, insekter, kryb, lus, uldlus, bladlus, skjoldlus, spindemider, trips, sørgemyg, angreb</value>
+  </data>
+  <data name="TreatmentPlans" xml:space="preserve">
+    <value>behandlingsplan, behandling, plan, kur, sprøjte, bekæmpe</value>
+  </data>
+  <data name="TreatmentRecipes" xml:space="preserve">
+    <value>blanding, opskrift, hjemmelavet, sprøjtemiddel, spray, sæbevand</value>
+  </data>
+  <data name="Away" xml:space="preserve">
+    <value>ferie, væk, rejse, bortrejst, pasning, plantesitter, feriepasning</value>
+  </data>
+  <data name="Wishlist" xml:space="preserve">
+    <value>ønskeliste, ønsker, ønskeplanter, drømmeplanter</value>
+  </data>
+  <data name="Swap" xml:space="preserve">
+    <value>bytte, plantebytte, byttedag, byttehandel, give væk, udveksle</value>
+  </data>
+  <data name="PropagationResults" xml:space="preserve">
+    <value>resultater, formering, succesrate, slået rødder, rødder, udfald</value>
+  </data>
+  <data name="Crosses" xml:space="preserve">
+    <value>krydsninger, krydse, avl, forædling, hybrider, bestøvning</value>
+  </data>
+  <data name="SeedLots" xml:space="preserve">
+    <value>frøpartier, frø, frøposer, såning, spirer, kimplanter</value>
+  </data>
+  <data name="Pollen" xml:space="preserve">
+    <value>pollen, gem pollen, frys pollen, bestøvning</value>
+  </data>
+  <data name="Photos" xml:space="preserve">
+    <value>billeder, fotos, alle billeder, album, galleri</value>
+  </data>
+  <data name="AddPhotos" xml:space="preserve">
+    <value>tilføj billeder, upload billeder, nye billeder, tag billede, kamera</value>
+  </data>
+  <data name="Flowering" xml:space="preserve">
+    <value>blomstring, blomster, blomstrer, i blomst, knopper</value>
+  </data>
+  <data name="Collection" xml:space="preserve">
+    <value>samling, samlingsnummer, nummer, katalog, mine planter</value>
+  </data>
+  <data name="Year" xml:space="preserve">
+    <value>år, året der gik, årets planter, tilbageblik, statistik, årligt</value>
+  </data>
+  <data name="Labels" xml:space="preserve">
+    <value>etiketter, udskriv etiketter, qr-etiketter, klistermærker, skriv ud, printe</value>
+  </data>
+  <data name="Scan" xml:space="preserve">
+    <value>scanne, scan, qr-kode, stregkode, scanner</value>
+  </data>
+  <data name="Compare" xml:space="preserve">
+    <value>sammenlign, sammenligne, ven, venner, hvem har hvad, fælles planter</value>
+  </data>
+  <data name="Rooms" xml:space="preserve">
+    <value>rum, værelser, hvor planterne står, placering</value>
+  </data>
+  <data name="Map" xml:space="preserve">
+    <value>kort, hjemmet, plantegning, hus, lejlighed, indretning</value>
+  </data>
+  <data name="Shelf" xml:space="preserve">
+    <value>hylde, hylder, reol, billede af hylden, hyldebillede</value>
+  </data>
+  <data name="RoomsAndTags" xml:space="preserve">
+    <value>rum og tags, tags, nyt rum, ret rum, omdøb rum</value>
+  </data>
+  <data name="MovingHouse" xml:space="preserve">
+    <value>flytning, flytte, flyttet, nyt hjem, ny bolig, nye rum</value>
+  </data>
+  <data name="Supplies" xml:space="preserve">
+    <value>udstyr, alt udstyr, grej, ting, beholdning, lageroversigt</value>
+  </data>
+  <data name="ShoppingList" xml:space="preserve">
+    <value>indkøbsliste, indkøb, købe, handle, skal købes, mangler</value>
+  </data>
+  <data name="Stock" xml:space="preserve">
+    <value>lager, lagerbeholdning, beholdning, antal, tilbage, brugt op, løbet tør</value>
+  </data>
+  <data name="Orders" xml:space="preserve">
+    <value>bestillinger, bestilling, ordre, køb online, webshop, på vej, pakke, levering</value>
+  </data>
+  <data name="Sellers" xml:space="preserve">
+    <value>sælgere, butikker, planteskoler, havecentre, forhandlere, webshops</value>
+  </data>
+  <data name="Money" xml:space="preserve">
+    <value>penge, udgifter, forbrug, priser, hvad det koster, budget</value>
+  </data>
+  <data name="Pots" xml:space="preserve">
+    <value>potter, urtepotter, krukker, yderpotte, inderpotte, skjuler</value>
+  </data>
+  <data name="SoilMixes" xml:space="preserve">
+    <value>jordblanding, jord, pottemuld, muld, substrat, perlite, bark, leca</value>
+  </data>
+  <data name="Products" xml:space="preserve">
+    <value>produkter, plejeprodukter, midler, sprøjtemiddel, gødning, neemolie</value>
+  </data>
+  <data name="Feeds" xml:space="preserve">
+    <value>gødning, gøde, næring, næringsstoffer, flydende gødning, plantenæring</value>
+  </data>
+  <data name="Dictionary" xml:space="preserve">
+    <value>ordbog, planteordbog, navne, latinske navne, botaniske navne, slægter, arter</value>
+  </data>
+  <data name="Guides" xml:space="preserve">
+    <value>guider, vejledninger, hvordan, sådan gør du, instruktioner, manual</value>
+  </data>
+  <data name="PlantNames" xml:space="preserve">
+    <value>plantenavne, navne, populærnavne, danske navne, kælenavn</value>
+  </data>
+  <data name="Account" xml:space="preserve">
+    <value>konto, login, log ind, log ud, profil, bruger, adgangskode, kodeord</value>
+  </data>
+  <data name="Backup" xml:space="preserve">
+    <value>sikkerhedskopi, backup, gem, gendan, eksport, kopi</value>
+  </data>
+  <data name="KindsOfCare" xml:space="preserve">
+    <value>plejetyper, slags pleje, egen pleje, ny plejetype, brugerdefineret pleje</value>
+  </data>
+  <data name="CareIntervals" xml:space="preserve">
+    <value>plejeintervaller, interval, hvor ofte, hvor tit, antal dage, påmindelsesinterval</value>
+  </data>
+  <data name="Measurements" xml:space="preserve">
+    <value>målinger, måle, højde, bredde, blade, knuder, luftrødder, egne mål</value>
+  </data>
+  <data name="OwnFields" xml:space="preserve">
+    <value>egne felter, brugerdefinerede felter, ekstra felter, egne kolonner, felter</value>
+  </data>
+  <data name="PublicPage" xml:space="preserve">
+    <value>offentlig side, dele, delt side, offentlig samling, gør offentlig</value>
+  </data>
+  <data name="TidyUp" xml:space="preserve">
+    <value>ryd op, rydde op, oprydning, fjern ubrugte, slet ubrugte</value>
+  </data>
+  <data name="TidyUpRemoved" xml:space="preserve">
+    <value>fjernede, slettede, fjernede planter, væk, papirkurv, for nylig fjernet, fortryd</value>
+  </data>
+  <data name="WhatsNew" xml:space="preserve">
+    <value>nyheder, nyt, opdateringer, ændringslog, nye funktioner</value>
+  </data>
+  <data name="Privacy" xml:space="preserve">
+    <value>privatliv, privatlivspolitik, databeskyttelse, persondata, gdpr</value>
+  </data>
+  <data name="SettingsAccount" xml:space="preserve">
+    <value>kontoindstillinger, login, log ind, log ud</value>
+  </data>
+  <data name="SettingsLook" xml:space="preserve">
+    <value>udseende, tema, mørk tilstand, mørkt tema, sprog, tekststørrelse, skriftstørrelse</value>
+  </data>
+  <data name="SettingsCare" xml:space="preserve">
+    <value>plejeindstillinger, påmindelser, vandingspåmindelse, billedpåmindelse</value>
+  </data>
+  <data name="SettingsPlants" xml:space="preserve">
+    <value>planteindstillinger, standard for planter, visning af planter</value>
+  </data>
+  <data name="SettingsNotifications" xml:space="preserve">
+    <value>notifikationer, meddelelser, beskeder, underretninger, e-mail, push</value>
+  </data>
+  <data name="SettingsCalendar" xml:space="preserve">
+    <value>kalender, kalenderfeed, ics, google kalender, outlook, abonnér</value>
+  </data>
+  <data name="SettingsPests" xml:space="preserve">
+    <value>skadedyrsindstillinger, skadedyrstjek, skadedyrspåmindelser, skadedyrsadvarsler</value>
+  </data>
+  <data name="SettingsData" xml:space="preserve">
+    <value>dataindstillinger, data, eksport, import, synkronisering, sikkerhedskopi</value>
+  </data>
+  <data name="SettingsAbout" xml:space="preserve">
+    <value>om, om appen, version, credits, info</value>
+  </data>
+</root>
