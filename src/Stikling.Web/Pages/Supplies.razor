@@ -18,6 +18,8 @@
 <PageTitle>@Strings.Supplies.SuppliesPageTitle</PageTitle>
 <ReloadOnSync Reload="LoadDataAsync" />
 
+<BackLink TopLevel="true" />
+
 <h1>@Strings.Supplies.SuppliesTitle</h1>
 
 <p class="settings-hint">
@@ -44,7 +46,7 @@
     <section aria-labelledby="supplies-shopping">
         <h2 id="supplies-shopping" class="section-label">@Strings.Supplies.SuppliesGroupShopping</h2>
         <div class="settings-rows">
-            <SettingsRow Href="shopping-list" Title="@Strings.Stock.SuppliesShoppingList" Detail="@ShoppingDetail">
+            <SettingsRow Href="shopping-list?from=supplies" Title="@Strings.Stock.SuppliesShoppingList" Detail="@ShoppingDetail">
                 <Icon><path d="m4 6.500 1.500 1.500L8 5" /><path d="M11.500 6.500H20" /><path d="m4 13.500 1.500 1.500L8 12" /><path d="M11.500 13.500H20" /><path d="M4 19.500h4M11.500 19.500H16" /></Icon>
             </SettingsRow>
             <SettingsRow Href="stock" Title="@Strings.Stock.SuppliesStock" Detail="@StockDetail">
@@ -89,7 +91,7 @@
     <section aria-labelledby="supplies-reference">
         <h2 id="supplies-reference" class="section-label">@Strings.Supplies.SuppliesGroupReference</h2>
         <div class="settings-rows">
-            <SettingsRow Href="guides" Title="@Strings.Guides.Title" Detail="@Strings.Guides.SuppliesRowDetail">
+            <SettingsRow Href="guides?from=supplies" Title="@Strings.Guides.Title" Detail="@Strings.Guides.SuppliesRowDetail">
                 <Icon>@Icons.Book</Icon>
             </SettingsRow>
             <SettingsRow Href="shelf" Title="@Strings.Shelf.SuppliesRow" Detail="@ShelfDetail">
@@ -102,13 +104,13 @@
     <section aria-labelledby="supplies-pests">
         <h2 id="supplies-pests" class="section-label">@Strings.Supplies.SuppliesPestsHeading</h2>
         <div class="settings-rows">
-            <SettingsRow Href="pests" Title="@Strings.Supplies.SuppliesPestsRow" Detail="@PestSummary">
+            <SettingsRow Href="pests?from=supplies" Title="@Strings.Supplies.SuppliesPestsRow" Detail="@PestSummary">
                 <Icon>@Icons.Pest</Icon>
             </SettingsRow>
-            <SettingsRow Href="treatment-recipes" Title="@Strings.Supplies.SuppliesRecipes" Detail="@RecipeSummary">
+            <SettingsRow Href="treatment-recipes?from=supplies" Title="@Strings.Supplies.SuppliesRecipes" Detail="@RecipeSummary">
                 <Icon><path d="M8.5 21h6a1 1 0 0 0 1-1v-7l-2-2h-4l-2 2v7a1 1 0 0 0 1 1Z" /><path d="M10.5 11V8h5.5l2.5-1.5" /><path d="M13 8V5.5" /><path d="M20.5 9.5H22M20 12h1.5" /></Icon>
             </SettingsRow>
-            <SettingsRow Href="treatment-plans" Title="@Strings.Supplies.SuppliesPlans" Detail="@PlanSummary">
+            <SettingsRow Href="treatment-plans?from=supplies" Title="@Strings.Supplies.SuppliesPlans" Detail="@PlanSummary">
                 <Icon><circle cx="6" cy="6" r="2" /><circle cx="6" cy="12" r="2" /><circle cx="6" cy="18" r="2" /><path d="M11 6h9M11 12h9M11 18h6" /></Icon>
             </SettingsRow>
         </div>

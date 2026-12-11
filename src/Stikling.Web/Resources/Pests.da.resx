@@ -771,9 +771,6 @@
   <data name="PlansPageTitle" xml:space="preserve">
     <value>Behandlingsplaner · Stikling</value>
   </data>
-  <data name="PlansBackToSupplies" xml:space="preserve">
-    <value>Udstyr</value>
-  </data>
   <data name="PlansTitle" xml:space="preserve">
     <value>Behandlingsplaner</value>
   </data>

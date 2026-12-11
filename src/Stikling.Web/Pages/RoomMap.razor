@@ -24,7 +24,7 @@ else if (data is null || scene is null)
 {
     <div class="empty-state mt-3">
         <p>@Strings.Shared.SpotHistoryGone</p>
-        <a class="btn btn-outline-primary mt-3" href="rooms-and-tags">@Strings.Shared.RoomsTitle</a>
+        <a class="btn btn-outline-primary mt-3" href="rooms">@Strings.Layout.Rooms</a>
     </div>
 }
 else
@@ -316,7 +316,7 @@ else
     private RoomMapData? data;
     private RoomScene? scene;
     private IReadOnlyList<SceneSpot> rows = [];
-    private (string Href, string Label) back = ("rooms-and-tags", Strings.Shared.RoomsTitle);
+    private (string Href, string Label) back = ("rooms", Strings.Layout.Rooms);
 
     private RoomDrawing? drawing;
     private RoomViewpoint view;
@@ -394,7 +394,7 @@ else
             return ($"plants/{id}", plant.DisplayName);
         if (PropagationId is { } cuttingId && await PropagationRepository.GetAsync(cuttingId) is { IsDeleted: false } cutting)
             return ($"propagations/{cuttingId}", cutting.ListName);
-        return found is null ? ("rooms-and-tags", Strings.Shared.RoomsTitle) : ($"rooms/{found.Room.Id}", found.Room.Name);
+        return found is null ? ("rooms", Strings.Layout.Rooms) : ($"rooms/{found.Room.Id}", found.Room.Name);
     }
 
     // Out to the map of the whole home, keeping the plant the map was opened for. Not while moving something, and not

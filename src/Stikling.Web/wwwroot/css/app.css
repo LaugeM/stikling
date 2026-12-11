@@ -2224,6 +2224,13 @@ a.tag-label:hover {
     text-decoration: none;
 }
 
+/* A page that is in the menu down the side itself has nowhere above it there, so Back is only on a phone */
+@media (min-width: 64rem) {
+    .back-link[data-only-top] {
+        display: none;
+    }
+}
+
 /* A stroked chevron in front of the label, drawn like the rest of the icons */
 .back-link::before {
     content: "";

@@ -14,10 +14,11 @@
 <PageTitle>@F(Strings.Shared.RoomPageTitle, view?.Place.Name ?? Strings.Shared.RoomsTitle)</PageTitle>
 <ReloadOnSync Reload="LoadAsync" />
 
-@* The back link waits for the load, so it never shows one place and then another *@
-@if (loaded)
+@* The back link waits for the load, so it never shows one place and then another. A room with nothing above it
+   has none. *@
+@if (loaded && back is { } link)
 {
-    <a class="back-link" href="@back.Href">@back.Label</a>
+    <a class="back-link" href="@link.Href">@link.Label</a>
 }
 
 @if (!loaded)
@@ -28,7 +29,7 @@ else if (view is not { } here)
 {
     <div class="empty-state mt-3">
         <p>@Strings.Shared.SpotHistoryGone</p>
-        <a class="btn btn-outline-primary mt-3" href="rooms-and-tags">@Strings.Shared.RoomsTitle</a>
+        <a class="btn btn-outline-primary mt-3" href="rooms">@Strings.Layout.Rooms</a>
     </div>
 }
 else
@@ -311,7 +312,7 @@ else
     private Guid? loadedFor;
     private RoomPageView? view;
     private IReadOnlyList<Photo> photos = [];
-    private (string Href, string Label) back = ("rooms-and-tags", Strings.Shared.RoomsTitle);
+    private (string Href, string Label)? back;
     private bool editingNote;
     private bool focusNote;
     private ElementReference noteInput;
@@ -412,7 +413,7 @@ else
     }
 
     // Back goes to what the page was opened from, else up one step
-    private async Task<(string Href, string Label)> BackAsync()
+    private async Task<(string Href, string Label)?> BackAsync()
     {
         if (PlantId is { } plantId && await PlantRepository.GetAsync(plantId) is { IsDeleted: false } plant)
             return ($"plants/{plantId}", plant.DisplayName);
@@ -422,7 +423,12 @@ else
             return ($"plants?room={here.Place.Id}", Strings.Shared.BackToPlants);
         if (view?.Room is { } room)
             return ($"rooms/{room.Id}", room.Name);
-        return ("rooms-and-tags", Strings.Shared.RoomsTitle);
+
+        // The page of the only room in a home has nothing above it: Rooms sends it straight back here
+        var rooms = (await RoomService.GetPlacesAsync()).CurrentRooms.ToList();
+        if (view is { Place: var place } && rooms.Count == 1 && rooms[0].Id == place.Id)
+            return null;
+        return ("rooms", Strings.Layout.Rooms);
     }
 
     private string TileLabel(Photo photo) =>

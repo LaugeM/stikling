@@ -23,7 +23,7 @@
   </data>
   <data name="BackToSupplies" xml:space="preserve">
     <value>Supplies</value>
-    <comment>Back link at the top of the supplies pages. Same word as the Supplies tab in the menu.</comment>
+    <comment>Back link at the top of the supplies pages. Same word as the heading Supplies in the menu.</comment>
   </data>
   <data name="ProductsLink" xml:space="preserve">
     <value>Products</value>
@@ -385,7 +385,7 @@
     <value>It works the same whether you signed in with Google, Facebook, Discord or your email.</value>
   </data>
   <data name="DeletionStep1" xml:space="preserve">
-    <value>Open Stikling at {0} and tap the gear at the top.</value>
+    <value>Open Stikling at {0} and open Settings, under More on a phone.</value>
     <comment>{0} is a link to stikling.app. It is not translated.</comment>
   </data>
   <data name="DeletionStep2" xml:space="preserve">

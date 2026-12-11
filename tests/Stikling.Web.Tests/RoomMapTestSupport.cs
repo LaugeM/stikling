@@ -7,6 +7,7 @@ using Stikling.Core.Models;
 using Stikling.Core.People;
 using Stikling.Core.Pests;
 using Stikling.Core.Plants;
+using Stikling.Core.Problems;
 using Stikling.Core.Propagations;
 using Stikling.Core.Readings;
 using Stikling.Core.Rooms;
@@ -15,14 +16,16 @@ using Stikling.Core.Timeline;
 using Stikling.Web.Services;
 using HomeMapEditPage = Stikling.Web.Pages.HomeMapEdit;
 using HomeMapPage = Stikling.Web.Pages.HomeMap;
+using MorePage = Stikling.Web.Pages.More;
 using RoomMapEditPage =Stikling.Web.Pages.RoomMapEdit;
 using RoomMapPage = Stikling.Web.Pages.RoomMap;
+using RoomsPage = Stikling.Web.Pages.Rooms;
 
 namespace Stikling.Web.Tests;
 
 /// <summary>
-/// What the two map pages need to be drawn without a browser: rooms, spots and plants in memory, the
-/// services they ask for, and the script the drawing talks to.
+/// What the map pages, the Rooms page and the More page need to be drawn without a browser: rooms, spots and
+/// plants in memory, the services they ask for, and the script the drawing talks to.
 /// </summary>
 public abstract class RoomMapTestSupport : BunitContext, IAsyncLifetime
 {
@@ -93,6 +96,9 @@ public abstract class RoomMapTestSupport : BunitContext, IAsyncLifetime
         Services.AddScoped(_ => new RoomMapView(JSInterop.JSRuntime));
         Services.AddScoped(_ => new HomeMapView(JSInterop.JSRuntime));
         Services.AddScoped(_ => new PageScripts(JSInterop.JSRuntime));
+        Services.AddSingleton(new ProblemService(EmptyRepository.Of<IProblemRepository>(),
+            EmptyRepository.Of<IProblemUpdateRepository>(), timelineStore, Clock));
+        Services.AddSingleton<PestCount>();
         Services.AddSingleton(Sync());
 
         this.AddTileServices();
@@ -147,6 +153,22 @@ public abstract class RoomMapTestSupport : BunitContext, IAsyncLifetime
     /// <summary>The map of the whole home, as someone with this role sees it. A query is set with <see cref="Navigate"/>.</summary>
     protected IRenderedComponent<HomeMapPage> HomePage(MemberAccess? access = null) =>
         Render<HomeMapPage>(parameters =>
+        {
+            if (access is not null)
+                parameters.AddCascadingValue(access!);
+        });
+
+    /// <summary>The page of the rooms, as someone with this role sees it.</summary>
+    protected IRenderedComponent<RoomsPage> RoomsPage(MemberAccess? access = null) =>
+        Render<RoomsPage>(parameters =>
+        {
+            if (access is not null)
+                parameters.AddCascadingValue(access!);
+        });
+
+    /// <summary>The page that lists every page, as someone with this role sees it.</summary>
+    protected IRenderedComponent<MorePage> MorePage(MemberAccess? access = null) =>
+        Render<MorePage>(parameters =>
         {
             if (access is not null)
                 parameters.AddCascadingValue(access!);

@@ -14,7 +14,7 @@
   </resheader>
   <data name="BackToSettings" xml:space="preserve">
     <value>Settings</value>
-    <comment>Back link at the top of the backup, account and sign-in pages. Same word as the Settings tab.</comment>
+    <comment>Back link at the top of the backup, account and sign-in pages. Same word as Settings in the menu.</comment>
   </data>
   <data name="Loading" xml:space="preserve">
     <value>Loading…</value>

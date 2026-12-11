@@ -2,24 +2,36 @@
    said so with ?from=, and to the page's usual place above it otherwise. Only the places listed here are
    followed, so a link from outside can't send Back somewhere else. *@
 
-<a class="back-link" href="@Target.Href">@Target.Text</a>
+<a class="back-link" data-only-top="@(OnlyOnAPhone ? "true" : null)" href="@Target.Href">@Target.Text</a>
 
 @code {
     /// <summary>Where Back goes when the page wasn't opened from one of the places below.</summary>
-    [Parameter, EditorRequired]
+    [Parameter]
     public string Href { get; set; } = "";
 
-    [Parameter, EditorRequired]
+    [Parameter]
     public string Text { get; set; } = "";
 
     /// <summary>Where Back goes instead when the page itself knows better, like the plant a shelf photo was opened for.</summary>
     [Parameter]
     public (string Href, string Text)? Context { get; set; }
 
+    /// <summary>
+    /// The page is one of the rows of the menu on a wide screen, so there is nothing above it there and Back goes
+    /// up to More instead. On a phone, where it is not in the bar, the link stays.
+    /// </summary>
+    [Parameter]
+    public bool TopLevel { get; set; }
+
     [SupplyParameterFromQuery(Name = "from")]
     public string? From { get; set; }
 
-    private (string Href, string Text) Target => Known(From) ?? Context ?? (Href, Text);
+    private bool OpenedFromAKnownPlace => Known(From) is not null;
+
+    private (string Href, string Text) Target =>
+        Known(From) ?? Context ?? (TopLevel ? ("more", Strings.Layout.More) : (Href, Text));
+
+    private bool OnlyOnAPhone => TopLevel && !OpenedFromAKnownPlace && Context is null;
 
     /// <summary>The places a page can be opened from, by the name a link gives in ?from=.</summary>
     public static (string Href, string Text)? Known(string? from) => from switch
@@ -33,6 +45,9 @@
         "wishlist" => ("wishlist", Strings.Shared.WishlistTitle),
         "swap" => ("swap", Strings.Shared.SwapTitle),
         "shelf" => ("shelf", Strings.Shelf.BackToList),
+        "more" => ("more", Strings.Layout.More),
+        "rooms" => ("rooms", Strings.Layout.Rooms),
+        "pests" => ("pests", Strings.Pests.PestsTitle),
         _ => null
     };
 }

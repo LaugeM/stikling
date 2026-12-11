@@ -1014,10 +1014,6 @@
     <value>Treatment plans · Stikling</value>
     <comment>Title of the browser tab on the Treatment plans page.</comment>
   </data>
-  <data name="PlansBackToSupplies" xml:space="preserve">
-    <value>Supplies</value>
-    <comment>Link back to the Supplies page, at the top of the Treatment plans and Treatment recipes pages.</comment>
-  </data>
   <data name="PlansTitle" xml:space="preserve">
     <value>Treatment plans</value>
     <comment>Heading of the Treatment plans page.</comment>

@@ -58,7 +58,7 @@
     padding-inline: max(var(--pa-safe-x), calc((100% - 48rem) / 2));
 }
 
-/* The name and the links to Help and Settings are in the header on a phone */
+/* The name, the bottom of the menu and the groups are on a wide screen only */
 .app-nav-title,
 .app-nav-end {
     display: none;
@@ -69,12 +69,14 @@
     display: none;
 }
 
-/* Links that are only in the side menu on a wide screen */
-.app-nav ::deep .app-nav-link.app-nav-wide {
+/* On a phone the bar is the five tabs and nothing else, so the groups with the headings, and the rows
+   under them, are left out entirely, which also takes them out of what a screen reader reads */
+.app-nav ::deep .app-nav-group {
     display: none;
 }
 
 .app-nav ::deep .app-nav-link {
+    position: relative;
     flex: 1;
     display: flex;
     flex-direction: column;
@@ -87,25 +89,49 @@
     text-decoration: none;
 }
 
-.app-nav ::deep .app-nav-link.active {
-    color: var(--pa-green-dark);
-    font-weight: 600;
+/* The icon and its corner badge share a box, so the badge sits on the icon in either bar */
+.app-nav ::deep .nav-icon {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
-/* The active tab's icon sits on a leaf-tinted tile, so where you are shows before you read */
-.app-nav ::deep .app-nav-link svg {
-    box-sizing: content-box;
-    padding: 0.2rem 0.9rem;
-    border-radius: 999px;
-    transition: background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.app-nav ::deep .app-nav-link.active svg {
-    background: var(--pa-green-soft);
-}
-
-.app-nav ::deep .app-nav-link span {
+.app-nav ::deep .nav-text {
     font-family: var(--pa-font-display);
+}
+
+/* A number of open pest cases and problems, small enough to sit on the corner of an icon */
+.app-nav ::deep .nav-badge {
+    position: absolute;
+    top: 0;
+    right: 0;
+    transform: translate(30%, -10%);
+    min-width: 1.05rem;
+    height: 1.05rem;
+    padding: 0 0.2rem;
+    border-radius: 999px;
+    background: var(--pa-alert);
+    box-shadow: 0 0 0 2px var(--pa-surface);
+    color: var(--pa-surface);
+    font-family: inherit;
+    font-size: 0.65rem;
+    font-weight: 700;
+    line-height: 1.05rem;
+    text-align: center;
+}
+
+/* A sync problem, with a ring in the bar's colour so it reads on the icon */
+.app-nav ::deep .nav-dot {
+    position: absolute;
+    top: 0;
+    right: 0;
+    transform: translate(35%, -35%);
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 50%;
+    background: var(--pa-alert);
+    box-shadow: 0 0 0 2px var(--pa-surface);
 }
 
 .app-nav ::deep svg {
@@ -118,12 +144,32 @@
     stroke-linejoin: round;
 }
 
+/* A sync problem and a count on the same icon: the count keeps the top corner and the dot takes the bottom one */
+.app-nav ::deep .nav-icon:has(.nav-badge) .nav-dot {
+    top: auto;
+    bottom: 0;
+    transform: translate(35%, 35%);
+}
+
+/* The tab the page is under lights up, so where you are shows before you read the label */
+.app-nav ::deep .app-nav-link.active-tab {
+    color: var(--pa-green-dark);
+    font-weight: 600;
+}
+
+.app-nav ::deep .app-nav-link.active-tab svg {
+    box-sizing: content-box;
+    padding: 0.2rem 0.9rem;
+    border-radius: 999px;
+    background: var(--pa-green-soft);
+}
+
 /* Room for the "new version ready" bar so it can't cover a button */
 .app-content.with-banner {
     padding-bottom: calc(8.5rem + env(safe-area-inset-bottom));
 }
 
-/* Search and Settings together, out at the edge so they line up with the content column */
+/* The header's magnifier, at the edge so it lines up with the content column */
 .header-actions {
     display: flex;
     align-items: center;
@@ -131,7 +177,7 @@
 }
 
 /* Same size and feel as an icon button */
-.app-header ::deep .settings-link {
+.app-header ::deep .header-link {
     position: relative;
     display: inline-flex;
     align-items: center;
@@ -143,14 +189,14 @@
     color: var(--pa-muted);
 }
 
-.app-header ::deep .settings-link:hover,
-.app-header ::deep .settings-link:focus-visible,
-.app-header ::deep .settings-link.active {
+.app-header ::deep .header-link:hover,
+.app-header ::deep .header-link:focus-visible,
+.app-header ::deep .header-link.active {
     color: var(--pa-green-dark);
     background: var(--pa-green-soft);
 }
 
-.app-header ::deep .settings-link svg {
+.app-header ::deep .header-link svg {
     width: 1.35rem;
     height: 1.35rem;
     fill: none;
@@ -158,18 +204,6 @@
     stroke-width: 1.75;
     stroke-linecap: round;
     stroke-linejoin: round;
-}
-
-/* A sync problem, with a ring in the header's colour so it reads on the icon */
-.app-header ::deep .settings-link-dot {
-    position: absolute;
-    top: 0.55rem;
-    right: 0.55rem;
-    width: 0.6rem;
-    height: 0.6rem;
-    border-radius: 50%;
-    background: var(--pa-alert);
-    box-shadow: 0 0 0 2px var(--pa-surface);
 }
 
 /* Sits just above the navigation, like the update banner */
@@ -277,10 +311,6 @@
         height: 1.2rem;
     }
 
-    .app-nav-end ::deep .app-nav-link kbd {
-        margin-left: auto;
-    }
-
     .app-nav ::deep .app-nav-search kbd,
     .app-nav-end ::deep .app-nav-link kbd {
         padding: 0.05rem 0.4rem;
@@ -293,11 +323,35 @@
         line-height: 1.4;
     }
 
+    .app-nav-end ::deep .app-nav-link kbd {
+        margin-left: auto;
+    }
+
     /* A device with only a touchscreen has no keys to press, so no hints for them */
     @media (hover: none) and (pointer: coarse) {
         .app-nav ::deep kbd {
             display: none;
         }
+    }
+
+    /* The groups are what turns a list of pages into a menu: a small heading, then its rows */
+    .app-nav ::deep .app-nav-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.2rem;
+        margin-top: 0.85rem;
+    }
+
+    .app-nav ::deep .app-nav-heading {
+        display: block;
+        margin: 0 0 0.1rem;
+        padding: 0 0.75rem;
+        font-family: var(--pa-font-display);
+        font-size: 0.75rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--pa-muted);
     }
 
     .app-nav-end {
@@ -315,7 +369,7 @@
         flex-direction: row;
         justify-content: flex-start;
         gap: 0.75rem;
-        min-height: 2.75rem;
+        min-height: 2.25rem;
         padding: 0 0.75rem;
         border-radius: 0.6rem;
         font-size: 1rem;
@@ -324,8 +378,11 @@
         transition: background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
-    .app-nav ::deep .app-nav-link.app-nav-wide {
-        display: flex;
+    /* A finger needs a taller row than a mouse does */
+    @media (pointer: coarse) {
+        .app-nav ::deep .app-nav-link {
+            min-height: 2.75rem;
+        }
     }
 
     .app-nav ::deep .app-nav-link:hover {
@@ -338,6 +395,13 @@
         outline-offset: -2px;
     }
 
+    /* The pill belongs to the bottom bar. Here the row of the page you are on is the one that lights up,
+       also when the page is only under it as a tab. */
+    .app-nav ::deep .app-nav-link.active-tab {
+        color: var(--pa-muted);
+        font-weight: 500;
+    }
+
     .app-nav ::deep .app-nav-link.active {
         color: var(--pa-green-dark);
         background: var(--pa-green-soft);
@@ -345,20 +409,41 @@
     }
 
     .app-nav ::deep .app-nav-link svg,
-    .app-nav ::deep .app-nav-link.active svg {
+    .app-nav ::deep .app-nav-link.active svg,
+    .app-nav ::deep .app-nav-link.active-tab svg {
         padding: 0;
         background: none;
     }
 
-    .app-nav ::deep .settings-link-dot {
-        position: absolute;
-        top: 0.55rem;
-        left: 1.85rem;
-        width: 0.6rem;
-        height: 0.6rem;
-        border-radius: 50%;
-        background: var(--pa-alert);
-        box-shadow: 0 0 0 2px var(--pa-surface);
+    /* With room for it, a count or the dot stands at the end of the row rather than on the icon */
+    .app-nav ::deep .nav-icon {
+        position: static;
+    }
+
+    .app-nav ::deep .nav-badge,
+    .app-nav ::deep .nav-dot {
+        top: 50%;
+        right: 0.75rem;
+        transform: translateY(-50%);
+        box-shadow: none;
+    }
+
+    .app-nav ::deep .nav-icon svg {
+        width: 1.25rem;
+        height: 1.25rem;
+    }
+
+    /* On the icon's right-hand corner, where the eye goes after the name */
+    .app-nav ::deep .nav-badge {
+        min-width: 0.95rem;
+        height: 0.95rem;
+        font-size: 0.6rem;
+        line-height: 0.95rem;
+    }
+
+    /* Everything the More page lists is in the menu already */
+    .app-nav ::deep .app-nav-link.app-nav-more {
+        display: none;
     }
 
     .app-content {

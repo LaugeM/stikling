@@ -1,0 +1,93 @@
+@* One row of the menu. The bottom bar on a phone and the menu down the side on a wide screen draw the same rows,
+   and the stylesheet decides which of them belong where, so a page is placed once rather than in two lists.
+   A row lights up when its section is the page's section, and the tab lights up when the page is under it. *@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<a class="@Css" href="@Href" aria-current="@(IsCurrent ? "page" : IsCurrentTab ? "true" : null)">
+    <span class="nav-icon">
+        @ChildContent
+        @if (Count > 0)
+        {
+            <span class="nav-badge" aria-hidden="true">@Count</span>
+        }
+        @if (Dot)
+        {
+            <span class="nav-dot" aria-hidden="true"></span>
+        }
+    </span>
+    <span class="nav-text">@Text</span>
+    @if (Key is not null)
+    {
+        <kbd aria-hidden="true">@Key</kbd>
+    }
+    @if (Count > 0 && CountLabel is not null)
+    {
+        <span class="visually-hidden">@CountLabel</span>
+    }
+    @if (Hidden is not null)
+    {
+        <span class="visually-hidden">@Hidden</span>
+    }
+</a>
+
+@code {
+    /// <summary>Where the row goes.</summary>
+    [Parameter, EditorRequired]
+    public string Href { get; set; } = "";
+
+    /// <summary>Which row of the menu the row is, in the same terms as <see cref="MenuSections.Of"/>.</summary>
+    [Parameter]
+    public MenuSection Section { get; set; }
+
+    [Parameter, EditorRequired]
+    public string Text { get; set; } = "";
+
+    /// <summary>The icon that leads the row.</summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>A class of the row's own, for where it belongs.</summary>
+    [Parameter]
+    public string? Class { get; set; }
+
+    /// <summary>A number in a small badge, like how many pest cases are open.</summary>
+    [Parameter]
+    public int Count { get; set; }
+
+    /// <summary>What the number is, read out after the row's name, like "3 open".</summary>
+    [Parameter]
+    public string? CountLabel { get; set; }
+
+    /// <summary>A small alert dot, for something that needs a look.</summary>
+    [Parameter]
+    public bool Dot { get; set; }
+
+    /// <summary>A key that opens the page, shown at the end of the row on a wide screen.</summary>
+    [Parameter]
+    public string? Key { get; set; }
+
+    /// <summary>Something only a screen reader hears, where the row has to say more than its name.</summary>
+    [Parameter]
+    public string? Hidden { get; set; }
+
+    private MenuSection Here => MenuSections.Of(Navigation.ToBaseRelativePath(Navigation.Uri));
+
+    // The row the side menu lights: the page's own section
+    private bool IsCurrent => Section == Here;
+
+    // The tab the phone bar lights: the page is under this row, like Pests being under More
+    private bool IsCurrentTab => MenuSections.Tab(Here) == Section;
+
+    private string Css =>
+        "app-nav-link"
+        + (Class is null ? "" : " " + Class)
+        + (IsCurrent ? " active" : "")
+        + (IsCurrentTab ? " active-tab" : "");
+
+    protected override void OnInitialized() => Navigation.LocationChanged += OnLocationChanged;
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs args) => StateHasChanged();
+
+    public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
+}

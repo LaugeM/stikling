@@ -16,10 +16,6 @@
     <value>Plant dictionary</value>
     <comment>Heading of the plant dictionary page, the name of its row in Settings and Search, and the title of its link on a plant's page.</comment>
   </data>
-  <data name="BackToSettings" xml:space="preserve">
-    <value>Settings</value>
-    <comment>Back link on the plant dictionary page.</comment>
-  </data>
   <data name="Intro" xml:space="preserve">
     <value>Every genus and species of the groups below, with where they grow wild.</value>
     <comment>One line under the heading of the plant dictionary page.</comment>

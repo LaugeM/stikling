@@ -1722,7 +1722,7 @@ Maybe</value>
     <comment>Row on the page of a room or spot that goes to Rooms and tags, where it is renamed or removed.</comment>
   </data>
   <data name="RoomPageManageDetail" xml:space="preserve">
-    <value>On Rooms and tags in Settings</value>
+    <value>On Rooms and tags</value>
     <comment>Line under Rename or remove, a row on the page of a room or spot.</comment>
   </data>
   <data name="RoomPageAbout" xml:space="preserve">

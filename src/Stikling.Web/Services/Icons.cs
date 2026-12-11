@@ -26,6 +26,9 @@ public static class Icons
     public static readonly MarkupString CheckBox = new(
         """<rect x="4" y="4" width="16" height="16" rx="3" /><path d="m8.5 12.2 2.4 2.4 4.6-5" />""");
 
+    public static readonly MarkupString Checklist = new(
+        """<path d="m4 6.5 1.5 1.5L8 5" /><path d="M11.5 6.5H20" /><path d="m4 13.5 1.5 1.5L8 12" /><path d="M11.5 13.5H20" /><path d="M4 19.5h4M11.5 19.5H16" />""");
+
     public static readonly MarkupString ChevronDown = new(
         """<path d="m6 9 6 6 6-6" />""");
 
@@ -65,6 +68,18 @@ public static class Icons
     public static readonly MarkupString Flag = new(
         """<path d="M5 21V4" /><path d="M5 4h12l-2.5 4.5L17 13H5" />""");
 
+    public static readonly MarkupString Flower = new(
+        """<circle cx="12" cy="12" r="2.5" /><circle cx="12" cy="6.5" r="2.5" /><circle cx="12" cy="17.5" r="2.5" /><circle cx="6.5" cy="12" r="2.5" /><circle cx="17.5" cy="12" r="2.5" />""");
+
+    public static readonly MarkupString Heart = new(
+        """<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z" />""");
+
+    public static readonly MarkupString Home = new(
+        """<path d="M4 10.5 12 4l8 6.5V20h-5v-5.5H9V20H4Z" />""");
+
+    public static readonly MarkupString Menu = new(
+        """<path d="M4 7h16M4 12h16M4 17h16" />""");
+
     public static readonly MarkupString Moon = new(
         """<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z" />""");
 
@@ -85,6 +100,9 @@ public static class Icons
 
     public static readonly MarkupString Pot = new(
         """<path d="M4.5 4.5h15v3.5h-15Z" /><path d="M6 8l1.5 11a1.5 1.5 0 0 0 1.5 1.3h6a1.5 1.5 0 0 0 1.5-1.3L18 8" />""");
+
+    public static readonly MarkupString Question = new(
+        """<circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6" /><path d="M12 17h.01" />""");
 
     public static readonly MarkupString Repeat = new(
         """<path d="M7 7h11l-3-3M17 17H6l3 3" />""");
