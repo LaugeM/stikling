@@ -173,6 +173,7 @@ builder.Services.AddScoped<AwayService>();
 builder.Services.AddScoped<SitterSheetService>();
 builder.Services.AddScoped<FloweringService>();
 builder.Services.AddScoped<ProblemService>();
+builder.Services.AddScoped<PestCount>();
 builder.Services.AddScoped<SymptomCheckService>();
 builder.Services.AddScoped<PestFoundService>();
 builder.Services.AddScoped<PestPhotoService>();

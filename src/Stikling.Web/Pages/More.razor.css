@@ -1,0 +1,111 @@
+/* Every page in the app, as tiles: two across on a phone, more in a row as the screen gets wider */
+
+.more-group {
+    margin-top: 1.5rem;
+}
+
+/* Settings and Help, side by side and taller than a tile, since they are behind everything else */
+.more-top {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+.more-big {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 3.5rem;
+    padding: 0.6rem 0.85rem;
+    background: var(--pa-surface);
+    border: 1px solid var(--pa-border);
+    border-radius: 0.75rem;
+    color: var(--pa-text);
+    font-family: var(--pa-font-display);
+    font-size: 1.05rem;
+    font-weight: 600;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.more-big svg {
+    flex: none;
+    width: 1.35rem;
+    height: 1.35rem;
+    fill: none;
+    stroke: var(--pa-green-dark);
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.more-big:hover,
+.more-big:focus-visible,
+.more-tile:hover,
+.more-tile:focus-visible {
+    background: var(--pa-green-soft);
+}
+
+.more-big:focus-visible,
+.more-tile:focus-visible {
+    outline: 2px solid var(--pa-green);
+    outline-offset: -2px;
+}
+
+/* A sync problem, on the corner of the Settings tile's icon */
+.more-dot {
+    position: absolute;
+    top: 0.55rem;
+    left: 2rem;
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 50%;
+    background: var(--pa-alert);
+    box-shadow: 0 0 0 2px var(--pa-surface);
+}
+
+.more-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* The name alone, in a tile that fills its cell so the tiles in a row are the same height */
+.more-tile {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.15rem;
+    height: 100%;
+    min-height: 2.75rem;
+    padding: 0.55rem 0.75rem;
+    background: var(--pa-surface);
+    border: 1px solid var(--pa-border);
+    border-radius: 0.75rem;
+    color: var(--pa-text);
+    font-family: var(--pa-font-display);
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.more-count {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 0.8rem;
+    font-weight: 400;
+    color: var(--pa-muted);
+}
+
+:root[data-large-buttons] .more-tile {
+    min-height: 3.25rem;
+}
+
+:root[data-contrast="more"] .more-big,
+:root[data-contrast="more"] .more-tile {
+    border-width: 2px;
+}

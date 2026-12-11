@@ -1,0 +1,74 @@
+@page "/rooms"
+@layout WideLayout
+@inject RoomService RoomService
+@inject NavigationManager Navigation
+
+<PageTitle>@Strings.Layout.RoomsPageTitle</PageTitle>
+<ReloadOnSync Reload="LoadAsync" />
+
+@if (!loaded || home is null)
+{
+    <p class="text-body-secondary">@Strings.Shared.Loading</p>
+}
+else if (home.Rooms.Count == 0)
+{
+    <h1>@Strings.Layout.Rooms</h1>
+    <div class="empty-state mt-3">
+        <p>@Strings.Layout.RoomsEmpty</p>
+        <IfCan Edit><a class="btn btn-outline-primary mt-3" href="rooms-and-tags">@Strings.Layout.RoomsAdd</a></IfCan>
+    </div>
+}
+else
+{
+    @* The rooms stand on the map of the home, which is the one drawing of it the app has, and each row opens
+       the room's page *@
+    <HomeOverview Home="home" Heading="@Strings.Layout.Rooms" ListHeading="@Strings.HomeMap.HomeListHeading"
+                  RowHref="RoomHref" OnPick="Open">
+        <AfterList>
+            <IfCan Edit>
+                <p class="rooms-line">
+                    @if (home.Rooms.Count > 1)
+                    {
+                        <a class="link-action" href="map/edit">@Strings.HomeMap.Arrange</a>
+                    }
+                    <a class="link-action" href="rooms-and-tags?from=rooms">@Strings.Shared.RoomsTitle</a>
+                </p>
+                <div class="settings-rows">
+                    <SettingsRow Href="moving-house?from=rooms" Title="@Strings.Moving.RowTitle" Detail="@Strings.Moving.RowDetail" />
+                </div>
+            </IfCan>
+        </AfterList>
+    </HomeOverview>
+}
+
+@code {
+    private bool loaded;
+    private HomeScene? home;
+
+    private int loadGeneration; // bumped on every load, so one that finishes late is dropped
+
+    protected override async Task OnParametersSetAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var gen = ++loadGeneration;
+        var scene = await RoomService.GetHomeAsync();
+        if (gen != loadGeneration)
+            return;
+
+        // One room would be a page with a single row and a map of one box, so it goes straight to that room's
+        // page, which is what the row would have opened
+        if (scene.Rooms.Count == 1)
+        {
+            Navigation.NavigateTo($"rooms/{scene.Rooms[0].Room.Id}", replace: true);
+            return;
+        }
+
+        home = scene;
+        loaded = true;
+    }
+
+    private string RoomHref(Guid roomId) => $"rooms/{roomId}";
+
+    private void Open(Guid roomId) => Navigation.NavigateTo(RoomHref(roomId));
+}

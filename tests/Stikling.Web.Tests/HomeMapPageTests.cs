@@ -306,26 +306,26 @@ public class HomeMapPageTests : RoomMapTestSupport
     }
 
     [Fact]
-    public async Task With_nothing_else_the_back_link_goes_to_rooms_and_tags_for_an_editor()
+    public async Task With_nothing_else_the_back_link_goes_to_rooms_for_an_editor()
     {
         await AddRoomAsync("Kitchen");
 
         var page = HomePage();
 
         var back = page.Find("a.back-link");
-        Assert.Equal("rooms-and-tags", back.GetAttribute("href"));
-        Assert.Equal("Rooms and tags", back.TextContent);
+        Assert.Equal("rooms", back.GetAttribute("href"));
+        Assert.Equal("Rooms", back.TextContent);
     }
 
     [Fact]
-    public async Task With_nothing_else_the_back_link_goes_to_Today_for_a_viewer()
+    public async Task With_nothing_else_the_back_link_goes_to_rooms_for_a_viewer()
     {
         await AddRoomAsync("Kitchen");
 
         var page = HomePage(Viewer);
 
         var back = page.Find("a.back-link");
-        Assert.Equal("", back.GetAttribute("href"));
-        Assert.Equal("Today", back.TextContent);
+        Assert.Equal("rooms", back.GetAttribute("href"));
+        Assert.Equal("Rooms", back.TextContent);
     }
 }

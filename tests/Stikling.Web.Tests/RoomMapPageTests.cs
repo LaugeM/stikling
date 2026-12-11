@@ -273,6 +273,6 @@ public class RoomMapPageTests : RoomMapTestSupport
         var page = MapPage(Guid.NewGuid());
 
         Assert.Contains("This room or spot is gone.", page.Find(".empty-state").TextContent);
-        Assert.Equal("rooms-and-tags", page.Find(".empty-state a").GetAttribute("href"));
+        Assert.Equal("rooms", page.Find(".empty-state a").GetAttribute("href"));
     }
 }

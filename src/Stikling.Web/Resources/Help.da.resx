@@ -58,7 +58,7 @@
     <value>logger ind, </value>
   </data>
   <data name="WhereSettingsA1" xml:space="preserve">
-    <value>Bag tandhjulet øverst på skærmen, eller nederst i menuen på en bred skærm. Det er der du {0}gemmer en sikkerhedskopi, vælger lyst eller mørkt tema og tilføjer, omdøber eller slår rum og tags sammen. De potter, jordblandinger og produkter du bruger, finder du under Udstyr.</value>
+    <value>Under &lt;em&gt;Mere&lt;/em&gt; nederst på skærmen, eller nederst i menuen på en bred skærm. Det er der du {0}gemmer en sikkerhedskopi og vælger lyst eller mørkt tema. Rum og tags tilføjer og omdøber du under Rum, og dine potter, jordblandinger og produkter finder du under Udstyr.</value>
   </data>
   <data name="SeeStiklingMadeQ" xml:space="preserve">
     <value>Kan jeg se hvordan Stikling er lavet?</value>
@@ -223,7 +223,7 @@
     <value>Hvornår synkroniserer den?</value>
   </data>
   <data name="WhenSyncA1" xml:space="preserve">
-    <value>Når du åbner appen, et par sekunder efter du har ændret noget, når forbindelsen kommer tilbage, og hvert par minutter mens appen er åben. Siden Konto i Indstillinger viser hvornår den sidst synkroniserede, og har knappen &lt;em&gt;Synkronisér nu&lt;/em&gt;. Går noget galt, kommer der en prik på tandhjulet til Indstillinger.</value>
+    <value>Når du åbner appen, et par sekunder efter du har ændret noget, når forbindelsen kommer tilbage, og hvert par minutter mens appen er åben. Siden Konto i Indstillinger viser hvornår den sidst synkroniserede, og har knappen &lt;em&gt;Synkronisér nu&lt;/em&gt;. Går noget galt, kommer der en prik ved Indstillinger, og på en telefon også ved &lt;em&gt;Mere&lt;/em&gt;.</value>
   </data>
   <data name="WhenSyncA2" xml:space="preserve">
     <value>Billeder bliver sendt op fra den enhed de blev tilføjet på. Hver enhed har en lille kopi af hvert billede, så listerne ser hele ud, også offline, og henter den fulde størrelse når du åbner et billede. Når det er hentet, bliver det på enheden. Med mange billeder tager den første synkronisering på en ny enhed et par minutter, og billederne dukker op efterhånden som de kommer.</value>
@@ -361,7 +361,7 @@
     <value>Kan jeg gennemse planteordbogen?</value>
   </data>
   <data name="BrowseDictionaryA1" xml:space="preserve">
-    <value>Ja. Åbn Planteordbog i Indstillinger, i menuen i siden på en computer, eller fra Søg. Du kan gennemse efter gruppe, som aroider eller kaktus, eller efter familie. En slægt eller art viser hvor den vokser vildt, dens kultivarer og gamle navne, og hvad du har af den: din note, planter, stiklinger og ønsker, og hvordan dens stiklinger gik. "Tilføj som plante" og "Tilføj til ønskelisten" åbner formularen med navnene udfyldt.</value>
+    <value>Ja. Du finder den under &lt;em&gt;Slå op&lt;/em&gt; i menuen, eller under &lt;em&gt;Mere&lt;/em&gt; på en telefon, og du kan også åbne den fra Søg. Du kan gennemse efter gruppe, som aroider eller kaktus, eller efter familie. En slægt eller art viser hvor den vokser vildt, dens kultivarer og gamle navne, og hvad du har af den: din note, planter, stiklinger og ønsker, og hvordan dens stiklinger gik. "Tilføj som plante" og "Tilføj til ønskelisten" åbner formularen med navnene udfyldt.</value>
   </data>
   <data name="YoursPartQ" xml:space="preserve">
     <value>Hvad er kortet "Dine" på en side i planteordbogen?</value>
@@ -379,7 +379,7 @@
     <value>Hvordan virker rum og pladser?</value>
   </data>
   <data name="RoomsSpotsWorkA1" xml:space="preserve">
-    <value>Et rum er der hvor en plante bor, og en plads er et sted i rummet, fx "Stue / Oven på computeren". Vælg et rum du har brugt før, så det samme rum ikke ender med to navne. Filtrerer du plantelisten efter et rum, kommer dets pladser med. Under Rum og tags i Indstillinger kan du tilføje et rum eller en plads før der står planter i det, omdøbe eller slå dem sammen, fjerne et der er tomt, og markere at der er vækstlys, eller at det er udendørs. Hvert rum og hver plads har også en side med en note og billeder, vækstlys, vinduer og lystjek.</value>
+    <value>Et rum er der hvor en plante bor, og en plads er et sted i rummet, fx "Stue / Oven på computeren". Vælg et rum du har brugt før, så det samme rum ikke ender med to navne. Filtrerer du plantelisten efter et rum, kommer dets pladser med. Under Rum og tags på siden Rum kan du tilføje et rum eller en plads før der står planter i det, omdøbe eller slå dem sammen, fjerne et der er tomt, og markere at der er vækstlys, eller at det er udendørs. Hvert rum og hver plads har også en side med en note og billeder, vækstlys, vinduer og lystjek.</value>
   </data>
   <data name="HappensWhenPlantDiesOrQ" xml:space="preserve">
     <value>Hvad sker der når en plante dør, eller jeg giver den væk?</value>
@@ -460,13 +460,13 @@
     <value>Ved påmindelsen noget om årstider og vækstlys?</value>
   </data>
   <data name="ReminderKnowAboutSeasonsGrowA1" xml:space="preserve">
-    <value>Ja. Planter drikker mindre når dagene bliver kortere, så i den tid af året venter påmindelsen lidt længere med en plante uden vækstlys, og den bruger de samme uger fra tidligere år når den har dem. En plante under vækstlys går ikke ned i tempo om vinteren, så markér rummet eller pladsen som et med vækstlys under Rum og tags i Indstillinger. Planter der står der, holdes uden for årstiderne. Den holder også de perioder hvor en plante hviler, adskilt fra resten, så en langsom vinter ikke gør påmindelsen for sen om foråret.</value>
+    <value>Ja. Planter drikker mindre når dagene bliver kortere, så i den tid af året venter påmindelsen lidt længere med en plante uden vækstlys, og den bruger de samme uger fra tidligere år når den har dem. En plante under vækstlys går ikke ned i tempo om vinteren, så markér rummet eller pladsen som et med vækstlys under Rum og tags på siden Rum. Planter der står der, holdes uden for årstiderne. Den holder også de perioder hvor en plante hviler, adskilt fra resten, så en langsom vinter ikke gør påmindelsen for sen om foråret.</value>
   </data>
   <data name="TagsForQ" xml:space="preserve">
     <value>Hvad bruger jeg tags til?</value>
   </data>
   <data name="TagsForA1" xml:space="preserve">
-    <value>Det er dine egne mærker, fx "broget", "sjælden" eller "til bytte". Vælger du tags på plantelisten, vises de planter der har dem alle, og et tryk på et tag på en plantes side gør det samme. Du kan lave et tag under Rum og tags i Indstillinger ved at vælge de planter det skal på. Der kan du også omdøbe et tag eller slå det sammen med et andet. Når du tilføjer eller fjerner et tag, bliver det skrevet i plantens historik, så et tag som "blomstrer" stadig viser hvornår det kom på, og hvornår du tog det af.</value>
+    <value>Det er dine egne mærker, fx "broget", "sjælden" eller "til bytte". Vælger du tags på plantelisten, vises de planter der har dem alle, og et tryk på et tag på en plantes side gør det samme. Du kan lave et tag under Rum og tags på siden Rum ved at vælge de planter det skal på. Der kan du også omdøbe et tag eller slå det sammen med et andet. Når du tilføjer eller fjerner et tag, bliver det skrevet i plantens historik, så et tag som "blomstrer" stadig viser hvornår det kom på, og hvornår du tog det af.</value>
   </data>
   <data name="KeepPlantAtTopListQ" xml:space="preserve">
     <value>Hvordan holder jeg en plante øverst på listen?</value>
@@ -682,7 +682,7 @@
     <value>Hvad sker der når jeg er ude at rejse?</value>
   </data>
   <data name="HappensWhenMAwayA1" xml:space="preserve">
-    <value>Tilføj din rejse under &lt;em&gt;Ude og pause&lt;/em&gt; i Indstillinger med den dag du tager af sted, og den dag du kommer hjem. Fra den dag du tager af sted, beder I dag ikke om noget indtil den dag du kommer hjem: ingen skadedyrsbehandlinger, markeringer, problemer at se på igen, vandingstjek, stiklinger at se til eller billedpåmindelser, og tallet på appens ikon går ned på nul. For et år siden og På det seneste bliver der, og en bjælke viser hvor langt du er i rejsen. En uge før du tager af sted, nævner I dag det og linker til arket til en plantesitter. Linket bliver på I dag mens du er ude.</value>
+    <value>Tilføj din rejse under &lt;em&gt;Ude og pause&lt;/em&gt; i menuen med den dag du tager af sted, og den dag du kommer hjem. Fra den dag du tager af sted, beder I dag ikke om noget indtil den dag du kommer hjem: ingen skadedyrsbehandlinger, markeringer, problemer at se på igen, vandingstjek, stiklinger at se til eller billedpåmindelser, og tallet på appens ikon går ned på nul. For et år siden og På det seneste bliver der, og en bjælke viser hvor langt du er i rejsen. En uge før du tager af sted, nævner I dag det og linker til arket til en plantesitter. Linket bliver på I dag mens du er ude.</value>
   </data>
   <data name="HappensWhenMAwayA2" xml:space="preserve">
     <value>Vandingspåmindelsen lærer ikke af hullet hen over rejsen, for der skulle ikke ske noget i den, medmindre der blev logget en vanding undervejs, fx af den der passede dine planter. Kommer du tidligere hjem, kan du trykke på &lt;em&gt;Jeg er tilbage&lt;/em&gt; i I dag, så begynder den at spørge igen med det samme.</value>
@@ -1000,7 +1000,7 @@
     <value>Hvor er "Skadedyr" når jeg ikke har nogen åbne sager?</value>
   </data>
   <data name="WherePestsWhenHaveNothingA1" xml:space="preserve">
-    <value>Skadedyr har kun sin egen fane mens en sag er i behandling eller du holder øje med den, eller mens en plante har et problem der ikke er overstået. Resten af tiden ligger siden, som hedder &lt;em&gt;Skadedyr og problemer&lt;/em&gt;, under &lt;em&gt;Udstyr&lt;/em&gt; sammen med dine gamle sager. Vil du åbne en sag for én plante, trykker du på de tre prikker ved siden af &lt;em&gt;Billede&lt;/em&gt; og &lt;em&gt;Note&lt;/em&gt; på dens side og så på &lt;em&gt;Fundet skadedyr&lt;/em&gt;.</value>
+    <value>På en bred skærm ligger siden under &lt;em&gt;Skadedyr&lt;/em&gt; i menuen, og på en telefon ligger den under &lt;em&gt;Mere&lt;/em&gt;. Dine gamle sager er der også. Et tal viser hvor mange sager og problemer der ikke er løst endnu. Vil du åbne en sag for én plante, trykker du på de tre prikker ved siden af &lt;em&gt;Billede&lt;/em&gt; og &lt;em&gt;Note&lt;/em&gt; på dens side og så på &lt;em&gt;Fundet skadedyr&lt;/em&gt;.</value>
   </data>
   <data name="SomethingSWrongWithPlantQ" xml:space="preserve">
     <value>Der er noget galt med en plante. Hvor skriver jeg det?</value>
@@ -1042,7 +1042,7 @@
     <value>Hvad med planter der har stået ude om sommeren?</value>
   </data>
   <data name="AboutPlantsThatWereOutsideA1" xml:space="preserve">
-    <value>Markér altanen eller haven som udendørs under Rum og tags i Indstillinger. En plads i et udendørs rum tæller også. Når du flytter en plante derfra ind i et indendørs rum, tilbyder Stikling at sætte den i karantæne og logge et tjek for skadedyr. Det virker både fra plantens redigeringsside og når du flytter flere planter på én gang fra plantelisten. Den spørger kun når en plante bliver flyttet, aldrig på en bestemt dato.</value>
+    <value>Markér altanen eller haven som udendørs under Rum og tags på siden Rum. En plads i et udendørs rum tæller også. Når du flytter en plante derfra ind i et indendørs rum, tilbyder Stikling at sætte den i karantæne og logge et tjek for skadedyr. Det virker både fra plantens redigeringsside og når du flytter flere planter på én gang fra plantelisten. Den spørger kun når en plante bliver flyttet, aldrig på en bestemt dato.</value>
   </data>
   <data name="CheckNeighboursMeanQ" xml:space="preserve">
     <value>Hvad betyder "Tjek naboerne"?</value>
@@ -1169,9 +1169,6 @@
   </data>
   <data name="PageTitle" xml:space="preserve">
     <value>Hjælp · Stikling</value>
-  </data>
-  <data name="BackToSettings" xml:space="preserve">
-    <value>Indstillinger</value>
   </data>
   <data name="Title" xml:space="preserve">
     <value>Hjælp</value>
@@ -1435,7 +1432,7 @@
     <value>Hvad er siden for et rum?</value>
   </data>
   <data name="RoomPageA1" xml:space="preserve">
-    <value>Hvert rum og hver plads har en side med billeder, en note om hvordan stedet er, vækstlys, vinduer og lystjek, og de planter og stiklinger der står der. Siden for et rum viser også dets pladser. Du åbner den fra Rum og tags i Indstillinger, fra Placering på en plante eller en stikling, eller fra plantelisten når du har valgt et rum eller en plads. Med &lt;em&gt;Kort over rummet&lt;/em&gt; øverst på siden kan du se hvor alt står. Noten og billederne hører til rummet eller pladsen og ikke til en plante, så de er der stadig når planterne skifter. Du omdøber eller fjerner stadig et rum under Rum og tags.</value>
+    <value>Hvert rum og hver plads har en side med billeder, en note om hvordan stedet er, vækstlys, vinduer og lystjek, og de planter og stiklinger der står der. Siden for et rum viser også dets pladser. Du åbner den fra Rum og tags på siden Rum, fra Placering på en plante eller en stikling, eller fra plantelisten når du har valgt et rum eller en plads. Med &lt;em&gt;Kort over rummet&lt;/em&gt; øverst på siden kan du se hvor alt står. Noten og billederne hører til rummet eller pladsen og ikke til en plante, så de er der stadig når planterne skifter. Du omdøber eller fjerner stadig et rum under Rum og tags.</value>
   </data>
   <data name="HomeMapQ" xml:space="preserve">
     <value>Kan jeg se hvor planterne står i et rum?</value>
@@ -1450,7 +1447,7 @@
     <value>Dine stiklinger er også på kortet. En der står i vand, er tegnet som et glas, en i en kasse eller under en fugtighedskuppel som en lav, gennemsigtig kasse med låg, og alle andre som en lille, gennemsigtig potte. De står også i listen ved siden af tegningen, og kortet for en stikling har en knap der åbner dens side. Siden for en stikling har &lt;em&gt;Vis på kortet&lt;/em&gt;, ligesom siden for en plante. Vil du flytte noget, vælger du det, trykker på &lt;em&gt;Flyt&lt;/em&gt; og trykker så på den nye plads på tegningen eller vælger den i panelet. Flytningen gemmes med det samme, ligesom andre flytninger, og kommer i historikken. I beskeden står &lt;em&gt;Fortryd&lt;/em&gt;, så du kan sætte den tilbage. Flytter du en plante ind fra et andet rum, bliver du spurgt om karantæne, ligesom i plantelisten. Du skal kunne redigere samlingen for at flytte noget, og du kan ikke flytte i et rum fra før en flytning. En plads du åbner i listen, har &lt;em&gt;Gå runden herfra&lt;/em&gt;, som starter rummets runde ved den plads og går videre gennem rummet.</value>
   </data>
   <data name="HomeMapA4" xml:space="preserve">
-    <value>Du kan også se hele hjemmet på ét kort. Åbn det med &lt;em&gt;Kort over hjemmet&lt;/em&gt; under Rum og tags eller med &lt;em&gt;Hele hjemmet&lt;/em&gt; på kortet over et rum. Kan du ikke redigere samlingen, er det sidste vejen derhen. Kortet viser alle de rum du bruger, også tomme rum og rum udendørs, med deres møbler og de planter og stiklinger der står på hver plads, og listen ved siden af viser hvor mange der er i hvert rum. Tryk på et rum på tegningen eller i listen for at åbne kortet over det. &lt;em&gt;3D&lt;/em&gt;, &lt;em&gt;Oppefra&lt;/em&gt; og &lt;em&gt;Drej&lt;/em&gt; virker som på kortet over et rum. Indtil du indretter hjemmet, er placeringen et gæt, hvor rummene står ved siden af hinanden i rækker. Tryk på &lt;em&gt;Indret&lt;/em&gt;, vælg et rum, og brug &lt;em&gt;Venstre&lt;/em&gt;, &lt;em&gt;Højre&lt;/em&gt;, &lt;em&gt;Længere væk&lt;/em&gt; og &lt;em&gt;Tættere på&lt;/em&gt; til at flytte det og &lt;em&gt;Drej&lt;/em&gt; til at dreje det en kvart omgang, så vinduerne vender den rigtige vej. &lt;em&gt;Ret størrelsen på&lt;/em&gt; et rum fører dig til Indret for netop det rum. Der bliver ikke ændret noget før du trykker på &lt;em&gt;Gem&lt;/em&gt;. Hjemmet er tegnet som rækker af rum, så det passer ikke til alle grundplaner. En altan kan endnu ikke nøjes med at ligge foran rummet længst til højre. Kommer du fra en plante med &lt;em&gt;Vis på kortet&lt;/em&gt;, er den også markeret på kortet over hjemmet: dens rum og plads har en grøn kant, planten er tegnet større med en ring, og &lt;em&gt;Vis den i rummet&lt;/em&gt; fører dig tilbage til rummet.</value>
+    <value>Du kan også se hele hjemmet på ét kort. Åbn det fra &lt;em&gt;Rum&lt;/em&gt; i menuen eller med &lt;em&gt;Hele hjemmet&lt;/em&gt; på kortet over et rum. Kortet viser alle de rum du bruger, også tomme rum og rum udendørs, med deres møbler og de planter og stiklinger der står på hver plads, og listen ved siden af viser hvor mange der er i hvert rum. Tryk på et rum på tegningen eller i listen for at åbne kortet over det. På siden &lt;em&gt;Rum&lt;/em&gt; kommer du i stedet til rummets egen side. &lt;em&gt;3D&lt;/em&gt;, &lt;em&gt;Oppefra&lt;/em&gt; og &lt;em&gt;Drej&lt;/em&gt; virker som på kortet over et rum. Indtil du indretter hjemmet, er placeringen et gæt, hvor rummene står ved siden af hinanden i rækker. Tryk på &lt;em&gt;Indret&lt;/em&gt;, vælg et rum, og brug &lt;em&gt;Venstre&lt;/em&gt;, &lt;em&gt;Højre&lt;/em&gt;, &lt;em&gt;Længere væk&lt;/em&gt; og &lt;em&gt;Tættere på&lt;/em&gt; til at flytte det og &lt;em&gt;Drej&lt;/em&gt; til at dreje det en kvart omgang, så vinduerne vender den rigtige vej. &lt;em&gt;Ret størrelsen på&lt;/em&gt; et rum fører dig til Indret for netop det rum. Der bliver ikke ændret noget før du trykker på &lt;em&gt;Gem&lt;/em&gt;. Hjemmet er tegnet som rækker af rum, så det passer ikke til alle grundplaner. En altan kan endnu ikke nøjes med at ligge foran rummet længst til højre. Kommer du fra en plante med &lt;em&gt;Vis på kortet&lt;/em&gt;, er den også markeret på kortet over hjemmet: dens rum og plads har en grøn kant, planten er tegnet større med en ring, og &lt;em&gt;Vis den i rummet&lt;/em&gt; fører dig tilbage til rummet.</value>
   </data>
   <data name="MapColoursQ" xml:space="preserve">
     <value>Hvad betyder farverne på kortet?</value>
@@ -1471,7 +1468,7 @@
     <value>Vi er flyttet. Hvad gør jeg?</value>
   </data>
   <data name="MovingHouseA1" xml:space="preserve">
-    <value>Åbn Rum og tags i Indstillinger og tryk på &lt;em&gt;Vi er flyttet&lt;/em&gt;. Vælg den dag du flyttede, og vælg så hvad der sker med hvert rum. Det der står i et rum, kan flytte til et nyt rum som du giver et navn. Rummet kan også selv følge med, som et plantestativ, eller planterne kan vente til du placerer dem senere. Et tomt rum følger med eller bliver tilbage. Intet bliver slettet: et rum du lader blive tilbage, bliver gemt under &lt;em&gt;Før flytningen&lt;/em&gt; med sin historik og sine billeder.</value>
+    <value>Åbn Rum og tags på siden Rum, og tryk på &lt;em&gt;Vi er flyttet&lt;/em&gt;. Vælg den dag du flyttede, og vælg så hvad der sker med hvert rum. Det der står i et rum, kan flytte til et nyt rum som du giver et navn. Rummet kan også selv følge med, som et plantestativ, eller planterne kan vente til du placerer dem senere. Et tomt rum følger med eller bliver tilbage. Intet bliver slettet: et rum du lader blive tilbage, bliver gemt under &lt;em&gt;Før flytningen&lt;/em&gt; med sin historik og sine billeder.</value>
   </data>
   <data name="MovingHouseA2" xml:space="preserve">
     <value>Hver plante og stikling får linjen &lt;em&gt;Vi flyttede&lt;/em&gt; i sin historik på flyttedagen, og dem der flytter til et nyt rum, får også den sædvanlige linje om rummet. Vandingerne fra før flytningen bliver i historikken, men vandingspåmindelsen lærer forfra fra flytningen, fordi lys og varme er anderledes i et nyt hjem.</value>
@@ -1483,7 +1480,7 @@
     <value>Kan jeg se hvilke planter der har stået i et rum?</value>
   </data>
   <data name="SpotHistoryA1" xml:space="preserve">
-    <value>Ja. Under Rum og tags i Indstillinger viser Historik på et rum eller en plads de planter der har stået der, hvor længe, og om de står der stadig, er flyttet videre, døde der eller forlod hjemmet derfra. Listen kommer fra flytningerne i hver plantes historik, så du behøver ikke skrive noget ekstra. Linjerne i historikken har det navn rummet havde dengang, så tiden før en omdøbning kommer med når en anden linje viser hvilket rum det gamle navn var. En plante der blev tilføjet uden en flytning, tæller fra den dag den blev tilføjet. Listen siger kun hvad der er sket, og giver ikke stedet en karakter.</value>
+    <value>Ja. Åbn Rum og tags på siden Rum, og tryk på Historik ved et rum eller en plads. Der kan du se hvilke planter der har stået der, hvor længe, og om de står der stadig, er flyttet videre, døde der eller forlod hjemmet derfra. Listen kommer fra flytningerne i hver plantes historik, så du behøver ikke skrive noget ekstra. Linjerne i historikken har det navn rummet havde dengang, så tiden før en omdøbning kommer med når en anden linje viser hvilket rum det gamle navn var. En plante der blev tilføjet uden en flytning, tæller fra den dag den blev tilføjet. Listen siger kun hvad der er sket, og giver ikke stedet en karakter.</value>
   </data>
   <data name="CanIShowMyWholeCollectionQ" xml:space="preserve">
     <value>Kan jeg vise hele min samling?</value>

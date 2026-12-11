@@ -337,7 +337,7 @@
     <value>Det foregår på samme måde uanset om du loggede ind med Google, Facebook, Discord eller din mail.</value>
   </data>
   <data name="DeletionStep1" xml:space="preserve">
-    <value>Åbn Stikling på {0}, og tryk på tandhjulet øverst.</value>
+    <value>Åbn Stikling på {0}, og gå til Indstillinger. På en telefon ligger de under Mere.</value>
   </data>
   <data name="DeletionStep2" xml:space="preserve">
     <value>Tryk på din konto øverst i Indstillinger, rækken med din mail.</value>

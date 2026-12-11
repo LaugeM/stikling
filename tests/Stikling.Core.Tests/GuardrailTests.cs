@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using Stikling.Core.Navigation;
 
 namespace Stikling.Core.Tests;
 
@@ -89,6 +90,22 @@ public class GuardrailTests
     public void Sheets_use_the_dialog_element_instead_of_a_dialog_role()
     {
         Assert.Empty(Matches(SourceFiles("src/Stikling.Web", "*.razor", "*.html", "*.js", "*.cs"), new Regex(@"role\s*=\s*\\?[""']dialog")));
+    }
+
+    // Every page needs a row in the menu, or the More page leaves it out and nobody can find it
+    [Fact]
+    public void Every_page_is_in_a_row_of_the_menu()
+    {
+        var route = new Regex("@page \"([^\"]+)\"");
+        var missing = SourceFiles("src/Stikling.Web/Pages", "*.razor")
+            .SelectMany(path => route.Matches(File.ReadAllText(path))
+                .Select(match => (Page: Relative(path), Address: match.Groups[1].Value)))
+            .Where(page => page.Address != "/not-found" && MenuSections.Of(page.Address) == MenuSection.None)
+            .Select(page => $"{page.Page}: {page.Address}")
+            .ToList();
+
+        Assert.True(missing.Count == 0,
+            "Add the page to MenuSections, so the menu and the More page have a row for it: " + string.Join(", ", missing));
     }
 
     // The room map's colours are only used on the map, so a missing dark value would go unseen elsewhere

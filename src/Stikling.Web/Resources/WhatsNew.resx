@@ -530,4 +530,8 @@
     <value>Type your frost dates in Settings, and Today lists the plants to bring in before the frost and the ones to put out again in spring.</value>
     <comment>A line in What's new, December 2026.</comment>
   </data>
+  <data name="Dec2026Menu" xml:space="preserve">
+    <value>The menu now shows more of what Stikling has. On a phone, Rooms and More are at the bottom, and More lists every page. On a wide screen, the menu down the side has the pages in groups. Settings is under More on a phone.</value>
+    <comment>A line in What's new, December 2026.</comment>
+  </data>
 </root>

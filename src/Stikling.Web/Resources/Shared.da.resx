@@ -1296,7 +1296,7 @@ Måske</value>
     <value>Omdøb eller fjern</value>
   </data>
   <data name="RoomPageManageDetail" xml:space="preserve">
-    <value>Under Rum og tags i Indstillinger</value>
+    <value>Under Rum og tags</value>
   </data>
   <data name="RoomPageAbout" xml:space="preserve">
     <value>Om {0}</value>

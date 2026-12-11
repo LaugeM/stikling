@@ -73,7 +73,7 @@
     <comment>Answer to "Where are the settings?" on the Help page. Keep the HTML tags where they are. Replaces {0} in the answer it belongs to.</comment>
   </data>
   <data name="WhereSettingsA1" xml:space="preserve">
-    <value>Behind the gear at the top of the screen, or at the bottom of the menu on a wide screen. That is where you {0}save a backup, pick light or dark, and add, rename or merge rooms and tags. The pots, soil mixes and products you use are under Supplies.</value>
+    <value>Under &lt;em&gt;More&lt;/em&gt; at the bottom of the screen, or at the bottom of the menu on a wide screen. That is where you {0}save a backup and pick light or dark. The rooms and tags you add or rename are under Rooms, and the pots, soil mixes and products you use are under Supplies.</value>
     <comment>Answer to "Where are the settings?" on the Help page. Keep the HTML tags where they are. {0} is filled in by the page.</comment>
   </data>
   <data name="SeeStiklingMadeQ" xml:space="preserve">
@@ -293,7 +293,7 @@
     <comment>Question in the "Your data and backups" part of the Help page.</comment>
   </data>
   <data name="WhenSyncA1" xml:space="preserve">
-    <value>When you open the app, a couple of seconds after you change something, when the connection comes back, and every few minutes while the app is open. The Account page in Settings shows when it last synced, and has &lt;em&gt;Sync now&lt;/em&gt;. If something goes wrong, a dot shows on the Settings gear.</value>
+    <value>When you open the app, a couple of seconds after you change something, when the connection comes back, and every few minutes while the app is open. The Account page in Settings shows when it last synced, and has &lt;em&gt;Sync now&lt;/em&gt;. If something goes wrong, a dot shows on Settings, and on &lt;em&gt;More&lt;/em&gt; on a phone.</value>
     <comment>Answer to "When does it sync?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="WhenSyncA2" xml:space="preserve">
@@ -477,7 +477,7 @@
     <comment>Question in the "Plants" part of the Help page.</comment>
   </data>
   <data name="BrowseDictionaryA1" xml:space="preserve">
-    <value>Yes. Open Plant dictionary in Settings, in the menu down the side on a computer, or from Search. Browse by group, like aroids or cacti, or by family. A genus or species shows where it grows wild, its cultivars and old names, and what is yours of it: your note, the plants, cuttings and wishes, and how its cuttings went. Add as plant and Add to wishlist open the form with the names filled in.</value>
+    <value>Yes. Open Plant dictionary under &lt;em&gt;Look up&lt;/em&gt; in the menu, or under &lt;em&gt;More&lt;/em&gt; on a phone, or from Search. Browse by group, like aroids or cacti, or by family. A genus or species shows where it grows wild, its cultivars and old names, and what is yours of it: your note, the plants, cuttings and wishes, and how its cuttings went. Add as plant and Add to wishlist open the form with the names filled in.</value>
     <comment>Answer to "Can I look through the plant dictionary?" on the Help page.</comment>
   </data>
   <data name="YoursPartQ" xml:space="preserve">
@@ -501,7 +501,7 @@
     <comment>Question in the "Plants" part of the Help page.</comment>
   </data>
   <data name="RoomsSpotsWorkA1" xml:space="preserve">
-    <value>A room is where a plant lives, and a spot is a place inside it, like "Living room / On top of the PC". Pick one you have used before so the same room doesn't end up with two names. Filtering the plant list by a room includes its spots. Under Rooms and tags in Settings you can add a room or spot before any plant is in it, rename or merge them, remove one that is empty, and mark one as having a grow light or as outdoors. Each room and spot also has a page of its own, with a note and photos, and its grow lights, windows and light check.</value>
+    <value>A room is where a plant lives, and a spot is a place inside it, like "Living room / On top of the PC". Pick one you have used before so the same room doesn't end up with two names. Filtering the plant list by a room includes its spots. Under Rooms and tags on the Rooms page, you can add a room or spot before any plant is in it, rename or merge them, remove one that is empty, and mark one as having a grow light or as outdoors. Each room and spot also has a page of its own, with a note and photos, and its grow lights, windows and light check.</value>
     <comment>Answer to "How do rooms and spots work?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="HappensWhenPlantDiesOrQ" xml:space="preserve">
@@ -609,7 +609,7 @@
     <comment>Question in the "Plants" part of the Help page.</comment>
   </data>
   <data name="ReminderKnowAboutSeasonsGrowA1" xml:space="preserve">
-    <value>Yes. Plants drink less as the days get shorter, so when the days are shortening the reminder leans later for a plant that has no light on it, and it uses the same weeks of earlier years when you have them. A plant under a grow light doesn't slow down in winter, so mark the room or spot as having one under Rooms and tags in Settings. Plants there are left out of the seasons. It also keeps the stretches a plant is dormant apart from the rest, so a plant's slow winter doesn't make the reminder late in spring.</value>
+    <value>Yes. Plants drink less as the days get shorter, so when the days are shortening the reminder leans later for a plant that has no light on it, and it uses the same weeks of earlier years when you have them. A plant under a grow light doesn't slow down in winter, so mark the room or spot as having one under Rooms and tags on the Rooms page. Plants there are left out of the seasons. It also keeps the stretches a plant is dormant apart from the rest, so a plant's slow winter doesn't make the reminder late in spring.</value>
     <comment>Answer to "Does the reminder know about the seasons and grow lights?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="TagsForQ" xml:space="preserve">
@@ -617,7 +617,7 @@
     <comment>Question in the "Plants" part of the Help page.</comment>
   </data>
   <data name="TagsForA1" xml:space="preserve">
-    <value>Your own labels, like "variegated", "rare" or "for swap". Picking tags on the plant list shows the plants that have all of them, and tapping a tag on a plant's page does the same. You can make a tag under Rooms and tags in Settings by picking the plants it goes on. There a tag can also be renamed, or merged into another one. Adding or removing a tag is written on the plant's history, so a tag like "flowering" still shows when it started and when you took it off.</value>
+    <value>Your own labels, like "variegated", "rare" or "for swap". Picking tags on the plant list shows the plants that have all of them, and tapping a tag on a plant's page does the same. You can make a tag under Rooms and tags on the Rooms page, by picking the plants it goes on. There a tag can also be renamed, or merged into another one. Adding or removing a tag is written on the plant's history, so a tag like "flowering" still shows when it started and when you took it off.</value>
     <comment>Answer to "What are tags for?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="KeepPlantAtTopListQ" xml:space="preserve">
@@ -905,7 +905,7 @@
     <comment>Question in the "Today" part of the Help page.</comment>
   </data>
   <data name="HappensWhenMAwayA1" xml:space="preserve">
-    <value>Add your trip under &lt;em&gt;Away and quiet time&lt;/em&gt; in Settings, with the day you leave and the day you are back. From the day you leave, Today stops asking for anything until the day you are back: no pest treatments, flags, problems to look at again, watering checks, propagations to look at or photo reminders, and the number on the app icon goes to zero. A year ago and Lately stay, and a bar shows how far into the trip you are. A week before you leave, Today mentions it and links to the sheet for a plant-sitter. The link stays on Today while you are away.</value>
+    <value>Add your trip under &lt;em&gt;Away and quiet time&lt;/em&gt; in the menu, with the day you leave and the day you are back. From the day you leave, Today stops asking for anything until the day you are back: no pest treatments, flags, problems to look at again, watering checks, propagations to look at or photo reminders, and the number on the app icon goes to zero. A year ago and Lately stay, and a bar shows how far into the trip you are. A week before you leave, Today mentions it and links to the sheet for a plant-sitter. The link stays on Today while you are away.</value>
     <comment>Answer to "What happens when I'm away?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="HappensWhenMAwayA2" xml:space="preserve">
@@ -1328,7 +1328,7 @@
     <comment>Question in the "Pests and problems" part of the Help page.</comment>
   </data>
   <data name="WherePestsWhenHaveNothingA1" xml:space="preserve">
-    <value>Pests only gets a tab while a case is being treated or watched, or a plant has a problem that isn't over. The rest of the time the page, called &lt;em&gt;Pests and problems&lt;/em&gt;, is under &lt;em&gt;Supplies&lt;/em&gt;, with your old cases. To open a case for one plant, tap the three dots next to &lt;em&gt;Photo&lt;/em&gt; and &lt;em&gt;Note&lt;/em&gt; on its page, then &lt;em&gt;Found pests&lt;/em&gt;.</value>
+    <value>Under &lt;em&gt;Pests&lt;/em&gt; in the menu on a wide screen, and under &lt;em&gt;More&lt;/em&gt; on a phone, with your old cases. A number shows how many cases and problems are open. To open a case for one plant, tap the three dots next to &lt;em&gt;Photo&lt;/em&gt; and &lt;em&gt;Note&lt;/em&gt; on its page, then &lt;em&gt;Found pests&lt;/em&gt;.</value>
     <comment>Answer to "Where is Pests when I have nothing open?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="SomethingSWrongWithPlantQ" xml:space="preserve">
@@ -1384,7 +1384,7 @@
     <comment>Question in the "Pests and problems" part of the Help page.</comment>
   </data>
   <data name="AboutPlantsThatWereOutsideA1" xml:space="preserve">
-    <value>Mark the balcony or garden as outdoors under Rooms and tags in Settings. A spot in an outdoor room counts too. When you move a plant from there to an indoor room, Stikling offers to put it in quarantine and to log a check for pests. This works from the plant's edit page and when you move several plants at once from the Plants list. It only asks when a plant moves, never on a date.</value>
+    <value>Mark the balcony or garden as outdoors under Rooms and tags on the Rooms page. A spot in an outdoor room counts too. When you move a plant from there to an indoor room, Stikling offers to put it in quarantine and to log a check for pests. This works from the plant's edit page and when you move several plants at once from the Plants list. It only asks when a plant moves, never on a date.</value>
     <comment>Answer to "What about plants that were outside for the summer?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="CheckNeighboursMeanQ" xml:space="preserve">
@@ -1554,10 +1554,6 @@
   <data name="PageTitle" xml:space="preserve">
     <value>Help · Stikling</value>
     <comment>Title of the browser tab on the Help page.</comment>
-  </data>
-  <data name="BackToSettings" xml:space="preserve">
-    <value>Settings</value>
-    <comment>Link at the top of the Help page back to Settings.</comment>
   </data>
   <data name="Title" xml:space="preserve">
     <value>Help</value>
@@ -1896,7 +1892,7 @@
     <comment>Question on the Help page.</comment>
   </data>
   <data name="RoomPageA1" xml:space="preserve">
-    <value>Every room and spot has a page with its photos, a note about what the place is like, its grow lights, windows and light check, the plants and cuttings that stand there and, for a room, its spots. Open it from Rooms and tags in Settings, from Location on a plant or a cutting, or from the Plants list when a room or spot is picked. Near the top, &lt;em&gt;Map of the room&lt;/em&gt; shows where everything stands. The note and the photos belong to the room or spot, not to a plant, so they stay when the plants change. Renaming or removing a room is still done under Rooms and tags.</value>
+    <value>Every room and spot has a page with its photos, a note about what the place is like, its grow lights, windows and light check, the plants and cuttings that stand there and, for a room, its spots. Open it from Rooms and tags on the Rooms page, from Location on a plant or a cutting, or from the Plants list when a room or spot is picked. Near the top, &lt;em&gt;Map of the room&lt;/em&gt; shows where everything stands. The note and the photos belong to the room or spot, not to a plant, so they stay when the plants change. Renaming or removing a room is still done under Rooms and tags.</value>
     <comment>Answer to "What is a room's page?" on the Help page.</comment>
   </data>
   <data name="HomeMapQ" xml:space="preserve">
@@ -1916,7 +1912,7 @@
     <comment>Answer to "Can I see where the plants stand in a room?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="HomeMapA4" xml:space="preserve">
-    <value>The whole home is on one map too. Open it with &lt;em&gt;Map of the home&lt;/em&gt; on Rooms and tags, or with &lt;em&gt;Whole home&lt;/em&gt; on a room's map, which is how you get there without edit access. It shows every room in use, empty and outdoor ones too, with its furniture and the plants and cuttings on each spot, and the list beside it says how many are in each room. Tap a room in the drawing or in the list to open its map. &lt;em&gt;3D&lt;/em&gt;, &lt;em&gt;Flat&lt;/em&gt; and &lt;em&gt;Turn&lt;/em&gt; work as on a room's map. Until you arrange the home, the layout is a guess, with the rooms side by side in rows. Tap &lt;em&gt;Arrange&lt;/em&gt;, pick a room, and use &lt;em&gt;Left&lt;/em&gt;, &lt;em&gt;Right&lt;/em&gt;, &lt;em&gt;Farther&lt;/em&gt; and &lt;em&gt;Closer&lt;/em&gt; to move it and &lt;em&gt;Turn&lt;/em&gt; to turn it a quarter, so its windows face the right way. &lt;em&gt;Change the size of&lt;/em&gt; a room opens Arrange for that room. Nothing changes until you tap &lt;em&gt;Save&lt;/em&gt;. The home is drawn as rows of rooms, so it won't match every floor plan. A balcony can't sit in front of only the right-hand room yet. If you came from a plant with &lt;em&gt;Show on map&lt;/em&gt;, the whole home keeps it: its room and spot are outlined in green, the plant is drawn larger with a ring, and &lt;em&gt;Show it in the room&lt;/em&gt; goes back to the room.</value>
+    <value>The whole home is on one map too. Open it from &lt;em&gt;Rooms&lt;/em&gt; in the menu, or with &lt;em&gt;Whole home&lt;/em&gt; on a room's map. It shows every room in use, empty and outdoor ones too, with its furniture and the plants and cuttings on each spot, and the list beside it says how many are in each room. Tap a room in the drawing or in the list to open its map, and on &lt;em&gt;Rooms&lt;/em&gt; to open the room's page. &lt;em&gt;3D&lt;/em&gt;, &lt;em&gt;Flat&lt;/em&gt; and &lt;em&gt;Turn&lt;/em&gt; work as on a room's map. Until you arrange the home, the layout is a guess, with the rooms side by side in rows. Tap &lt;em&gt;Arrange&lt;/em&gt;, pick a room, and use &lt;em&gt;Left&lt;/em&gt;, &lt;em&gt;Right&lt;/em&gt;, &lt;em&gt;Farther&lt;/em&gt; and &lt;em&gt;Closer&lt;/em&gt; to move it and &lt;em&gt;Turn&lt;/em&gt; to turn it a quarter, so its windows face the right way. &lt;em&gt;Change the size of&lt;/em&gt; a room opens Arrange for that room. Nothing changes until you tap &lt;em&gt;Save&lt;/em&gt;. The home is drawn as rows of rooms, so it won't match every floor plan. A balcony can't sit in front of only the right-hand room yet. If you came from a plant with &lt;em&gt;Show on map&lt;/em&gt;, the whole home keeps it: its room and spot are outlined in green, the plant is drawn larger with a ring, and &lt;em&gt;Show it in the room&lt;/em&gt; goes back to the room.</value>
     <comment>Last paragraph of the answer to "Can I see where the plants stand in a room?": the map of the whole home. Keep the HTML tags where they are.</comment>
   </data>
   <data name="MapColoursQ" xml:space="preserve">
@@ -1943,7 +1939,7 @@
     <value>We moved house. What do I do?</value>
   </data>
   <data name="MovingHouseA1" xml:space="preserve">
-    <value>Open Rooms and tags in Settings and tap &lt;em&gt;We moved house&lt;/em&gt;. Pick the day you moved, then say what happens to each room. What is in a room can go to a new room that you name, the room itself can come along, like a plant cabinet, or its plants can wait to be placed later. A room with nothing in it comes along or is left behind. Nothing is deleted: a room you leave behind is kept under &lt;em&gt;Before the move&lt;/em&gt;, with its history and photos.</value>
+    <value>Open Rooms and tags on the Rooms page and tap &lt;em&gt;We moved house&lt;/em&gt;. Pick the day you moved, then say what happens to each room. What is in a room can go to a new room that you name, the room itself can come along, like a plant cabinet, or its plants can wait to be placed later. A room with nothing in it comes along or is left behind. Nothing is deleted: a room you leave behind is kept under &lt;em&gt;Before the move&lt;/em&gt;, with its history and photos.</value>
     <comment>Answer to "We moved house. What do I do?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="MovingHouseA2" xml:space="preserve">
@@ -1959,7 +1955,7 @@
     <comment>Question on the Help page.</comment>
   </data>
   <data name="SpotHistoryA1" xml:space="preserve">
-    <value>Yes. Under Rooms and tags in Settings, History on a room or spot lists the plants that have stood there, for how long, and whether each is still there, moved on, died there or left from there. It comes from the room changes in each plant's history, so nothing extra has to be entered. History lines keep the name a room had at the time, so a stay from before a rename shows when another line says which room the old name was. A plant added with no move logged counts from the day it was added. The list only says what happened and doesn't rate the place.</value>
+    <value>Yes. Under Rooms and tags on the Rooms page, History on a room or spot lists the plants that have stood there, for how long, and whether each is still there, moved on, died there or left from there. It comes from the room changes in each plant's history, so nothing extra has to be entered. History lines keep the name a room had at the time, so a stay from before a rename shows when another line says which room the old name was. A plant added with no move logged counts from the day it was added. The list only says what happened and doesn't rate the place.</value>
     <comment>Answer to "Can I see which plants have stood in a room?" on the Help page.</comment>
   </data>
   <data name="CanIShowMyWholeCollectionQ" xml:space="preserve">

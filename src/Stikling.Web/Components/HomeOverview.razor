@@ -1,0 +1,114 @@
+@* The whole home: the drawing with its view and Turn, and every room listed beside it, on a wide screen
+   beside the drawing and on a phone under it. The map of the home and the Rooms page draw the same thing,
+   and each says where a room in the list leads and what stands above the list. *@
+
+<div class="map-page page-full">
+    <div class="map-head">
+        <h1>@Heading</h1>
+        @Line
+    </div>
+
+    <div class="map-stage">
+        <HomeDrawing Home="Home" View="@view" RoomId="Here" SpotId="SpotId" PlantId="PlantId" OnPick="OnPick" @ref="drawing" />
+    </div>
+
+    <div class="map-bar" role="group" aria-label="@Strings.HomeMap.HomeBarLabel">
+        <div class="btn-group segmented" role="radiogroup" aria-label="@Strings.HomeMap.ViewLabel">
+            @foreach (var option in Views)
+            {
+                <input type="radio" class="btn-check" name="home-view" id="home-view-@option" autocomplete="off"
+                       checked="@(option == view)" @onchange="() => view = option" />
+                <label class="btn btn-outline-primary" for="home-view-@option">@RoomMapText.View(option)</label>
+            }
+        </div>
+        <button type="button" class="btn btn-outline-primary map-turn" aria-label="@Strings.HomeMap.Turn" title="@Strings.HomeMap.Turn" @onclick="TurnAsync">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.2M20 4v7h-7" /></svg>
+            <span class="map-turn-text">@Strings.HomeMap.Turn</span>
+        </button>
+    </div>
+
+    <div class="map-side">
+        @Side
+
+        <h2 class="section-label">@ListHeading</h2>
+        <ul class="map-list">
+            @foreach (var room in Home.Rooms)
+            {
+                <li @key="room.Room.Id">
+                    <a class="map-row @(room.Room.Id == Here ? "here" : null)" href="@RowHref(room.Room.Id)">
+                        <span class="map-row-text">
+                            <span class="item-name">@room.Room.Name</span>
+                            <span class="map-row-count">
+                                @RoomText.Held(room.Plants, room.Propagations)
+                                @if (room.Room.Id == Here)
+                                {
+                                    <span class="map-here">@Strings.HomeMap.HomeHere</span>
+                                }
+                            </span>
+                        </span>
+                        <svg class="map-row-chevron" viewBox="0 0 24 24" aria-hidden="true">@Icons.ChevronRight</svg>
+                    </a>
+                </li>
+            }
+        </ul>
+
+        @AfterList
+    </div>
+</div>
+
+@code {
+    private static readonly RoomViewpoint[] Views = [RoomViewpoint.ThreeD, RoomViewpoint.Flat];
+
+    /// <summary>The whole home, as it is drawn.</summary>
+    [Parameter, EditorRequired]
+    public HomeScene Home { get; set; } = null!;
+
+    /// <summary>The page's own title, above the drawing.</summary>
+    [Parameter, EditorRequired]
+    public string Heading { get; set; } = "";
+
+    /// <summary>A quiet line under the title, like where the layout is a guess.</summary>
+    [Parameter]
+    public RenderFragment? Line { get; set; }
+
+    /// <summary>The heading of the list of rooms.</summary>
+    [Parameter, EditorRequired]
+    public string ListHeading { get; set; } = "";
+
+    /// <summary>What stands at the top of the column beside the drawing, above the list.</summary>
+    [Parameter]
+    public RenderFragment? Side { get; set; }
+
+    /// <summary>What stands under the list, like where to arrange the rooms.</summary>
+    [Parameter]
+    public RenderFragment? AfterList { get; set; }
+
+    /// <summary>Where the row of a room in the list leads.</summary>
+    [Parameter, EditorRequired]
+    public Func<Guid, string> RowHref { get; set; } = null!;
+
+    /// <summary>A room was tapped in the drawing, with its id.</summary>
+    [Parameter]
+    public EventCallback<Guid> OnPick { get; set; }
+
+    /// <summary>The room that has a green edge.</summary>
+    [Parameter]
+    public Guid? Here { get; set; }
+
+    /// <summary>The spot that has a green edge, where the plant the map was opened for stands.</summary>
+    [Parameter]
+    public Guid? SpotId { get; set; }
+
+    /// <summary>The plant the drawing was opened for, drawn larger and with a ring.</summary>
+    [Parameter]
+    public Guid? PlantId { get; set; }
+
+    private HomeDrawing? drawing;
+    private RoomViewpoint view = RoomViewpoint.ThreeD;
+
+    private async Task TurnAsync()
+    {
+        if (drawing is not null)
+            await drawing.TurnAsync();
+    }
+}

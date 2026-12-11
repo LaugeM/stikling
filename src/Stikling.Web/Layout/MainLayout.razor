@@ -10,9 +10,7 @@
 @inject SyncRunner Sync
 @inject CoverPhotos Covers
 @inject BackupService Backup
-@inject IPestCaseRepository PestCases
-@inject IPlantRepository Plants
-@inject ProblemService Problems
+@inject PestCount Pests
 @inject SellerService Sellers
 @inject PotService PotLibrary
 @inject Stikling.Core.Propagations.PropagationService PropagationService
@@ -29,15 +27,8 @@
             Stikling
         </a>
         <div class="header-actions">
-        <NavLink class="settings-link" href="search" aria-label="@Strings.Layout.Search" title="@Strings.Layout.Search">
+        <NavLink class="header-link" href="search" aria-label="@Strings.Layout.Search" title="@Strings.Layout.Search">
             <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Search</svg>
-        </NavLink>
-        <NavLink class="settings-link" href="settings" aria-label="@(Sync.HasProblem ? Strings.Layout.SettingsSyncProblem : Strings.Layout.Settings)" title="@(Sync.HasProblem ? Strings.Layout.SettingsSyncProblem : Strings.Layout.Settings)">
-            <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Settings</svg>
-            @if (Sync.HasProblem)
-            {
-                <span class="settings-link-dot" aria-hidden="true"></span>
-            }
         </NavLink>
         </div>
     </header>
@@ -69,55 +60,90 @@
             <img src="icon-192.png" alt="" width="28" height="28" />
             Stikling
         </a>
-        @* A quiet field rather than a tab, since it works from anywhere. The / key opens it too. *@
+        @* A quiet field rather than a row, since it works from anywhere. The / key opens it too. *@
         <NavLink class="app-nav-search" href="search">
             <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Search</svg>
             <span>@Strings.Layout.Search</span>
             <kbd aria-hidden="true">/</kbd>
         </NavLink>
-        <NavLink class="app-nav-link" href="" Match="NavLinkMatch.All">
+
+        @* The five tabs on a phone. On a wide screen the same rows lead the side menu, and More is left out,
+           since the groups under them take its place. *@
+        <NavRow Href="" Section="MenuSection.Today" Text="@Strings.Layout.Today">
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4" /><path d="m9 15 2 2 4-4" /></svg>
-            <span>@Strings.Layout.Today</span>
-        </NavLink>
-        <NavLink class="app-nav-link" href="plants">
+        </NavRow>
+        <NavRow Href="plants" Section="MenuSection.Plants" Text="@Strings.Layout.Plants">
             <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Sprout</svg>
-            <span>@Strings.Layout.Plants</span>
-        </NavLink>
-        <NavLink class="app-nav-link" href="propagations">
+        </NavRow>
+        <NavRow Href="propagations" Section="MenuSection.Propagations" Text="@Strings.Layout.Propagate">
             <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Feed</svg>
-            <span>@Strings.Layout.Propagate</span>
-        </NavLink>
-        @if (pestTab)
-        {
-            <NavLink class="app-nav-link" href="pests">
+        </NavRow>
+        @* A page of its own now, since rooms are the other half of a collection and were hidden in Settings *@
+        <NavRow Href="rooms" Section="MenuSection.Rooms" Text="@Strings.Layout.Rooms">
+            <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Home</svg>
+        </NavRow>
+        <NavRow Href="more" Section="MenuSection.More" Text="@Strings.Layout.More" Class="app-nav-more"
+                Count="@pestCount" CountLabel="@(pestCount > 0 ? F(Strings.Layout.PestsOpen, pestCount) : null)"
+                Dot="@Sync.HasProblem" Hidden="@(Sync.HasProblem ? Strings.Layout.SettingsSyncProblem : null)">
+            <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Menu</svg>
+        </NavRow>
+
+        <div class="app-nav-group" role="group" aria-labelledby="nav-care">
+            <h2 class="app-nav-heading section-label" id="nav-care">@Strings.Layout.GroupCare</h2>
+            <IfCan Log>
+                <NavRow Href="water" Section="MenuSection.Water" Text="@Strings.Care.WaterTitle">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Drop</svg>
+                </NavRow>
+            </IfCan>
+            <NavRow Href="pests" Section="MenuSection.Pests" Text="@Strings.Layout.Pests"
+                    Count="@pestCount" CountLabel="@(pestCount > 0 ? F(Strings.Layout.PestsOpen, pestCount) : null)">
                 <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Pest</svg>
-                <span>@Strings.Layout.Pests</span>
-            </NavLink>
-        }
-        @* Without its own tab, Pests is reached from Supplies, so that tab shows where you are *@
-        <NavLink class="@($"app-nav-link {(!pestTab && OnPestsPage ? "active" : null)}")" href="supplies">
-            <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Pot</svg>
-            <span>@Strings.Layout.Supplies</span>
-        </NavLink>
-        @* Only in the side menu on a wide screen: a sixth tab would crowd the bottom bar, and on a phone Settings and Search lead here *@
-        <NavLink class="app-nav-link app-nav-wide" href="dictionary">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><DictionaryIcon /></svg>
-            <span>@Strings.Layout.Dictionary</span>
-        </NavLink>
+            </NavRow>
+            <IfCan Edit>
+                <NavRow Href="away" Section="MenuSection.Away" Text="@Strings.Care.AwayTitle">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Moon</svg>
+                </NavRow>
+            </IfCan>
+        </div>
+
+        <div class="app-nav-group" role="group" aria-labelledby="nav-collection">
+            <h2 class="app-nav-heading section-label" id="nav-collection">@Strings.Layout.GroupCollection</h2>
+            <NavRow Href="wishlist" Section="MenuSection.Wishlist" Text="@Strings.Shared.WishlistTitle">
+                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Heart</svg>
+            </NavRow>
+            <NavRow Href="crosses" Section="MenuSection.Crosses" Text="@Strings.Layout.CrossesAndSeeds">
+                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Flower</svg>
+            </NavRow>
+        </div>
+
+        <div class="app-nav-group" role="group" aria-labelledby="nav-supplies">
+            <h2 class="app-nav-heading section-label" id="nav-supplies">@Strings.Layout.Supplies</h2>
+            <NavRow Href="supplies" Section="MenuSection.Supplies" Text="@Strings.Layout.AllSupplies">
+                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Pot</svg>
+            </NavRow>
+            <NavRow Href="shopping-list" Section="MenuSection.ShoppingList" Text="@Strings.Stock.ShoppingTitle">
+                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Checklist</svg>
+            </NavRow>
+        </div>
+
+        <div class="app-nav-group" role="group" aria-labelledby="nav-look-up">
+            <h2 class="app-nav-heading section-label" id="nav-look-up">@Strings.Layout.GroupLookUp</h2>
+            <NavRow Href="dictionary" Section="MenuSection.Dictionary" Text="@Strings.Layout.Dictionary">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><DictionaryIcon /></svg>
+            </NavRow>
+            <NavRow Href="guides" Section="MenuSection.Guides" Text="@Strings.Guides.Title">
+                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Book</svg>
+            </NavRow>
+        </div>
+
         <div class="app-nav-end">
-            <NavLink class="app-nav-link" href="help">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6" /><path d="M12 17h.01" /></svg>
-                <span>@Strings.Layout.Help</span>
-                <kbd aria-hidden="true">?</kbd>
-            </NavLink>
-            <NavLink class="app-nav-link" href="settings" aria-label="@(Sync.HasProblem ? Strings.Layout.SettingsSyncProblem : null)" title="@(Sync.HasProblem ? Strings.Layout.SettingsSyncProblem : null)">
+            <NavRow Href="help" Section="MenuSection.Help" Text="@Strings.Layout.Help" Key="?">
+                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Question</svg>
+            </NavRow>
+            <NavRow Href="settings" Section="MenuSection.Settings" Text="@Strings.Layout.Settings"
+                    Dot="@Sync.HasProblem" Hidden="@(Sync.HasProblem ? Strings.Layout.SettingsSyncProblem : null)">
                 <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Settings</svg>
-                <span>@Strings.Layout.Settings</span>
-                @if (Sync.HasProblem)
-                {
-                    <span class="settings-link-dot" aria-hidden="true"></span>
-                }
-            </NavLink>
+            </NavRow>
         </div>
     </nav>
 </div>
@@ -127,19 +153,12 @@
 
     private bool FirstSyncNotice => Sync.FirstSync && !updateReady;
 
-    // Pests only has a tab while a case is open, or a problem on a plant that is still here, so
-    // someone who never has either isn't shown one. Its label stays Pests, since the page's whole
-    // name is too long for a tab. It is worked out again when a store that can change it is written,
-    // when sync brings changes and when a backup is restored. Saving a case or a problem goes to a
-    // page or back to the plant, so that covers opening and closing them.
-    private bool pestTab;
+    // How many pest cases and problems are open, shown as a badge on the Pests row and on More. It is worked out
+    // again when a store that can change it is written, when sync brings changes and when a backup is restored.
+    // Saving a case or a problem goes to a page or back to the plant, so that covers opening and closing them.
+    private int pestCount;
 
     private const string CoversCarriedKey = "covers-carried";
-
-    private bool OnPestsPage =>
-        Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0] is var path
-        && (path == "pests" || path.StartsWith("pests/", StringComparison.Ordinal)
-            || path == "problems" || path.StartsWith("problems/", StringComparison.Ordinal));
 
     protected override async Task OnInitializedAsync()
     {
@@ -231,7 +250,7 @@
 
     private void OnCoversChanged() => _ = InvokeAsync(StateHasChanged);
 
-    // The stores whose writes can change the pest tab. Sync received and a restored backup already
+    // The stores whose writes can change how many pests are open. Sync received and a restored backup already
     // work it out through OnReceived, so this only covers writes made here.
     private static readonly HashSet<string> PestStores =
     [
@@ -253,22 +272,13 @@
     private async Task CheckPestsAsync()
     {
         var gen = ++pestCheckGen;
-        var casesTask = PestCases.GetAllAsync();
-        var plantsTask = Plants.GetAllAsync();
-        var problemsTask = Problems.AllAsync();
-        await Task.WhenAll(casesTask, plantsTask, problemsTask);
+        var open = await Pests.CountAsync();
         if (gen != pestCheckGen)
             return;
 
-        var open = casesTask.Result.Any(c => c.IsOpen);
-        if (!open)
+        if (open != pestCount)
         {
-            var inCollection = plantsTask.Result.Where(x => x.InCollection).Select(x => x.Id).ToHashSet();
-            open = problemsTask.Result.Any(p => p.IsOpen && inCollection.Contains(p.SubjectId));
-        }
-        if (open != pestTab)
-        {
-            pestTab = open;
+            pestCount = open;
             StateHasChanged();
         }
     }

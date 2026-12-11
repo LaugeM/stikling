@@ -1,0 +1,90 @@
+@page "/more"
+@layout WideLayout
+@inject PestCount Pests
+@inject SyncRunner Sync
+
+<PageTitle>@Strings.Layout.MorePageTitle</PageTitle>
+<ReloadOnSync Reload="LoadAsync" />
+
+@* The menu on a phone ends in More, and this is every page the app has, so nothing is more than two taps away *@
+<h1>@Strings.Layout.More</h1>
+
+@foreach (var group in groups)
+{
+    <section class="more-group">
+        @if (AppPages.Heading(group.Group) is { } heading)
+        {
+            <h2 class="section-label">@heading</h2>
+            <ul class="more-grid">
+                @foreach (var entry in group.Pages)
+                {
+                    <li>
+                        <a class="more-tile" href="@entry.Href">
+                            <span>@entry.Title()</span>
+                            @if (entry.Href == "pests" && pestCount > 0)
+                            {
+                                <span class="more-count">@F(Strings.Layout.PestsOpen, pestCount)</span>
+                            }
+                        </a>
+                    </li>
+                }
+            </ul>
+        }
+        else
+        {
+            @* The two pages behind everything else, larger than the rest and side by side, with the icon of
+               what they open *@
+            <div class="more-top">
+                @foreach (var entry in group.Pages)
+                {
+                    <a class="more-big" href="@entry.Href">
+                        @if (entry.Href == "settings")
+                        {
+                            <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Settings</svg>
+                        }
+                        else
+                        {
+                            <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Question</svg>
+                        }
+                        <span>@entry.Title()</span>
+                        @if (entry.Href == "settings" && Sync.HasProblem)
+                        {
+                            <span class="more-dot" aria-hidden="true"></span>
+                            <span class="visually-hidden">@Strings.Layout.SettingsSyncProblem</span>
+                        }
+                    </a>
+                }
+            </div>
+        }
+    </section>
+}
+
+@code {
+    [CascadingParameter]
+    private MemberAccess Access { get; set; } = MemberAccess.Full(Guid.Empty);
+
+    // Worked out when the page is drawn, so the language and the person's role are read once
+    private List<(AppPageGroup Group, IReadOnlyList<AppPage> Pages)> groups = [];
+    private int pestCount;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        pestCount = await Pests.CountAsync();
+        groups = [.. AppPages.All
+            .Where(entry => Allowed(entry))
+            .GroupBy(entry => entry.Group)
+            .OrderBy(group => group.Key)
+            .Select(group => (group.Key, (IReadOnlyList<AppPage>)[.. group]))];
+    }
+
+    // A page someone can't open is left out rather than leading to a notice, so a group with nothing left
+    // goes with its heading
+    private bool Allowed(AppPage entry) => entry.Needs switch
+    {
+        AccessLevel.Edit => Access.CanEdit,
+        AccessLevel.Log => Access.CanLog,
+        _ => true
+    };
+}

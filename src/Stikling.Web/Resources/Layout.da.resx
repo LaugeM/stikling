@@ -48,6 +48,48 @@
   <data name="Help" xml:space="preserve">
     <value>Hjælp</value>
   </data>
+  <data name="Rooms" xml:space="preserve">
+    <value>Rum</value>
+  </data>
+  <data name="More" xml:space="preserve">
+    <value>Mere</value>
+  </data>
+  <data name="GroupCare" xml:space="preserve">
+    <value>Pleje</value>
+  </data>
+  <data name="GroupCollection" xml:space="preserve">
+    <value>Samling</value>
+  </data>
+  <data name="GroupLookUp" xml:space="preserve">
+    <value>Slå op</value>
+  </data>
+  <data name="CrossesAndSeeds" xml:space="preserve">
+    <value>Krydsninger og frø</value>
+  </data>
+  <data name="AllSupplies" xml:space="preserve">
+    <value>Alt udstyr</value>
+  </data>
+  <data name="PestsOpen" xml:space="preserve">
+    <value>{0} i gang</value>
+  </data>
+  <data name="MoreYear" xml:space="preserve">
+    <value>Dit år</value>
+  </data>
+  <data name="MorePropagationResults" xml:space="preserve">
+    <value>Resultater for stiklinger</value>
+  </data>
+  <data name="MorePageTitle" xml:space="preserve">
+    <value>Mere · Stikling</value>
+  </data>
+  <data name="RoomsPageTitle" xml:space="preserve">
+    <value>Rum · Stikling</value>
+  </data>
+  <data name="RoomsEmpty" xml:space="preserve">
+    <value>Ingen rum endnu. Tilføj de rum dine planter står i, så vises de her på et kort over dit hjem.</value>
+  </data>
+  <data name="RoomsAdd" xml:space="preserve">
+    <value>Tilføj rum</value>
+  </data>
   <data name="ShortcutsTitle" xml:space="preserve">
     <value>Tastaturgenveje</value>
   </data>

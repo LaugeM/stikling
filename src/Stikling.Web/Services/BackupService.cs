@@ -40,7 +40,7 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = false };
 
-    /// <summary>Raised after a restore, so what the layout shows (like the Pests tab) can look again.</summary>
+    /// <summary>Raised after a restore, so what the layout shows (like the count of open pest cases) can look again.</summary>
     public event Action? Restored;
 
     /// <summary>

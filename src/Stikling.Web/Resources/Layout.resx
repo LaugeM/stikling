@@ -46,11 +46,11 @@
   </data>
   <data name="Pests" xml:space="preserve">
     <value>Pests</value>
-    <comment>Menu item for pests. Keep it short, it has to fit in a tab.</comment>
+    <comment>Menu item for pests, a row of its own. Keep it short, it has to fit in a menu row.</comment>
   </data>
   <data name="Supplies" xml:space="preserve">
     <value>Supplies</value>
-    <comment>Menu item for pots, soil mixes and products. Keep it short, it has to fit in a tab.</comment>
+    <comment>Heading over the rows of the menu for pots, soil mixes, products and the shopping list.</comment>
   </data>
   <data name="Dictionary" xml:space="preserve">
     <value>Dictionary</value>
@@ -59,6 +59,62 @@
   <data name="Help" xml:space="preserve">
     <value>Help</value>
     <comment>Menu item for the Help page.</comment>
+  </data>
+  <data name="Rooms" xml:space="preserve">
+    <value>Rooms</value>
+    <comment>Menu item for the rooms and the map of the home.</comment>
+  </data>
+  <data name="More" xml:space="preserve">
+    <value>More</value>
+    <comment>Menu item for the page that lists every other page. Keep it short, it has to fit in a tab.</comment>
+  </data>
+  <data name="GroupCare" xml:space="preserve">
+    <value>Care</value>
+    <comment>Heading over the rows of the menu for watering, pests and being away, on a wide screen.</comment>
+  </data>
+  <data name="GroupCollection" xml:space="preserve">
+    <value>Collection</value>
+    <comment>Heading over the rows of the menu about the plants and cuttings, on a wide screen.</comment>
+  </data>
+  <data name="GroupLookUp" xml:space="preserve">
+    <value>Look up</value>
+    <comment>Heading over the rows of the menu for the dictionary and the guides, on a wide screen.</comment>
+  </data>
+  <data name="CrossesAndSeeds" xml:space="preserve">
+    <value>Crosses and seeds</value>
+    <comment>Menu item for crosses, seed lots and pollen.</comment>
+  </data>
+  <data name="AllSupplies" xml:space="preserve">
+    <value>All supplies</value>
+    <comment>Menu item for what the collection uses: pots, soil mixes, products, stock and orders.</comment>
+  </data>
+  <data name="PestsOpen" xml:space="preserve">
+    <value>{0} open</value>
+    <comment>How many pest cases and problems are open. Read out after the Pests row, and shown on the More page. {0} is the number.</comment>
+  </data>
+  <data name="MoreYear" xml:space="preserve">
+    <value>Your year</value>
+    <comment>Tile on the More page for the year with the plants.</comment>
+  </data>
+  <data name="MorePropagationResults" xml:space="preserve">
+    <value>Propagation results</value>
+    <comment>Tile on the More page for how the cuttings did.</comment>
+  </data>
+  <data name="MorePageTitle" xml:space="preserve">
+    <value>More · Stikling</value>
+    <comment>Title of the browser tab on the page that lists every page.</comment>
+  </data>
+  <data name="RoomsPageTitle" xml:space="preserve">
+    <value>Rooms · Stikling</value>
+    <comment>Title of the browser tab on the Rooms page.</comment>
+  </data>
+  <data name="RoomsEmpty" xml:space="preserve">
+    <value>No rooms yet. Add the rooms your plants stand in, and they show here on a map of your home.</value>
+    <comment>Empty state of the Rooms page.</comment>
+  </data>
+  <data name="RoomsAdd" xml:space="preserve">
+    <value>Add rooms</value>
+    <comment>Link from the empty Rooms page to where rooms are added.</comment>
   </data>
   <data name="ShortcutsTitle" xml:space="preserve">
     <value>Keyboard shortcuts</value>

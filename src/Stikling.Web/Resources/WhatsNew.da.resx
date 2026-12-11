@@ -423,4 +423,7 @@
   <data name="Dec2026Frost" xml:space="preserve">
     <value>Skriv dine frostdatoer i Indstillinger, så viser "I dag" hvilke planter der skal ind før frosten og hvilke der kan komme ud igen til foråret.</value>
   </data>
+  <data name="Dec2026Menu" xml:space="preserve">
+    <value>Menuen viser nu mere af det Stikling kan. På en telefon er "Rum" og "Mere" kommet med nederst, og under "Mere" finder du alle sider, også Indstillinger. På en bred skærm er menuen i siden delt op i grupper.</value>
+  </data>
 </root>

@@ -28,9 +28,9 @@ else if (home.Rooms.Count == 0)
 }
 else
 {
-    <div class="map-page page-full">
-        <div class="map-head">
-            <h1>@Strings.HomeMap.HomeTitle</h1>
+    <HomeOverview Home="home" Heading="@Strings.HomeMap.HomeTitle" ListHeading="@Strings.HomeMap.HomeListHeading"
+                  RowHref="RoomHref" Here="HereRoom" SpotId="found?.Spot" PlantId="found?.Item" OnPick="Open">
+        <Line>
             <p class="map-guess">
                 @if (GuessLine is { } line)
                 {
@@ -41,28 +41,8 @@ else
                     <IfCan Edit><a class="link-action" href="map/edit">@Strings.HomeMap.Arrange</a></IfCan>
                 }
             </p>
-        </div>
-
-        <div class="map-stage">
-            <HomeDrawing Home="home" View="view" RoomId="HereRoom" SpotId="found?.Spot" PlantId="found?.Item" OnPick="Open" @ref="drawing" />
-        </div>
-
-        <div class="map-bar" role="group" aria-label="@Strings.HomeMap.HomeBarLabel">
-            <div class="btn-group segmented" role="radiogroup" aria-label="@Strings.HomeMap.ViewLabel">
-                @foreach (var option in Views)
-                {
-                    <input type="radio" class="btn-check" name="home-view" id="home-view-@option" autocomplete="off"
-                           checked="@(option == view)" @onchange="() => view = option" />
-                    <label class="btn btn-outline-primary" for="home-view-@option">@RoomMapText.View(option)</label>
-                }
-            </div>
-            <button type="button" class="btn btn-outline-primary map-turn" aria-label="@Strings.HomeMap.Turn" title="@Strings.HomeMap.Turn" @onclick="TurnAsync">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.2M20 4v7h-7" /></svg>
-                <span class="map-turn-text">@Strings.HomeMap.Turn</span>
-            </button>
-        </div>
-
-        <div class="map-side">
+        </Line>
+        <Side>
             @if (subject is { } named)
             {
                 <div class="map-found">
@@ -77,30 +57,8 @@ else
                     }
                 </div>
             }
-
-            <h2 class="section-label">@Strings.HomeMap.HomeListHeading</h2>
-            <ul class="map-list">
-                @foreach (var room in home.Rooms)
-                {
-                    <li @key="room.Room.Id">
-                        <a class="map-row @(room.Room.Id == HereRoom ? "here" : null)" href="@RoomHref(room.Room.Id)">
-                            <span class="map-row-text">
-                                <span class="item-name">@room.Room.Name</span>
-                                <span class="map-row-count">
-                                    @RoomText.Held(room.Plants, room.Propagations)
-                                    @if (room.Room.Id == HereRoom)
-                                    {
-                                        <span class="map-here">@Strings.HomeMap.HomeHere</span>
-                                    }
-                                </span>
-                            </span>
-                            <svg class="map-row-chevron" viewBox="0 0 24 24" aria-hidden="true">@Icons.ChevronRight</svg>
-                        </a>
-                    </li>
-                }
-            </ul>
-        </div>
-    </div>
+        </Side>
+    </HomeOverview>
 }
 
 @code {
@@ -119,15 +77,11 @@ else
     [SupplyParameterFromQuery(Name = "room")]
     public Guid? RoomId { get; set; }
 
-    private static readonly RoomViewpoint[] Views = [RoomViewpoint.ThreeD, RoomViewpoint.Flat];
-
     private bool loaded;
     private HomeScene? home;
     private (string Name, Guid Id)? subject;
     private (Guid Room, Guid Spot, Guid Item, string Where)? found;
     private (string Href, string Label) back = ("", Strings.Layout.Today);
-    private HomeDrawing? drawing;
-    private RoomViewpoint view = RoomViewpoint.ThreeD;
 
     private int loadGeneration; // bumped on every parameter set, so a load that finishes late is dropped
 
@@ -156,8 +110,7 @@ else
         found = asked is { } wanted ? Find(scene, wanted.Id) : null;
         back = asked is { } from ? (from.Href, from.Name)
             : RoomId is { } roomId && scene.Rooms.FirstOrDefault(r => r.Room.Id == roomId) is { } room ? ($"rooms/{roomId}/map", F(Strings.HomeMap.Title, room.Room.Name))
-            : Access.CanEdit ? ("rooms-and-tags", Strings.Shared.RoomsTitle)
-            : ("", Strings.Layout.Today);
+            : ("rooms", Strings.Layout.Rooms);
         loaded = true;
     }
 
@@ -191,10 +144,4 @@ else
             : $"rooms/{roomId}/map";
 
     private void Open(Guid roomId) => Navigation.NavigateTo(RoomHref(roomId));
-
-    private async Task TurnAsync()
-    {
-        if (drawing is not null)
-            await drawing.TurnAsync();
-    }
 }
