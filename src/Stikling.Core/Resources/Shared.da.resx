@@ -384,6 +384,9 @@
   <data name="UnitInch" xml:space="preserve">
     <value>tommer</value>
   </data>
+  <data name="UnitFoot" xml:space="preserve">
+    <value>fod</value>
+  </data>
   <data name="ReadingNeedsPlace" xml:space="preserve">
     <value>Vælg det rum eller den plads målingen er fra.</value>
   </data>

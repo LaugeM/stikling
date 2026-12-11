@@ -1,0 +1,178 @@
+/* The drawing on the map of the home. Its shapes are made in wwwroot/js/homeview.js, so the rules for them go
+   through ::deep. The colours are the --map- ones in app.css, shared with a room's map, so the furniture and
+   plants look the same on both.
+
+   The drawing fills the box the page puts it in, so that box needs a height of its own. */
+.home-drawing {
+    position: relative;
+    height: 100%;
+    min-height: 0;
+}
+
+/* Taken out of the flow, so the drawing's own shape never decides how tall the box is */
+.home-map {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.home-map[data-over="pick"] {
+    cursor: pointer;
+}
+
+/* --- The rooms: a floor with a low edge all round, and a deck with no edge outside --- */
+
+.home-drawing ::deep .home-floor {
+    fill: var(--map-floor);
+    stroke: var(--map-edge);
+    stroke-width: calc(var(--map-hairline) * 1.7);
+    stroke-linejoin: round;
+}
+
+.home-drawing ::deep .home-edge {
+    fill: var(--map-wall-side);
+    stroke: var(--map-edge);
+    stroke-width: calc(var(--map-hairline) * 1.7);
+    stroke-linejoin: round;
+}
+
+/* The far sides are seen from inside, in the light of the room */
+.home-drawing ::deep .home-edge.is-inside {
+    fill: var(--map-wall);
+}
+
+.home-drawing ::deep .is-outdoors .home-floor {
+    fill: var(--map-deck);
+    stroke: var(--map-deck-board);
+    stroke-dasharray: none;
+}
+
+.home-drawing ::deep .home-boards {
+    fill: none;
+    stroke: var(--map-deck-board);
+    stroke-width: 1px;
+}
+
+/* The room the map was opened from, or the one being arranged */
+.home-drawing ::deep .home-room.is-here :is(.home-floor, .home-edge) {
+    stroke: var(--map-pick);
+    stroke-width: 2.5px;
+}
+
+.home-drawing ::deep .home-room.is-here .home-floor {
+    fill: color-mix(in srgb, var(--map-floor) 82%, var(--pa-green-soft));
+}
+
+/* --- Furniture: plain boxes --- */
+
+.home-drawing ::deep .home-box {
+    --map-fill: var(--map-wood);
+}
+
+.home-drawing ::deep .home-box.map-sill {
+    --map-fill: var(--map-sill);
+}
+
+.home-drawing ::deep .home-box.map-mat {
+    --map-fill: var(--map-mat);
+}
+
+.home-drawing ::deep .home-box.map-bed {
+    --map-fill: var(--map-bed);
+}
+
+.home-drawing ::deep .home-box polygon {
+    stroke: var(--map-line);
+    stroke-width: var(--map-hairline);
+    stroke-linejoin: round;
+}
+
+.home-drawing ::deep .home-box .map-top {
+    fill: var(--map-fill);
+}
+
+.home-drawing ::deep .home-box .map-front {
+    fill: color-mix(in srgb, var(--map-fill) 90%, var(--map-shade));
+}
+
+.home-drawing ::deep .home-box .map-side {
+    fill: color-mix(in srgb, var(--map-fill) 78%, var(--map-shade));
+}
+
+/* Where the plant the map was opened for stands */
+.home-drawing ::deep .home-spot.is-here .home-box polygon {
+    stroke: var(--map-pick);
+    stroke-width: 2.2px;
+}
+
+/* --- Plants and cuttings: copies (use) of the drawings in defs. CSS doesn't reach into a copy, so the parts carry
+   their colours in their own style (PARTS in homeview.js), from --map-green, which each copy sets here. --- */
+
+.home-drawing ::deep .map-green-0 { --map-green: var(--map-green-0); }
+.home-drawing ::deep .map-green-1 { --map-green: var(--map-green-1); }
+.home-drawing ::deep .map-green-2 { --map-green: var(--map-green-2); }
+.home-drawing ::deep .map-green-3 { --map-green: var(--map-green-3); }
+.home-drawing ::deep .map-green-4 { --map-green: var(--map-green-4); }
+
+/* Round the plant the map was opened for */
+.home-drawing ::deep .home-ring {
+    fill: var(--pa-surface);
+    stroke: var(--map-pick);
+    stroke-width: 2.5px;
+}
+
+/* --- Names and counts on top, with an outline in the page's colour so they read over anything --- */
+
+.home-drawing ::deep .home-over {
+    pointer-events: none;
+}
+
+.home-drawing ::deep :is(.home-name, .home-count) {
+    fill: var(--pa-text);
+    stroke: var(--pa-bg);
+    stroke-width: 3.5px;
+    stroke-linejoin: round;
+    paint-order: stroke;
+    font-family: var(--pa-font-display);
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-anchor: middle;
+}
+
+.home-drawing ::deep .home-name.is-here {
+    fill: var(--pa-green-dark);
+}
+
+.home-drawing ::deep .home-count {
+    fill: var(--pa-muted);
+    font-size: 0.7rem;
+    font-variant-numeric: tabular-nums;
+    text-anchor: start;
+}
+
+/* --- Higher contrast: full-strength edges. The leaves get their edge from --map-leaf-edge. --- */
+
+:root[data-contrast="more"] .home-drawing ::deep :is(.home-floor, .home-edge) {
+    stroke: var(--pa-text);
+    stroke-width: 1.5px;
+}
+
+:root[data-contrast="more"] .home-drawing ::deep .home-room.is-here :is(.home-floor, .home-edge) {
+    stroke: var(--map-pick);
+    stroke-width: 3px;
+}
+
+:root[data-contrast="more"] .home-drawing ::deep .home-box polygon {
+    stroke: var(--pa-text);
+}
+
+:root[data-contrast="more"] .home-drawing ::deep :is(.home-name, .home-count) {
+    stroke-width: 4.5px;
+}

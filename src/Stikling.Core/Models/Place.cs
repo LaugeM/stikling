@@ -69,6 +69,12 @@ public sealed class Place : Entity
     /// </summary>
     public List<Guid>? RoundOrder { get; set; }
 
+    /// <summary>
+    /// How the room or spot is drawn on the map of the room. The newest version wins when two devices
+    /// change it. Null for a place never arranged, and on records from before it existed.
+    /// </summary>
+    public PlaceMap? Map { get; set; }
+
     [JsonIgnore]
     public bool IsSpot => RoomId is not null;
 

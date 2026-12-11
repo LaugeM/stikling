@@ -1,6 +1,9 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Strings = Stikling.Core.Resources;
 using Stikling.Core.Models;
 using Stikling.Core.Plants;
+using Stikling.Core.Pots;
 using Stikling.Core.Propagations;
 using static Stikling.Core.Text.Format;
 
@@ -18,8 +21,15 @@ public sealed record RoomRename(string Name, int Plants, int Propagations, bool 
 /// name that already exists merges the two, which is how duplicates like "Stue" and
 /// "Living room" get sorted out.
 /// </summary>
-public sealed class RoomService(IPlaceRepository places, IPlantRepository plants, IPropagationRepository propagations)
+public sealed class RoomService(
+    IPlaceRepository places, IPlantRepository plants, IPropagationRepository propagations, IPotRepository? pots = null)
 {
+    // A number too big to hold is read as infinity, which can't be written without this
+    private static readonly JsonSerializerOptions MapJson = new(JsonSerializerDefaults.Web)
+    {
+        NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals
+    };
+
     /// <summary>Every room in use, with the spots inside it, including the ones with nothing in them.</summary>
     public async Task<IReadOnlyList<Room>> GetAllAsync() =>
         Room.List(await places.GetPlacesAsync(), await plants.GetAllAsync(), await propagations.GetAllAsync());
@@ -273,6 +283,118 @@ public sealed class RoomService(IPlaceRepository places, IPlantRepository plants
         return new RoomPageView(place, all.NameOf(place.Id) ?? place.Name, room, room?.Outdoors == true, spots, here, cuttings);
     }
 
+    /// <summary>
+    /// What the map of a room needs. The id of a spot leads to its room, and the id of a merged place to
+    /// where it went. Null when the place isn't there.
+    /// </summary>
+    public async Task<RoomMapData?> GetMapAsync(Guid id)
+    {
+        var all = await places.GetPlacesAsync();
+        if (all.Find(id) is not { } place || all.RoomOf(id) is not { } room)
+            return null;
+
+        // The same plants as on the room's page, and the active cuttings too
+        var herePlants = (await plants.GetAllAsync())
+            .Where(p => !p.IsDeleted && p.InCollection && all.RoomOf(p.PlaceId)?.Id == room.Id)
+            .ToList();
+        var hereCuttings = (await propagations.GetAllAsync())
+            .Where(p => !p.IsDeleted && p.IsActive && all.RoomOf(p.PlaceId)?.Id == room.Id)
+            .ToList();
+        var containers = pots is null ? new ContainerList([]) : await pots.GetContainersAsync();
+        var items = herePlants.Select(MapItem.Of)
+            .Concat(hereCuttings.Select(p => MapItem.Of(p, containers)))
+            .ToList();
+        // A spot whose room was removed on another device is a room of its own, so it's no spot here
+        return new RoomMapData(room, place.Id == room.Id ? null : place, RoomMap.Build(room, all, items), all, items);
+    }
+
+    /// <summary>
+    /// Saves how the room and its spots are drawn on its map, by their ids. Only the ones that changed are
+    /// saved, and an id that isn't the room or a spot in it any more is skipped. Throws when the room isn't
+    /// there, or was left behind in a move house.
+    /// </summary>
+    /// <param name="startedFrom">
+    /// The maps as they were when arranging began. A place that wasn't changed here, but was on another
+    /// device meanwhile, is left as it is stored.
+    /// </param>
+    public async Task SaveMapAsync(
+        Guid roomId, IReadOnlyDictionary<Guid, PlaceMap> maps, IReadOnlyDictionary<Guid, MapAtStart>? startedFrom = null)
+    {
+        // Read fresh, so nothing else about a place goes back to how it was when arranging began
+        var all = await places.GetPlacesAsync();
+        if (all.RoomOf(roomId) is not { LeftOn: null } room)
+            throw new ArgumentException(Strings.Shared.RoomGone, nameof(roomId));
+
+        foreach (var (id, map) in maps)
+        {
+            if (all.Find(id) is not { } place || place.Id != id || all.RoomOf(id)?.Id != room.Id)
+                continue;
+
+            if (startedFrom?.GetValueOrDefault(id) is { } start && SameMap(start.Drawn, map)
+                && !SameMap(start.Stored ?? new PlaceMap(), place.Map ?? new PlaceMap()))
+                continue;
+
+            var tidied = map.Copy();
+            if (id == room.Id)
+                RoomMap.TidyRoom(tidied);
+            else
+                RoomMap.Tidy(tidied);
+
+            // This version never changes what a newer version added, so it is taken as stored now, also when
+            // it reached this device after arranging began
+            tidied.ExtensionData = place.Map?.ExtensionData is { Count: > 0 } stored ? new(stored) : null;
+
+            // Where the room is in the home is arranged on the map of the home, not here
+            PutInHome(tidied, place.Map);
+
+            if (SameMap(place.Map ?? new PlaceMap(), tidied))
+                continue;
+            place.Map = tidied;
+            await places.SaveAsync(place);
+        }
+    }
+
+    /// <summary>What the map of the home needs.</summary>
+    public async Task<HomeScene> GetHomeAsync() =>
+        HomeMap.Build(
+            await places.GetPlacesAsync(), await plants.GetAllAsync(), await propagations.GetAllAsync(),
+            containers: pots is null ? null : await pots.GetContainersAsync());
+
+    /// <summary>
+    /// Saves where the rooms are on the map of the home. Only the ones that changed are saved, and a room
+    /// that is gone, merged into another or left behind in a move house is skipped.
+    /// </summary>
+    /// <param name="started">Where the rooms were when arranging began. A room that wasn't moved here is only
+    /// saved when it still has no place of its own, so a place another device gave it since is kept.</param>
+    public async Task SaveHomeAsync(IReadOnlyList<HomePlace> home, IReadOnlyList<HomePlace>? started = null)
+    {
+        // Read fresh, so nothing else about a room goes back to how it was when arranging began
+        var rooms = (await places.GetPlacesAsync()).CurrentRooms.ToDictionary(r => r.Id);
+        var before = started?.ToDictionary(p => p.RoomId);
+        foreach (var at in home)
+        {
+            if (!rooms.TryGetValue(at.RoomId, out var room))
+                continue;
+            if (before is not null && before.TryGetValue(at.RoomId, out var was) && was == at
+                && room.Map is { HomeRow: not null, HomeColumn: not null })
+                continue;
+
+            var map = room.Map?.Copy() ?? new PlaceMap();
+            (map.HomeRow, map.HomeColumn, map.HomeTurn) = (at.Row, at.Column, at.Turn);
+            HomeMap.Tidy(map);
+
+            if (room.Map is { } stored
+                && (stored.HomeRow, stored.HomeColumn, stored.HomeTurn ?? 0) == (map.HomeRow, map.HomeColumn, map.HomeTurn ?? 0))
+                continue;
+            room.Map = map;
+            await places.SaveAsync(room);
+        }
+    }
+
+    /// <summary>Gives a map the place in the home that another one has. All of it, so it is never half of each.</summary>
+    private static void PutInHome(PlaceMap map, PlaceMap? from) =>
+        (map.HomeRow, map.HomeColumn, map.HomeTurn) = (from?.HomeRow, from?.HomeColumn, from?.HomeTurn);
+
     private async Task MergeAsync(Place from, Place into)
     {
         // The place that stays keeps its note and takes the other one's when it has none, or gets
@@ -301,6 +423,39 @@ public sealed class RoomService(IPlaceRepository places, IPlantRepository plants
             changed = true;
         }
 
+        // The place that stays keeps its place in the home, and takes the other one's when it has none
+        var home = into.Map is { HomeRow: not null, HomeColumn: not null } own ? own.Copy()
+            : from.Map is { HomeRow: not null, HomeColumn: not null } ? from.Map.Copy()
+            : null;
+
+        // A map that doesn't say how the place is laid out gives way too, and only adds what else is on it
+        if (from.Map is { } theirs && !RoomMap.IsArranged(into.Map, into.IsSpot)
+            && (into.Map is null || RoomMap.IsArranged(theirs, from.IsSpot)))
+        {
+            var taken = theirs.Copy();
+            taken.Height = into.Map?.Height ?? taken.Height;
+            taken.X = into.Map?.X ?? taken.X;
+            taken.Y = into.Map?.Y ?? taken.Y;
+            foreach (var (key, value) in into.Map?.ExtensionData ?? [])
+                (taken.ExtensionData ??= [])[key] = value;
+            into.Map = taken;
+            changed = true;
+        }
+        // Otherwise the place that stays keeps its map, and gets what a newer version added to the other one
+        else if (from.Map?.ExtensionData is { Count: > 0 } added)
+        {
+            into.Map ??= new PlaceMap();
+            foreach (var (key, value) in added)
+                changed |= (into.Map.ExtensionData ??= []).TryAdd(key, value);
+        }
+
+        if (home is not null)
+        {
+            into.Map ??= new PlaceMap();
+            changed |= (into.Map.HomeRow, into.Map.HomeColumn, into.Map.HomeTurn) != (home.HomeRow, home.HomeColumn, home.HomeTurn);
+            PutInHome(into.Map, home);
+        }
+
         if (changed)
             await places.SaveAsync(into);
 
@@ -308,6 +463,9 @@ public sealed class RoomService(IPlaceRepository places, IPlantRepository plants
         await places.SaveAsync(from);
         await places.DeleteAsync(from.Id);
     }
+
+    private static bool SameMap(PlaceMap a, PlaceMap b) =>
+        JsonSerializer.Serialize(a, MapJson) == JsonSerializer.Serialize(b, MapJson);
 
     private async Task<Place> AddAsync(Place place)
     {

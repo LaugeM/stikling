@@ -1,0 +1,218 @@
+@page "/map/edit"
+@layout WideLayout
+@attribute [NeedsAccess(AccessLevel.Edit)]
+@using CoreHome = Stikling.Core.Rooms.HomeMap
+@inject RoomService RoomService
+@inject NavigationManager Navigation
+@inject ILogger<HomeMapEdit> Logger
+
+<PageTitle>@Strings.HomeMap.HomeEditTitle</PageTitle>
+
+@* No ReloadOnSync: like other edit pages, nothing changes under someone arranging *@
+
+<a class="back-link" href="map">@Strings.HomeMap.HomeTitle</a>
+
+@if (!loaded || home is null)
+{
+    <p class="text-body-secondary">@Strings.Shared.Loading</p>
+}
+else if (home.Rooms.Count == 0)
+{
+    <div class="empty-state mt-3">
+        <p>@Strings.HomeMap.HomeNoRooms</p>
+        <a class="btn btn-outline-primary mt-3" href="rooms-and-tags">@Strings.HomeMap.HomeAddRooms</a>
+    </div>
+}
+else
+{
+    <div class="arrange-page page-full">
+        <div class="arrange-head">
+            <h1>@Strings.HomeMap.HomeEditTitle</h1>
+            <p class="arrange-hint">@Strings.HomeMap.HomeEditHint</p>
+        </div>
+
+        @* Always seen from the front, so Left, Right, Farther and Closer are the same ways on the screen *@
+        <div class="arrange-stage">
+            <HomeDrawing Home="home" RoomId="roomId" OnPick="Choose" />
+        </div>
+
+        <div class="arrange-form">
+            <div class="chip-row arrange-chips" role="group" aria-label="@Strings.HomeMap.HomeRoomToMove">
+                @foreach (var room in home.Rooms)
+                {
+                    <button type="button" @key="room.Room.Id" class="chip @(room.Room.Id == roomId ? "picked" : null)" aria-pressed="@(room.Room.Id == roomId ? "true" : "false")"
+                            @onclick="() => Choose(room.Room.Id)">@room.Room.Name</button>
+                }
+            </div>
+
+            @if (Picked is { } picked)
+            {
+                <section class="detail-card" @key="picked.Room.Id" aria-labelledby="home-room-name">
+                    <h2 id="home-room-name" class="arrange-room" tabindex="-1" @ref="heading">@picked.Room.Name</h2>
+                    <p class="arrange-where">@WhereText(picked)</p>
+
+                    <div class="arrange-moves" role="group" aria-label="@F(Strings.HomeMap.HomeMoveLabel, picked.Room.Name)">
+                        @foreach (var (move, label) in Moves)
+                        {
+                            <button type="button" class="btn btn-outline-primary arrange-move-@move.ToString().ToLowerInvariant()" id="home-move-@move"
+                                    disabled="@(!CoreHome.CanMove(draft, picked.Room.Id, move))" @onclick="() => MoveRoom(move)">@label</button>
+                        }
+                    </div>
+
+                    @if (asking)
+                    {
+                        <div class="arrange-ask" role="group" aria-labelledby="home-unsaved">
+                            <p id="home-unsaved">@Strings.HomeMap.HomeUnsaved</p>
+                            <div class="arrange-ask-actions">
+                                <button type="button" class="btn btn-primary" disabled="@busy" @onclick="() => SaveAsync(SizeHref(picked))">@Strings.HomeMap.HomeSaveAndGo</button>
+                                <a class="btn btn-outline-primary" href="@SizeHref(picked)">@Strings.HomeMap.HomeGoWithoutSaving</a>
+                                <button type="button" class="btn btn-link" @onclick="() => asking = false">@Strings.Common.Cancel</button>
+                            </div>
+                        </div>
+                    }
+                    else if (Changed)
+                    {
+                        <button type="button" class="btn btn-link link-action arrange-size" @onclick="() => asking = true">@F(Strings.HomeMap.HomeChangeSize, picked.Room.Name)</button>
+                    }
+                    else
+                    {
+                        <a class="link-action arrange-size" href="@SizeHref(picked)">@F(Strings.HomeMap.HomeChangeSize, picked.Room.Name)</a>
+                    }
+                </section>
+            }
+
+            @* Read out once after each press. Focus stays on the button. *@
+            <p class="visually-hidden" role="status">@said</p>
+
+            @if (message is not null)
+            {
+                <p class="text-danger small" role="alert">@message</p>
+            }
+        </div>
+    </div>
+    <div class="form-bar form-actions">
+        <button type="button" class="btn btn-primary" disabled="@busy" @onclick="() => SaveAsync(null)">@Strings.Common.Save</button>
+        <a class="btn btn-link" href="map">@Strings.Common.Cancel</a>
+    </div>
+}
+
+@code {
+    private bool loaded;
+    private bool busy;
+    private bool asking;
+    private string? message;
+    private string? said;
+
+    // The home as it was read, and as it is drawn now
+    private HomeScene? start;
+    private HomeScene? home;
+
+    // Where every room is, as it will be saved. The ones that were only worked out are saved too, so nothing moves by
+    // itself after someone has arranged the home, unless another device gave a room its place since.
+    private IReadOnlyList<HomePlace> draft = [];
+    private IReadOnlyList<HomePlace> started = [];
+    private Guid? roomId;
+
+    private ElementReference heading;
+    private bool focusHeading;
+
+    private HomeRoom? Picked => home?.Rooms.FirstOrDefault(r => r.Room.Id == roomId);
+
+    private bool Changed => !draft.SequenceEqual(started);
+
+    private static (HomeMove Move, string Label)[] Moves =>
+    [
+        (HomeMove.Left, Strings.HomeMap.NudgeLeft),
+        (HomeMove.Right, Strings.HomeMap.NudgeRight),
+        (HomeMove.Back, Strings.HomeMap.NudgeFarther),
+        (HomeMove.Closer, Strings.HomeMap.NudgeCloser),
+        (HomeMove.Turn, Strings.HomeMap.Turn)
+    ];
+
+    protected override async Task OnInitializedAsync()
+    {
+        start = await RoomService.GetHomeAsync();
+        draft = started = Placed(start);
+        home = CoreHome.Arranged(start, draft);
+        roomId = home.Rooms.FirstOrDefault()?.Room.Id;
+        loaded = true;
+    }
+
+    // Where each room is drawn, in the order they are drawn
+    private static IReadOnlyList<HomePlace> Placed(HomeScene scene) => [.. scene.Rooms.Select(r => r.At)];
+
+    private void Choose(Guid id)
+    {
+        if (home?.Rooms.Any(r => r.Room.Id == id) != true)
+            return;
+        roomId = id;
+        asking = false;
+    }
+
+    private void MoveRoom(HomeMove move)
+    {
+        if (start is null || Picked is not { } picked || !CoreHome.CanMove(draft, picked.Room.Id, move))
+            return;
+        draft = CoreHome.Move(draft, picked.Room.Id, move);
+        home = CoreHome.Arranged(start, draft);
+        asking = false;
+        message = null;
+
+        if (Picked is { } moved)
+            said = move == HomeMove.Turn ? TurnedText(moved) : F(Strings.HomeMap.HomeMoved, [moved.Room.Name, .. Numbers(moved)]);
+        // A button that can't be pressed again can't keep the focus
+        focusHeading = !CoreHome.CanMove(draft, picked.Room.Id, move);
+    }
+
+    private string WhereText(HomeRoom room) => F(Strings.HomeMap.HomeWhere, [.. Numbers(room)]);
+
+    // The row from the back, how many rows, the number from the left and how many in the row, all counted from 1
+    private object[] Numbers(HomeRoom room)
+    {
+        var rows = draft.Select(p => p.Row).Distinct().Count();
+        var inRow = draft.Count(p => p.Row == room.At.Row);
+        return [room.At.Row + 1, rows, room.At.Column + 1, inRow];
+    }
+
+    private static string TurnedText(HomeRoom room) => F(room.At.Turn switch
+    {
+        1 => Strings.HomeMap.HomeTurnedRight,
+        2 => Strings.HomeMap.HomeTurnedFront,
+        3 => Strings.HomeMap.HomeTurnedLeft,
+        _ => Strings.HomeMap.HomeTurnedBack
+    }, room.Room.Name);
+
+    private static string SizeHref(HomeRoom room) => $"rooms/{room.Room.Id}/map/edit";
+
+    private async Task SaveAsync(string? then)
+    {
+        busy = true;
+        message = null;
+        try
+        {
+            await RoomService.SaveHomeAsync(draft, started);
+            Navigation.NavigateTo(then ?? "map");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Saving the map of the home failed");
+            message = F(Strings.Shared.RoomsSaveError, ex.Message);
+        }
+        busy = false;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!focusHeading)
+            return;
+        focusHeading = false;
+        try
+        {
+            await heading.FocusAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is going away
+        }
+    }
+}

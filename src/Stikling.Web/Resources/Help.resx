@@ -1009,7 +1009,7 @@
     <comment>Answer to "How do I go round a room?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="GoRoundRoomA2" xml:space="preserve">
-    <value>&lt;em&gt;Looked over&lt;/em&gt; goes on the plant's history, and tells the watering reminder that the plant isn't ready yet. You can leave halfway. Opening the round again the same day starts at the first one with nothing logged. At the start there is a link to &lt;em&gt;Just one plant&lt;/em&gt;, and a switch to leave out plants that need a hand.</value>
+    <value>&lt;em&gt;Looked over&lt;/em&gt; goes on the plant's history, and tells the watering reminder that the plant isn't ready yet. You can leave halfway. Opening the round again the same day starts at the first one with nothing logged. At the start there is a link to &lt;em&gt;Just one plant&lt;/em&gt;, and a switch to leave out plants that need a hand. A round can also start at a spot on the room's map, with &lt;em&gt;Go round from here&lt;/em&gt;.</value>
     <comment>Answer to "How do I go round a room?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="WalkingOrderQ" xml:space="preserve">
@@ -1892,8 +1892,48 @@
     <comment>Question on the Help page.</comment>
   </data>
   <data name="RoomPageA1" xml:space="preserve">
-    <value>Every room and spot has a page with its photos, a note about what the place is like, its grow lights, windows and light check, the plants and cuttings that stand there and, for a room, its spots. Open it from Rooms and tags in Settings, from Location on a plant or a cutting, or from the Plants list when a room or spot is picked. The note and the photos belong to the room or spot, not to a plant, so they stay when the plants change. Renaming or removing a room is still done under Rooms and tags.</value>
+    <value>Every room and spot has a page with its photos, a note about what the place is like, its grow lights, windows and light check, the plants and cuttings that stand there and, for a room, its spots. Open it from Rooms and tags in Settings, from Location on a plant or a cutting, or from the Plants list when a room or spot is picked. Near the top, &lt;em&gt;Map of the room&lt;/em&gt; shows where everything stands. The note and the photos belong to the room or spot, not to a plant, so they stay when the plants change. Renaming or removing a room is still done under Rooms and tags.</value>
     <comment>Answer to "What is a room's page?" on the Help page.</comment>
+  </data>
+  <data name="HomeMapQ" xml:space="preserve">
+    <value>Can I see where the plants stand in a room?</value>
+    <comment>Question on the Help page.</comment>
+  </data>
+  <data name="HomeMapA1" xml:space="preserve">
+    <value>Yes. Every room has a map with the plants drawn where they stand. Open it with &lt;em&gt;Map of the room&lt;/em&gt; near the top of a room's or spot's page, or with &lt;em&gt;Show on map&lt;/em&gt; on a plant, which goes straight to it. Look at the room in &lt;em&gt;3D&lt;/em&gt;, from above with &lt;em&gt;Flat&lt;/em&gt; or one wall at a time with &lt;em&gt;Wall&lt;/em&gt;, and use &lt;em&gt;Turn&lt;/em&gt; to see it from another side. Tap a spot to get closer, then tap a plant to see its name and open its page. &lt;em&gt;Whole room&lt;/em&gt; takes you back out. The list next to the drawing has every spot with the plants on it, and under &lt;em&gt;Elsewhere in the room&lt;/em&gt; the ones that are on no spot. When a spot has more than 12 plants, the drawing shows 12 and says how many more there are.</value>
+    <comment>Answer to "Can I see where the plants stand in a room?" on the Help page. Keep the HTML tags where they are.</comment>
+  </data>
+  <data name="HomeMapA2" xml:space="preserve">
+    <value>Until you arrange the room, the map guesses from what the spots are called, like windowsill or shelf. Tap &lt;em&gt;Arrange&lt;/em&gt; to put it right: how big the room is, and for each spot what it is, where it is and how big. A wall shelf or a hanging spot can go higher or lower, and a standing shelf can have more or fewer shelves. Nothing changes until you tap &lt;em&gt;Save&lt;/em&gt;.</value>
+    <comment>Answer to "Can I see where the plants stand in a room?" on the Help page. Keep the HTML tags where they are.</comment>
+  </data>
+  <data name="HomeMapA3" xml:space="preserve">
+    <value>Your cuttings are on the map too. One that stands in water is drawn as a glass, one in a box or under a humidity dome as a low clear box with a lid, and anything else as a small see-through pot. They are also in the list beside the drawing, and the card for a cutting has a button that opens its page. A cutting's page has &lt;em&gt;Show on map&lt;/em&gt;, like a plant's. To move something, pick it, tap &lt;em&gt;Move&lt;/em&gt; on its card, then tap its new spot in the drawing or pick it in the panel. The move is saved at once as a normal move, with its line in the history, and the message has &lt;em&gt;Undo&lt;/em&gt;, which puts it back. A plant moved in from another room is asked about quarantine, as in the Plants list. Moving needs edit access, and it isn't offered in a room left behind after a move. A spot you open in the list has &lt;em&gt;Go round from here&lt;/em&gt;, which starts the room's round at that spot and goes on through the room.</value>
+    <comment>Answer to "Can I see where the plants stand in a room?" on the Help page. Keep the HTML tags where they are.</comment>
+  </data>
+  <data name="HomeMapA4" xml:space="preserve">
+    <value>The whole home is on one map too. Open it with &lt;em&gt;Map of the home&lt;/em&gt; on Rooms and tags, or with &lt;em&gt;Whole home&lt;/em&gt; on a room's map, which is how you get there without edit access. It shows every room in use, empty and outdoor ones too, with its furniture and the plants and cuttings on each spot, and the list beside it says how many are in each room. Tap a room in the drawing or in the list to open its map. &lt;em&gt;3D&lt;/em&gt;, &lt;em&gt;Flat&lt;/em&gt; and &lt;em&gt;Turn&lt;/em&gt; work as on a room's map. Until you arrange the home, the layout is a guess, with the rooms side by side in rows. Tap &lt;em&gt;Arrange&lt;/em&gt;, pick a room, and use &lt;em&gt;Left&lt;/em&gt;, &lt;em&gt;Right&lt;/em&gt;, &lt;em&gt;Farther&lt;/em&gt; and &lt;em&gt;Closer&lt;/em&gt; to move it and &lt;em&gt;Turn&lt;/em&gt; to turn it a quarter, so its windows face the right way. &lt;em&gt;Change the size of&lt;/em&gt; a room opens Arrange for that room. Nothing changes until you tap &lt;em&gt;Save&lt;/em&gt;. The home is drawn as rows of rooms, so it won't match every floor plan. A balcony can't sit in front of only the right-hand room yet. If you came from a plant with &lt;em&gt;Show on map&lt;/em&gt;, the whole home keeps it: its room and spot are outlined in green, the plant is drawn larger with a ring, and &lt;em&gt;Show it in the room&lt;/em&gt; goes back to the room.</value>
+    <comment>Last paragraph of the answer to "Can I see where the plants stand in a room?": the map of the whole home. Keep the HTML tags where they are.</comment>
+  </data>
+  <data name="MapColoursQ" xml:space="preserve">
+    <value>What do the colours on the map mean?</value>
+    <comment>Question on the Help page.</comment>
+  </data>
+  <data name="MapColoursA1" xml:space="preserve">
+    <value>&lt;em&gt;Colours&lt;/em&gt; has four choices: &lt;em&gt;Plants&lt;/em&gt;, &lt;em&gt;Last watered&lt;/em&gt;, &lt;em&gt;Light&lt;/em&gt; and &lt;em&gt;Pests&lt;/em&gt;. &lt;em&gt;Plants&lt;/em&gt; is how the map looks the rest of the time. The key under the drawing says what each colour means, and the list beside it says the same in words.</value>
+    <comment>Answer to "What do the colours on the map mean?" on the Help page. Keep the HTML tags where they are.</comment>
+  </data>
+  <data name="MapColoursA2" xml:space="preserve">
+    <value>&lt;em&gt;Last watered&lt;/em&gt; colours each plant by when it was last logged as watered, in the same groups for every plant: within a week, 1 to 2 weeks ago, over 2 weeks ago, or not logged. It says only what is written down, and never that a plant needs water. Watering from before &lt;em&gt;I lost track of watering&lt;/em&gt;, or from before you started over from today, counts as not logged.</value>
+    <comment>Answer to "What do the colours on the map mean?" on the Help page. Keep the HTML tags where they are.</comment>
+  </data>
+  <data name="MapColoursA3" xml:space="preserve">
+    <value>&lt;em&gt;Light&lt;/em&gt; colours a spot by the newest light reading typed in for it, and the floor by one for the room, from dark to yellow, on the same cut-offs as the light check. A spot under a grow light shows a lamp. A spot nobody has measured has no colour, and it is never a guess: add a reading on the spot's page and the spot gets its colour.</value>
+    <comment>Answer to "What do the colours on the map mean?" on the Help page. Keep the HTML tags where they are.</comment>
+  </data>
+  <data name="MapColoursA4" xml:space="preserve">
+    <value>Plants the pest was seen on are red and carry a bug. The others that stand on the same spot get a red ring until they are checked, and the list has &lt;em&gt;Checked, no signs&lt;/em&gt; for each of them. Cuttings get no ring, since a cutting isn't checked for pests. A case for a whole room with no plant marked draws nothing, and the list names it.</value>
+    <comment>Answer to "What do the colours on the map mean?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="MovingHouseQ" xml:space="preserve">
     <value>We moved house. What do I do?</value>

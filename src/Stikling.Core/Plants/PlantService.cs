@@ -117,14 +117,14 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
     /// <summary>
     /// Saves an edited plant and records what changed (status, room, medium, pot). A failure in the
     /// history after the save comes as a <see cref="PartlySavedException"/>, since running it again
-    /// would record the change twice.
+    /// would record the change twice. Returns the id of the history entry it wrote, null when it wrote none.
     /// </summary>
     /// <param name="potName">Turns a pot id into its name, so the history can say which pot.</param>
     /// <param name="placeName">The same for the room or spot, so the history can say where it went.</param>
     /// <param name="pot">Finds a pot by id, to see whether a pot waters itself.</param>
     /// <param name="feedName">Turns a feed id into its name, for the feed given with the watering.</param>
     /// <param name="lampLines">For a move to another place: the lines about grow lights to add to its entry, from <see cref="Lights.GrowLightService.MoveLinesAsync"/>.</param>
-    public async Task UpdateAsync(
+    public async Task<Guid?> UpdateAsync(
         Plant before,
         Plant after,
         Func<Enum, string> label,
@@ -185,16 +185,18 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
         after.SoldPrice = after.Status == PlantStatus.Sold ? after.SoldPrice : null;
         await plants.SaveAsync(after);
 
+        Guid? entryId = null;
         await PartlySavedException.AfterSaveAsync(async () =>
         {
             var changes = PlantChanges.Lines(before, after, potName, mixName, placeName, feedName);
             if (changes.Count > 0 && before.PlaceId != after.PlaceId && lampLines is not null)
                 changes = [.. changes, .. lampLines(before.PlaceId, after.PlaceId)];
             if (changes.Count > 0)
-                await AddChangeAsync(after.Id, changes, label);
+                entryId = await AddChangeAsync(after.Id, changes, label);
             if (PlantNames.WasIdentified(before.NameQualifier, after.NameQualifier))
-                await AddChangeAsync(after.Id, [HistoryText.Line("IdentifiedAs", HistoryArg.Of(after.BotanicalName ?? after.DisplayName))], @event: TimelineEvent.Identified);
+                entryId = await AddChangeAsync(after.Id, [HistoryText.Line("IdentifiedAs", HistoryArg.Of(after.BotanicalName ?? after.DisplayName))], @event: TimelineEvent.Identified) ?? entryId;
         });
+        return entryId;
     }
 
     /// <summary>Sets the same status on several plants, recording it on each.</summary>
@@ -789,7 +791,7 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
     }
 
     // The label turns the enums in the lines into the English words that are saved in Text
-    private Task AddChangeAsync(Guid plantId, IReadOnlyList<HistoryLine> lines, Func<Enum, string>? label = null, TimelineEvent? @event = null,
+    private async Task<Guid?> AddChangeAsync(Guid plantId, IReadOnlyList<HistoryLine> lines, Func<Enum, string>? label = null, TimelineEvent? @event = null,
         DateTimeOffset? occurredAt = null, Guid? relatedPlantId = null)
     {
         var entry = new TimelineEntry
@@ -803,7 +805,8 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
             RelatedId = relatedPlantId
         };
         HistoryText.Set(entry, lines, label ?? (e => e.ToString()));
-        return timeline.AddAsync(entry);
+        await timeline.AddAsync(entry);
+        return entry.Id;
     }
 
     // A day without a time is recorded at noon, or now for today, so a photo from earlier that

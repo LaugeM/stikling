@@ -1,0 +1,105 @@
+@* Where a plant or cutting goes, picked on a room's map. Every place it can go is a button here as well as a spot in
+   the drawing, so it can be moved with the keyboard or a screen reader too. Nothing moves until a place is picked. *@
+
+<section class="map-move" aria-labelledby="map-move-title" @onkeydown="KeyAsync">
+    <h2 id="map-move-title" tabindex="-1" @ref="heading">@F(Strings.HomeMap.MoveWhere, Name)</h2>
+    <p class="map-move-hint">@Strings.HomeMap.MoveHint</p>
+    <ul class="map-move-list">
+        @foreach (var option in Options)
+        {
+            <li @key="option.Id">
+                @if (option.Here)
+                {
+                    <span class="map-move-here"><span class="map-move-name">@option.Name</span><span class="map-move-now">@Strings.HomeMap.MoveHereNow</span></span>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-outline-primary map-move-to" disabled="@Busy" @onclick="() => OnMove.InvokeAsync(option.Id)">@option.Name</button>
+                }
+            </li>
+        }
+        <li>
+            <button type="button" class="btn btn-outline-primary map-move-to" disabled="@Busy" @onclick="OpenRooms">@Strings.HomeMap.MoveAnotherRoom</button>
+        </li>
+    </ul>
+    <button type="button" class="btn btn-link map-move-cancel" @onclick="OnCancel">@Strings.Common.Cancel</button>
+</section>
+
+<Sheet Title="@Strings.HomeMap.MoveAnotherRoom" Open="roomsOpen" OpenChanged="open => roomsOpen = open">
+    <RoomPicker @bind-Value="room" Rooms="Rooms" Label="@Strings.Plants.ListMoveTo" />
+    <div class="sheet-actions mt-3">
+        <button type="button" class="btn btn-primary" disabled="@(Busy || string.IsNullOrWhiteSpace(room))" @onclick="MoveToRoomAsync">@Strings.HomeMap.Move</button>
+        <button type="button" class="btn btn-link" @onclick="() => roomsOpen = false">@Strings.Common.Cancel</button>
+    </div>
+</Sheet>
+
+@code {
+    /// <summary>A place in the room it can go to, in the order of the list on the page.</summary>
+    /// <param name="Here">It stands there now, so it isn't a button.</param>
+    public sealed record Option(Guid Id, string Name, bool Here);
+
+    [Parameter, EditorRequired]
+    public string Name { get; set; } = "";
+
+    /// <summary>Each spot in the room, then the room itself for on no spot.</summary>
+    [Parameter]
+    public IReadOnlyList<Option> Options { get; set; } = [];
+
+    /// <summary>The rooms to pick from for another room.</summary>
+    [Parameter]
+    public IReadOnlyList<Room> Rooms { get; set; } = [];
+
+    [Parameter]
+    public bool Busy { get; set; }
+
+    /// <summary>A place in this room was picked, by its id.</summary>
+    [Parameter]
+    public EventCallback<Guid> OnMove { get; set; }
+
+    /// <summary>Another room, or a spot in one, was picked, as the text the room picker gives.</summary>
+    [Parameter]
+    public EventCallback<string> OnMoveToRoom { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    private ElementReference heading;
+    private bool roomsOpen;
+    private string? room;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // The question is what to answer next, so a screen reader reads it and the keyboard goes on from it
+        if (firstRender)
+        {
+            try
+            {
+                await heading.FocusAsync();
+            }
+            catch (JSException)
+            {
+                // Gone again before it could be focused
+            }
+        }
+    }
+
+    private void OpenRooms()
+    {
+        room = null;
+        roomsOpen = true;
+    }
+
+    private async Task MoveToRoomAsync()
+    {
+        if (string.IsNullOrWhiteSpace(room))
+            return;
+        roomsOpen = false;
+        await OnMoveToRoom.InvokeAsync(room);
+    }
+
+    private async Task KeyAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape" && !roomsOpen)
+            await OnCancel.InvokeAsync();
+    }
+}

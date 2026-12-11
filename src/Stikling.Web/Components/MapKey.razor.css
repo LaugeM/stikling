@@ -1,0 +1,102 @@
+/* The key under a room's map. The swatches use the same tokens as the drawing. */
+.map-key {
+    margin-bottom: 1rem;
+    font-size: 0.875rem;
+}
+
+.map-key-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.map-key-list li {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.map-key-note,
+.map-key-empty {
+    margin: 0.4rem 0 0;
+    color: var(--pa-muted);
+}
+
+.map-key-empty {
+    margin-top: 0;
+}
+
+/* A leaf for what colours the plants, a square for what colours the spots, and a ring for the marks */
+.map-swatch {
+    flex: none;
+    width: 0.95rem;
+    height: 0.95rem;
+    border: 1px solid transparent;
+    border-radius: 0 60% 0 60%;
+}
+
+.swatch-water-1 { background: var(--pa-map-water-1); }
+.swatch-water-2 { background: var(--pa-map-water-2); }
+.swatch-water-3 { background: var(--pa-map-water-3); }
+
+.swatch-water-none {
+    background: var(--pa-surface);
+    border-color: var(--pa-muted);
+}
+
+.swatch-pest-found { background: var(--pa-alert); }
+
+.swatch-pest-none {
+    background: var(--pa-border);
+    border-color: color-mix(in srgb, var(--pa-border) 60%, var(--pa-muted));
+}
+
+[class*="swatch-light-"] {
+    border-color: color-mix(in srgb, var(--pa-text) 25%, transparent);
+    border-radius: 0.2rem;
+}
+
+.swatch-light-1 { background: var(--pa-map-light-1); }
+.swatch-light-2 { background: var(--pa-map-light-2); }
+.swatch-light-3 { background: var(--pa-map-light-3); }
+.swatch-light-4 { background: var(--pa-map-light-4); }
+
+.swatch-light-none {
+    background: none;
+    border: 1.5px dashed var(--pa-muted);
+}
+
+.swatch-check,
+.swatch-tick,
+.swatch-case {
+    border-radius: 50%;
+}
+
+.swatch-check {
+    background: var(--pa-alert-soft);
+    border: 2px solid var(--pa-alert);
+}
+
+.swatch-tick {
+    border: 1.5px solid var(--pa-border);
+}
+
+.swatch-case {
+    border: 1.5px dashed var(--pa-alert);
+}
+
+:root[data-contrast="more"] .map-swatch:not(.swatch-light-none, .swatch-case) {
+    border: 1.5px solid var(--pa-text);
+}
+
+:root[data-contrast="more"] .swatch-check {
+    border: 3px solid var(--pa-alert);
+}
+
+/* A case for the whole room that has no plant marked yet: named, with a link to it */
+.map-key ::deep .map-key-case {
+    margin: 0.4rem 0 0;
+}

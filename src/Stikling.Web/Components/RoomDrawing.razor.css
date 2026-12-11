@@ -1,0 +1,564 @@
+/* The drawing on a room's map. Its shapes are made in wwwroot/js/homemap.js, so the rules for them go
+   through ::deep. The colours they use are the --map- ones in app.css, shared with the map of the home.
+
+   The drawing fills the box the page puts it in, so that box needs a height of its own. */
+.room-drawing {
+    position: relative;
+    height: 100%;
+    min-height: 0;
+}
+
+/* Taken out of the flow, so the drawing's own shape never decides how tall the box is */
+.room-map {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.room-map[data-over="pick"] {
+    cursor: pointer;
+}
+
+/* --- The room --- */
+
+.room-drawing ::deep .map-floor {
+    fill: var(--map-floor);
+    stroke: var(--map-edge);
+    stroke-width: calc(var(--map-hairline) * 1.7);
+    stroke-linejoin: round;
+}
+
+.room-drawing ::deep .map-plank {
+    fill: none;
+    stroke: var(--map-plank);
+    stroke-width: 1px;
+}
+
+.room-drawing ::deep .map-wall {
+    fill: var(--map-wall);
+    stroke: var(--map-edge);
+    stroke-width: calc(var(--map-hairline) * 1.7);
+    stroke-linejoin: round;
+}
+
+.room-drawing ::deep .map-wall-side {
+    fill: var(--map-wall-side);
+}
+
+.room-drawing ::deep .map-skirting {
+    fill: var(--map-skirting);
+    stroke: var(--map-edge);
+    stroke-width: 0.6px;
+}
+
+/* The walls, seen from above */
+.room-drawing ::deep .map-outside {
+    fill: none;
+    stroke: var(--map-edge);
+    stroke-width: 5px;
+    stroke-linejoin: round;
+}
+
+.room-drawing ::deep .map-pane {
+    fill: var(--map-pane);
+    stroke: var(--map-frame);
+    stroke-width: 1.5px;
+    stroke-linejoin: round;
+}
+
+.room-drawing ::deep .map-bars {
+    fill: none;
+    stroke: var(--map-frame);
+    stroke-width: 1.2px;
+}
+
+.room-drawing ::deep .map-window-line {
+    fill: none;
+    stroke: var(--map-window-line);
+    stroke-width: 5px;
+}
+
+/* The wall being chosen while arranging */
+.room-drawing ::deep .map-chosen-wall {
+    fill: var(--pa-green-soft);
+    fill-opacity: 0.7;
+    stroke: var(--map-pick);
+    stroke-width: 2px;
+    stroke-linejoin: round;
+}
+
+.room-drawing ::deep .map-chosen-line {
+    fill: none;
+    stroke: var(--map-pick);
+    stroke-width: 5px;
+    stroke-linecap: round;
+}
+
+/* --- Furniture --- */
+
+.room-drawing ::deep .map-box {
+    --map-fill: var(--map-wood);
+}
+
+.room-drawing ::deep .map-sill {
+    --map-fill: var(--map-sill);
+}
+
+.room-drawing ::deep .map-mat {
+    --map-fill: var(--map-mat);
+}
+
+.room-drawing ::deep .map-bed {
+    --map-fill: var(--map-bed);
+}
+
+.room-drawing ::deep .map-box polygon {
+    stroke: var(--map-line);
+    stroke-width: var(--map-hairline);
+    stroke-linejoin: round;
+}
+
+.room-drawing ::deep .map-top {
+    fill: var(--map-fill);
+}
+
+.room-drawing ::deep .map-front {
+    fill: color-mix(in srgb, var(--map-fill) 90%, var(--map-shade));
+}
+
+.room-drawing ::deep .map-side {
+    fill: color-mix(in srgb, var(--map-fill) 78%, var(--map-shade));
+}
+
+.room-drawing ::deep .map-box .map-soil {
+    fill: var(--map-soil);
+}
+
+.room-drawing ::deep .map-post {
+    fill: none;
+    stroke: var(--map-post);
+    stroke-linecap: round;
+}
+
+.room-drawing ::deep .map-cord {
+    fill: none;
+    stroke: var(--map-post);
+    stroke-width: 1.3px;
+    stroke-linejoin: round;
+}
+
+.room-drawing ::deep .map-dish {
+    fill: var(--map-wood);
+    stroke: var(--map-post);
+    stroke-width: 1.3px;
+}
+
+.room-drawing ::deep :is(.map-drop, .map-dashes) {
+    fill: none;
+    stroke: var(--map-dash);
+    stroke-width: 1px;
+    stroke-dasharray: 2 4;
+    stroke-linecap: round;
+}
+
+.room-drawing ::deep .map-dashes {
+    stroke-dasharray: 4 3;
+    stroke-linecap: butt;
+}
+
+/* On a wall we look through */
+.room-drawing ::deep .map-spot.is-through .map-box polygon {
+    stroke: var(--map-dash);
+    stroke-width: 1.2px;
+    stroke-dasharray: 5 4;
+}
+
+.room-drawing ::deep .map-glass {
+    fill: var(--map-wall);
+    fill-opacity: 0.22;
+    stroke: var(--map-dash);
+    stroke-width: 1px;
+    stroke-dasharray: 5 4;
+    stroke-linejoin: round;
+    pointer-events: none;
+}
+
+.room-drawing ::deep .map-spot.is-picked .map-box :is(.map-top, .map-front, .map-side),
+.room-drawing ::deep .map-spot.is-picked .map-dish {
+    stroke: var(--map-pick);
+    stroke-width: 2.2px;
+}
+
+/* The edges of a board are too thin for an outline on both sides of them, so they are filled instead,
+   until the spot fills the drawing (is-open) and they aren't */
+.room-drawing ::deep .map-spot.is-picked:not(.is-open):is(.map-kind-standingShelf, .map-kind-wallShelf, .map-kind-windowsill) :is(.map-front, .map-side) {
+    fill: var(--map-pick);
+}
+
+.room-drawing ::deep .map-spot.is-picked:not(.is-open) .map-post {
+    stroke: var(--map-pick);
+}
+
+/* --- Plants --- */
+
+.room-drawing ::deep .map-green-0 { --map-green: var(--map-green-0); }
+.room-drawing ::deep .map-green-1 { --map-green: var(--map-green-1); }
+.room-drawing ::deep .map-green-2 { --map-green: var(--map-green-2); }
+.room-drawing ::deep .map-green-3 { --map-green: var(--map-green-3); }
+.room-drawing ::deep .map-green-4 { --map-green: var(--map-green-4); }
+
+.room-drawing ::deep .map-leaf {
+    fill: var(--map-green);
+    stroke: var(--map-leaf-edge);
+    stroke-width: 0.6px;
+}
+
+.room-drawing ::deep .map-leaf-0 {
+    fill: color-mix(in srgb, var(--map-green) 86%, var(--map-leaf-dark));
+}
+
+.room-drawing ::deep .map-leaf-1 {
+    fill: color-mix(in srgb, var(--map-green) 94%, var(--map-leaf-dark));
+}
+
+.room-drawing ::deep .map-leaf-3 {
+    fill: color-mix(in srgb, var(--map-green) 88%, var(--map-leaf-light));
+}
+
+.room-drawing ::deep .map-trail {
+    fill: none;
+    stroke: var(--map-green);
+    stroke-width: 1.6px;
+    stroke-linecap: round;
+}
+
+.room-drawing ::deep .map-clay {
+    fill: var(--map-clay);
+}
+
+.room-drawing ::deep .map-rim {
+    fill: var(--map-rim);
+}
+
+.room-drawing ::deep .map-shadow {
+    fill: var(--map-shadow);
+}
+
+/* Around the plant that is picked, and around each one on a picked spot that has no furniture to outline */
+.room-drawing ::deep :is(.map-ring, .map-halo) {
+    display: none;
+    stroke: var(--map-pick);
+    stroke-width: 2px;
+    vector-effect: non-scaling-stroke;
+}
+
+.room-drawing ::deep .map-ring {
+    fill: var(--pa-surface);
+    stroke-width: 2.5px;
+}
+
+.room-drawing ::deep .map-halo {
+    fill: none;
+}
+
+.room-drawing ::deep .map-pot.is-picked .map-ring,
+.room-drawing ::deep .map-spot.is-picked:not(.is-open):is(.map-kind-hanging, .map-kind-elsewhere) .map-halo {
+    display: inline;
+}
+
+/* --- Names and counts on top --- */
+
+.room-drawing ::deep .map-over {
+    pointer-events: none;
+}
+
+.room-drawing ::deep .map-text {
+    fill: var(--pa-text);
+    font-family: var(--pa-font-display);
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-anchor: middle;
+}
+
+.room-drawing ::deep .map-pill {
+    fill: var(--pa-surface);
+    stroke: var(--pa-border);
+    stroke-width: 1px;
+}
+
+.room-drawing ::deep .map-badge .map-text {
+    fill: var(--pa-green-dark);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.room-drawing ::deep .map-badge .map-pill {
+    fill: var(--pa-green-soft);
+    stroke: var(--pa-surface);
+}
+
+/* The picked plant is one of those that are only counted */
+.room-drawing ::deep .map-badge.is-picked .map-pill {
+    fill: var(--pa-surface);
+    stroke: var(--map-pick);
+    stroke-width: 2.5px;
+}
+
+:root[data-contrast="more"] .room-drawing ::deep .map-pill {
+    stroke: var(--pa-border);
+    stroke-width: 2px;
+}
+
+/* --- Cuttings: a glass, a clear box and a small see-through pot --- */
+
+.room-drawing ::deep .map-glassware {
+    fill: var(--map-pane);
+    fill-opacity: 0.35;
+    stroke: var(--map-frame);
+    stroke-width: 1.1px;
+    stroke-linejoin: round;
+}
+
+.room-drawing ::deep .map-lid {
+    fill: var(--map-pane);
+    fill-opacity: 0.22;
+    stroke: var(--map-frame);
+    stroke-width: 1.1px;
+    stroke-linejoin: round;
+}
+
+.room-drawing ::deep .map-glass-shine {
+    fill: none;
+    stroke: var(--pa-surface);
+    stroke-width: 1.2px;
+    stroke-linecap: round;
+    opacity: 0.8;
+}
+
+.room-drawing ::deep .map-water {
+    fill: var(--map-water);
+    fill-opacity: 0.75;
+}
+
+.room-drawing ::deep .map-root {
+    fill: none;
+    stroke: var(--map-root);
+    stroke-width: 0.9px;
+    stroke-linecap: round;
+}
+
+.room-drawing ::deep .map-stem {
+    fill: none;
+    stroke: var(--map-green);
+    stroke-width: 1.5px;
+    stroke-linecap: round;
+}
+
+.room-drawing ::deep .map-nursery {
+    fill: var(--map-nursery);
+    fill-opacity: 0.18;
+    stroke: var(--map-nursery);
+    stroke-opacity: 0.55;
+    stroke-width: 1px;
+    stroke-linejoin: round;
+}
+
+.room-drawing ::deep .map-nursery-rim {
+    fill: var(--map-nursery);
+    fill-opacity: 0.45;
+}
+
+.room-drawing ::deep circle.map-soil {
+    fill: var(--map-soil);
+}
+
+/* --- Colours --- */
+
+/* The leaves take the colour, and the pot, the glass and the box keep theirs */
+.room-drawing ::deep .tone-water-1 { --map-green: var(--pa-map-water-1); }
+.room-drawing ::deep .tone-water-2 { --map-green: var(--pa-map-water-2); }
+.room-drawing ::deep .tone-water-3 { --map-green: var(--pa-map-water-3); }
+.room-drawing ::deep .tone-pest-found { --map-green: var(--pa-alert); }
+.room-drawing ::deep .tone-pest-none { --map-green: var(--pa-border); }
+
+/* Nothing logged: only the outline, so it never reads as a very long time */
+.room-drawing ::deep .tone-water-none :is(.map-leaf, .map-leaf-0, .map-leaf-1, .map-leaf-3) {
+    fill: var(--pa-surface);
+    stroke: var(--pa-muted);
+    stroke-width: 0.9px;
+}
+
+.room-drawing ::deep .tone-water-none :is(.map-stem, .map-trail) {
+    stroke: var(--pa-muted);
+}
+
+/* The grey of a plant without pests needs an edge to stand out from the floor */
+.room-drawing ::deep .tone-pest-none .map-leaf {
+    stroke: color-mix(in srgb, var(--pa-border) 60%, var(--pa-muted));
+    stroke-width: 0.6px;
+}
+
+/* A spot by its newest light reading. Its sides are its top mixed with the shade, as the wood's are. */
+.room-drawing ::deep .tone-light-1 :is(.map-box, .map-dish) { --map-fill: var(--pa-map-light-1); }
+.room-drawing ::deep .tone-light-2 :is(.map-box, .map-dish) { --map-fill: var(--pa-map-light-2); }
+.room-drawing ::deep .tone-light-3 :is(.map-box, .map-dish) { --map-fill: var(--pa-map-light-3); }
+.room-drawing ::deep .tone-light-4 :is(.map-box, .map-dish) { --map-fill: var(--pa-map-light-4); }
+
+.room-drawing ::deep :is(.tone-light-1, .tone-light-2, .tone-light-3, .tone-light-4) .map-dish {
+    fill: var(--map-fill);
+}
+
+/* No reading: as it is, with a dashed edge */
+.room-drawing ::deep .tone-light-none .map-box polygon,
+.room-drawing ::deep .tone-light-none .map-dish {
+    stroke: var(--map-dash);
+    stroke-width: 1.2px;
+    stroke-dasharray: 4 3;
+}
+
+.room-drawing ::deep .map-floor.tone-light-1 { fill: var(--pa-map-light-1); }
+.room-drawing ::deep .map-floor.tone-light-2 { fill: var(--pa-map-light-2); }
+.room-drawing ::deep .map-floor.tone-light-3 { fill: var(--pa-map-light-3); }
+.room-drawing ::deep .map-floor.tone-light-4 { fill: var(--pa-map-light-4); }
+
+.room-drawing ::deep :is(.map-leaf, .map-stem, .map-trail, .map-top, .map-front, .map-side, .map-dish, .map-floor) {
+    transition: fill 150ms ease, stroke 150ms ease;
+}
+
+:root[data-motion="reduce"] .room-drawing ::deep * {
+    transition: none;
+}
+
+/* --- Pests: a ring for one to check, checked or in a case, and a bug or a tick over it --- */
+
+.room-drawing ::deep .map-mark-ring {
+    fill: none;
+    vector-effect: non-scaling-stroke;
+}
+
+.room-drawing ::deep .map-mark-ring.is-check {
+    fill: var(--pa-alert-soft);
+    stroke: var(--pa-alert);
+    stroke-width: 2px;
+}
+
+.room-drawing ::deep .map-mark-ring.is-tick {
+    stroke: var(--pa-border);
+    stroke-width: 1.2px;
+}
+
+.room-drawing ::deep .map-mark-ring.is-case {
+    stroke: var(--pa-alert);
+    stroke-width: 1.6px;
+    stroke-dasharray: 4 3;
+}
+
+.room-drawing ::deep .map-sign-back {
+    fill: var(--pa-surface);
+    stroke: var(--pa-border);
+    stroke-width: 1px;
+}
+
+.room-drawing ::deep .map-sign.is-bug .map-sign-back {
+    fill: var(--pa-alert);
+    stroke: var(--pa-surface);
+    stroke-width: 1.5px;
+}
+
+.room-drawing ::deep .map-sign-bug {
+    fill: var(--pa-surface);
+}
+
+.room-drawing ::deep .map-sign-legs {
+    fill: none;
+    stroke: var(--pa-surface);
+    stroke-width: 1px;
+    stroke-linecap: round;
+}
+
+.room-drawing ::deep .map-sign-tick {
+    fill: none;
+    stroke: var(--pa-green-dark);
+    stroke-width: 1.8px;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* A grow light over the spot: a fact, so a plain stroked lamp */
+.room-drawing ::deep .map-lamp-shade {
+    fill: none;
+    stroke: var(--pa-text);
+    stroke-width: 1.4px;
+    stroke-linejoin: round;
+}
+
+.room-drawing ::deep .map-lamp-light {
+    fill: none;
+    stroke: var(--pa-text);
+    stroke-width: 1.2px;
+    stroke-linecap: round;
+}
+
+/* The days or the lux, smaller than a name */
+.room-drawing ::deep .map-tag .map-text {
+    font-size: 0.7rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.room-drawing ::deep .map-tag .map-pill {
+    fill: var(--pa-surface);
+    fill-opacity: 0.92;
+    stroke: var(--pa-border);
+}
+
+/* --- Moving: where it can go has a green edge, and where it stands now is dashed --- */
+
+.room-drawing ::deep .map-spot.is-target .map-box :is(.map-top, .map-front, .map-side),
+.room-drawing ::deep .map-spot.is-target .map-dish {
+    stroke: var(--pa-green);
+    stroke-width: 2px;
+    stroke-dasharray: none;
+}
+
+.room-drawing ::deep .map-spot.is-target:is(.map-kind-standingShelf, .map-kind-wallShelf, .map-kind-windowsill) :is(.map-front, .map-side) {
+    fill: var(--pa-green);
+}
+
+.room-drawing ::deep .map-spot.is-target .map-post {
+    stroke: var(--pa-green);
+}
+
+.room-drawing ::deep .map-spot.is-here .map-box :is(.map-top, .map-front, .map-side),
+.room-drawing ::deep .map-spot.is-here .map-dish {
+    stroke: var(--map-pick);
+    stroke-width: 1.6px;
+    stroke-dasharray: 4 3;
+}
+
+/* --- Higher contrast: an outline on every plant and spot, thicker rings --- */
+
+:root[data-contrast="more"] .room-drawing ::deep :is(.map-leaf, .map-glassware, .map-lid, .map-nursery) {
+    stroke: var(--pa-text);
+    stroke-width: 1px;
+}
+
+:root[data-contrast="more"] .room-drawing ::deep :is([class*="tone-light-"]) .map-box polygon {
+    stroke: var(--pa-text);
+    stroke-width: 1.5px;
+}
+
+:root[data-contrast="more"] .room-drawing ::deep .map-mark-ring {
+    stroke-width: 3px;
+}
+
+:root[data-contrast="more"] .room-drawing ::deep .map-sign-back {
+    stroke: var(--pa-text);
+}
