@@ -1,0 +1,47 @@
+/* A page of the app in the results: its group's heading sits quietly on the right of the row */
+.search-page .item-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.search-page-group {
+    flex: none;
+    margin-left: auto;
+}
+
+/* A group heading inside "Everything in the app", under the main heading of the section */
+.search-subhead {
+    margin-top: 0.75rem;
+}
+
+/* The one dictionary row: the count on the left, the Show button on the right */
+.search-dictionary {
+    width: 100%;
+}
+
+.search-dictionary .item-text {
+    flex: 1;
+    min-width: 0;
+}
+
+/* The field and the rows to tap are at least 44px tall, so they are easy to hit on a phone */
+.search-box .form-control {
+    min-height: 2.75rem;
+}
+
+.search-group .item-card {
+    min-height: 2.75rem;
+}
+
+.search-dictionary .link-action {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    margin-block: 0;
+}
+
+/* The dictionary row's Vis is a word, so it gets a target as wide as it is tall */
+.search-dictionary .link-action {
+    min-width: 2.75rem;
+    justify-content: center;
+}

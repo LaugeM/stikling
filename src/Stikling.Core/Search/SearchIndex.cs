@@ -21,7 +21,7 @@ public sealed class SearchIndex
         public string FoldedTitle { get; } = SearchText.Fold(Item.Title);
     }
 
-    /// <summary>A note, with its text folded once.</summary>
+    /// <summary>A note, with its text folded once and the places beyond the text that count.</summary>
     internal sealed record NoteDoc(
         Guid RecordId,
         string Href,
@@ -31,7 +31,8 @@ public sealed class SearchIndex
         Guid OwnerId,
         string OwnerName,
         string Label,
-        string Text)
+        string Text,
+        IReadOnlyList<Extra> Extras)
     {
         public FoldedText Folded { get; } = FoldedText.From(Text);
     }
@@ -97,12 +98,27 @@ public sealed class SearchIndex
         var found = new List<SearchItem>();
         foreach (var note in notes)
         {
-            if (!words.All(w => note.Folded.Text.Contains(w, StringComparison.Ordinal)))
+            // A word is found in the note's text or in one of its extras, like its pest's kind
+            string? reason = null;
+            var all = true;
+            foreach (var word in words)
+            {
+                if (note.Folded.Text.Contains(word, StringComparison.Ordinal))
+                    continue;
+                var extra = note.Extras.FirstOrDefault(e => e.Matches(word));
+                if (extra is null)
+                {
+                    all = false;
+                    break;
+                }
+                reason ??= extra.Reason;
+            }
+            if (!all)
                 continue;
 
             var (snippet, ranges) = Snippet(note, words);
             found.Add(new SearchItem(
-                SearchKind.Note, note.RecordId, note.OwnerName, null, null, false, note.Href,
+                SearchKind.Note, note.RecordId, note.OwnerName, null, reason, false, note.Href,
                 new SearchNote(note.Source, note.Date, note.OwnerType, note.OwnerId, note.OwnerName, note.Label, snippet, ranges)));
         }
 
@@ -124,12 +140,20 @@ public sealed class SearchIndex
         var firstLength = 0;
         foreach (var word in words)
         {
+            // A word that matched through an extra isn't in the text
             var at = folded.Text.IndexOf(word, StringComparison.Ordinal);
             if (at >= 0 && (at < firstAt || at == firstAt && word.Length > firstLength))
             {
                 firstAt = at;
                 firstLength = word.Length;
             }
+        }
+
+        // Every word matched through an extra, so there's nothing in the text to show around
+        if (firstAt == int.MaxValue)
+        {
+            var cut = Math.Min(text.Length, BeforeMatch + AfterMatch);
+            return (cut < text.Length ? text[..cut].TrimEnd() + "…" : text, []);
         }
 
         var matchStart = folded.Starts[firstAt];

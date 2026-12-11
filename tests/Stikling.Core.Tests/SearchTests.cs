@@ -265,6 +265,28 @@ public class SearchTests
         Assert.Empty((await Find("m market")).Plants);
     }
 
+    [Fact]
+    public async Task A_cutting_is_found_by_the_medium_it_roots_in()
+    {
+        AddCutting("Pothos cutting", set: p => p.Medium = GrowingMedium.Leca);
+
+        var cutting = (await Find("leca")).Propagations.Single();
+        Assert.Equal("Medium: Leca", cutting.Meta);
+        // Found by the name alone, so nothing to explain
+        Assert.Null((await Find("pothos")).Propagations.Single().Meta);
+    }
+
+    [Fact]
+    public async Task A_pest_case_is_found_by_its_kind_of_pest()
+    {
+        var plant = AddPlant("Monstera");
+        var mealy = new PestCase { Pest = Pest.Mealybugs, Scope = PestScope.PickedPlants, PlantIds = [plant.Id], StartedOn = new DateOnly(2026, 10, 1), Notes = "something else entirely" };
+        pestCases.Cases[mealy.Id] = mealy;
+
+        var note = (await Find("mealybugs")).Notes.Single(n => n.Href == $"pests/{mealy.Id}");
+        Assert.Equal("Pest: Mealybugs", note.Meta);
+    }
+
     // What is left out
 
     [Fact]
@@ -522,7 +544,7 @@ public class SearchTests
 
         Assert.Equal(["Aroid room", "Aroid shelf"], Titles(aroid.Places));
         Assert.Equal(["Room", "Spot in Aroid room"], aroid.Places.Select(p => p.Meta));
-        Assert.Equal($"plants?room={room.Id}", aroid.Places[0].Href);
+        Assert.Equal($"rooms/{room.Id}", aroid.Places[0].Href);
     }
 
     [Fact]

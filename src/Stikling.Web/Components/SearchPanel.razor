@@ -1,0 +1,605 @@
+@* The search box and its results. The /search page shows it under its own heading, and SearchOverlay
+   opens it as a box over whatever page is showing. Only the page writes the search to the address,
+   through QueryChanged; in the overlay the address never changes. *@
+@using System.Globalization
+@implements IAsyncDisposable
+@inject CoverPhotos Covers
+@inject SearchService SearchService
+@inject IPlantRepository PlantRepository
+@inject IPropagationRepository PropagationRepository
+@inject PlantNameService Names
+@inject DictionaryService Dictionary
+@inject DeviceFiles Device
+@inject TimeProvider Time
+@inject IJSRuntime JS
+
+<ReloadOnSync Reload="LoadAsync" />
+
+<div class="search-box">
+    <input type="search" class="form-control" placeholder="@Strings.Shared.SearchPlaceholder" aria-label="@Strings.Shared.SearchPlaceholder"
+           autocomplete="off" spellcheck="false" enterkeyhint="search" data-search-input
+           @ref="input" value="@query" @oninput="OnInput" />
+</div>
+
+<div @ref="root">
+    @if (!Searching)
+    {
+        <p class="search-hint">@Strings.Shared.SearchHint</p>
+
+        @if (recent.Count > 0)
+        {
+            <section class="search-group" aria-labelledby="recent-title">
+                <div class="search-group-head">
+                    <h2 class="section-label" id="recent-title">@Strings.Shared.SearchRecent</h2>
+                    <button type="button" class="btn btn-link btn-sm link-action search-stop" @onclick="ClearRecentAsync">@Strings.Shared.SearchClear</button>
+                </div>
+                <ul class="item-list list-grid">
+                    @foreach (var past in recent)
+                    {
+                        <li>
+                            <button type="button" class="item-card search-recent search-stop" @onclick="() => UseRecent(past)">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Clock</svg>
+                                <span class="item-name">@past</span>
+                            </button>
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+
+        <section class="search-group" aria-labelledby="all-pages-title">
+            <h2 class="section-label" id="all-pages-title">@Strings.Shared.SearchAllPages</h2>
+            @foreach (var (group, pages) in AllPageGroups)
+            {
+                @if (AppPages.Heading(group) is { } heading)
+                {
+                    <h3 class="section-label search-subhead">@heading</h3>
+                }
+                <ul class="item-list list-grid">
+                    @foreach (var page in pages)
+                    {
+                        <li>
+                            <a class="item-card search-stop" href="@(page.Href)" @onclick="OpenedAsync">
+                                <div class="item-text">
+                                    <div class="item-name">@(page.Title())</div>
+                                </div>
+                            </a>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+
+        <div class="settings-rows mt-4">
+            <SettingsRow Href="@DictionaryLinks.Index" Title="@Strings.Dictionary.Title" Detail="@Strings.Dictionary.SearchRowDetail">
+                <Icon><DictionaryIcon /></Icon>
+            </SettingsRow>
+        </div>
+    }
+    else if (index is null)
+    {
+        <p class="text-body-secondary">@Strings.Shared.Loading</p>
+    }
+    else if (!AnythingFound)
+    {
+        <div class="empty-state">
+            <p class="mb-1">@F(Strings.Shared.SearchNothing, query.Trim())</p>
+            <p>@Strings.Shared.SearchNothingHint</p>
+            <a class="btn btn-outline-primary mt-2 search-stop" href="@HelpHref" @onclick="OpenedAsync">@Strings.Shared.SearchHelpButton</a>
+        </div>
+    }
+    else
+    {
+        <div class="search-results">
+            @if (pageMatches.Count > 0)
+            {
+                var open = pagesExpanded;
+                var shown = open ? pageMatches : pageMatches.Take(PagesPreview).ToList();
+                <section class="search-group" aria-labelledby="group-pages">
+                    <h2 class="section-label" id="group-pages">@Strings.Shared.SearchGroupPages · @pageMatches.Count</h2>
+                    <ul class="item-list list-grid">
+                        @foreach (var page in shown)
+                        {
+                            <li>
+                                <a class="item-card search-stop search-page" href="@(page.Href)" @onclick="OpenedAsync">
+                                    <div class="item-text">
+                                        <div class="item-name">@(page.Title())</div>
+                                    </div>
+                                    @if (AppPages.Heading(page.Group) is { } heading)
+                                    {
+                                        <div class="item-meta search-page-group">@heading</div>
+                                    }
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                    @if (pageMatches.Count > PagesPreview)
+                    {
+                        <button type="button" class="btn btn-link btn-sm link-action search-more search-stop" aria-expanded="@(open ? "true" : "false")"
+                                @onclick="() => pagesExpanded = !pagesExpanded">@(open ? Strings.Shared.SearchShowFewer : F(Strings.Shared.SearchShowAll, pageMatches.Count))</button>
+                    }
+                </section>
+            }
+
+            @if (results.Places.Count > 0)
+            {
+                @RecordGroup(SearchKind.Place)
+            }
+            @foreach (var (kind, _) in results.NonEmpty.Where(g => g.Kind != SearchKind.Place))
+            {
+                @RecordGroup(kind)
+            }
+
+            <section class="search-group" aria-labelledby="group-help">
+                <h2 class="section-label" id="group-help">@Strings.Shared.SearchHelpGroup</h2>
+                <ul class="item-list list-grid">
+                    @foreach (var at in helpRanked.Take(3))
+                    {
+                        var question = helpItems[at].Question;
+                        <li>
+                            <a class="item-card search-stop" href="@HelpHrefFor(question)" @onclick="OpenedAsync">
+                                <div class="item-text">
+                                    <div class="item-name">@question</div>
+                                </div>
+                            </a>
+                        </li>
+                    }
+                    <li>
+                        <a class="item-card search-stop" href="@HelpHref" @onclick="OpenedAsync">
+                            <div class="item-text">
+                                <div class="item-name">@F(Strings.Shared.SearchHelpAll, query.Trim(), Plural.Of(helpRanked.Count, Strings.Shared.SearchAnswer_One, Strings.Shared.SearchAnswer_Other))</div>
+                            </div>
+                        </a>
+                    </li>
+                </ul>
+            </section>
+
+            @if (guideHits.Count > 0)
+            {
+                <section class="search-group" aria-labelledby="group-guides">
+                    <h2 class="section-label" id="group-guides">@Strings.Guides.SearchGroup · @guideHits.Count</h2>
+                    <ul class="item-list list-grid">
+                        @foreach (var guide in guideHits)
+                        {
+                            <li>
+                                <a class="item-card search-stop" href="@GuideLinks.Href(guide.Id)" @onclick="OpenedAsync">
+                                    <div class="item-text">
+                                        <div class="item-name">@GuideLinks.Text(guide.TitleKey)</div>
+                                        <div class="item-meta">@GuideLinks.Text(guide.RowKey)</div>
+                                    </div>
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                </section>
+            }
+
+            @if (DictionaryCount > 0)
+            {
+                <section class="search-group" aria-labelledby="group-dictionary">
+                    <h2 class="section-label" id="group-dictionary">@Strings.Dictionary.SearchGroup</h2>
+                    <ul class="item-list list-grid">
+                        <li>
+                            <div class="item-card search-dictionary">
+                                <div class="item-text">
+                                    <div class="item-name">@DictionaryNames</div>
+                                </div>
+                                <button type="button" class="btn btn-link btn-sm link-action search-stop" aria-expanded="@(dictionaryExpanded ? "true" : "false")"
+                                        @onclick="ToggleDictionary">@(dictionaryExpanded ? Strings.Shared.SearchShowFewer : Strings.Shared.SearchDictionaryShow)</button>
+                            </div>
+                        </li>
+                        @if (dictionaryExpanded)
+                        {
+                            var shownGroups = groupHits.Take(DictionaryRows).ToList();
+                            var shownNames = nameHits.Take(Math.Max(0, DictionaryRows - shownGroups.Count)).ToList();
+                            @foreach (var group in shownGroups)
+                            {
+                                <li>
+                                    <a class="item-card search-stop" href="@DictionaryLinks.Group(group.Group)" @onclick="OpenedAsync">
+                                        <div class="item-text">
+                                            <div class="item-name">@DictionaryLinks.Label(group.Group)</div>
+                                            <div class="item-meta">@DictionaryLinks.CountsLine(group.Genera, group.Species)</div>
+                                        </div>
+                                    </a>
+                                </li>
+                            }
+                            @foreach (var hit in shownNames)
+                            {
+                                <li><DictionaryHitRow Hit="hit" Class="search-stop" OnOpen="OpenedAsync" /></li>
+                            }
+                            <li>
+                                <a class="item-card search-stop" href="@DictionarySearchHref" @onclick="OpenedAsync">
+                                    <div class="item-text">
+                                        <div class="item-name">@Strings.Shared.SearchDictionaryAll</div>
+                                    </div>
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                </section>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    /// <summary>The search the page or overlay starts with, like the q in the address of /search.</summary>
+    [Parameter]
+    public string? InitialQuery { get; set; }
+
+    /// <summary>Whether the panel is the box SearchOverlay opens over the page, where the address never changes.</summary>
+    [Parameter]
+    public bool InOverlay { get; set; }
+
+    /// <summary>Called when a result is opened in the overlay, so it can close.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Called with the search on every change, so the page can write it to the address. The overlay doesn't pass it.</summary>
+    [Parameter]
+    public EventCallback<string?> QueryChanged { get; set; }
+
+    [CascadingParameter]
+    private MemberAccess Access { get; set; } = MemberAccess.Full(Guid.Empty);
+
+    private const string RecentKey = "search-recent";
+    private const int Preview = 5;
+    private const int PagesPreview = 6;
+    private const int DictionaryRows = 8;
+    private const int DictionaryMax = 100;
+
+    private static readonly CultureInfo English = new("en");
+    private static readonly CultureInfo Danish = new("da");
+
+    private ElementReference input;
+    private ElementReference root;
+    private IJSObjectReference? module;
+    private IJSObjectReference? keys;
+
+    private SearchIndex? index;
+    private SearchResults results = SearchResults.Empty;
+    private string query = "";
+    private string? lastInitial;
+    private bool started;
+    private readonly HashSet<SearchKind> expanded = [];
+    private bool pagesExpanded;
+    private bool dictionaryExpanded;
+    private IReadOnlyList<string> recent = [];
+    private IReadOnlyDictionary<Guid, Guid?> covers = new Dictionary<Guid, Guid?>();
+    private EverydayNameBook? everyday;
+    private DictionaryBrowser? dictionaryBrowser;
+    private NameSuggester? suggester;
+    private IReadOnlyList<GroupSummary> groupHits = [];
+    private IReadOnlyList<DictionaryHit> nameHits = [];
+    private IReadOnlyList<AppPage> pageMatches = [];
+    private IReadOnlyList<int> helpRanked = [];
+
+    private IReadOnlyList<(string Question, string Answer)> helpItems => HelpQuestions.All();
+
+    private int DictionaryCount => groupHits.Count + nameHits.Count;
+
+    private string DictionaryNames => nameHits.Count >= DictionaryMax
+        ? Strings.Shared.SearchDictionaryNamesMany
+        : Plural.Of(DictionaryCount, Strings.Shared.SearchDictionaryNames_One, Strings.Shared.SearchDictionaryNames_Other);
+
+    private IReadOnlyList<Guide> guideHits = [];
+
+    private bool Searching => !string.IsNullOrWhiteSpace(query);
+
+    private bool AnythingFound =>
+        pageMatches.Count > 0 || !results.IsEmpty || DictionaryCount > 0 || guideHits.Count > 0 || helpRanked.Count > 0;
+
+    private string HelpHref => $"help?q={Uri.EscapeDataString(query.Trim())}";
+
+    private static string HelpHrefFor(string question) => $"help?q={Uri.EscapeDataString(question)}";
+
+    private string DictionarySearchHref => $"{DictionaryLinks.Index}?q={Uri.EscapeDataString(query.Trim())}";
+
+    /// <summary>The pages of the app that the More page lists, under their group headings, for an empty box.</summary>
+    private IEnumerable<(AppPageGroup Group, IReadOnlyList<AppPage> Pages)> AllPageGroups =>
+        [.. AppPages.All
+            .Where(entry => entry.OnMore && Allowed(entry))
+            .GroupBy(entry => entry.Group)
+            .OrderBy(group => group.Key)
+            .Select(group => (group.Key, (IReadOnlyList<AppPage>)[.. group]))];
+
+    // A page someone can't open is left out rather than leading to a notice, the same check as on More
+    private bool Allowed(AppPage entry) => entry.Needs switch
+    {
+        AccessLevel.Edit => Access.CanEdit,
+        AccessLevel.Log => Access.CanLog,
+        _ => true
+    };
+
+    protected override void OnParametersSet()
+    {
+        if (InitialQuery == lastInitial)
+            return;
+        lastInitial = InitialQuery;
+
+        // The address changing under a search that was typed here is that search being written to it
+        if ((InitialQuery ?? "") == query)
+            return;
+
+        query = InitialQuery ?? "";
+        expanded.Clear();
+        pagesExpanded = false;
+        dictionaryExpanded = false;
+        if (started)
+            Refresh();
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        started = true;
+        recent = await ReadRecentAsync();
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        everyday = await Names.GetEverydayNamesAsync();
+        index = await SearchService.LoadAsync(e => Labels.For(e), Labels.English, (genus, species, cultivar) => everyday?.For(genus, species, cultivar));
+
+        // The tiles' photos, which the results don't carry
+        var photos = new Dictionary<Guid, Guid?>();
+        foreach (var plant in await PlantRepository.GetAllAsync())
+            photos[plant.Id] = Covers.Shown(plant.CoverPhotoId);
+        foreach (var propagation in await PropagationRepository.GetAllAsync())
+            photos[propagation.Id] = Covers.Shown(propagation.CoverPhotoId);
+        covers = photos;
+        Refresh();
+
+        // The dictionary is big, so what it finds turns up after the rest
+        dictionaryBrowser = await Dictionary.GetBrowserAsync();
+        suggester = await Names.GetSuggesterAsync();
+        Refresh();
+    }
+
+    private void Refresh()
+    {
+        results = index?.Find(query) ?? SearchResults.Empty;
+        RefreshPages();
+
+        var text = query.Trim();
+        guideHits = GuideLinks.Matching(text);
+        helpRanked = HelpQuestions.Ranked(text);
+        if (dictionaryBrowser is null || suggester is null || text.Length == 0)
+        {
+            groupHits = [];
+            nameHits = [];
+            return;
+        }
+        groupHits = DictionaryLinks.GroupsMatching(dictionaryBrowser, text);
+        // The whole count, capped, so the row can say how many names matched
+        nameHits = DictionaryLinks.NamesMatching(suggester, dictionaryBrowser, text, DictionaryMax);
+    }
+
+    // The app's own pages that match, best first, with their words read in both languages so
+    // "backup" finds Sikkerhedskopi in Danish
+    private void RefreshPages()
+    {
+        var allowed = AppPages.All.Where(Allowed).ToList();
+        var pairs = allowed.Select(page => (page.Title(), Words(page.WordsKey))).ToList();
+        pageMatches = [.. PageMatcher.Match(query, pairs).Select(at => allowed[at])];
+    }
+
+    private static string Words(string key) =>
+        $"{Strings.SearchWords.ResourceManager.GetString(key, English)} {Strings.SearchWords.ResourceManager.GetString(key, Danish)}";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/search.js");
+        keys = await module.InvokeAsync<IJSObjectReference>("attach", input, root);
+        // The box of the overlay is focused and empty each time it opens
+        if (InOverlay)
+            await keys.InvokeVoidAsync("focus");
+    }
+
+    private void OnInput(ChangeEventArgs e)
+    {
+        query = e.Value?.ToString() ?? "";
+        expanded.Clear();
+        pagesExpanded = false;
+        dictionaryExpanded = false;
+        Refresh();
+        if (!InOverlay)
+            _ = QueryChanged.InvokeAsync(query);
+    }
+
+    private void ToggleGroup(SearchKind kind)
+    {
+        if (!expanded.Remove(kind))
+            expanded.Add(kind);
+    }
+
+    private void ToggleDictionary() => dictionaryExpanded = !dictionaryExpanded;
+
+    private async Task UseRecent(string past)
+    {
+        query = past;
+        expanded.Clear();
+        pagesExpanded = false;
+        dictionaryExpanded = false;
+        Refresh();
+        if (!InOverlay)
+            _ = QueryChanged.InvokeAsync(query);
+        if (keys is not null)
+            await keys.InvokeVoidAsync("focus");
+    }
+
+    // A search counts as one worth keeping once a result from it is opened
+    private async Task OpenedAsync()
+    {
+        try
+        {
+            recent = RecentSearches.Add(recent, query);
+            await Device.SetAsync(RecentKey, RecentSearches.ToJson(recent));
+        }
+        catch (JSException)
+        {
+            // Not keeping the search costs only the Recent list
+        }
+
+        if (InOverlay)
+            await OnClose.InvokeAsync();
+    }
+
+    private async Task ClearRecentAsync()
+    {
+        recent = [];
+        try
+        {
+            await Device.SetAsync(RecentKey, null);
+        }
+        catch (JSException)
+        {
+        }
+    }
+
+    private async Task<IReadOnlyList<string>> ReadRecentAsync()
+    {
+        try
+        {
+            return RecentSearches.Parse(await Device.GetAsync(RecentKey));
+        }
+        catch (JSException)
+        {
+            return [];
+        }
+    }
+
+    private static string GroupLabel(SearchKind kind) => kind switch
+    {
+        SearchKind.Plant => Strings.Shared.SearchGroupPlants,
+        SearchKind.Propagation => Strings.Shared.SearchGroupPropagations,
+        SearchKind.Note => Strings.Shared.SearchGroupNotes,
+        SearchKind.Wish => Strings.Shared.SearchGroupWishes,
+        SearchKind.Pot => Strings.Shared.SearchGroupPots,
+        SearchKind.Mix => Strings.Shared.SearchGroupMixes,
+        SearchKind.Feed => Strings.Shared.SearchGroupFeeds,
+        SearchKind.Product => Strings.Shared.SearchGroupProducts,
+        SearchKind.TreatmentRecipe => Strings.Shared.SearchGroupRecipes,
+        SearchKind.Place => Strings.Shared.SearchGroupPlaces,
+        _ => Strings.Shared.SearchGroupTags
+    };
+
+    private RenderFragment RecordGroup(SearchKind kind) => @<section class="search-group @(kind == SearchKind.Note ? "search-notes" : null)" aria-labelledby="group-@kind">
+        @{
+            var items = results.Of(kind);
+            var open = expanded.Contains(kind);
+            var shown = open ? items : items.Take(Preview).ToList();
+        }
+        <h2 class="section-label" id="group-@kind">@GroupLabel(kind) · @items.Count</h2>
+        <ul class="item-list list-grid">
+            @foreach (var item in shown)
+            {
+                <li>@Row(item)</li>
+            }
+        </ul>
+        @if (items.Count > Preview)
+        {
+            <button type="button" class="btn btn-link btn-sm link-action search-more search-stop" aria-expanded="@(open ? "true" : "false")"
+                    @onclick="() => ToggleGroup(kind)">@(open ? Strings.Shared.SearchShowFewer : F(Strings.Shared.SearchShowAll, items.Count))</button>
+        }
+    </section>;
+
+    private RenderFragment Row(SearchItem item) => item.Kind switch
+    {
+        SearchKind.Plant or SearchKind.Propagation or SearchKind.Wish => ListRow(item),
+        SearchKind.Note => NoteRow(item),
+        _ => SimpleRow(item)
+    };
+
+    private RenderFragment ListRow(SearchItem item) => @<a class="item-card search-stop" href="@item.Href" @onclick="OpenedAsync">
+        @if (item.Kind != SearchKind.Wish && covers.GetValueOrDefault(item.Id) is { } cover)
+        {
+            <div class="item-thumb" aria-hidden="true"><PhotoImage PhotoId="cover" /></div>
+        }
+        else if (item.Kind == SearchKind.Propagation)
+        {
+            <div class="item-thumb" aria-hidden="true">
+                <svg viewBox="0 0 24 24">@Icons.Feed</svg>
+            </div>
+        }
+        else
+        {
+            <div class="item-thumb potted" aria-hidden="true">
+                <svg viewBox="0 0 24 24">@Icons.Sprout</svg>
+            </div>
+        }
+        <div class="item-text">
+            <div class="item-name">
+                <span class="item-name-text">@item.Title</span>
+                @if (item.Gone)
+                {
+                    <span class="badge @(item.Kind == SearchKind.Propagation ? "stage-badge" : "text-bg-secondary")">@(item.Kind switch { SearchKind.Propagation => Strings.Shared.SearchBadgeDone, SearchKind.Wish => Strings.Shared.SearchBadgeGot, _ => Strings.Shared.SearchBadgeGone })</span>
+                }
+            </div>
+            @if (item.Subtitle is not null)
+            {
+                <div class="item-sub">@item.Subtitle</div>
+            }
+            @if (item.Meta is not null)
+            {
+                <div class="item-meta">@item.Meta</div>
+            }
+        </div>
+    </a>;
+
+    private RenderFragment NoteRow(SearchItem item) => @<a class="item-card search-note search-stop" href="@item.Href" @onclick="OpenedAsync">
+        <div class="item-text">
+            <div class="item-meta">@NoteLine(item)</div>
+            <p class="search-snippet">@Marked(item.Note!)</p>
+        </div>
+    </a>;
+
+    private RenderFragment SimpleRow(SearchItem item) => @<a class="item-card search-stop" href="@item.Href" @onclick="OpenedAsync">
+        <div class="item-text">
+            <div class="item-name">@item.Title</div>
+            @if (item.Meta is not null)
+            {
+                <div class="item-meta">@item.Meta</div>
+            }
+        </div>
+    </a>;
+
+    // The reason a note matched, like which pest a case is about, goes on the same line
+    private string NoteLine(SearchItem item) =>
+        $"{Labels.Date(Time.LocalDay(item.Note!.Date))} · {item.Note.OwnerName} · {item.Note.Label}{(item.Meta is null ? "" : $" · {item.Meta}")}";
+
+    // The snippet with the matched stretches in bold
+    private static RenderFragment Marked(SearchNote note) => builder =>
+    {
+        var at = 0;
+        foreach (var range in note.Ranges)
+        {
+            builder.AddContent(0, note.Snippet[at..range.Start]);
+            builder.OpenElement(1, "strong");
+            builder.AddContent(2, note.Snippet.Substring(range.Start, range.Length));
+            builder.CloseElement();
+            at = range.Start + range.Length;
+        }
+        builder.AddContent(3, note.Snippet[at..]);
+    };
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (keys is not null)
+            {
+                await keys.InvokeVoidAsync("dispose");
+                await keys.DisposeAsync();
+            }
+            if (module is not null)
+                await module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+}

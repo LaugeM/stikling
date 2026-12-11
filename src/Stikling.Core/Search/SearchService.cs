@@ -80,7 +80,7 @@ public sealed class SearchService(
         var docs = new Dictionary<SearchKind, IReadOnlyList<SearchIndex.Doc>>
         {
             [SearchKind.Plant] = [.. allPlants.Select(p => PlantDoc(p, everyday, textFields))],
-            [SearchKind.Propagation] = [.. allPropagations.Select(p => PropagationDoc(p, everyday))],
+            [SearchKind.Propagation] = [.. allPropagations.Select(p => PropagationDoc(p, label, everyday))],
             [SearchKind.Wish] = [.. wishesTask.Result.Where(w => !w.IsDeleted).Select(WishDoc)],
             [SearchKind.Pot] = [.. potsTask.Result.Where(p => !p.IsDeleted).Select(PotDoc)],
             [SearchKind.Mix] = [.. mixesTask.Result.Where(m => !m.IsDeleted).Select(MixDoc)],
@@ -136,7 +136,7 @@ public sealed class SearchService(
         return new(item, names, Extras(plant.Notes, [.. before]));
     }
 
-    private static SearchIndex.Doc PropagationDoc(Propagation propagation, Func<string?, string?, string?, string?>? everyday)
+    private static SearchIndex.Doc PropagationDoc(Propagation propagation, Func<Enum, string> label, Func<string?, string?, string?, string?>? everyday)
     {
         var item = new SearchItem(SearchKind.Propagation, propagation.Id, propagation.DisplayName,
             Subtitle(propagation.Nickname, propagation.BotanicalName), null, !propagation.IsActive,
@@ -145,7 +145,8 @@ public sealed class SearchService(
             propagation.Cultivar, propagation.NameNote, propagation.BotanicalName, propagation.Source,
             everyday?.Invoke(propagation.Genus, PlantNames.SpeciesToLookUp(propagation.Species, propagation.NameQualifier), propagation.Cultivar));
 
-        List<SearchIndex.Extra> before = [];
+        List<SearchIndex.Extra> before =
+            [new SearchIndex.Extra(Has(label(propagation.Medium)), F(Strings.Shared.SearchMedium, label(propagation.Medium)))];
         if (CollectionNumbers.Normalize(propagation.CollectionNumber) is { } code)
             before.Add(new SearchIndex.Extra(word => CollectionNumbers.MatchesSearch(code, word), F(Strings.Shared.SearchNumber, code)));
         return new(item, names, Extras(propagation.Notes, [.. before]));
@@ -215,7 +216,7 @@ public sealed class SearchService(
     }
 
     private static SearchIndex.Doc PlaceDoc(Place place, string meta) =>
-        new(new SearchItem(SearchKind.Place, place.Id, place.Name, null, meta, false, $"plants?room={place.Id}"),
+        new(new SearchItem(SearchKind.Place, place.Id, place.Name, null, meta, false, $"rooms/{place.Id}"),
             Names(place.Name),
             []);
 
@@ -232,11 +233,11 @@ public sealed class SearchService(
         var notes = new List<SearchIndex.NoteDoc>();
 
         void Add(Guid id, string href, NoteSource source, DateTimeOffset date, SubjectType? ownerType, Guid ownerId,
-            string ownerName, string kind, params string?[] text)
+            string ownerName, string kind, IReadOnlyList<SearchIndex.Extra>? extras, params string?[] text)
         {
             var joined = SearchIndex.Collapse(string.Join(' ', text.Where(t => !string.IsNullOrWhiteSpace(t))));
             if (joined.Length > 0)
-                notes.Add(new(id, href, source, date, ownerType, ownerId, ownerName, kind, joined));
+                notes.Add(new(id, href, source, date, ownerType, ownerId, ownerName, kind, joined, extras ?? []));
         }
 
         // What owns a subject, if it's there and not deleted
@@ -283,7 +284,7 @@ public sealed class SearchService(
 
             var route = owner.Type == SubjectType.Plant ? "plants" : "propagations";
             Add(entry.Id, $"{route}/{entry.SubjectId}?entry={entry.Id}", NoteSource.Timeline, entry.OccurredAt, owner.Type,
-                entry.SubjectId, owner.Name, entry.Kind == TimelineKind.Note ? Strings.Shared.SearchLabelNote : Strings.Shared.SearchLabelUpdate, shown);
+                entry.SubjectId, owner.Name, entry.Kind == TimelineKind.Note ? Strings.Shared.SearchLabelNote : Strings.Shared.SearchLabelUpdate, null, shown);
         }
 
         var ownKinds = CareLabels.Lookup(allOwnCareKinds);
@@ -291,7 +292,7 @@ public sealed class SearchService(
         {
             if (plantsById.TryGetValue(log.PlantId, out var plant))
                 Add(log.Id, $"plants/{plant.Id}?tab=care&entry={log.Id}", NoteSource.PlantCare, time.MomentOn(log.OccurredOn),
-                    SubjectType.Plant, plant.Id, plant.DisplayName, CareLabels.For(log, ownKinds, label), log.Notes);
+                    SubjectType.Plant, plant.Id, plant.DisplayName, CareLabels.For(log, ownKinds, label), null, log.Notes);
         }
 
         // A finished propagation has no care sheet, so its care notes can't be shown and are left out
@@ -299,7 +300,7 @@ public sealed class SearchService(
         {
             if (!log.IsDeleted && propagationsById.TryGetValue(log.PropagationId, out var cutting) && cutting.IsActive)
                 Add(log.Id, $"propagations/{cutting.Id}?entry={log.Id}", NoteSource.PropagationCare, time.MomentOn(log.OccurredOn),
-                    SubjectType.Propagation, cutting.Id, cutting.DisplayName, label(log.Kind), log.Notes);
+                    SubjectType.Propagation, cutting.Id, cutting.DisplayName, label(log.Kind), null, log.Notes);
         }
 
         var liveProblems = new Dictionary<Guid, (Problem Problem, string Name, SubjectType Type)>();
@@ -309,14 +310,14 @@ public sealed class SearchService(
                 continue;
             liveProblems[problem.Id] = (problem, owner.Name, owner.Type);
             Add(problem.Id, $"problems/{problem.Id}", NoteSource.Problem, time.MomentOn(problem.StartedOn),
-                owner.Type, problem.SubjectId, owner.Name, Strings.Shared.SearchLabelProblem, problem.Note);
+                owner.Type, problem.SubjectId, owner.Name, Strings.Shared.SearchLabelProblem, null, problem.Note);
         }
 
         foreach (var update in allProblemUpdates)
         {
             if (!update.IsDeleted && liveProblems.TryGetValue(update.ProblemId, out var found))
                 Add(update.Id, $"problems/{update.ProblemId}?entry={update.Id}", NoteSource.ProblemUpdate,
-                    time.MomentOn(update.OccurredOn), found.Type, found.Problem.SubjectId, found.Name, Strings.Shared.SearchLabelProblem, update.Note);
+                    time.MomentOn(update.OccurredOn), found.Type, found.Problem.SubjectId, found.Name, Strings.Shared.SearchLabelProblem, null, update.Note);
         }
 
         // A case with one plant is named for the plant, else for the pest
@@ -340,7 +341,10 @@ public sealed class SearchService(
             }
 
             liveCases[item.Id] = (item, type, ownerId, name);
-            Add(item.Id, $"pests/{item.Id}", NoteSource.PestCase, time.MomentOn(item.StartedOn), type, ownerId, name, Strings.Shared.SearchLabelPests, item.Notes);
+            Add(item.Id, $"pests/{item.Id}", NoteSource.PestCase, time.MomentOn(item.StartedOn), type, ownerId, name,
+                Strings.Shared.SearchLabelPests,
+                [new SearchIndex.Extra(Has(label(item.Pest)), F(Strings.Shared.SearchPest, label(item.Pest)))],
+                item.Notes);
         }
 
         foreach (var treatment in allPestTreatments)
@@ -348,7 +352,7 @@ public sealed class SearchService(
             if (!treatment.IsDeleted && liveCases.TryGetValue(treatment.CaseId, out var found))
                 Add(treatment.Id, $"pests/{treatment.CaseId}?entry={treatment.Id}", NoteSource.PestTreatment,
                     time.MomentOn(treatment.OccurredOn), found.Type, found.OwnerId, found.Name, Strings.Shared.SearchLabelPests,
-                    treatment.Notes, treatment.What, treatment.Method);
+                    null, treatment.Notes, treatment.What, treatment.Method);
         }
 
         return notes;

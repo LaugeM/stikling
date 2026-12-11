@@ -27,9 +27,11 @@
             Stikling
         </a>
         <div class="header-actions">
-        <NavLink class="header-link" href="search" aria-label="@Strings.Layout.Search" title="@Strings.Layout.Search">
+        @* The link still goes to /search, but a click opens Search over the page instead *@
+        <a class="header-link @(SearchActive ? "active" : null)" href="search" aria-label="@Strings.Layout.Search" title="@Strings.Layout.Search" aria-current="@(SearchActive ? "page" : null)"
+           @onclick="OpenSearchFromLink" @onclick:preventDefault>
             <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Search</svg>
-        </NavLink>
+        </a>
         </div>
     </header>
 
@@ -41,6 +43,7 @@
     <TourCard />
 
     <ShortcutsSheet @bind-Open="shortcutsOpen" />
+    <SearchOverlay @bind-Open="searchOpen" />
 
     @* Reads out what pages say with Announcer, like saved and undone *@
     <LiveRegion />
@@ -60,12 +63,14 @@
             <img src="icon-192.png" alt="" width="28" height="28" />
             Stikling
         </a>
-        @* A quiet field rather than a row, since it works from anywhere. The / key opens it too. *@
-        <NavLink class="app-nav-search" href="search">
+        @* A quiet field rather than a row, since it works from anywhere. The / key opens it too.
+           The link still goes to /search, but a click opens Search over the page instead. *@
+        <a class="app-nav-search @(SearchActive ? "active" : null)" href="search" aria-current="@(SearchActive ? "page" : null)"
+           @onclick="OpenSearchFromLink" @onclick:preventDefault>
             <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Search</svg>
             <span>@Strings.Layout.Search</span>
             <kbd aria-hidden="true">/</kbd>
-        </NavLink>
+        </a>
 
         @* The five tabs on a phone. On a wide screen the same rows lead the side menu, and More is left out,
            since the groups under them take its place. *@
@@ -287,10 +292,25 @@
     private IJSObjectReference? shortcutsModule;
     private IJSObjectReference? shortcuts;
     private bool shortcutsOpen;
+    private bool searchOpen;
 
-    /// <summary>Called by the / key when the person isn't typing and Search isn't open.</summary>
+    // The search links keep working as links to /search, so they light up there like NavLink would make them
+    private bool SearchActive => Navigation.ToBaseRelativePath(Navigation.Uri).StartsWith("search", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Called by the / key when the person isn't typing and Search isn't open: it opens over the page.</summary>
     [JSInvokable]
-    public void OpenSearch() => Navigation.NavigateTo("search");
+    // On the Search page its own box is already there, so a second one doesn't open over it
+    private void OpenSearchFromLink()
+    {
+        if (MenuSections.Of(Navigation.ToBaseRelativePath(Navigation.Uri)) != MenuSection.Search)
+            searchOpen = true;
+    }
+
+    public void OpenSearch()
+    {
+        searchOpen = true;
+        StateHasChanged();
+    }
 
     /// <summary>Called by the N key when the person isn't typing or in the middle of a form.</summary>
     [JSInvokable]

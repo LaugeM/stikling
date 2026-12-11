@@ -321,6 +321,36 @@
   <data name="SearchHelpFor" xml:space="preserve">
     <value>Søg i Hjælp efter '{0}'</value>
   </data>
+  <data name="SearchGroupPages" xml:space="preserve">
+    <value>I appen</value>
+  </data>
+  <data name="SearchAllPages" xml:space="preserve">
+    <value>Alt i appen</value>
+  </data>
+  <data name="SearchDictionaryNames_One" xml:space="preserve">
+    <value>1 navn i planteordbogen</value>
+  </data>
+  <data name="SearchDictionaryNamesMany" xml:space="preserve">
+    <value>Over 100 navne i planteordbogen</value>
+  </data>
+  <data name="SearchDictionaryNames_Other" xml:space="preserve">
+    <value>{0} navne i planteordbogen</value>
+  </data>
+  <data name="SearchDictionaryShow" xml:space="preserve">
+    <value>Vis</value>
+  </data>
+  <data name="SearchDictionaryAll" xml:space="preserve">
+    <value>Se alle i planteordbogen</value>
+  </data>
+  <data name="SearchHelpAll" xml:space="preserve">
+    <value>Søg i Hjælp efter "{0}" ({1})</value>
+  </data>
+  <data name="SearchAnswer_One" xml:space="preserve">
+    <value>{0} svar</value>
+  </data>
+  <data name="SearchAnswer_Other" xml:space="preserve">
+    <value>{0} svar</value>
+  </data>
   <data name="SearchGroupPlants" xml:space="preserve">
     <value>Planter</value>
   </data>

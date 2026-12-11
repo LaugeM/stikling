@@ -1,0 +1,50 @@
+/* Search over the page: the whole screen on a phone, a box near the top on a wide screen,
+   with the page dimmed behind it */
+.search-overlay {
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0.75rem 1rem 1rem;
+    border: 0;
+    border-radius: 0;
+    background: var(--pa-bg);
+    color: var(--pa-text);
+    overflow-y: auto;
+}
+
+.search-overlay::backdrop {
+    background: rgb(15 26 19 / 0.45);
+}
+
+/* In the box the search takes the full width of it */
+.search-overlay :is(.search-box, .search-hint, .search-results) {
+    max-width: none;
+}
+
+@media (min-width: 64rem) {
+    .search-overlay {
+        width: 48rem;
+        height: auto;
+        max-height: 80dvh;
+        margin: 10vh auto 0;
+        padding: 1rem 1.25rem 1.25rem;
+        border: 1px solid var(--pa-border);
+        border-radius: 0.9rem;
+        background: var(--pa-surface);
+        box-shadow: 0 12px 32px rgb(0 0 0 / 0.2);
+    }
+}
+
+/* Close sits above the box, at the right, where a thumb reaches it */
+.search-overlay-head {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 0.25rem;
+}
+
+.search-overlay-close {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+}

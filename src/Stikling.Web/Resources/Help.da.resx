@@ -115,7 +115,7 @@
     <value>Kan jeg søge i det hele på én gang?</value>
   </data>
   <data name="SearchEverythingAtOnceA1" xml:space="preserve">
-    <value>Tryk på lupen øverst, eller på &lt;em&gt;Søg&lt;/em&gt; i menuen på en computer, hvor du også kan åbne den med tasten /. Den søger i dine planter, stiklinger, ønsker, potter, blandinger, gødninger, produkter, rum og tags og i noterne i alle historikker, plejelogs, problemer og skadedyrssager. Den finder også grupper og navne i planteordbogen. Tryk på en note for at gå til den. Noterne bliver søgt igennem når hvert ord du skriver, har mindst to bogstaver. Søgefelterne på siderne Planter, Stiklinger og Ønskeliste søger stadig kun i deres egen liste.</value>
+    <value>Tryk på lupen øverst, eller på &lt;em&gt;Søg&lt;/em&gt; i menuen på en computer, hvor du også kan åbne den med tasten /. Den åbner oven på den side du står på, og søger i appens egne sider, dine planter, stiklinger, ønsker, potter, blandinger, gødninger, produkter, rum og tags og i noterne i alle historikker, plejelogs, problemer og skadedyrssager. Den finder også svar på Hjælp-siden, og grupper og navne i planteordbogen. Tryk på en note for at gå til den. Noterne bliver søgt igennem når hvert ord du skriver, har mindst to bogstaver. Søgefelterne på siderne Planter, Stiklinger og Ønskeliste søger stadig kun i deres egen liste.</value>
   </data>
   <data name="OtherLanguageQ" xml:space="preserve">
     <value>Kan jeg bruge Stikling på et andet sprog?</value>
@@ -521,6 +521,9 @@
   </data>
   <data name="HappensWhenUnpackOrderA1" xml:space="preserve">
     <value>Tryk på &lt;em&gt;Pak ud&lt;/em&gt; på bestillingen, og sæt flueben ved det der kom. For hver ting vælger du om det er en plante eller en stikling og hvordan den kom, og hvilket rum de skal stå i. Hver ting bliver lagt ind med sælgeren, prisen og den dag den kom. Det der ikke kom, kan markeres &lt;em&gt;Kom ikke&lt;/em&gt;, eller blive stående som undervejs, til det kommer. Bestillingen står som ankommet, når alt er pakket ud eller markeret. Fragten bliver på bestillingen og lægges ikke oven i prisen på planterne. Sletter du en bestilling, bliver de planter, der er lavet ud fra den.</value>
+  </data>
+  <data name="SectionRoomsLightMaps" xml:space="preserve">
+    <value>Rum, lys og kort</value>
   </data>
   <data name="SectionPropagations" xml:space="preserve">
     <value>Stiklinger</value>
@@ -1151,6 +1154,9 @@
   </data>
   <data name="TopicPlants" xml:space="preserve">
     <value>Planter</value>
+  </data>
+  <data name="TopicRoomsLightMaps" xml:space="preserve">
+    <value>Rum, lys og kort</value>
   </data>
   <data name="TopicPropagations" xml:space="preserve">
     <value>Stiklinger</value>

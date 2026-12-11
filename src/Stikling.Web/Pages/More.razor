@@ -73,7 +73,7 @@
     {
         pestCount = await Pests.CountAsync();
         groups = [.. AppPages.All
-            .Where(entry => Allowed(entry))
+            .Where(entry => entry.OnMore && Allowed(entry))
             .GroupBy(entry => entry.Group)
             .OrderBy(group => group.Key)
             .Select(group => (group.Key, (IReadOnlyList<AppPage>)[.. group]))];

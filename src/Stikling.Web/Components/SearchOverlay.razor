@@ -1,0 +1,97 @@
+@* Search as a box over the page that is showing, opened by the search links in the menu or the /
+   key. It is a native <dialog> like the sheets, so Escape, the dimmed page and focus going back to
+   what opened it all come from the browser; sheet.js does the opening and closing. On a phone it
+   fills the screen, on a wide screen it is a box near the top. *@
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<dialog class="search-overlay" @ref="dialog" aria-label="@Strings.Layout.Search">
+    @if (Open)
+    {
+        @* A fresh panel each time it opens, so the box is empty and focused *@
+        @* A touch screen has no Escape key, and on a phone the box covers the whole page *@
+        <div class="search-overlay-head">
+            <button type="button" class="btn btn-link link-action search-overlay-close" @onclick="CloseAsync">@Strings.Common.Close</button>
+        </div>
+        <SearchPanel InOverlay="true" OnClose="CloseAsync" />
+    }
+</dialog>
+
+@code {
+    [Parameter]
+    public bool Open { get; set; }
+
+    [Parameter]
+    public EventCallback<bool> OpenChanged { get; set; }
+
+    private ElementReference dialog;
+    private IJSObjectReference? module;
+    private DotNetObjectReference<SearchOverlay>? self;
+    private bool shown;
+    private int generation;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Open == shown)
+            return;
+
+        shown = Open;
+        try
+        {
+            module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/sheet.js");
+            if (Open)
+            {
+                self ??= DotNetObjectReference.Create(this);
+                await module.InvokeVoidAsync("open", dialog, self, ++generation);
+            }
+            else
+            {
+                await module.InvokeVoidAsync("close", dialog);
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is going away
+        }
+    }
+
+    /// <summary>Called by the browser when the box closed itself: Escape, back, or a click on the dimmed page.</summary>
+    [JSInvokable]
+    public async Task Closed(int closedGeneration)
+    {
+        if (!shown || closedGeneration != generation)
+            return;
+        shown = false;
+        await OpenChanged.InvokeAsync(false);
+    }
+
+    private async Task CloseAsync()
+    {
+        try
+        {
+            if (module is not null)
+                await module.InvokeVoidAsync("close", dialog);
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is going away
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (module is not null)
+            {
+                await module.InvokeVoidAsync("release", dialog);
+                await module.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is going away
+        }
+        self?.Dispose();
+    }
+}

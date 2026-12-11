@@ -424,6 +424,44 @@
     <value>Search Help for '{0}'</value>
     <comment>Link in the results. {0} is what was typed.</comment>
   </data>
+  <data name="SearchGroupPages" xml:space="preserve">
+    <value>In the app</value>
+    <comment>Heading of the group of the app's own pages in the search results.</comment>
+  </data>
+  <data name="SearchAllPages" xml:space="preserve">
+    <value>Everything in the app</value>
+    <comment>Heading over every page of the app, shown when the search box is empty.</comment>
+  </data>
+  <data name="SearchDictionaryNames_One" xml:space="preserve">
+    <value>1 name in the plant dictionary</value>
+  </data>
+  <data name="SearchDictionaryNamesMany" xml:space="preserve">
+    <value>Over 100 names in the plant dictionary</value>
+  </data>
+  <data name="SearchDictionaryNames_Other" xml:space="preserve">
+    <value>{0} names in the plant dictionary</value>
+    <comment>One row in the results for the plant dictionary. {0} is how many names matched.</comment>
+  </data>
+  <data name="SearchDictionaryShow" xml:space="preserve">
+    <value>Show</value>
+    <comment>Button that expands the dictionary matches in the results.</comment>
+  </data>
+  <data name="SearchDictionaryAll" xml:space="preserve">
+    <value>See all in the plant dictionary</value>
+    <comment>Last row of the expanded dictionary matches in the results.</comment>
+  </data>
+  <data name="SearchHelpAll" xml:space="preserve">
+    <value>Search Help for "{0}" ({1})</value>
+    <comment>Last row of the Help group in the results. {0} is what was typed, {1} how many answers match.</comment>
+  </data>
+  <data name="SearchAnswer_One" xml:space="preserve">
+    <value>{0} answer</value>
+    <comment>How many Help answers matched a search. Used for exactly 1. {0} is the number.</comment>
+  </data>
+  <data name="SearchAnswer_Other" xml:space="preserve">
+    <value>{0} answers</value>
+    <comment>How many Help answers matched a search. Used for any other number, including 0. {0} is the number.</comment>
+  </data>
   <data name="SearchGroupPlants" xml:space="preserve">
     <value>Plants</value>
     <comment>Heading of a group of results.</comment>
