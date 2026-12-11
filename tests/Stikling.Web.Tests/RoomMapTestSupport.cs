@@ -13,7 +13,9 @@ using Stikling.Core.Rooms;
 using Stikling.Core.Settings;
 using Stikling.Core.Timeline;
 using Stikling.Web.Services;
-using RoomMapEditPage = Stikling.Web.Pages.RoomMapEdit;
+using HomeMapEditPage = Stikling.Web.Pages.HomeMapEdit;
+using HomeMapPage = Stikling.Web.Pages.HomeMap;
+using RoomMapEditPage =Stikling.Web.Pages.RoomMapEdit;
 using RoomMapPage = Stikling.Web.Pages.RoomMap;
 
 namespace Stikling.Web.Tests;
@@ -52,6 +54,12 @@ public abstract class RoomMapTestSupport : BunitContext, IAsyncLifetime
         Drawing = homemap.SetupModule("attach", _ => true);
         Drawing.Mode = JSRuntimeMode.Loose;
 
+        // The map of the whole home talks to its own module the same way
+        var homeview = JSInterop.SetupModule("./js/homeview.js");
+        homeview.Mode = JSRuntimeMode.Loose;
+        HomeDrawingScript = homeview.SetupModule("attach", _ => true);
+        HomeDrawingScript.Mode = JSRuntimeMode.Loose;
+
         var pageScripts = JSInterop.SetupModule("./js/page.js");
         pageScripts.Mode = JSRuntimeMode.Loose;
 
@@ -83,6 +91,7 @@ public abstract class RoomMapTestSupport : BunitContext, IAsyncLifetime
         Services.AddSingleton(new PlaceMoves(placeStore, plantStore, propagationStore, timelineStore,
             plantService, propagationService, lightService));
         Services.AddScoped(_ => new RoomMapView(JSInterop.JSRuntime));
+        Services.AddScoped(_ => new HomeMapView(JSInterop.JSRuntime));
         Services.AddScoped(_ => new PageScripts(JSInterop.JSRuntime));
         Services.AddSingleton(Sync());
 
@@ -131,6 +140,28 @@ public abstract class RoomMapTestSupport : BunitContext, IAsyncLifetime
 
     /// <summary>What the drawing was told, which is what the script would have been told.</summary>
     protected BunitJSModuleInterop Drawing { get; }
+
+    /// <summary>What the drawing of the whole home was told.</summary>
+    protected BunitJSModuleInterop HomeDrawingScript { get; }
+
+    /// <summary>The map of the whole home, as someone with this role sees it. A query is set with <see cref="Navigate"/>.</summary>
+    protected IRenderedComponent<HomeMapPage> HomePage(MemberAccess? access = null) =>
+        Render<HomeMapPage>(parameters =>
+        {
+            if (access is not null)
+                parameters.AddCascadingValue(access!);
+        });
+
+    /// <summary>The page for arranging the rooms of the home.</summary>
+    protected IRenderedComponent<HomeMapEditPage> ArrangeHomePage() => Render<HomeMapEditPage>();
+
+    /// <summary>A room with a size, so a few of them fit side by side in a row nobody arranged.</summary>
+    protected async Task<Place> AddSizedRoomAsync(string name, double width = 2, double depth = 2)
+    {
+        var room = await AddRoomAsync(name);
+        room.Map = new PlaceMap { Width = width, Depth = depth };
+        return room;
+    }
 
     /// <summary>The map of a room, or of a spot in one, as someone with this role sees it.</summary>
     protected IRenderedComponent<RoomMapPage> MapPage(Guid id, MemberAccess? access = null) =>

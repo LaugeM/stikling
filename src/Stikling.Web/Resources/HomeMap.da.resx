@@ -369,4 +369,82 @@
   <data name="OpenCutting" xml:space="preserve">
     <value>Åbn stikling</value>
   </data>
+  <data name="HomeTitle" xml:space="preserve">
+    <value>Kort over hjemmet</value>
+  </data>
+  <data name="HomeRowDetail" xml:space="preserve">
+    <value>Alle rum på ét kort</value>
+  </data>
+  <data name="WholeHome" xml:space="preserve">
+    <value>Hele hjemmet</value>
+  </data>
+  <data name="HomeSomeGuessed" xml:space="preserve">
+    <value>Nogle af rummene er ikke placeret endnu.</value>
+  </data>
+  <data name="HomeBarLabel" xml:space="preserve">
+    <value>Sådan ser du hjemmet</value>
+  </data>
+  <data name="HomeListHeading" xml:space="preserve">
+    <value>Rum</value>
+  </data>
+  <data name="HomeHere" xml:space="preserve">
+    <value>Her</value>
+  </data>
+  <data name="HomeIsIn" xml:space="preserve">
+    <value>{0} står i {1}.</value>
+  </data>
+  <data name="HomeNotIn" xml:space="preserve">
+    <value>{0} står ikke i nogen af rummene her.</value>
+  </data>
+  <data name="HomeShowInRoom" xml:space="preserve">
+    <value>Vis den i rummet</value>
+  </data>
+  <data name="HomeNoRooms" xml:space="preserve">
+    <value>Der er ingen rum endnu.</value>
+  </data>
+  <data name="HomeAddRooms" xml:space="preserve">
+    <value>Tilføj rum</value>
+  </data>
+  <data name="HomeEditTitle" xml:space="preserve">
+    <value>Indret hjemmet</value>
+  </data>
+  <data name="HomeRoomToMove" xml:space="preserve">
+    <value>Rum der skal flyttes</value>
+  </data>
+  <data name="HomeEditHint" xml:space="preserve">
+    <value>Rummene står i rækker bagfra og frem, og hver række starter fra venstre.</value>
+  </data>
+  <data name="HomeWhere" xml:space="preserve">
+    <value>Række {0} af {1} bagfra, nummer {2} af {3} fra venstre.</value>
+  </data>
+  <data name="HomeMoved" xml:space="preserve">
+    <value>{0}: række {1} af {2} bagfra, nummer {3} af {4} fra venstre.</value>
+  </data>
+  <data name="HomeTurnedBack" xml:space="preserve">
+    <value>{0} er drejet. Bagvæggen er nu bagest.</value>
+  </data>
+  <data name="HomeTurnedRight" xml:space="preserve">
+    <value>{0} er drejet. Bagvæggen er nu til højre.</value>
+  </data>
+  <data name="HomeTurnedFront" xml:space="preserve">
+    <value>{0} er drejet. Bagvæggen er nu forrest.</value>
+  </data>
+  <data name="HomeTurnedLeft" xml:space="preserve">
+    <value>{0} er drejet. Bagvæggen er nu til venstre.</value>
+  </data>
+  <data name="HomeMoveLabel" xml:space="preserve">
+    <value>Flyt {0}</value>
+  </data>
+  <data name="HomeChangeSize" xml:space="preserve">
+    <value>Ret størrelsen på {0}</value>
+  </data>
+  <data name="HomeUnsaved" xml:space="preserve">
+    <value>De rum du har flyttet, er ikke gemt endnu.</value>
+  </data>
+  <data name="HomeSaveAndGo" xml:space="preserve">
+    <value>Gem og gå videre</value>
+  </data>
+  <data name="HomeGoWithoutSaving" xml:space="preserve">
+    <value>Gå videre uden at gemme</value>
+  </data>
 </root>

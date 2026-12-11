@@ -344,12 +344,50 @@ public sealed class RoomService(
             // it reached this device after arranging began
             tidied.ExtensionData = place.Map?.ExtensionData is { Count: > 0 } stored ? new(stored) : null;
 
+            // Where the room is in the home is arranged on the map of the home, not here
+            PutInHome(tidied, place.Map);
+
             if (SameMap(place.Map ?? new PlaceMap(), tidied))
                 continue;
             place.Map = tidied;
             await places.SaveAsync(place);
         }
     }
+
+    /// <summary>What the map of the home needs.</summary>
+    public async Task<HomeScene> GetHomeAsync() =>
+        HomeMap.Build(
+            await places.GetPlacesAsync(), await plants.GetAllAsync(), await propagations.GetAllAsync(),
+            containers: pots is null ? null : await pots.GetContainersAsync());
+
+    /// <summary>
+    /// Saves where the rooms are on the map of the home. Only the ones that changed are saved, and a room
+    /// that is gone, merged into another or left behind in a move house is skipped.
+    /// </summary>
+    public async Task SaveHomeAsync(IReadOnlyList<HomePlace> home)
+    {
+        // Read fresh, so nothing else about a room goes back to how it was when arranging began
+        var rooms = (await places.GetPlacesAsync()).CurrentRooms.ToDictionary(r => r.Id);
+        foreach (var at in home)
+        {
+            if (!rooms.TryGetValue(at.RoomId, out var room))
+                continue;
+
+            var map = room.Map?.Copy() ?? new PlaceMap();
+            (map.HomeRow, map.HomeColumn, map.HomeTurn) = (at.Row, at.Column, at.Turn);
+            HomeMap.Tidy(map);
+
+            if (room.Map is { } stored
+                && (stored.HomeRow, stored.HomeColumn, stored.HomeTurn ?? 0) == (map.HomeRow, map.HomeColumn, map.HomeTurn ?? 0))
+                continue;
+            room.Map = map;
+            await places.SaveAsync(room);
+        }
+    }
+
+    /// <summary>Gives a map the place in the home that another one has. All of it, so it is never half of each.</summary>
+    private static void PutInHome(PlaceMap map, PlaceMap? from) =>
+        (map.HomeRow, map.HomeColumn, map.HomeTurn) = (from?.HomeRow, from?.HomeColumn, from?.HomeTurn);
 
     private async Task MergeAsync(Place from, Place into)
     {
@@ -379,6 +417,11 @@ public sealed class RoomService(
             changed = true;
         }
 
+        // The place that stays keeps its place in the home, and takes the other one's when it has none
+        var home = into.Map is { } own && (own.HomeRow ?? own.HomeColumn) is not null ? own.Copy()
+            : from.Map is { HomeRow: not null, HomeColumn: not null } ? from.Map.Copy()
+            : null;
+
         // A map that doesn't say how the place is laid out gives way too, and only adds what else is on it
         if (from.Map is { } theirs && !RoomMap.IsArranged(into.Map, into.IsSpot)
             && (into.Map is null || RoomMap.IsArranged(theirs, from.IsSpot)))
@@ -398,6 +441,13 @@ public sealed class RoomService(
             into.Map ??= new PlaceMap();
             foreach (var (key, value) in added)
                 changed |= (into.Map.ExtensionData ??= []).TryAdd(key, value);
+        }
+
+        if (home is not null)
+        {
+            into.Map ??= new PlaceMap();
+            changed |= (into.Map.HomeRow, into.Map.HomeColumn, into.Map.HomeTurn) != (home.HomeRow, home.HomeColumn, home.HomeTurn);
+            PutInHome(into.Map, home);
         }
 
         if (changed)

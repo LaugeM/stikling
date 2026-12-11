@@ -75,10 +75,10 @@ public sealed class RoomMapView(IJSRuntime js) : JsModule(js, "./js/homemap.js")
     }
 
     // Which of the drawings a plant gets. It comes from the id, so a plant looks the same every time.
-    private static int LookOf(Guid id) => id.ToByteArray().Aggregate(0, (sum, b) => (sum * 31 + b) % 1000);
+    internal static int LookOf(Guid id) => id.ToByteArray().Aggregate(0, (sum, b) => (sum * 31 + b) % 1000);
 
     // How the script draws it: a plant, a glass, a box or a pot
-    private static string ShapeOf(MapItem item) => item.Shape switch
+    internal static string ShapeOf(MapItem item) => item.Shape switch
     {
         MapShape.Glass => "glass",
         MapShape.Box => "box",
@@ -86,5 +86,5 @@ public sealed class RoomMapView(IJSRuntime js) : JsModule(js, "./js/homemap.js")
         _ => "plant"
     };
 
-    private static string Camel(string name) => char.ToLowerInvariant(name[0]) + name[1..];
+    internal static string Camel(string name) => char.ToLowerInvariant(name[0]) + name[1..];
 }

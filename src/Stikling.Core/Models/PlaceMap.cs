@@ -45,6 +45,18 @@ public sealed class PlaceMap
     public int? Levels { get; set; }
 
     /// <summary>
+    /// Which row of rooms a room is in on the map of the home, 0 at the back. A room has a place there
+    /// when it has both this and <see cref="HomeColumn"/>.
+    /// </summary>
+    public int? HomeRow { get; set; }
+
+    /// <summary>Its number in the row on the map of the home, 0 at the left.</summary>
+    public int? HomeColumn { get; set; }
+
+    /// <summary>How many quarter turns clockwise, seen from above, it is turned on the map of the home. Null is 0.</summary>
+    public int? HomeTurn { get; set; }
+
+    /// <summary>
     /// Fields this version of the app doesn't know, kept so that saving the place doesn't erase
     /// what a newer version added on another device.
     /// </summary>
@@ -63,6 +75,9 @@ public sealed class PlaceMap
         Y = Y,
         Raised = Raised,
         Levels = Levels,
+        HomeRow = HomeRow,
+        HomeColumn = HomeColumn,
+        HomeTurn = HomeTurn,
         ExtensionData = ExtensionData is { } data ? new(data) : null
     };
 }

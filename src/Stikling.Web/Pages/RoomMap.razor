@@ -85,6 +85,10 @@ else
             {
                 <button type="button" class="btn btn-outline-primary map-out" @onclick="ZoomOut">@Strings.HomeMap.WholeRoom</button>
             }
+            else if (WholeHomeHref is { } wholeHome)
+            {
+                <a class="btn btn-outline-primary map-out" href="@wholeHome">@Strings.HomeMap.WholeHome</a>
+            }
             <button type="button" class="btn btn-outline-primary map-turn" aria-label="@TurnLabel" title="@TurnLabel" @onclick="TurnAsync">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.2M20 4v7h-7" /></svg>
                 <span class="map-turn-text">@TurnLabel</span>
@@ -392,6 +396,12 @@ else
             return ($"propagations/{cuttingId}", cutting.ListName);
         return found is null ? ("rooms-and-tags", Strings.Shared.RoomsTitle) : ($"rooms/{found.Room.Id}", found.Room.Name);
     }
+
+    // Out to the map of the whole home, keeping the plant the map was opened for. Not while moving something, and not
+    // from a room left behind or when this is the only room.
+    private string? WholeHomeHref =>
+        moving is not null || data is not { Room.LeftOn: null } here || here.Places.CurrentRooms.Skip(1).FirstOrDefault() is null ? null
+        : $"map?room={here.Room.Id}" + (PlantId is { } plant ? $"&plant={plant}" : PropagationId is { } cutting ? $"&propagation={cutting}" : "");
 
     private string? GuessLine =>
         scene is not { Spots.Count: > 0 } here ? null

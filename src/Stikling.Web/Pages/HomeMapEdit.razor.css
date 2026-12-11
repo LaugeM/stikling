@@ -1,0 +1,155 @@
+/* Arranging the home, laid out as arranging a room is (RoomMapEdit.razor.css) */
+
+.arrange-head h1 {
+    margin-bottom: 0.25rem;
+}
+
+.arrange-hint {
+    margin-bottom: 0.75rem;
+    font-size: 0.875rem;
+    color: var(--pa-muted);
+}
+
+/* On a phone the drawing stays at the top while the choices scroll under it, so it follows along */
+.arrange-stage {
+    position: sticky;
+    top: var(--pa-header-height);
+    z-index: 4;
+    height: clamp(12rem, 36dvh, 24rem);
+    margin-inline: calc(-1 * var(--pa-gutter));
+    background: var(--pa-bg);
+    border-bottom: 1px solid var(--pa-border);
+}
+
+/* A phone held sideways is too low to give a third of it away */
+@media (max-height: 30rem) {
+    .arrange-stage {
+        position: static;
+        height: 60dvh;
+    }
+}
+
+.arrange-form {
+    padding-block: 0.75rem 1rem;
+}
+
+.arrange-chips {
+    margin-bottom: 0.85rem;
+}
+
+.arrange-form .chip {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    overflow-wrap: anywhere;
+    text-align: left;
+}
+
+.arrange-room {
+    margin: 0;
+    font-family: var(--pa-font-display);
+    font-size: 1.125rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.arrange-room:focus:not(:focus-visible) {
+    outline: none;
+}
+
+.arrange-where {
+    margin: 0.15rem 0 0.85rem;
+    font-size: 0.875rem;
+    color: var(--pa-muted);
+}
+
+/* Left and Right, Farther and Closer in pairs, and Turn under them on its own */
+.arrange-moves {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+}
+
+.arrange-moves .btn {
+    display: grid;
+    place-items: center;
+    min-height: 2.75rem;
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+}
+
+.arrange-move-turn {
+    grid-column: 1 / -1;
+}
+
+.arrange-size {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    margin-top: 0.75rem;
+    padding: 0;
+    text-align: left;
+}
+
+/* Before going to a room's own Arrange with the home not saved */
+.arrange-ask {
+    margin-top: 0.85rem;
+    padding: 0.7rem 0.85rem;
+    background: var(--pa-green-soft);
+    border-radius: 0.75rem;
+}
+
+.arrange-ask p {
+    margin: 0;
+}
+
+.arrange-ask-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.6rem;
+}
+
+.arrange-ask-actions .btn {
+    display: grid;
+    place-items: center;
+    min-height: 2.75rem;
+}
+
+.empty-state .btn {
+    display: inline-grid;
+    place-items: center;
+    min-height: 2.75rem;
+}
+
+:root[data-large-buttons] .arrange-form .chip,
+:root[data-large-buttons] .arrange-form .btn,
+:root[data-large-buttons] .arrange-size,
+:root[data-large-buttons] .empty-state .btn {
+    min-height: 3.25rem;
+}
+
+@media (min-width: 64rem) {
+    .arrange-page {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) clamp(22rem, 30%, 30rem);
+        column-gap: clamp(1.5rem, 2.5%, 2.5rem);
+        align-items: start;
+    }
+
+    .arrange-head {
+        grid-column: 1 / -1;
+    }
+
+    .arrange-stage {
+        position: sticky;
+        top: 1rem;
+        height: max(22rem, calc(100dvh - 14rem));
+        margin-inline: 0;
+        background: none;
+        border: 0;
+    }
+
+    .arrange-form {
+        padding-top: 0;
+    }
+}

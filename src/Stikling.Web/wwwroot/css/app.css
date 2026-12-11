@@ -4791,3 +4791,152 @@ dd > a[href^="plants/"] {
 .stock-confirm .btn {
     min-height: 2.75rem;
 }
+
+/* --- The maps: a room's (RoomDrawing) and the home's (HomeDrawing) ---
+   The colours of what they draw, kept here so both drawings have the same. Their rules are in each component's CSS. */
+
+.room-drawing,
+.home-drawing {
+    --map-floor: #efe6d8;
+    --map-plank: #e3d8c5;
+    --map-wall: #f3f6f1;
+    --map-wall-side: #e8ede7;
+    --map-skirting: #fbfcfa;
+    --map-edge: #c9d1c8;
+    --map-pane: #cfe6f3;
+    --map-frame: #a9bfc6;
+    --map-window-line: #8fc3e0;
+
+    /* What the furniture is made of. Its sides are the same colour mixed with the shade. */
+    --map-wood: #d9c3a5;
+    --map-sill: #e9e4da;
+    --map-mat: #dbe6d8;
+    --map-bed: #b08a63;
+    --map-soil: #6b5342;
+    --map-post: #8d7453;
+    --map-shade: #2a2117;
+    --map-line: rgb(42 33 23 / 0.16);
+    --map-dash: var(--pa-muted);
+
+    --map-clay: var(--pa-clay);
+    --map-rim: #c96f4a;
+    --map-shadow: rgb(42 33 23 / 0.14);
+    --map-green-0: #2f7d4f;
+    --map-green-1: #3f9160;
+    --map-green-2: #5aa572;
+    --map-green-3: #256a41;
+    --map-green-4: #7bb48a;
+    --map-leaf-dark: #17351f;
+    --map-leaf-light: #f2f7dc;
+    --map-leaf-edge: none;
+
+    --map-pick: var(--pa-green-dark);
+    --map-hairline: 0.7px;
+}
+
+:root[data-bs-theme="dark"] :is(.room-drawing, .home-drawing) {
+    --map-floor: #2d2a21;
+    --map-plank: #37332a;
+    --map-wall: #1d2721;
+    --map-wall-side: #19221d;
+    --map-skirting: #28342d;
+    --map-edge: #3d4b42;
+    --map-pane: #27404c;
+    --map-frame: #48616b;
+    --map-window-line: #4f89a5;
+
+    --map-wood: #84704f;
+    --map-sill: #67675a;
+    --map-mat: #2f3f34;
+    --map-bed: #6f5238;
+    --map-soil: #3b2d22;
+    --map-post: #a58c67;
+    --map-shade: #0d0f0b;
+    --map-line: rgb(8 12 9 / 0.45);
+
+    --map-clay: #c46a45;
+    --map-rim: #d67f5a;
+    --map-shadow: rgb(8 12 9 / 0.35);
+    --map-green-0: #57a876;
+    --map-green-1: #68ba88;
+    --map-green-2: #83c998;
+    --map-green-3: #479365;
+    --map-green-4: #9dd3ab;
+    --map-leaf-dark: #10291a;
+}
+
+/* Higher contrast: every shape gets an edge, and what was a hairline is a line */
+:root[data-contrast="more"] :is(.room-drawing, .home-drawing) {
+    --map-floor: #f3ead9;
+    --map-plank: #cbbb9f;
+    --map-wall: #ffffff;
+    --map-wall-side: #f1f5f0;
+    --map-edge: #3f4a43;
+    --map-frame: #3f4a43;
+    --map-window-line: #1f5f94;
+    --map-post: #5a4628;
+    --map-line: #3b3122;
+    --map-rim: #a85233;
+    --map-green-0: #1f6b3f;
+    --map-green-1: #2b7a4b;
+    --map-green-2: #3d8a59;
+    --map-green-3: #164f2e;
+    --map-green-4: #549a6c;
+    --map-leaf-edge: #0f2e1b;
+    --map-hairline: 1.2px;
+}
+
+:root[data-bs-theme="dark"][data-contrast="more"] :is(.room-drawing, .home-drawing) {
+    --map-floor: #24211a;
+    --map-plank: #4a4436;
+    --map-wall: #131a16;
+    --map-wall-side: #0e1411;
+    --map-skirting: #1d2721;
+    --map-edge: #a3b2a9;
+    --map-pane: #1c3540;
+    --map-frame: #a3b2a9;
+    --map-window-line: #8fc3e0;
+    --map-wood: #8a7350;
+    --map-post: #d9c3a5;
+    --map-line: #e5d9c4;
+    --map-rim: #f0a581;
+    --map-green-0: #74cf98;
+    --map-green-1: #86d9a7;
+    --map-green-2: #9fe3b8;
+    --map-green-3: #62bf88;
+    --map-green-4: #b9edc9;
+    --map-leaf-edge: #07120b;
+}
+
+/* Cuttings: the water in a glass, its roots, and a small see-through pot */
+.room-drawing,
+.home-drawing {
+    --map-water: #9fd0ea;
+    --map-root: #e4d5b4;
+    --map-nursery: #3b463f;
+}
+
+:root[data-bs-theme="dark"] :is(.room-drawing, .home-drawing) {
+    --map-water: #2f6582;
+    --map-root: #b5a37e;
+    --map-nursery: #c4d0c8;
+}
+
+/* The map of the home: an outdoor room has a deck of boards instead of a floor */
+.home-drawing {
+    --map-deck: #d8c8ad;
+    --map-deck-board: #bba684;
+}
+
+:root[data-bs-theme="dark"] .home-drawing {
+    --map-deck: #3b3427;
+    --map-deck-board: #2a251c;
+}
+
+:root[data-contrast="more"] .home-drawing {
+    --map-deck-board: #6f5d40;
+}
+
+:root[data-bs-theme="dark"][data-contrast="more"] .home-drawing {
+    --map-deck-board: #a58c67;
+}

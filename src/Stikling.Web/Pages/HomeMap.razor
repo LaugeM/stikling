@@ -1,0 +1,200 @@
+@page "/map"
+@layout WideLayout
+@inject RoomService RoomService
+@inject IPlantRepository PlantRepository
+@inject IPropagationRepository PropagationRepository
+@inject NavigationManager Navigation
+
+<PageTitle>@Strings.HomeMap.HomeTitle</PageTitle>
+<ReloadOnSync Reload="LoadAsync" />
+
+@* The back link waits for the load, so it never shows one place and then another *@
+@if (loaded)
+{
+    <a class="back-link" href="@back.Href">@back.Label</a>
+}
+
+@if (!loaded || home is null)
+{
+    <p class="text-body-secondary">@Strings.Shared.Loading</p>
+}
+else if (home.Rooms.Count == 0)
+{
+    <h1>@Strings.HomeMap.HomeTitle</h1>
+    <div class="empty-state mt-3">
+        <p>@Strings.HomeMap.HomeNoRooms</p>
+        <IfCan Edit><a class="btn btn-outline-primary mt-3" href="rooms-and-tags">@Strings.HomeMap.HomeAddRooms</a></IfCan>
+    </div>
+}
+else
+{
+    <div class="map-page page-full">
+        <div class="map-head">
+            <h1>@Strings.HomeMap.HomeTitle</h1>
+            <p class="map-guess">
+                @if (GuessLine is { } line)
+                {
+                    <span>@line</span>
+                }
+                @if (home.Rooms.Count > 1)
+                {
+                    <IfCan Edit><a class="link-action" href="map/edit">@Strings.HomeMap.Arrange</a></IfCan>
+                }
+            </p>
+        </div>
+
+        <div class="map-stage">
+            <HomeDrawing Home="home" View="view" RoomId="HereRoom" SpotId="found?.Spot" PlantId="found?.Item" OnPick="Open" @ref="drawing" />
+        </div>
+
+        <div class="map-bar" role="group" aria-label="@Strings.HomeMap.HomeBarLabel">
+            <div class="btn-group segmented" role="radiogroup" aria-label="@Strings.HomeMap.ViewLabel">
+                @foreach (var option in Views)
+                {
+                    <input type="radio" class="btn-check" name="home-view" id="home-view-@option" autocomplete="off"
+                           checked="@(option == view)" @onchange="() => view = option" />
+                    <label class="btn btn-outline-primary" for="home-view-@option">@RoomMapText.View(option)</label>
+                }
+            </div>
+            <button type="button" class="btn btn-outline-primary map-turn" aria-label="@Strings.HomeMap.Turn" title="@Strings.HomeMap.Turn" @onclick="TurnAsync">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.2M20 4v7h-7" /></svg>
+                <span class="map-turn-text">@Strings.HomeMap.Turn</span>
+            </button>
+        </div>
+
+        <div class="map-side">
+            @if (subject is { } named)
+            {
+                <div class="map-found">
+                    @if (found is { } at)
+                    {
+                        <p>@F(Strings.HomeMap.HomeIsIn, named.Name, at.Where)</p>
+                        <a class="link-action" href="@RoomHref(at.Room)">@Strings.HomeMap.HomeShowInRoom</a>
+                    }
+                    else
+                    {
+                        <p>@F(Strings.HomeMap.HomeNotIn, named.Name)</p>
+                    }
+                </div>
+            }
+
+            <h2 class="section-label">@Strings.HomeMap.HomeListHeading</h2>
+            <ul class="map-list">
+                @foreach (var room in home.Rooms)
+                {
+                    <li @key="room.Room.Id">
+                        <a class="map-row @(room.Room.Id == HereRoom ? "here" : null)" href="@RoomHref(room.Room.Id)">
+                            <span class="map-row-text">
+                                <span class="item-name">@room.Room.Name</span>
+                                <span class="map-row-count">
+                                    @RoomText.Held(room.Plants, room.Propagations)
+                                    @if (room.Room.Id == HereRoom)
+                                    {
+                                        <span class="map-here">@Strings.HomeMap.HomeHere</span>
+                                    }
+                                </span>
+                            </span>
+                            <svg class="map-row-chevron" viewBox="0 0 24 24" aria-hidden="true">@Icons.ChevronRight</svg>
+                        </a>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+}
+
+@code {
+    [CascadingParameter]
+    private MemberAccess Access { get; set; } = MemberAccess.Full(Guid.Empty);
+
+    /// <summary>The plant the map was opened for, from its room's map.</summary>
+    [SupplyParameterFromQuery(Name = "plant")]
+    public Guid? PlantId { get; set; }
+
+    /// <summary>The cutting the map was opened for, from its room's map.</summary>
+    [SupplyParameterFromQuery(Name = "propagation")]
+    public Guid? PropagationId { get; set; }
+
+    /// <summary>The room whose map it was opened from.</summary>
+    [SupplyParameterFromQuery(Name = "room")]
+    public Guid? RoomId { get; set; }
+
+    private static readonly RoomViewpoint[] Views = [RoomViewpoint.ThreeD, RoomViewpoint.Flat];
+
+    private bool loaded;
+    private HomeScene? home;
+    private (string Name, Guid Id)? subject;
+    private (Guid Room, Guid Spot, Guid Item, string Where)? found;
+    private (string Href, string Label) back = ("", Strings.Layout.Today);
+    private HomeDrawing? drawing;
+    private RoomViewpoint view = RoomViewpoint.ThreeD;
+
+    private int loadGeneration; // bumped on every parameter set, so a load that finishes late is dropped
+
+    protected override async Task OnParametersSetAsync()
+    {
+        ++loadGeneration;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var gen = loadGeneration;
+        var scene = await RoomService.GetHomeAsync();
+
+        // A deleted or unknown plant is left out, as if the map was opened for nothing
+        (string Name, Guid Id, string Href)? asked = null;
+        if (PlantId is { } plantId && await PlantRepository.GetAsync(plantId) is { IsDeleted: false } plant)
+            asked = (plant.DisplayName, plantId, $"plants/{plantId}");
+        else if (PropagationId is { } cuttingId && await PropagationRepository.GetAsync(cuttingId) is { IsDeleted: false } cutting)
+            asked = (cutting.ListName, cuttingId, $"propagations/{cuttingId}");
+        if (gen != loadGeneration)
+            return;
+
+        home = scene;
+        subject = asked is { } a ? (a.Name, a.Id) : null;
+        found = asked is { } wanted ? Find(scene, wanted.Id) : null;
+        back = asked is { } from ? (from.Href, from.Name)
+            : RoomId is { } roomId && scene.Rooms.FirstOrDefault(r => r.Room.Id == roomId) is { } room ? ($"rooms/{roomId}/map", F(Strings.HomeMap.Title, room.Room.Name))
+            : Access.CanEdit ? ("rooms-and-tags", Strings.Shared.RoomsTitle)
+            : ("", Strings.Layout.Today);
+        loaded = true;
+    }
+
+    // The room and spot a plant or cutting is drawn on, and their names
+    private static (Guid Room, Guid Spot, Guid Item, string Where)? Find(HomeScene scene, Guid id)
+    {
+        foreach (var room in scene.Rooms)
+        {
+            if (room.Scene.Spots.FirstOrDefault(s => s.Items.Any(i => i.Id == id)) is { } spot)
+                return (room.Room.Id, spot.Id, id, room.Room.Name + RoomName.Separator + spot.Name);
+            if (room.Scene.Elsewhere?.Items.Any(i => i.Id == id) == true)
+                return (room.Room.Id, room.Room.Id, id, room.Room.Name);
+        }
+        return null;
+    }
+
+    private string? GuessLine => home switch
+    {
+        { Guessed: true } when home.Rooms.Count > 1 => Strings.HomeMap.Guess,
+        { SomeGuessed: true } => Strings.HomeMap.HomeSomeGuessed,
+        _ => null
+    };
+
+    // The room with the green edge: where the plant stands, or else the room the map was opened from
+    private Guid? HereRoom => found?.Room ?? (subject is null ? RoomId : null);
+
+    // A room's map, at the plant when it stands there
+    private string RoomHref(Guid roomId) =>
+        found is { } at && at.Room == roomId
+            ? $"rooms/{roomId}/map?{(PlantId == at.Item ? "plant" : "propagation")}={at.Item}"
+            : $"rooms/{roomId}/map";
+
+    private void Open(Guid roomId) => Navigation.NavigateTo(RoomHref(roomId));
+
+    private async Task TurnAsync()
+    {
+        if (drawing is not null)
+            await drawing.TurnAsync();
+    }
+}

@@ -485,4 +485,108 @@
     <value>Open cutting</value>
     <comment>Button on the card of a cutting.</comment>
   </data>
+  <data name="HomeTitle" xml:space="preserve">
+    <value>Map of the home</value>
+    <comment>Heading of the map of the whole home, and its row on Rooms and tags.</comment>
+  </data>
+  <data name="HomeRowDetail" xml:space="preserve">
+    <value>Every room on one map</value>
+    <comment>Under the map's row on Rooms and tags.</comment>
+  </data>
+  <data name="WholeHome" xml:space="preserve">
+    <value>Whole home</value>
+    <comment>Button on a room's map that opens the map of the whole home.</comment>
+  </data>
+  <data name="HomeSomeGuessed" xml:space="preserve">
+    <value>Some rooms aren't arranged yet.</value>
+    <comment>Under the heading of the home's map when only some rooms have a place.</comment>
+  </data>
+  <data name="HomeBarLabel" xml:space="preserve">
+    <value>How to look at the home</value>
+    <comment>Screen reader label of the View and Turn buttons on the home's map.</comment>
+  </data>
+  <data name="HomeListHeading" xml:space="preserve">
+    <value>Rooms</value>
+    <comment>Heading of the list of rooms beside the home's map.</comment>
+  </data>
+  <data name="HomeHere" xml:space="preserve">
+    <value>Here</value>
+    <comment>After the count in the list, on the room the map was opened from or the plant stands in.</comment>
+  </data>
+  <data name="HomeIsIn" xml:space="preserve">
+    <value>{0} is in {1}.</value>
+    <comment>{0} is a plant or cutting, {1} is room / spot.</comment>
+  </data>
+  <data name="HomeNotIn" xml:space="preserve">
+    <value>{0} isn't in any of these rooms.</value>
+    <comment>{0} is a plant or cutting with no place in a room in use.</comment>
+  </data>
+  <data name="HomeShowInRoom" xml:space="preserve">
+    <value>Show it in the room</value>
+    <comment>Link from the home's map to the plant on its room's map.</comment>
+  </data>
+  <data name="HomeNoRooms" xml:space="preserve">
+    <value>There are no rooms yet.</value>
+    <comment>Empty state of the home's map.</comment>
+  </data>
+  <data name="HomeAddRooms" xml:space="preserve">
+    <value>Add rooms</value>
+    <comment>Link to Rooms and tags from the empty home's map.</comment>
+  </data>
+  <data name="HomeEditTitle" xml:space="preserve">
+    <value>Arrange the home</value>
+    <comment>Heading of the page for arranging the rooms in the home.</comment>
+  </data>
+  <data name="HomeRoomToMove" xml:space="preserve">
+    <value>Room to move</value>
+    <comment>Screen reader label of the room chips when arranging the home.</comment>
+  </data>
+  <data name="HomeEditHint" xml:space="preserve">
+    <value>The rooms stand in rows, from the back to the front, each row from the left.</value>
+    <comment>Under the heading when arranging the home.</comment>
+  </data>
+  <data name="HomeWhere" xml:space="preserve">
+    <value>Row {0} of {1} from the back, number {2} of {3} from the left.</value>
+    <comment>Where the picked room is when arranging the home.</comment>
+  </data>
+  <data name="HomeMoved" xml:space="preserve">
+    <value>{0}: row {1} of {2} from the back, number {3} of {4} from the left.</value>
+    <comment>Read out after a room is moved. {0} is the room.</comment>
+  </data>
+  <data name="HomeTurnedBack" xml:space="preserve">
+    <value>{0} is turned. Its back wall is now at the back.</value>
+    <comment>Read out after a room is turned.</comment>
+  </data>
+  <data name="HomeTurnedRight" xml:space="preserve">
+    <value>{0} is turned. Its back wall is now on the right.</value>
+    <comment>Read out after a room is turned.</comment>
+  </data>
+  <data name="HomeTurnedFront" xml:space="preserve">
+    <value>{0} is turned. Its back wall is now at the front.</value>
+    <comment>Read out after a room is turned.</comment>
+  </data>
+  <data name="HomeTurnedLeft" xml:space="preserve">
+    <value>{0} is turned. Its back wall is now on the left.</value>
+    <comment>Read out after a room is turned.</comment>
+  </data>
+  <data name="HomeMoveLabel" xml:space="preserve">
+    <value>Move {0}</value>
+    <comment>Screen reader label of the buttons that move a room in the home.</comment>
+  </data>
+  <data name="HomeChangeSize" xml:space="preserve">
+    <value>Change the size of {0}</value>
+    <comment>Link from arranging the home to arranging one room.</comment>
+  </data>
+  <data name="HomeUnsaved" xml:space="preserve">
+    <value>The rooms you moved here aren't saved yet.</value>
+    <comment>Asked before leaving the home's arrange page for a room's.</comment>
+  </data>
+  <data name="HomeSaveAndGo" xml:space="preserve">
+    <value>Save and go on</value>
+    <comment>Button: save the home, then arrange the room.</comment>
+  </data>
+  <data name="HomeGoWithoutSaving" xml:space="preserve">
+    <value>Go on without saving</value>
+    <comment>Button: arrange the room and drop the changes to the home.</comment>
+  </data>
 </root>

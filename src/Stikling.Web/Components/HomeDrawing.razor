@@ -1,0 +1,112 @@
+@* The drawing of the whole home, with every room in use and what stands in it. It is hidden from screen readers,
+   since the list beside it on the page does everything it does. The script makes what is inside the svg and moves it. *@
+@implements IAsyncDisposable
+@inject HomeMapView Map
+
+<div class="home-drawing @Class"><svg class="home-map" @ref="svg" aria-hidden="true" focusable="false"></svg></div>
+
+@code {
+    [Parameter, EditorRequired]
+    public HomeScene Home { get; set; } = null!;
+
+    [Parameter]
+    public RoomViewpoint View { get; set; }
+
+    /// <summary>The room that has a green edge: the one the map was opened from, or the one being arranged.</summary>
+    [Parameter]
+    public Guid? RoomId { get; set; }
+
+    /// <summary>The spot that has a green edge, where the plant the map was opened for stands.</summary>
+    [Parameter]
+    public Guid? SpotId { get; set; }
+
+    /// <summary>The plant the map was opened for, drawn larger and with a ring.</summary>
+    [Parameter]
+    public Guid? PlantId { get; set; }
+
+    [Parameter]
+    public string? Class { get; set; }
+
+    /// <summary>A room was tapped, with its id.</summary>
+    [Parameter]
+    public EventCallback<Guid> OnPick { get; set; }
+
+    private ElementReference svg;
+    private IJSObjectReference? drawing;
+    private DotNetObjectReference<HomeDrawing>? self;
+    private (HomeScene Home, Guid? Plant)? drawn;
+    private HomeMapView.State? shown;
+    private bool attaching;
+    private bool disposed;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        try
+        {
+            if (drawing is null)
+            {
+                if (attaching)
+                    return;
+                attaching = true;
+                self ??= DotNetObjectReference.Create(this);
+                (drawn, shown) = ((Home, PlantId), Wanted);
+                var attached = await Map.AttachAsync(svg, HomeMapView.DrawingOf(Home, PlantId), Wanted, self);
+                if (disposed)
+                {
+                    await LetGoAsync(attached);
+                    return;
+                }
+                drawing = attached;
+            }
+
+            // The same home, not only an equal one, since a new load makes a new one
+            if (drawn is not var (home, plant) || !ReferenceEquals(home, Home) || plant != PlantId)
+            {
+                drawn = (Home, PlantId);
+                await drawing.InvokeAsync<HomeMapView.Answer>("update", HomeMapView.DrawingOf(Home, PlantId));
+            }
+            if (shown != Wanted)
+            {
+                shown = Wanted;
+                await drawing.InvokeAsync<HomeMapView.Answer>("show", shown);
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is going away
+        }
+    }
+
+    private HomeMapView.State Wanted => HomeMapView.StateOf(View, RoomId, SpotId, PlantId);
+
+    /// <summary>Turns the home a quarter.</summary>
+    public async Task TurnAsync()
+    {
+        if (drawing is not null)
+            await drawing.InvokeAsync<HomeMapView.Answer>("turn");
+    }
+
+    [JSInvokable]
+    public Task OnPicked(Guid roomId) => OnPick.InvokeAsync(roomId);
+
+    private static async Task LetGoAsync(IJSObjectReference attached)
+    {
+        try
+        {
+            await attached.InvokeVoidAsync("dispose");
+            await attached.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is going away
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        disposed = true;
+        if (drawing is not null)
+            await LetGoAsync(drawing);
+        self?.Dispose();
+    }
+}
