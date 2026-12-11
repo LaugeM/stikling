@@ -258,9 +258,6 @@
   <data name="FamilyTreeLink" xml:space="preserve">
     <value>slægtstræ</value>
   </data>
-  <data name="Details" xml:space="preserve">
-    <value>Detaljer</value>
-  </data>
   <data name="GotIt" xml:space="preserve">
     <value>Fået</value>
   </data>
@@ -362,14 +359,8 @@
   <data name="AboutIt" xml:space="preserve">
     <value>Om planten</value>
   </data>
-  <data name="PestsHeading" xml:space="preserve">
-    <value>Skadedyr</value>
-  </data>
   <data name="PestSince" xml:space="preserve">
     <value>{0} siden {1}</value>
-  </data>
-  <data name="PestsHint" xml:space="preserve">
-    <value>Du logger behandlinger på sagen, fordi den behandles samlet.</value>
   </data>
   <data name="FloweringUsually" xml:space="preserve">
     <value>Starter som regel senest i {0}.</value>
@@ -424,21 +415,6 @@
   </data>
   <data name="GivenTo" xml:space="preserve">
     <value>givet til {0}</value>
-  </data>
-  <data name="FamilyHintCutting" xml:space="preserve">
-    <value>Har du taget en stikling? {0}, og følg den til den har slået rødder.</value>
-  </data>
-  <data name="FamilyHintCuttingLink" xml:space="preserve">
-    <value>Start en stikling</value>
-  </data>
-  <data name="FamilyHintRooted" xml:space="preserve">
-    <value>Har den allerede slået rødder og fået sin egen potte? {0}.</value>
-  </data>
-  <data name="FamilyHintRootedLink" xml:space="preserve">
-    <value>Tilføj den direkte som plante</value>
-  </data>
-  <data name="CopyHint" xml:space="preserve">
-    <value>Har du en mere af samme slags? {0}, med samme navne, rum og opsætning.</value>
   </data>
   <data name="CopyHintLink" xml:space="preserve">
     <value>Tilføj en mere som denne</value>
@@ -514,27 +490,6 @@
   </data>
   <data name="NextDay" xml:space="preserve">
     <value>næste {0}</value>
-  </data>
-  <data name="MenuPropagate" xml:space="preserve">
-    <value>Formér</value>
-  </data>
-  <data name="MenuPropagateHint" xml:space="preserve">
-    <value>Du har taget en stikling, en aflægger eller et blad</value>
-  </data>
-  <data name="MenuGroupCare" xml:space="preserve">
-    <value>Pleje og sundhed</value>
-  </data>
-  <data name="MenuGroupGrowth" xml:space="preserve">
-    <value>Vækst og stiklinger</value>
-  </data>
-  <data name="MenuGroupShare" xml:space="preserve">
-    <value>Del og udskriv</value>
-  </data>
-  <data name="MenuGroupStatus" xml:space="preserve">
-    <value>Status og potte</value>
-  </data>
-  <data name="MenuCrossing" xml:space="preserve">
-    <value>Krydsning og pollen</value>
   </data>
   <data name="MenuCrossingHint" xml:space="preserve">
     <value>Registrer en krydsning med planten, eller saml dens pollen</value>
@@ -878,24 +833,6 @@
   <data name="MomentFirstNewLeaf" xml:space="preserve">
     <value>Første nye blad</value>
   </data>
-  <data name="CopyLink" xml:space="preserve">
-    <value>Kopiér plantens link</value>
-  </data>
-  <data name="CopyLinkHint" xml:space="preserve">
-    <value>Til et NFC-mærkat eller en etiket. Det åbner denne side.</value>
-  </data>
-  <data name="CopyLinkDone" xml:space="preserve">
-    <value>Linket er kopieret. Sæt det ind i en NFC-app.</value>
-  </data>
-  <data name="CopyLinkFailed" xml:space="preserve">
-    <value>Kunne ikke kopiere her. Linket er {0}</value>
-  </data>
-  <data name="PestSeenSince" xml:space="preserve">
-    <value>Set her · {0} siden {1}</value>
-  </data>
-  <data name="PestTreatedWithRest" xml:space="preserve">
-    <value>Behandles med resten · {0} siden {1}</value>
-  </data>
   <data name="FoundPestsPick" xml:space="preserve">
     <value>Føj den til en sag, du allerede behandler, eller start en ny.</value>
   </data>
@@ -1030,5 +967,89 @@
   </data>
   <data name="SameCodeHeading" xml:space="preserve">
     <value>Samme kode, {0}</value>
+  </data>
+  <data name="AboutPlant" xml:space="preserve">
+    <value>Om planten</value>
+  </data>
+  <data name="AboutSpecies" xml:space="preserve">
+    <value>Om arten</value>
+  </data>
+  <data name="AboutLineGot" xml:space="preserve">
+    <value>Fået {0}</value>
+  </data>
+  <data name="AboutLineIn" xml:space="preserve">
+    <value>i {0}</value>
+  </data>
+  <data name="ReadMore" xml:space="preserve">
+    <value>Læs mere</value>
+  </data>
+  <data name="MenuEditHint" xml:space="preserve">
+    <value>Navn, potte, plads og felter</value>
+  </data>
+  <data name="MenuShare" xml:space="preserve">
+    <value>Del og udskriv</value>
+  </data>
+  <data name="MenuShareHint" xml:space="preserve">
+    <value>Link, etiket, historie</value>
+  </data>
+  <data name="MenuHealth" xml:space="preserve">
+    <value>Sundhed</value>
+  </data>
+  <data name="MenuHealthHint" xml:space="preserve">
+    <value>Markér, skadedyr, sygdom, karantæne</value>
+  </data>
+  <data name="MenuGrowth" xml:space="preserve">
+    <value>Blomst, nyt blad, hvile</value>
+  </data>
+  <data name="MenuPot" xml:space="preserve">
+    <value>Potte</value>
+  </data>
+  <data name="MenuPotHint" xml:space="preserve">
+    <value>Ompot, potte sammen, del op</value>
+  </data>
+  <data name="MenuCrossingSwap" xml:space="preserve">
+    <value>Krydsning og bytte</value>
+  </data>
+  <data name="MenuFiles" xml:space="preserve">
+    <value>Tilføj en fil</value>
+  </data>
+  <data name="MenuFilesHint" xml:space="preserve">
+    <value>Eller et referencebillede</value>
+  </data>
+  <data name="MenuGone" xml:space="preserve">
+    <value>Den er her ikke mere</value>
+  </data>
+  <data name="MenuGoneHint" xml:space="preserve">
+    <value>Givet væk, død, slet</value>
+  </data>
+  <data name="CopyHintShort" xml:space="preserve">
+    <value>Samme navne, rum og opsætning</value>
+  </data>
+  <data name="DockCutting" xml:space="preserve">
+    <value>Stikling</value>
+  </data>
+  <data name="LogTreatment" xml:space="preserve">
+    <value>Log behandling</value>
+  </data>
+  <data name="PestOpenSince" xml:space="preserve">
+    <value>åben siden {0}</value>
+  </data>
+  <data name="PestsHeading" xml:space="preserve">
+    <value>Skadedyr</value>
+  </data>
+  <data name="PestsHint" xml:space="preserve">
+    <value>Du logger behandlinger på sagen, fordi den behandles samlet.</value>
+  </data>
+  <data name="PestSeenSince" xml:space="preserve">
+    <value>Set her · {0} siden {1}</value>
+  </data>
+  <data name="PestTreatedWithRest" xml:space="preserve">
+    <value>Behandles med resten · {0} siden {1}</value>
+  </data>
+  <data name="NewPlantFromIt" xml:space="preserve">
+    <value>En ny plante fra den</value>
+  </data>
+  <data name="NewPlantFromItHint" xml:space="preserve">
+    <value>En stikling der allerede har rødder, eller en deling</value>
   </data>
 </root>

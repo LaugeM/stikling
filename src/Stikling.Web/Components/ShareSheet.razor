@@ -372,6 +372,9 @@
         {
             <p class="action-message mt-2 mb-0" role="status">@message</p>
         }
+
+        @* Rows a page needs here and nowhere else, like whether the plant's page is public *@
+        @Extra
     }
 </Sheet>
 
@@ -431,6 +434,10 @@
     /// <summary>Opens on the link when links are available, for when someone was just offered to send it.</summary>
     [Parameter]
     public bool StartOnLink { get; set; }
+
+    /// <summary>Rows shown at the end of the sheet, for what only the page it is opened from needs.</summary>
+    [Parameter]
+    public RenderFragment? Extra { get; set; }
 
     private enum ShareMode { One, Pair, Timelapse, Link }
 

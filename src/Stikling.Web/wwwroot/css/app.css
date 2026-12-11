@@ -104,7 +104,8 @@
     /* Plant and propagation pages get a third column on a large screen, so only they widen. The
        Plants and Propagations lists show one in a pane and keep the width they have (page-full). */
     @media (min-width: 96rem) {
-        :root:has(.profile-three):not(:has(.page-full)) {
+        :root:has(.profile-three):not(:has(.page-full)),
+        :root:has(.profile-two):not(:has(.page-full)) {
             --pa-column: 96rem;
         }
     }
@@ -2944,6 +2945,18 @@ dialog.overlay-dialog::backdrop {
     }
 }
 
+/* A row in a sheet that opens a second, shorter list in place of this one */
+.sheet-action.folds::after {
+    content: "";
+    flex: none;
+    width: 0.55rem;
+    height: 0.55rem;
+    margin-inline: auto 0.5rem;
+    border-right: 2px solid var(--pa-muted);
+    border-bottom: 2px solid var(--pa-muted);
+    transform: rotate(-45deg);
+}
+
 /* A list of actions in a sheet: whole-width rows with an icon, like the settings rows */
 .sheet-actions {
     list-style: none;
@@ -3008,7 +3021,7 @@ dialog.overlay-dialog::backdrop {
     inset: auto 0 var(--pa-nav-bottom) var(--pa-nav-side);
     z-index: 9;
     display: flex;
-    gap: 0.4rem;
+    gap: 0.3rem;
     padding: 0.5rem var(--pa-column-inset);
     background: var(--pa-surface);
     border-top: 1px solid var(--pa-border);
@@ -3016,12 +3029,13 @@ dialog.overlay-dialog::backdrop {
 }
 
 /* Each button starts from its own label and they share what is left, so a stage as long as
-   "Germinating" still fits next to Photo and Note on a phone */
+   "Germinating" still fits next to Photo and Note on a phone. Four buttons and the dots have to
+   fit a 412px screen without wrapping. */
 .page-dock > .btn {
     flex: 1 1 auto;
     min-width: 0;
     min-height: 2.75rem;
-    padding-inline: 0.4rem;
+    padding-inline: 0.3rem;
     justify-content: center;
     white-space: nowrap;
     overflow: hidden;
@@ -3031,14 +3045,6 @@ dialog.overlay-dialog::backdrop {
 .page-dock > .btn.dock-more {
     flex: 0 0 2.75rem;
     padding: 0;
-}
-
-/* Same angle: only the icon, round, next to Photo */
-.page-dock > .btn.dock-angle {
-    flex: 0 0 2.75rem;
-    min-width: 2.75rem;
-    padding: 0;
-    border-radius: 50%;
 }
 
 .page-dock svg {
@@ -3122,6 +3128,171 @@ main.app-content:has(.bulk-bar, .pass-progress) ~ .first-sync-banner {
 
 .profile-facts a {
     color: var(--pa-green-dark);
+}
+
+/* On a phone the plant's details open from one whole-row button, in place of a Details link */
+.plant-about-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    min-height: 3rem;
+    margin-bottom: 1rem;
+    padding: 0.6rem 0.9rem;
+    background: var(--pa-surface);
+    border: 1px solid var(--pa-border);
+    border-radius: 0.75rem;
+    color: var(--pa-text);
+    text-align: start;
+}
+
+.plant-about-name {
+    font-family: var(--pa-font-display);
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+/* The got-it date and what it grows in, in the quiet line on the right of the row */
+.plant-about-line {
+    margin-left: auto;
+    font-size: 0.9rem;
+    color: var(--pa-muted);
+}
+
+.plant-about-line:empty {
+    display: none;
+}
+
+.plant-about-row::after {
+    content: "";
+    flex: none;
+    width: 0.55rem;
+    height: 0.55rem;
+    margin-inline: 0.35rem 0.15rem;
+    border-right: 2px solid var(--pa-muted);
+    border-bottom: 2px solid var(--pa-muted);
+    transform: rotate(-45deg);
+    transition: transform 0.2s ease-out;
+}
+
+.plant-about-row[aria-expanded="true"]::after {
+    transform: rotate(225deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .plant-about-row::after {
+        transition: none;
+    }
+}
+
+/* The species facts fold out under the plant's own card, opened by a whole-width row */
+.species-fold {
+    margin-bottom: 1rem;
+    background: var(--pa-surface);
+    border: 1px solid var(--pa-border);
+    border-radius: 0.75rem;
+}
+
+.species-fold > summary {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 3rem;
+    padding: 0.6rem 1rem;
+    cursor: pointer;
+    list-style: none;
+    font-family: var(--pa-font-display);
+    font-size: 1.125rem;
+    font-weight: 600;
+}
+
+.species-fold > summary::-webkit-details-marker {
+    display: none;
+}
+
+.species-fold > summary::after {
+    content: "";
+    flex: none;
+    width: 0.55rem;
+    height: 0.55rem;
+    margin-inline: auto 0.25rem;
+    border-right: 2px solid var(--pa-muted);
+    border-bottom: 2px solid var(--pa-muted);
+    transform: rotate(45deg);
+    transition: transform 0.2s ease-out;
+}
+
+.species-fold[open] > summary::after {
+    transform: rotate(225deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .species-fold > summary::after {
+        transition: none;
+    }
+}
+
+.species-fold .detail-list {
+    padding: 0 1rem 1rem;
+}
+
+/* A one-line row of quiet links, with a dot between them */
+.species-read-more {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.4rem;
+}
+
+/* A pest case that is open on this plant, at the top of its history */
+.pest-case-card {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+    padding: 0.7rem 1rem;
+    background: var(--pa-alert-soft);
+    border: 1px solid var(--pa-alert);
+    border-radius: 0.75rem;
+    color: var(--pa-alert);
+}
+
+.pest-case-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.pest-case-name {
+    margin: 0;
+    font-weight: 600;
+}
+
+.pest-case-name a {
+    color: inherit;
+}
+
+.pest-case-when {
+    margin: 0;
+    font-size: 0.9rem;
+}
+
+.pest-case-action {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    min-height: 2.75rem;
+    padding-inline: 0.9rem;
+    border: 1px solid currentColor;
+    border-radius: 0.6rem;
+    color: inherit;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.pest-case-action:hover,
+.pest-case-action:focus-visible {
+    background: color-mix(in srgb, var(--pa-alert) 12%, transparent);
+    color: inherit;
 }
 
 .profile-links {
@@ -3283,6 +3454,40 @@ main.app-content:has(.form-bar) {
 
     .profile-links .details-toggle {
         display: none;
+    }
+
+    /* The plant page is two columns the whole way: the plant and its facts on the left, its history
+       on the right with room for larger photos. The head gives up room first. */
+    .profile-layout.profile-two {
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: 0;
+    }
+
+    .profile-two > * {
+        min-width: 0;
+    }
+
+    @container (min-width: 44rem) {
+        .profile-layout.profile-two {
+            grid-template-columns: clamp(18rem, 34%, 30rem) minmax(0, 1fr);
+            grid-template-rows: auto 1fr;
+        }
+
+        /* The facts and everything that follows them sit one under the other in the left column */
+        .profile-two > .profile-head,
+        .profile-two > .profile-more {
+            grid-column: 1;
+        }
+
+        .profile-two > .profile-history {
+            grid-column: 2;
+            grid-row: 1 / -1;
+        }
+
+        /* Two columns always show the plant's details, so the row that opens them goes */
+        .plant-about-row {
+            display: none;
+        }
     }
 
     .profile-details {

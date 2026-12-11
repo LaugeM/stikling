@@ -1,0 +1,85 @@
+using Bunit;
+using Stikling.Core.Models;
+using Stikling.Core.Pests;
+
+namespace Stikling.Web.Tests;
+
+public class PlantPageTests : PlantPageTestSupport
+{
+    [Fact]
+    public async Task The_menu_has_eight_rows_for_an_editor()
+    {
+        var plant = await AddPlantAsync("Monstera");
+        var page = PlantPage(plant.Id);
+
+        await page.Find(".dock-more").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+
+        var rows = page.FindAll(".sheet-actions > li");
+        Assert.Equal(8, rows.Count);
+        Assert.Equal("Edit", rows[0].QuerySelector("b")!.TextContent.Trim());
+        Assert.Equal(
+            ["Share and print", "Health", "Flower, new leaf, rest", "Pot", "Crossing and swapping", "Add a file", "It's not here any more"],
+            rows.Skip(1).Select(row => row.QuerySelector("b")!.TextContent.Trim()));
+    }
+
+    [Fact]
+    public async Task A_row_with_more_opens_its_short_list_with_a_way_back()
+    {
+        var plant = await AddPlantAsync("Monstera");
+        var page = PlantPage(plant.Id);
+
+        await page.Find(".dock-more").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        var rows = page.FindAll(".sheet-actions > li");
+        await rows[1].QuerySelector("button")!.ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+
+        var second = page.FindAll(".sheet-actions > li");
+        Assert.Equal("Back", second[0].QuerySelector("b")!.TextContent.Trim());
+        Assert.Equal("Share", second[1].QuerySelector("b")!.TextContent.Trim());
+    }
+
+    [Fact]
+    public async Task An_open_pest_case_is_a_card_that_leads_to_logging_a_treatment()
+    {
+        var plant = await AddPlantAsync("Monstera");
+        var pestCase = await AddPestCaseAsync(plant, Pest.SpiderMites, startedDaysAgo: 3);
+
+        var page = PlantPage(plant.Id);
+
+        var card = page.Find(".pest-case-card");
+        Assert.Equal("Spider mites", card.QuerySelector(".pest-case-name")!.TextContent.Trim());
+        Assert.Equal($"pests/{pestCase.Id}", card.QuerySelector(".pest-case-name a")!.GetAttribute("href"));
+        Assert.Equal($"pests/{pestCase.Id}?log=true", card.QuerySelector(".pest-case-action")!.GetAttribute("href"));
+        Assert.Equal("Log treatment", card.QuerySelector(".pest-case-action")!.TextContent.Trim());
+    }
+
+    [Fact]
+    public async Task A_line_the_app_wrote_is_one_quiet_line_with_nothing_to_delete()
+    {
+        var plant = await AddPlantAsync("Monstera");
+        var change = await AddChangeAsync(plant, "Moved from Kitchen to Living room");
+        var note = await AddNoteAsync(plant, "A new leaf");
+
+        var page = PlantPage(plant.Id);
+
+        // The note keeps its card and its one button; the change is a quiet line with no entry of its own
+        Assert.Empty(page.FindAll($"#entry-{change.Id}"));
+        Assert.Single(page.FindAll(".timeline-auto"));
+        Assert.Equal("Moved from Kitchen to Living room", page.Find(".timeline-auto").TextContent.Trim());
+        Assert.NotEmpty(page.FindAll($"#entry-{note.Id}"));
+        Assert.Single(page.FindAll($"#entry-{note.Id} .entry-action"));
+    }
+
+    [Fact]
+    public async Task A_gone_plants_menu_lets_an_editor_delete_it_after_asking()
+    {
+        var plant = await AddGonePlantAsync("Monstera");
+        var page = PlantPage(plant.Id);
+
+        await page.Find(".dock-more").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        await page.Find(".sheet-action.danger").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+
+        var ask = page.Find(".sheet-confirm");
+        Assert.Contains("Monstera", ask.TextContent);
+        Assert.Equal("Delete", ask.QuerySelector(".btn-danger")!.TextContent.Trim());
+    }
+}

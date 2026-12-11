@@ -41,7 +41,7 @@
     <comment>Question in the "Getting started" part of the Help page.</comment>
   </data>
   <data name="WhereStartA1" xml:space="preserve">
-    <value>Add a plant from Plants with the + button. A name is all it needs, and the rest can be filled in later. A plant's page opens on its photos and notes, with buttons for &lt;em&gt;Photo&lt;/em&gt;, &lt;em&gt;Note&lt;/em&gt; and &lt;em&gt;Care&lt;/em&gt;. When you take a cutting from it, tap the three dots next to them, then &lt;em&gt;Propagate&lt;/em&gt;.</value>
+    <value>Add a plant from Plants with the + button. A name is all it needs, and the rest can be filled in later. A plant's page has the plant and its facts on the left and its history on the right, with buttons for &lt;em&gt;Photo&lt;/em&gt;, &lt;em&gt;Note&lt;/em&gt;, &lt;em&gt;Care&lt;/em&gt; and &lt;em&gt;Cutting&lt;/em&gt;. When you take a cutting from it, tap &lt;em&gt;Cutting&lt;/em&gt;.</value>
     <comment>Answer to "Where do I start?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="WhereStartA2" xml:space="preserve">
@@ -517,7 +517,7 @@
     <comment>Question in the "Plants" part of the Help page.</comment>
   </data>
   <data name="DeletePlantByMistakeA1" xml:space="preserve">
-    <value>Open the plant and go to the bottom of its details, under Family, and tap &lt;em&gt;Delete plant&lt;/em&gt;. It asks once more before anything is deleted. The link is kept down there so it isn't tapped by accident. Deleting removes the plant along with its photos, notes and history, so it is for a plant added twice or by mistake. For one that died or was given away, use the three dots instead, as above. A propagation has the same link at the bottom of its page. If you delete the wrong one, put it back from &lt;em&gt;Recently removed&lt;/em&gt; under Tidy up within 30 days, or restore a backup from before.</value>
+    <value>Open the plant, tap the three dots and pick &lt;em&gt;It's not here any more&lt;/em&gt;, then &lt;em&gt;Delete plant&lt;/em&gt;. It asks once more before anything is deleted. It sits in the last of the menu's short lists so it isn't tapped by accident. Deleting removes the plant along with its photos, notes and history, so it is for a plant added twice or by mistake. For one that died or was given away, use the two rows above it instead. A propagation has the same link at the bottom of its page. If you delete the wrong one, put it back from &lt;em&gt;Recently removed&lt;/em&gt; under Tidy up within 30 days, or restore a backup from before.</value>
     <comment>Answer to "How do I delete a plant I added by mistake?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="HaveTwoSamePlantTypeQ" xml:space="preserve">
@@ -525,7 +525,7 @@
     <comment>Question in the "Plants" part of the Help page.</comment>
   </data>
   <data name="HaveTwoSamePlantTypeA1" xml:space="preserve">
-    <value>No. Open the first one, tap &lt;em&gt;Details&lt;/em&gt; and use &lt;em&gt;Add another like this&lt;/em&gt;. The add form opens with the same names, room, origin, seller, price paid, medium, soil mix and tags. The nickname, pots, notes and photos are left empty, since those belong to each plant on its own, and the date starts at today. If you got them together, a button under the date switches it to the first plant's date.</value>
+    <value>No. Open the first one, tap the three dots and pick &lt;em&gt;Pot&lt;/em&gt;, then &lt;em&gt;Add another like this&lt;/em&gt;. The add form opens with the same names, room, origin, seller, price paid, medium, soil mix and tags. The nickname, pots, notes and photos are left empty, since those belong to each plant on its own, and the date starts at today. If you got them together, a button under the date switches it to the first plant's date.</value>
     <comment>Answer to "I have two of the same plant. Do I type it all in twice?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="HaveTwoSamePlantTypeA2" xml:space="preserve">
@@ -705,7 +705,7 @@
     <comment>Question in the "Propagations" part of the Help page.</comment>
   </data>
   <data name="StartOneA1" xml:space="preserve">
-    <value>Open the plant you took it from and tap &lt;em&gt;Propagate&lt;/em&gt;, so the new plant stays linked to it. For something without a parent plant, like bought seeds, use the + button on Propagate.</value>
+    <value>Open the plant you took it from and tap &lt;em&gt;Cutting&lt;/em&gt;, so the new plant stays linked to it. For something without a parent plant, like bought seeds, use the + button on Propagate.</value>
     <comment>Answer to "How do I start one?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="StartOneA2" xml:space="preserve">
@@ -1100,7 +1100,7 @@
     <comment>Question in the "Photos and history" part of the Help page.</comment>
   </data>
   <data name="OnPlantSPageA1" xml:space="preserve">
-    <value>Its history, which is what the page opens on. Everything that happened to a plant or propagation, newest first: your notes, your photos, and changes the app wrote down by itself, like a new stage or a move to another room. Tap a photo to see it full screen, choose which one is the cover and frame it. To scroll through the photos of all your plants and cuttings by month, open &lt;em&gt;All photos&lt;/em&gt; from the Plants page, under &lt;em&gt;More&lt;/em&gt; on a phone. Where it came from, where it stands and what it grows in are under &lt;em&gt;Details&lt;/em&gt;, and &lt;em&gt;Edit&lt;/em&gt; changes them.</value>
+    <value>Its history, on the right, and the plant itself with its facts on the left. The history is everything that happened to a plant or propagation, newest first: your notes, your photos, and the changes the app wrote down by itself, like a move to another room, which sit as one quiet line under the day they happened. Tap a photo to see it full screen, choose which one is the cover and frame it. To scroll through the photos of all your plants and cuttings by month, open &lt;em&gt;All photos&lt;/em&gt; from the Plants page, under &lt;em&gt;More&lt;/em&gt; on a phone. Where it came from, where it stands and what it grows in are under &lt;em&gt;About this plant&lt;/em&gt;, with the family, where it grows wild and what it does to pets folded out under &lt;em&gt;About the species&lt;/em&gt;, and the three dots hold the rest, including &lt;em&gt;Edit&lt;/em&gt;.</value>
     <comment>Answer to "What is on a plant's page?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="AddPhotosFromGooglePhotosQ" xml:space="preserve">
@@ -1116,7 +1116,7 @@
     <comment>Question in the "Photos and history" part of the Help page.</comment>
   </data>
   <data name="SameAngleA1" xml:space="preserve">
-    <value>Once a plant or propagation has a photo, a round &lt;em&gt;Same angle&lt;/em&gt; button sits next to &lt;em&gt;Photo&lt;/em&gt; on its page. It is on the rows of the monthly photo round and in the daily round too. It opens Stikling's own camera full screen, with a faint copy of the latest photo over the live picture. Line the plant up with it and tap the round button to take the photo. Then the usual sheet opens to add a note, with &lt;em&gt;Retake&lt;/em&gt; if you want another go.</value>
+    <value>Once a plant or propagation has a photo, &lt;em&gt;Photo&lt;/em&gt; on its page offers &lt;em&gt;Same angle&lt;/em&gt;. It is on the rows of the monthly photo round and in the daily round too. It opens Stikling's own camera full screen, with a faint copy of the latest photo over the live picture. Line the plant up with it and tap the round button to take the photo. Then the usual sheet opens to add a note, with &lt;em&gt;Retake&lt;/em&gt; if you want another go.</value>
     <comment>Answer to "How do I take a photo from the same angle every time?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="SameAngleA2" xml:space="preserve">
@@ -1220,7 +1220,7 @@
     <comment>Question in the "Photos and history" part of the Help page.</comment>
   </data>
   <data name="SharePlantOrCuttingA1" xml:space="preserve">
-    <value>Tap &lt;em&gt;Share&lt;/em&gt; on its page. Stikling makes one picture with a photo, its name, a plain line about it like "Cutting from my Monstera, rooted in 18 days in LECA", and stikling.app small in a corner. Choose square, 4:5, 2:3 (for Pinterest) or 9:16 to fit where you are posting, and pick which of its photos to use. On a phone, &lt;em&gt;Share&lt;/em&gt; opens the share menu, so the picture goes straight to Instagram, Messages or wherever you choose. Where the browser can't do that, &lt;em&gt;Save image&lt;/em&gt; keeps it as a picture you can post yourself.</value>
+    <value>Tap the three dots on its page, then &lt;em&gt;Share and print&lt;/em&gt;, then &lt;em&gt;Share&lt;/em&gt;. Stikling makes one picture with a photo, its name, a plain line about it like "Cutting from my Monstera, rooted in 18 days in LECA", and stikling.app small in a corner. Choose square, 4:5, 2:3 (for Pinterest) or 9:16 to fit where you are posting, and pick which of its photos to use. On a phone, &lt;em&gt;Share&lt;/em&gt; opens the share menu, so the picture goes straight to Instagram, Messages or wherever you choose. Where the browser can't do that, &lt;em&gt;Save image&lt;/em&gt; keeps it as a picture you can post yourself.</value>
     <comment>Answer to "How do I share a plant or a cutting?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="SharePlantOrCuttingA2" xml:space="preserve">
@@ -1244,7 +1244,7 @@
     <comment>Question in the "Photos and history" part of the Help page.</comment>
   </data>
   <data name="ShareLinkPlantSPageA1" xml:space="preserve">
-    <value>Yes, if you're signed in. Tap &lt;em&gt;Share&lt;/em&gt; on its page, then &lt;em&gt;Link&lt;/em&gt;, then &lt;em&gt;Make link&lt;/em&gt;. You get a link to a page anyone can open, without the app or an account, with its photos, milestones and notes from the first day to now. Post it with a cutting's progress, or send it to the friend who gave it to you. The page follows the plant, so new photos and notes show up on it after the next sync.</value>
+    <value>Yes, if you're signed in. Tap the three dots on its page, then &lt;em&gt;Share and print&lt;/em&gt;, then &lt;em&gt;Share&lt;/em&gt;, then &lt;em&gt;Link&lt;/em&gt;, then &lt;em&gt;Make link&lt;/em&gt;. You get a link to a page anyone can open, without the app or an account, with its photos, milestones and notes from the first day to now. Post it with a cutting's progress, or send it to the friend who gave it to you. The page follows the plant, so new photos and notes show up on it after the next sync.</value>
     <comment>Answer to "Can I share a link to a plant's page?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="ShareLinkPlantSPageA2" xml:space="preserve">
@@ -1604,7 +1604,7 @@
     <comment>Question in the "Plants" part of the Help page.</comment>
   </data>
   <data name="PrintStoryA1" xml:space="preserve">
-    <value>Yes, for giving a plant away with its story or for keeping. On the plant's page, open <b>More</b> and pick <b>Print its story</b>. You get one page with its photos by date, its notes, where it came from and what has come from it, and you choose what goes on it. There's room for a few words from you at the top.</value>
+    <value>Yes, for giving a plant away with its story or for keeping. On the plant's page, open the three dots, then <b>Share and print</b>, and pick <b>Print its story</b>. You get one page with its photos by date, its notes, where it came from and what has come from it, and you choose what goes on it. There's room for a few words from you at the top.</value>
   </data>
   <data name="PrintStoryA2" xml:space="preserve">
     <value><b>Print or save as PDF</b> opens your browser's print dialog, where you can also save it as a PDF. A long story with many photos runs over onto more pages. What it cost and who you gave plants to stay off the page, and nothing you choose is saved.</value>
@@ -1714,7 +1714,7 @@
     <comment>Question in the "Plants" part of the Help page.</comment>
   </data>
   <data name="PlantToxicCatOrDogA1" xml:space="preserve">
-    <value>A plant's page, and a propagation's, says under &lt;em&gt;Details&lt;/em&gt; whether it is toxic to cats and dogs, from the ASPCA, and to people when NC State Extension says, with a link to the source. It goes by the genus and species, so set those. &lt;em&gt;Nothing known about pets&lt;/em&gt; means the app has no source for that plant, not that it is safe. If a pet has eaten part of a plant, call your vet.</value>
+    <value>A plant's page says so under &lt;em&gt;About the species&lt;/em&gt;: whether it is toxic to cats and dogs, from the ASPCA, and to people when NC State Extension says, with a link to the source. It goes by the genus and species, so set those. &lt;em&gt;Nothing known about pets&lt;/em&gt; means the app has no source for that plant, not that it is safe. If a pet has eaten part of a plant, call your vet.</value>
     <comment>Answer to "Is my plant toxic to my cat or dog?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="KeepTrackWhenPlantFlowersQ" xml:space="preserve">
@@ -1758,7 +1758,7 @@
     <comment>Question in the "Photos and history" part of the Help page.</comment>
   </data>
   <data name="ReferencePhotoA1" xml:space="preserve">
-    <value>A photo that isn't of your own plant, like the seller's listing or the plant fully grown. It stays out of the history and is never the cover, so it doesn't count as a photo of the plant, and it is left out of shared pages, the time-lapse and your year. It is kept as a record of what you bought, in case a label goes missing. Add one with &lt;em&gt;Add a reference photo&lt;/em&gt; under &lt;em&gt;Details&lt;/em&gt;, or open a photo and tap &lt;em&gt;Move to reference&lt;/em&gt;. Reference photos show in a row under the history, and &lt;em&gt;Move to history&lt;/em&gt; puts one back where it was.</value>
+    <value>A photo that isn't of your own plant, like the seller's listing or the plant fully grown. It stays out of the history and is never the cover, so it doesn't count as a photo of the plant, and it is left out of shared pages, the time-lapse and your year. It is kept as a record of what you bought, in case a label goes missing. Add one with &lt;em&gt;Add a reference photo&lt;/em&gt; in the menu, under &lt;em&gt;Add a file&lt;/em&gt;, or open a photo and tap &lt;em&gt;Move to reference&lt;/em&gt;. Reference photos show in a row under the history, and &lt;em&gt;Move to history&lt;/em&gt; puts one back where it was.</value>
     <comment>Answer to "What is a reference photo?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="PasskeyQ" xml:space="preserve">
@@ -1987,7 +1987,7 @@
     <comment>Question about hiding things from the public collection page.</comment>
   </data>
   <data name="KeepPlantOffMyPublicPageA1" xml:space="preserve">
-    <value>Hide it. In Settings, under Account, open Public page and then Plants (or Cuttings) under Hidden, and turn the plant off. Tap a plant in that list to hide single photos. While the page is on, a plant's or cutting's Details also has an On your public page switch.</value>
+    <value>Hide it. In Settings, under Account, open Public page and then Plants (or Cuttings) under Hidden, and turn the plant off. Tap a plant in that list to hide single photos. While the page is on, a plant's Share sheet also has an On your public page switch.</value>
   </data>
   <data name="KeepPlantOffMyPublicPageA2" xml:space="preserve">
     <value>A change reaches the page after the next sync. A plant that died, was given away or sold is never on the page, so there is nothing to hide.</value>
@@ -2408,11 +2408,11 @@
     <comment>The question on the Help page about Describe my plant.</comment>
   </data>
   <data name="DescribePlantA1" xml:space="preserve">
-    <value>Tap <b>More</b> on the plant's page, then <b>Describe my plant</b>. You get a short text with its name, pot and medium, the light where it stands, what it likes, when it was last watered and fed, what changed lately, and any open problem or pests with their updates. Untick what you want left out, then tap <b>Share</b> to send it, or <b>Copy</b> to paste it into a post.</value>
+    <value>Tap the three dots on the plant's page, then <b>Share and print</b>, then <b>Describe my plant</b>. You get a short text with its name, pot and medium, the light where it stands, what it likes, when it was last watered and fed, what changed lately, and any open problem or pests with their updates. Untick what you want left out, then tap <b>Share</b> to send it, or <b>Copy</b> to paste it into a post.</value>
     <comment>First answer about Describe my plant on the Help page.</comment>
   </data>
   <data name="DescribePlantA2" xml:space="preserve">
-    <value>The room, the price, its tags and where it came from stay out unless you tick them. Nothing you tick is saved, and nothing leaves your device until you share or paste it. To send a photo too, use <b>Share</b> on the plant's page.</value>
+    <value>The room, the price, its tags and where it came from stay out unless you tick them. Nothing you tick is saved, and nothing leaves your device until you share or paste it. To send a photo too, open the three dots on the plant's page and pick <b>Share and print</b>, then <b>Share</b>.</value>
     <comment>Second answer about Describe my plant on the Help page.</comment>
   </data>
   <data name="SaveFilterOftenQ" xml:space="preserve">
