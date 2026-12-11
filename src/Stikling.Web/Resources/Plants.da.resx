@@ -984,4 +984,7 @@
   <data name="ListGoodThisMonth" xml:space="preserve">
     <value>Godt i denne måned</value>
   </data>
+  <data name="ReferencePhotoAddHint" xml:space="preserve">
+    <value>Et billede at sammenligne med, uden for historikken</value>
+  </data>
 </root>

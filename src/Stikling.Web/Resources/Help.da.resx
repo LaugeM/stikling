@@ -34,7 +34,7 @@
     <value>Hvor skal jeg starte?</value>
   </data>
   <data name="WhereStartA1" xml:space="preserve">
-    <value>Tilføj en plante fra Planter med +-knappen. Den skal bare have et navn, og resten kan du udfylde senere. En plantes side starter med dens billeder og noter og har knapper til &lt;em&gt;Billede&lt;/em&gt;, &lt;em&gt;Note&lt;/em&gt; og &lt;em&gt;Pleje&lt;/em&gt;. Når du tager en stikling af den, trykker du på de tre prikker ved siden af og så på &lt;em&gt;Formér&lt;/em&gt;.</value>
+    <value>Tilføj en plante fra Planter med +-knappen. Den skal bare have et navn, og resten kan du udfylde senere. En plantes side har planten og dens fakta til venstre og historikken til højre, med knapper til &lt;em&gt;Billede&lt;/em&gt;, &lt;em&gt;Note&lt;/em&gt;, &lt;em&gt;Pleje&lt;/em&gt; og &lt;em&gt;Stikling&lt;/em&gt;. Når du tager en stikling af den, trykker du på &lt;em&gt;Stikling&lt;/em&gt;.</value>
   </data>
   <data name="WhereStartA2" xml:space="preserve">
     <value>Har du allerede planter? Før du har tilføjet noget, kan du også fra I dag tilføje flere på én gang eller starte en plante ud fra gamle billeder, så dens historik går tilbage til da du fik den.</value>
@@ -391,13 +391,13 @@
     <value>Hvordan sletter jeg en plante jeg har tilføjet ved en fejl?</value>
   </data>
   <data name="DeletePlantByMistakeA1" xml:space="preserve">
-    <value>Åbn planten, gå ned i bunden af dens oplysninger under Familie, og tryk på &lt;em&gt;Slet plante&lt;/em&gt;. Den spørger én gang til før noget bliver slettet. Linket ligger dernede så man ikke kommer til at trykke på det. Sletter du planten, forsvinder dens billeder, noter og historik også, så det er til en plante der er tilføjet to gange eller ved en fejl. Er den død eller givet væk, så brug de tre prikker i stedet, som ovenfor. En stikling har det samme link i bunden af sin side. Sletter du den forkerte, kan du sætte den tilbage fra &lt;em&gt;Fjernet for nylig&lt;/em&gt; under Ryd op inden for 30 dage eller gendanne en sikkerhedskopi fra før.</value>
+    <value>Åbn planten, tryk på de tre prikker og vælg &lt;em&gt;Den er her ikke mere&lt;/em&gt;, og så &lt;em&gt;Slet plante&lt;/em&gt;. Den spørger én gang til før noget bliver slettet. Den ligger i den sidste af menuens korte lister, så man ikke kommer til at trykke på den. Sletter du planten, forsvinder dens billeder, noter og historik også, så det er til en plante der er tilføjet to gange eller ved en fejl. Er den død eller givet væk, så brug de to rækker ovenover i stedet. En stikling har det samme link i bunden af sin side. Sletter du den forkerte, kan du sætte den tilbage fra &lt;em&gt;Fjernet for nylig&lt;/em&gt; under Ryd op inden for 30 dage eller gendanne en sikkerhedskopi fra før.</value>
   </data>
   <data name="HaveTwoSamePlantTypeQ" xml:space="preserve">
     <value>Jeg har to af den samme plante. Skal jeg skrive det hele ind to gange?</value>
   </data>
   <data name="HaveTwoSamePlantTypeA1" xml:space="preserve">
-    <value>Nej. Åbn den første, tryk på &lt;em&gt;Detaljer&lt;/em&gt;, og brug &lt;em&gt;Tilføj en mere som denne&lt;/em&gt;. Så åbner formularen med de samme navne, rum, oprindelse, sælger, pris, vækstmedie, jordblanding og tags. Kælenavn, potter, noter og billeder er tomme, fordi de hører til hver plante for sig, og datoen er sat til i dag. Fik du dem samtidig, kan du med en knap under datoen skifte til den første plantes dato.</value>
+    <value>Nej. Åbn den første, tryk på de tre prikker og vælg &lt;em&gt;Potte&lt;/em&gt;, og brug så &lt;em&gt;Tilføj en mere som denne&lt;/em&gt;. Så åbner formularen med de samme navne, rum, oprindelse, sælger, pris, vækstmedie, jordblanding og tags. Kælenavn, potter, noter og billeder er tomme, fordi de hører til hver plante for sig, og datoen er sat til i dag. Fik du dem samtidig, kan du med en knap under datoen skifte til den første plantes dato.</value>
   </data>
   <data name="HaveTwoSamePlantTypeA2" xml:space="preserve">
     <value>Starter du en ny plante fra bunden med et navn du allerede har, siger formularen det og linker til den du har, hvis det var den du ville åbne.</value>
@@ -529,7 +529,7 @@
     <value>Hvordan starter jeg en stikling?</value>
   </data>
   <data name="StartOneA1" xml:space="preserve">
-    <value>Åbn den plante du har taget den af, og tryk på &lt;em&gt;Formér&lt;/em&gt;, så den nye plante bliver koblet til den. Har den ingen moderplante, fx købte frø, bruger du +-knappen på Stiklinger.</value>
+    <value>Åbn den plante du har taget den af, og tryk på &lt;em&gt;Stikling&lt;/em&gt;, så den nye plante bliver koblet til den. Har den ingen moderplante, fx købte frø, bruger du +-knappen på Stiklinger.</value>
   </data>
   <data name="StartOneA2" xml:space="preserve">
     <value>Under &lt;em&gt;Opsætning&lt;/em&gt; i formularen er &lt;em&gt;Gror i&lt;/em&gt; det den står i, fx perlite, sphagnum, LECA eller vand, og &lt;em&gt;Beholder&lt;/em&gt; er den boks eller det glas den står i. Under Beholder vælger du blandt dine beholdere, som står som knapper under feltet, og en ny du skriver, bliver tilføjet når du gemmer. De ligger sammen med dine potter under Udstyr, Potter, Stiklinger, hvor du kan skrive hvor mange du har af hver, og se hvor mange der er ledige.</value>
@@ -826,7 +826,7 @@
     <value>Hvad er der på en plantes side?</value>
   </data>
   <data name="OnPlantSPageA1" xml:space="preserve">
-    <value>Først og fremmest dens historik, som siden starter med. Alt hvad der er sket med en plante eller stikling, nyeste først: dine noter, dine billeder og ændringer som appen selv har skrevet ned, fx et nyt trin eller en flytning til et andet rum. Tryk på et billede for at se det i fuld skærm, vælge hvilket der skal være profilbillede, og beskære det. Vil du bladre gennem billederne af alle dine planter og stiklinger måned for måned, åbner du &lt;em&gt;Alle billeder&lt;/em&gt; fra siden Planter, under &lt;em&gt;Mere&lt;/em&gt; på en telefon. Hvor den kom fra, hvor den står, og hvad den vokser i, finder du under &lt;em&gt;Detaljer&lt;/em&gt;, og med &lt;em&gt;Rediger&lt;/em&gt; kan du ændre det.</value>
+    <value>Dens historik til højre, og selve planten med dens fakta til venstre. Historikken er alt hvad der er sket med en plante eller stikling, nyeste først: dine noter, dine billeder og de ændringer appen selv har skrevet ned, fx en flytning til et andet rum, som står på en lille linje under den dag det skete. Tryk på et billede for at se det i fuld skærm, vælge hvilket der skal være profilbillede, og beskære det. Vil du bladre gennem billederne af alle dine planter og stiklinger måned for måned, åbner du &lt;em&gt;Alle billeder&lt;/em&gt; fra siden Planter, under &lt;em&gt;Mere&lt;/em&gt; på en telefon. Hvor den kom fra, hvor den står, og hvad den vokser i, finder du under &lt;em&gt;Om planten&lt;/em&gt;. Familien, hvor den vokser vildt, og om den er giftig for kæledyr, kan du folde ud under &lt;em&gt;Om arten&lt;/em&gt;. Resten, også &lt;em&gt;Rediger&lt;/em&gt;, ligger under de tre prikker.</value>
   </data>
   <data name="AddPhotosFromGooglePhotosQ" xml:space="preserve">
     <value>Kan jeg tilføje billeder fra Google Fotos?</value>
@@ -838,7 +838,7 @@
     <value>Hvordan tager jeg et billede fra samme vinkel hver gang?</value>
   </data>
   <data name="SameAngleA1" xml:space="preserve">
-    <value>Når en plante eller stikling har et billede, sidder der en rund &lt;em&gt;Samme vinkel&lt;/em&gt;-knap ved siden af &lt;em&gt;Billede&lt;/em&gt; på dens side. Den er også på rækkerne i den månedlige billedrunde og i den daglige runde. Den åbner Stiklings eget kamera i fuld skærm, med en svag kopi af det seneste billede over det levende billede. Stil planten op efter det og tryk på den runde knap for at tage billedet. Så åbner det sædvanlige ark, hvor du kan skrive en note, med &lt;em&gt;Tag om&lt;/em&gt; hvis du vil prøve igen.</value>
+    <value>Når en plante eller stikling har et billede, kan du trykke på &lt;em&gt;Billede&lt;/em&gt; på dens side og vælge &lt;em&gt;Samme vinkel&lt;/em&gt;. Den findes også på rækkerne i den månedlige billedrunde og i den daglige runde. Den åbner Stiklings eget kamera i fuld skærm, med en svag kopi af det seneste billede over det levende billede. Stil planten op efter det og tryk på den runde knap for at tage billedet. Så åbner det sædvanlige ark, hvor du kan skrive en note, med &lt;em&gt;Tag om&lt;/em&gt; hvis du vil prøve igen.</value>
   </data>
   <data name="SameAngleA2" xml:space="preserve">
     <value>&lt;em&gt;Spøgelse&lt;/em&gt; skjuler eller viser den svage kopi, og skyderen ved siden af bestemmer hvor tydelig den er. Stikling husker styrken. Er der flere billeder, kan du trykke på et i rækken over for at stille op efter det til netop dette billede. Det ændrer ikke noget i historikken.</value>
@@ -916,7 +916,7 @@
     <value>Hvordan deler jeg en plante eller en stikling?</value>
   </data>
   <data name="SharePlantOrCuttingA1" xml:space="preserve">
-    <value>Tryk på &lt;em&gt;Del&lt;/em&gt; på dens side. Stikling laver ét billede med et foto, navnet, en enkel linje om den, fx "Stikling af min Monstera, slog rødder på 18 dage i LECA", og stikling.app med småt i et hjørne. Vælg kvadrat, 4:5, 2:3 (til Pinterest) eller 9:16, så det passer til der hvor du lægger det op, og vælg hvilket af dens billeder der skal bruges. På en telefon åbner &lt;em&gt;Del&lt;/em&gt; delemenuen, så billedet går direkte til Instagram, Beskeder eller hvor du nu vælger. Hvor browseren ikke kan det, gemmer &lt;em&gt;Gem billede&lt;/em&gt; det som et billede du selv kan lægge op.</value>
+    <value>Tryk på de tre prikker på dens side, så &lt;em&gt;Del og udskriv&lt;/em&gt; og så &lt;em&gt;Del&lt;/em&gt;. Stikling laver ét billede med et foto, navnet, en enkel linje om den, fx "Stikling af min Monstera, slog rødder på 18 dage i LECA", og stikling.app med småt i et hjørne. Vælg kvadrat, 4:5, 2:3 (til Pinterest) eller 9:16, så det passer til der hvor du lægger det op, og vælg hvilket af dens billeder der skal bruges. På en telefon åbner &lt;em&gt;Del&lt;/em&gt; delemenuen, så billedet går direkte til Instagram, Beskeder eller hvor du nu vælger. Hvor browseren ikke kan det, gemmer &lt;em&gt;Gem billede&lt;/em&gt; det som et billede du selv kan lægge op.</value>
   </data>
   <data name="SharePlantOrCuttingA2" xml:space="preserve">
     <value>Linjen bliver skrevet ud fra det appen har gemt, og den siger kun det den ved. Du kan ændre navnet og linjen før du deler. Det du ændrer, bliver ikke gemt, og intet forlader din enhed før du deler billedet. Uden billede, eller hvis du vælger &lt;em&gt;Intet billede&lt;/em&gt;, får du et kort bygget op om det største tal, fx hvor mange dage den var om at slå rødder.</value>
@@ -934,7 +934,7 @@
     <value>Kan jeg dele et link til en plantes side?</value>
   </data>
   <data name="ShareLinkPlantSPageA1" xml:space="preserve">
-    <value>Ja, hvis du er logget ind. Tryk på &lt;em&gt;Del&lt;/em&gt; på dens side, så &lt;em&gt;Link&lt;/em&gt; og så &lt;em&gt;Lav link&lt;/em&gt;. Du får et link til en side alle kan åbne, uden appen eller en konto, med dens billeder, milepæle og noter fra første dag til nu. Læg linket op sammen med en stiklings fremgang, eller send det til vennen der gav dig den. Siden følger planten, så nye billeder og noter kommer med efter næste synkronisering.</value>
+    <value>Ja, hvis du er logget ind. Tryk på de tre prikker på dens side, så &lt;em&gt;Del og udskriv&lt;/em&gt;, så &lt;em&gt;Del&lt;/em&gt;, så &lt;em&gt;Link&lt;/em&gt; og så &lt;em&gt;Lav link&lt;/em&gt;. Du får et link til en side alle kan åbne, uden appen eller en konto, med dens billeder, milepæle og noter fra første dag til nu. Læg linket op sammen med en stiklings fremgang, eller send det til vennen der gav dig den. Siden følger planten, så nye billeder og noter kommer med efter næste synkronisering.</value>
   </data>
   <data name="ShareLinkPlantSPageA2" xml:space="preserve">
     <value>Du bestemmer hvad der står på den. Slå &lt;em&gt;Vis mine noter&lt;/em&gt; fra hvis du vil beholde dine noter for dig selv, tryk på et billede for at tage det ud, og ret navnet og linjen under det. Linjen starter som den på delekortet, fx "Stikling af min Monstera", så ret den hvis den siger mere end du vil. Siden viser aldrig rummet, prisen, butikken eller personen den kom fra, hvem den gik videre til, dens tags, potter, pleje eller vedhæftede filer. Så længe noterne vises, står det i notefeltet på den plante.</value>
@@ -1201,7 +1201,7 @@
     <value>Kan jeg skrive en plantes historie ud?</value>
   </data>
   <data name="PrintStoryA1" xml:space="preserve">
-    <value>Ja, til at give en plante væk med dens historie eller til at gemme. Åbn <b>Mere</b> på plantens side, og vælg <b>Skriv dens historie ud</b>. Du får én side med dens billeder efter dato, dens noter, hvor den kom fra og hvad der er kommet fra den, og du vælger selv hvad der skal med. Der er plads til et par ord fra dig øverst.</value>
+    <value>Ja, til at give en plante væk med dens historie eller til at gemme. Tryk på de tre prikker på plantens side, vælg <b>Del og udskriv</b> og så <b>Skriv dens historie ud</b>. Du får én side med dens billeder efter dato, dens noter, hvor den kom fra og hvad der er kommet fra den, og du vælger selv hvad der skal med. Der er plads til et par ord fra dig øverst.</value>
   </data>
   <data name="PrintStoryA2" xml:space="preserve">
     <value><b>Print eller gem som PDF</b> åbner browserens printvindue, hvor du også kan gemme som PDF. En lang historie med mange billeder fortsætter på flere sider. Hvad den kostede, og hvem du har givet planter til, kommer ikke med, og det du vælger, bliver ikke gemt.</value>
@@ -1285,7 +1285,7 @@
     <value>Er min plante giftig for min kat eller hund?</value>
   </data>
   <data name="PlantToxicCatOrDogA1" xml:space="preserve">
-    <value>Under &lt;em&gt;Detaljer&lt;/em&gt; på en plantes eller en stiklings side står der om den er giftig for katte og hunde, ifølge ASPCA, og for mennesker når NC State Extension siger det, med et link til kilden. Det går efter slægt og art, så udfyld dem. &lt;em&gt;Ved ikke om den er giftig for kæledyr&lt;/em&gt; betyder at appen ikke har en kilde om den plante, ikke at den er ufarlig. Har et kæledyr spist af en plante, så ring til din dyrlæge.</value>
+    <value>Under &lt;em&gt;Om arten&lt;/em&gt; på en plantes side står der om den er giftig for katte og hunde, ifølge ASPCA, og for mennesker når NC State Extension siger det, med et link til kilden. Det går efter slægt og art, så udfyld dem. &lt;em&gt;Ved ikke om den er giftig for kæledyr&lt;/em&gt; betyder at appen ikke har en kilde om den plante, ikke at den er ufarlig. Har et kæledyr spist af en plante, så ring til din dyrlæge.</value>
   </data>
   <data name="KeepTrackWhenPlantFlowersQ" xml:space="preserve">
     <value>Hvordan holder jeg styr på, hvornår en plante blomstrer?</value>
@@ -1318,7 +1318,7 @@
     <value>Hvad er et referencebillede?</value>
   </data>
   <data name="ReferencePhotoA1" xml:space="preserve">
-    <value>Et billede der ikke er af din egen plante, fx sælgerens annonce eller planten fuldt udvokset. Det holdes uden for historikken og er aldrig profilbillede, så det tæller ikke som et billede af planten, og det kommer ikke med på delte sider, i tidsforløb eller i dit år. Det bliver gemt som dokumentation for hvad du købte, hvis en etiket skulle forsvinde. Du tilføjer et med &lt;em&gt;Tilføj et referencebillede&lt;/em&gt; under &lt;em&gt;Detaljer&lt;/em&gt;, eller åbner et billede og trykker på &lt;em&gt;Flyt til reference&lt;/em&gt;. Referencebilleder vises i en række under historikken, og &lt;em&gt;Flyt til historik&lt;/em&gt; sætter et tilbage hvor det var.</value>
+    <value>Et billede der ikke er af din egen plante, fx sælgerens annonce eller planten fuldt udvokset. Det holdes uden for historikken og er aldrig profilbillede, så det tæller ikke som et billede af planten, og det kommer ikke med på delte sider, i tidsforløb eller i dit år. Det bliver gemt som dokumentation for hvad du købte, hvis en etiket skulle forsvinde. Du tilføjer et med &lt;em&gt;Tilføj et referencebillede&lt;/em&gt; i menuen, under &lt;em&gt;Tilføj en fil&lt;/em&gt;, eller åbner et billede og trykker på &lt;em&gt;Flyt til reference&lt;/em&gt;. Referencebilleder vises i en række under historikken, og &lt;em&gt;Flyt til historik&lt;/em&gt; sætter et tilbage hvor det var.</value>
   </data>
   <data name="PasskeyQ" xml:space="preserve">
     <value>Kan jeg logge ind med en adgangsnøgle?</value>
@@ -1501,7 +1501,7 @@
     <value>Hvordan holder jeg en plante væk fra min offentlige side?</value>
   </data>
   <data name="KeepPlantOffMyPublicPageA1" xml:space="preserve">
-    <value>Skjul den. Åbn Offentlig side under Konto i Indstillinger, og vælg så Planter (eller Stiklinger) under Skjult, og slå planten fra. Tryk på en plante på listen for at skjule enkelte billeder. Mens siden er slået til, har en plantes eller stiklings Detaljer også en kontakt, På din offentlige side.</value>
+    <value>Skjul den. Åbn Offentlig side under Konto i Indstillinger, og vælg så Planter (eller Stiklinger) under Skjult, og slå planten fra. Tryk på en plante på listen for at skjule enkelte billeder. Mens siden er slået til, finder du også kontakten "På din offentlige side" når du deler en plante.</value>
   </data>
   <data name="KeepPlantOffMyPublicPageA2" xml:space="preserve">
     <value>En ændring når siden efter næste synkronisering. En plante, der er død, givet væk eller solgt, er aldrig på siden, så der er ikke noget at skjule.</value>
@@ -1819,10 +1819,10 @@
     <value>Hvordan spørger jeg en ven eller et forum om en plante?</value>
   </data>
   <data name="DescribePlantA1" xml:space="preserve">
-    <value>Tryk på <b>Mere</b> på plantens side og derefter på <b>Beskriv min plante</b>. Du får en kort tekst med dens navn, potte og vækstmedie, lyset der hvor den står, hvad den kan lide, hvornår den sidst blev vandet og gødet, hvad der er sket for nylig, og åbne problemer og skadedyr med deres opdateringer. Fjern fluebenet ved det du ikke vil have med, og tryk så på <b>Del</b> for at sende teksten, eller på <b>Kopiér</b> for at sætte den ind i et opslag.</value>
+    <value>Tryk på de tre prikker på plantens side, så <b>Del og udskriv</b> og så <b>Beskriv min plante</b>. Du får en kort tekst med dens navn, potte og vækstmedie, lyset der hvor den står, hvad den kan lide, hvornår den sidst blev vandet og gødet, hvad der er sket for nylig, og åbne problemer og skadedyr med deres opdateringer. Fjern fluebenet ved det du ikke vil have med, og tryk så på <b>Del</b> for at sende teksten, eller på <b>Kopiér</b> for at sætte den ind i et opslag.</value>
   </data>
   <data name="DescribePlantA2" xml:space="preserve">
-    <value>Rummet, prisen, dens tags og hvor den kom fra er kun med hvis du sætter flueben ved dem. Det du sætter flueben ved, bliver ikke gemt, og intet forlader din enhed før du deler teksten eller sætter den ind. Vil du sende et billede med, så brug <b>Del</b> på plantens side.</value>
+    <value>Rummet, prisen, dens tags og hvor den kom fra er kun med hvis du sætter flueben ved dem. Det du sætter flueben ved, bliver ikke gemt, og intet forlader din enhed før du deler teksten eller sætter den ind. Vil du sende et billede med, så tryk på de tre prikker på plantens side og vælg <b>Del og udskriv</b> og så <b>Del</b>.</value>
   </data>
   <data name="SaveFilterOftenQ" xml:space="preserve">
     <value>Kan jeg gemme et filter jeg bruger ofte?</value>

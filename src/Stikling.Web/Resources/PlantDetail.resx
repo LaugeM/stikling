@@ -298,9 +298,6 @@
   <data name="FamilyTreeLink" xml:space="preserve">
     <value>family tree</value>
   </data>
-  <data name="Details" xml:space="preserve">
-    <value>Details</value>
-  </data>
   <data name="GotIt" xml:space="preserve">
     <value>Got it</value>
     <comment>Label in the details: how and when the plant came.</comment>
@@ -416,15 +413,9 @@
   <data name="AboutIt" xml:space="preserve">
     <value>About it</value>
   </data>
-  <data name="PestsHeading" xml:space="preserve">
-    <value>Pests</value>
-  </data>
   <data name="PestSince" xml:space="preserve">
     <value>{0} since {1}</value>
     <comment>{0} is the state of the case, like treating, {1} a date.</comment>
-  </data>
-  <data name="PestsHint" xml:space="preserve">
-    <value>Treatments are logged on the case, because a case is treated as a whole.</value>
   </data>
   <data name="FloweringUsually" xml:space="preserve">
     <value>Usually starts by {0}.</value>
@@ -487,24 +478,6 @@
   <data name="GivenTo" xml:space="preserve">
     <value>given to {0}</value>
     <comment>{0} is who got it.</comment>
-  </data>
-  <data name="FamilyHintCutting" xml:space="preserve">
-    <value>Took a cutting? {0} and follow it until it has rooted.</value>
-    <comment>{0} is a link, the text of which is FamilyHintCuttingLink.</comment>
-  </data>
-  <data name="FamilyHintCuttingLink" xml:space="preserve">
-    <value>Start a propagation</value>
-  </data>
-  <data name="FamilyHintRooted" xml:space="preserve">
-    <value>Already rooted and potted on its own? {0}.</value>
-    <comment>{0} is a link, the text of which is FamilyHintRootedLink.</comment>
-  </data>
-  <data name="FamilyHintRootedLink" xml:space="preserve">
-    <value>Add it straight away as a plant</value>
-  </data>
-  <data name="CopyHint" xml:space="preserve">
-    <value>Got another one just like it? {0}, with the same names, room and growing setup.</value>
-    <comment>{0} is a link, the text of which is CopyHintLink.</comment>
   </data>
   <data name="CopyHintLink" xml:space="preserve">
     <value>Add another like this</value>
@@ -589,35 +562,9 @@
     <value>next {0}</value>
     <comment>{0} is a day like tomorrow.</comment>
   </data>
-  <data name="MenuPropagate" xml:space="preserve">
-    <value>Propagate</value>
-  </data>
-  <data name="MenuPropagateHint" xml:space="preserve">
-    <value>Took a cutting, a pup or a leaf</value>
-  </data>
-  <data name="MenuGroupCare" xml:space="preserve">
-    <value>Care and health</value>
-    <comment>Quiet heading over the care, pest and quarantine actions in a plant's More sheet.</comment>
-  </data>
-  <data name="MenuGroupGrowth" xml:space="preserve">
-    <value>Growth and propagation</value>
-    <comment>Quiet heading over propagating, flowering, leaves and swapping in a plant's More sheet.</comment>
-  </data>
-  <data name="MenuGroupShare" xml:space="preserve">
-    <value>Share and print</value>
-    <comment>Quiet heading over the label, link, description, story and file actions in a plant's More sheet.</comment>
-  </data>
-  <data name="MenuGroupStatus" xml:space="preserve">
-    <value>Status and pot</value>
-    <comment>Quiet heading over moving to semi-hydro, potting together, giving away and dying in a plant's More sheet.</comment>
-  </data>
-  <data name="MenuCrossing" xml:space="preserve">
-    <value>Crossing and pollen</value>
-    <comment>A row in a plant's More sheet that opens the three crossing actions. It starts open once the plant has a cross.</comment>
-  </data>
   <data name="MenuCrossingHint" xml:space="preserve">
     <value>Record a cross with this plant, or collect its pollen</value>
-    <comment>The small line under Crossing and pollen in a plant's More sheet.</comment>
+    <comment>The small line under Crossing and swapping in a plant's menu.</comment>
   </data>
   <data name="FlagIt" xml:space="preserve">
     <value>Flag it</value>
@@ -976,26 +923,6 @@
     <value>First new leaf</value>
     <comment>Title of the short moment after ticking the first new leaf of a plant moved to LECA or PON.</comment>
   </data>
-  <data name="CopyLink" xml:space="preserve">
-    <value>Copy this plant's link</value>
-  </data>
-  <data name="CopyLinkHint" xml:space="preserve">
-    <value>For an NFC sticker or a label. It opens this page.</value>
-  </data>
-  <data name="CopyLinkDone" xml:space="preserve">
-    <value>Link copied. Paste it into an NFC app.</value>
-  </data>
-  <data name="CopyLinkFailed" xml:space="preserve">
-    <value>Couldn't copy here. The link is {0}</value>
-  </data>
-  <data name="PestSeenSince" xml:space="preserve">
-    <value>Seen here · {0} since {1}</value>
-    <comment>On the plant page, after the link to a pest case the pest was seen on this plant in. {0} is the state of the case, like treating, {1} a date.</comment>
-  </data>
-  <data name="PestTreatedWithRest" xml:space="preserve">
-    <value>Treated with the rest · {0} since {1}</value>
-    <comment>On the plant page, after the link to a pest case that covers the plant, where the pest was seen on other plants of the case. {0} is the state of the case, like treating, {1} a date.</comment>
-  </data>
   <data name="FoundPestsPick" xml:space="preserve">
     <value>Add it to a case you're already treating, or start a new one.</value>
     <comment>Hint in the Found pests sheet, above the open pest cases.</comment>
@@ -1175,5 +1102,113 @@
   <data name="SameCodeHeading" xml:space="preserve">
     <value>Same code, {0}</value>
     <comment>Heading in the Family card above the plants that share a collector code. {0} is the code.</comment>
+  </data>
+  <data name="AboutPlant" xml:space="preserve">
+    <value>About this plant</value>
+    <comment>Heading of the card with the plant's own facts, and of the row that opens it on a phone.</comment>
+  </data>
+  <data name="AboutSpecies" xml:space="preserve">
+    <value>About the species</value>
+    <comment>Heading of the fold under the plant's own card, with the family, where it grows wild and what it does to pets.</comment>
+  </data>
+  <data name="AboutLineGot" xml:space="preserve">
+    <value>Got it {0}</value>
+    <comment>Quiet line on the row that opens a plant's facts on a phone. {0} is a date.</comment>
+  </data>
+  <data name="AboutLineIn" xml:space="preserve">
+    <value>in {0}</value>
+    <comment>Quiet line on the row that opens a plant's facts on a phone. {0} is what it grows in, like PON.</comment>
+  </data>
+  <data name="ReadMore" xml:space="preserve">
+    <value>Read more</value>
+    <comment>Row in the species card that holds the guide, the dictionary and the species facts.</comment>
+  </data>
+  <data name="MenuEditHint" xml:space="preserve">
+    <value>Name, pot, place and fields</value>
+    <comment>Line under Edit in a plant's menu.</comment>
+  </data>
+  <data name="MenuShare" xml:space="preserve">
+    <value>Share and print</value>
+    <comment>A row in a plant's menu that opens the sharing actions, and the title of that list.</comment>
+  </data>
+  <data name="MenuShareHint" xml:space="preserve">
+    <value>Link, label, story</value>
+    <comment>Line under Share and print in a plant's menu.</comment>
+  </data>
+  <data name="MenuHealth" xml:space="preserve">
+    <value>Health</value>
+    <comment>A row in a plant's menu that opens the flag, pest, problem and quarantine actions, and the title of that list.</comment>
+  </data>
+  <data name="MenuHealthHint" xml:space="preserve">
+    <value>Flag, pests, disease, quarantine</value>
+    <comment>Line under Health in a plant's menu.</comment>
+  </data>
+  <data name="MenuGrowth" xml:space="preserve">
+    <value>Flower, new leaf, rest</value>
+    <comment>A row in a plant's menu that opens the flowering, leaf and dormancy actions, and the title of that list.</comment>
+  </data>
+  <data name="MenuPot" xml:space="preserve">
+    <value>Pot</value>
+    <comment>A row in a plant's menu that opens repotting, potting together and splitting up, and the title of that list.</comment>
+  </data>
+  <data name="MenuPotHint" xml:space="preserve">
+    <value>Repot, pot together, split up</value>
+    <comment>Line under Pot in a plant's menu.</comment>
+  </data>
+  <data name="MenuCrossingSwap" xml:space="preserve">
+    <value>Crossing and swapping</value>
+    <comment>A row in a plant's menu that opens swapping and the three crossing actions, and the title of that list.</comment>
+  </data>
+  <data name="MenuFiles" xml:space="preserve">
+    <value>Add a file</value>
+    <comment>A row in a plant's menu that opens a file and a reference photo, and the title of that list.</comment>
+  </data>
+  <data name="MenuFilesHint" xml:space="preserve">
+    <value>Or a reference photo</value>
+    <comment>Line under Add a file in a plant's menu.</comment>
+  </data>
+  <data name="MenuGone" xml:space="preserve">
+    <value>It's not here any more</value>
+    <comment>A row in a plant's menu that opens giving it away, dying and deleting, and the title of that list.</comment>
+  </data>
+  <data name="MenuGoneHint" xml:space="preserve">
+    <value>Gave it away, died, delete</value>
+    <comment>Line under It's not here any more in a plant's menu.</comment>
+  </data>
+  <data name="CopyHintShort" xml:space="preserve">
+    <value>Same names, room and growing setup</value>
+    <comment>Line under Add another like this in a plant's menu.</comment>
+  </data>
+  <data name="DockCutting" xml:space="preserve">
+    <value>Cutting</value>
+    <comment>Button on a plant's page that starts a propagation from it.</comment>
+  </data>
+  <data name="LogTreatment" xml:space="preserve">
+    <value>Log treatment</value>
+    <comment>Button on the card of an open pest case at the top of a plant's history.</comment>
+  </data>
+  <data name="PestOpenSince" xml:space="preserve">
+    <value>open since {0}</value>
+    <comment>On the card of an open pest case that has no treatment due yet. {0} is the day it started.</comment>
+  </data>
+  <data name="PestsHeading" xml:space="preserve">
+    <value>Pests</value>
+  </data>
+  <data name="PestsHint" xml:space="preserve">
+    <value>Treatments are logged on the case, because a case is treated as a whole.</value>
+  </data>
+  <data name="PestSeenSince" xml:space="preserve">
+    <value>Seen here · {0} since {1}</value>
+    <comment>On the plant page, after the link to a pest case the pest was seen on this plant in. {0} is the state of the case, like treating, {1} a date.</comment>
+  </data>
+  <data name="PestTreatedWithRest" xml:space="preserve">
+    <value>Treated with the rest · {0} since {1}</value>
+    <comment>On the plant page, after the link to a pest case that covers the plant, where the pest was seen on other plants of the case. {0} is the state of the case, like treating, {1} a date.</comment>
+  </data>
+  <data name="NewPlantFromIt" xml:space="preserve">
+    <value>A new plant from it</value>
+  </data>
+  <data name="NewPlantFromItHint" xml:space="preserve">
+    <value>A cutting that already has roots, or a division</value>
   </data>
 </root>

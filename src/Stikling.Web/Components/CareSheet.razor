@@ -137,6 +137,10 @@
                                 aria-pressed="@(feed?.Id == item.Id ? "true" : "false")"
                                 @onclick="() => PickFeed(item)">@item.Name</button>
                     }
+                    @* For a feed that isn't in the list: the products are picked one by one instead *@
+                    <button type="button" class="chip @(otherProducts ? "picked" : null)"
+                            aria-pressed="@(otherProducts ? "true" : "false")"
+                            @onclick="PickOtherProducts">@Strings.Care.SheetOtherFeed</button>
                 </div>
             </div>
         }
@@ -166,41 +170,45 @@
             </div>
         }
 
-        <div class="mt-2">
-            <div class="form-label">@Strings.Care.CareWhatWentIn</div>
-            @if (products.Count == 0)
-            {
-                <div class="form-text mt-0">@Strings.Care.SheetNoProducts</div>
-            }
-            else
-            {
-                <div class="chip-row" role="group" aria-label="@Strings.Care.SheetProducts">
-                    @foreach (var product in products)
-                    {
-                        <button type="button" class="chip @(IsPicked(product) ? "picked" : null)"
-                                aria-pressed="@(IsPicked(product) ? "true" : "false")"
-                                @onclick="() => Toggle(product)">@product.Name</button>
-                    }
-                </div>
-
-                @for (var i = 0; i < doses.Count; i++)
+        @* With feeds to pick from, the products only show for Other, so a feed is one tap *@
+        @if (ShowsProducts)
+        {
+            <div class="mt-2">
+                <div class="form-label">@Strings.Care.CareWhatWentIn</div>
+                @if (products.Count == 0)
                 {
-                    var dose = doses[i];
-                    var id = $"care-dose-{i}";
-                    <div class="care-dose">
-                        <div class="care-dose-head">
-                            <label for="@id">@dose.Name</label>
-                            @if (water > 0)
-                            {
-                                <span class="care-measure">@Measure(dose)</span>
-                            }
-                        </div>
-                        <DoseInput Id="@id" Unit="dose.Unit"
-                                   @bind-Amount="dose.Amount" @bind-Per="dose.Per" @bind-PerUnit="dose.PerUnit" />
-                    </div>
+                    <div class="form-text mt-0">@Strings.Care.SheetNoProducts</div>
                 }
-            }
-        </div>
+                else
+                {
+                    <div class="chip-row" role="group" aria-label="@Strings.Care.SheetProducts">
+                        @foreach (var product in products)
+                        {
+                            <button type="button" class="chip @(IsPicked(product) ? "picked" : null)"
+                                    aria-pressed="@(IsPicked(product) ? "true" : "false")"
+                                    @onclick="() => Toggle(product)">@product.Name</button>
+                        }
+                    </div>
+
+                    @for (var i = 0; i < doses.Count; i++)
+                    {
+                        var dose = doses[i];
+                        var id = $"care-dose-{i}";
+                        <div class="care-dose">
+                            <div class="care-dose-head">
+                                <label for="@id">@dose.Name</label>
+                                @if (water > 0)
+                                {
+                                    <span class="care-measure">@Measure(dose)</span>
+                                }
+                            </div>
+                            <DoseInput Id="@id" Unit="dose.Unit"
+                                       @bind-Amount="dose.Amount" @bind-Per="dose.Per" @bind-PerUnit="dose.PerUnit" />
+                        </div>
+                    }
+                }
+            </div>
+        }
     }
 
     <div class="mt-2">
@@ -273,6 +281,8 @@
     private decimal? water;
     // The products picked for this entry, in the order they were picked, each with its own dose
     private readonly List<ProductDose> doses = [];
+    // A feed that isn't in the list, whose products are picked one by one
+    private bool otherProducts;
     private decimal? ec;
     private decimal? ph;
     private bool showReadings;
@@ -430,6 +440,7 @@
         if (!CareKinds.TakesProducts(kind))
         {
             doses.Clear();
+            otherProducts = false;
             feed = null;
             water = null;
             ec = null;
@@ -440,6 +451,9 @@
     }
 
     private bool IsPicked(Product product) => doses.Any(d => d.ProductId == product.Id);
+
+    // The products show without a feed to pick from, when Other is picked, or once something is picked by hand
+    private bool ShowsProducts => feeds.Count == 0 || otherProducts || doses.Count > 0;
 
     // Picking a product adds it at its usual dose, which can then be changed for this entry
     private void Toggle(Product product)
@@ -458,6 +472,7 @@
     private void PickFeed(Feed item)
     {
         doses.Clear();
+        otherProducts = false;
         if (feed?.Id == item.Id)
         {
             feed = null;
@@ -466,6 +481,17 @@
 
         feed = item;
         doses.AddRange(item.Doses(products));
+    }
+
+    // Other: a feed that isn't in the list, so its products are picked one by one
+    private void PickOtherProducts()
+    {
+        otherProducts = !otherProducts;
+        if (!otherProducts)
+            return;
+
+        doses.Clear();
+        feed = null;
     }
 
     /// <summary>"4 ml" for the water given, or nothing when the dose isn't known.</summary>
@@ -496,6 +522,7 @@
             harvestAmount = null;
             reservoirLevel = null;
             doses.Clear();
+            otherProducts = false;
             feed = null;
             water = null;
             ec = null;

@@ -7,12 +7,22 @@
 
 @if (genus is not null)
 {
-    <dd class="dict-link-row">
+    if (Inline)
+    {
         <button type="button" class="btn btn-link btn-sm link-action" @onclick="() => open = true">@(species is null ? Strings.Common.AboutGenus : Strings.Common.AboutSpecies)</button>
         <Sheet Title="@(species is null ? genus : $"{genus} {species}")" Open="open" OpenChanged="value => open = value">
             <SpeciesFactsSheet Genus="@genus" Species="@species" Cultivar="@Cultivar" Language="@language" />
         </Sheet>
-    </dd>
+    }
+    else
+    {
+        <dd class="dict-link-row">
+            <button type="button" class="btn btn-link btn-sm link-action" @onclick="() => open = true">@(species is null ? Strings.Common.AboutGenus : Strings.Common.AboutSpecies)</button>
+            <Sheet Title="@(species is null ? genus : $"{genus} {species}")" Open="open" OpenChanged="value => open = value">
+                <SpeciesFactsSheet Genus="@genus" Species="@species" Cultivar="@Cultivar" Language="@language" />
+            </Sheet>
+        </dd>
+    }
 }
 
 @code {
@@ -25,6 +35,10 @@
 
     [Parameter]
     public string? Cultivar { get; set; }
+
+    /// <summary>Just the link, for a row that holds it beside others. Without it, the link comes as a row of a details list.</summary>
+    [Parameter]
+    public bool Inline { get; set; }
 
     private string? genus;
     private string? species;

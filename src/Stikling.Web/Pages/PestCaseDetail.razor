@@ -598,6 +598,10 @@ else
     [SupplyParameterFromQuery(Name = "entry")]
     public Guid? Entry { get; set; }
 
+    /// <summary>Set by the card of an open case on a plant's page, so the treatment form is ready to fill in.</summary>
+    [SupplyParameterFromQuery(Name = "log")]
+    public bool? Log { get; set; }
+
     private PestCaseView? view;
     private Places places = Places.None;
     private IReadOnlyList<PestTreatment> treatments = [];
@@ -658,7 +662,16 @@ else
         if (gen != loadGeneration)
             return;
         loaded = true;
+
+        // From the plant page: the case is open, so the treatment it links to is ready to fill in
+        if (Log == true && logOpenedFor != Id && view is { Case.IsOpen: true })
+        {
+            logOpenedFor = Id;
+            ToggleLogging();
+        }
     }
+
+    private Guid logOpenedFor;
 
     private IReadOnlySet<Guid> mentionTargets = new HashSet<Guid>();
 

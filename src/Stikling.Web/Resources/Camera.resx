@@ -72,4 +72,8 @@
     <value>Retake</value>
     <comment>Button in the sheet that adds a photo, when the photo came from the camera. Removes it and opens the camera again.</comment>
   </data>
+  <data name="SameAngleHint" xml:space="preserve">
+    <value>Line the shot up with an earlier photo</value>
+    <comment>Small line under Same angle in the sheet that adds a photo to a plant.</comment>
+  </data>
 </root>

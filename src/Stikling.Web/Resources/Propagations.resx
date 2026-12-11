@@ -2127,4 +2127,12 @@
     <value>Add {0} to its name</value>
     <comment>Switch in Pass on, shown when the locality or code comes from its parent line. {0} is the locality or code.</comment>
   </data>
+  <data name="ComposerMore" xml:space="preserve">
+    <value>More options</value>
+    <comment>Link in the sheet that adds a note or photos, which folds out the date, the measurements, the day it comes back and Google Photos.</comment>
+  </data>
+  <data name="TlEntryMore" xml:space="preserve">
+    <value>More about this entry</value>
+    <comment>Button on a note or a photo in the history that opens what can be done with it, and the title of that sheet.</comment>
+  </data>
 </root>

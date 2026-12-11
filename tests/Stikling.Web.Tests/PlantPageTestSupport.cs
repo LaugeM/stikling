@@ -1,0 +1,290 @@
+using Bunit;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+using Stikling.Core.Away;
+using Stikling.Core.Files;
+using Stikling.Core.Care;
+using Stikling.Core.Crosses;
+using Stikling.Core.Feeds;
+using Stikling.Core.Fields;
+using Stikling.Core.Flowering;
+using Stikling.Core.Leaves;
+using Stikling.Core.Lights;
+using Stikling.Core.Measurements;
+using Stikling.Core.Models;
+using Stikling.Core.Names;
+using Stikling.Core.People;
+using Stikling.Core.Pests;
+using Stikling.Core.Photos;
+using Stikling.Core.Plants;
+using Stikling.Core.Pots;
+using Stikling.Core.Products;
+using Stikling.Core.Problems;
+using Stikling.Core.Propagations;
+using Stikling.Core.Readings;
+using Stikling.Core.Rooms;
+using Stikling.Core.Sellers;
+using Stikling.Core.Sharing;
+using Stikling.Core.Shelves;
+using Stikling.Core.Settings;
+using Stikling.Core.SoilMixes;
+using Stikling.Core.Stock;
+using Stikling.Core.Timeline;
+using Stikling.Core.Wishlist;
+using Stikling.Web.Services;
+using PlantPage = Stikling.Web.Pages.PlantDetail;
+
+namespace Stikling.Web.Tests;
+
+/// <summary>
+/// What a plant's page and its history need to be drawn without a browser: one plant in a room, the
+/// repositories it reads, and the services the page and the components on it ask for. Everything
+/// else answers with nothing, since a test checks what the page builds from what it was given.
+/// </summary>
+public abstract class PlantPageTestSupport : BunitContext, IAsyncLifetime
+{
+    private readonly InMemoryPlaces placeStore = new();
+    private readonly InMemoryPlants plantStore = new();
+    private readonly InMemoryPropagations propagationStore = new();
+    private readonly InMemoryTimeline timelineStore = new();
+    private readonly InMemoryCareLogs careLogStore = new();
+    private readonly InMemoryPestCases pestCaseStore = new();
+    private readonly InMemoryPestTreatments pestTreatmentStore = new();
+
+    /// <summary>The clock the page gets: one fixed day, so "today" and "3 days ago" don't move between runs.</summary>
+    protected static readonly TimeProvider Clock = new FixedTimeProvider(new DateTimeOffset(2026, 6, 15, 12, 0, 0, TimeSpan.Zero));
+
+    protected static DateOnly Today => Clock.Today();
+
+    protected PlantPageTestSupport()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+
+        var pageScripts = JSInterop.SetupModule("./js/page.js");
+        pageScripts.Mode = JSRuntimeMode.Loose;
+
+        var photos = EmptyRepository.Of<IPhotoRepository>();
+        var files = new DeviceFiles(JSInterop.JSRuntime);
+        Services.AddSingleton(files);
+        var settings = new SettingsService(EmptyRepository.Of<ISettingsRepository>());
+        var photoService = new PhotoService(JSInterop.JSRuntime, photos, Clock);
+        var names = new PlantNameService(new EmptyNameSource(), plantStore, propagationStore, settings,
+            new EmptyDeviceLanguages());
+        // The sync runner is only asked whether it is running, so what it is built from is never touched
+        var sync = new SyncRunner(null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!,
+            null!, null!, null!, null!, null!, null!, null!, Clock);
+        var plantService = new PlantService(plantStore, timelineStore, Clock);
+        var timelineService = new TimelineService(timelineStore, photos, EmptyRepository.Of<IMeasurementRepository>(), Clock);
+
+        Services.AddSingleton<IPlaceRepository>(placeStore);
+        Services.AddSingleton<IPlantRepository>(plantStore);
+        Services.AddSingleton<IPropagationRepository>(propagationStore);
+        Services.AddSingleton<ITimelineRepository>(timelineStore);
+        Services.AddSingleton<ICareLogRepository>(careLogStore);
+        Services.AddSingleton<IPestCaseRepository>(pestCaseStore);
+        Services.AddSingleton<IPestTreatmentRepository>(pestTreatmentStore);
+        Services.AddSingleton(EmptyRepository.Of<IFeedRepository>());
+        Services.AddSingleton(EmptyRepository.Of<IOwnCareKindRepository>());
+        Services.AddSingleton(EmptyRepository.Of<ICareIntervalRepository>());
+        Services.AddSingleton(EmptyRepository.Of<IPotRepository>());
+        Services.AddSingleton(EmptyRepository.Of<ISoilMixRepository>());
+        Services.AddSingleton(EmptyRepository.Of<IReceivedHistoryRepository>());
+        Services.AddSingleton(EmptyRepository.Of<IFileRepository>());
+        Services.AddSingleton(photos);
+        Services.AddSingleton(settings);
+        Services.AddSingleton(photoService);
+        Services.AddSingleton(names);
+        Services.AddSingleton(sync);
+        Services.AddSingleton(plantService);
+        Services.AddSingleton(timelineService);
+        Services.AddSingleton(Clock);
+
+        // These ask the provider for the address and for each other, so they are made when they are first
+        // wanted, after everything is registered
+        Services.AddSingleton(provider => new AccountService(JSInterop.JSRuntime,
+            provider.GetRequiredService<NavigationManager>(), new DeviceFiles(JSInterop.JSRuntime),
+            new AccountSettings(null, null, null)));
+        Services.AddSingleton(provider => new CollectionsService(new DeviceFiles(JSInterop.JSRuntime),
+            provider.GetRequiredService<AccountService>(), provider,
+            new IndexedDbSyncStore(JSInterop.JSRuntime), provider.GetRequiredService<NavigationManager>(),
+            JSInterop.JSRuntime));
+        Services.AddSingleton(provider => new IdentificationService(JSInterop.JSRuntime,
+            new DeviceFiles(JSInterop.JSRuntime), provider.GetRequiredService<AccountService>(),
+            new AccountSettings(null, null, null), photoService, sync, names));
+        Services.AddSingleton(provider => new SubjectPhotos(photoService, timelineService, plantStore, propagationStore,
+            provider.GetRequiredService<CollectionsService>()));
+
+        Services.AddSingleton(new RoomService(placeStore, plantStore, propagationStore));
+        Services.AddSingleton(new CoverPhotos(photos));
+        Services.AddSingleton(new CrossService(EmptyRepository.Of<ICrossRepository>(), EmptyRepository.Of<ISeedLotRepository>(),
+            plantStore, propagationStore));
+        Services.AddSingleton(new FloweringService(EmptyRepository.Of<IFloweringMarkRepository>(), timelineStore, Clock));
+        Services.AddSingleton(new LeafService(EmptyRepository.Of<ILeafRepository>(), timelineStore, Clock));
+        var problems = new ProblemService(EmptyRepository.Of<IProblemRepository>(),
+            EmptyRepository.Of<IProblemUpdateRepository>(), timelineStore, Clock);
+        Services.AddSingleton(problems);
+        Services.AddSingleton(new PestFoundService(pestCaseStore, timelineStore, Clock));
+        Services.AddSingleton(new PotService(EmptyRepository.Of<IPotRepository>(), plantStore, photos, propagationStore));
+        Services.AddSingleton(new SoilBatchService(EmptyRepository.Of<ISoilBatchRepository>(),
+            EmptyRepository.Of<IBatchMixingRepository>(), EmptyRepository.Of<ISoilMixRepository>(),
+            EmptyRepository.Of<ISupplyRepository>(), StockService(), Clock));
+        Services.AddSingleton(new SellerService(new EmptySellers(), plantStore, propagationStore));
+        Services.AddSingleton(new OwnFieldService(EmptyRepository.Of<IOwnFieldRepository>(), plantStore));
+        Services.AddSingleton(new NameNoteService(EmptyRepository.Of<INameNoteRepository>(), names));
+        Services.AddSingleton(provider => new DictionaryService(names, plantStore, propagationStore,
+            EmptyRepository.Of<IWishRepository>(),
+            provider.GetRequiredService<NameNoteService>()));
+        Services.AddSingleton(new PlantCareService(EmptyRepository.Of<IPlantCareSource>()));
+        Services.AddSingleton(new PlantRegionService(EmptyRepository.Of<IPlantRegionSource>()));
+        Services.AddSingleton(new GrowLightService(EmptyRepository.Of<IGrowLightRepository>()));
+        Services.AddSingleton(new AwayService(EmptyRepository.Of<IAwayStretchRepository>()));
+        Services.AddSingleton(new PlaceReadingService(EmptyRepository.Of<IPlaceReadingRepository>(), placeStore));
+        Services.AddSingleton(new GooglePhotosService(JSInterop.JSRuntime, new GoogleSettings(null), settings));
+        Services.AddSingleton(new CameraService(JSInterop.JSRuntime, photoService));
+        Services.AddSingleton(new PageScripts(JSInterop.JSRuntime));
+        Services.AddSingleton(new TimelapseService(JSInterop.JSRuntime, files));
+        Services.AddSingleton(new ShareCardService(JSInterop.JSRuntime, files));
+        Services.AddSingleton(new BackupFolder(JSInterop.JSRuntime));
+        Services.AddSingleton(new PhotoMarkupService(EmptyRepository.Of<IPhotoMarkupRepository>()));
+        Services.AddSingleton(new ShareLinkService(EmptyRepository.Of<IShareLinkServer>()));
+        Services.AddSingleton(provider => new PublicPageService(EmptyRepository.Of<IPublicPageServer>(), plantService,
+            provider.GetRequiredService<PropagationService>(), timelineService));
+        Services.AddSingleton(provider => new PhotoMetadataCache(photos, sync,
+            new BackupService(new IndexedDb(JSInterop.JSRuntime), photoService,
+                provider.GetRequiredService<AttachmentService>(), sync, files, new BackupFolder(JSInterop.JSRuntime),
+                provider.GetRequiredService<CollectionsService>(), Clock),
+            new IndexedDb(JSInterop.JSRuntime)));
+        Services.AddSingleton(new AttachmentService(JSInterop.JSRuntime, new FileService(EmptyRepository.Of<IFileRepository>(), Clock)));
+        Services.AddSingleton(new FileService(EmptyRepository.Of<IFileRepository>(), Clock));
+        Services.AddSingleton(provider => new AttachmentActions(provider.GetRequiredService<AttachmentService>(), sync));
+        Services.AddSingleton(new MeasurementService(EmptyRepository.Of<IMeasurementRepository>(),
+            EmptyRepository.Of<IOwnMeasureKindRepository>(), timelineStore, Clock));
+        Services.AddSingleton(new ShelfService(EmptyRepository.Of<IPhotoMarkRepository>(), photos, plantStore,
+            propagationStore, placeStore));
+        Services.AddSingleton(new MentionService(timelineStore, plantStore, propagationStore, pestCaseStore,
+            pestTreatmentStore, EmptyRepository.Of<IPotRepository>(), Clock));
+        Services.AddSingleton(new PropagationService(propagationStore, plantStore, timelineStore,
+            EmptyRepository.Of<IPropagationCareLogRepository>(), careLogStore, photos, Clock));
+        Services.AddSingleton(new PestCount(pestCaseStore, plantStore, problems));
+
+        this.AddTileServices();
+    }
+
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    Task IAsyncLifetime.DisposeAsync() => DisposeAsync().AsTask();
+
+    /// <summary>Every plant, as the page saves them.</summary>
+    protected InMemoryPlants PlantStore => plantStore;
+
+    /// <summary>The history of the test.</summary>
+    protected InMemoryTimeline TimelineStore => timelineStore;
+
+    /// <summary>The pest cases of the test.</summary>
+    protected InMemoryPestCases PestCaseStore => pestCaseStore;
+
+    /// <summary>A player with full rights, so every action on the page shows.</summary>
+    protected static MemberAccess Editor => MemberAccess.Full(Guid.NewGuid());
+
+    /// <summary>The page of a plant, as someone with this role sees it.</summary>
+    protected IRenderedComponent<PlantPage> PlantPage(Guid id, MemberAccess? access = null) =>
+        Render<PlantPage>(parameters =>
+        {
+            parameters.Add(page => page.Id, id);
+            parameters.AddCascadingValue(access ?? Editor);
+        });
+
+    /// <summary>A room with a plant in it, which is all a page needs to draw.</summary>
+    protected async Task<Plant> AddPlantAsync(string nickname)
+    {
+        var room = new Place { Name = "Living room" };
+        await placeStore.SaveAsync(room);
+        var plant = new Plant { Nickname = nickname, Genus = "Monstera", Species = "deliciosa", PlaceId = room.Id };
+        await plantStore.SaveAsync(plant);
+        return plant;
+    }
+
+    /// <summary>A plant that died, so it is no longer in the collection.</summary>
+    protected async Task<Plant> AddGonePlantAsync(string nickname)
+    {
+        var plant = await AddPlantAsync(nickname);
+        plant.Status = PlantStatus.Died;
+        await plantStore.SaveAsync(plant);
+        return plant;
+    }
+
+    /// <summary>An open pest case on the plant, started a few days ago.</summary>
+    protected async Task<PestCase> AddPestCaseAsync(Plant plant, Pest pest = Pest.SpiderMites, int startedDaysAgo = 3)
+    {
+        var pestCase = new PestCase
+        {
+            Pest = pest,
+            StartedOn = Today.AddDays(-startedDaysAgo),
+            Status = PestCaseStatus.Active,
+            Scope = PestScope.PickedPlants,
+            PlantIds = [plant.Id],
+            FoundOnPlantIds = [plant.Id]
+        };
+        await pestCaseStore.SaveAsync(pestCase);
+        return pestCase;
+    }
+
+    /// <summary>A line the app wrote itself, of the kind a move or a pot change leaves behind.</summary>
+    protected async Task<TimelineEntry> AddChangeAsync(Plant plant, string text, int daysAgo = 1)
+    {
+        var entry = new TimelineEntry
+        {
+            SubjectType = SubjectType.Plant,
+            SubjectId = plant.Id,
+            Kind = TimelineKind.Change,
+            OccurredAt = new DateTimeOffset(Today.AddDays(-daysAgo).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero),
+            Text = text
+        };
+        await timelineStore.AddAsync(entry);
+        return entry;
+    }
+
+    /// <summary>A note someone wrote, which can still be changed.</summary>
+    protected async Task<TimelineEntry> AddNoteAsync(Plant plant, string text, int daysAgo = 1)
+    {
+        var entry = new TimelineEntry
+        {
+            SubjectType = SubjectType.Plant,
+            SubjectId = plant.Id,
+            Kind = TimelineKind.Note,
+            OccurredAt = new DateTimeOffset(Today.AddDays(-daysAgo).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero),
+            Text = text
+        };
+        await timelineStore.AddAsync(entry);
+        return entry;
+    }
+
+    private StockService StockService() =>
+        new(EmptyRepository.Of<ISupplyRepository>(), EmptyRepository.Of<ISupplyEntryRepository>(),
+            EmptyRepository.Of<IShoppingItemRepository>(), EmptyRepository.Of<IProductRepository>(),
+            EmptyRepository.Of<IPotRepository>(), Clock);
+
+    /// <summary>The names file with nothing in it, so no lookup finds anything to show.</summary>
+    private sealed class EmptyNameSource : IPlantNameSource
+    {
+        public Task<PlantNameData> LoadAsync() => Task.FromResult(PlantNameData.Empty);
+
+        public Task<EverydayNameData> LoadEverydayAsync(string language) => Task.FromResult(EverydayNameData.Empty);
+    }
+
+    /// <summary>A device that reads English only.</summary>
+    private sealed class EmptyDeviceLanguages : IDeviceLanguages
+    {
+        public Task<IReadOnlyList<string>> GetAsync() => Task.FromResult<IReadOnlyList<string>>(["en-GB"]);
+    }
+
+    /// <summary>A collection with no sellers in it, which the page reads as an empty list rather than nothing at all.</summary>
+    private sealed class EmptySellers : ISellerRepository
+    {
+        public Task<SellerList> GetSellersAsync() => Task.FromResult(SellerList.None);
+
+        public Task SaveAsync(Seller seller) => Task.CompletedTask;
+
+        public Task DeleteAsync(Guid id) => Task.CompletedTask;
+    }
+}

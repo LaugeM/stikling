@@ -2118,4 +2118,8 @@
     <value>The last frost has usually passed by now. These plants were outdoors last summer.</value>
     <comment>Under the heading Put out again.</comment>
   </data>
+  <data name="SheetOtherFeed" xml:space="preserve">
+    <value>Other</value>
+    <comment>Chip in the care sheet, beside the feeds in the collection, for a product that is picked one by one instead.</comment>
+  </data>
 </root>

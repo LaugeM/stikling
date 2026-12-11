@@ -1839,4 +1839,7 @@
   <data name="TodayPutOutText" xml:space="preserve">
     <value>Den sidste frost plejer at være ovre nu. De her planter stod udendørs sidste sommer.</value>
   </data>
+  <data name="SheetOtherFeed" xml:space="preserve">
+    <value>Anden</value>
+  </data>
 </root>

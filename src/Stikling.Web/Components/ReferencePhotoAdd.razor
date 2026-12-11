@@ -3,7 +3,17 @@
 @inject PhotoService Photos
 @inject ILogger<ReferencePhotoAdd> Logger
 
-<label class="btn btn-link btn-sm link-action reference-add" for="@inputId">@Strings.Plants.ReferencePhotoAdd</label>
+@if (AsRow)
+{
+    <label class="sheet-action" for="@inputId">
+        <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Photo</svg>
+        <span class="sheet-action-text"><b>@Strings.Plants.ReferencePhotoAdd</b><small>@Strings.Plants.ReferencePhotoAddHint</small></span>
+    </label>
+}
+else
+{
+    <label class="btn btn-link btn-sm link-action reference-add" for="@inputId">@Strings.Plants.ReferencePhotoAdd</label>
+}
 <input id="@inputId" type="file" accept="image/*" multiple class="visually-hidden" tabindex="-1" aria-label="@Strings.Plants.ReferencePhotoAdd"
        @ref="input" @onchange="AddAsync" disabled="@busy" />
 @if (message is not null)
@@ -21,6 +31,10 @@
     /// <summary>Raised after photos were saved, so the page can show them.</summary>
     [Parameter]
     public EventCallback OnAdded { get; set; }
+
+    /// <summary>Looks like one of the rows in a sheet, for the plant page's menu.</summary>
+    [Parameter]
+    public bool AsRow { get; set; }
 
     private readonly string inputId = $"reference-photo-{Guid.NewGuid():N}";
     private ElementReference input;

@@ -1151,4 +1151,8 @@
     <value>Good this month</value>
     <comment>Label of the group of chips for what this month is good for in the plants list.</comment>
   </data>
+  <data name="ReferencePhotoAddHint" xml:space="preserve">
+    <value>A photo to compare with, kept out of the history</value>
+    <comment>Small line under Add a reference photo in a plant's menu.</comment>
+  </data>
 </root>
