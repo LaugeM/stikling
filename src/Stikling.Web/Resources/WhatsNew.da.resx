@@ -420,6 +420,9 @@
   <data name="Dec2026GoodMonths" xml:space="preserve">
     <value>Vælg de måneder der passer til at tage stiklinger, ompotte, beskære eller dele en plante, og se på plantelisten hvad denne måned er god til.</value>
   </data>
+  <data name="Dec2026PlantsSooner" xml:space="preserve">
+    <value>På en telefon ligger dine planter nu højere oppe på siden Planter. Rum, sortering og visning ligger under "Filtre", og "Tilføj billeder" ligger under "Mere" øverst på siden.</value>
+  </data>
   <data name="Dec2026Frost" xml:space="preserve">
     <value>Skriv dine frostdatoer i Indstillinger, så viser "I dag" hvilke planter der skal ind før frosten og hvilke der kan komme ud igen til foråret.</value>
   </data>

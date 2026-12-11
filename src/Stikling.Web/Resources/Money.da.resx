@@ -24,8 +24,8 @@
   <data name="Empty" xml:space="preserve">
     <value>Intet har en pris endnu. Priser du skriver på planter, bestillinger og udstyr bliver lagt sammen her.</value>
   </data>
-  <data name="Spent" xml:space="preserve">
-    <value>Udgifter</value>
+  <data name="SpentIn" xml:space="preserve">
+    <value>Udgifter i {0}</value>
   </data>
   <data name="BroughtIn" xml:space="preserve">
     <value>Indtægter</value>

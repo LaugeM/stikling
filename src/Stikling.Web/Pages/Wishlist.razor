@@ -22,13 +22,16 @@
         {
             <button type="button" class="btn btn-link btn-sm link-action" @onclick="() => shareOpen = true">@Strings.Shared.WishlistShareAsText</button>
         }
-        @* Takes over from the round add button on a wide screen *@
+        @* Takes over from the round add button on a wide screen. An empty list has a button of its own. *@
+        @if (wishes is { Count: > 0 })
+        {
         <IfCan Edit>
         <a class="btn btn-primary btn-sm icon-btn heading-add" href="wishlist/new">
             <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Plus</svg>
             @Strings.Shared.WishlistAdd
         </a>
         </IfCan>
+        }
     </div>
 </div>
 
@@ -38,7 +41,7 @@
 }
 else
 {
-    @if (wishes.Count > 0 || plants.Count > 0 || propagations.Count > 0)
+    @if (wishes.Count > 0)
     {
         <div class="wish-search">
             <input type="search" class="form-control" placeholder="@Strings.Shared.WishlistSearchPlaceholder"
@@ -216,9 +219,12 @@ else
         </section>
     }
 
+    @if (wishes.Count > 0)
+    {
     <IfCan Edit><a class="fab" href="wishlist/new" aria-label="@Strings.Shared.WishlistAdd" title="@Strings.Shared.WishlistAdd">
         <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Plus</svg>
     </a></IfCan>
+    }
 }
 
 <Sheet Title="@Strings.Shared.WishlistShareAsText" @bind-Open="shareOpen">

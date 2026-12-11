@@ -526,6 +526,10 @@
     <value>Pick the good months for cuttings, repotting, pruning and dividing a plant, and see on the Plants list what this month is good for.</value>
     <comment>A line in What&apos;s new, December 2026.</comment>
   </data>
+  <data name="Dec2026PlantsSooner" xml:space="preserve">
+    <value>On a phone, your plants start higher up on the Plants page. The room, the sorting and the view are under Filters, and Add photos is under More at the top of the page.</value>
+    <comment>A line in What's new, December 2026.</comment>
+  </data>
   <data name="Dec2026Frost" xml:space="preserve">
     <value>Type your frost dates in Settings, and Today lists the plants to bring in before the frost and the ones to put out again in spring.</value>
     <comment>A line in What's new, December 2026.</comment>

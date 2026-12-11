@@ -63,7 +63,7 @@
     font-variant-numeric: tabular-nums;
 }
 
-.settings-hint + .stage-group {
+.money-totals + .stage-group {
     margin-top: 1.25rem;
 }
 
@@ -84,6 +84,11 @@
 }
 
 @media (min-width: 64rem) {
+    /* A total and its parts read at the width of two columns of lines, not across the page */
+    .money-totals {
+        max-width: 41rem;
+    }
+
     .money-grid {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));

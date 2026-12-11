@@ -50,6 +50,17 @@ const appearance = {
     },
 };
 
+// Clerk's own texts are in English unless it is given others. Without them signing in still works, so a
+// file that doesn't load is no reason to stop.
+async function texts() {
+    if (!document.documentElement.lang.startsWith("da")) return undefined;
+    try {
+        return (await import("../lib/clerk-localizations/da.js")).default;
+    } catch {
+        return undefined;
+    }
+}
+
 function state() {
     const user = window.Clerk.user;
     return {
@@ -62,7 +73,8 @@ export function load(frontendApi, publishableKey, dotnet) {
     app = dotnet;
     loading ??= (async () => {
         const base = frontendApi.replace(/\/$/, "");
-        await Promise.all([
+        const [localization] = await Promise.all([
+            texts(),
             addScript(`${base}/npm/@clerk/ui@1/dist/ui.browser.js`),
             addScript(`${base}/npm/@clerk/clerk-js@6/dist/clerk.browser.js`, { "data-clerk-publishable-key": publishableKey }),
         ]);
@@ -70,6 +82,7 @@ export function load(frontendApi, publishableKey, dotnet) {
         await window.Clerk.load({
             ui: { ClerkUI: window.__internal_ClerkUICtor },
             appearance,
+            localization,
             // Clerk moves between pages through Blazor's router, so the app isn't reloaded
             routerPush: url => app?.invokeMethodAsync("Navigate", url, false),
             routerReplace: url => app?.invokeMethodAsync("Navigate", url, true),
