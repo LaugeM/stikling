@@ -206,6 +206,10 @@
     <value>No room</value>
     <comment>The heading for plants that are in no room, on the watering screen.</comment>
   </data>
+  <data name="PassDueNow" xml:space="preserve">
+    <value>Due now</value>
+    <comment>The heading of the one group on the watering screen when the pass was started from Today's plants to check now.</comment>
+  </data>
   <data name="TreatmentDue" xml:space="preserve">
     <value>Treatment due</value>
     <comment>Heading on Today above the pest cases with a treatment due.</comment>

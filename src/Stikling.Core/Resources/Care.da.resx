@@ -192,6 +192,9 @@
   <data name="NoRoomName" xml:space="preserve">
     <value>Intet rum</value>
   </data>
+  <data name="PassDueNow" xml:space="preserve">
+    <value>Skal tjekkes nu</value>
+  </data>
   <data name="TreatmentDue" xml:space="preserve">
     <value>Tid til behandling</value>
   </data>

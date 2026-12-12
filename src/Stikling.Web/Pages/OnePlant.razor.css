@@ -102,6 +102,28 @@
     stroke-linejoin: round;
 }
 
+/* The quiet lead line under the heading */
+.one-lead {
+    margin: -0.25rem 0 1rem;
+    color: var(--pa-muted);
+}
+
+/* Water it, make a note, take a photo: three quiet buttons under the card */
+.one-quick {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+    max-width: 32rem;
+}
+
+.one-quick .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+}
+
 .one-actions {
     display: flex;
     flex-wrap: wrap;

@@ -5,6 +5,41 @@
     white-space: nowrap;
 }
 
+/* On a phone the links beside the heading wrap under the h1 as one line of small links */
+.page-heading {
+    flex-wrap: wrap;
+    row-gap: 0.25rem;
+}
+
+.today-heading-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.25rem 0.9rem;
+}
+
+.today-heading-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    min-height: 2.75rem;
+    padding-inline: 0.25rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.today-heading-link svg {
+    width: 1rem;
+    height: 1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
 .today-counts {
     margin: -0.25rem 0 1rem;
     color: var(--pa-muted);
@@ -22,6 +57,19 @@
     min-height: 2.75rem;
     display: inline-flex;
     align-items: center;
+}
+
+/* Each quiet button with its one-line hint beside it */
+.today-hard-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.15rem 0.5rem;
+}
+
+.today-hard-hint {
+    font-size: 0.85rem;
+    color: var(--pa-muted);
 }
 
 /* The line that ends an easy day, with the way out */
@@ -135,6 +183,104 @@
     stroke-linejoin: round;
 }
 
+/* The Start the round card at the top of Water: a Leaf Tint box with a green edge */
+.round-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    margin-bottom: 0.75rem;
+    padding: 0.9rem 1rem;
+    background: var(--pa-green-soft);
+    border: 1px solid var(--pa-green);
+    border-radius: 0.75rem;
+}
+
+.round-card-title {
+    margin: 0;
+    font-family: var(--pa-font-display);
+    font-weight: 600;
+}
+
+.round-card-quiet {
+    margin: 0.15rem 0 0;
+    font-size: 0.85rem;
+    color: var(--pa-muted);
+}
+
+.round-card-start {
+    min-height: 2.75rem;
+}
+
+/* The done line on a water row that was answered: a tick and the word of what was done */
+.water-done-line {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-weight: 600;
+    color: var(--pa-green-dark);
+}
+
+.water-done-line svg {
+    width: 1rem;
+    height: 1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* A worded row rendered by this page (a done water row) lays out like the ones in TodayRow */
+.today-row.worded {
+    container-type: inline-size;
+}
+
+.today-row.worded .today-row-main {
+    flex-wrap: wrap;
+}
+
+.today-row.worded .worded-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    flex: 1 1 100%;
+    margin-top: 0.25rem;
+    margin-left: 5.05rem;
+}
+
+.today-row.worded .word-btn {
+    min-height: 2.75rem;
+}
+
+@container (min-width: 30rem) {
+    .today-row.worded .today-row-main {
+        flex-wrap: nowrap;
+    }
+
+    .today-row.worded .worded-actions {
+        flex: 0 0 auto;
+        margin-top: 0;
+        margin-left: 0;
+    }
+}
+
+/* The Start the round sheet: radio rows, and the room select under its row */
+.round-sheet .sheet-action input[type="radio"] {
+    flex: none;
+    margin: 0;
+}
+
+.round-sheet .sheet-action-disabled {
+    opacity: 0.5;
+}
+
+.round-room-select {
+    margin: 0.25rem 0 0.5rem 2.1rem;
+}
+
 /* On a day that isn't a round day: how many plants wait for the next one, and a link to go round them now */
 .today-next-round {
     display: flex;
@@ -222,44 +368,19 @@
     color: var(--pa-muted);
 }
 
-/* The photo reminder: one row that opens the list of what still needs a photo */
-.round-toggle {
+/* The photos-to-take row: one card with the count, the month, and a Start button that opens the list */
+.photo-start {
     width: 100%;
-    text-align: left;
-    cursor: pointer;
-    transition: border-color 0.15s ease-out;
 }
 
-.round-toggle:hover,
-.round-toggle:focus-visible,
-.round-toggle[aria-expanded="true"] {
-    border-color: var(--pa-green);
-}
-
-.round-chevron {
+.photo-start-btn {
     flex: none;
-    width: 1.25rem;
-    height: 1.25rem;
-    fill: none;
-    stroke: var(--pa-muted);
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    transition: transform 0.2s ease-out;
-}
-
-.round-toggle[aria-expanded="true"] .round-chevron {
-    transform: rotate(180deg);
+    min-height: 2.75rem;
+    margin-left: auto;
 }
 
 .photo-round {
     margin-top: 0.6rem;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .round-chevron {
-        transition: none;
-    }
 }
 
 .memory-photos {
@@ -349,10 +470,12 @@
     margin: 0 0 0.75rem;
 }
 
-.year-hide {
-    margin-top: 0.75rem;
-    padding-inline: 0;
-    font-size: 0.875rem;
+/* See your year, and the link to hide the rest of the season, side by side */
+.year-promo-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
 }
 
 /* The rest of the year, a quiet link at the bottom of the page */
@@ -653,6 +776,19 @@
         grid-column: auto;
         min-width: 0;
     }
+
+    /* Water rows in one grid row stretch to the same height */
+    .today-todo .water-list {
+        align-items: stretch;
+    }
+
+    .today-todo .water-list > ::deep li {
+        display: flex;
+    }
+
+    .today-todo .water-list > ::deep .today-row-main {
+        flex: 1;
+    }
 }
 
 /* The rest moves beside what needs doing once both have room, so not on a tablet held sideways */
@@ -662,6 +798,15 @@
         grid-template-columns: minmax(0, 1fr) minmax(22rem, 28rem);
         gap: 0 2rem;
         align-items: start;
+    }
+
+    /* From here the right panel is a panel of its own, holding only things to read */
+    .today-rest {
+        align-self: start;
+        padding: 0.5rem 1.25rem 1.25rem;
+        background: var(--pa-surface);
+        border: 1px solid var(--pa-border);
+        border-radius: 0.75rem;
     }
 }
 

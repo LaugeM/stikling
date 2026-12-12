@@ -14,6 +14,13 @@
 <a class="back-link" href="">@Strings.Care.RoundBackToday</a>
 <div class="page-heading">
     <h1>@Strings.Care.WeekTitle</h1>
+    @if (Access.CanEdit)
+    {
+        <a class="week-away-link" href="away?from=week">
+            @Strings.Care.GoingAway
+            <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.ChevronRightSmall</svg>
+        </a>
+    }
 </div>
 
 @if (!loaded)
@@ -46,10 +53,12 @@ else
     else
     {
         <p class="text-body-secondary">@Strings.Care.WeekEstimates</p>
-        <div class="week-days">
-            @foreach (var day in days)
+        @* Seven days side by side need the whole width beside the menu *@
+        <div class="week-days page-full">
+            @foreach (var day in WeekDays())
             {
-                <section class="week-day" aria-label="@DayName(day.Day)">
+                var fold = day.Day == Today && !day.Away && day.Count > 6;
+                <section class="week-day @(day.Day == Today ? "is-today" : null) @(!day.Away && day.Count == 0 ? "is-empty" : null)" aria-label="@DayName(day.Day)">
                     <div class="week-day-head">
                         <h2>@DayName(day.Day)</h2>
                         @if (!day.Away)
@@ -61,41 +70,23 @@ else
                     {
                         <p class="text-body-secondary">@Strings.Care.WeekAway</p>
                     }
-                    @if (day.Water.Count > 0)
+                    else if (day.Count == 0)
                     {
-                        <h3 class="today-subhead">@Strings.Care.WeekCheckWater</h3>
-                        <ul class="item-list">
-                            @foreach (var due in day.Water)
-                            {
-                                <li @key="due.Plant.Id">
-                                    <a class="item-card" href="plants/@due.Plant.Id">
-                                        <SubjectThumb Subject="due.Plant" />
-                                        <div class="item-text">
-                                            <div class="item-name">@due.Plant.DisplayName</div>
-                                            <div class="item-meta wraps"><span>@WateringText.Row(due, Today)</span></div>
-                                        </div>
-                                    </a>
-                                </li>
-                            }
-                        </ul>
+                        <p class="text-body-secondary">@Strings.Care.WeekNothing</p>
                     }
-                    @foreach (var group in day.Care)
+                    else if (fold)
                     {
-                        <h3 class="today-subhead">@group.Label</h3>
-                        <ul class="item-list">
-                            @foreach (var item in group.Items)
-                            {
-                                <li @key="item.Plant.Id">
-                                    <a class="item-card" href="plants/@item.Plant.Id">
-                                        <SubjectThumb Subject="item.Plant" />
-                                        <div class="item-text">
-                                            <div class="item-name">@item.Plant.DisplayName</div>
-                                            <div class="item-meta wraps"><span>@CareIntervals.EveryText(item.Interval)</span></div>
-                                        </div>
-                                    </a>
-                                </li>
-                            }
-                        </ul>
+                        <details class="week-fold">
+                            <summary>
+                                <span>@(F(Strings.Care.WeekTodayCount, day.Count))</span>
+                                <svg class="week-chevron" viewBox="0 0 24 24" aria-hidden="true">@Icons.ChevronDown</svg>
+                            </summary>
+                            @DayRows(day)
+                        </details>
+                    }
+                    else
+                    {
+                        @DayRows(day)
                     }
                 </section>
             }
@@ -142,6 +133,9 @@ else
 }
 
 @code {
+    [CascadingParameter]
+    private MemberAccess Access { get; set; } = MemberAccess.Full(Guid.Empty);
+
     private TodayData data = new();
     private IReadOnlyList<WeekDay> days = [];
     private WeekDay? asking;
@@ -152,6 +146,61 @@ else
     private bool loaded;
 
     private DateOnly Today => Time.Today();
+
+    // Seven days from today, with the days the week ahead leaves out filled in as empty
+    private IReadOnlyList<WeekDay> WeekDays()
+    {
+        var byDay = days.ToDictionary(d => d.Day);
+        var seven = new List<WeekDay>(7);
+        for (var i = 0; i < 7; i++)
+        {
+            var day = Today.AddDays(i);
+            seven.Add(byDay.TryGetValue(day, out var found) ? found : new WeekDay(day, [], [], false));
+        }
+        return seven;
+    }
+
+    // The rows of one day, compact: the name and one quiet line, cut with an ellipsis. The whole watering
+    // sentence stays for a screen reader in the row's label
+    private RenderFragment DayRows(WeekDay day) => __builder =>
+    {
+        if (day.Water.Count > 0)
+        {
+            <h3 class="today-subhead">@Strings.Care.WeekCheckWater</h3>
+            <ul class="item-list week-list">
+                @foreach (var due in day.Water)
+                {
+                    <li @key="due.Plant.Id">
+                        <a class="item-card" href="plants/@due.Plant.Id" aria-label="@CardSentences.TodayWaterRow(due.Plant.DisplayName, WateringText.Row(due, Today))">
+                            <SubjectThumb Subject="due.Plant" />
+                            <div class="item-text">
+                                <div class="item-name">@due.Plant.DisplayName</div>
+                                <div class="item-meta"><span>@WateringText.RowShort(due, Today)</span></div>
+                            </div>
+                        </a>
+                    </li>
+                }
+            </ul>
+        }
+        foreach (var group in day.Care)
+        {
+            <h3 class="today-subhead">@group.Label</h3>
+            <ul class="item-list week-list">
+                @foreach (var item in group.Items)
+                {
+                    <li @key="item.Plant.Id">
+                        <a class="item-card" href="plants/@item.Plant.Id">
+                            <SubjectThumb Subject="item.Plant" />
+                            <div class="item-text">
+                                <div class="item-name">@item.Plant.DisplayName</div>
+                                <div class="item-meta"><span>@CareIntervals.EveryText(item.Interval)</span></div>
+                            </div>
+                        </a>
+                    </li>
+                }
+            </ul>
+        }
+    };
 
     private static string WaterKey(WateringDue due) => $"water:{due.Plant.Id}";
 

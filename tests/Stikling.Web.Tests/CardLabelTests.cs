@@ -4,6 +4,7 @@ using Stikling.Core.Care;
 using Stikling.Core.Models;
 using Stikling.Core.Today;
 using Stikling.Web.Components;
+using Stikling.Web.Services;
 
 namespace Stikling.Web.Tests;
 
@@ -70,17 +71,20 @@ public class CardLabelTests : BunitContext
     public void TodayWaterRowLinkIsNamedBySentence()
     {
         var guess = new WateringGuess(WateringForm.TopWatered, WateringMode.Interval, Today.AddDays(-9), 9, 7, 4, 0, null, null, false, false);
-        var plant = Monstera;
+        var due = new WateringDue(Monstera, guess, true, Today, false);
         var cut = Render<WaterDueRow>(p => p
-            .Add(c => c.Due, new WateringDue(plant, guess, true, Today, false))
+            .Add(c => c.Due, due)
             .Add(c => c.Today, Today)
             .Add(c => c.OnDone, EventCallback.Factory.Create(this, () => { }))
             .Add(c => c.OnAnswer, EventCallback.Factory.Create<int?>(this, _ => { }))
             .Add(c => c.OnPutOff, EventCallback.Factory.Create<int>(this, _ => { })));
 
+        // The row is read out as the whole sentence; what shows under the name is the one short fact
         var link = cut.Find("a.item-card");
-        Assert.Equal($"Monstera, {cut.Find(".item-meta").TextContent.Trim()}", link.GetAttribute("aria-label"));
-        Assert.Equal(3, cut.FindAll("button.row-btn").Count);
+        Assert.Equal(CardSentences.TodayWaterRow("Monstera", WateringText.Row(due, Today)), link.GetAttribute("aria-label"));
+        Assert.Equal(WateringText.RowShort(due, Today), cut.Find(".item-meta").TextContent.Trim());
+        Assert.Equal(2, cut.FindAll("button.word-btn").Count);
+        Assert.Single(cut.FindAll("button.row-btn"));
     }
 
     [Fact]

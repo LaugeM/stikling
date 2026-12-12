@@ -435,6 +435,9 @@
   <data name="Dec2026Search" xml:space="preserve">
     <value>Søg finder nu appens egne sider og svar i Hjælp og åbner oven på den side du står på. Søgefeltet i Hjælp finder hele ord og viser hvor mange svar der passer.</value>
   </data>
+  <data name="Dec2026Today" xml:space="preserve">
+    <value>"I dag" er blevet roligere: én knap til at starte runden, knapperne "Vandet" og "Stadig fugtig" på hver plante i stedet for ikoner, "Fortryd" efter et flueben og ugen som syv dage ved siden af hinanden.</value>
+  </data>
   <data name="Dec2026Rooms" xml:space="preserve">
     <value>På et rums side er planterne nu samlet under den plads de står på, og noten, lyset og resten er foldet sammen under "Om rummet". Omdøber du et rum til et navn du allerede bruger, spørger Stikling nu før de bliver slået sammen.</value>
   </data>
