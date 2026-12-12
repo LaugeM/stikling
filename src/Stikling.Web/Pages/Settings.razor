@@ -470,7 +470,8 @@
         <section class="settings-group @Closed("data")" id="data">
             <h2>@Strings.Settings.SectionData</h2>
             <div class="settings-rows">
-                <IfCan Edit><SettingsRow Href="rooms-and-tags?from=settings" Title="@Strings.Settings.RoomsAndTags" Detail="@RoomsAndTagsLine" /></IfCan>
+                <IfCan Edit><SettingsRow Href="rooms" Title="@Strings.Layout.Rooms" Detail="@RoomsLine" /></IfCan>
+                <IfCan Edit><SettingsRow Href="tags" Title="@Strings.Shared.RoomsTags" Detail="@TagsLine" /></IfCan>
                 <IfCan Edit><SettingsRow Href="settings/tidy-up" Title="@Strings.Tidy.SettingsRow" Detail="@Strings.Tidy.SettingsRowDetail" /></IfCan>
                 <IfCan Edit><SettingsRow Href="#" Title="@Strings.Settings.CollectionNumbers" Detail="@Strings.Settings.CollectionNumbersDetail" OnClick="OpenNumberingAsync" /></IfCan>
                 <SettingsRow Href="backup" Title="@Strings.Settings.BackupAndStorage" Detail="@BackupLine" />
@@ -1013,15 +1014,11 @@
     private string KindsOfCareLine =>
         ownKindCount == 0 ? Strings.Settings.KindsOfCareNone : F(Strings.Settings.KindsOfCareCount, ownKindCount);
 
-    /// <summary>"3 rooms, 5 tags", for the line under the link to rooms and tags.</summary>
-    private string RoomsAndTagsLine =>
-        (roomCount, tagCount) switch
-        {
-            (0, 0) => Strings.Settings.RoomsAndTagsNone,
-            (_, 0) => Rooms(roomCount),
-            (0, _) => Tags(tagCount),
-            _ => F(Strings.Settings.RoomsAndTagsBoth, Rooms(roomCount), Tags(tagCount))
-        };
+    /// <summary>How many rooms there are, for the line under the link to the Rooms page.</summary>
+    private string RoomsLine => Rooms(roomCount);
+
+    /// <summary>How many tags there are, for the line under the link to the Tags page.</summary>
+    private string TagsLine => Tags(tagCount);
 
     private static string Rooms(int count) => Plural.Of(count, Strings.Settings.Room_One, Strings.Settings.Room_Other);
 

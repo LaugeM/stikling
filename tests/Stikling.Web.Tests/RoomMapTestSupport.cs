@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Stikling.Core.Care;
 using Stikling.Core.Lights;
 using Stikling.Core.Models;
+using Stikling.Core.Moving;
 using Stikling.Core.People;
 using Stikling.Core.Pests;
 using Stikling.Core.Plants;
@@ -93,6 +94,8 @@ public abstract class RoomMapTestSupport : BunitContext, IAsyncLifetime
         Services.AddSingleton(lightService);
         Services.AddSingleton(new PlaceMoves(placeStore, plantStore, propagationStore, timelineStore,
             plantService, propagationService, lightService));
+        // The Rooms page shows what still waits for a room after a move
+        Services.AddSingleton(new MovingService(placeStore, plantStore, propagationStore, timelineStore, Clock));
         Services.AddScoped(_ => new RoomMapView(JSInterop.JSRuntime));
         Services.AddScoped(_ => new HomeMapView(JSInterop.JSRuntime));
         Services.AddScoped(_ => new PageScripts(JSInterop.JSRuntime));

@@ -2,7 +2,7 @@
 @inject RoomService RoomService
 @inject PlaceReadingService Readings
 
-<PageTitle>@F(Strings.Shared.ReadingsPageTitle, place?.Name ?? Strings.Shared.RoomsTitle)</PageTitle>
+<PageTitle>@F(Strings.Shared.ReadingsPageTitle, place?.Name ?? Strings.Layout.Rooms)</PageTitle>
 <ReloadOnSync Reload="LoadAsync" />
 
 @if (place is { } there)
@@ -11,7 +11,7 @@
 }
 else
 {
-    <a class="back-link" href="rooms-and-tags">@Strings.Shared.RoomsTitle</a>
+    <a class="back-link" href="rooms">@Strings.Layout.Rooms</a>
 }
 
 @if (!loaded)

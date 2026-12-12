@@ -315,12 +315,6 @@
   <data name="QuarantineNewHint" xml:space="preserve">
     <value>En plante du tilføjer som er købt, byttet eller fået i gave, starter i karantæne. Du kan fjerne fluebenet i formularen.</value>
   </data>
-  <data name="RoomsAndTags" xml:space="preserve">
-    <value>Rum og tags</value>
-  </data>
-  <data name="RoomsAndTagsNone" xml:space="preserve">
-    <value>Omdøb eller slå dem sammen overalt på én gang</value>
-  </data>
   <data name="Room_One" xml:space="preserve">
     <value>{0} rum</value>
   </data>
@@ -332,9 +326,6 @@
   </data>
   <data name="Tag_Other" xml:space="preserve">
     <value>{0} tags</value>
-  </data>
-  <data name="RoomsAndTagsBoth" xml:space="preserve">
-    <value>{0}, {1}</value>
   </data>
   <data name="CollectionNumbers" xml:space="preserve">
     <value>Samlingsnumre</value>

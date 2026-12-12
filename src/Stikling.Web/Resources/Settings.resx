@@ -416,14 +416,6 @@
     <value>A plant you add that was bought, swapped or a gift starts in quarantine. You can untick it on the form.</value>
     <comment>Small text under the switch.</comment>
   </data>
-  <data name="RoomsAndTags" xml:space="preserve">
-    <value>Rooms and tags</value>
-    <comment>Link to the page for rooms and tags.</comment>
-  </data>
-  <data name="RoomsAndTagsNone" xml:space="preserve">
-    <value>Rename or merge them everywhere at once</value>
-    <comment>Line under the link when there are no rooms or tags yet.</comment>
-  </data>
   <data name="Room_One" xml:space="preserve">
     <value>{0} room</value>
     <comment>A count of rooms when there is exactly one. {0} is the number.</comment>
@@ -439,10 +431,6 @@
   <data name="Tag_Other" xml:space="preserve">
     <value>{0} tags</value>
     <comment>A count of tags when there is not exactly one. {0} is the number.</comment>
-  </data>
-  <data name="RoomsAndTagsBoth" xml:space="preserve">
-    <value>{0}, {1}</value>
-    <comment>Line under the link. {0} is a count of rooms and {1} a count of tags, like 3 rooms, 5 tags.</comment>
   </data>
   <data name="CollectionNumbers" xml:space="preserve">
     <value>Collection numbers</value>

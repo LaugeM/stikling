@@ -4,7 +4,10 @@
 
 <div class="map-page page-full">
     <div class="map-head">
-        <h1>@Heading</h1>
+        <div class="map-head-row">
+            <h1>@Heading</h1>
+            @HeadingActions
+        </div>
         @Line
     </div>
 
@@ -70,6 +73,10 @@
     /// <summary>A quiet line under the title, like where the layout is a guess.</summary>
     [Parameter]
     public RenderFragment? Line { get; set; }
+
+    /// <summary>What belongs beside the title, like the button that adds a room.</summary>
+    [Parameter]
+    public RenderFragment? HeadingActions { get; set; }
 
     /// <summary>The heading of the list of rooms.</summary>
     [Parameter, EditorRequired]
