@@ -18,35 +18,71 @@
     color: var(--pa-muted);
 }
 
-/* A phone has every section on one long page, with chips at the top that jump to each, like Help's topics */
-.settings-jump {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem;
+/* On a phone without a section in the address, the sections stand as rows in a list. A wide screen has
+   the list down the left instead and opens the first section. */
+.settings-sections {
+    display: none;
     margin-bottom: 1.75rem;
 }
 
-.settings-jump .chip {
-    display: inline-flex;
-    align-items: center;
-    text-decoration: none;
+/* The link back to the list of sections, above the one section a phone shows */
+.settings-back {
+    display: none;
 }
 
-.settings-jump .chip:hover,
-.settings-jump .chip:focus-visible {
-    border-color: var(--pa-green);
-    color: var(--pa-green-dark);
+.settings-nav {
+    display: none;
 }
 
-@media (min-width: 64rem) {
-    .settings-jump {
+@media (max-width: 63.999rem) {
+    .settings-list .settings-sections {
+        display: block;
+    }
+
+    /* Without a section in the address, a phone shows the list of sections, not the first one */
+    .settings-list .settings-panes > :not(.settings-sections) {
         display: none;
+    }
+
+    /* With a section in the address, a phone shows only that section, headed like on a wide screen */
+    .settings-single .settings-closed {
+        display: none;
+    }
+
+    .settings-single .settings-group h2 {
+        font-size: 1.125rem;
+        text-transform: none;
+        letter-spacing: normal;
+        color: var(--pa-text);
+    }
+
+    .settings-single .settings-back {
+        display: inline-flex;
+        margin-bottom: 0.75rem;
     }
 }
 
-/* The list of sections is only for a wide screen. A phone keeps one long page. */
-.settings-nav {
-    display: none;
+/* The card that lists what an account gives, shown while nobody is signed in */
+.account-card {
+    padding: 1rem 1.1rem;
+    background: var(--pa-surface);
+    border: 1px solid var(--pa-border);
+    border-radius: 0.75rem;
+}
+
+.account-card h3 {
+    margin-bottom: 0.4rem;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.account-card ul {
+    margin: 0 0 0.9rem;
+    padding-left: 1.25rem;
+}
+
+.account-card li {
+    margin-bottom: 0.15rem;
 }
 
 /* A section list down the left that stays while the open section scrolls on the right */

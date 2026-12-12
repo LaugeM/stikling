@@ -16,10 +16,6 @@
     <value>Today in your calendar</value>
     <comment>Heading of a section in Settings, and its link. Today is the name of the Today page.</comment>
   </data>
-  <data name="NeedsAccount" xml:space="preserve">
-    <value>Sign in to get a calendar link. The server makes it from what Today shows.</value>
-    <comment>In Settings, under Today in your calendar. Shown when nobody is signed in.</comment>
-  </data>
   <data name="Unreachable" xml:space="preserve">
     <value>Couldn't reach the server. Try again when you're online.</value>
     <comment>In Settings, under Today in your calendar.</comment>

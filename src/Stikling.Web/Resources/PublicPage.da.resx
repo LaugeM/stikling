@@ -18,9 +18,6 @@
   <data name="RowDetailUnknown" xml:space="preserve">
     <value>Åbn for at tjekke</value>
   </data>
-  <data name="RowDetailNeedsAccount" xml:space="preserve">
-    <value>Kræver en konto</value>
-  </data>
   <data name="PageTitle" xml:space="preserve">
     <value>Offentlig side</value>
   </data>

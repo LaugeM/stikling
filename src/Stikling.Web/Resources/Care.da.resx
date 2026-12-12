@@ -679,16 +679,16 @@
     <value>Gødning</value>
   </data>
   <data name="SheetFeeds" xml:space="preserve">
-    <value>Gødninger</value>
+    <value>Gødningsblandinger</value>
   </data>
   <data name="SheetAddEcPh" xml:space="preserve">
     <value>Tilføj EC og pH</value>
   </data>
   <data name="SheetNoProducts" xml:space="preserve">
-    <value>Ingen produkter endnu. Du kan tilføje din gødning under Udstyr og derefter Produkter.</value>
+    <value>Ingen produkter endnu. Du kan tilføje din gødning på siden Gødning og midler.</value>
   </data>
   <data name="SheetProducts" xml:space="preserve">
-    <value>Produkter</value>
+    <value>Gødning og midler</value>
   </data>
   <data name="SheetLogIt" xml:space="preserve">
     <value>Log den</value>
@@ -1434,78 +1434,6 @@
   <data name="TodayComingUp" xml:space="preserve">
     <value>Kommer snart</value>
   </data>
-  <data name="GoingAway" xml:space="preserve">
-    <value>Skal du væk?</value>
-  </data>
-  <data name="TodayEasyDayHint" xml:space="preserve">
-    <value>Kun det der ikke kan vente</value>
-  </data>
-  <data name="TodayOnePlantHint" xml:space="preserve">
-    <value>Én plante at se på, ingen liste</value>
-  </data>
-  <data name="RoundPlantsToCheck_One" xml:space="preserve">
-    <value>{0} plante skal tjekkes for vand</value>
-  </data>
-  <data name="RoundPlantsToCheck_Other" xml:space="preserve">
-    <value>{0} planter skal tjekkes for vand</value>
-  </data>
-  <data name="RoundStart" xml:space="preserve">
-    <value>Start runden</value>
-  </data>
-  <data name="RoundWhich" xml:space="preserve">
-    <value>Hvilke planter</value>
-  </data>
-  <data name="RoundDueNow" xml:space="preserve">
-    <value>Dem der skal tjekkes nu ({0})</value>
-  </data>
-  <data name="RoundARoom" xml:space="preserve">
-    <value>Et rum</value>
-  </data>
-  <data name="RoundAll" xml:space="preserve">
-    <value>Alle planter</value>
-  </data>
-  <data name="RoundHow" xml:space="preserve">
-    <value>Hvordan</value>
-  </data>
-  <data name="RoundAsList" xml:space="preserve">
-    <value>En liste med fugtmåleren</value>
-  </data>
-  <data name="RoundListHint" xml:space="preserve">
-    <value>Hurtigt, rum for rum</value>
-  </data>
-  <data name="RoundOneAtATime" xml:space="preserve">
-    <value>Én plante ad gangen</value>
-  </data>
-  <data name="RoundOneHint" xml:space="preserve">
-    <value>Med billeder og noter</value>
-  </data>
-  <data name="WateringRowShortReading" xml:space="preserve">
-    <value>måling {0}</value>
-  </data>
-  <data name="WateringRowShortMeter" xml:space="preserve">
-    <value>tjek med fugtmåleren</value>
-  </data>
-  <data name="TodayMoreFor" xml:space="preserve">
-    <value>Flere valg for {0}</value>
-  </data>
-  <data name="TodayLater" xml:space="preserve">
-    <value>Senere</value>
-  </data>
-  <data name="TodayPutOffDay" xml:space="preserve">
-    <value>Udskudt til {0}</value>
-  </data>
-  <data name="WeekNothing" xml:space="preserve">
-    <value>Intet</value>
-  </data>
-  <data name="WeekTodayCount" xml:space="preserve">
-    <value>I dag · {0}</value>
-  </data>
-  <data name="OnePlantLead" xml:space="preserve">
-    <value>En plante du ikke har kigget på længe. Se hvordan den har det, og skriv ned hvad den trænger til.</value>
-  </data>
-  <data name="OnePlantNote" xml:space="preserve">
-    <value>Note</value>
-  </data>
   <data name="TodayCare" xml:space="preserve">
     <value>Pleje</value>
   </data>
@@ -1913,5 +1841,77 @@
   </data>
   <data name="SheetOtherFeed" xml:space="preserve">
     <value>Anden</value>
+  </data>
+  <data name="GoingAway" xml:space="preserve">
+    <value>Skal du væk?</value>
+  </data>
+  <data name="TodayEasyDayHint" xml:space="preserve">
+    <value>Kun det der ikke kan vente</value>
+  </data>
+  <data name="TodayOnePlantHint" xml:space="preserve">
+    <value>Én plante at se på, ingen liste</value>
+  </data>
+  <data name="RoundPlantsToCheck_One" xml:space="preserve">
+    <value>{0} plante skal tjekkes for vand</value>
+  </data>
+  <data name="RoundPlantsToCheck_Other" xml:space="preserve">
+    <value>{0} planter skal tjekkes for vand</value>
+  </data>
+  <data name="RoundStart" xml:space="preserve">
+    <value>Start runden</value>
+  </data>
+  <data name="RoundWhich" xml:space="preserve">
+    <value>Hvilke planter</value>
+  </data>
+  <data name="RoundDueNow" xml:space="preserve">
+    <value>Dem der skal tjekkes nu ({0})</value>
+  </data>
+  <data name="RoundARoom" xml:space="preserve">
+    <value>Et rum</value>
+  </data>
+  <data name="RoundAll" xml:space="preserve">
+    <value>Alle planter</value>
+  </data>
+  <data name="RoundHow" xml:space="preserve">
+    <value>Hvordan</value>
+  </data>
+  <data name="RoundAsList" xml:space="preserve">
+    <value>En liste med fugtmåleren</value>
+  </data>
+  <data name="RoundListHint" xml:space="preserve">
+    <value>Hurtigt, rum for rum</value>
+  </data>
+  <data name="RoundOneAtATime" xml:space="preserve">
+    <value>Én plante ad gangen</value>
+  </data>
+  <data name="RoundOneHint" xml:space="preserve">
+    <value>Med billeder og noter</value>
+  </data>
+  <data name="WateringRowShortReading" xml:space="preserve">
+    <value>måling {0}</value>
+  </data>
+  <data name="WateringRowShortMeter" xml:space="preserve">
+    <value>tjek med fugtmåleren</value>
+  </data>
+  <data name="TodayMoreFor" xml:space="preserve">
+    <value>Flere valg for {0}</value>
+  </data>
+  <data name="TodayLater" xml:space="preserve">
+    <value>Senere</value>
+  </data>
+  <data name="TodayPutOffDay" xml:space="preserve">
+    <value>Udskudt til {0}</value>
+  </data>
+  <data name="WeekNothing" xml:space="preserve">
+    <value>Intet</value>
+  </data>
+  <data name="WeekTodayCount" xml:space="preserve">
+    <value>I dag · {0}</value>
+  </data>
+  <data name="OnePlantLead" xml:space="preserve">
+    <value>En plante du ikke har kigget på længe. Se hvordan den har det, og skriv ned hvad den trænger til.</value>
+  </data>
+  <data name="OnePlantNote" xml:space="preserve">
+    <value>Note</value>
   </data>
 </root>

@@ -26,7 +26,7 @@
     <comment>Back link at the top of the supplies pages. Same word as the heading Supplies in the menu.</comment>
   </data>
   <data name="ProductsLink" xml:space="preserve">
-    <value>Products</value>
+    <value>Fertiliser and products</value>
     <comment>Text of a link to the Products page, put into a sentence.</comment>
   </data>
   <data name="WhatItIs" xml:space="preserve">
@@ -94,18 +94,6 @@
   <data name="Recipe_Other" xml:space="preserve">
     <value>{0} recipes</value>
   </data>
-  <data name="Plan_One" xml:space="preserve">
-    <value>{0} plan</value>
-  </data>
-  <data name="Plan_Other" xml:space="preserve">
-    <value>{0} plans</value>
-  </data>
-  <data name="Problem_One" xml:space="preserve">
-    <value>{0} problem</value>
-  </data>
-  <data name="Problem_Other" xml:space="preserve">
-    <value>{0} problems</value>
-  </data>
   <data name="PestCase_One" xml:space="preserve">
     <value>{0} pest case</value>
   </data>
@@ -121,7 +109,7 @@
     <comment>Title of the browser tab.</comment>
   </data>
   <data name="SuppliesIntro" xml:space="preserve">
-    <value>The sellers your plants came from, and the pots, mixes and products you use, so a plant or a treatment can point at them instead of you typing them again. Stock keeps track of what you have, and the shopping list of what to buy.</value>
+    <value>Everything you buy and use for your plants, in one place.</value>
   </data>
   <data name="SuppliesSellers" xml:space="preserve">
     <value>Sellers</value>
@@ -136,23 +124,16 @@
     <comment>A row on the Supplies page.</comment>
   </data>
   <data name="SuppliesProducts" xml:space="preserve">
-    <value>Products</value>
+    <value>Fertiliser and products</value>
     <comment>A row on the Supplies page.</comment>
   </data>
   <data name="SuppliesFeeds" xml:space="preserve">
-    <value>Feeds</value>
+    <value>Feed mixes</value>
     <comment>A row on the Supplies page. A feed is a few products mixed into the water together.</comment>
   </data>
   <data name="SuppliesRecipes" xml:space="preserve">
     <value>Treatment recipes</value>
     <comment>A row on the Supplies page.</comment>
-  </data>
-  <data name="SuppliesPlans" xml:space="preserve">
-    <value>Treatment plans</value>
-    <comment>A row on the Supplies page.</comment>
-  </data>
-  <data name="SuppliesPestsHeading" xml:space="preserve">
-    <value>Pests and treatments</value>
   </data>
   <data name="SuppliesGroupShopping" xml:space="preserve">
     <value>Shopping and spending</value>
@@ -160,15 +141,7 @@
   </data>
   <data name="SuppliesGroupPotting" xml:space="preserve">
     <value>Pots, soil and feeds</value>
-    <comment>Quiet heading on Supplies over pots, soil mixes, products and feeds.</comment>
-  </data>
-  <data name="SuppliesGroupReference" xml:space="preserve">
-    <value>Guides and reference</value>
-    <comment>Quiet heading on Supplies over the guides and the shelf photos.</comment>
-  </data>
-  <data name="SuppliesPestsRow" xml:space="preserve">
-    <value>Pest cases and problems</value>
-    <comment>A row on the Supplies page, linking to the Pests page.</comment>
+    <comment>Quiet heading on Supplies over pots, soil mixes, products, feeds and treatment recipes.</comment>
   </data>
   <data name="SellersNone" xml:space="preserve">
     <value>Where your plants came from</value>
@@ -198,36 +171,9 @@
     <value>How you dilute a product to water with</value>
     <comment>Under the Feeds row on the Supplies page, while there are none.</comment>
   </data>
-  <data name="PlansNone" xml:space="preserve">
-    <value>Steps to follow on a pest case</value>
-    <comment>Under the Treatment plans row on the Supplies page, while there are none.</comment>
-  </data>
   <data name="RecipesNone" xml:space="preserve">
     <value>Sprays you mix the same way each time</value>
     <comment>Under the Treatment recipes row on the Supplies page, while there are none.</comment>
-  </data>
-  <data name="PestsNoneOpenResolved" xml:space="preserve">
-    <value>None open, {0} resolved{1}</value>
-    <comment>Under the pest cases row. {0} is the number of resolved cases and {1} is empty or a comma and the number of open problems.</comment>
-  </data>
-  <data name="PestsNoCases" xml:space="preserve">
-    <value>No pest cases{0}</value>
-    <comment>Under the pest cases row. {0} is empty or a comma and the number of open problems.</comment>
-  </data>
-  <data name="PestsNeverOpen" xml:space="preserve">
-    <value>Open one when you find pests, to keep track of the treatments</value>
-  </data>
-  <data name="PestsOpen_One" xml:space="preserve">
-    <value>{0} open{1}</value>
-    <comment>Under the pest cases row. {0} is the number of open cases and {1} is empty or a comma and the number of open problems.</comment>
-  </data>
-  <data name="PestsOpen_Other" xml:space="preserve">
-    <value>{0} open{1}</value>
-    <comment>Under the pest cases row. {0} is the number of open cases and {1} is empty or a comma and the number of open problems.</comment>
-  </data>
-  <data name="ProblemsPart" xml:space="preserve">
-    <value>, {0}</value>
-    <comment>Added after the pest cases text. {0} is the number of open problems, like 1 problem.</comment>
   </data>
   <data name="SellersTitle" xml:space="preserve">
     <value>Sellers</value>
@@ -237,13 +183,13 @@
     <value>Sellers · Stikling</value>
   </data>
   <data name="SellersIntro" xml:space="preserve">
-    <value>Everyone your plants came from: shops, online sellers, friends and swap events. Open one to see how the plants from it have done since.</value>
+    <value>Everyone your plants came from: shops, online sellers, friends and swap events.</value>
   </data>
   <data name="SellersEmptyTitle" xml:space="preserve">
     <value>No sellers yet.</value>
   </data>
   <data name="SellersEmptyHint" xml:space="preserve">
-    <value>Where your plants came from shows up here once a plant has a seller. Pick one under Where from when adding a plant.</value>
+    <value>Where your plants came from shows up here once a plant has a seller. Pick one under Where from when adding a plant. Open one to see how the plants from it have done since.</value>
     <comment>Where from is the name of a field on the form for adding a plant.</comment>
   </data>
   <data name="SellersYour" xml:space="preserve">
@@ -443,14 +389,14 @@
     <comment>Read out by a screen reader.</comment>
   </data>
   <data name="ProductsTitle" xml:space="preserve">
-    <value>Products</value>
+    <value>Fertiliser and products</value>
     <comment>Heading of the Products page.</comment>
   </data>
   <data name="ProductsPageTitle" xml:space="preserve">
-    <value>Products · Stikling</value>
+    <value>Fertiliser and products · Stikling</value>
   </data>
   <data name="ProductsIntro" xml:space="preserve">
-    <value>Your fertilisers, stimulants, silica and anything else that goes in the water, each with the dose you usually use. Logging a feed fills the dose in, and you can change it for that one time. A care entry keeps the name and dose it was logged with, so editing a product here doesn't change what you've already logged.</value>
+    <value>Your fertilisers, stimulants, silica and anything else that goes in the water, each with the dose you usually use.</value>
   </data>
   <data name="ProductEdit" xml:space="preserve">
     <value>Edit product</value>
@@ -497,7 +443,7 @@
     <value>No products yet.</value>
   </data>
   <data name="ProductsEmptyHint" xml:space="preserve">
-    <value>A product is anything you add to the water, like a fertiliser, silica or a rooting stimulant. Start with the fertiliser you use most. A name is enough; the dose can wait until you next have the bottle in your hand.</value>
+    <value>A product is anything you add to the water, like a fertiliser, silica or a rooting stimulant. Start with the fertiliser you use most. A name is enough; the dose can wait until you next have the bottle in your hand. Logging a feed fills the dose in, and you can change it for that one time.</value>
   </data>
   <data name="ProductsYour" xml:space="preserve">
     <value>Your products</value>
@@ -532,7 +478,7 @@
     <value>Pots · Stikling</value>
   </data>
   <data name="PotsIntro" xml:space="preserve">
-    <value>The pots you own, so a plant can point at one instead of you typing it again. A nursery pot goes inside something, an outer pot has no drainage and holds a nursery pot, and some pots need nothing around them. Containers for propagating, like a box with a lid, have their own list.</value>
+    <value>The pots you own, so you can pick one for a plant instead of typing it again.</value>
   </data>
   <data name="PotsWhichToShow" xml:space="preserve">
     <value>Which pots to show</value>
@@ -760,7 +706,7 @@
     <value>Soil mixes · Stikling</value>
   </data>
   <data name="MixesIntro" xml:space="preserve">
-    <value>The mixes you make yourself, saved under a name. Amounts are optional: a mix you mix by eye is still worth writing down. Put the ingredient there's most of first. Mix a batch to keep a dated batch of it, and link the ingredients to your supplies to take them off the stock.</value>
+    <value>The mixes you make yourself, saved under a name.</value>
   </data>
   <data name="MixesAdd" xml:space="preserve">
     <value>Add a mix</value>
@@ -844,7 +790,7 @@
     <value>No mixes yet.</value>
   </data>
   <data name="MixesEmptyHint" xml:space="preserve">
-    <value>Start with the one you use most. A name and a list of what's in it is enough; the amounts can wait until you next mix a batch and write them down.</value>
+    <value>Start with the one you use most. A name and a list of what's in it is enough, with the ingredient there's most of first. Amounts are optional, so a mix you make by eye is still worth saving, and they can wait until you next mix a batch. Mix a batch keeps a dated batch, and linking ingredients to your supplies takes them off the stock.</value>
   </data>
   <data name="MixesNoLongerMixed" xml:space="preserve">
     <value>No longer mixed</value>
@@ -893,14 +839,14 @@
     <comment>Warning before deleting a mix that has cuttings in it. {0} is the number of plants and cuttings together.</comment>
   </data>
   <data name="FeedsTitle" xml:space="preserve">
-    <value>Feeds</value>
+    <value>Feed mixes</value>
     <comment>Heading of the Feeds page.</comment>
   </data>
   <data name="FeedsPageTitle" xml:space="preserve">
-    <value>Feeds · Stikling</value>
+    <value>Feed mixes · Stikling</value>
   </data>
   <data name="FeedsIntro" xml:space="preserve">
-    <value>The feeds you mix, saved under a name, with each product's dose in the order it goes in the water. Logging a feed copies what's in it onto the care entry, so editing a feed here doesn't change what you've already logged. Tap Mixed a can when you make one up, and the products come off your stock.</value>
+    <value>The feeds you mix, saved under a name, with each product's dose in the order it goes in the water.</value>
   </data>
   <data name="FeedsEdit" xml:space="preserve">
     <value>Edit feed</value>
@@ -954,7 +900,7 @@
     <value>No feeds yet.</value>
   </data>
   <data name="FeedsEmptyHint" xml:space="preserve">
-    <value>A feed is a few products mixed into the water together, like a fertiliser with silica. Start with the one you mix most. Pick the products in the order they go in the water, and the doses start at each product's usual one.</value>
+    <value>A feed is a few products mixed into the water together, like a fertiliser with silica. Start with the one you mix most. Pick the products in the order they go in the water, and the doses start at each product's usual one. Tap Mixed a can when you make one up, and the products come off your stock.</value>
   </data>
   <data name="FeedsAddProductsFirst" xml:space="preserve">
     <value>Add your products first</value>

@@ -46,7 +46,7 @@
     <value>Lager</value>
   </data>
   <data name="StockIntro" xml:space="preserve">
-    <value>Det du har af løse ting, som LECA, perlite, gødning og limfælder. Markér hvad der er ved at løbe tør eller er brugt op, så kommer det på indkøbslisten. Potter tæller du på siden {0}.</value>
+    <value>Det du har af løse ting, som LECA, perlite, gødning og limfælder.</value>
   </data>
   <data name="StockPotsLink" xml:space="preserve">
     <value>Potter</value>
@@ -130,7 +130,7 @@
     <value>Ingen varer endnu</value>
   </data>
   <data name="StockEmptyHint" xml:space="preserve">
-    <value>Tilføj det du har på lager, som LECA, perlite, gødning eller limfælder. Markér noget som ved at løbe tør, så havner det på indkøbslisten.</value>
+    <value>Tilføj det du har på lager, som LECA, perlite, gødning eller limfælder. Markér noget som ved at løbe tør, så havner det på indkøbslisten. Potter tæller du på siden {0}.</value>
   </data>
   <data name="StockDeleteConfirm" xml:space="preserve">
     <value>Slet {0} fra lageret? Den forsvinder også fra indkøbslisten.</value>

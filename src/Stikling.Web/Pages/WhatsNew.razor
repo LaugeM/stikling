@@ -26,19 +26,6 @@
     }
 </p>
 
-@* What is planned, from Next up in docs/FEATURES.md, in the same order. Written for the people using the app: what
-   they will be able to do, not what gets built. Drop a line when it ships and its What's new line goes in. No dates. *@
-<section class="whats-new-month coming-next">
-    <h2>@Strings.WhatsNew.ComingNextTitle</h2>
-    <p class="coming-next-hint">@Strings.WhatsNew.ComingNextHint</p>
-    <ol>
-        @foreach (var item in ComingNext())
-        {
-            <li>@item</li>
-        }
-    </ol>
-</section>
-
 @{
     // Older lines are only in English, so say so once, above the first, when the app isn't in English
     var olderNoteShown = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "en";
@@ -57,22 +44,48 @@
             <ul>
                 @foreach (var entry in run)
                 {
-                    <li lang="@(entry.English ? "en" : null)">@entry.Text</li>
+                    <li lang="@(entry.English ? "en" : null)">
+                        @if (entry.Href is { } href)
+                        {
+                            <a href="@href">@entry.Text</a>
+                        }
+                        else
+                        {
+                            @entry.Text
+                        }
+                    </li>
                 }
             </ul>
         }
     </section>
 }
 
+@* What is planned, from Next up in docs/FEATURES.md, in the same order. Written for the people using the app: what
+   they will be able to do, not what gets built. Drop a line when it ships and its What's new line goes in. No dates. *@
+<section class="whats-new-month coming-next">
+    <h2>@Strings.WhatsNew.ComingNextTitle</h2>
+    <p class="coming-next-hint">@Strings.WhatsNew.ComingNextHint</p>
+    <ol>
+        @foreach (var item in ComingNext())
+        {
+            <li>@item</li>
+        }
+    </ol>
+</section>
+
 @code {
     // A line is either text from WhatsNew.resx, in the language of the app, or one of the older lines, which are
-    // only in English. A plain string in the lists below is an older line.
-    private readonly record struct Entry(string Text, bool English)
+    // only in English. A plain string in the lists below is an older line. A line whose feature has a page of its
+    // own carries that page's href, so the line opens it.
+    private readonly record struct Entry(string Text, bool English, string? Href = null)
     {
         public static implicit operator Entry(string english) => new(english, true);
     }
 
-    private static Entry Translated(string text) => new(text, false);
+    private static Entry Translated(string text, string? href = null) => new(text, false, href);
+
+    /// <summary>An older line, only in English, that opens a page.</summary>
+    private static Entry Linked(string english, string href) => new(english, true, href);
 
     private sealed record Month(LooseDate Start, Entry[] Entries);
 
@@ -109,19 +122,20 @@
     [
         new(LooseDate.Of(2026, 12),
         [
+            Translated(Strings.WhatsNew.Dec2026SettingsSections, "settings"),
             Translated(Strings.WhatsNew.Dec2026Today),
             Translated(Strings.WhatsNew.Dec2026Rooms),
             Translated(Strings.WhatsNew.Dec2026Search),
             Translated(Strings.WhatsNew.Dec2026PlantPage),
             Translated(Strings.WhatsNew.Dec2026Menu),
             Translated(Strings.WhatsNew.Dec2026PlantsSooner),
-            Translated(Strings.WhatsNew.Dec2026Frost),
-            Translated(Strings.WhatsNew.Dec2026GoodMonths),
-            Translated(Strings.WhatsNew.Dec2026WholeHome),
-            Translated(Strings.WhatsNew.Dec2026MapActions),
-            Translated(Strings.WhatsNew.Dec2026HomeMap),
+            Translated(Strings.WhatsNew.Dec2026Frost, "settings?section=where"),
+            Translated(Strings.WhatsNew.Dec2026GoodMonths, "settings?section=today"),
+            Translated(Strings.WhatsNew.Dec2026WholeHome, "map"),
+            Translated(Strings.WhatsNew.Dec2026MapActions, "rooms"),
+            Translated(Strings.WhatsNew.Dec2026HomeMap, "rooms"),
             Translated(Strings.WhatsNew.Dec2026ColdNight),
-            Translated(Strings.WhatsNew.Dec2026Daylight),
+            Translated(Strings.WhatsNew.Dec2026Daylight, "settings?section=where"),
             Translated(Strings.WhatsNew.Dec2026WildOrigin),
             Translated(Strings.WhatsNew.Dec2026KeepOrPass),
             Translated(Strings.WhatsNew.Dec2026SavedViews),
@@ -143,37 +157,37 @@
             Translated(Strings.WhatsNew.Nov2026DescribePlant),
             Translated(Strings.WhatsNew.Nov2026ScreenReader),
             Translated(Strings.WhatsNew.Nov2026DescribePhoto),
-            Translated(Strings.WhatsNew.Nov2026WishPriority),
-            Translated(Strings.WhatsNew.Nov2026AllPhotos),
+            Translated(Strings.WhatsNew.Nov2026WishPriority, "wishlist"),
+            Translated(Strings.WhatsNew.Nov2026AllPhotos, "photos"),
             Translated(Strings.WhatsNew.Nov2026PairHistory),
             Translated(Strings.WhatsNew.Nov2026RestBetweenCuttings),
-            Translated(Strings.WhatsNew.Nov2026EasierToUse),
+            Translated(Strings.WhatsNew.Nov2026EasierToUse, "settings?section=look"),
             Translated(Strings.WhatsNew.Nov2026NeedsAHand),
             Translated(Strings.WhatsNew.Nov2026LostTrack),
-            Translated(Strings.WhatsNew.Nov2026OnePlant),
+            Translated(Strings.WhatsNew.Nov2026OnePlant, "today/one-plant"),
             Translated(Strings.WhatsNew.Nov2026EasyDay),
-            Translated(Strings.WhatsNew.Nov2026RecentlyRemoved),
-            Translated(Strings.WhatsNew.Nov2026ReadablePages),
-            Translated(Strings.WhatsNew.Nov2026BackupFolder),
+            Translated(Strings.WhatsNew.Nov2026RecentlyRemoved, "settings/tidy-up/removed"),
+            Translated(Strings.WhatsNew.Nov2026ReadablePages, "backup"),
+            Translated(Strings.WhatsNew.Nov2026BackupFolder, "backup"),
             Translated(Strings.WhatsNew.Nov2026WriteToMe),
-            Translated(Strings.WhatsNew.Nov2026Batches),
-            Translated(Strings.WhatsNew.Nov2026Pollen),
-            Translated(Strings.WhatsNew.Nov2026Crosses),
+            Translated(Strings.WhatsNew.Nov2026Batches, "soil-mixes"),
+            Translated(Strings.WhatsNew.Nov2026Pollen, "pollen"),
+            Translated(Strings.WhatsNew.Nov2026Crosses, "crosses"),
             Translated(Strings.WhatsNew.Nov2026OutsideLinks),
-            Translated(Strings.WhatsNew.Nov2026WideRoomSearch),
+            Translated(Strings.WhatsNew.Nov2026WideRoomSearch, "rooms"),
             Translated(Strings.WhatsNew.Nov2026SidePane),
             Translated(Strings.WhatsNew.Nov2026ThreeColumns),
             Translated(Strings.WhatsNew.Nov2026Files),
             Translated(Strings.WhatsNew.Nov2026People),
-            Translated(Strings.WhatsNew.Nov2026NameNotes),
-            Translated(Strings.WhatsNew.Nov2026Calendar),
-            Translated(Strings.WhatsNew.Nov2026NotesAndTidying),
-            Translated(Strings.WhatsNew.Nov2026Light),
-            Translated(Strings.WhatsNew.Nov2026QrLabels),
-            Translated(Strings.WhatsNew.Nov2026Moving),
-            Translated(Strings.WhatsNew.Nov2026TreatmentRound),
+            Translated(Strings.WhatsNew.Nov2026NameNotes, "dictionary"),
+            Translated(Strings.WhatsNew.Nov2026Calendar, "settings?section=calendar"),
+            Translated(Strings.WhatsNew.Nov2026NotesAndTidying, "settings/tidy-up"),
+            Translated(Strings.WhatsNew.Nov2026Light, "rooms"),
+            Translated(Strings.WhatsNew.Nov2026QrLabels, "scan"),
+            Translated(Strings.WhatsNew.Nov2026Moving, "moving-house"),
+            Translated(Strings.WhatsNew.Nov2026TreatmentRound, "pests"),
             Translated(Strings.WhatsNew.Nov2026HoverText),
-            Translated(Strings.WhatsNew.Nov2026Money),
+            Translated(Strings.WhatsNew.Nov2026Money, "money"),
             Translated(Strings.WhatsNew.Nov2026Release),
             Translated(Strings.WhatsNew.Nov2026WaterType),
             Translated(Strings.WhatsNew.Nov2026WeighPot),
@@ -181,20 +195,20 @@
             Translated(Strings.WhatsNew.Nov2026WaterChange),
             Translated(Strings.WhatsNew.Nov2026ReadyBy),
             Translated(Strings.WhatsNew.Nov2026PropagationFeed),
-            Translated(Strings.WhatsNew.Nov2026Readings),
-            Translated(Strings.WhatsNew.Nov2026RoomPage),
+            Translated(Strings.WhatsNew.Nov2026Readings, "rooms"),
+            Translated(Strings.WhatsNew.Nov2026RoomPage, "rooms"),
             Translated(Strings.WhatsNew.Nov2026MarkUp),
             Translated(Strings.WhatsNew.Nov2026Measure),
             Translated(Strings.WhatsNew.Nov2026ComparePhotos),
-            Translated(Strings.WhatsNew.Nov2026Compare),
-            Translated(Strings.WhatsNew.Nov2026PlantGroupGuides),
-            Translated(Strings.WhatsNew.Nov2026PestChecklist),
-            Translated(Strings.WhatsNew.Nov2026PlanRepeats),
+            Translated(Strings.WhatsNew.Nov2026Compare, "compare"),
+            Translated(Strings.WhatsNew.Nov2026PlantGroupGuides, "guides"),
+            Translated(Strings.WhatsNew.Nov2026PestChecklist, "pests"),
+            Translated(Strings.WhatsNew.Nov2026PlanRepeats, "treatment-plans"),
             Translated(Strings.WhatsNew.Nov2026SplitOff),
-            Translated(Strings.WhatsNew.Nov2026Stock),
-            Translated(Strings.WhatsNew.Nov2026PublicPage),
-            Translated(Strings.WhatsNew.Nov2026PestGuides),
-            Translated(Strings.WhatsNew.Nov2026Guides),
+            Translated(Strings.WhatsNew.Nov2026Stock, "stock"),
+            Translated(Strings.WhatsNew.Nov2026PublicPage, "settings/public-page"),
+            Translated(Strings.WhatsNew.Nov2026PestGuides, "pests"),
+            Translated(Strings.WhatsNew.Nov2026Guides, "guides"),
             Translated(Strings.WhatsNew.Nov2026IdentifyOnPage),
             Translated(Strings.WhatsNew.Nov2026StartRetry),
             Translated(Strings.WhatsNew.Nov2026SymptomCheck),
@@ -204,10 +218,10 @@
             Translated(Strings.WhatsNew.Nov2026PestFoundOn),
             Translated(Strings.WhatsNew.Nov2026PestHints),
             Translated(Strings.WhatsNew.Nov2026FirstSignDates),
-            Translated(Strings.WhatsNew.Nov2026SpotHistory),
+            Translated(Strings.WhatsNew.Nov2026SpotHistory, "rooms-and-tags"),
             Translated(Strings.WhatsNew.Nov2026Shortcuts),
             Translated(Strings.WhatsNew.Nov2026YearVideo),
-            Translated(Strings.WhatsNew.Nov2026WeekAhead),
+            Translated(Strings.WhatsNew.Nov2026WeekAhead, "week"),
             Translated(Strings.WhatsNew.Nov2026PlantLink),
             Translated(Strings.WhatsNew.Nov2026CheckByMethod),
             Translated(Strings.WhatsNew.Nov2026WateringSeasons),
@@ -216,27 +230,27 @@
             Translated(Strings.WhatsNew.Nov2026ExperimentPicture),
             Translated(Strings.WhatsNew.Nov2026Moments),
             Translated(Strings.WhatsNew.Nov2026SemiHydro),
-            Translated(Strings.WhatsNew.Nov2026PotFit),
+            Translated(Strings.WhatsNew.Nov2026PotFit, "pots"),
             Translated(Strings.WhatsNew.Nov2026QuickActions),
-            Translated(Strings.WhatsNew.Nov2026Units),
+            Translated(Strings.WhatsNew.Nov2026Units, "settings?section=look"),
             Translated(Strings.WhatsNew.Nov2026DropAndShiftClick),
-            Translated(Strings.WhatsNew.Nov2026PotTiles),
-            Translated(Strings.WhatsNew.Nov2026DictionaryWide),
+            Translated(Strings.WhatsNew.Nov2026PotTiles, "pots"),
+            Translated(Strings.WhatsNew.Nov2026DictionaryWide, "dictionary"),
             Translated(Strings.WhatsNew.Nov2026LongForms),
             Translated(Strings.WhatsNew.Nov2026WideScreens),
-            Translated(Strings.WhatsNew.Nov2026PotOutsideSize),
-            Translated(Strings.WhatsNew.Nov2026ShelfPhotos),
+            Translated(Strings.WhatsNew.Nov2026PotOutsideSize, "pots"),
+            Translated(Strings.WhatsNew.Nov2026ShelfPhotos, "shelf"),
             Translated(Strings.WhatsNew.Nov2026Wick),
-            Translated(Strings.WhatsNew.Nov2026PotColours),
-            Translated(Strings.WhatsNew.Nov2026AddPhotos),
+            Translated(Strings.WhatsNew.Nov2026PotColours, "pots"),
+            Translated(Strings.WhatsNew.Nov2026AddPhotos, "add-photos"),
             Translated(Strings.WhatsNew.Nov2026SameAngle),
-            Translated(Strings.WhatsNew.Nov2026BrowseDictionary),
+            Translated(Strings.WhatsNew.Nov2026BrowseDictionary, "dictionary"),
             Translated(Strings.WhatsNew.Nov2026UpdatesStuck),
             Translated(Strings.WhatsNew.Nov2026LeafLog),
             Translated(Strings.WhatsNew.Nov2026RoundFeed),
-            Translated(Strings.WhatsNew.Nov2026Passkeys),
-            Translated(Strings.WhatsNew.Nov2026Dictionary),
-            Translated(Strings.WhatsNew.Nov2026Orders),
+            Translated(Strings.WhatsNew.Nov2026Passkeys, "account"),
+            Translated(Strings.WhatsNew.Nov2026Dictionary, "dictionary"),
+            Translated(Strings.WhatsNew.Nov2026Orders, "orders"),
             Translated(Strings.WhatsNew.Nov2026Generation),
             Translated(Strings.WhatsNew.Nov2026Tour),
         ]),
@@ -244,64 +258,64 @@
         [
             Translated(Strings.WhatsNew.Oct2026Danish),
             "In Firefox, Reload on the new version bar no longer brings back the old version. It now waits until the new version is ready.",
-            "On a computer, Settings shows its sections down the side, Help has its topics down the side, the Supplies lists use the whole width, and pest cases show their updates beside the case.",
+            Linked("On a computer, Settings shows its sections down the side, Help has its topics down the side, the Supplies lists use the whole width, and pest cases show their updates beside the case.", "settings"),
             "A short tour of the app: Show me around on an empty Today, or in Settings at any time. It walks through an example plant in five steps.",
             "What's new now starts with what's coming next.",
             "An empty Today page can load an example plant with its cuttings, to see what the app looks like before adding your own. Remove it from Today again.",
-            "After watering a plant that stands in an outer pot, Today reminds you to tip out the water. Set the wait or turn it off in Settings.",
+            Linked("After watering a plant that stands in an outer pot, Today reminds you to tip out the water. Set the wait or turn it off in Settings.", "settings?section=today"),
             "Some things that aren't clear from their name, like Pot up and the stages, have a small i that explains them.",
-            "Picking a new pot shows how much wider it is, and says so when it's a lot bigger.",
+            Linked("Picking a new pot shows how much wider it is, and says so when it's a lot bigger.", "pots"),
             "A care entry logged wrong, like a meter reading, can now be fixed or deleted from the plant's Care history.",
             "A note in a plant's history can come back on Today next year, or on a day you pick.",
             "A cutting from a friend's plant can show where it came from: add their plant as a parent that isn't yours. It stays out of your list and Today.",
             "A long press on the app icon on Android now has Water plants too.",
-            "Notifications: one a day with what Today asks for, at a time you pick. Turn it on in Settings while signed in.",
+            Linked("Notifications: one a day with what Today asks for, at a time you pick. Turn it on in Settings while signed in.", "settings?section=notifications"),
             "Plants can be sorted by genus, with a heading for each genus and room, and a long list has letters down the side to jump through it. Collection on Plants shows what your collection is made of.",
             "Moving a plant from soil to LECA or PON can be tracked with a checklist for its new roots and leaves, and Today asks you to look at it if nothing happens for six weeks.",
             "On a computer, Today shows what needs doing next to the rest, and Water plants puts the plants side by side.",
-            "Water plants shows a photo of each plant, lists cuttings in soil or bark, can give one feed with every watering, and lets you tap Watered without checking first.",
+            Linked("Water plants shows a photo of each plant, lists cuttings in soil or bark, can give one feed with every watering, and lets you tap Watered without checking first.", "water"),
             "In the sheet view you can drag the columns into your own order, and Moisture no longer shows a reading from before the last watering.",
             "A plant potted up from a cutting keeps the cutting's photos, and the ways of watering are explained on the plant's edit page.",
             "Keep several plants in one pot, like five aloe pups, with a count on the plant. Some of them can die, be given away or be potted up on their own, and Pot together puts one plant into another's pot. When you pot cuttings up, they can go in one pot or in with a plant you have.",
-            "Containers for propagating are kept with your pots, with how many you have and how many are free, and Start propagation shows the ones you've used as buttons you can tap.",
-            "Add fields of your own, like clone name or awards, as text, a number, a date or a choice from a list. Sort the table by them, filter by their choices, set them on several plants at once, and an imported spreadsheet makes a field for each column it can't match. Plants can also say how they were raised: nursery grown, tissue culture, from seed, from a cutting or wild collected.",
-            "Treatment plans: save a set of steps, like a spray, the same spray after 3 days and predatory mites after 10 more, and follow it on a pest case. Today shows each step when it is due, and a step can be logged, skipped or moved.",
-            "Set care to come back by itself, like fertilise every 2 weeks from April to October or repot every 2 years. Today lists what is due, and one tap logs it.",
-            "You can add your own kinds of care, like misted or bottom watered, and log them like the others.",
-            "Sellers: where each plant came from is now a list you pick from, with how it arrived and how the plants from each seller have done since.",
+            Linked("Containers for propagating are kept with your pots, with how many you have and how many are free, and Start propagation shows the ones you've used as buttons you can tap.", "pots"),
+            Linked("Add fields of your own, like clone name or awards, as text, a number, a date or a choice from a list. Sort the table by them, filter by their choices, set them on several plants at once, and an imported spreadsheet makes a field for each column it can't match. Plants can also say how they were raised: nursery grown, tissue culture, from seed, from a cutting or wild collected.", "fields"),
+            Linked("Treatment plans: save a set of steps, like a spray, the same spray after 3 days and predatory mites after 10 more, and follow it on a pest case. Today shows each step when it is due, and a step can be logged, skipped or moved.", "treatment-plans"),
+            Linked("Set care to come back by itself, like fertilise every 2 weeks from April to October or repot every 2 years. Today lists what is due, and one tap logs it.", "care-intervals"),
+            Linked("You can add your own kinds of care, like misted or bottom watered, and log them like the others.", "kinds-of-care"),
+            Linked("Sellers: where each plant came from is now a list you pick from, with how it arrived and how the plants from each seller have done since.", "sellers"),
             "Keep reference photos, like a seller's listing, apart from your own photos of a plant, and add photos to a wish. They move to the plant when you get it.",
             "Propagations: say why one failed, note how long a cut end dried, and start a new one like last time. The results page shows what each medium loses cuttings to.",
             "Write a name you're not sure of the way collectors do, with cf., aff. or sp. and a locality or code. Setting it to sure later notes in the history when it was identified.",
-            "Download all your photos in folders, one for each plant, propagation and pot, from Settings.",
+            Linked("Download all your photos in folders, one for each plant, propagation and pot, from Settings.", "backup"),
             "Search everything from the magnifier at the top, or Search in the menu on a computer: plants, cuttings, notes, pots, mixes and the rest at once. On a computer the / key opens it.",
-            "The swap list can be shared as pictures to post in a swap group, a grid of photos with names and counts.",
+            Linked("The swap list can be shared as pictures to post in a swap group, a grid of photos with names and counts.", "swap"),
             "Common houseplants suggest the light, water and humidity they usually like, with where that comes from, and plant pages say whether a plant is toxic to cats and dogs.",
             "Plants with a growing season set are asked about on Today when their rest usually starts.",
             "Plants can say what they like: light, water, humidity and a winter or summer rest, and the list can be filtered by it.",
-            "Collection numbers: give a plant a number like 117, and its cuttings get 117a, 117b. Print labels with the number and name for a label maker, a tape printer or a sheet of tags.",
+            Linked("Collection numbers: give a plant a number like 117, and its cuttings get 117a, 117b. Print labels with the number and name for a label maker, a tape printer or a sheet of tags.", "labels"),
             "Refills and top-ups now show as when a plant last had water, on its page, the plant list and the Water screen.",
             "Propagations on Today are named for what they are, like Cutting of Monstera deliciosa, so they aren't mistaken for the plant they came from.",
             "Grows in now sits under Setup next to Container, and Container suggests ones you've used.",
-            "Restoring a backup works again. For a few days, a backup of a larger collection stopped with an error before it could be restored. The backups themselves were fine and restore now.",
-            "Mark the plants and cuttings you can swap, from More on their page or in Select on the Plants page. The new Available for swap page lists them, and Share as text sends the list to a friend. The Plants page can share its list as text too, with names only.",
-            "A wishlist for the plants you're after, opened from the Plants page. Add where to find each one and the most you would pay, tap Got it when you get one and it becomes a plant or a cutting. Searching the Plants page shows the wishes that match, and the list can be shared as text.",
+            Linked("Restoring a backup works again. For a few days, a backup of a larger collection stopped with an error before it could be restored. The backups themselves were fine and restore now.", "backup"),
+            Linked("Mark the plants and cuttings you can swap, from More on their page or in Select on the Plants page. The new Available for swap page lists them, and Share as text sends the list to a friend. The Plants page can share its list as text too, with names only.", "swap"),
+            Linked("A wishlist for the plants you're after, opened from the Plants page. Add where to find each one and the most you would pay, tap Got it when you get one and it becomes a plant or a cutting. Searching the Plants page shows the wishes that match, and the list can be shared as text.", "wishlist"),
             "Plants in self-watering pots, LECA and other reservoirs now get Refilled in the care log on their page, and it is picked first, instead of Watered.",
             "Import plants from a spreadsheet: choose a CSV file or paste cells from Excel or Google Sheets, check how the columns are matched, and add the whole list at once.",
-            "Something's wrong with a plant, like yellow leaves or root rot? Log it from More on its page, say how it looks as you go and what you did, and close it with how it ended. Next time another plant has the same, you can see what you did before. Open problems are on the Pests and problems page, and Look again puts a plant on Today on the day you pick.",
-            "Mark when a plant flowers, from More on its page, and see its flowerings by year there. A badge shows while it is in bud or in flower. The new flowering calendar, linked from the Plants page, shows what is in flower now and what usually flowers next month.",
-            "Rooms and spots can be marked as outdoors, and a plant moved inside from one offers a quarantine and a check for pests. The quarantine length is in Settings, where new plants from a shop, a swap or a gift can start in quarantine.",
+            Linked("Something's wrong with a plant, like yellow leaves or root rot? Log it from More on its page, say how it looks as you go and what you did, and close it with how it ended. Next time another plant has the same, you can see what you did before. Open problems are on the Pests and problems page, and Look again puts a plant on Today on the day you pick.", "pests"),
+            Linked("Mark when a plant flowers, from More on its page, and see its flowerings by year there. A badge shows while it is in bud or in flower. The new flowering calendar, linked from the Plants page, shows what is in flower now and what usually flowers next month.", "plants/flowering"),
+            Linked("Rooms and spots can be marked as outdoors, and a plant moved inside from one offers a quarantine and a check for pests. The quarantine length is in Settings, where new plants from a shop, a swap or a gift can start in quarantine.", "settings?section=pests"),
             "Pest cases being watched count their clean days and say when they're ready to resolve, plants can be checked for pests on their own, and a new case lists the plants next to it to check.",
-            "Round days: pick the days you go round your plants, and watering checks come up on the round day before they are due. Flags can also be set for later, from a month or a day.",
-            "Water plants: one pass over your plants. Read each with the meter, or feel the soil if you have none, and tap Watered on the dry ones. It saves at once, with Undo, feeds included. Open it from Today or the Plants list.",
+            Linked("Round days: pick the days you go round your plants, and watering checks come up on the round day before they are due. Flags can also be set for later, from a month or a day.", "settings?section=today"),
+            Linked("Water plants: one pass over your plants. Read each with the meter, or feel the soil if you have none, and tap Watered on the dry ones. It saves at once, with Undo, feeds included. Open it from Today or the Plants list.", "water"),
             "A meter reading can now be 0.",
             "The plant list has a table view, with a column for each detail like watered, fed, room or price. Tap a heading to sort by it, and pick the columns under Columns.",
-            "Products can say what's in them, as printed on the label: N-P-K for a fertiliser, and calcium, magnesium, silicon and the rest for anything.",
-            "Help has a search box at the top. Type a word and only the answers that mention it are left.",
+            Linked("Products can say what's in them, as printed on the label: N-P-K for a fertiliser, and calcium, magnesium, silicon and the rest for anything.", "products"),
+            Linked("Help has a search box at the top. Type a word and only the answers that mention it are left.", "help"),
             "Fixed: on a large computer screen, a tall photo could cover Delete and Frame below it. Set as cover is easier to see, and the photo that is the cover says so.",
             "Propagations have a Care button for watering, moisture readings and changing the water. One already in soil, bark, LECA or PON becomes a plant with It's a plant now instead of Pot up, and the Start propagation form points a pup or division with roots to Add plant.",
             "Fixed: a cover photo you had moved or zoomed could fill the whole screen in the plant grid and hide the buttons to switch back. The same could happen on a round, on Today's photo from a year ago, in a family tree and with pot photos.",
-            "Away and quiet time: tell the app you're away or taking a break, and Today stops asking until you're back, then shows what to look at first. For a trip you can also print a sheet for whoever looks after your plants, with what to check on each visit.",
-            "Your year with your plants: a set of pictures of your year to flick through and post, from plants added to the quickest cutting to root. Open it from the bottom of Today, and in December it shows up on Today by itself.",
+            Linked("Away and quiet time: tell the app you're away or taking a break, and Today stops asking until you're back, then shows what to look at first. For a trip you can also print a sheet for whoever looks after your plants, with what to check on each visit.", "away"),
+            Linked("Your year with your plants: a set of pictures of your year to flick through and post, from plants added to the quickest cutting to root. Open it from the bottom of Today, and in December it shows up on Today by itself.", "year"),
             "Got a plant or a cutting from someone who uses Stikling? Open the link they sent and keep its photos and history in your own app, under Before you got it.",
             "Give away a cutting before it has rooted, and send whoever got it a link to its story. A plant's share page now starts with the cutting it grew from.",
             "A photo from a year ago today now shows higher up on Today, and the Water section has a short note on how to tell whether a plant needs water.",
@@ -310,35 +324,35 @@
             "A plant can get its feed with the water, every time or every second or third watering, so ticking Watered logs the feed too. Set it on the plant's Edit page.",
             "When something goes wrong, the app now sends an error report so it can be fixed. Reports never have your plants, notes or photos in them, and you can turn them off in Settings.",
             "Photos can come from Google Photos, including ones that are only in the cloud. Turn it on in Settings.",
-            "Go round a room one plant at a time with the moisture meter: a reading, watered, looked over or a photo for each. Turn on the daily round in Settings and Today suggests one room a day.",
+            Linked("Go round a room one plant at a time with the moisture meter: a reading, watered, looked over or a photo for each. Turn on the daily round in Settings and Today suggests one room a day.", "round/due"),
             "Each plant has a family tree: where it came from, its siblings, and what has grown from it. Tap a plant in it to move the tree there.",
             "The plant list can show your plants as a grid of photos. The buttons next to the sort switch between the two.",
             "Share a link to a page about a plant or propagation that anyone can open. Tap Share, then Link: the page shows its photos and history from the first day, follows it as it grows, and leaves out the room, prices and other private details. It needs an account.",
             "Make a time-lapse video of a plant or propagation from its photos. Tap Share, then Time-lapse: each photo shows for a moment with its date and day count, and you get an MP4 for TikTok or Reels, made on your phone.",
-            "A watering reminder that learns each plant. Turn it on in Settings, and Today asks you to check a plant when it's probably dry, once it has seen a few waterings. It learns from the care log and meter readings, leans later when the days get shorter, and a room or spot can be marked as having a grow light.",
+            Linked("A watering reminder that learns each plant. Turn it on in Settings, and Today asks you to check a plant when it's probably dry, once it has seen a few waterings. It learns from the care log and meter readings, leans later when the days get shorter, and a room or spot can be marked as having a grow light.", "settings?section=today"),
             "Tap a month in a plant's care calendar to list its days. The calendar's colours are easier to tell apart, and the Before and after card from Today says how long ago the photo was instead of counting months.",
             "Today shows a plant's photo from this day a year ago, or six months ago, next to its newest one, with Before and after a tap away.",
             "Photos show which day they were taken on, like day 24, counted from when a propagation started or you got the plant.",
             "A plant's Care sheet has a calendar of the last year's waterings, feeds and meter readings, so gaps stand out.",
             "A plant's family shows what it has given: cuttings taken, how many rooted, plants passed on, and plants that came from those.",
-            "Restoring a backup first saves one of what's on the device, so anything the restore removed can be brought back.",
+            Linked("Restoring a backup first saves one of what's on the device, so anything the restore removed can be brought back.", "backup"),
             "The plant list remembers the sort you picked.",
             "Share a before and after picture of a plant or propagation: two of its photos side by side, with their dates and how far apart they are.",
             "Add photos while starting a propagation, so its history starts with how the cutting looked on the first day.",
             "Marking a propagation as failed asks for the day, so one found a week late goes on the right day. Pot-ups and failures have their own titles in the history.",
             "The plant list has a Died filter under Gone, and adding a plant says when one like it died before and why.",
             "Note what you paid for a plant. Notes is now called About it, and the forms explain LECA, PON, sphagnum, corm riser and air layer.",
-            "This page, and the app's version under About in Settings.",
-            "You can add photos to a pot, the same way you add them to a plant.",
+            Linked("This page, and the app's version under About in Settings.", "settings?section=about"),
+            Linked("You can add photos to a pot, the same way you add them to a plant.", "pots"),
             "Make a share card for a plant or a propagation, a picture with its photo and name that you can send to someone.",
             "A finished propagation now shows how it turned out, so you can look back at what worked.",
             "On a wide screen the tabs move to a menu down the side.",
             "The first time you open the app it says what Stikling is and offers the quickest ways to get started.",
             "The name suggestions now know most common houseplants, with their everyday names.",
-            "When you sign in on a new device, the app tells you while it is fetching what is in your account.",
+            Linked("When you sign in on a new device, the app tells you while it is fetching what is in your account.", "account"),
             "When a new version is on its way, the app shows how far along the update is.",
             "Orchid bark can be picked as what a plant grows in, and adding or removing a tag is written on the plant's history.",
-            "The Pests tab only shows when you have an open case. Tap the cover photo of a plant or propagation to open it.",
+            Linked("The Pests tab only shows when you have an open case. Tap the cover photo of a plant or propagation to open it.", "pests"),
             "Edit lets you correct the counts of how many were potted up and how many failed.",
             "Coleus names are suggested, and Lately only shows the last 30 days."
         ]),

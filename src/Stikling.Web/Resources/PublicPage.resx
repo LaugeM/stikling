@@ -20,10 +20,6 @@
     <value>Open to check</value>
     <comment>Under the row when the app doesn't know yet whether the page is on.</comment>
   </data>
-  <data name="RowDetailNeedsAccount" xml:space="preserve">
-    <value>Needs an account</value>
-    <comment>Under the row when nobody is signed in.</comment>
-  </data>
   <data name="PageTitle" xml:space="preserve">
     <value>Public page</value>
     <comment>Browser tab title of the public page settings.</comment>

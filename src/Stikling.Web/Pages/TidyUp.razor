@@ -1,7 +1,6 @@
 @page "/settings/tidy-up"
 @attribute [NeedsAccess(AccessLevel.Edit)]
 @inject TidyService Tidy
-@inject RecentlyRemovedService Removed
 @inject IPlaceRepository PlaceRepository
 @inject ILogger<TidyUp> Logger
 
@@ -11,14 +10,9 @@
 <a class="back-link" href="settings?section=data">@Strings.Layout.Settings</a>
 <h1>@Strings.Tidy.Title</h1>
 
-<p>
-    <a class="tidy-link" href="settings/tidy-up/removed">@Strings.Tidy.RemovedLink
-        @if (removedCount > 0)
-        {
-            <span class="tidy-count">@removedCount</span>
-        }
-    </a>
-</p>
+<div class="settings-rows">
+    <SettingsRow Href="settings/tidy-up/removed" Title="@Strings.Tidy.RemovedTitle" Detail="@RemovedLine" />
+</div>
 
 @if (report is null)
 {
@@ -28,6 +22,7 @@ else if (report.IsEmpty)
 {
     <div class="empty-state">
         <p>@Strings.Tidy.Nothing</p>
+        <p>@Strings.Tidy.NothingWhat</p>
     </div>
 }
 else
@@ -86,7 +81,6 @@ else
     private const int Shown = 20;
 
     private TidyReport? report;
-    private int removedCount;
     private Places places = Places.None;
     private readonly HashSet<string> expanded = [];
     private string? confirming;
@@ -95,11 +89,13 @@ else
 
     protected override Task OnInitializedAsync() => LoadAsync();
 
+    /// <summary>How long a removed thing is kept, for the line under Recently removed.</summary>
+    private string RemovedLine => F(Strings.Settings.RemovedDetail, RemovedRules.Window.Days);
+
     private async Task LoadAsync()
     {
         places = await PlaceRepository.GetPlacesAsync();
         report = await Tidy.GetAsync();
-        removedCount = (await Removed.GetAsync()).Items.Count;
     }
 
     private string? RoomOf(Plant plant) => places.RoomOf(plant.PlaceId)?.Name;

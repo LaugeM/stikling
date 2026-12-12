@@ -271,10 +271,10 @@
     <value>Kommer på arket til en plantesitter. "Ikke oplyst" betyder den måde du vælger for hele arket.</value>
   </data>
   <data name="FeedNone" xml:space="preserve">
-    <value>Gem først en gødning under "Gødninger", så kan du give den med vandet her.</value>
+    <value>Gem først en gødning på siden Gødningsblandinger, så kan du give den med vandet her.</value>
   </data>
   <data name="FeedsLink" xml:space="preserve">
-    <value>Gødninger</value>
+    <value>Gødningsblandinger</value>
   </data>
   <data name="FeedHowOften" xml:space="preserve">
     <value>Hvor ofte</value>

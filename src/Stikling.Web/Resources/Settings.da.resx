@@ -27,8 +27,11 @@
   <data name="SectionLook" xml:space="preserve">
     <value>Udseende</value>
   </data>
-  <data name="SectionCare" xml:space="preserve">
-    <value>I dag og pleje</value>
+  <data name="SectionToday" xml:space="preserve">
+    <value>I dag</value>
+  </data>
+  <data name="SectionWhere" xml:space="preserve">
+    <value>Hvor du bor</value>
   </data>
   <data name="SectionPlants" xml:space="preserve">
     <value>Planter</value>
@@ -45,6 +48,39 @@
   <data name="SectionAbout" xml:space="preserve">
     <value>Om</value>
   </data>
+  <data name="SectionDetailAccount" xml:space="preserve">
+    <value>Log ind, synkronisering, offentlig side</value>
+  </data>
+  <data name="SectionDetailLook" xml:space="preserve">
+    <value>Tema, sprog og tekststørrelse</value>
+  </data>
+  <data name="SectionDetailToday" xml:space="preserve">
+    <value>Påmindelser og den daglige runde</value>
+  </data>
+  <data name="SectionDetailWhere" xml:space="preserve">
+    <value>Breddegrad og frostdatoer</value>
+  </data>
+  <data name="SectionDetailPlants" xml:space="preserve">
+    <value>Plantenavne og standardvalg</value>
+  </data>
+  <data name="SectionDetailNotifications" xml:space="preserve">
+    <value>Daglig påmindelse, tidspunkt og dage</value>
+  </data>
+  <data name="SectionDetailCalendar" xml:space="preserve">
+    <value>Dine planter i kalenderen</value>
+  </data>
+  <data name="SectionDetailPests" xml:space="preserve">
+    <value>Uger uden skadedyr og karantæne</value>
+  </data>
+  <data name="SectionDetailData" xml:space="preserve">
+    <value>Rum, oprydning og sikkerhedskopi</value>
+  </data>
+  <data name="SectionDetailAbout" xml:space="preserve">
+    <value>Hjælp, privatliv og nyheder</value>
+  </data>
+  <data name="RemovedDetail" xml:space="preserve">
+    <value>Det du har slettet, gemmes i {0} dage</value>
+  </data>
   <data name="SyncNeedsLook" xml:space="preserve">
     <value>Noget er galt med synkroniseringen. Tryk for at se hvad.</value>
   </data>
@@ -57,8 +93,23 @@
   <data name="SignIn" xml:space="preserve">
     <value>Log ind</value>
   </data>
-  <data name="SignInDetail" xml:space="preserve">
-    <value>Hav de samme planter på alle dine enheder</value>
+  <data name="WithAccount" xml:space="preserve">
+    <value>Med en konto</value>
+  </data>
+  <data name="WithAccountPlants" xml:space="preserve">
+    <value>Dine planter på alle dine enheder</value>
+  </data>
+  <data name="WithAccountShare" xml:space="preserve">
+    <value>Del samlingen med andre</value>
+  </data>
+  <data name="WithAccountPublic" xml:space="preserve">
+    <value>En offentlig side med dine planter</value>
+  </data>
+  <data name="WithAccountReminder" xml:space="preserve">
+    <value>En daglig påmindelse</value>
+  </data>
+  <data name="WithAccountCalendar" xml:space="preserve">
+    <value>I dag i din kalender</value>
   </data>
   <data name="Syncing" xml:space="preserve">
     <value>Synkroniserer…</value>
@@ -165,12 +216,6 @@
   <data name="Interval_Other" xml:space="preserve">
     <value>{0} intervaller</value>
   </data>
-  <data name="Away" xml:space="preserve">
-    <value>Ude og pause</value>
-  </data>
-  <data name="AwayDetail" xml:space="preserve">
-    <value>"I dag" holder op med at spørge mens du er ude at rejse eller holder fri fra appen</value>
-  </data>
   <data name="DailyRound" xml:space="preserve">
     <value>Daglig runde</value>
   </data>
@@ -236,9 +281,6 @@
   </data>
   <data name="PotUpWarnHint" xml:space="preserve">
     <value>Når du vælger en ny potte til en plante eller stikling, får du en note hvis den er så meget bredere foroven end den gamle. En bred potte holder jorden våd længere.</value>
-  </data>
-  <data name="NotifyNeedsAccount" xml:space="preserve">
-    <value>En daglig liste over det "I dag" beder om. Den kræver en konto, fordi det er serveren der sender den.</value>
   </data>
   <data name="NotifyHomeScreen" xml:space="preserve">
     <value>På iPhone og iPad skal du først føje Stikling til hjemmeskærmen: tryk på Del og så Føj til hjemmeskærm. Åbn appen derfra, og slå notifikationer til her.</value>

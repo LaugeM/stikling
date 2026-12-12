@@ -55,8 +55,8 @@
     <comment>Heading of the Stock page.</comment>
   </data>
   <data name="StockIntro" xml:space="preserve">
-    <value>What you have of the loose things, like LECA, perlite, fertiliser and sticky traps. Mark what is running low or out and it goes on the shopping list. Pots are counted on the {0} page.</value>
-    <comment>Intro on the Stock page. {0} is a link to the Pots page.</comment>
+    <value>What you have of the loose things, like LECA, perlite, fertiliser and sticky traps.</value>
+    <comment>Intro on the Stock page.</comment>
   </data>
   <data name="StockPotsLink" xml:space="preserve">
     <value>Pots</value>
@@ -167,8 +167,8 @@
     <comment>Empty Stock page.</comment>
   </data>
   <data name="StockEmptyHint" xml:space="preserve">
-    <value>Add what you keep in stock, like LECA, perlite, fertiliser or sticky traps. Mark one as running low and it lands on the shopping list.</value>
-    <comment>Empty Stock page.</comment>
+    <value>Add what you keep in stock, like LECA, perlite, fertiliser or sticky traps. Mark one as running low and it lands on the shopping list. Pots are counted on the {0} page.</value>
+    <comment>Empty Stock page. {0} is a link to the Pots page.</comment>
   </data>
   <data name="StockDeleteConfirm" xml:space="preserve">
     <value>Delete {0} from the stock? It leaves the shopping list too.</value>

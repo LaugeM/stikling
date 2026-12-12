@@ -32,9 +32,13 @@
     <value>Look</value>
     <comment>Heading of a section in Settings, and its link. Language and theme.</comment>
   </data>
-  <data name="SectionCare" xml:space="preserve">
-    <value>Today and care</value>
+  <data name="SectionToday" xml:space="preserve">
+    <value>Today</value>
     <comment>Heading of a section in Settings, and its link. Today is the name of the Today page.</comment>
+  </data>
+  <data name="SectionWhere" xml:space="preserve">
+    <value>Where you live</value>
+    <comment>Heading of a section in Settings, and its link. Latitude and frost dates.</comment>
   </data>
   <data name="SectionPlants" xml:space="preserve">
     <value>Plants</value>
@@ -56,6 +60,50 @@
     <value>About</value>
     <comment>Heading of a section in Settings, and its link.</comment>
   </data>
+  <data name="SectionDetailAccount" xml:space="preserve">
+    <value>Sign in, sync, public page</value>
+    <comment>Short line under a section's name in the list of sections on a phone.</comment>
+  </data>
+  <data name="SectionDetailLook" xml:space="preserve">
+    <value>Theme, language and text size</value>
+    <comment>Short line under a section's name in the list of sections on a phone.</comment>
+  </data>
+  <data name="SectionDetailToday" xml:space="preserve">
+    <value>Reminders and the daily round</value>
+    <comment>Short line under a section's name in the list of sections on a phone.</comment>
+  </data>
+  <data name="SectionDetailWhere" xml:space="preserve">
+    <value>Latitude and frost dates</value>
+    <comment>Short line under a section's name in the list of sections on a phone.</comment>
+  </data>
+  <data name="SectionDetailPlants" xml:space="preserve">
+    <value>Plant names and defaults</value>
+    <comment>Short line under a section's name in the list of sections on a phone.</comment>
+  </data>
+  <data name="SectionDetailNotifications" xml:space="preserve">
+    <value>Daily reminder, time and days</value>
+    <comment>Short line under a section's name in the list of sections on a phone.</comment>
+  </data>
+  <data name="SectionDetailCalendar" xml:space="preserve">
+    <value>Your plants in the calendar</value>
+    <comment>Short line under a section's name in the list of sections on a phone.</comment>
+  </data>
+  <data name="SectionDetailPests" xml:space="preserve">
+    <value>Pest-free weeks and quarantine</value>
+    <comment>Short line under a section's name in the list of sections on a phone.</comment>
+  </data>
+  <data name="SectionDetailData" xml:space="preserve">
+    <value>Rooms, tidy up and backup</value>
+    <comment>Short line under a section's name in the list of sections on a phone.</comment>
+  </data>
+  <data name="SectionDetailAbout" xml:space="preserve">
+    <value>Help, privacy and what's new</value>
+    <comment>Short line under a section's name in the list of sections on a phone.</comment>
+  </data>
+  <data name="RemovedDetail" xml:space="preserve">
+    <value>What you deleted, kept for {0} days</value>
+    <comment>Line under the Recently removed row in Settings. {0} is the number of days things are kept.</comment>
+  </data>
   <data name="SyncNeedsLook" xml:space="preserve">
     <value>Sync needs a look. Tap to see why.</value>
     <comment>Line under the account when syncing has a problem.</comment>
@@ -72,9 +120,29 @@
     <value>Sign in</value>
     <comment>Link to the sign-in page.</comment>
   </data>
-  <data name="SignInDetail" xml:space="preserve">
-    <value>Keep your plants the same on all your devices</value>
-    <comment>Line under the sign-in link.</comment>
+  <data name="WithAccount" xml:space="preserve">
+    <value>With an account</value>
+    <comment>Heading of the card in the account section when no one is signed in.</comment>
+  </data>
+  <data name="WithAccountPlants" xml:space="preserve">
+    <value>Your plants on all your devices</value>
+    <comment>One line of what an account gives, on the account card.</comment>
+  </data>
+  <data name="WithAccountShare" xml:space="preserve">
+    <value>Share the collection with others</value>
+    <comment>One line of what an account gives, on the account card.</comment>
+  </data>
+  <data name="WithAccountPublic" xml:space="preserve">
+    <value>A public page with your plants</value>
+    <comment>One line of what an account gives, on the account card.</comment>
+  </data>
+  <data name="WithAccountReminder" xml:space="preserve">
+    <value>A daily reminder</value>
+    <comment>One line of what an account gives, on the account card.</comment>
+  </data>
+  <data name="WithAccountCalendar" xml:space="preserve">
+    <value>Today in your calendar</value>
+    <comment>One line of what an account gives, on the account card.</comment>
   </data>
   <data name="Syncing" xml:space="preserve">
     <value>Syncing…</value>
@@ -216,14 +284,6 @@
     <value>{0} intervals</value>
     <comment>A count of care intervals when there is not exactly one. {0} is the number.</comment>
   </data>
-  <data name="Away" xml:space="preserve">
-    <value>Away and quiet time</value>
-    <comment>Link to the page where you say when you're away.</comment>
-  </data>
-  <data name="AwayDetail" xml:space="preserve">
-    <value>Today stops asking while you're away or taking a break</value>
-    <comment>Line under the link. Today is the name of the Today page.</comment>
-  </data>
   <data name="DailyRound" xml:space="preserve">
     <value>Daily round</value>
     <comment>Switch in Settings.</comment>
@@ -311,10 +371,6 @@
   <data name="PotUpWarnHint" xml:space="preserve">
     <value>When you pick a new pot for a plant or a cutting, a note says if it is this much wider across the top than the old one. A wide pot keeps the soil wet longer.</value>
     <comment>Small text under the number field.</comment>
-  </data>
-  <data name="NotifyNeedsAccount" xml:space="preserve">
-    <value>A daily list of what Today asks for. It needs an account, since the server sends it.</value>
-    <comment>Shown in Notifications when nobody is signed in. Today is the name of the Today page.</comment>
   </data>
   <data name="NotifyHomeScreen" xml:space="preserve">
     <value>On iPhone and iPad, add Stikling to your home screen first: tap Share, then Add to Home Screen. Open it from there and turn notifications on here.</value>

@@ -98,7 +98,8 @@ public static class AppPages
         // The sections of the Settings page, found by Search only
         new("settings?section=account", () => Strings.Settings.SectionAccount, AppPageGroup.Settings, "SettingsAccount", OnMore: false),
         new("settings?section=look", () => Strings.Settings.SectionLook, AppPageGroup.Settings, "SettingsLook", OnMore: false),
-        new("settings?section=care", () => Strings.Settings.SectionCare, AppPageGroup.Settings, "SettingsCare", OnMore: false),
+        new("settings?section=today", () => Strings.Settings.SectionToday, AppPageGroup.Settings, "SettingsToday", OnMore: false),
+        new("settings?section=where", () => Strings.Settings.SectionWhere, AppPageGroup.Settings, "SettingsWhere", OnMore: false),
         new("settings?section=plants", () => Strings.Settings.SectionPlants, AppPageGroup.Settings, "SettingsPlants", OnMore: false),
         new("settings?section=notifications", () => Strings.Settings.SectionNotifications, AppPageGroup.Settings, "SettingsNotifications", OnMore: false),
         new("settings?section=calendar", () => Strings.Calendar.SectionTitle, AppPageGroup.Settings, "SettingsCalendar", OnMore: false),

@@ -487,11 +487,11 @@
     <comment>Heading of a group of results. Soil mixes.</comment>
   </data>
   <data name="SearchGroupFeeds" xml:space="preserve">
-    <value>Feeds</value>
+    <value>Feed mixes</value>
     <comment>Heading of a group of results. Fertilisers.</comment>
   </data>
   <data name="SearchGroupProducts" xml:space="preserve">
-    <value>Products</value>
+    <value>Fertiliser and products</value>
     <comment>Heading of a group of results.</comment>
   </data>
   <data name="SearchGroupRecipes" xml:space="preserve">

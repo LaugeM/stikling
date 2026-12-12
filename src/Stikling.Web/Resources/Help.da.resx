@@ -391,7 +391,7 @@
     <value>Hvordan sletter jeg en plante jeg har tilføjet ved en fejl?</value>
   </data>
   <data name="DeletePlantByMistakeA1" xml:space="preserve">
-    <value>Åbn planten, tryk på de tre prikker og vælg &lt;em&gt;Den er her ikke mere&lt;/em&gt;, og så &lt;em&gt;Slet plante&lt;/em&gt;. Den spørger én gang til før noget bliver slettet. Den ligger i den sidste af menuens korte lister, så man ikke kommer til at trykke på den. Sletter du planten, forsvinder dens billeder, noter og historik også, så det er til en plante der er tilføjet to gange eller ved en fejl. Er den død eller givet væk, så brug de to rækker ovenover i stedet. En stikling har det samme link i bunden af sin side. Sletter du den forkerte, kan du sætte den tilbage fra &lt;em&gt;Fjernet for nylig&lt;/em&gt; under Ryd op inden for 30 dage eller gendanne en sikkerhedskopi fra før.</value>
+    <value>Åbn planten, tryk på de tre prikker og vælg &lt;em&gt;Den er her ikke mere&lt;/em&gt;, og så &lt;em&gt;Slet plante&lt;/em&gt;. Den spørger én gang til før noget bliver slettet. Den ligger i den sidste af menuens korte lister, så man ikke kommer til at trykke på den. Sletter du planten, forsvinder dens billeder, noter og historik også, så det er til en plante der er tilføjet to gange eller ved en fejl. Er den død eller givet væk, så brug de to rækker ovenover i stedet. En stikling har det samme link i bunden af sin side. Sletter du den forkerte, kan du sætte den tilbage fra &lt;em&gt;Fjernet for nylig&lt;/em&gt; i Indstillinger inden for 30 dage eller gendanne en sikkerhedskopi fra før.</value>
   </data>
   <data name="HaveTwoSamePlantTypeQ" xml:space="preserve">
     <value>Jeg har to af den samme plante. Skal jeg skrive det hele ind to gange?</value>
@@ -694,7 +694,7 @@
     <value>Hvad er en pause?</value>
   </data>
   <data name="QuietTimeA1" xml:space="preserve">
-    <value>Det samme som at være ude, bare uden rejse. Brug den i en travl periode eller når du vil holde fri fra appen, med en slutdato om en uge, to uger, en måned eller en dato du vælger. Indtil da beder I dag ikke om noget, og vandingspåmindelsen lader være med at lære af de dage. Du tilføjer den under &lt;em&gt;Ude og pause&lt;/em&gt; i Indstillinger.</value>
+    <value>Det samme som at være ude, bare uden rejse. Brug den i en travl periode eller når du vil holde fri fra appen, med en slutdato om en uge, to uger, en måned eller en dato du vælger. Indtil da beder I dag ikke om noget, og vandingspåmindelsen lader være med at lære af de dage. Du tilføjer den under &lt;em&gt;Ude og pause&lt;/em&gt; i menuen.</value>
   </data>
   <data name="MakeSheetForPlantSitterQ" xml:space="preserve">
     <value>Hvordan laver jeg et ark til en plantesitter?</value>
@@ -1084,7 +1084,7 @@
     <value>Hvordan holder jeg styr på mine varer og hvad jeg skal købe?</value>
   </data>
   <data name="SuppliesStockShoppingA1" xml:space="preserve">
-    <value>Under Udstyr holder Lager styr på de løse ting du bruger, som LECA, perlite, gødning og limfælder. Markér noget som ved at løbe tør eller brugt op, så havner det på indkøbslisten. I butikken sætter du flueben, når tingene kommer i kurven, og så skriver appen at du har købt dem. Tryk på en linje med flueben bagefter for at tilføje hvor meget, hvad det kostede og hvor det kom fra, hvis du har lyst, eller tryk på Fortryd for at tage fluebenet af. Når du blander en batch jord eller en kande gødning, kan appen trække det du brugte fra lageret, når du har set mængderne efter. Lagersiden viser den nye mængde, når du har talt den vare op. Potter tæller du på siden Potter, og Læg på indkøbslisten der sætter en på listen. En gødning du har gemt som produkt kan du markere som ved at løbe tør på siden Produkter.</value>
+    <value>Under Udstyr holder Lager styr på de løse ting du bruger, som LECA, perlite, gødning og limfælder. Markér noget som ved at løbe tør eller brugt op, så havner det på indkøbslisten. I butikken sætter du flueben, når tingene kommer i kurven, og så skriver appen at du har købt dem. Tryk på en linje med flueben bagefter for at tilføje hvor meget, hvad det kostede og hvor det kom fra, hvis du har lyst, eller tryk på Fortryd for at tage fluebenet af. Når du blander en batch jord eller en kande gødning, kan appen trække det du brugte fra lageret, når du har set mængderne efter. Lagersiden viser den nye mængde, når du har talt den vare op. Potter tæller du på siden Potter, og Læg på indkøbslisten der sætter en på listen. En gødning du har gemt som produkt kan du markere som ved at løbe tør på siden Gødning og midler.</value>
   </data>
   <data name="WithSoilMixQ" xml:space="preserve">
     <value>Hvad kan jeg bruge en jordblanding til?</value>
@@ -1108,7 +1108,7 @@
     <value>Kan en gødning følge med hver vanding?</value>
   </data>
   <data name="FeedGoWithEveryWateringA1" xml:space="preserve">
-    <value>Ja. Åbn planten, tryk på &lt;em&gt;Rediger&lt;/em&gt;, og find &lt;em&gt;Gødning med vandet&lt;/em&gt; under &lt;em&gt;Vanding&lt;/em&gt;. Vælg en gemt gødning, og vælg så hver vanding, hver anden eller hver tredje. Derefter logger Vandet eller Fyldt op også gødningen og dens doser på de dage hvor der skal gødes. Den er slået fra til du sætter den op, og har du ikke gemt nogen gødning, må du først gemme en under Gødninger.</value>
+    <value>Ja. Åbn planten, tryk på &lt;em&gt;Rediger&lt;/em&gt;, og find &lt;em&gt;Gødning med vandet&lt;/em&gt; under &lt;em&gt;Vanding&lt;/em&gt;. Vælg en gemt gødning, og vælg så hver vanding, hver anden eller hver tredje. Derefter logger Vandet eller Fyldt op også gødningen og dens doser på de dage hvor der skal gødes. Den er slået fra til du sætter den op, og har du ikke gemt nogen gødning, må du først gemme en på siden Gødningsblandinger.</value>
   </data>
   <data name="NurseryPotsOuterPotsQ" xml:space="preserve">
     <value>Hvad er inderpotter og yderpotter?</value>
@@ -1129,7 +1129,7 @@
     <value>Giv hver af dem et billede. Tryk på &lt;em&gt;Billede&lt;/em&gt; ved en potte på siden Potter, eller tilføj billeder når du tilføjer eller redigerer den. Så vises billedet ved potten der, på knapperne når du vælger en potte til en plante, og på siden for hver plante der bruger den, hvor du kan trykke på det for at se pottens billeder. Billederne hører til potten, ikke til en plante, så de følger med hvis potten flytter til en anden plante. Åbn en pottes billeder på siden Potter for at vælge hvilket der vises, beskære det eller slette et. Sletter du en potte, bliver dens billeder også slettet.</value>
   </data>
   <data name="TreatmentRecipesQ" xml:space="preserve">
-    <value>Hvad er blandinger til behandling?</value>
+    <value>Hvad er behandlingsopskrifter?</value>
   </data>
   <data name="TreatmentRecipesA1" xml:space="preserve">
     <value>Sprøjtemidler og vandinger du selv blander mod skadedyr, fx en spray med sprit. Gem en under Udstyr, så kan du logge en behandling med ét tryk. &lt;em&gt;Bland en batch&lt;/em&gt; regner mængderne ud til en flaske i alle størrelser, og &lt;em&gt;Blandet en flaske&lt;/em&gt; gemmer dagen du lavede en, så appen kan sige hvornår den skal smides ud.</value>
@@ -1138,7 +1138,7 @@
     <value>Kan jeg følge en række behandlinger, fx at sprøjte to gange og så rovmider?</value>
   </data>
   <data name="FollowSetTreatmentsLikeSprayingA1" xml:space="preserve">
-    <value>Ja, med en behandlingsplan. Under &lt;em&gt;Udstyr&lt;/em&gt; og så &lt;em&gt;Behandlingsplaner&lt;/em&gt; tilføjer du trinene i rækkefølge. Hvert trin efter det første siger hvor mange dage efter det forrige trin det kommer, og hvad det bruger: en af dine blandinger eller det du selv skriver. Vil du bruge en plan, åbner du en sag og trykker på &lt;em&gt;Følg en plan&lt;/em&gt;, eller du vælger planen når du opretter sagen. Det første trin skal gøres den dag du starter.</value>
+    <value>Ja, med en behandlingsplan. På siden &lt;em&gt;Behandlingsplaner&lt;/em&gt; på Mere tilføjer du trinene i rækkefølge. Hvert trin efter det første siger hvor mange dage efter det forrige trin det kommer, og hvad det bruger: en af dine behandlingsopskrifter eller det du selv skriver. Vil du bruge en plan, åbner du en sag og trykker på &lt;em&gt;Følg en plan&lt;/em&gt;, eller du vælger planen når du opretter sagen. Det første trin skal gøres den dag du starter.</value>
   </data>
   <data name="FollowSetTreatmentsLikeSprayingA2" xml:space="preserve">
     <value>Mens planen kører, viser I dag og sagen det næste trin. &lt;em&gt;Log&lt;/em&gt; det når det er gjort, &lt;em&gt;Spring over&lt;/em&gt; hvis du ikke vil gøre det, eller &lt;em&gt;Flyt&lt;/em&gt; det til en senere dag. Det næste trin tæller fra den dag det forrige blev gjort eller sprunget over, så en sprøjtning der kommer for sent, rykker resten med. En behandling du logger uden for planen, fx en ekstra sprøjtning, rykker den ikke videre. Efter sidste trin spørger I dag om du vil holde øje med sagen eller fortsætte behandlingen. Fortsætter du, kører sagen videre med sit interval. Til skadedyr der kræver flere runder, kan en plan også starte forfra efter sidste trin. Sæt flueben ved &lt;em&gt;Start forfra efter sidste trin&lt;/em&gt; på planen. Så viser I dag og sagen hvilken runde den er i, og planen bliver ved med at gå rundt, til du begynder at holde øje med sagen eller markerer den som løst. Du kan også stoppe en plan fra sagen når som helst.</value>
@@ -1345,7 +1345,7 @@
     <value>Hvad er et hyldebillede?</value>
   </data>
   <data name="WhatShelfPhotoA1" xml:space="preserve">
-    <value>Et billede af en hylde, en vindueskarm eller et rum med en prik på hver plante på det. Tryk på en prik for at se planten og åbne dens side. Tilføj et under &lt;a href="shelf"&gt;Hyldebilleder&lt;/a&gt;, som er en række på Udstyr, eller fra plantelisten når du har valgt et rum eller en plads der. En plads beholder alle sine billeder, så du kan se hvordan en hylde har ændret sig, og hvert billede står også i historikken for alle planter markeret på det.</value>
+    <value>Et billede af en hylde, en vindueskarm eller et rum med en prik på hver plante på det. Tryk på en prik for at se planten og åbne dens side. Tilføj et under &lt;a href="shelf"&gt;Hyldebilleder&lt;/a&gt;, som ligger på Mere, eller fra plantelisten når du har valgt et rum eller en plads der. En plads beholder alle sine billeder, så du kan se hvordan en hylde har ændret sig, og hvert billede står også i historikken for alle planter markeret på det.</value>
   </data>
   <data name="MarkPlantsInShelfPhotoQ" xml:space="preserve">
     <value>Hvordan markerer jeg planterne på et hyldebillede?</value>
@@ -1531,7 +1531,7 @@
     <value>Er der guider i appen?</value>
   </data>
   <data name="GuidesA1" xml:space="preserve">
-    <value>Ja. Guider har korte vejledninger i at tage en stikling, flytte en plante til semi-hydro, vande med væge og blande jord, og i at tjekke for skadedyr og behandle de almindelige, med billeder så du kan kende dem fra hinanden. De virker uden forbindelse, og hver siger hvor den kommer fra. Hvor gartnere gør noget på forskellige måder, viser en guide de almindelige måder side om side og peger ikke på en bedste. De fleste åbner fra det sted de handler om, som en stikling, en plante der er på vej over i LECA eller PON, en selvvandende potte, Jordblandinger eller en sag om skadedyr, og du finder dem også under Udstyr og i søgningen. Der er også en guide til hver af ni plantegrupper (aroider, begonier, bromelier og luftplanter, kaktusser og sukkulenter, kødædende planter, bregner, hoyaer, orkidéer og bedeplanter) om det der er særligt ved at passe dem. Den åbner fra en plantes side eller fra slægten i planteordbogen.</value>
+    <value>Ja. Guider har korte vejledninger i at tage en stikling, flytte en plante til semi-hydro, vande med væge og blande jord, og i at tjekke for skadedyr og behandle de almindelige, med billeder så du kan kende dem fra hinanden. De virker uden forbindelse, og hver siger hvor den kommer fra. Hvor gartnere gør noget på forskellige måder, viser en guide de almindelige måder side om side og peger ikke på en bedste. De fleste åbner fra det sted de handler om, som en stikling, en plante der er på vej over i LECA eller PON, en selvvandende potte, Jordblandinger eller en sag om skadedyr, og du finder dem også på Mere og i søgningen. Der er også en guide til hver af ni plantegrupper (aroider, begonier, bromelier og luftplanter, kaktusser og sukkulenter, kødædende planter, bregner, hoyaer, orkidéer og bedeplanter) om det der er særligt ved at passe dem. Den åbner fra en plantes side eller fra slægten i planteordbogen.</value>
   </data>
   <data name="GuidesLink" xml:space="preserve">
     <value>Guider: sådan tager du en stikling, flytter til semi-hydro og mere</value>
@@ -1735,7 +1735,7 @@
     <value>Hvordan trækker jeg gødning fra lageret, når jeg blander en kande?</value>
   </data>
   <data name="MixedCanA1" xml:space="preserve">
-    <value>Under Gødninger trykker du på Blandet en kande ved gødningen og skriver hvor meget vand der er i kanden. Ud fra doserne regner appen ud hvor meget af hvert produkt der kom i, og viser hvad der skal trækkes fra hver vare på lageret. Ret en mængde eller fjern et flueben, og bekræft. Intet bliver trukket fra før du gør det. Tælles et produkt i noget dosen ikke kan regnes om til, fx stk., står linjen tom, så du selv kan skrive mængden. Når du gøder en plante med gødningen, ændrer det ikke lageret, så ti planter fra én kande tæller kun én gang. Under gødningen kan du se hvornår du sidst blandede den, og med Fjern ved en kande kommer det den trak fra, tilbage på lageret.</value>
+    <value>På siden Gødningsblandinger trykker du på Blandet en kande ved gødningen og skriver hvor meget vand der er i kanden. Ud fra doserne regner appen ud hvor meget af hvert produkt der kom i, og viser hvad der skal trækkes fra hver vare på lageret. Ret en mængde eller fjern et flueben, og bekræft. Intet bliver trukket fra før du gør det. Tælles et produkt i noget dosen ikke kan regnes om til, fx stk., står linjen tom, så du selv kan skrive mængden. Når du gøder en plante med gødningen, ændrer det ikke lageret, så ti planter fra én kande tæller kun én gang. Under gødningen kan du se hvornår du sidst blandede den, og med Fjern ved en kande kommer det den trak fra, tilbage på lageret.</value>
   </data>
   <data name="SoilBatchQ" xml:space="preserve">
     <value>Kan jeg holde styr på den jord jeg har blandet?</value>
@@ -1783,7 +1783,7 @@
     <value>Jeg har slettet noget ved en fejl. Kan jeg få det tilbage?</value>
   </data>
   <data name="RemovedByMistakeA1" xml:space="preserve">
-    <value>Ja. Planter, stiklinger, billeder og noter du har slettet, bliver gemt i 30 dage i &lt;em&gt;Fjernet for nylig&lt;/em&gt; under &lt;em&gt;Ryd op&lt;/em&gt; i Indstillinger. Tryk på &lt;em&gt;Sæt tilbage&lt;/em&gt; ved en af dem, så er den der igen med alt det den havde. Sætter du et billede eller en note fra en slettet plante tilbage, kommer planten også tilbage. Når du er logget ind, kan du kun sætte noget tilbage på den enhed du slettede det på, for serveren gemmer kun at det er slettet. Efter 30 dage vises det ikke længere, men du kan stadig få det tilbage ved at gendanne en sikkerhedskopi fra før.</value>
+    <value>Ja. Planter, stiklinger, billeder og noter du har slettet, bliver gemt i 30 dage i &lt;em&gt;Fjernet for nylig&lt;/em&gt; under Dine data i Indstillinger. Tryk på &lt;em&gt;Sæt tilbage&lt;/em&gt; ved en af dem, så er den der igen med alt det den havde. Sætter du et billede eller en note fra en slettet plante tilbage, kommer planten også tilbage. Når du er logget ind, kan du kun sætte noget tilbage på den enhed du slettede det på, for serveren gemmer kun at det er slettet. Efter 30 dage vises det ikke længere, men du kan stadig få det tilbage ved at gendanne en sikkerhedskopi fra før.</value>
   </data>
   <data name="ReportProblemQ" xml:space="preserve">
     <value>Hvordan melder jeg en fejl eller kommer med et forslag?</value>
@@ -1840,13 +1840,13 @@
     <value>Hvordan holder jeg styr på hvornår noget blev åbnet?</value>
   </data>
   <data name="OpenedUseByA1" xml:space="preserve">
-    <value>En flaske gødning eller neemolie holder kun et stykke tid når den først er åbnet. På Lagersiden udfylder du &lt;em&gt;Åbnet den&lt;/em&gt; og &lt;em&gt;Holder efter åbning&lt;/em&gt; (i måneder) ved en vare, så står der under varen hvornår den skal være brugt. Lad felterne stå tomme hvis etiketten ikke siger det. En gemt gødning og en blanding til behandling har &lt;em&gt;Smid ud efter&lt;/em&gt;, som regnes fra den dag du sidst blandede en kande eller flaske af den. Tryk på &lt;em&gt;Blandet en kande&lt;/em&gt; ved en gødning eller &lt;em&gt;Blandet en flaske&lt;/em&gt; ved en blanding når du laver en. Under Udstyr samler &lt;em&gt;Skal bruges snart&lt;/em&gt; så det der har højst 14 dage tilbage eller er over tiden. Der kommer ikke noget på I dag.</value>
+    <value>En flaske gødning eller neemolie holder kun et stykke tid når den først er åbnet. På Lagersiden udfylder du &lt;em&gt;Åbnet den&lt;/em&gt; og &lt;em&gt;Holder efter åbning&lt;/em&gt; (i måneder) ved en vare, så står der under varen hvornår den skal være brugt. Lad felterne stå tomme hvis etiketten ikke siger det. En gemt gødning og en behandlingsopskrift har &lt;em&gt;Smid ud efter&lt;/em&gt;, som regnes fra den dag du sidst blandede en kande eller flaske af den. Tryk på &lt;em&gt;Blandet en kande&lt;/em&gt; ved en gødning eller &lt;em&gt;Blandet en flaske&lt;/em&gt; ved en behandlingsopskrift når du laver en. Under Udstyr samler &lt;em&gt;Skal bruges snart&lt;/em&gt; så det der har højst 14 dage tilbage eller er over tiden. Der kommer ikke noget på I dag.</value>
   </data>
   <data name="DaysBeforeEatingQ" xml:space="preserve">
     <value>Hvor længe skal jeg vente med at spise af en behandlet plante?</value>
   </data>
   <data name="DaysBeforeEatingA1" xml:space="preserve">
-    <value>Siger etiketten på det du har brugt at du skal vente, skriver du antallet af dage i &lt;em&gt;Dage før spisning&lt;/em&gt; når du logger behandlingen. Du kan også skrive dem på &lt;em&gt;blandingen til behandling&lt;/em&gt; én gang, så følger de med alle de behandlinger du laver med den. Slå &lt;em&gt;Jeg spiser af den&lt;/em&gt; til på en plante du spiser af, fx en krydderurt. Så står der "Etiketten siger at du skal vente til 3. dec" på sagen, på I dag og når du høster (når du høster, står det ved alle planter). Appen gentager kun hvad etiketten siger, og den siger aldrig at en høst er sikker. En høst inden for ventetiden bliver stadig gemt.</value>
+    <value>Siger etiketten på det du har brugt at du skal vente, skriver du antallet af dage i &lt;em&gt;Dage før spisning&lt;/em&gt; når du logger behandlingen. Du kan også skrive dem på &lt;em&gt;behandlingsopskriften&lt;/em&gt; én gang, så følger de med alle de behandlinger du laver med den. Slå &lt;em&gt;Jeg spiser af den&lt;/em&gt; til på en plante du spiser af, fx en krydderurt. Så står der "Etiketten siger at du skal vente til 3. dec" på sagen, på I dag og når du høster (når du høster, står det ved alle planter). Appen gentager kun hvad etiketten siger, og den siger aldrig at en høst er sikker. En høst inden for ventetiden bliver stadig gemt.</value>
   </data>
   <data name="PrintCatalogueQ" xml:space="preserve">
     <value>Kan jeg printe en liste over mine planter?</value>
@@ -1882,7 +1882,7 @@
     <value>Hvor kommer dagslystimerne fra?</value>
   </data>
   <data name="DaylightA1" xml:space="preserve">
-    <value>Skriv din breddegrad eller vælg en by under &lt;em&gt;Hvor du er, til dagslys&lt;/em&gt; i afsnittet I dag og pleje i Indstillinger. Timerne regnes ud på din enhed ud fra datoen, så der hentes ikke noget. De vises ved et rums vækstlys, ved siden af hvor mange timer om dagen hvert lys er tændt, og i noten om korte dage under I dag. Uden en breddegrad vises ingen af linjerne.</value>
+    <value>Skriv din breddegrad eller vælg en by under &lt;em&gt;Hvor du er, til dagslys&lt;/em&gt; i afsnittet "Hvor du bor" i Indstillinger. Timerne regnes ud på din enhed ud fra datoen, så der hentes ikke noget. De vises ved et rums vækstlys, ved siden af hvor mange timer om dagen hvert lys er tændt, og i noten om korte dage under I dag. Uden en breddegrad vises ingen af linjerne.</value>
   </data>
   <data name="WildMaterialQ" xml:space="preserve">
     <value>Hvor kommer linjen &quot;Fra materiale indsamlet i naturen&quot; fra?</value>

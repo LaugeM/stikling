@@ -1119,7 +1119,7 @@
     <comment>Title of the browser tab on the Treatment recipes page.</comment>
   </data>
   <data name="RecipesIntro" xml:space="preserve">
-    <value>The sprays and drenches you make up yourself, saved under a name. Logging a treatment with one copies what's in it onto the treatment, so editing a recipe here doesn't change what you've already logged.</value>
+    <value>The sprays and drenches you make up yourself, saved under a name.</value>
     <comment>Intro on the Treatment recipes page.</comment>
   </data>
   <data name="RecipesEdit" xml:space="preserve">

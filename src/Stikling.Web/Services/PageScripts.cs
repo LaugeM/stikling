@@ -22,10 +22,6 @@ public sealed class PageScripts(IJSRuntime js) : JsModule(js, "./js/page.js")
     public async Task ScrollToIdAsync(string id) =>
         await (await Module).InvokeVoidAsync("scrollToId", id);
 
-    /// <summary>Scrolls to a section of Settings on a phone, where it is one long page.</summary>
-    public async Task ScrollToSectionOnPhoneAsync(string id) =>
-        await (await Module).InvokeVoidAsync("scrollToSectionOnPhone", id);
-
     /// <summary>The languages the browser is set to, most preferred first, like ["da-DK", "da", "en"].</summary>
     public async Task<string[]> LanguagesAsync() =>
         await (await Module).InvokeAsync<string[]>("languages");
