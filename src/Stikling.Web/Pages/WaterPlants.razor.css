@@ -34,8 +34,9 @@
     line-height: 1;
 }
 
+/* An unpicked room's chip shows only its name, centred */
 .pass-order.unpicked {
-    visibility: hidden;
+    display: none;
 }
 
 .pass-bar {
@@ -200,6 +201,11 @@ a.pass-name {
 
 .pass-actions {
     margin: 0 0 1.25rem;
+}
+
+/* The Start button under the room chips, with the normal section gap above it */
+.pass-start {
+    margin-top: 1.75rem;
 }
 
 .pass-actions .btn {

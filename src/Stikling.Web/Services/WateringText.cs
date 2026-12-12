@@ -69,6 +69,24 @@ public static class WateringText
         return Season(guess) is { } season ? $"{text} · {season}" : text;
     }
 
+    /// <summary>
+    /// One short fact under a plant's name on Today and the week page: the meter's reading when it has
+    /// one, a nudge to check with it when it hasn't, and otherwise how long since the last watering.
+    /// </summary>
+    public static string RowShort(WateringDue due, DateOnly today)
+    {
+        var guess = due.Guess;
+        if (guess.Form == WateringForm.TopWatered && guess.Mode == WateringMode.Meter)
+            return guess.LatestReading is { } reading
+                ? F(Strings.Care.WateringRowShortReading, reading.Value)
+                : Strings.Care.WateringRowShortMeter;
+        return Labels.DaysAgo(guess.DaysSince ?? 0);
+    }
+
+    /// <summary>The season note, once, when any of the plants due has it: "Longer now the days are shorter."</summary>
+    public static string? SeasonNote(IEnumerable<WateringDue> due) =>
+        due.Any(d => Season(d.Guess) is not null) ? Strings.Care.WateringLonger : null;
+
     private static string MeterRow(WateringDue due, DateOnly today)
     {
         var guess = due.Guess;

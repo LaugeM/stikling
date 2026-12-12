@@ -546,4 +546,8 @@
     <value>Search finds the app's pages and Help answers, and opens over the page you are on. Help finds whole words and shows how many answers match.</value>
     <comment>A line in What's new, December 2026.</comment>
   </data>
+  <data name="Dec2026Today" xml:space="preserve">
+    <value>Today is calmer: one button to start the round, Watered and Still wet buttons on each plant instead of icons, Undo after a tick, and the week as seven days side by side.</value>
+    <comment>A line in What's new, December 2026.</comment>
+  </data>
 </root>

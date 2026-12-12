@@ -4,9 +4,12 @@
 @inject CoverPhotos Covers
 @inject IPlantRepository Plants
 @inject ITimelineRepository Entries
+@inject IPotRepository PotRepository
 @inject AwayService AwayService
 @inject RoomService RoomService
 @inject TimelineService TimelineService
+@inject WateringAnswers Answers
+@inject Announcer Announcer
 @inject ILogger<OnePlant> Logger
 @inject TimeProvider Time
 
@@ -39,6 +42,7 @@ else if (plant is null)
 else
 {
     <h1>@Strings.Care.OnePlantTitle</h1>
+    <p class="one-lead">@Strings.Care.OnePlantLead</p>
     <article class="one-card" @key="plant.Id" aria-label="@plant.DisplayName">
         <div class="round-photo">
             @if (Covers.Shown(plant.CoverPhotoId) is { } coverId)
@@ -83,6 +87,12 @@ else
         </div>
     </article>
 
+    <div class="one-quick">
+        <button type="button" class="btn btn-outline-primary" disabled="@busy" @onclick="WaterAsync">@Strings.Care.WateringDoneWatered</button>
+        <a class="btn btn-outline-primary" href="plants/@plant.Id">@Strings.Care.OnePlantNote</a>
+        <a class="btn btn-outline-primary" href="plants/@plant.Id">@Strings.Care.RoundPhoto</a>
+    </div>
+
     <div class="one-actions">
         <a class="btn btn-outline-primary" href="">@Strings.Care.OnePlantEnough</a>
         <button type="button" class="btn btn-outline-primary" disabled="@busy" @onclick="OneMoreAsync">@Strings.Care.OnePlantOneMore</button>
@@ -99,6 +109,7 @@ else
     private Places places = Places.None;
     private IReadOnlyList<Plant> allPlants = [];
     private IReadOnlyList<AwayStretch> stretches = [];
+    private Dictionary<Guid, Pot> pots = [];
 
     // The plants shown in this visit, held here and nowhere else
     private readonly HashSet<Guid> seen = [];
@@ -109,6 +120,7 @@ else
     {
         places = await RoomService.GetPlacesAsync();
         allPlants = await Plants.GetAllAsync();
+        pots = (await PotRepository.GetAllAsync()).ToDictionary(p => p.Id);
         stretches = await AwayService.GetAllAsync();
         await Covers.EnsureLoadedAsync();
         away = AwayTime.Current(stretches, Today) is not null;
@@ -139,6 +151,29 @@ else
         {
             busy = false;
         }
+    }
+
+    // Logs the watering the way Today does, with the plant's own way of watering
+    private async Task WaterAsync()
+    {
+        if (plant is null || busy)
+            return;
+
+        busy = true;
+        status = null;
+        try
+        {
+            var form = WateringForms.Of(plant, id => pots.GetValueOrDefault(id));
+            await Answers.WaterAsync(plant.Id, form, Labels.For);
+            Announcer.Say(F(Strings.Care.WaterWateredAnnounce, plant.DisplayName, WateringText.DoneLabel(form).ToLowerInvariant()));
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Watering one plant failed");
+            status = F(Strings.Care.RoundSaveFailed, ex.Message);
+        }
+
+        busy = false;
     }
 
     private async Task LookedOverAsync()

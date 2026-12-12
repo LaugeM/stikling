@@ -1,22 +1,23 @@
-@* A plant under Water on Today: the row that opens it, with the ticks to log the watering, say it isn't
-   time yet, or put it off. The row is read out as one sentence. *@
+@* A plant under Water on Today: the row that opens it, with worded buttons to log the watering, say it
+   isn't time yet, or put it off behind the dots. The row is read out as one sentence. *@
 
 @{
     var form = Due.Guess.Form;
 }
-<TodayRow @ref="row" DoneLabel="@WateringText.DoneLabel(form)" OnDone="OnDone"
+<TodayRow @ref="row" Worded="true" DoneLabel="@WateringText.DoneLabel(form)" OnDone="OnDone"
           AnswerLabel="@WateringText.NotYetLabel(form)" OnAnswer="OnAnswer"
           AnswerChoices="form == WateringForm.TopWatered ? MeterReadings : form == WateringForm.Reservoir ? ReservoirLevels.Choices : null"
           AnswerChoiceLabel="form == WateringForm.Reservoir ? ReservoirLevels.Text : null"
           AnswerNoneLabel="@(form == WateringForm.TopWatered ? Strings.Care.TodayNoMeter : form == WateringForm.Reservoir ? Strings.Care.TodayNoReservoirReading : null)"
           AnswerGroupLabel="@(form == WateringForm.Reservoir ? Strings.Care.TodayReservoirLevel : Strings.Care.RoundMeterReading)"
+          MoreLabel="@(F(Strings.Care.TodayMoreFor, Due.Plant.DisplayName))"
           DoneIsCare="true" OnPutOff="OnPutOff">
     <a class="item-card" href="plants/@(Due.Plant.Id)?from=today" aria-label="@CardSentences.TodayWaterRow(Due.Plant.DisplayName, Line)">
         <SubjectThumb Subject="Due.Plant" />
         <div class="item-text">
             <div class="item-name">@Due.Plant.DisplayName</div>
-            <div class="item-meta wraps">
-                <span>@Line</span>
+            <div class="item-meta">
+                <span>@ShortLine</span>
             </div>
         </div>
     </a>
@@ -42,7 +43,10 @@
     [Parameter]
     public EventCallback<int> OnPutOff { get; set; }
 
+    // The whole sentence stays for a screen reader; what shows is the one short fact
     private string Line => WateringText.Row(Due, Today);
+
+    private string ShortLine => WateringText.RowShort(Due, Today);
 
     /// <summary>Moves focus to the first button of the row.</summary>
     public ValueTask FocusAsync() => row is null ? ValueTask.CompletedTask : row.FocusAsync();

@@ -589,12 +589,12 @@
     <comment>Answer to "How do I keep track of a plant moving to LECA or PON?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="StillWetNoMeterOnQ" xml:space="preserve">
-    <value>What do Still wet and No meter do on Today?</value>
+    <value>What do the Watered and Still wet buttons do on Today?</value>
     <comment>Question in the "Plants" part of the Help page.</comment>
   </data>
   <data name="StillWetNoMeterOnA1" xml:space="preserve">
-    <value>For a plant you water from the top, tap &lt;em&gt;Still wet&lt;/em&gt; and pick what the meter reads, from 0 to 10. The reading is saved with the plant's care, and the plant comes back later, once it has had time to dry. &lt;em&gt;No meter&lt;/em&gt; puts it off for a few days without a reading. For a plant that takes water from a reservoir the button says &lt;em&gt;Not yet&lt;/em&gt; and asks how full the reservoir is: pick &lt;em&gt;Empty&lt;/em&gt;, &lt;em&gt;Low&lt;/em&gt;, &lt;em&gt;Half&lt;/em&gt; or &lt;em&gt;Full&lt;/em&gt;, or &lt;em&gt;No reading&lt;/em&gt;. It is optional, and the plant is put off for a few days either way. For the other plants the button says &lt;em&gt;Not yet&lt;/em&gt; and does the same. The tick logs the watering, refill or top up for today. The clock puts the row off for a day or more, like the other rows.</value>
-    <comment>Answer to "What do Still wet and No meter do on Today?" on the Help page. Keep the HTML tags where they are.</comment>
+    <value>Each plant to check under Water on Today shows one short fact and two buttons. &lt;em&gt;Watered&lt;/em&gt; logs the watering, refill or top up for today. For a plant you water from the top, &lt;em&gt;Still wet&lt;/em&gt; asks what the meter reads, from 0 to 10: the reading is saved with the plant's care, and the plant comes back later, once it has had time to dry. For a plant that takes water from a reservoir the button says &lt;em&gt;Not yet&lt;/em&gt; and asks how full the reservoir is: pick &lt;em&gt;Empty&lt;/em&gt;, &lt;em&gt;Low&lt;/em&gt;, &lt;em&gt;Half&lt;/em&gt; or &lt;em&gt;Full&lt;/em&gt;, or &lt;em&gt;No reading&lt;/em&gt;. It is optional, and the plant is put off for a few days either way. For the other plants the button says &lt;em&gt;Not yet&lt;/em&gt; and does the same. The three dots open &lt;em&gt;Later&lt;/em&gt;, which puts the row off for a day or more, like the other rows. After any answer the row stays where it was, with a tick and an &lt;em&gt;Undo&lt;/em&gt; button that takes it back.</value>
+    <comment>Answer to "What do the Watered and Still wet buttons do on Today?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="WaterAtReadingQ" xml:space="preserve">
     <value>What is the Water at reading?</value>
@@ -893,7 +893,7 @@
     <comment>Question in the "Today" part of the Help page.</comment>
   </data>
   <data name="WaterLotPlantsAtOnceA1" xml:space="preserve">
-    <value>Open &lt;em&gt;Water plants&lt;/em&gt; from the top of the Plants list, or from the Water list on Today when plants are due. With several rooms, tap &lt;em&gt;All rooms&lt;/em&gt;, or pick the rooms in the order you walk them and tap &lt;em&gt;Start&lt;/em&gt;. The order is kept for next time. Pick &lt;em&gt;Meter&lt;/em&gt; or &lt;em&gt;Feel the soil&lt;/em&gt; at the top, then answer each plant: tap the meter's reading, from 0 to 10, or tap &lt;em&gt;Dry&lt;/em&gt; or &lt;em&gt;Still damp&lt;/em&gt; after pushing a finger into the soil. A plant that is dry shows a &lt;em&gt;Watered&lt;/em&gt; button, and tapping it saves the watering at once. &lt;em&gt;Undo&lt;/em&gt; on the row takes it back. A plant that is still damp only has a small &lt;em&gt;Watered anyway&lt;/em&gt;. Nothing is ticked for you. A plant's feed comes with the button when it is due by that plant's setting, and &lt;em&gt;change&lt;/em&gt; lets you pick another feed, or none. Plants in a reservoir or in water have a button to top up and nothing to read. You can also tap &lt;em&gt;Watered&lt;/em&gt; on a plant you haven't checked. &lt;em&gt;Feed for the rest&lt;/em&gt; at the top gives one feed to every plant that has no feed of its own due, and the line under it says how many plants keep their own. Cuttings in soil or bark are listed under their room, after its plants, with the meter or &lt;em&gt;Dry&lt;/em&gt; and &lt;em&gt;Still damp&lt;/em&gt; too. A cutting has no feed, and &lt;em&gt;Still damp&lt;/em&gt; on a cutting is only kept while the screen is open. &lt;em&gt;Done&lt;/em&gt; shows what was watered. A plant that gets rain water or demineralised water has it written under its name, and one with a dry weight shows &lt;em&gt;Dry at&lt;/em&gt; and the weight, so you can lift the pot to check it.</value>
+    <value>Tap &lt;em&gt;Start the round&lt;/em&gt; on the card at the top of Water on Today, which says how many plants to check. Choose which plants: &lt;em&gt;the ones to check now&lt;/em&gt;, &lt;em&gt;a room&lt;/em&gt;, or &lt;em&gt;all plants&lt;/em&gt;, and how: &lt;em&gt;a list with the meter&lt;/em&gt;, quick room by room, or &lt;em&gt;one plant at a time&lt;/em&gt;, with photos and notes. Then tap &lt;em&gt;Start&lt;/em&gt;. You can also open &lt;em&gt;Water plants&lt;/em&gt; from the top of the Plants list. With several rooms, tap &lt;em&gt;All rooms&lt;/em&gt;, or pick the rooms in the order you walk them and tap &lt;em&gt;Start&lt;/em&gt;. The order is kept for next time. Pick &lt;em&gt;Meter&lt;/em&gt; or &lt;em&gt;Feel the soil&lt;/em&gt; at the top, then answer each plant: tap the meter's reading, from 0 to 10, or tap &lt;em&gt;Dry&lt;/em&gt; or &lt;em&gt;Still damp&lt;/em&gt; after pushing a finger into the soil. A plant that is dry shows a &lt;em&gt;Watered&lt;/em&gt; button, and tapping it saves the watering at once. &lt;em&gt;Undo&lt;/em&gt; on the row takes it back. A plant that is still damp only has a small &lt;em&gt;Watered anyway&lt;/em&gt;. Nothing is ticked for you. A plant's feed comes with the button when it is due by that plant's setting, and &lt;em&gt;change&lt;/em&gt; lets you pick another feed, or none. Plants in a reservoir or in water have a button to top up and nothing to read. You can also tap &lt;em&gt;Watered&lt;/em&gt; on a plant you haven't checked. &lt;em&gt;Feed for the rest&lt;/em&gt; at the top gives one feed to every plant that has no feed of its own due, and the line under it says how many plants keep their own. Cuttings in soil or bark are listed under their room, after its plants, with the meter or &lt;em&gt;Dry&lt;/em&gt; and &lt;em&gt;Still damp&lt;/em&gt; too. A cutting has no feed, and &lt;em&gt;Still damp&lt;/em&gt; on a cutting is only kept while the screen is open. &lt;em&gt;Done&lt;/em&gt; shows what was watered. A plant that gets rain water or demineralised water has it written under its name, and one with a dry weight shows &lt;em&gt;Dry at&lt;/em&gt; and the weight, so you can lift the pot to check it.</value>
     <comment>Answer to "How do I water a lot of plants at once?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="DonTHaveMoistureMeterQ" xml:space="preserve">
@@ -901,7 +901,7 @@
     <comment>Question in the "Today" part of the Help page.</comment>
   </data>
   <data name="DonTHaveMoistureMeterA1" xml:space="preserve">
-    <value>On &lt;em&gt;Water plants&lt;/em&gt;, pick &lt;em&gt;Feel the soil&lt;/em&gt;. Push a finger a few centimetres into the soil and tap &lt;em&gt;Dry&lt;/em&gt; or &lt;em&gt;Still damp&lt;/em&gt; for each plant. &lt;em&gt;Still damp&lt;/em&gt; puts the plant off on Today the same way &lt;em&gt;No meter&lt;/em&gt; does, so it comes back later. &lt;em&gt;Dry&lt;/em&gt; isn't saved anywhere, only the watering you tap &lt;em&gt;Watered&lt;/em&gt; for.</value>
+    <value>On &lt;em&gt;Water plants&lt;/em&gt;, pick &lt;em&gt;Feel the soil&lt;/em&gt;. Push a finger a few centimetres into the soil and tap &lt;em&gt;Dry&lt;/em&gt; or &lt;em&gt;Still damp&lt;/em&gt; for each plant. &lt;em&gt;Still damp&lt;/em&gt; puts the plant off on Today the same way the &lt;em&gt;Later&lt;/em&gt; choices under the three dots do, so it comes back later. &lt;em&gt;Dry&lt;/em&gt; isn't saved anywhere, only the watering you tap &lt;em&gt;Watered&lt;/em&gt; for.</value>
     <comment>Answer to "I don't have a moisture meter" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="HappensWhenMAwayQ" xml:space="preserve">
@@ -1001,7 +1001,7 @@
     <comment>Question in the "Today" part of the Help page.</comment>
   </data>
   <data name="PhotoReminderA1" xml:space="preserve">
-    <value>Once a month, Today lists the plants and propagations that haven't had a photo that month, room by room, with a camera button on each. It keeps every history growing. It is off until you turn it on in Settings.</value>
+    <value>Once a month, the to-do list on Today gets a row like &lt;em&gt;5 photos to take&lt;/em&gt;. Its &lt;em&gt;Start&lt;/em&gt; button opens the plants and propagations that haven't had a photo that month, room by room, with a camera button on each. It keeps every history growing. The reminder is off until you turn it on in Settings.</value>
     <comment>Answer to "What is the photo reminder?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="GoRoundRoomQ" xml:space="preserve">
@@ -1009,7 +1009,7 @@
     <comment>Question in the "Today" part of the Help page.</comment>
   </data>
   <data name="GoRoundRoomA1" xml:space="preserve">
-    <value>Open a room from Today's round, tap &lt;em&gt;Go round these&lt;/em&gt; under Water on Today, filter the Plants list to a room and tap &lt;em&gt;Go round&lt;/em&gt;, or tap &lt;em&gt;Go round&lt;/em&gt; on a room under Rooms and tags. Each plant gets a card with a meter reading, &lt;em&gt;Watered&lt;/em&gt;, &lt;em&gt;Looked over&lt;/em&gt;, a photo, or &lt;em&gt;Skip&lt;/em&gt;. The propagations come after the plants. A plant marked as needing a hand says so on its card.</value>
+    <value>Tap &lt;em&gt;Start the round&lt;/em&gt; under Water on Today and choose &lt;em&gt;a room&lt;/em&gt; and &lt;em&gt;one plant at a time&lt;/em&gt;. You can also open a room from Today's round, filter the Plants list to a room and tap &lt;em&gt;Go round&lt;/em&gt;, or tap &lt;em&gt;Go round&lt;/em&gt; on a room under Rooms and tags. Each plant gets a card with a meter reading, &lt;em&gt;Watered&lt;/em&gt;, &lt;em&gt;Looked over&lt;/em&gt;, a photo, or &lt;em&gt;Skip&lt;/em&gt;. The propagations come after the plants. A plant marked as needing a hand says so on its card.</value>
     <comment>Answer to "How do I go round a room?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="GoRoundRoomA2" xml:space="preserve">
@@ -1040,7 +1040,7 @@
     <comment>Answer to "What are round days?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="RoundDaysA2" xml:space="preserve">
-    <value>Propagations waiting for a look and care you set to come back are gathered the same way. Pest treatments, flags and quarantine keep their own days. On the days in between, Today says how many plants and propagations wait for the next round, with &lt;em&gt;Go round now&lt;/em&gt; to go round the plants early.</value>
+    <value>Propagations waiting for a look and care you set to come back are gathered the same way. Pest treatments, flags and quarantine keep their own days. On the days in between, the card at the top of Water on Today says how many plants and propagations wait for the next round, with &lt;em&gt;Go round now&lt;/em&gt; to go round the plants early.</value>
     <comment>Answer to "What are round days?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="WhyThereOldPhotoOnQ" xml:space="preserve">
@@ -1874,7 +1874,7 @@
     <value>Can I see what's coming up this week?</value>
   </data>
   <data name="WeekAheadA1" xml:space="preserve">
-    <value>Tap &lt;em&gt;The week ahead&lt;/em&gt; at the end of the to-do list on Today. It shows what comes up today and over the next seven days, day by day: plants worth a check for water and care from your intervals. Each is listed once, on the next day it comes up. The days are estimates from what you have logged and move as you log more, so it isn't a schedule to water by. Something you put off is on the day it comes back, and what comes up on a day you are away or have quiet time moves to the first day after it.</value>
+    <value>Tap &lt;em&gt;The week ahead&lt;/em&gt; in the heading on Today. &lt;em&gt;Going away?&lt;/em&gt; next to it is where you set the dates you are away. On a wide screen the page shows the seven days from today side by side, one column per day, and a day with nothing on it says &lt;em&gt;Nothing&lt;/em&gt;. On a phone the days stack, and empty days are left out. Today's column folds under &lt;em&gt;Today · N&lt;/em&gt; when it has more than six rows. Each day shows what comes up: plants worth a check for water and care from your intervals. Each is listed once, on the next day it comes up. The days are estimates from what you have logged and move as you log more, so it isn't a schedule to water by. Something you put off is on the day it comes back, and what comes up on a day you are away or have quiet time moves to the first day after it.</value>
   </data>
   <data name="WeekAheadA2" xml:space="preserve">
     <value>&lt;em&gt;Mark day as done&lt;/em&gt; lists everything on that day and asks before logging anything. Untick what you didn't do, and &lt;em&gt;Undo&lt;/em&gt; takes it back afterwards. It is logged as done today, also for a later day. For a later day, plants due a check aren't ticked, so tick one only once you have checked it and given it water.</value>

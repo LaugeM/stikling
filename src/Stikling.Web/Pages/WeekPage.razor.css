@@ -4,11 +4,87 @@
     margin-top: 1rem;
 }
 
-/* On a wide screen the days sit side by side instead of one long column */
-@media (min-width: 60rem) {
+/* The week-ahead link beside the heading */
+.week-away-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    min-height: 2.75rem;
+    padding-inline: 0.25rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.week-away-link svg {
+    width: 1rem;
+    height: 1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* A day with nothing on it is left out where the days stack, and says so where they sit side by side */
+.week-day.is-empty {
+    display: none;
+}
+
+/* From 72rem the seven days sit in seven fixed columns, also the days with nothing on them */
+@media (min-width: 72rem) {
     .week-days {
-        grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+        grid-template-columns: repeat(7, minmax(0, 1fr));
         align-items: start;
+    }
+
+    .week-day.is-empty {
+        display: block;
+    }
+}
+
+/* Today's column folds when it has more than six rows; the same list is on Today */
+.week-fold > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+    border-radius: 0.5rem;
+}
+
+.week-fold > summary::-webkit-details-marker {
+    display: none;
+}
+
+.week-fold > summary:focus-visible {
+    outline: 2px solid var(--pa-green);
+    outline-offset: 2px;
+}
+
+.week-fold .week-chevron {
+    flex: none;
+    width: 1.1rem;
+    height: 1.1rem;
+    fill: none;
+    stroke: var(--pa-muted);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 0.2s ease-out;
+}
+
+.week-fold[open] .week-chevron {
+    transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .week-fold .week-chevron {
+        transition: none;
     }
 }
 
