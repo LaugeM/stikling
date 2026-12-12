@@ -546,4 +546,8 @@
     <value>Search finds the app's pages and Help answers, and opens over the page you are on. Help finds whole words and shows how many answers match.</value>
     <comment>A line in What's new, December 2026.</comment>
   </data>
+  <data name="Dec2026Rooms" xml:space="preserve">
+    <value>A room's page shows its plants by the spot they stand in, with the setup folded into About the room. Renaming a room to a name you already use now asks before merging.</value>
+    <comment>A line in What's new, December 2026.</comment>
+  </data>
 </root>

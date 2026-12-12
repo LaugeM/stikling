@@ -41,7 +41,7 @@ public class MorePageTests : RoomMapTestSupport
         Assert.Equal("All supplies", page.Find("a[href='supplies']").TextContent.Trim());
         Assert.Equal("Shopping list", page.Find("a[href='shopping-list']").TextContent.Trim());
         Assert.Equal("Guides", page.Find("a[href='guides']").TextContent.Trim());
-        Assert.Equal("Rooms and tags", page.Find("a[href='rooms-and-tags']").TextContent.Trim());
+        Assert.Equal("Tags", page.Find("a[href='tags']").TextContent.Trim());
     }
 
     [Fact]
@@ -54,7 +54,7 @@ public class MorePageTests : RoomMapTestSupport
         Assert.Empty(page.FindAll("a[href='water']"));
         Assert.Empty(page.FindAll("a[href='week']"));
         Assert.Empty(page.FindAll("a[href='add-photos']"));
-        Assert.Empty(page.FindAll("a[href='rooms-and-tags']"));
+        Assert.Empty(page.FindAll("a[href='tags']"));
         Assert.Empty(page.FindAll("a[href='moving-house']"));
         Assert.Empty(page.FindAll("a[href='pots']"));
         Assert.Empty(page.FindAll("a[href='kinds-of-care']"));

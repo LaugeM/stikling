@@ -17,7 +17,7 @@
     <div class="catalogue-screen">
         @if (RoomQuery is { } fromRoom)
         {
-            <a class="back-link" href="rooms/@fromRoom">@(places.Find(fromRoom)?.Name ?? Strings.Shared.RoomsTitle)</a>
+            <a class="back-link" href="rooms/@fromRoom">@(places.Find(fromRoom)?.Name ?? Strings.Layout.Rooms)</a>
         }
         else
         {

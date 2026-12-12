@@ -53,13 +53,16 @@ else
         </div>
 
         @* What the drawing is coloured by. Above the drawing on a phone, and under View and Turn on a wide screen. *@
-        <div class="map-colours btn-group segmented" role="radiogroup" aria-label="@Strings.HomeMap.Colours">
-            @foreach (var option in Enum.GetValues<MapColour>())
-            {
-                <input type="radio" class="btn-check" name="map-colour" id="map-colour-@option" autocomplete="off"
-                       checked="@(option == Colour)" @onchange="() => PickColour(option)" />
-                <label class="btn btn-outline-primary" for="map-colour-@option">@ColourName(option)</label>
-            }
+        <div class="map-colours-wrap">
+            <span class="map-colours-label" id="map-colours-label">@Strings.HomeMap.Colours</span>
+            <div class="map-colours btn-group segmented" role="radiogroup" aria-labelledby="map-colours-label">
+                @foreach (var option in Enum.GetValues<MapColour>())
+                {
+                    <input type="radio" class="btn-check" name="map-colour" id="map-colour-@option" autocomplete="off"
+                           checked="@(option == Colour)" @onchange="() => PickColour(option)" />
+                    <label class="btn btn-outline-primary" for="map-colour-@option">@ColourName(option)</label>
+                }
+            </div>
         </div>
 
         @* In Wall view the wall's shape, so the drawing is as tall as the wall is on a phone *@
