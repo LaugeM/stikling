@@ -16,9 +16,7 @@
 <a class="back-link" href="supplies">@Strings.Supplies.BackToSupplies</a>
 <h1>@Strings.Stock.StockTitle</h1>
 
-<p class="settings-hint">
-    @Markup.Html(Strings.Stock.StockIntro, Markup.Link("pots", Strings.Stock.StockPotsLink, "link-action"))
-</p>
+<p class="settings-hint">@Strings.Stock.StockIntro</p>
 <p class="mt-2 mb-0"><a class="link-action" href="shopping-list">@Strings.Stock.StockShoppingLink</a></p>
 
 @if (errors.Count > 0)
@@ -155,7 +153,7 @@ else if (view.Supplies.Count == 0)
 {
     <div class="empty-state">
         <p>@Strings.Stock.StockEmptyTitle</p>
-        <p class="text-body-secondary">@Strings.Stock.StockEmptyHint</p>
+        <p class="text-body-secondary">@Markup.Html(Strings.Stock.StockEmptyHint, Markup.Link("pots", Strings.Stock.StockPotsLink, "link-action"))</p>
     </div>
 }
 else

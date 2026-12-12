@@ -11,6 +11,10 @@
         <span class="item-name">@Title</span>
         <span class="settings-row-detail @(Alert ? "alert" : null)">@if (ChildContent is null) { @Detail } else { @ChildContent }</span>
     </span>
+    @if (Dot)
+    {
+        <span class="settings-row-dot" aria-hidden="true"></span>
+    }
     @if (External)
     {
         <svg class="settings-row-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>
@@ -51,4 +55,8 @@
     /// <summary>Colours the line under the name as a problem.</summary>
     [Parameter]
     public bool Alert { get; set; }
+
+    /// <summary>Draws a dot by the chevron, like a sync problem on the account row.</summary>
+    [Parameter]
+    public bool Dot { get; set; }
 }

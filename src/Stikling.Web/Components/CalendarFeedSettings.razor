@@ -5,11 +5,7 @@
 @inject ShareCardService Cards
 @* The inside of the Today in your calendar section in Settings. The section and its heading are in Settings.razor. *@
 
-@if (NeedsAccount)
-{
-    <p class="settings-hint mt-0">@Strings.Calendar.NeedsAccount</p>
-}
-else if (Checking || status is null)
+@if (status is null)
 {
     <p class="settings-hint mt-0">@Strings.Settings.CheckingAccount</p>
 }
@@ -89,17 +85,6 @@ else
         TurnOff
     }
 
-    /// <summary>No account can be used here, or nobody is signed in.</summary>
-    [Parameter]
-    public bool NeedsAccount { get; set; }
-
-    /// <summary>The page is still finding out whether someone is signed in.</summary>
-    [Parameter]
-    public bool Checking { get; set; }
-
-    [Parameter]
-    public bool SignedIn { get; set; }
-
     private CalendarStatus? status;
     private string? link;
     private string? message;
@@ -110,7 +95,7 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
-        if (!SignedIn || loadStarted)
+        if (loadStarted)
             return;
 
         loadStarted = true;

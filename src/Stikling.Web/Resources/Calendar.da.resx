@@ -15,9 +15,6 @@
   <data name="SectionTitle" xml:space="preserve">
     <value>I dag i din kalender</value>
   </data>
-  <data name="NeedsAccount" xml:space="preserve">
-    <value>Log ind for at få et kalenderlink. Serveren laver det ud fra det "I dag" viser.</value>
-  </data>
   <data name="Unreachable" xml:space="preserve">
     <value>Kunne ikke nå serveren. Prøv igen når du er online.</value>
   </data>

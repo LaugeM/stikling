@@ -76,6 +76,7 @@ Read the English for what it means, then write the sentence the way a Dane would
 | wishlist | ønskeliste |
 | swap | bytte |
 | fertiliser, feed | gødning (verb: gøde) |
+| feed mix (a feed you make from products) | gødningsblanding |
 | soil mix | jordblanding |
 | sign in | log ind |
 | sync | synkronisere |
@@ -127,7 +128,7 @@ Read the English for what it means, then write the sentence the way a Dane would
 | cultivar | kultivar |
 | supplies (the page with pots, products, soil mixes and feeds) | udstyr |
 | stock (what is taken off when something is used up) | lager |
-| treatment recipe | blanding (plural blandinger) |
+| treatment recipe | behandlingsopskrift (short: opskrift). Not blanding, which is a soil mix |
 | tour (the guided tour) | rundvisning |
 | looked over (Going round, the history) | tjekket |
 | frame (crop a photo) | beskær |

@@ -679,16 +679,16 @@
     <value>Gødning</value>
   </data>
   <data name="SheetFeeds" xml:space="preserve">
-    <value>Gødninger</value>
+    <value>Gødningsblandinger</value>
   </data>
   <data name="SheetAddEcPh" xml:space="preserve">
     <value>Tilføj EC og pH</value>
   </data>
   <data name="SheetNoProducts" xml:space="preserve">
-    <value>Ingen produkter endnu. Du kan tilføje din gødning under Udstyr og derefter Produkter.</value>
+    <value>Ingen produkter endnu. Du kan tilføje din gødning på siden Gødning og midler.</value>
   </data>
   <data name="SheetProducts" xml:space="preserve">
-    <value>Produkter</value>
+    <value>Gødning og midler</value>
   </data>
   <data name="SheetLogIt" xml:space="preserve">
     <value>Log den</value>

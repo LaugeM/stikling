@@ -517,7 +517,7 @@
     <comment>Question in the "Plants" part of the Help page.</comment>
   </data>
   <data name="DeletePlantByMistakeA1" xml:space="preserve">
-    <value>Open the plant, tap the three dots and pick &lt;em&gt;It's not here any more&lt;/em&gt;, then &lt;em&gt;Delete plant&lt;/em&gt;. It asks once more before anything is deleted. It sits in the last of the menu's short lists so it isn't tapped by accident. Deleting removes the plant along with its photos, notes and history, so it is for a plant added twice or by mistake. For one that died or was given away, use the two rows above it instead. A propagation has the same link at the bottom of its page. If you delete the wrong one, put it back from &lt;em&gt;Recently removed&lt;/em&gt; under Tidy up within 30 days, or restore a backup from before.</value>
+    <value>Open the plant, tap the three dots and pick &lt;em&gt;It's not here any more&lt;/em&gt;, then &lt;em&gt;Delete plant&lt;/em&gt;. It asks once more before anything is deleted. It sits in the last of the menu's short lists so it isn't tapped by accident. Deleting removes the plant along with its photos, notes and history, so it is for a plant added twice or by mistake. For one that died or was given away, use the two rows above it instead. A propagation has the same link at the bottom of its page. If you delete the wrong one, put it back from &lt;em&gt;Recently removed&lt;/em&gt; in Settings within 30 days, or restore a backup from before.</value>
     <comment>Answer to "How do I delete a plant I added by mistake?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="HaveTwoSamePlantTypeQ" xml:space="preserve">
@@ -921,7 +921,7 @@
     <comment>Question in the "Today" part of the Help page.</comment>
   </data>
   <data name="QuietTimeA1" xml:space="preserve">
-    <value>The same as being away, without the trip. Use it for a busy stretch or a break from the app, with an end date of a week, two weeks, a month or a date you pick. Today stops asking for anything until then, and the watering reminder leaves those days out of what it learns. Add it under &lt;em&gt;Away and quiet time&lt;/em&gt; in Settings.</value>
+    <value>The same as being away, without the trip. Use it for a busy stretch or a break from the app, with an end date of a week, two weeks, a month or a date you pick. Today stops asking for anything until then, and the watering reminder leaves those days out of what it learns. Add it under &lt;em&gt;Away and quiet time&lt;/em&gt; in the menu.</value>
     <comment>Answer to "What is quiet time?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="MakeSheetForPlantSitterQ" xml:space="preserve">
@@ -1440,7 +1440,7 @@
     <comment>Question in the "Pots, mixes and fertilisers" part of the Help page.</comment>
   </data>
   <data name="SuppliesStockShoppingA1" xml:space="preserve">
-    <value>Under Supplies, Stock keeps the loose things you use, like LECA, perlite, fertiliser and sticky traps. Mark one as running low or out, and it lands on the Shopping list. In the shop, tick things off as they go in the basket, and the app writes down that you bought them. Tap a ticked line afterwards to add how much, what it cost and where it came from, if you want to, or tap Undo to take the tick back. When you mix a batch of soil or a can of feed, the app can take what went into it off the stock, after you check the amounts. The Stock page shows the new amount once you have counted that supply. Pots are counted on the Pots page, and Add to shopping list there puts one on the list. A fertiliser you saved as a product can be marked as running low on the Products page.</value>
+    <value>Under Supplies, Stock keeps the loose things you use, like LECA, perlite, fertiliser and sticky traps. Mark one as running low or out, and it lands on the Shopping list. In the shop, tick things off as they go in the basket, and the app writes down that you bought them. Tap a ticked line afterwards to add how much, what it cost and where it came from, if you want to, or tap Undo to take the tick back. When you mix a batch of soil or a can of feed, the app can take what went into it off the stock, after you check the amounts. The Stock page shows the new amount once you have counted that supply. Pots are counted on the Pots page, and Add to shopping list there puts one on the list. A fertiliser you saved as a product can be marked as running low on the Fertiliser and products page.</value>
     <comment>Answer to "How do I keep track of supplies and what to buy?" on the Help page.</comment>
   </data>
   <data name="WithSoilMixQ" xml:space="preserve">
@@ -1472,7 +1472,7 @@
     <comment>Question in the "Pots, mixes and fertilisers" part of the Help page.</comment>
   </data>
   <data name="FeedGoWithEveryWateringA1" xml:space="preserve">
-    <value>Yes. Open the plant, tap &lt;em&gt;Edit&lt;/em&gt; and look under &lt;em&gt;Watering&lt;/em&gt; for &lt;em&gt;Feed with the watering&lt;/em&gt;. Pick a saved feed, then choose every watering, every second watering or every third. After that, ticking Watered or Topped up logs the feed and its doses too, on the days it is due. It is off until you set it, and a plant with no saved feed to pick has to wait until you have saved one under Feeds.</value>
+    <value>Yes. Open the plant, tap &lt;em&gt;Edit&lt;/em&gt; and look under &lt;em&gt;Watering&lt;/em&gt; for &lt;em&gt;Feed with the watering&lt;/em&gt;. Pick a saved feed, then choose every watering, every second watering or every third. After that, ticking Watered or Topped up logs the feed and its doses too, on the days it is due. It is off until you set it, and a plant with no saved feed to pick has to wait until you have saved one on the Feed mixes page.</value>
     <comment>Answer to "Can a feed go with every watering?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="NurseryPotsOuterPotsQ" xml:space="preserve">
@@ -1512,7 +1512,7 @@
     <comment>Question in the "Pots, mixes and fertilisers" part of the Help page.</comment>
   </data>
   <data name="FollowSetTreatmentsLikeSprayingA1" xml:space="preserve">
-    <value>Yes, with a treatment plan. Under &lt;em&gt;Supplies&lt;/em&gt;, then &lt;em&gt;Treatment plans&lt;/em&gt;, add the steps in order. Each step after the first says how many days after the step before it comes, and what it uses: one of your treatment recipes, or whatever you type. To use one, open a case and tap &lt;em&gt;Follow a plan&lt;/em&gt;, or pick the plan when you open the case. The first step is due on the day you start.</value>
+    <value>Yes, with a treatment plan. On the &lt;em&gt;Treatment plans&lt;/em&gt; page on More, add the steps in order. Each step after the first says how many days after the step before it comes, and what it uses: one of your treatment recipes, or whatever you type. To use one, open a case and tap &lt;em&gt;Follow a plan&lt;/em&gt;, or pick the plan when you open the case. The first step is due on the day you start.</value>
     <comment>Answer to "Can I follow a set of treatments, like spraying twice and then predatory mites?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="FollowSetTreatmentsLikeSprayingA2" xml:space="preserve">
@@ -1786,7 +1786,7 @@
     <comment>Question on the Help page.</comment>
   </data>
   <data name="WhatShelfPhotoA1" xml:space="preserve">
-    <value>A photo of a shelf, a windowsill or a room, with a dot on each plant in it. Tap a dot to see the plant's name and open its page. Add one under &lt;a href="shelf"&gt;Shelf photos&lt;/a&gt;, which is a row on Supplies, or from the Plants list after picking a room or spot there. A place keeps all its photos, so you can see how a shelf changed, and each photo also shows on the history of every plant marked in it.</value>
+    <value>A photo of a shelf, a windowsill or a room, with a dot on each plant in it. Tap a dot to see the plant's name and open its page. Add one under &lt;a href="shelf"&gt;Shelf photos&lt;/a&gt;, which is on the More page, or from the Plants list after picking a room or spot there. A place keeps all its photos, so you can see how a shelf changed, and each photo also shows on the history of every plant marked in it.</value>
     <comment>Answer on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="MarkPlantsInShelfPhotoQ" xml:space="preserve">
@@ -2017,7 +2017,7 @@
     <comment>Question on the Help page.</comment>
   </data>
   <data name="GuidesA1" xml:space="preserve">
-    <value>Yes. Guides has short how-tos for taking a cutting, moving a plant to semi-hydro, watering through a wick and mixing soil, and for checking for pests and treating the common ones, with photos to tell them apart. They work without a connection, and each says where it comes from. Where growers do something in different ways, a guide shows the common ways side by side and doesn't pick a best one. Most open from the place they are about, like a cutting, a plant that is moving to LECA or PON, a self-watering pot, Soil mixes or a pest case, and you can also find them under Supplies and in Search. There is also a guide for each of nine plant groups (aroids, begonias, bromeliads and air plants, cacti and succulents, carnivorous plants, ferns, hoyas, orchids and prayer plants) on what is special about looking after them. It opens from a plant's page, or from the genus in the dictionary.</value>
+    <value>Yes. Guides has short how-tos for taking a cutting, moving a plant to semi-hydro, watering through a wick and mixing soil, and for checking for pests and treating the common ones, with photos to tell them apart. They work without a connection, and each says where it comes from. Where growers do something in different ways, a guide shows the common ways side by side and doesn't pick a best one. Most open from the place they are about, like a cutting, a plant that is moving to LECA or PON, a self-watering pot, Soil mixes or a pest case, and you can also find them on the More page and in Search. There is also a guide for each of nine plant groups (aroids, begonias, bromeliads and air plants, cacti and succulents, carnivorous plants, ferns, hoyas, orchids and prayer plants) on what is special about looking after them. It opens from a plant's page, or from the genus in the dictionary.</value>
     <comment>Answer to "Are there how-to guides in the app?" on the Help page.</comment>
   </data>
   <data name="GuidesLink" xml:space="preserve">
@@ -2288,7 +2288,7 @@
     <comment>Question in the &quot;Pots, mixes and fertilisers&quot; part of the Help page.</comment>
   </data>
   <data name="MixedCanA1" xml:space="preserve">
-    <value>Under Feeds, tap Mixed a can on the feed and say how much water is in the can. The app works out how much of each product went in, from the doses, and lists what comes off each product&apos;s supply under Stock. Change an amount or untick a line, then confirm. Nothing comes off until you do. A product that is counted in something the dose can&apos;t be turned into, like pieces, is left empty for you to fill in. Giving the feed to a plant doesn&apos;t change the stock, so watering ten plants from one can counts once. Under the feed you can see when it was last mixed, and Remove on a can puts back what it took off.</value>
+    <value>On the Feed mixes page, tap Mixed a can on the feed and say how much water is in the can. The app works out how much of each product went in, from the doses, and lists what comes off each product&apos;s supply under Stock. Change an amount or untick a line, then confirm. Nothing comes off until you do. A product that is counted in something the dose can&apos;t be turned into, like pieces, is left empty for you to fill in. Giving the feed to a plant doesn&apos;t change the stock, so watering ten plants from one can counts once. Under the feed you can see when it was last mixed, and Remove on a can puts back what it took off.</value>
     <comment>Answer to &quot;How do I take a fertiliser off the stock when I mix a feed?&quot; on the Help page.</comment>
   </data>
   <data name="SoilBatchQ" xml:space="preserve">
@@ -2352,7 +2352,7 @@
     <comment>Question in the "Plants" part of the Help page.</comment>
   </data>
   <data name="RemovedByMistakeA1" xml:space="preserve">
-    <value>Yes. &lt;em&gt;Recently removed&lt;/em&gt; under &lt;em&gt;Tidy up&lt;/em&gt; in Settings keeps the plants, cuttings, photos and notes you deleted for 30 days. Tap &lt;em&gt;Put back&lt;/em&gt; on one and it is there again with everything it had. A photo or a note whose plant is deleted puts the plant back too. When you are signed in, something can only be put back on the device it was deleted on, since the server only keeps that it was deleted. After 30 days it is no longer listed, but restoring a backup from before can still bring it back.</value>
+    <value>Yes. &lt;em&gt;Recently removed&lt;/em&gt; in Settings, under Your data, keeps the plants, cuttings, photos and notes you deleted for 30 days. Tap &lt;em&gt;Put back&lt;/em&gt; on one and it is there again with everything it had. A photo or a note whose plant is deleted puts the plant back too. When you are signed in, something can only be put back on the device it was deleted on, since the server only keeps that it was deleted. After 30 days it is no longer listed, but restoring a backup from before can still bring it back.</value>
     <comment>Answer to "I deleted something by mistake. Can I get it back?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="ReportProblemQ" xml:space="preserve">
@@ -2484,7 +2484,7 @@
     <comment>Question in the "Plants" part of the Help page.</comment>
   </data>
   <data name="DaylightA1" xml:space="preserve">
-    <value>Type your latitude or pick a city under &lt;em&gt;Where you are, for daylight&lt;/em&gt; in the Care section of Settings. The hours are worked out on your device from the date, so nothing is fetched. They show on a room's grow lights, beside the hours a day of each lamp, and in the short days note on Today. Without a latitude none of these lines show.</value>
+    <value>Type your latitude or pick a city under &lt;em&gt;Where you are, for daylight&lt;/em&gt; in the Where you live section of Settings. The hours are worked out on your device from the date, so nothing is fetched. They show on a room's grow lights, beside the hours a day of each lamp, and in the short days note on Today. Without a latitude none of these lines show.</value>
     <comment>Answer to "Where do the daylight hours come from?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="WildMaterialQ" xml:space="preserve">

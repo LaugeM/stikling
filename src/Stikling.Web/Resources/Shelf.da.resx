@@ -12,18 +12,6 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="SuppliesRow" xml:space="preserve">
-    <value>Hyldebilleder</value>
-  </data>
-  <data name="SuppliesNone" xml:space="preserve">
-    <value>Et billede af en hylde med en prik på hver plante</value>
-  </data>
-  <data name="SuppliesCount_One" xml:space="preserve">
-    <value>{0} hyldebillede</value>
-  </data>
-  <data name="SuppliesCount_Other" xml:space="preserve">
-    <value>{0} hyldebilleder</value>
-  </data>
   <data name="ListPageTitle" xml:space="preserve">
     <value>Hyldebilleder · Stikling</value>
   </data>

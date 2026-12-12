@@ -21,11 +21,11 @@
     <comment>Heading of the page that adds up what was spent on plants and supplies, and what was brought in.</comment>
   </data>
   <data name="Intro" xml:space="preserve">
-    <value>Only what has a price is counted.</value>
-    <comment>Line above the totals. Prices are plain numbers with no currency.</comment>
+    <value>What your plants and supplies have cost, year by year.</value>
+    <comment>Intro under the heading of the Money page. Prices are plain numbers with no currency.</comment>
   </data>
   <data name="Empty" xml:space="preserve">
-    <value>Nothing has a price yet. Prices typed on plants, orders and supplies are added up here.</value>
+    <value>Nothing has a price yet. Prices typed on plants, orders and supplies are added up here. Only what has a price is counted.</value>
     <comment>Shown when no plant, order or supply has a price.</comment>
   </data>
   <data name="SpentIn" xml:space="preserve">

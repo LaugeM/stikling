@@ -760,10 +760,6 @@
     <value>Save a mix you like on Soil mixes, in parts, so you can pick it when you repot.</value>
     <comment>Guide, mixing soil: how it works in the app. Uses the name of the Soil mixes page.</comment>
   </data>
-  <data name="SuppliesRowDetail" xml:space="preserve">
-    <value>How to take a cutting, move to semi-hydro, water with a wick, mix soil and deal with pests</value>
-    <comment>Line under Guides in the list on the Supplies page.</comment>
-  </data>
   <data name="GroupPests" xml:space="preserve">
     <value>Pests</value>
     <comment>Heading over the guides about pests on the Guides page.</comment>

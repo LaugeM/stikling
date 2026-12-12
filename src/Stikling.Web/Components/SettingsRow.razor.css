@@ -1,5 +1,19 @@
 .settings-row {
+    position: relative;
     min-height: 3.5rem;
+}
+
+/* A sync problem, with a ring in the row's colour */
+.settings-row-dot {
+    position: absolute;
+    top: 50%;
+    right: 2.3rem;
+    width: 0.6rem;
+    height: 0.6rem;
+    margin-top: -0.3rem;
+    border-radius: 50%;
+    background: var(--pa-alert);
+    box-shadow: 0 0 0 2px var(--pa-surface);
 }
 
 .settings-row-icon {

@@ -777,17 +777,17 @@
     <comment>Label above the feeds that can be picked.</comment>
   </data>
   <data name="SheetFeeds" xml:space="preserve">
-    <value>Feeds</value>
+    <value>Feed mixes</value>
     <comment>Name of the group of feeds, read out by a screen reader.</comment>
   </data>
   <data name="SheetAddEcPh" xml:space="preserve">
     <value>Add EC and pH</value>
   </data>
   <data name="SheetNoProducts" xml:space="preserve">
-    <value>No products yet. You can add your fertilisers under Supplies, then Products.</value>
+    <value>No products yet. You can add your fertilisers on the Fertiliser and products page.</value>
   </data>
   <data name="SheetProducts" xml:space="preserve">
-    <value>Products</value>
+    <value>Fertiliser and products</value>
     <comment>Name of the group of products, read out by a screen reader.</comment>
   </data>
   <data name="SheetLogIt" xml:space="preserve">

@@ -546,4 +546,8 @@
     <value>Search finds the app's pages and Help answers, and opens over the page you are on. Help finds whole words and shows how many answers match.</value>
     <comment>A line in What's new, December 2026.</comment>
   </data>
+  <data name="Dec2026SettingsSections" xml:space="preserve">
+    <value>Settings shows one section at a time on a phone, with Today and Where you live as sections of their own. Supplies holds only what you buy and use, and Recently removed has a row of its own.</value>
+    <comment>A line in What's new, December 2026.</comment>
+  </data>
 </root>

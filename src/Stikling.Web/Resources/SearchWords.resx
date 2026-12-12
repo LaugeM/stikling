@@ -165,7 +165,7 @@
     <comment>Everyday words that find the Products page in Search.</comment>
   </data>
   <data name="Feeds" xml:space="preserve">
-    <value>feeds, feed, fertilizer, feeding, nutrients</value>
+    <value>feed mixes, feeds, feed, fertilizer, feeding, nutrients</value>
     <comment>Everyday words that find the Feeds page in Search.</comment>
   </data>
   <data name="Dictionary" xml:space="preserve">
@@ -232,9 +232,13 @@
     <value>look settings, appearance, theme, language, text size, display</value>
     <comment>Everyday words that find the look section of Settings in Search.</comment>
   </data>
-  <data name="SettingsCare" xml:space="preserve">
-    <value>care settings, reminders, watering reminder, photo reminder</value>
-    <comment>Everyday words that find the care section of Settings in Search.</comment>
+  <data name="SettingsToday" xml:space="preserve">
+    <value>today settings, reminders, round, round days, screen</value>
+    <comment>Everyday words that find the Today section of Settings in Search. Today is the name of the Today page.</comment>
+  </data>
+  <data name="SettingsWhere" xml:space="preserve">
+    <value>where you live settings, city, latitude, frost, frost date, light</value>
+    <comment>Everyday words that find the Where you live section of Settings in Search.</comment>
   </data>
   <data name="SettingsPlants" xml:space="preserve">
     <value>plant settings, plant defaults, plant display</value>

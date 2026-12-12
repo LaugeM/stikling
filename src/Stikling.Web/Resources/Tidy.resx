@@ -36,6 +36,10 @@
     <value>Nothing to tidy up.</value>
     <comment>Shown on the Tidy up page when no section has anything in it.</comment>
   </data>
+  <data name="NothingWhat" xml:space="preserve">
+    <value>Tidy up looks for plants with no genus, photo or room, cuttings whose parent is gone, two plants that may be the same, and tags, products and soil mixes nothing uses.</value>
+    <comment>Second line of the empty state on the Tidy up page, naming what it looks for.</comment>
+  </data>
   <data name="SectionNoGenus" xml:space="preserve">
     <value>Plants with no genus</value>
     <comment>Heading of a section on the Tidy up page.</comment>
@@ -291,10 +295,6 @@
   <data name="ImportAddFailedNone" xml:space="preserve">
     <value>Couldn't add the propagations on this device. Nothing was added, so you can try again.</value>
     <comment>Shown when the import of propagations failed before anything was added.</comment>
-  </data>
-  <data name="RemovedLink" xml:space="preserve">
-    <value>Recently removed</value>
-    <comment>Link at the top of the Tidy up page to the page of things removed in the last 30 days.</comment>
   </data>
   <data name="RemovedPageTitle" xml:space="preserve">
     <value>Recently removed · Stikling</value>

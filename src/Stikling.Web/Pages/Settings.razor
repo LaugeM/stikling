@@ -3,6 +3,7 @@
 @implements IDisposable
 @using Stikling.Core.Settings
 @using Stikling.Core.Sync
+@using Stikling.Core.Tidy
 @inject ThemeService Theme
 @inject LookService Look
 @inject PublicPageService PublicPages
@@ -29,7 +30,6 @@
 @inject OwnFieldService OwnFieldBook
 @inject ICareIntervalRepository CareIntervalRepository
 @inject NavigationManager Navigation
-@inject PageScripts Scripts
 
 <PageTitle>@Strings.Settings.PageTitle</PageTitle>
 <ReloadOnSync Reload="LoadDataAsync" />
@@ -38,15 +38,7 @@
 
 <h1>@Strings.Settings.Title</h1>
 
-@* A phone shows every section on one long page, so chips at the top jump to each one *@
-<nav class="settings-jump" aria-label="@Strings.Settings.SectionsNav">
-    @foreach (var (id, title) in Sections)
-    {
-        <a class="chip" href="settings?section=@id" @onclick="() => JumpAsync(id)" @onclick:preventDefault>@title</a>
-    }
-</nav>
-
-<div class="settings-layout">
+<div class="settings-layout @(SingleSection ? "settings-single" : "settings-list")">
     <nav class="settings-nav" aria-label="@Strings.Settings.SectionsNav">
         @foreach (var (id, title) in Sections)
         {
@@ -61,29 +53,54 @@
         }
     </nav>
     <div class="settings-panes">
+        @* A phone without a section in the address lists the sections as rows instead of the first one *@
+        <nav class="settings-sections settings-rows" aria-label="@Strings.Settings.SectionsNav">
+            @foreach (var (id, title) in Sections)
+            {
+                <SettingsRow Href="@($"settings?section={id}")" Title="@title" Detail="@SectionDetail(id)" Dot="@(id == "account" && Sync.HasProblem)" />
+            }
+        </nav>
+        @if (SingleSection)
+        {
+            <a class="back-link settings-back" href="settings">@Strings.Layout.Settings</a>
+        }
         @if (Account.IsAvailable && accountHintRead)
         {
             <section class="settings-group @Closed("account")" id="account">
                 <h2>@Strings.Settings.SectionAccount</h2>
-                <div class="settings-rows">
-                    @if (account is { SignedIn: true })
-                    {
+                @if (account is { SignedIn: true })
+                {
+                    <div class="settings-rows">
                         <SettingsRow Href="account" Title="@account.Email" Detail="@(Sync.HasProblem ? Strings.Settings.SyncNeedsLook : SyncLine)" Alert="@Sync.HasProblem" />
-                    }
-                    else if (accountChecking)
-                    {
+                        <IfCan Edit><SettingsRow Href="settings/public-page" Title="@Strings.PublicPage.RowTitle" Detail="@PublicPageLine" /></IfCan>
+                    </div>
+                }
+                else if (accountChecking)
+                {
+                    <div class="settings-rows">
                         <SettingsRow Href="account" Title="@Strings.Settings.SectionAccount" Detail="@Strings.Settings.CheckingAccount" />
-                    }
-                    else if (accountUnreachable)
-                    {
+                    </div>
+                }
+                else if (accountUnreachable)
+                {
+                    <div class="settings-rows">
                         <SettingsRow Href="account" Title="@Strings.Settings.SectionAccount" Detail="@Strings.Settings.AccountUnreachable" />
-                    }
-                    else
-                    {
-                        <SettingsRow Href="sign-in" Title="@Strings.Settings.SignIn" Detail="@Strings.Settings.SignInDetail" />
-                    }
-                    <IfCan Edit><SettingsRow Href="settings/public-page" Title="@Strings.PublicPage.RowTitle" Detail="@PublicPageLine" /></IfCan>
-                </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="account-card">
+                        <h3>@Strings.Settings.WithAccount</h3>
+                        <ul>
+                            <li>@Strings.Settings.WithAccountPlants</li>
+                            <li>@Strings.Settings.WithAccountShare</li>
+                            <li>@Strings.Settings.WithAccountPublic</li>
+                            <li>@Strings.Settings.WithAccountReminder</li>
+                            <li>@Strings.Settings.WithAccountCalendar</li>
+                        </ul>
+                        <a class="btn btn-primary" href="sign-in">@Strings.Settings.SignIn</a>
+                    </div>
+                }
             </section>
         }
 
@@ -180,9 +197,14 @@
             </p>
         </section>
 
-        <section class="settings-group @Closed("care")" id="care">
-            <h2>@Strings.Settings.SectionCare</h2>
-            <div class="form-check form-switch">
+        <section class="settings-group @Closed("today")" id="today">
+            <h2>@Strings.Settings.SectionToday</h2>
+            <div class="settings-rows">
+                <IfCan Edit><SettingsRow Href="kinds-of-care" Title="@Strings.Settings.KindsOfCare" Detail="@KindsOfCareLine" /></IfCan>
+                <IfCan Edit><SettingsRow Href="settings/measurements" Title="@Strings.Settings.Measurements" Detail="@MeasurementsLine" /></IfCan>
+                <IfCan Edit><SettingsRow Href="care-intervals" Title="@Strings.Settings.CareIntervals" Detail="@CareIntervalsLine" /></IfCan>
+            </div>
+            <div class="form-check form-switch mt-4">
                 <input class="form-check-input" type="checkbox" role="switch" id="photo-reminder"
                        checked="@photoReminder" @onchange="SetPhotoReminderAsync" />
                 <label class="form-check-label" for="photo-reminder">@Strings.Settings.PhotoReminder</label>
@@ -226,12 +248,6 @@
             <p class="settings-hint">
                 @Strings.Settings.EmptyOuterPotHint
             </p>
-            <div class="settings-rows mt-4">
-                <IfCan Edit><SettingsRow Href="kinds-of-care" Title="@Strings.Settings.KindsOfCare" Detail="@KindsOfCareLine" /></IfCan>
-                <IfCan Edit><SettingsRow Href="settings/measurements" Title="@Strings.Settings.Measurements" Detail="@MeasurementsLine" /></IfCan>
-                <IfCan Edit><SettingsRow Href="care-intervals" Title="@Strings.Settings.CareIntervals" Detail="@CareIntervalsLine" /></IfCan>
-                <IfCan Edit><SettingsRow Href="away?from=settings" Title="@Strings.Settings.Away" Detail="@Strings.Settings.AwayDetail" /></IfCan>
-            </div>
             <div class="form-check form-switch mt-4">
                 <input class="form-check-input" type="checkbox" role="switch" id="daily-round"
                        checked="@dailyRound" @onchange="SetDailyRoundAsync" />
@@ -260,6 +276,10 @@
             <p class="settings-hint">
                 @Strings.Settings.RoundDaysHint
             </p>
+        </section>
+
+        <section class="settings-group @Closed("where")" id="where">
+            <h2>@Strings.Settings.SectionWhere</h2>
             <LatitudeSetting />
             <FrostDateInput Id="first-frost" Label="@Strings.Settings.FirstFrost" Value="@firstFrost" ValueChanged="SetFirstFrostAsync" />
             <FrostDateInput Id="last-frost" Label="@Strings.Settings.LastFrost" Value="@lastFrost" ValueChanged="SetLastFrostAsync" />
@@ -328,13 +348,12 @@
             </p>
         </section>
 
+        @* Notifications and the calendar feed need a signed-in account, so they are not there while signed out *@
+        @if (account is { SignedIn: true })
+        {
         <section class="settings-group @Closed("notifications")" id="notifications">
             <h2>@Strings.Settings.SectionNotifications</h2>
-            @if (!Account.IsAvailable || (accountHintRead && !accountChecking && account is not { SignedIn: true }))
-            {
-                <p class="settings-hint mt-0">@Strings.Settings.NotifyNeedsAccount</p>
-            }
-            else if (accountChecking || notifySupport is null)
+            @if (notifySupport is null)
             {
                 <p class="settings-hint mt-0">@Strings.Settings.CheckingAccount</p>
             }
@@ -425,9 +444,9 @@
 
         <section class="settings-group @Closed("calendar")" id="calendar">
             <h2>@Strings.Calendar.SectionTitle</h2>
-            <CalendarFeedSettings NeedsAccount="@(!Account.IsAvailable || (accountHintRead && !accountChecking && account is not { SignedIn: true }))"
-                                  Checking="@accountChecking" SignedIn="@(account is { SignedIn: true })" />
+            <CalendarFeedSettings />
         </section>
+        }
 
         <section class="settings-group @Closed("pests")" id="pests">
             <h2>@Strings.Settings.SectionPests</h2>
@@ -472,6 +491,7 @@
             <div class="settings-rows">
                 <IfCan Edit><SettingsRow Href="rooms-and-tags?from=settings" Title="@Strings.Settings.RoomsAndTags" Detail="@RoomsAndTagsLine" /></IfCan>
                 <IfCan Edit><SettingsRow Href="settings/tidy-up" Title="@Strings.Tidy.SettingsRow" Detail="@Strings.Tidy.SettingsRowDetail" /></IfCan>
+                <IfCan Edit><SettingsRow Href="settings/tidy-up/removed" Title="@Strings.Tidy.RemovedTitle" Detail="@RemovedLine" /></IfCan>
                 <IfCan Edit><SettingsRow Href="#" Title="@Strings.Settings.CollectionNumbers" Detail="@Strings.Settings.CollectionNumbersDetail" OnClick="OpenNumberingAsync" /></IfCan>
                 <SettingsRow Href="backup" Title="@Strings.Settings.BackupAndStorage" Detail="@BackupLine" />
             </div>
@@ -1115,13 +1135,24 @@
         await Theme.SetModeAsync(newMode);
     }
 
-    /// <summary>Which section is open on a wide screen, like notifications. A phone shows them all.</summary>
+    /// <summary>Which section is open, like notifications. Old links to "care" open today.</summary>
     [SupplyParameterFromQuery(Name = "section")]
     public string? Section { get; set; }
 
-    private string? scrolledFor;
+    private string? RequestedSection => Section == "care" ? "today" : Section;
 
-    /// <summary>The sections that are shown, in order. Account is only there when it can be used.</summary>
+    /// <summary>Whether the address names a section, so a phone shows only that one instead of the list.</summary>
+    private bool SingleSection => RequestedSection is not null
+        && (Sections.Any(s => s.Id == RequestedSection) || WaitingForAccount);
+
+    // A link to a section that needs the account (account, notifications, calendar) waits for the account check
+    // instead of showing the list of sections for a moment first
+    private bool WaitingForAccount =>
+        RequestedSection is "account" or "notifications" or "calendar"
+        && Account.IsAvailable && (!accountHintRead || accountChecking);
+
+    /// <summary>The sections that are shown, in order. Account is only there when it can be used, and
+    /// notifications and the calendar only when someone is signed in.</summary>
     private IEnumerable<(string Id, string Title)> Sections
     {
         get
@@ -1129,10 +1160,14 @@
             if (Account.IsAvailable && accountHintRead)
                 yield return ("account", Strings.Settings.SectionAccount);
             yield return ("look", Strings.Settings.SectionLook);
-            yield return ("care", Strings.Settings.SectionCare);
+            yield return ("today", Strings.Settings.SectionToday);
+            yield return ("where", Strings.Settings.SectionWhere);
             yield return ("plants", Strings.Settings.SectionPlants);
-            yield return ("notifications", Strings.Settings.SectionNotifications);
-            yield return ("calendar", Strings.Calendar.SectionTitle);
+            if (account is { SignedIn: true })
+            {
+                yield return ("notifications", Strings.Settings.SectionNotifications);
+                yield return ("calendar", Strings.Calendar.SectionTitle);
+            }
             yield return ("pests", Strings.Settings.SectionPests);
             yield return ("data", Strings.Settings.SectionData);
             yield return ("about", Strings.Settings.SectionAbout);
@@ -1141,47 +1176,36 @@
 
     // A missing or unknown name opens the first section shown. A link to Account waits for the account check
     // instead of showing Look for a moment first.
+    private string SectionDetail(string id) => id switch
+    {
+        "account" => Strings.Settings.SectionDetailAccount,
+        "look" => Strings.Settings.SectionDetailLook,
+        "today" => Strings.Settings.SectionDetailToday,
+        "where" => Strings.Settings.SectionDetailWhere,
+        "plants" => Strings.Settings.SectionDetailPlants,
+        "notifications" => Strings.Settings.SectionDetailNotifications,
+        "calendar" => Strings.Settings.SectionDetailCalendar,
+        "pests" => Strings.Settings.SectionDetailPests,
+        "data" => Strings.Settings.SectionDetailData,
+        _ => Strings.Settings.SectionDetailAbout
+    };
+
+    /// <summary>How long a removed thing is kept, for the line under Recently removed.</summary>
+    private string RemovedLine => F(Strings.Settings.RemovedDetail, RemovedRules.Window.Days);
+
+    // A missing or unknown name opens the first section shown. A link to Account waits for the account check
+    // instead of showing Look for a moment first.
     private string OpenSection =>
-        Sections.Any(s => s.Id == Section) ? Section!
-        : Section == "account" && Account.IsAvailable && !accountHintRead ? "account"
+        Sections.Any(s => s.Id == RequestedSection) ? RequestedSection!
+        : WaitingForAccount ? RequestedSection!
         : Sections.First().Id;
 
     private string? Closed(string id) => id == OpenSection ? null : "settings-closed";
 
     private void Open(string id) => Navigation.NavigateTo($"settings?section={id}", replace: true);
 
-    // A chip on a phone: the section goes in the address like a wide screen's list, and the page scrolls to
-    // it straight away, also when the same chip is tapped again
-    private async Task JumpAsync(string id)
-    {
-        scrolledFor = id;
-        Open(id);
-        try
-        {
-            await Scripts.ScrollToSectionOnPhoneAsync(id);
-        }
-        catch (JSDisconnectedException)
-        {
-            // The page is going away
-        }
-    }
-
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        // A phone shows every section, so a link to one scrolls to it
-        if (accountHintRead && !string.IsNullOrEmpty(Section) && scrolledFor != Section)
-        {
-            scrolledFor = Section;
-            try
-            {
-                await Scripts.ScrollToSectionOnPhoneAsync(Section);
-            }
-            catch (JSException)
-            {
-                // Not scrolling only leaves the page at the top
-            }
-        }
-
         // Once the page is up, so a slow connection doesn't hold the rest of Settings back
         if (!accountChecking || accountLoadStarted)
         {
@@ -1243,10 +1267,9 @@
         }
     }
 
-    /// <summary>"Off", or the address of the page without https://.</summary>
+    /// <summary>"Off", or the address of the page without https://. Only shown when someone is signed in.</summary>
     private string PublicPageLine =>
-        account is not { SignedIn: true } ? Strings.PublicPage.RowDetailNeedsAccount
-        : PublicPages.Page is { } page ? (page.NamedUrl ?? page.Url).Replace("https://", "", StringComparison.OrdinalIgnoreCase)
+        PublicPages.Page is { } page ? (page.NamedUrl ?? page.Url).Replace("https://", "", StringComparison.OrdinalIgnoreCase)
         : PublicPages.Known ? Strings.Common.Off
         : Strings.PublicPage.RowDetailUnknown;
 

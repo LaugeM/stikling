@@ -573,9 +573,6 @@
   <data name="Mix_InApp" xml:space="preserve">
     <value>Gem en blanding du kan lide, under Jordblandinger, i dele, så du kan vælge den, når du ompotter.</value>
   </data>
-  <data name="SuppliesRowDetail" xml:space="preserve">
-    <value>Sådan tager du en stikling, flytter til semi-hydro, vander med væge, blander jord og klarer skadedyr</value>
-  </data>
   <data name="GroupPests" xml:space="preserve">
     <value>Skadedyr</value>
   </data>

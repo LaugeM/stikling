@@ -25,7 +25,7 @@
     <value>Udstyr</value>
   </data>
   <data name="ProductsLink" xml:space="preserve">
-    <value>Produkter</value>
+    <value>Gødning og midler</value>
   </data>
   <data name="WhatItIs" xml:space="preserve">
     <value>Hvad det er</value>
@@ -90,18 +90,6 @@
   <data name="Recipe_Other" xml:space="preserve">
     <value>{0} blandinger</value>
   </data>
-  <data name="Plan_One" xml:space="preserve">
-    <value>{0} plan</value>
-  </data>
-  <data name="Plan_Other" xml:space="preserve">
-    <value>{0} planer</value>
-  </data>
-  <data name="Problem_One" xml:space="preserve">
-    <value>{0} problem</value>
-  </data>
-  <data name="Problem_Other" xml:space="preserve">
-    <value>{0} problemer</value>
-  </data>
   <data name="PestCase_One" xml:space="preserve">
     <value>{0} sag</value>
   </data>
@@ -115,7 +103,7 @@
     <value>Udstyr · Stikling</value>
   </data>
   <data name="SuppliesIntro" xml:space="preserve">
-    <value>Sælgerne dine planter kommer fra, og de potter, blandinger og produkter du bruger, så en plante eller en behandling kan pege på dem i stedet for at du skal skrive dem igen. Lageret holder styr på hvad du har, og indkøbslisten på hvad du skal købe.</value>
+    <value>Det du køber og bruger til dine planter, samlet ét sted.</value>
   </data>
   <data name="SuppliesSellers" xml:space="preserve">
     <value>Sælgere</value>
@@ -127,31 +115,19 @@
     <value>Jordblandinger</value>
   </data>
   <data name="SuppliesProducts" xml:space="preserve">
-    <value>Produkter</value>
+    <value>Gødning og midler</value>
   </data>
   <data name="SuppliesFeeds" xml:space="preserve">
-    <value>Gødninger</value>
+    <value>Gødningsblandinger</value>
   </data>
   <data name="SuppliesRecipes" xml:space="preserve">
-    <value>Blandinger</value>
-  </data>
-  <data name="SuppliesPlans" xml:space="preserve">
-    <value>Behandlingsplaner</value>
-  </data>
-  <data name="SuppliesPestsHeading" xml:space="preserve">
-    <value>Skadedyr og behandlinger</value>
+    <value>Behandlingsopskrifter</value>
   </data>
   <data name="SuppliesGroupShopping" xml:space="preserve">
     <value>Indkøb og udgifter</value>
   </data>
   <data name="SuppliesGroupPotting" xml:space="preserve">
     <value>Potter, jord og gødning</value>
-  </data>
-  <data name="SuppliesGroupReference" xml:space="preserve">
-    <value>Guider og opslag</value>
-  </data>
-  <data name="SuppliesPestsRow" xml:space="preserve">
-    <value>Sager og problemer</value>
   </data>
   <data name="SellersNone" xml:space="preserve">
     <value>Hvor dine planter kommer fra</value>
@@ -174,29 +150,8 @@
   <data name="FeedsNone" xml:space="preserve">
     <value>Sådan fortynder du et produkt i vandet</value>
   </data>
-  <data name="PlansNone" xml:space="preserve">
-    <value>Trin du følger når du behandler skadedyr</value>
-  </data>
   <data name="RecipesNone" xml:space="preserve">
     <value>Sprays du blander på samme måde hver gang</value>
-  </data>
-  <data name="PestsNoneOpenResolved" xml:space="preserve">
-    <value>Ingen åbne, {0} løst{1}</value>
-  </data>
-  <data name="PestsNoCases" xml:space="preserve">
-    <value>Ingen sager{0}</value>
-  </data>
-  <data name="PestsNeverOpen" xml:space="preserve">
-    <value>Åbn en når du finder skadedyr, så du kan holde styr på behandlingerne</value>
-  </data>
-  <data name="PestsOpen_One" xml:space="preserve">
-    <value>{0} åben{1}</value>
-  </data>
-  <data name="PestsOpen_Other" xml:space="preserve">
-    <value>{0} åbne{1}</value>
-  </data>
-  <data name="ProblemsPart" xml:space="preserve">
-    <value>, {0}</value>
   </data>
   <data name="SellersTitle" xml:space="preserve">
     <value>Sælgere</value>
@@ -205,13 +160,13 @@
     <value>Sælgere · Stikling</value>
   </data>
   <data name="SellersIntro" xml:space="preserve">
-    <value>Alle dem dine planter kommer fra: butikker, webshops, venner og byttemarkeder. Åbn en for at se hvordan planterne derfra har klaret sig siden.</value>
+    <value>Alle dem dine planter kommer fra: butikker, webshops, venner og byttemarkeder.</value>
   </data>
   <data name="SellersEmptyTitle" xml:space="preserve">
     <value>Ingen sælgere endnu.</value>
   </data>
   <data name="SellersEmptyHint" xml:space="preserve">
-    <value>Når en plante har en sælger, kan du se den her. Vælg en under "Hvorfra" når du tilføjer en plante.</value>
+    <value>Når en plante har en sælger, kan du se den her. Vælg en under "Hvorfra" når du tilføjer en plante. Åbn en for at se hvordan planterne derfra har klaret sig siden.</value>
   </data>
   <data name="SellersYour" xml:space="preserve">
     <value>Dine sælgere</value>
@@ -385,13 +340,13 @@
     <value>Hvor meget vand dosen er til</value>
   </data>
   <data name="ProductsTitle" xml:space="preserve">
-    <value>Produkter</value>
+    <value>Gødning og midler</value>
   </data>
   <data name="ProductsPageTitle" xml:space="preserve">
-    <value>Produkter · Stikling</value>
+    <value>Gødning og midler · Stikling</value>
   </data>
   <data name="ProductsIntro" xml:space="preserve">
-    <value>Din gødning, rodnings- og vækstmidler, silica og alt andet du kommer i vandet, hver med den dosis du plejer at bruge. Når du logger gødning, er dosis udfyldt, og du kan ændre den for den ene gang. Det du har logget, beholder navn og dosis fra dengang, så det ændrer sig ikke når du retter et produkt her.</value>
+    <value>Din gødning, rodnings- og vækstmidler, silica og alt andet du kommer i vandet, hver med den dosis du plejer at bruge.</value>
   </data>
   <data name="ProductEdit" xml:space="preserve">
     <value>Rediger produkt</value>
@@ -436,7 +391,7 @@
     <value>Ingen produkter endnu.</value>
   </data>
   <data name="ProductsEmptyHint" xml:space="preserve">
-    <value>Et produkt er alt du kommer i vandet, som gødning, silica eller et rodningsmiddel. Start med den gødning du bruger mest. Et navn er nok. Dosis kan vente til du har flasken i hånden næste gang.</value>
+    <value>Et produkt er alt du kommer i vandet, som gødning, silica eller et rodningsmiddel. Start med den gødning du bruger mest. Et navn er nok. Dosis kan vente til du har flasken i hånden næste gang. Når du logger en gødning, er dosis udfyldt, og du kan ændre den for den ene gang.</value>
   </data>
   <data name="ProductsYour" xml:space="preserve">
     <value>Dine produkter</value>
@@ -466,7 +421,7 @@
     <value>Potter · Stikling</value>
   </data>
   <data name="PotsIntro" xml:space="preserve">
-    <value>De potter du har, så du kan vælge en til en plante i stedet for at skrive den igen. En inderpotte står inde i noget, en yderpotte har intet hul i bunden og har en inderpotte i sig, og nogle potter klarer sig uden noget omkring. Beholdere til stiklinger, som en boks med låg, har deres egen liste.</value>
+    <value>De potter du har, så du kan vælge en til en plante i stedet for at skrive den igen.</value>
   </data>
   <data name="PotsWhichToShow" xml:space="preserve">
     <value>Hvilke potter der vises</value>
@@ -673,7 +628,7 @@
     <value>Jordblandinger · Stikling</value>
   </data>
   <data name="MixesIntro" xml:space="preserve">
-    <value>De blandinger du selv laver, gemt under et navn. Mængder er valgfrie, så en blanding du laver på øjemål, er stadig værd at skrive ned. Skriv den ingrediens der er mest af, først. Med "Bland en batch" gemmer du en batch med dato, og kobler du ingredienserne til dine varer, bliver de trukket fra lageret.</value>
+    <value>De blandinger du selv laver, gemt under et navn.</value>
   </data>
   <data name="MixesAdd" xml:space="preserve">
     <value>Tilføj en blanding</value>
@@ -748,7 +703,7 @@
     <value>Ingen blandinger endnu.</value>
   </data>
   <data name="MixesEmptyHint" xml:space="preserve">
-    <value>Start med den du bruger mest. Et navn og en liste over hvad der er i, er nok. Mængderne kan vente til du næste gang blander en batch og skriver dem ned.</value>
+    <value>Start med den du bruger mest. Et navn og en liste over hvad der er i, er nok, med den ingrediens der er mest af først. Mængder er valgfrie, så en blanding du laver på øjemål, er også værd at gemme, og mængderne kan vente til du næste gang blander en batch. Med "Bland en batch" gemmer du en batch med dato, og kobler du ingredienserne til dine varer, bliver de trukket fra lageret.</value>
   </data>
   <data name="MixesNoLongerMixed" xml:space="preserve">
     <value>Blandes ikke længere</value>
@@ -793,13 +748,13 @@
     <value>{0} planter og stiklinger står i denne blanding. Sletter du blandingen, bliver den bare fjernet fra dem. Ellers ændres intet.</value>
   </data>
   <data name="FeedsTitle" xml:space="preserve">
-    <value>Gødninger</value>
+    <value>Gødningsblandinger</value>
   </data>
   <data name="FeedsPageTitle" xml:space="preserve">
-    <value>Gødninger · Stikling</value>
+    <value>Gødningsblandinger · Stikling</value>
   </data>
   <data name="FeedsIntro" xml:space="preserve">
-    <value>De gødninger du blander, gemt under et navn, med hvert produkts dosis i den rækkefølge de kommer i vandet. Når du logger en gødning, kopieres indholdet over på plejeposten, så når du retter en gødning her, ændrer det ikke det du allerede har logget. Tryk på Blandet en kande, når du har blandet en, så trækkes produkterne fra dit lager.</value>
+    <value>De gødninger du blander, gemt under et navn, med hvert produkts dosis i den rækkefølge de kommer i vandet.</value>
   </data>
   <data name="FeedsEdit" xml:space="preserve">
     <value>Rediger gødning</value>
@@ -847,7 +802,7 @@
     <value>Ingen gødninger endnu.</value>
   </data>
   <data name="FeedsEmptyHint" xml:space="preserve">
-    <value>En gødning er et par produkter du blander i vandet sammen, fx gødning med silica. Start med den du blander oftest. Vælg produkterne i den rækkefølge de kommer i vandet, så starter doserne ved hvert produkts sædvanlige dosis.</value>
+    <value>En gødningsblanding er et par produkter du kommer i vandet sammen, fx gødning med silica. Start med den du blander oftest. Vælg produkterne i den rækkefølge de kommer i vandet, så starter doserne ved hvert produkts sædvanlige dosis. Tryk på "Blandet en kande" når du laver en, så bliver produkterne trukket fra dit lager.</value>
   </data>
   <data name="FeedsAddProductsFirst" xml:space="preserve">
     <value>Tilføj dine produkter først</value>

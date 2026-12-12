@@ -435,4 +435,7 @@
   <data name="Dec2026Search" xml:space="preserve">
     <value>Søg finder nu appens egne sider og svar i Hjælp og åbner oven på den side du står på. Søgefeltet i Hjælp finder hele ord og viser hvor mange svar der passer.</value>
   </data>
+  <data name="Dec2026SettingsSections" xml:space="preserve">
+    <value>Indstillinger viser ét afsnit ad gangen på en telefon, og "I dag" og "Hvor du bor" er nu afsnit for sig. Udstyr har kun det du køber og bruger, og "Fjernet for nylig" har fået sin egen række.</value>
+  </data>
 </root>

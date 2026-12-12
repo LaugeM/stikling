@@ -5,13 +5,8 @@
 @inject ProductService ProductService
 @inject IFeedRepository FeedRepository
 @inject ITreatmentRecipeRepository RecipeRepository
-@inject ITreatmentPlanRepository PlanRepository
-@inject IPestCaseRepository PestCaseRepository
-@inject IPlantRepository PlantRepository
-@inject ProblemService ProblemService
 @inject SellerService SellerService
 @inject Stikling.Core.Orders.OrderService OrderService
-@inject ShelfService ShelfService
 @inject StockService StockService
 @inject UseUpSoonService UseUpSoonService
 
@@ -85,33 +80,8 @@
             <SettingsRow Href="feeds" Title="@Strings.Supplies.SuppliesFeeds" Detail="@FeedSummary">
                 <Icon><path d="M4.5 10h11v8.5a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1Z" /><path d="M8 10V8.5a2.25 2.25 0 0 1 4.5 0V10" /><path d="M15.5 13.5 21 9.5" /><path d="M4.5 12.5H3" /></Icon>
             </SettingsRow>
-        </div>
-    </section>
-
-    <section aria-labelledby="supplies-reference">
-        <h2 id="supplies-reference" class="section-label">@Strings.Supplies.SuppliesGroupReference</h2>
-        <div class="settings-rows">
-            <SettingsRow Href="guides?from=supplies" Title="@Strings.Guides.Title" Detail="@Strings.Guides.SuppliesRowDetail">
-                <Icon>@Icons.Book</Icon>
-            </SettingsRow>
-            <SettingsRow Href="shelf" Title="@Strings.Shelf.SuppliesRow" Detail="@ShelfDetail">
-                <Icon><path d="M3.5 4.5h17v15h-17Z" /><path d="M3.5 12h17" /><circle cx="8" cy="8.250" r="1.250" /><circle cx="15" cy="8.750" r="1.250" /><circle cx="11.500" cy="15.750" r="1.250" /></Icon>
-            </SettingsRow>
-        </div>
-    </section>
-
-    @* Pests has its own tab only while a case or a problem is open, so this is the way in the rest of the time *@
-    <section aria-labelledby="supplies-pests">
-        <h2 id="supplies-pests" class="section-label">@Strings.Supplies.SuppliesPestsHeading</h2>
-        <div class="settings-rows">
-            <SettingsRow Href="pests?from=supplies" Title="@Strings.Supplies.SuppliesPestsRow" Detail="@PestSummary">
-                <Icon>@Icons.Pest</Icon>
-            </SettingsRow>
             <SettingsRow Href="treatment-recipes?from=supplies" Title="@Strings.Supplies.SuppliesRecipes" Detail="@RecipeSummary">
                 <Icon><path d="M8.5 21h6a1 1 0 0 0 1-1v-7l-2-2h-4l-2 2v7a1 1 0 0 0 1 1Z" /><path d="M10.5 11V8h5.5l2.5-1.5" /><path d="M13 8V5.5" /><path d="M20.5 9.5H22M20 12h1.5" /></Icon>
-            </SettingsRow>
-            <SettingsRow Href="treatment-plans?from=supplies" Title="@Strings.Supplies.SuppliesPlans" Detail="@PlanSummary">
-                <Icon><circle cx="6" cy="6" r="2" /><circle cx="6" cy="12" r="2" /><circle cx="6" cy="18" r="2" /><path d="M11 6h9M11 12h9M11 18h6" /></Icon>
             </SettingsRow>
         </div>
     </section>
@@ -125,10 +95,6 @@
     private int ordersOnTheWay;
     private int feeds;
     private int recipes;
-    private int treatmentPlans;
-    private IReadOnlyList<PestCase> pestCases = [];
-    private int openProblems;
-    private int shelfPhotos;
     private StockView? stock;
     private IReadOnlyList<UseUpLine> useUp = [];
 
@@ -144,15 +110,10 @@
         var ordersTask = OrderService.OnTheWayCountAsync();
         var feedsTask = FeedRepository.GetAllAsync();
         var recipesTask = RecipeRepository.GetAllAsync();
-        var plansTask = PlanRepository.GetAllAsync();
-        var pestCasesTask = PestCaseRepository.GetAllAsync();
-        var shelfTask = ShelfService.CountAsync();
         var stockTask = StockService.GetAsync();
         var useUpTask = UseUpSoonService.GetAsync();
-        var plantsTask = PlantRepository.GetAllAsync();
-        var problemsTask = ProblemService.AllAsync();
         await Task.WhenAll(potsTask, mixesTask, productsTask, sellersTask, ordersTask, feedsTask, recipesTask,
-            plansTask, pestCasesTask, shelfTask, stockTask, useUpTask, plantsTask, problemsTask);
+            stockTask, useUpTask);
 
         pots = potsTask.Result;
         mixes = mixesTask.Result;
@@ -161,13 +122,8 @@
         ordersOnTheWay = ordersTask.Result;
         feeds = feedsTask.Result.Count;
         recipes = recipesTask.Result.Count;
-        treatmentPlans = plansTask.Result.Count;
-        pestCases = pestCasesTask.Result;
-        shelfPhotos = shelfTask.Result;
         stock = stockTask.Result;
         useUp = useUpTask.Result;
-        openProblems = problemsTask.Result
-            .Count(p => p.IsOpen && plantsTask.Result.Any(x => x.Id == p.SubjectId && x.InCollection));
     }
 
     private static string UseUpHref(UseUpLine line) => line.Kind switch
@@ -205,10 +161,6 @@
             return stock.RunningLow == 0 ? count : F(Strings.Stock.StockDetailLow, count, stock.RunningLow);
         }
     }
-
-    private string ShelfDetail => shelfPhotos == 0
-        ? Strings.Shelf.SuppliesNone
-        : Plural.Of(shelfPhotos, Strings.Shelf.SuppliesCount_One, Strings.Shelf.SuppliesCount_Other);
 
     private string OrdersDetail => ordersOnTheWay == 0
         ? Strings.Orders.SuppliesOrdersNone
@@ -251,22 +203,6 @@
         products.Count == 0 ? Strings.Supplies.ProductsNone : Plural.Of(products.Count, Strings.Supplies.Product_One, Strings.Supplies.Product_Other);
 
     private string FeedSummary => feeds == 0 ? Strings.Supplies.FeedsNone : Plural.Of(feeds, Strings.Supplies.Feed_One, Strings.Supplies.Feed_Other);
-
-    /// <summary>"2 open", or what a case is for when none are open, and "1 problem" for the open problems.</summary>
-    private string PestSummary => pestCases.Count(c => c.IsOpen) switch
-    {
-        0 when openProblems > 0 && pestCases.Count > 0 => F(Strings.Supplies.PestsNoneOpenResolved, pestCases.Count, ProblemsPart),
-        0 when openProblems > 0 => F(Strings.Supplies.PestsNoCases, ProblemsPart),
-        0 when pestCases.Count > 0 => F(Strings.Supplies.PestsNoneOpenResolved, pestCases.Count, ""),
-        0 => Strings.Supplies.PestsNeverOpen,
-        var open => F(open == 1 ? Strings.Supplies.PestsOpen_One : Strings.Supplies.PestsOpen_Other, open, ProblemsPart)
-    };
-
-    private string ProblemsPart => openProblems == 0 ? "" : F(Strings.Supplies.ProblemsPart,
-        Plural.Of(openProblems, Strings.Supplies.Problem_One, Strings.Supplies.Problem_Other));
-
-    private string PlanSummary =>
-        treatmentPlans == 0 ? Strings.Supplies.PlansNone : Plural.Of(treatmentPlans, Strings.Supplies.Plan_One, Strings.Supplies.Plan_Other);
 
     private string RecipeSummary =>
         recipes == 0 ? Strings.Supplies.RecipesNone : Plural.Of(recipes, Strings.Supplies.Recipe_One, Strings.Supplies.Recipe_Other);

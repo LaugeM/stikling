@@ -12,22 +12,6 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="SuppliesRow" xml:space="preserve">
-    <value>Shelf photos</value>
-    <comment>Row on the Supplies page that opens the shelf photos.</comment>
-  </data>
-  <data name="SuppliesNone" xml:space="preserve">
-    <value>A photo of a shelf with a dot on each plant</value>
-    <comment>Line under Shelf photos on the Supplies page when there are none. Says what a shelf photo is for.</comment>
-  </data>
-  <data name="SuppliesCount_One" xml:space="preserve">
-    <value>{0} shelf photo</value>
-    <comment>Line under Shelf photos on the Supplies page. {0} is how many there are.</comment>
-  </data>
-  <data name="SuppliesCount_Other" xml:space="preserve">
-    <value>{0} shelf photos</value>
-    <comment>Line under Shelf photos on the Supplies page. {0} is how many there are.</comment>
-  </data>
   <data name="ListPageTitle" xml:space="preserve">
     <value>Shelf photos · Stikling</value>
     <comment>Title of the Shelf photos page in the browser tab.</comment>

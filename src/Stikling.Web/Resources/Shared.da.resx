@@ -370,13 +370,13 @@
     <value>Jordblandinger</value>
   </data>
   <data name="SearchGroupFeeds" xml:space="preserve">
-    <value>Gødninger</value>
+    <value>Gødningsblandinger</value>
   </data>
   <data name="SearchGroupProducts" xml:space="preserve">
-    <value>Produkter</value>
+    <value>Gødning og midler</value>
   </data>
   <data name="SearchGroupRecipes" xml:space="preserve">
-    <value>Blandinger</value>
+    <value>Behandlingsopskrifter</value>
   </data>
   <data name="SearchGroupPlaces" xml:space="preserve">
     <value>Rum og pladser</value>

@@ -36,6 +36,8 @@
     }
 </div>
 
+<p class="settings-hint">@Strings.Money.Intro</p>
+
 @if (years is null)
 {
     <p class="text-body-secondary">@Strings.Shared.Loading</p>
@@ -48,8 +50,6 @@ else if (current is null)
 }
 else
 {
-    <p class="settings-hint">@Strings.Money.Intro</p>
-
     <div class="money-totals">
         <div class="money-total">
             <div class="money-total-label">@F(Strings.Money.SpentIn, current.Year)</div>

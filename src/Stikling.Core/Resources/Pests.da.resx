@@ -127,7 +127,7 @@
     <value>Skriv hvad hvert trin bruger.</value>
   </data>
   <data name="RecipeNeedsName" xml:space="preserve">
-    <value>Giv blandingen et navn.</value>
+    <value>Giv opskriften et navn.</value>
   </data>
   <data name="IngredientNeedsName" xml:space="preserve">
     <value>Hver ingrediens skal have et navn.</value>
@@ -415,7 +415,7 @@
     <value>Kun en behandling kan være en udsætning af nyttedyr, ikke et tjek, en optælling på en fælde eller et trin du har sprunget over.</value>
   </data>
   <data name="ReleaseNoRecipe" xml:space="preserve">
-    <value>En udsætning bruger ingen blanding.</value>
+    <value>En udsætning bruger ingen opskrift.</value>
   </data>
   <data name="ReleaseNeedsWhat" xml:space="preserve">
     <value>Skriv hvad der blev sat ud.</value>

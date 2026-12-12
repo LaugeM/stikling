@@ -37,7 +37,7 @@
     <value>behandlingsplan, behandling, plan, kur, sprøjte, bekæmpe</value>
   </data>
   <data name="TreatmentRecipes" xml:space="preserve">
-    <value>blanding, opskrift, hjemmelavet, sprøjtemiddel, spray, sæbevand</value>
+    <value>behandlingsopskrift, opskrift, blanding, hjemmelavet, sprøjtemiddel, spray, sæbevand</value>
   </data>
   <data name="Away" xml:space="preserve">
     <value>ferie, væk, rejse, bortrejst, pasning, plantesitter, feriepasning</value>
@@ -127,7 +127,7 @@
     <value>produkter, plejeprodukter, midler, sprøjtemiddel, gødning, neemolie</value>
   </data>
   <data name="Feeds" xml:space="preserve">
-    <value>gødning, gøde, næring, næringsstoffer, flydende gødning, plantenæring</value>
+    <value>gødningsblanding, gødning, gøde, næring, næringsstoffer, flydende gødning, plantenæring</value>
   </data>
   <data name="Dictionary" xml:space="preserve">
     <value>ordbog, planteordbog, navne, latinske navne, botaniske navne, slægter, arter</value>
@@ -177,8 +177,11 @@
   <data name="SettingsLook" xml:space="preserve">
     <value>udseende, tema, mørk tilstand, mørkt tema, sprog, tekststørrelse, skriftstørrelse</value>
   </data>
-  <data name="SettingsCare" xml:space="preserve">
-    <value>plejeindstillinger, påmindelser, vandingspåmindelse, billedpåmindelse</value>
+  <data name="SettingsToday" xml:space="preserve">
+    <value>i dag-indstillinger, påmindelser, runde, rundedage, skærm</value>
+  </data>
+  <data name="SettingsWhere" xml:space="preserve">
+    <value>hvor du bor, by, breddegrad, frost, frostdato, lys</value>
   </data>
   <data name="SettingsPlants" xml:space="preserve">
     <value>planteindstillinger, standard for planter, visning af planter</value>

@@ -286,10 +286,10 @@
     <comment>Not said is the choice ListNotSaid.</comment>
   </data>
   <data name="FeedNone" xml:space="preserve">
-    <value>Save a feed under Feeds first, then it can be given with the water here.</value>
+    <value>Save a feed on the Feed mixes page first, then it can be given with the water here.</value>
   </data>
   <data name="FeedsLink" xml:space="preserve">
-    <value>Feeds</value>
+    <value>Feed mixes</value>
     <comment>Name of the Feeds page.</comment>
   </data>
   <data name="FeedHowOften" xml:space="preserve">

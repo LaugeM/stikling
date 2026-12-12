@@ -736,7 +736,7 @@
     <value>Blanding</value>
   </data>
   <data name="TreatRecipes" xml:space="preserve">
-    <value>Blandinger</value>
+    <value>Behandlingsopskrifter</value>
   </data>
   <data name="TreatSomethingElse" xml:space="preserve">
     <value>Noget andet</value>
@@ -760,7 +760,7 @@
     <value>Laver du den samme spray hver gang? Gem den under {0}, så kan du vælge den her.</value>
   </data>
   <data name="TreatRecipesLink" xml:space="preserve">
-    <value>Blandinger</value>
+    <value>Behandlingsopskrifter</value>
   </data>
   <data name="TreatCheckNotesPlaceholder" xml:space="preserve">
     <value>fx Intet under bladene</value>
@@ -808,7 +808,7 @@
     <value>Fjern trin {0}</value>
   </data>
   <data name="PlansRecipesForStep" xml:space="preserve">
-    <value>Blandinger til trin {0}</value>
+    <value>Behandlingsopskrifter til trin {0}</value>
   </data>
   <data name="PlansWhat" xml:space="preserve">
     <value>Hvad</value>
@@ -847,16 +847,16 @@
     <value>{0}, {1} senere</value>
   </data>
   <data name="RecipesPageTitle" xml:space="preserve">
-    <value>Blandinger · Stikling</value>
+    <value>Behandlingsopskrifter · Stikling</value>
   </data>
   <data name="RecipesIntro" xml:space="preserve">
-    <value>De sprays og vandinger du selv blander, gemt under et navn. Når du logger en behandling med en af dem, kopieres indholdet over på behandlingen, så når du retter en blanding her, ændrer det ikke det du allerede har logget.</value>
+    <value>De sprays og vandinger du selv blander, gemt under et navn.</value>
   </data>
   <data name="RecipesEdit" xml:space="preserve">
-    <value>Rediger blanding</value>
+    <value>Rediger opskrift</value>
   </data>
   <data name="RecipesAdd" xml:space="preserve">
-    <value>Tilføj en blanding</value>
+    <value>Tilføj en opskrift</value>
   </data>
   <data name="RecipesNamePlaceholder" xml:space="preserve">
     <value>fx Spritspray</value>
@@ -889,16 +889,16 @@
     <value>fx Begge sider af bladene, derefter jordoverfladen</value>
   </data>
   <data name="RecipesAddButton" xml:space="preserve">
-    <value>Tilføj blanding</value>
+    <value>Tilføj opskrift</value>
   </data>
   <data name="RecipesNone" xml:space="preserve">
-    <value>Ingen blandinger endnu.</value>
+    <value>Ingen opskrifter endnu.</value>
   </data>
   <data name="RecipesNoneHint" xml:space="preserve">
     <value>Start med den spray du bruger mest. Mængder er valgfrie, så en blanding du laver på øjemål, er stadig værd at gemme.</value>
   </data>
   <data name="RecipesYours" xml:space="preserve">
-    <value>Dine blandinger</value>
+    <value>Dine opskrifter</value>
   </data>
   <data name="RecipesBottle" xml:space="preserve">
     <value>Flaske</value>

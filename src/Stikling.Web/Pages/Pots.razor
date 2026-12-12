@@ -249,10 +249,6 @@ else
     </div>
 }
 
-@* One input for the Photo link on every row, so a photo goes straight onto the pot tapped *@
-<input id="@RowInputId" type="file" accept="image/*" multiple class="visually-hidden" tabindex="-1"
-       @ref="rowInput" @onchange="AddRowPhotosAsync" disabled="@busy" />
-
 @if (loading)
 {
     <p class="text-body-secondary">@Strings.Supplies.Loading</p>
@@ -278,61 +274,23 @@ else
                 @foreach (var use in family)
                 {
                     <li id="item-@use.Pot.Id">
-                        @if (confirming == use.Pot.Id)
-                        {
-                            <div class="pot-confirm">
-                                <p>@DeleteWarning(use.Pot)</p>
-                                <div class="care-actions">
-                                    <button type="button" class="btn btn-danger btn-sm" disabled="@busy"
-                                            @onclick="() => DeleteAsync(use.Pot)">@Strings.Common.Delete</button>
-                                    <button type="button" class="btn btn-link btn-sm"
-                                            @onclick="() => confirming = null">@Strings.Common.Cancel</button>
-                                </div>
-                            </div>
-                        }
-                        else
-                        {
-                            <div class="pot-row">
-                                @if (covers.GetValueOrDefault(use.Pot.Id) is { } cover)
-                                {
-                                    <button type="button" class="pot-thumb" @onclick="() => OpenPhotosAsync(use.Pot)"
-                                            aria-label="@F(Strings.Supplies.PotsPhotosOf, use.Pot.DisplayName)" title="@F(Strings.Supplies.PotsPhotosOf, use.Pot.DisplayName)">
-                                        <PhotoImage PhotoId="cover.Id" />
-                                    </button>
-                                }
-                                else if (AnyTiles)
-                                {
-                                    <span class="pot-thumb-space" aria-hidden="true"></span>
-                                }
-                                <div class="pot-main">
-                                    <span class="pot-size">@SizeText(use.Pot)</span>
-                                    <span class="pot-about">@About(use.Pot)</span>
-                                    <span class="pot-use">@Labels.Use(use)</span>
-                                    <span class="pot-actions">
-                                        @if (use.Pot.Kind == PotKind.Inner && use.Pot.TopCm is not null)
-                                        {
-                                            <button type="button" class="btn btn-link btn-sm link-action"
-                                                    @onclick="() => OpenFit(use.Pot.Id)">@Strings.Supplies.PotFitLink</button>
-                                        }
-                                        <label class="btn btn-link btn-sm link-action" for="@RowInputId"
-                                               @onclick="() => photoTarget = use.Pot">@Strings.Supplies.PotsPhotoLink</label>
-                                        @if (stock?.OpenLineForPot(use.Pot.Id) is not null)
-                                        {
-                                            <span class="pot-on-list">@Strings.Stock.PotOnList</span>
-                                        }
-                                        else
-                                        {
-                                            <button type="button" class="btn btn-link btn-sm link-action" disabled="@busy"
-                                                    @onclick="() => AddToListAsync(use.Pot)">@Strings.Stock.PotAddToList</button>
-                                        }
-                                        <button type="button" class="btn btn-link btn-sm link-action"
-                                                @onclick="() => StartEditAsync(use.Pot)">@Strings.Common.Edit</button>
-                                        <button type="button" class="btn btn-link btn-sm link-action"
-                                                @onclick="() => ConfirmAsync(use.Pot)">@Strings.Common.Delete</button>
-                                    </span>
-                                </div>
-                            </div>
-                        }
+                        <button type="button" class="pot-row" aria-haspopup="dialog" @onclick="() => OpenSheet(use.Pot)">
+                            @if (covers.GetValueOrDefault(use.Pot.Id) is { } cover)
+                            {
+                                <span class="pot-thumb" aria-hidden="true">
+                                    <PhotoImage PhotoId="cover.Id" />
+                                </span>
+                            }
+                            else if (AnyTiles)
+                            {
+                                <span class="pot-thumb-space" aria-hidden="true"></span>
+                            }
+                            <span class="pot-main">
+                                <span class="pot-size">@SizeText(use.Pot)</span>
+                                <span class="pot-about">@About(use.Pot)</span>
+                                <span class="pot-use">@Labels.Use(use)</span>
+                            </span>
+                        </button>
                     </li>
                 }
             </ul>
@@ -343,6 +301,79 @@ else
 }
 
 <PotFitSheet Uses="uses" @bind-Open="fitOpen" StartPotId="fitStart" />
+
+@* The actions for one size. The photo input sits inside the sheet, since the page behind a modal dialog is inert *@
+<Sheet Title="@(sheetPot is { } sheet ? SizeText(sheet) : "")" @bind-Open="sheetOpen">
+    <input id="@RowInputId" type="file" accept="image/*" multiple class="visually-hidden" tabindex="-1"
+           @ref="rowInput" @onchange="AddRowPhotosAsync" disabled="@busy" />
+    @if (sheetPot is { } pot)
+    {
+        @if (confirming == pot.Id)
+        {
+            <div class="pot-confirm">
+                <p>@DeleteWarning(pot)</p>
+                <div class="care-actions">
+                    <button type="button" class="btn btn-danger btn-sm" disabled="@busy"
+                            @onclick="() => DeleteAsync(pot)">@Strings.Common.Delete</button>
+                    <button type="button" class="btn btn-link btn-sm"
+                            @onclick="() => confirming = null">@Strings.Common.Cancel</button>
+                </div>
+            </div>
+        }
+        else
+        {
+            @if (covers.GetValueOrDefault(pot.Id) is { } cover)
+            {
+                <button type="button" class="sheet-cover" @onclick="() => OpenPhotosAsync(pot)"
+                        aria-label="@F(Strings.Supplies.PotsPhotosOf, pot.DisplayName)" title="@F(Strings.Supplies.PotsPhotosOf, pot.DisplayName)">
+                    <PhotoImage PhotoId="cover.Id" />
+                </button>
+            }
+            <ul class="sheet-actions">
+                @if (pot.Kind == PotKind.Inner && pot.TopCm is not null)
+                {
+                    <li>
+                        <button type="button" class="sheet-action" @onclick="() => FitFromSheet(pot)">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Pot</svg>
+                            <span class="sheet-action-text"><b>@Strings.Supplies.PotFitLink</b></span>
+                        </button>
+                    </li>
+                }
+                <li>
+                    <label class="sheet-action" for="@RowInputId" @onclick="() => photoTarget = pot">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Photo</svg>
+                        <span class="sheet-action-text"><b>@Strings.Supplies.PotsPhotoLink</b></span>
+                    </label>
+                </li>
+                <li>
+                    @if (stock?.OpenLineForPot(pot.Id) is not null)
+                    {
+                        <span class="sheet-action pot-on-list">@Strings.Stock.PotOnList</span>
+                    }
+                    else
+                    {
+                        <button type="button" class="sheet-action" disabled="@busy" @onclick="() => AddToListAsync(pot)">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Checklist</svg>
+                            <span class="sheet-action-text"><b>@Strings.Stock.PotAddToList</b></span>
+                        </button>
+                    }
+                </li>
+                <li>
+                    <button type="button" class="sheet-action" @onclick="() => EditFromSheetAsync(pot)">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Pencil</svg>
+                        <span class="sheet-action-text"><b>@Strings.Common.Edit</b></span>
+                    </button>
+                </li>
+                <li>
+                    <button type="button" class="sheet-action danger" @onclick="() => ConfirmAsync(pot)">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Close</svg>
+                        <span class="sheet-action-text"><b>@Strings.Common.Delete</b></span>
+                    </button>
+                </li>
+            </ul>
+        }
+    }
+</Sheet>
 
 <PhotoViewer PhotoList="viewerPhotos" @bind-Index="viewerIndex" CoverPhotoId="ViewerCoverId"
              OnSetCover="SetCoverAsync" OnFrame="FrameAsync" OnDescribe="DescribeAsync" OnDelete="DeleteViewerPhotoAsync" />
@@ -398,6 +429,9 @@ else
 
     private bool googleOn;
 
+    private Pot? sheetPot;
+    private bool sheetOpen;
+
     private Pot? viewerPot;
     private IReadOnlyList<Photo> viewerPhotos = [];
     private int? viewerIndex;
@@ -418,6 +452,27 @@ else
     {
         fitStart = start;
         fitOpen = true;
+    }
+
+    /// <summary>The row for one size opens a sheet with its actions, since a phone has no room for five links on it.</summary>
+    private void OpenSheet(Pot pot)
+    {
+        confirming = null;
+        sheetPot = pot;
+        sheetOpen = true;
+    }
+
+    // The fit check starts with this size picked, as the row's own link did before the sheet
+    private void FitFromSheet(Pot pot)
+    {
+        sheetOpen = false;
+        OpenFit(pot.Id);
+    }
+
+    private async Task EditFromSheetAsync(Pot pot)
+    {
+        sheetOpen = false;
+        await StartEditAsync(pot);
     }
 
     private async Task LoadAsync()
@@ -816,6 +871,11 @@ else
             foreach (var id in await PotService.DeleteAsync(pot.Id))
                 await Photos.RemoveBytesAsync(id);
             confirming = null;
+            if (sheetPot?.Id == pot.Id)
+            {
+                sheetOpen = false;
+                sheetPot = null;
+            }
             if (editing?.Id == pot.Id)
                 await CancelAsync();
             await LoadAsync();

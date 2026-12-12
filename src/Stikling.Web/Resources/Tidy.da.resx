@@ -30,6 +30,9 @@
   <data name="Nothing" xml:space="preserve">
     <value>Der er intet at rydde op i.</value>
   </data>
+  <data name="NothingWhat" xml:space="preserve">
+    <value>Ryd op leder efter planter uden slægt, billede eller rum, stiklinger hvis moderplante er væk, planter der måske er dubletter, og tags, produkter og jordblandinger ingen bruger.</value>
+  </data>
   <data name="SectionNoGenus" xml:space="preserve">
     <value>Planter uden slægt</value>
   </data>
@@ -49,7 +52,7 @@
     <value>Tags ingen bruger</value>
   </data>
   <data name="SectionProducts" xml:space="preserve">
-    <value>Produkter ingen bruger</value>
+    <value>Gødning og midler ingen bruger</value>
   </data>
   <data name="SectionMixes" xml:space="preserve">
     <value>Jordblandinger ingen bruger</value>
@@ -221,9 +224,6 @@
   </data>
   <data name="ImportAddFailedNone" xml:space="preserve">
     <value>Stiklingerne kunne ikke tilføjes på denne enhed. Der er ikke tilføjet noget, så du kan bare prøve igen.</value>
-  </data>
-  <data name="RemovedLink" xml:space="preserve">
-    <value>Fjernet for nylig</value>
   </data>
   <data name="RemovedPageTitle" xml:space="preserve">
     <value>Fjernet for nylig · Stikling</value>
