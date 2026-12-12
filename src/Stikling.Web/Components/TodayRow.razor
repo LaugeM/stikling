@@ -1,29 +1,55 @@
 @* A row on Today that can be put off for a while without logging anything, and ticked off
    from here when it's something that can be done. The choices open under the row. *@
 
-<li class="today-row">
+<li class="today-row @(Worded ? "worded" : null)">
     <div class="today-row-main">
         @ChildContent
-        @if (OnDone.HasDelegate && CanDone)
+        @if (Worded)
         {
-            <button type="button" class="row-btn" title="@DoneLabel" aria-label="@DoneLabel" disabled="@busy" @onclick="DoneAsync" @ref="doneButton">
-                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Check</svg>
-            </button>
+            @* The buttons say what they do, and the dots hold the put-off choices *@
+            <div class="worded-actions">
+                @if (OnDone.HasDelegate && CanDone)
+                {
+                    <button type="button" class="btn btn-outline-primary btn-sm word-btn" title="@DoneLabel" aria-label="@DoneLabel" disabled="@busy" @onclick="DoneAsync" @ref="doneButton">@DoneLabel</button>
+                }
+                @if (AnswerLabel is not null && OnAnswer.HasDelegate && Access.CanEdit)
+                {
+                    <button type="button" class="btn btn-outline-primary btn-sm word-btn @(answering ? "open" : null)"
+                            aria-expanded="@(AnswerChoices is null ? null : answering ? "true" : "false")" disabled="@busy" @onclick="AnswerClickedAsync" @ref="answerButton">@AnswerLabel</button>
+                }
+                @* Putting off is a record of its own, which only someone who can change the collection can send *@
+                @if (Access.CanEdit)
+                {
+                    <button type="button" class="row-btn @(choosing ? "open" : null)" title="@DotsLabel" aria-label="@DotsLabel"
+                            aria-expanded="@(choosing ? "true" : "false")" disabled="@busy" @onclick="TogglePutOff" @ref="putOffButton">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.More</svg>
+                    </button>
+                }
+            </div>
         }
-        @if (AnswerLabel is not null && OnAnswer.HasDelegate && Access.CanEdit)
+        else
         {
-            <button type="button" class="row-btn @(answering ? "open" : null)" title="@AnswerLabel" aria-label="@AnswerLabel"
-                    aria-expanded="@(AnswerChoices is null ? null : answering ? "true" : "false")" disabled="@busy" @onclick="AnswerClickedAsync" @ref="answerButton">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4c3 3.5 5.5 6.3 5.5 9.5a5.5 5.5 0 0 1-11 0C6.5 10.3 9 7.5 12 4Z" /></svg>
-            </button>
-        }
-        @* Putting off is a record of its own, which only someone who can change the collection can send *@
-        @if (Access.CanEdit)
-        {
-            <button type="button" class="row-btn @(choosing ? "open" : null)" title="@Strings.Care.TodayRowPutOff" aria-label="@Strings.Care.TodayRowPutOff"
-                    aria-expanded="@(choosing ? "true" : "false")" disabled="@busy" @onclick="TogglePutOff" @ref="putOffButton">
-                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Clock</svg>
-            </button>
+            @if (OnDone.HasDelegate && CanDone)
+            {
+                <button type="button" class="row-btn" title="@DoneLabel" aria-label="@DoneLabel" disabled="@busy" @onclick="DoneAsync" @ref="doneButton">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Check</svg>
+                </button>
+            }
+            @if (AnswerLabel is not null && OnAnswer.HasDelegate && Access.CanEdit)
+            {
+                <button type="button" class="row-btn @(answering ? "open" : null)" title="@AnswerLabel" aria-label="@AnswerLabel"
+                        aria-expanded="@(AnswerChoices is null ? null : answering ? "true" : "false")" disabled="@busy" @onclick="AnswerClickedAsync" @ref="answerButton">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4c3 3.5 5.5 6.3 5.5 9.5a5.5 5.5 0 0 1-11 0C6.5 10.3 9 7.5 12 4Z" /></svg>
+                </button>
+            }
+            @* Putting off is a record of its own, which only someone who can change the collection can send *@
+            @if (Access.CanEdit)
+            {
+                <button type="button" class="row-btn @(choosing ? "open" : null)" title="@Strings.Care.TodayRowPutOff" aria-label="@Strings.Care.TodayRowPutOff"
+                        aria-expanded="@(choosing ? "true" : "false")" disabled="@busy" @onclick="TogglePutOff" @ref="putOffButton">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Clock</svg>
+                </button>
+            }
         }
     </div>
     @if (answering && AnswerChoices is not null)
@@ -46,7 +72,7 @@
     @if (choosing)
     {
         <div class="put-off" role="group" aria-label="@Strings.Care.TodayRowPutOffUntil">
-            <span class="put-off-label">@Strings.Care.TodayRowPutOff</span>
+            <span class="put-off-label">@(Worded ? Strings.Care.TodayLater : Strings.Care.TodayRowPutOff)</span>
             @foreach (var days in PutOffs.Days)
             {
                 <button type="button" class="chip" disabled="@busy" @onclick="() => PutOffAsync(days)">@Label(days)</button>
@@ -69,6 +95,19 @@
     /// <summary>The tick logs care, which a helper can do. Otherwise it changes something only an editor can.</summary>
     [Parameter]
     public bool DoneIsCare { get; set; }
+
+    /// <summary>
+    /// The done and answer buttons carry their words and the put-off choices sit behind a dots button,
+    /// as on the water rows on Today. Without it the row renders the icon buttons.
+    /// </summary>
+    [Parameter]
+    public bool Worded { get; set; }
+
+    /// <summary>What the dots button says to a screen reader in <see cref="Worded"/> mode, e.g. "More for Fern".</summary>
+    [Parameter]
+    public string? MoreLabel { get; set; }
+
+    private string DotsLabel => MoreLabel ?? Strings.Care.TodayRowPutOff;
 
     private bool CanDone => Access.CanEdit || (DoneIsCare && Access.CanLog);
 

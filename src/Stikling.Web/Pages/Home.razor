@@ -45,7 +45,23 @@
 <div class="@(loaded && !FirstRun ? "page-full" : null)">
 <div class="page-heading">
     <h1>@Strings.Care.TodayTitle</h1>
-    <span class="today-date">@TextCulture.Date(Today, Strings.Care.TodayLongDayFormat)</span>
+    <div class="today-heading-links">
+        @if (loaded && !sections.Away && !Easy && (sections.WateringOn || data.CareIntervals.Count > 0))
+        {
+            <a class="today-heading-link" href="week">
+                @Strings.Care.WeekTitle
+                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.ChevronRightSmall</svg>
+            </a>
+        }
+        @if (loaded && Access.CanEdit && !sections.Away)
+        {
+            <a class="today-heading-link" href="away?from=today">
+                @Strings.Care.GoingAway
+                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.ChevronRightSmall</svg>
+            </a>
+        }
+        <span class="today-date">@TextCulture.Date(Today, Strings.Care.TodayLongDayFormat)</span>
+    </div>
 </div>
 <OpenCollectionLine />
 
@@ -108,9 +124,17 @@ else
         <div class="today-hard">
             @if (!Easy)
             {
-                <button type="button" class="btn btn-outline-primary btn-sm" disabled="@easyBusy" @onclick="StartEasyDayAsync">@Strings.Care.TodayEasyDay</button>
+                <div class="today-hard-item">
+                    <button type="button" class="btn btn-link btn-sm" disabled="@easyBusy" @onclick="StartEasyDayAsync">@Strings.Care.TodayEasyDay</button>
+                    <span class="today-hard-hint">@Strings.Care.TodayEasyDayHint</span>
+                </div>
             }
-            <IfCan Log><a class="btn btn-outline-primary btn-sm" href="today/one-plant">@Strings.Care.TodayOnePlant</a></IfCan>
+            <IfCan Log>
+            <div class="today-hard-item">
+                <a class="btn btn-link btn-sm" href="today/one-plant">@Strings.Care.TodayOnePlant</a>
+                <span class="today-hard-hint">@Strings.Care.TodayOnePlantHint</span>
+            </div>
+            </IfCan>
         </div>
     }
 
@@ -682,40 +706,55 @@ else
         </section>
     }
 
-    @if (!sections.Away && !sections.Holding && (sections.WaterNow.Count > 0 || sections.WaterComing.Count > 0 || NextRoundWaterLine is not null))
+    @if (!sections.Away && !sections.Holding && (sections.WaterNow.Count > 0 || sections.WaterComing.Count > 0 || NextRoundWaterLine is not null || waterDone.Count > 0))
     {
         var now = sections.WaterNow;
         var coming = sections.WaterComing;
+        var nowIds = WaterRowIds(true).ToList();
+        var comingIds = WaterRowIds(false).ToList();
         <section class="today-section">
             <div class="today-section-head">
                 <h2 tabindex="-1" @ref="waterHeading">@Strings.Care.TodayWater</h2>
-                <div class="today-head-links">
-                    <IfCan Log>
-                    <a class="today-go-round" href="water">
-                        @Strings.Care.WaterTitle
-                        <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.ChevronRightSmall</svg>
-                    </a>
-                    </IfCan>
-                    @if (now.Count >= 2 && Access.CanLog)
+            </div>
+            @if (waterUndoError is not null)
+            {
+                <div class="alert alert-danger py-2 px-3" role="alert">@waterUndoError</div>
+            }
+            @if (now.Count > 0)
+            {
+                <div class="round-card">
+                    <div class="round-card-text">
+                        <p class="round-card-title">@Plural.Of(now.Count, Strings.Care.RoundPlantsToCheck_One, Strings.Care.RoundPlantsToCheck_Other)</p>
+                        @{
+                            var quiet = new List<string>();
+                            if (WateringText.SeasonNote(now) is { } seasonNote)
+                                quiet.Add(seasonNote);
+                            if (NextRoundWaterLine is { } nextRoundInCard)
+                                quiet.Add(nextRoundInCard);
+                        }
+                        @if (quiet.Count > 0)
+                        {
+                            <p class="round-card-quiet">@string.Join(" · ", quiet)</p>
+                        }
+                    </div>
+                    @if (Access.CanLog)
                     {
-                        <a class="today-go-round" href="round/due">
-                            @Strings.Care.TodayGoRoundThese
-                            <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.ChevronRightSmall</svg>
-                        </a>
+                        <button type="button" class="btn btn-primary round-card-start" @onclick="OpenRoundSheet">@Strings.Care.RoundStart</button>
                     }
                 </div>
-            </div>
-            @if (NextRoundWaterLine is { } nextRound)
+            }
+            else if (NextRoundWaterLine is { } nextRoundOnly)
             {
-                <p class="today-next-round">
-                    <span>@nextRound</span>
-                    <IfCan Log>
-                    <a class="today-go-round" href="round/next">
-                        @Strings.Care.TodayGoRoundNow
-                        <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.ChevronRightSmall</svg>
-                    </a>
-                    </IfCan>
-                </p>
+                @* On the days between round days, the card says what waits and lets the round be done early *@
+                <div class="round-card">
+                    <div class="round-card-text">
+                        <p class="round-card-quiet">@nextRoundOnly</p>
+                    </div>
+                    @if (Access.CanLog)
+                    {
+                        <a class="btn btn-outline-primary round-card-start" href="round/next">@Strings.Care.TodayGoRoundNow</a>
+                    }
+                </div>
             }
             @if (now.Any(d => d.Guess.Form == WateringForm.TopWatered && d.Guess.Mode != WateringMode.Meter))
             {
@@ -733,24 +772,68 @@ else
                     </ul>
                 </details>
             }
-            @if (now.Count > 0)
+            @if (nowIds.Count > 0)
             {
-                <ul class="item-list">
-                    @foreach (var due in now)
+                <ul class="item-list water-list">
+                    @foreach (var id in nowIds)
                     {
-                        <WaterDueRow @key="due.Plant.Id" @ref="waterRows[due.Plant.Id]" Due="due" Today="Today" OnDone="() => WaterDoneAsync(due)"
-                                     OnAnswer="reading => NotYetAsync(due, reading)" OnPutOff="days => PutOffWaterAsync(due, days)" />
+                        if (waterDone.TryGetValue(id, out var doneNow))
+                        {
+                            <li class="today-row worded" @key="id">
+                                <div class="today-row-main">
+                                    <a class="item-card" href="plants/@id?from=today" aria-label="@CardSentences.TodayWaterRow(doneNow.Due.Plant.DisplayName, WateringText.Row(doneNow.Due, Today))">
+                                        <SubjectThumb Subject="doneNow.Due.Plant" />
+                                        <div class="item-text">
+                                            <div class="item-name">@doneNow.Due.Plant.DisplayName</div>
+                                            <div class="item-meta">
+                                                <span class="water-done-line"><svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Check</svg>@WaterDoneLine(doneNow)</span>
+                                            </div>
+                                        </div>
+                                    </a>
+                                    <div class="worded-actions">
+                                        <button type="button" class="btn btn-outline-primary btn-sm word-btn" @ref="waterUndoButtons[id]" @onclick="() => WaterUndoAsync(id)">@Strings.Care.CardUndo</button>
+                                    </div>
+                                </div>
+                            </li>
+                        }
+                        else if (now.FirstOrDefault(d => d.Plant.Id == id) is { } due)
+                        {
+                            <WaterDueRow @key="id" @ref="waterRows[id]" Due="due" Today="Today" OnDone="() => WaterDoneAsync(due)"
+                                         OnAnswer="reading => NotYetAsync(due, reading)" OnPutOff="days => PutOffWaterAsync(due, days)" />
+                        }
                     }
                 </ul>
             }
-            @if (coming.Count > 0)
+            @if (comingIds.Count > 0)
             {
                 <h3 class="today-subhead">@Strings.Care.TodayComingUp</h3>
-                <ul class="item-list">
-                    @foreach (var due in coming)
+                <ul class="item-list water-list">
+                    @foreach (var id in comingIds)
                     {
-                        <WaterDueRow @key="due.Plant.Id" @ref="waterRows[due.Plant.Id]" Due="due" Today="Today" OnDone="() => WaterDoneAsync(due)"
-                                     OnAnswer="reading => NotYetAsync(due, reading)" OnPutOff="days => PutOffWaterAsync(due, days)" />
+                        if (waterDone.TryGetValue(id, out var doneComing))
+                        {
+                            <li class="today-row worded" @key="id">
+                                <div class="today-row-main">
+                                    <a class="item-card" href="plants/@id?from=today" aria-label="@CardSentences.TodayWaterRow(doneComing.Due.Plant.DisplayName, WateringText.Row(doneComing.Due, Today))">
+                                        <SubjectThumb Subject="doneComing.Due.Plant" />
+                                        <div class="item-text">
+                                            <div class="item-name">@doneComing.Due.Plant.DisplayName</div>
+                                            <div class="item-meta">
+                                                <span class="water-done-line"><svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Check</svg>@WaterDoneLine(doneComing)</span>
+                                            </div>
+                                        </div>
+                                    </a>
+                                    <div class="worded-actions">
+                                        <button type="button" class="btn btn-outline-primary btn-sm word-btn" @ref="waterUndoButtons[id]" @onclick="() => WaterUndoAsync(id)">@Strings.Care.CardUndo</button>
+                                    </div>
+                                </div>
+                            </li>
+                        }
+                        else if (coming.FirstOrDefault(d => d.Plant.Id == id) is { } due)
+                        {
+                            <WaterDueRow @key="id" @ref="waterRows[id]" Due="due" Today="Today" OnDone="() => WaterDoneAsync(due)"
+                                         OnAnswer="reading => NotYetAsync(due, reading)" OnPutOff="days => PutOffWaterAsync(due, days)" />
+                        }
                     }
                 </ul>
             }
@@ -794,16 +877,6 @@ else
         </section>
     }
 
-    @if (!sections.Away && !Easy && (sections.WateringOn || data.CareIntervals.Count > 0))
-    {
-        <p class="today-week">
-            <a class="today-go-round" href="week">
-                @Strings.Care.WeekTitle
-                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.ChevronRightSmall</svg>
-            </a>
-        </p>
-    }
-
     @if (!sections.Away && !sections.Holding && sections.WaterChanges.Count > 0)
     {
         <section class="today-section water-changes">
@@ -836,6 +909,37 @@ else
                     </li>
                 }
             </ul>
+        </section>
+    }
+
+    @if (!Easy && !sections.Away && sections.PhotoRoundShows)
+    {
+        <section class="today-section photo-section">
+            <ul class="item-list">
+                <TodayRow OnPutOff="days => PutOffAsync(PutOffs.PhotoRound, Today.AddDays(days))"
+                          SkipLabel="@Strings.Care.TodaySkipMonth" OnSkip="() => PutOffAsync(PutOffs.PhotoRound, PhotoRound.NextRound(Today))">
+                    <div class="item-card photo-start">
+                        <div class="item-thumb" aria-hidden="true">
+                            <svg viewBox="0 0 24 24">@Icons.Camera</svg>
+                        </div>
+                        <div class="item-text">
+                            <div class="item-name">@Plural.Of(sections.PhotosDue.Count, Strings.Care.TodayPhotosToTake_One, Strings.Care.TodayPhotosToTake_Other)</div>
+                            <div class="item-meta">@(F(Strings.Care.TodayPhotosFor, TextCulture.Date(Today, Strings.Care.TodayMonthFormat)))</div>
+                        </div>
+                        <button type="button" class="btn btn-outline-primary btn-sm photo-start-btn" aria-expanded="@(showRound ? "true" : "false")"
+                                aria-controls="photo-round" @onclick="() => showRound = !showRound">@Strings.Care.WaterStart</button>
+                    </div>
+                </TodayRow>
+            </ul>
+            @if (showRound)
+            {
+                <ul class="item-list photo-round" id="photo-round">
+                    @foreach (var due in sections.PhotosDue)
+                    {
+                        <PhotoRoundRow @key="due.Subject.Id" Due="due" OnTaken="LoadAsync" />
+                    }
+                </ul>
+            }
         </section>
     }
 
@@ -902,6 +1006,29 @@ else
     @if (!Easy)
     {
     <div class="today-rest">
+    <section class="today-section lately-section">
+        <h2>@Strings.Care.TodayLately</h2>
+        @if (recent.Count == 0)
+        {
+            <p class="text-body-secondary mb-0">@Strings.Care.TodayLatelyEmpty</p>
+        }
+        else
+        {
+            <ul class="activity-list">
+                @foreach (var entry in recent)
+                {
+                    <li>
+                        <a href="@LinkTo(entry)">
+                            <span class="activity-subject">@NameOf(entry)</span>
+                            <span class="activity-text">@Summary(entry)</span>
+                        </a>
+                        <span class="activity-day">@DayLabel(entry.OccurredAt)</span>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+
     @if (memory is not null)
     {
         <section class="today-section memory">
@@ -991,68 +1118,15 @@ else
                 </div>
                 <div class="year-promo-text">
                     <p>@yearFigures</p>
-                    <a class="btn btn-primary" href="year/@yearSeason">@Strings.Care.TodaySeeYear</a>
+                    <div class="year-promo-actions">
+                        <a class="btn btn-primary" href="year/@yearSeason">@Strings.Care.TodaySeeYear</a>
+                        <button type="button" class="btn btn-link btn-sm link-action" @onclick="HideYearAsync">@Strings.Care.TodayHideYear</button>
+                    </div>
                 </div>
             </div>
-            <button type="button" class="btn btn-link btn-sm link-action year-hide" @onclick="HideYearAsync">@Strings.Care.TodayHideYear</button>
             <canvas @ref="yearCanvas" hidden aria-hidden="true"></canvas>
         </section>
     }
-
-    @if (!sections.Away && sections.PhotoRoundShows)
-    {
-        <section class="today-section">
-            <h2>@Strings.Care.TodayPhotos</h2>
-            <ul class="item-list">
-                <TodayRow OnPutOff="days => PutOffAsync(PutOffs.PhotoRound, Today.AddDays(days))"
-                          SkipLabel="@Strings.Care.TodaySkipMonth" OnSkip="() => PutOffAsync(PutOffs.PhotoRound, PhotoRound.NextRound(Today))">
-                    <button type="button" class="item-card round-toggle" aria-expanded="@(showRound ? "true" : "false")"
-                            aria-controls="photo-round" @onclick="() => showRound = !showRound">
-                        <div class="item-thumb" aria-hidden="true">
-                            <svg viewBox="0 0 24 24">@Icons.Camera</svg>
-                        </div>
-                        <div class="item-text">
-                            <div class="item-name">@Plural.Of(sections.PhotosDue.Count, Strings.Care.TodayPhotosToTake_One, Strings.Care.TodayPhotosToTake_Other)</div>
-                            <div class="item-meta">@(F(Strings.Care.TodayPhotosFor, TextCulture.Date(Today, Strings.Care.TodayMonthFormat)))</div>
-                        </div>
-                        <svg class="round-chevron" viewBox="0 0 24 24" aria-hidden="true">@Icons.ChevronDown</svg>
-                    </button>
-                </TodayRow>
-            </ul>
-            @if (showRound)
-            {
-                <ul class="item-list photo-round" id="photo-round">
-                    @foreach (var due in sections.PhotosDue)
-                    {
-                        <PhotoRoundRow @key="due.Subject.Id" Due="due" OnTaken="LoadAsync" />
-                    }
-                </ul>
-            }
-        </section>
-    }
-
-    <section class="today-section">
-        <h2>@Strings.Care.TodayLately</h2>
-        @if (recent.Count == 0)
-        {
-            <p class="text-body-secondary mb-0">@Strings.Care.TodayLatelyEmpty</p>
-        }
-        else
-        {
-            <ul class="activity-list">
-                @foreach (var entry in recent)
-                {
-                    <li>
-                        <a href="@LinkTo(entry)">
-                            <span class="activity-subject">@NameOf(entry)</span>
-                            <span class="activity-text">@Summary(entry)</span>
-                        </a>
-                        <span class="activity-day">@DayLabel(entry.OccurredAt)</span>
-                    </li>
-                }
-            </ul>
-        }
-    </section>
 
     @if (yearTitle is null)
     {
@@ -1061,6 +1135,69 @@ else
     </div>
     }
     </div>
+
+    <Sheet Title="@Strings.Care.RoundStart" Open="roundSheet" OpenChanged="open => roundSheet = open">
+        <div class="sheet-section round-sheet">
+            <p class="sheet-group-label">@Strings.Care.RoundWhich</p>
+            <ul class="sheet-actions">
+                <li>
+                    <label class="sheet-action" for="round-which-due">
+                        <input type="radio" class="form-check-input" name="round-which" id="round-which-due"
+                               checked="@(roundWhich == "due")" @onchange='() => roundWhich = "due"' />
+                        <span class="sheet-action-text"><b>@(F(Strings.Care.RoundDueNow, sections.WaterNow.Count))</b></span>
+                    </label>
+                </li>
+                @if (RoundRooms.Count > 0)
+                {
+                    <li>
+                        <label class="sheet-action" for="round-which-room">
+                            <input type="radio" class="form-check-input" name="round-which" id="round-which-room"
+                                   checked="@(roundWhich == "room")" @onchange='() => roundWhich = "room"' />
+                            <span class="sheet-action-text"><b>@Strings.Care.RoundARoom</b></span>
+                        </label>
+                        @if (roundWhich == "room")
+                        {
+                            <select class="form-control form-control-sm round-room-select" aria-label="@Strings.Care.RoundARoom" @bind="roundRoom">
+                                @foreach (var room in RoundRooms)
+                                {
+                                    <option value="@room.Id">@room.Name</option>
+                                }
+                            </select>
+                        }
+                    </li>
+                }
+                <li>
+                    <label class="sheet-action @(roundOneAtATime ? "sheet-action-disabled" : null)" for="round-which-all">
+                        <input type="radio" class="form-check-input" name="round-which" id="round-which-all"
+                               disabled="@roundOneAtATime" checked="@(roundWhich == "all")" @onchange='() => roundWhich = "all"' />
+                        <span class="sheet-action-text"><b>@Strings.Care.RoundAll</b></span>
+                    </label>
+                </li>
+            </ul>
+        </div>
+        <div class="sheet-section round-sheet">
+            <p class="sheet-group-label">@Strings.Care.RoundHow</p>
+            <ul class="sheet-actions">
+                <li>
+                    <label class="sheet-action" for="round-how-list">
+                        <input type="radio" class="form-check-input" name="round-how" id="round-how-list"
+                               checked="@(!roundOneAtATime)" @onchange="() => roundOneAtATime = false" />
+                        <span class="sheet-action-text"><b>@Strings.Care.RoundAsList</b><small>@Strings.Care.RoundListHint</small></span>
+                    </label>
+                </li>
+                <li>
+                    <label class="sheet-action" for="round-how-one">
+                        <input type="radio" class="form-check-input" name="round-how" id="round-how-one"
+                               checked="@roundOneAtATime" @onchange="PickOneAtATime" />
+                        <span class="sheet-action-text"><b>@Strings.Care.RoundOneAtATime</b><small>@Strings.Care.RoundOneHint</small></span>
+                    </label>
+                </li>
+            </ul>
+        </div>
+        <div class="form-actions">
+            <button type="button" class="btn btn-primary" @onclick="StartRound">@Strings.Care.WaterStart</button>
+        </div>
+    </Sheet>
 
     <Sheet Title="@Strings.Care.TodayHowDoesItLookTitle" Open="looking is not null" OpenChanged="open => { if (!open) looking = null; }">
         @if (looking is not null)
@@ -1177,8 +1314,8 @@ else
     private ElementReference careHeading;
     private ElementReference outerPotHeading;
     private ElementReference waterChangesHeading;
-    private readonly Dictionary<Guid, WaterDueRow> waterRows = [];
     private readonly Dictionary<string, CareIntervalCard> careCards = [];
+    private readonly Dictionary<Guid, ElementReference> waterUndoButtons = [];
     private readonly Dictionary<Guid, ElementReference> emptiedButtons = [];
     private readonly Dictionary<Guid, ElementReference> waterChangedButtons = [];
 
@@ -1219,8 +1356,88 @@ else
     private List<Guid> WaterIds =>
         [.. sections.WaterNow.Select(d => d.Plant.Id), .. sections.WaterComing.Select(d => d.Plant.Id)];
 
-    private void FocusAfterWater(Guid id, List<Guid> before) =>
-        FocusAfterLeaving(id, before, WaterIds, next => waterRows.TryGetValue(next, out var row) ? () => row.FocusAsync().AsTask() : null, waterHeading);
+    private readonly Dictionary<Guid, WaterDueRow> waterRows = [];
+
+    // After an answer the row stays where it was, so focus goes to its Fortryd button
+    private void FocusAfterAnswer(Guid id) =>
+        focusAfter = () => ButtonOf(waterUndoButtons)(id) is { } focus ? focus() : FocusAsync(waterHeading);
+
+    // What was answered on a water row: the row stays in place with a Fortryd button, and this is what taking it back needs
+    private enum WaterAnswerKind { Watered, NotYet, PutOff }
+
+    private sealed record WaterDoneRecord(WateringDue Due, WaterAnswerKind Answer, Guid? EntryId, Guid? ReadingEntryId, string? PutOffKey, DateOnly? PutOffUntil);
+
+    private readonly Dictionary<Guid, WaterDoneRecord> waterDone = [];
+    private string? waterUndoError;
+
+    // The order the water rows were shown in, so an answered row keeps its place
+    private List<Guid> waterOrder = [];
+
+    // The ids to show in one of the water lists, answered rows still at their old index
+    private IEnumerable<Guid> WaterRowIds(bool nowList)
+    {
+        var shown = (nowList ? sections.WaterNow : sections.WaterComing).Select(d => d.Plant.Id).ToHashSet();
+        var ids = new List<Guid>();
+        // A done row stays in the list it was answered in, also when the answer moved the plant to the other list
+        foreach (var id in waterOrder)
+        {
+            var inThis = waterDone.TryGetValue(id, out var done) ? done.Due.DueNow == nowList : shown.Contains(id);
+            if (inThis)
+                ids.Add(id);
+        }
+        foreach (var id in shown)
+            if (!ids.Contains(id) && !waterDone.ContainsKey(id))
+                ids.Add(id);
+        return ids;
+    }
+
+    // What a done row says was done: the word of the answer, or the day it was put off until
+    private string WaterDoneLine(WaterDoneRecord done) => done.Answer switch
+    {
+        WaterAnswerKind.Watered => WateringText.DoneLabel(done.Due.Guess.Form),
+        WaterAnswerKind.NotYet => WateringText.NotYetLabel(done.Due.Guess.Form),
+        _ => F(Strings.Care.TodayPutOffDay, NextRoundName(done.PutOffUntil ?? Today)),
+    };
+
+    // The Start the round sheet: which plants, and how
+    private bool roundSheet;
+    private string roundWhich = "due";
+    private Guid? roundRoom;
+    private bool roundOneAtATime;
+
+    private IReadOnlyList<PassRoom> RoundRooms => WateringPass.Rooms(plants, data.Places, propagations);
+
+    private void OpenRoundSheet()
+    {
+        roundRoom ??= RoundRooms.FirstOrDefault()?.Id;
+        roundSheet = true;
+    }
+
+    private void PickOneAtATime()
+    {
+        roundOneAtATime = true;
+        // There is no round of all plants one at a time, so the pick moves to the due plants
+        if (roundWhich == "all")
+            roundWhich = "due";
+    }
+
+    // Where Start in the round sheet goes
+    private void StartRound()
+    {
+        roundSheet = false;
+        var href = roundOneAtATime
+            // Plants with no room have no round of their own, so they get the list
+            ? roundWhich == "room" && roundRoom is { } oneRoom
+                ? oneRoom == Guid.Empty ? $"water?room={oneRoom}" : $"round/{oneRoom}"
+                : "round/due"
+            : roundWhich switch
+            {
+                "room" when roundRoom is { } room => $"water?room={room}",
+                "all" => "water",
+                _ => "water?due=true",
+            };
+        Navigation.NavigateTo(href);
+    }
 
     private IEnumerable<IntervalGroup> CareGroups => sections.CareNow.Concat(sections.CareComing);
 
@@ -1409,6 +1626,13 @@ else
     private void Recompute()
     {
         sections = TodaySections.For(data, Today, Time, sections.CareItems).Shown();
+        // The water rows keep the order they were shown in, with answered rows still in their place
+        var shown = WaterIds;
+        var ordered = waterOrder.Where(id => shown.Contains(id) || waterDone.ContainsKey(id)).ToList();
+        foreach (var id in shown)
+            if (!ordered.Contains(id))
+                ordered.Add(id);
+        waterOrder = ordered;
         WatchOuterPot();
     }
 
@@ -1462,7 +1686,10 @@ else
         propagations = data.Propagations;
         active = propagations.Where(p => p.IsActive).ToList();
         careDone.Clear();
+        waterDone.Clear();
+        waterUndoError = null;
         sections = TodaySections.For(data, Today, Time).Shown();
+        waterOrder = WaterIds;
         WatchOuterPot();
         // The pollen card needs the flowerings and crosses only when there is pollen to offer
         allPollen = await PollenBook.GetAllAsync();
@@ -1728,36 +1955,88 @@ else
 
     private async Task WaterDoneAsync(WateringDue due)
     {
-        var before = WaterIds;
-        await Answers.WaterAsync(due.Plant.Id, due.Guess.Form, Labels.For);
+        waterUndoError = null;
+        var entry = await Answers.WaterAsync(due.Plant.Id, due.Guess.Form, Labels.For);
+        waterDone[due.Plant.Id] = new WaterDoneRecord(due, WaterAnswerKind.Watered, entry.Id, null, null, null);
         await WateringAnsweredAsync();
         Announcer.Say(F(Strings.Care.WaterWateredAnnounce, due.Plant.DisplayName, WateringText.DoneLabel(due.Guess.Form).ToLowerInvariant()));
-        FocusAfterWater(due.Plant.Id, before);
+        FocusAfterAnswer(due.Plant.Id);
     }
 
     private async Task PutOffWaterAsync(WateringDue due, int days)
     {
-        var before = WaterIds;
-        await PutOffAsync(PutOffs.Water(due.Plant.Id, due.Guess.LastWatered), Today.AddDays(days));
+        waterUndoError = null;
+        var key = PutOffs.Water(due.Plant.Id, due.Guess.LastWatered);
+        var until = Today.AddDays(days);
+        waterDone[due.Plant.Id] = new WaterDoneRecord(due, WaterAnswerKind.PutOff, null, null, key, until);
+        await PutOffAsync(key, until);
         Announcer.Say(F(Strings.Care.TodayPutOffAnnounce, due.Plant.DisplayName));
-        FocusAfterWater(due.Plant.Id, before);
+        FocusAfterAnswer(due.Plant.Id);
     }
 
     // "Still wet" with a meter reading, or "No meter" / "Not yet" with none
     private async Task NotYetAsync(WateringDue due, int? reading)
     {
-        var before = WaterIds;
-        var putOffAfter = due.Guess.Form == WateringForm.Reservoir
-            ? await Answers.ReservoirAsync(due.Plant, due.Guess, reading, Labels.For)
-            : await Answers.NotYetAsync(due.Plant, due.Guess, reading, logReading: true, Labels.For);
+        waterUndoError = null;
+        Guid? readingEntryId = null;
+        (string Key, DateOnly Until)? putOffAfter;
+        if (due.Guess.Form == WateringForm.Reservoir)
+        {
+            putOffAfter = await Answers.ReservoirAsync(due.Plant, due.Guess, reading, Labels.For);
+        }
+        else
+        {
+            // The reading is logged here, so Fortryd can take it back again
+            if (reading is { } value)
+                readingEntryId = (await Answers.ReadingAsync(due.Plant.Id, value, null, Labels.For)).Id;
+            putOffAfter = await Answers.NotYetAsync(due.Plant, due.Guess, reading, logReading: false, Labels.For);
+        }
         if (putOffAfter is { } putOff)
             data.PutOffs.PutOff(putOff.Key, putOff.Until);
 
+        waterDone[due.Plant.Id] = new WaterDoneRecord(due, WaterAnswerKind.NotYet, null, readingEntryId, putOffAfter?.Key, putOffAfter?.Until);
         await WateringAnsweredAsync();
-        Announcer.Say(reading is { } value && due.Guess.Form == WateringForm.TopWatered
-            ? F(Strings.Care.WaterReads, due.Plant.DisplayName, value)
+        Announcer.Say(reading is { } logged && due.Guess.Form == WateringForm.TopWatered
+            ? F(Strings.Care.WaterReads, due.Plant.DisplayName, logged)
             : F(Strings.Care.TodayNotYetAnnounce, due.Plant.DisplayName));
-        FocusAfterWater(due.Plant.Id, before);
+        FocusAfterAnswer(due.Plant.Id);
+    }
+
+    // Takes back what was answered on a water row; the row becomes a plain water row again
+    private async Task WaterUndoAsync(Guid plantId)
+    {
+        if (!waterDone.TryGetValue(plantId, out var done))
+            return;
+        waterUndoError = null;
+        try
+        {
+            if (done.Answer == WaterAnswerKind.Watered)
+            {
+                if (done.EntryId is { } entryId)
+                    await Care.UndoWateringAsync(entryId);
+            }
+            else
+            {
+                // A meter reading logged with the answer goes away again; a reservoir level stays
+                if (done.ReadingEntryId is { } readingId)
+                    await Care.DeleteAsync(readingId);
+                if (done.PutOffKey is { } key)
+                {
+                    data.PutOffs.PutOff(key, Today);
+                    await PutOffService.PutOffAsync(key, Today);
+                }
+            }
+            waterDone.Remove(plantId);
+            await WateringAnsweredAsync();
+            Announcer.Say(F(Strings.Care.WaterUndone, done.Due.Plant.DisplayName));
+            // The Fortryd button is gone, so focus goes back to the row's own buttons when it is still listed
+            focusAfter = () => waterRows.TryGetValue(plantId, out var row) ? row.FocusAsync().AsTask() : FocusAsync(waterHeading);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Undoing a water answer from Today failed");
+            waterUndoError = F(Strings.Care.TodayCareUndoFailed, ex.Message);
+        }
     }
 
     private IReadOnlyList<PollenView> allPollen = [];

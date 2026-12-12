@@ -16,6 +16,7 @@
 @inject RoomService RoomService
 @inject SettingsService SettingsService
 @inject PutOffService PutOffService
+@inject TodayService TodayService
 @inject WateringAnswers Answers
 @inject CareService Care
 @inject DeviceFiles Device
@@ -71,8 +72,8 @@ else if (stage == Stage.Rooms)
         }
     </div>
 
-    <div class="pass-actions">
-        <button type="button" class="btn btn-outline-primary" disabled="@(picked.Count == 0)" @onclick="StartAsync">@Strings.Care.WaterStart</button>
+    <div class="pass-actions pass-start">
+        <button type="button" class="btn @(picked.Count > 0 ? "btn-primary" : "btn-outline-primary")" disabled="@(picked.Count == 0)" @onclick="StartAsync">@Strings.Care.WaterStart</button>
     </div>
 }
 else if (showDone)
@@ -250,6 +251,9 @@ else
     private List<Guid> picked = [];
     private IReadOnlyList<PassGroup> groups = [];
 
+    // Set when the page was opened with due=true: the pass is the plants due now, not a room's
+    private List<Guid>? duePlants;
+
     // Only kept for this visit: plants answered Dry by feel (nothing is stored for it), the feeds
     // changed on a row, the rows being saved and the rows with the feed picker open
     private readonly HashSet<Guid> dryByFeel = [];
@@ -266,6 +270,16 @@ else
     [SupplyParameterFromQuery(Name = "from")]
     public string? From { get; set; }
 
+    // From the Start the round card on Today: start straight away with the plants due now
+    [Parameter]
+    [SupplyParameterFromQuery(Name = "due")]
+    public bool? Due { get; set; }
+
+    // Or with one room picked, and the pass started
+    [Parameter]
+    [SupplyParameterFromQuery(Name = "room")]
+    public Guid? Room { get; set; }
+
     private DateOnly Today => Time.Today();
 
     private bool FromPlants => From == "plants";
@@ -277,9 +291,26 @@ else
     protected override async Task OnInitializedAsync()
     {
         await LoadAsync();
-        picked = Remembered(await Device.GetAsync(RoomsKey));
-        SkipRooms();
-        Compute();
+        if (Due == true)
+        {
+            // The plants Today lists under Water now, as they are shown there
+            var today = await TodayService.LoadAsync();
+            duePlants = [.. TodaySections.For(today, Today, Time).Shown().WaterNow.Select(d => d.Plant.Id)];
+            stage = Stage.Plants;
+            Compute();
+        }
+        else if (Room is { } room && rooms.Any(r => r.Id == room))
+        {
+            picked = [room];
+            stage = Stage.Plants;
+            Compute();
+        }
+        else
+        {
+            picked = Remembered(await Device.GetAsync(RoomsKey));
+            SkipRooms();
+            Compute();
+        }
         loaded = true;
     }
 
@@ -366,7 +397,7 @@ else
         await LoadAsync();
         picked = [.. picked.Where(id => rooms.Any(r => r.Id == id))];
         SkipRooms();
-        if (rooms.Count > 1 && picked.Count == 0)
+        if (duePlants is null && rooms.Count > 1 && picked.Count == 0)
             stage = Stage.Rooms;
         Compute();
     }
@@ -381,7 +412,9 @@ else
     }
 
     private void Compute() =>
-        groups = WateringPass.Rows(picked, plants, careLogs, feeds, id => pots.GetValueOrDefault(id), places, Time, putOffs, propagations, cuttingLogs);
+        groups = duePlants is { } due
+            ? WateringPass.ByPlantIds(due, plants, careLogs, feeds, id => pots.GetValueOrDefault(id), Time, putOffs)
+            : WateringPass.Rows(picked, plants, careLogs, feeds, id => pots.GetValueOrDefault(id), places, Time, putOffs, propagations, cuttingLogs);
 
     // The remembered rooms, in the order they were picked, leaving out the ones that are gone
     private List<Guid> Remembered(string? value) =>
@@ -432,6 +465,8 @@ else
     private void ChangeRooms()
     {
         status = null;
+        // Picking rooms leaves the due plants from ?due=true behind, so Start uses the rooms picked
+        duePlants = null;
         stage = Stage.Rooms;
     }
 

@@ -138,6 +138,35 @@ public static class WateringPass
         return groups;
     }
 
+    /// <summary>
+    /// The plants with the given ids in one group, in the order given, for a pass started from Today's
+    /// list of plants to check now, without picking rooms first.
+    /// </summary>
+    /// <param name="plantIds">The plants to pass, in the order to walk them.</param>
+    /// <param name="feeds">Every feed, for the one a plant gets with its watering.</param>
+    /// <param name="pot">Finds a pot by id, to see whether it waters itself.</param>
+    /// <param name="putOffs">What is put off on Today, to tell a plant answered "Still damp" earlier today.</param>
+    public static IReadOnlyList<PassGroup> ByPlantIds(
+        IReadOnlyList<Guid> plantIds,
+        IEnumerable<Plant> plants,
+        IEnumerable<CareLog> logs,
+        IEnumerable<Feed> feeds,
+        Func<Guid, Pot?>? pot,
+        TimeProvider time,
+        PutOffs? putOffs = null)
+    {
+        var today = time.Today();
+        var active = Active(plants).ToDictionary(p => p.Id);
+        var careByPlant = logs.Where(l => !l.IsDeleted).ToLookup(l => l.PlantId);
+        var feedById = feeds.Where(f => !f.IsDeleted).GroupBy(f => f.Id).ToDictionary(g => g.Key, g => g.First());
+
+        var rows = plantIds
+            .Where(id => active.ContainsKey(id))
+            .Select(id => RowOf(active[id], careByPlant[id].ToList(), feedById, pot, putOffs, today))
+            .ToList();
+        return [new PassGroup(NoRoom, Strings.Care.PassDueNow, rows)];
+    }
+
     private static PassRow RowOf(
         Plant plant, List<CareLog> care, Dictionary<Guid, Feed> feeds, Func<Guid, Pot?>? pot, PutOffs? putOffs, DateOnly today)
     {

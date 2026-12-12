@@ -1,0 +1,37 @@
+/* A worded row, on the water rows on Today: the buttons carry their words, and from about 30rem
+   wide the card and the buttons share one line. Narrower, the buttons sit in a row under the
+   card's text, left-aligned with the name. */
+.today-row.worded {
+    container-type: inline-size;
+}
+
+.today-row.worded .today-row-main {
+    flex-wrap: wrap;
+}
+
+/* The card's padding (0.7rem), thumbnail (3.5rem) and their gap (0.85rem), so the buttons line up with the name */
+.today-row.worded .worded-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    flex: 1 1 100%;
+    margin-top: 0.25rem;
+    margin-left: 5.05rem;
+}
+
+.today-row.worded .word-btn {
+    min-height: 2.75rem;
+}
+
+@container (min-width: 30rem) {
+    .today-row.worded .today-row-main {
+        flex-wrap: nowrap;
+    }
+
+    .today-row.worded .worded-actions {
+        flex: 0 0 auto;
+        margin-top: 0;
+        margin-left: 0;
+    }
+}

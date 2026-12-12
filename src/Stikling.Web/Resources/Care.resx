@@ -2122,4 +2122,99 @@
     <value>Other</value>
     <comment>Chip in the care sheet, beside the feeds in the collection, for a product that is picked one by one instead.</comment>
   </data>
+  <data name="GoingAway" xml:space="preserve">
+    <value>Going away?</value>
+    <comment>Link in the heading on Today and the week page, to set the dates away.</comment>
+  </data>
+  <data name="TodayEasyDayHint" xml:space="preserve">
+    <value>Only what can't wait</value>
+    <comment>The quiet line under the Easy day button on Today.</comment>
+  </data>
+  <data name="TodayOnePlantHint" xml:space="preserve">
+    <value>One plant to look at, no list</value>
+    <comment>The quiet line under the Just one plant button on Today.</comment>
+  </data>
+  <data name="RoundPlantsToCheck_One" xml:space="preserve">
+    <value>{0} plant to check for water</value>
+    <comment>The bold line on the Start the round card on Today. {0} is a number.</comment>
+  </data>
+  <data name="RoundPlantsToCheck_Other" xml:space="preserve">
+    <value>{0} plants to check for water</value>
+  </data>
+  <data name="RoundStart" xml:space="preserve">
+    <value>Start the round</value>
+    <comment>The primary button on the card at the top of Water on Today.</comment>
+  </data>
+  <data name="RoundWhich" xml:space="preserve">
+    <value>Which plants</value>
+    <comment>A group label in the Start the round sheet on Today.</comment>
+  </data>
+  <data name="RoundDueNow" xml:space="preserve">
+    <value>The ones to check now ({0})</value>
+    <comment>A choice in the Start the round sheet on Today. {0} is a number.</comment>
+  </data>
+  <data name="RoundARoom" xml:space="preserve">
+    <value>A room</value>
+    <comment>A choice in the Start the round sheet on Today.</comment>
+  </data>
+  <data name="RoundAll" xml:space="preserve">
+    <value>All plants</value>
+    <comment>A choice in the Start the round sheet on Today.</comment>
+  </data>
+  <data name="RoundHow" xml:space="preserve">
+    <value>How</value>
+    <comment>A group label in the Start the round sheet on Today.</comment>
+  </data>
+  <data name="RoundAsList" xml:space="preserve">
+    <value>A list with the meter</value>
+    <comment>A choice in the Start the round sheet on Today.</comment>
+  </data>
+  <data name="RoundListHint" xml:space="preserve">
+    <value>Quick, room by room</value>
+    <comment>The hint under "A list with the meter" in the Start the round sheet.</comment>
+  </data>
+  <data name="RoundOneAtATime" xml:space="preserve">
+    <value>One plant at a time</value>
+    <comment>A choice in the Start the round sheet on Today.</comment>
+  </data>
+  <data name="RoundOneHint" xml:space="preserve">
+    <value>With photos and notes</value>
+    <comment>The hint under "One plant at a time" in the Start the round sheet.</comment>
+  </data>
+  <data name="WateringRowShortReading" xml:space="preserve">
+    <value>reading {0}</value>
+    <comment>One fact under a plant's name on Today. {0} is the meter's number.</comment>
+  </data>
+  <data name="WateringRowShortMeter" xml:space="preserve">
+    <value>check with the meter</value>
+    <comment>One fact under a plant's name on Today, for a plant whose reading the meter gives.</comment>
+  </data>
+  <data name="TodayMoreFor" xml:space="preserve">
+    <value>More for {0}</value>
+    <comment>What the dots button on a water row on Today says to a screen reader. {0} is the plant's name.</comment>
+  </data>
+  <data name="TodayLater" xml:space="preserve">
+    <value>Later</value>
+    <comment>The label of the put-off choices under a water row on Today.</comment>
+  </data>
+  <data name="TodayPutOffDay" xml:space="preserve">
+    <value>Put off until {0}</value>
+    <comment>The done line on a water row on Today. {0} is a day.</comment>
+  </data>
+  <data name="WeekNothing" xml:space="preserve">
+    <value>Nothing</value>
+    <comment>What a day with nothing on it says on the week page.</comment>
+  </data>
+  <data name="WeekTodayCount" xml:space="preserve">
+    <value>Today · {0}</value>
+    <comment>The summary of the folded Today column on the week page. {0} is a number of rows.</comment>
+  </data>
+  <data name="OnePlantLead" xml:space="preserve">
+    <value>A plant you haven't looked at in a while. See how it is, and log what it needs.</value>
+    <comment>The quiet lead line under the heading on Just one plant.</comment>
+  </data>
+  <data name="OnePlantNote" xml:space="preserve">
+    <value>Note</value>
+    <comment>A button under the card on Just one plant, to the plant's notes.</comment>
+  </data>
 </root>
