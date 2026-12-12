@@ -23,7 +23,7 @@ else if (home.Rooms.Count == 0)
     <h1>@Strings.HomeMap.HomeTitle</h1>
     <div class="empty-state mt-3">
         <p>@Strings.HomeMap.HomeNoRooms</p>
-        <IfCan Edit><a class="btn btn-outline-primary mt-3" href="rooms-and-tags">@Strings.HomeMap.HomeAddRooms</a></IfCan>
+        <IfCan Edit><a class="btn btn-outline-primary mt-3" href="rooms">@Strings.HomeMap.HomeAddRooms</a></IfCan>
     </div>
 }
 else
@@ -84,6 +84,7 @@ else
     private (string Href, string Label) back = ("", Strings.Layout.Today);
 
     private int loadGeneration; // bumped on every parameter set, so a load that finishes late is dropped
+    private bool sentOn; // a home with one room has already been sent to that room's map
 
     protected override async Task OnParametersSetAsync()
     {
@@ -104,6 +105,19 @@ else
             asked = (cutting.ListName, cuttingId, $"propagations/{cuttingId}");
         if (gen != loadGeneration)
             return;
+
+        // One room is a map of a single box, so it goes straight to that room's map, which is the same drawing
+        // with the card and the list the map of one room has. Only once, so the page the address now points at
+        // isn't sent on again.
+        if (scene.Rooms.Count == 1 && !sentOn)
+        {
+            sentOn = true;
+            var query = PlantId is { } shownPlant ? $"?plant={shownPlant}"
+                : PropagationId is { } shownCutting ? $"?propagation={shownCutting}"
+                : "";
+            Navigation.NavigateTo($"rooms/{scene.Rooms[0].Room.Id}/map{query}", replace: true);
+            return;
+        }
 
         home = scene;
         subject = asked is { } a ? (a.Name, a.Id) : null;

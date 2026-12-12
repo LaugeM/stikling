@@ -73,7 +73,7 @@
     <comment>Answer to "Where are the settings?" on the Help page. Keep the HTML tags where they are. Replaces {0} in the answer it belongs to.</comment>
   </data>
   <data name="WhereSettingsA1" xml:space="preserve">
-    <value>Under &lt;em&gt;More&lt;/em&gt; at the bottom of the screen, or at the bottom of the menu on a wide screen. That is where you {0}save a backup and pick light or dark. The rooms and tags you add or rename are under Rooms, and the pots, soil mixes and products you use are under Supplies.</value>
+    <value>Under &lt;em&gt;More&lt;/em&gt; at the bottom of the screen, or at the bottom of the menu on a wide screen. That is where you {0}save a backup and pick light or dark. The rooms you add or rename are under Rooms, the tags under Tags, and the pots, soil mixes and products you use are under Supplies.</value>
     <comment>Answer to "Where are the settings?" on the Help page. Keep the HTML tags where they are. {0} is filled in by the page.</comment>
   </data>
   <data name="SeeStiklingMadeQ" xml:space="preserve">
@@ -501,7 +501,7 @@
     <comment>Question in the "Plants" part of the Help page.</comment>
   </data>
   <data name="RoomsSpotsWorkA1" xml:space="preserve">
-    <value>A room is where a plant lives, and a spot is a place inside it, like "Living room / On top of the PC". Pick one you have used before so the same room doesn't end up with two names. Filtering the plant list by a room includes its spots. Under Rooms and tags on the Rooms page, you can add a room or spot before any plant is in it, rename or merge them, remove one that is empty, and mark one as having a grow light or as outdoors. Each room and spot also has a page of its own, with a note and photos, and its grow lights, windows and light check.</value>
+    <value>A room is where a plant lives, and a spot is a place inside it, like "Living room / On top of the PC". Pick one you have used before so the same room doesn't end up with two names. Filtering the plant list by a room includes its spots. On the Rooms page you can add a room before any plant is in it. Each room and spot has a page of its own: its plants grouped by the spot they stand in, and under About the room, the note, the light and climate, the grow lights, the windows and whether it is outdoors. The menu behind the dots at the top adds a spot or a photo, renames the place, and removes it while it is empty.</value>
     <comment>Answer to "How do rooms and spots work?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="HappensWhenPlantDiesOrQ" xml:space="preserve">
@@ -609,7 +609,7 @@
     <comment>Question in the "Plants" part of the Help page.</comment>
   </data>
   <data name="ReminderKnowAboutSeasonsGrowA1" xml:space="preserve">
-    <value>Yes. Plants drink less as the days get shorter, so when the days are shortening the reminder leans later for a plant that has no light on it, and it uses the same weeks of earlier years when you have them. A plant under a grow light doesn't slow down in winter, so mark the room or spot as having one under Rooms and tags on the Rooms page. Plants there are left out of the seasons. It also keeps the stretches a plant is dormant apart from the rest, so a plant's slow winter doesn't make the reminder late in spring.</value>
+    <value>Yes. Plants drink less as the days get shorter, so when the days are shortening the reminder leans later for a plant that has no light on it, and it uses the same weeks of earlier years when you have them. A plant under a grow light doesn't slow down in winter, so add a grow light under About the room on the room or spot's page. Plants there are left out of the seasons. It also keeps the stretches a plant is dormant apart from the rest, so a plant's slow winter doesn't make the reminder late in spring.</value>
     <comment>Answer to "Does the reminder know about the seasons and grow lights?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="TagsForQ" xml:space="preserve">
@@ -617,7 +617,7 @@
     <comment>Question in the "Plants" part of the Help page.</comment>
   </data>
   <data name="TagsForA1" xml:space="preserve">
-    <value>Your own labels, like "variegated", "rare" or "for swap". Picking tags on the plant list shows the plants that have all of them, and tapping a tag on a plant's page does the same. You can make a tag under Rooms and tags on the Rooms page, by picking the plants it goes on. There a tag can also be renamed, or merged into another one. Adding or removing a tag is written on the plant's history, so a tag like "flowering" still shows when it started and when you took it off.</value>
+    <value>Your own labels, like "variegated", "rare" or "for swap". Picking tags on the plant list shows the plants that have all of them, and tapping a tag on a plant's page does the same. You can make a tag under Tags in Settings, by picking the plants it goes on. There a tag can also be renamed, or merged into another one. Adding or removing a tag is written on the plant's history, so a tag like "flowering" still shows when it started and when you took it off.</value>
     <comment>Answer to "What are tags for?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="KeepPlantAtTopListQ" xml:space="preserve">
@@ -1009,7 +1009,7 @@
     <comment>Question in the "Today" part of the Help page.</comment>
   </data>
   <data name="GoRoundRoomA1" xml:space="preserve">
-    <value>Open a room from Today's round, tap &lt;em&gt;Go round these&lt;/em&gt; under Water on Today, filter the Plants list to a room and tap &lt;em&gt;Go round&lt;/em&gt;, or tap &lt;em&gt;Go round&lt;/em&gt; on a room under Rooms and tags. Each plant gets a card with a meter reading, &lt;em&gt;Watered&lt;/em&gt;, &lt;em&gt;Looked over&lt;/em&gt;, a photo, or &lt;em&gt;Skip&lt;/em&gt;. The propagations come after the plants. A plant marked as needing a hand says so on its card.</value>
+    <value>Open a room from Today's round, tap &lt;em&gt;Go round these&lt;/em&gt; under Water on Today, filter the Plants list to a room and tap &lt;em&gt;Go round&lt;/em&gt;, or tap &lt;em&gt;Go round&lt;/em&gt; at the top of a room's page. Each plant gets a card with a meter reading, &lt;em&gt;Watered&lt;/em&gt;, &lt;em&gt;Looked over&lt;/em&gt;, a photo, or &lt;em&gt;Skip&lt;/em&gt;. The propagations come after the plants. A plant marked as needing a hand says so on its card.</value>
     <comment>Answer to "How do I go round a room?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="GoRoundRoomA2" xml:space="preserve">
@@ -1388,7 +1388,7 @@
     <comment>Question in the "Pests and problems" part of the Help page.</comment>
   </data>
   <data name="AboutPlantsThatWereOutsideA1" xml:space="preserve">
-    <value>Mark the balcony or garden as outdoors under Rooms and tags on the Rooms page. A spot in an outdoor room counts too. When you move a plant from there to an indoor room, Stikling offers to put it in quarantine and to log a check for pests. This works from the plant's edit page and when you move several plants at once from the Plants list. It only asks when a plant moves, never on a date.</value>
+    <value>Mark the balcony or garden as outdoors under About the room on its page. A spot in an outdoor room counts too. When you move a plant from there to an indoor room, Stikling offers to put it in quarantine and to log a check for pests. This works from the plant's edit page and when you move several plants at once from the Plants list. It only asks when a plant moves, never on a date.</value>
     <comment>Answer to "What about plants that were outside for the summer?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="CheckNeighboursMeanQ" xml:space="preserve">
@@ -1900,7 +1900,7 @@
     <comment>Question on the Help page.</comment>
   </data>
   <data name="RoomPageA1" xml:space="preserve">
-    <value>Every room and spot has a page with its photos, a note about what the place is like, its grow lights, windows and light check, the plants and cuttings that stand there and, for a room, its spots. Open it from Rooms and tags on the Rooms page, from Location on a plant or a cutting, or from the Plants list when a room or spot is picked. Near the top, &lt;em&gt;Map of the room&lt;/em&gt; shows where everything stands. The note and the photos belong to the room or spot, not to a plant, so they stay when the plants change. Renaming or removing a room is still done under Rooms and tags.</value>
+    <value>Every room and spot has a page with its photos, its plants and cuttings grouped by the spot they stand in, and, folded away under &lt;em&gt;About the room&lt;/em&gt; at the end, the note about what the place is like, the light and climate, the grow lights, the windows and whether it is outdoors. Open it from the Rooms page, from Location on a plant or a cutting, or from the Plants list when a room or spot is picked. &lt;em&gt;Map&lt;/em&gt; at the top shows where everything stands. The note and the photos belong to the room or spot, not to a plant, so they stay when the plants change. The menu behind the dots at the top adds a spot or a photo, renames the place and removes it while it is empty.</value>
     <comment>Answer to "What is a room's page?" on the Help page.</comment>
   </data>
   <data name="HomeMapQ" xml:space="preserve">
@@ -1908,7 +1908,7 @@
     <comment>Question on the Help page.</comment>
   </data>
   <data name="HomeMapA1" xml:space="preserve">
-    <value>Yes. Every room has a map with the plants drawn where they stand. Open it with &lt;em&gt;Map of the room&lt;/em&gt; near the top of a room's or spot's page, or with &lt;em&gt;Show on map&lt;/em&gt; on a plant, which goes straight to it. Look at the room in &lt;em&gt;3D&lt;/em&gt;, from above with &lt;em&gt;Flat&lt;/em&gt; or one wall at a time with &lt;em&gt;Wall&lt;/em&gt;, and use &lt;em&gt;Turn&lt;/em&gt; to see it from another side. Tap a spot to get closer, then tap a plant to see its name and open its page. &lt;em&gt;Whole room&lt;/em&gt; takes you back out. The list next to the drawing has every spot with the plants on it, and under &lt;em&gt;Elsewhere in the room&lt;/em&gt; the ones that are on no spot. When a spot has more than 12 plants, the drawing shows 12 and says how many more there are.</value>
+    <value>Yes. Every room has a map with the plants drawn where they stand. Open it with &lt;em&gt;Map&lt;/em&gt; at the top of a room's or spot's page, or with &lt;em&gt;Show on map&lt;/em&gt; on a plant, which goes straight to it. Look at the room in &lt;em&gt;3D&lt;/em&gt;, from above with &lt;em&gt;Flat&lt;/em&gt; or one wall at a time with &lt;em&gt;Wall&lt;/em&gt;, and use &lt;em&gt;Turn&lt;/em&gt; to see it from another side. Tap a spot to get closer, then tap a plant to see its name and open its page. &lt;em&gt;Whole room&lt;/em&gt; takes you back out. The list next to the drawing has every spot with the plants on it, and under &lt;em&gt;Elsewhere in the room&lt;/em&gt; the ones that are on no spot. When a spot has more than 12 plants, the drawing shows 12 and says how many more there are.</value>
     <comment>Answer to "Can I see where the plants stand in a room?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="HomeMapA2" xml:space="preserve">
@@ -1947,7 +1947,7 @@
     <value>We moved house. What do I do?</value>
   </data>
   <data name="MovingHouseA1" xml:space="preserve">
-    <value>Open Rooms and tags on the Rooms page and tap &lt;em&gt;We moved house&lt;/em&gt;. Pick the day you moved, then say what happens to each room. What is in a room can go to a new room that you name, the room itself can come along, like a plant cabinet, or its plants can wait to be placed later. A room with nothing in it comes along or is left behind. Nothing is deleted: a room you leave behind is kept under &lt;em&gt;Before the move&lt;/em&gt;, with its history and photos.</value>
+    <value>Open the Rooms page and tap &lt;em&gt;We moved house&lt;/em&gt;. Pick the day you moved, then say what happens to each room. What is in a room can go to a new room that you name, the room itself can come along, like a plant cabinet, or its plants can wait to be placed later. A room with nothing in it comes along or is left behind. Nothing is deleted: a room you leave behind is kept under &lt;em&gt;Before the move&lt;/em&gt;, with its history and photos.</value>
     <comment>Answer to "We moved house. What do I do?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="MovingHouseA2" xml:space="preserve">
@@ -1955,7 +1955,7 @@
     <comment>Answer to "We moved house. What do I do?" on the Help page.</comment>
   </data>
   <data name="MovingHouseA3" xml:space="preserve">
-    <value>What you chose to place later shows on Today, under &lt;em&gt;Worth a look&lt;/em&gt;, and at the top of Rooms and tags as plants still to place. Open it to pick a room for each one, or to move everything from an old room at once. Nothing moves until you save. A room from before the move is left out when you pick a room for a plant, and from Today's round and Go round. Open it from &lt;em&gt;Before the move&lt;/em&gt; and tap &lt;em&gt;Use this room again&lt;/em&gt; if you moved back.</value>
+    <value>What you chose to place later shows on Today, under &lt;em&gt;Worth a look&lt;/em&gt;, and at the top of the Rooms page as plants still to place. Open it to pick a room for each one, or to move everything from an old room at once. Nothing moves until you save. A room from before the move is left out when you pick a room for a plant, and from Today's round and Go round. Open it from &lt;em&gt;Before the move&lt;/em&gt; and tap &lt;em&gt;Use this room again&lt;/em&gt; if you moved back.</value>
     <comment>Answer to "We moved house. What do I do?" on the Help page.</comment>
   </data>
   <data name="SpotHistoryQ" xml:space="preserve">
@@ -1963,7 +1963,7 @@
     <comment>Question on the Help page.</comment>
   </data>
   <data name="SpotHistoryA1" xml:space="preserve">
-    <value>Yes. Under Rooms and tags on the Rooms page, History on a room or spot lists the plants that have stood there, for how long, and whether each is still there, moved on, died there or left from there. It comes from the room changes in each plant's history, so nothing extra has to be entered. History lines keep the name a room had at the time, so a stay from before a rename shows when another line says which room the old name was. A plant added with no move logged counts from the day it was added. The list only says what happened and doesn't rate the place.</value>
+    <value>Yes. On a room or spot's page, &lt;em&gt;What has lived here&lt;/em&gt; in the menu behind the dots at the top lists the plants that have stood there, for how long, and whether each is still there, moved on, died there or left from there. It comes from the room changes in each plant's history, so nothing extra has to be entered. History lines keep the name a room had at the time, so a stay from before a rename shows when another line says which room the old name was. A plant added with no move logged counts from the day it was added. The list only says what happened and doesn't rate the place.</value>
     <comment>Answer to "Can I see which plants have stood in a room?" on the Help page.</comment>
   </data>
   <data name="CanIShowMyWholeCollectionQ" xml:space="preserve">

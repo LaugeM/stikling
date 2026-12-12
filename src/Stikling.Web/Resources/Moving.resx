@@ -18,7 +18,7 @@
   </data>
   <data name="Title" xml:space="preserve">
     <value>We moved house</value>
-    <comment>Heading of the move house page, opened from Rooms and tags.</comment>
+    <comment>Heading of the move house page, opened from the Rooms page.</comment>
   </data>
   <data name="StepOf" xml:space="preserve">
     <value>Step {0} of {1}</value>
@@ -185,7 +185,7 @@
     <comment>Button after saving that opens the page for placing what is left.</comment>
   </data>
   <data name="DoneBack" xml:space="preserve">
-    <value>Back to Rooms and tags</value>
+    <value>Back to Rooms</value>
     <comment>Link after saving.</comment>
   </data>
   <data name="NoRooms" xml:space="preserve">
@@ -193,16 +193,16 @@
     <comment>Empty state of the move page.</comment>
   </data>
   <data name="NoRoomsHint" xml:space="preserve">
-    <value>Add the rooms you lived in on Rooms and tags first, then come back to say where everything went.</value>
+    <value>Add the rooms you lived in on the Rooms page first, then come back to say where everything went.</value>
     <comment>Under the empty state of the move page.</comment>
   </data>
   <data name="StillToPlace_One" xml:space="preserve">
     <value>{0} plant or propagation still to place after the move</value>
-    <comment>Card on Today and line on Rooms and tags, when {0} is 1.</comment>
+    <comment>Card on Today and line on the Rooms page, when {0} is 1.</comment>
   </data>
   <data name="StillToPlace_Other" xml:space="preserve">
     <value>{0} plants and propagations still to place after the move</value>
-    <comment>Card on Today and line on Rooms and tags.</comment>
+    <comment>Card on Today and line on the Rooms page.</comment>
   </data>
   <data name="StillToPlaceDetail" xml:space="preserve">
     <value>Pick a room for each</value>
@@ -210,15 +210,15 @@
   </data>
   <data name="RowTitle" xml:space="preserve">
     <value>We moved house</value>
-    <comment>Row on Rooms and tags that opens the move.</comment>
+    <comment>Row on the Rooms page that opens the move.</comment>
   </data>
   <data name="RowDetail" xml:space="preserve">
     <value>Say where everything went and keep the old rooms</value>
-    <comment>Under the row on Rooms and tags.</comment>
+    <comment>Under the row on the Rooms page.</comment>
   </data>
   <data name="BeforeTheMove" xml:space="preserve">
     <value>Before the move</value>
-    <comment>Heading on Rooms and tags over the rooms left behind in a move.</comment>
+    <comment>Heading on the Rooms page over the rooms left behind in a move.</comment>
   </data>
   <data name="BeforeTheMoveHint" xml:space="preserve">
     <value>Rooms you left behind. They are kept with their history and photos.</value>
@@ -293,7 +293,7 @@
     <comment>Shown on the place page when there is no room in use.</comment>
   </data>
   <data name="PlaceNoRoomsHint" xml:space="preserve">
-    <value>Add a room on Rooms and tags first.</value>
+    <value>Add a room on the Rooms page first.</value>
     <comment>Under the line above.</comment>
   </data>
   <data name="TlKindMovedHouse" xml:space="preserve">

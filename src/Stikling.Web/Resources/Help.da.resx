@@ -58,7 +58,7 @@
     <value>logger ind, </value>
   </data>
   <data name="WhereSettingsA1" xml:space="preserve">
-    <value>Under &lt;em&gt;Mere&lt;/em&gt; nederst på skærmen, eller nederst i menuen på en bred skærm. Det er der du {0}gemmer en sikkerhedskopi og vælger lyst eller mørkt tema. Rum og tags tilføjer og omdøber du under Rum, og dine potter, jordblandinger og produkter finder du under Udstyr.</value>
+    <value>Under &lt;em&gt;Mere&lt;/em&gt; nederst på skærmen, eller nederst i menuen på en bred skærm. Det er der du {0}gemmer en sikkerhedskopi og vælger lyst eller mørkt tema. Rum tilføjer og omdøber du under Rum, tags under Tags, og dine potter, jordblandinger og produkter finder du under Udstyr.</value>
   </data>
   <data name="SeeStiklingMadeQ" xml:space="preserve">
     <value>Kan jeg se hvordan Stikling er lavet?</value>
@@ -379,7 +379,7 @@
     <value>Hvordan virker rum og pladser?</value>
   </data>
   <data name="RoomsSpotsWorkA1" xml:space="preserve">
-    <value>Et rum er der hvor en plante bor, og en plads er et sted i rummet, fx "Stue / Oven på computeren". Vælg et rum du har brugt før, så det samme rum ikke ender med to navne. Filtrerer du plantelisten efter et rum, kommer dets pladser med. Under Rum og tags på siden Rum kan du tilføje et rum eller en plads før der står planter i det, omdøbe eller slå dem sammen, fjerne et der er tomt, og markere at der er vækstlys, eller at det er udendørs. Hvert rum og hver plads har også en side med en note og billeder, vækstlys, vinduer og lystjek.</value>
+    <value>Et rum er der hvor en plante bor, og en plads er et sted i rummet, fx "Stue / Oven på computeren". Vælg et rum du har brugt før, så det samme rum ikke ender med to navne. Filtrerer du plantelisten efter et rum, kommer dets pladser med. På siden Rum kan du tilføje et rum før der står planter i det. Hvert rum og hver plads har sin egen side, hvor planterne er samlet under den plads de står på. Under "Om rummet" finder du noten, lys og klima, vækstlys, vinduer og om stedet er udendørs. Med menuen under de tre prikker øverst kan du tilføje en plads eller et billede, omdøbe stedet og fjerne det, så længe der ikke står noget.</value>
   </data>
   <data name="HappensWhenPlantDiesOrQ" xml:space="preserve">
     <value>Hvad sker der når en plante dør, eller jeg giver den væk?</value>
@@ -460,13 +460,13 @@
     <value>Ved påmindelsen noget om årstider og vækstlys?</value>
   </data>
   <data name="ReminderKnowAboutSeasonsGrowA1" xml:space="preserve">
-    <value>Ja. Planter drikker mindre når dagene bliver kortere, så i den tid af året venter påmindelsen lidt længere med en plante uden vækstlys, og den bruger de samme uger fra tidligere år når den har dem. En plante under vækstlys går ikke ned i tempo om vinteren, så markér rummet eller pladsen som et med vækstlys under Rum og tags på siden Rum. Planter der står der, holdes uden for årstiderne. Den holder også de perioder hvor en plante hviler, adskilt fra resten, så en langsom vinter ikke gør påmindelsen for sen om foråret.</value>
+    <value>Ja. Planter drikker mindre når dagene bliver kortere, så i den tid af året venter påmindelsen lidt længere med en plante uden vækstlys, og den bruger de samme uger fra tidligere år når den har dem. En plante under vækstlys går ikke ned i tempo om vinteren, så tilføj et vækstlys under "Om rummet" på siden for rummet eller pladsen. Planter der står der, holdes uden for årstiderne. Den holder også de perioder hvor en plante hviler, adskilt fra resten, så en langsom vinter ikke gør påmindelsen for sen om foråret.</value>
   </data>
   <data name="TagsForQ" xml:space="preserve">
     <value>Hvad bruger jeg tags til?</value>
   </data>
   <data name="TagsForA1" xml:space="preserve">
-    <value>Det er dine egne mærker, fx "broget", "sjælden" eller "til bytte". Vælger du tags på plantelisten, vises de planter der har dem alle, og et tryk på et tag på en plantes side gør det samme. Du kan lave et tag under Rum og tags på siden Rum ved at vælge de planter det skal på. Der kan du også omdøbe et tag eller slå det sammen med et andet. Når du tilføjer eller fjerner et tag, bliver det skrevet i plantens historik, så et tag som "blomstrer" stadig viser hvornår det kom på, og hvornår du tog det af.</value>
+    <value>Det er dine egne mærker, fx "broget", "sjælden" eller "til bytte". Vælger du tags på plantelisten, vises de planter der har dem alle, og et tryk på et tag på en plantes side gør det samme. Du kan lave et tag under Tags i Indstillinger ved at vælge de planter det skal på. Der kan du også omdøbe et tag eller slå det sammen med et andet. Når du tilføjer eller fjerner et tag, bliver det skrevet i plantens historik, så et tag som "blomstrer" stadig viser hvornår det kom på, og hvornår du tog det af.</value>
   </data>
   <data name="KeepPlantAtTopListQ" xml:space="preserve">
     <value>Hvordan holder jeg en plante øverst på listen?</value>
@@ -760,7 +760,7 @@
     <value>Hvordan går jeg runde i et rum?</value>
   </data>
   <data name="GoRoundRoomA1" xml:space="preserve">
-    <value>Åbn et rum fra dagens runde i I dag, tryk på &lt;em&gt;Gå en runde med dem&lt;/em&gt; under Vand i I dag, filtrér plantelisten til et rum og tryk på &lt;em&gt;Gå runden&lt;/em&gt;, eller tryk på &lt;em&gt;Gå runden&lt;/em&gt; ved et rum under Rum og tags. Hver plante får et kort med en fugtmåling, &lt;em&gt;Vandet&lt;/em&gt;, &lt;em&gt;Tjekket&lt;/em&gt;, et billede eller &lt;em&gt;Spring over&lt;/em&gt;. Stiklingerne kommer efter planterne. Kræver en plante en ekstra hånd, står det på dens kort.</value>
+    <value>Åbn et rum fra dagens runde i I dag, tryk på &lt;em&gt;Gå en runde med dem&lt;/em&gt; under Vand i I dag, filtrér plantelisten til et rum og tryk på &lt;em&gt;Gå runden&lt;/em&gt;, eller tryk på &lt;em&gt;Gå runden&lt;/em&gt; øverst på et rums side. Hver plante får et kort med en fugtmåling, &lt;em&gt;Vandet&lt;/em&gt;, &lt;em&gt;Tjekket&lt;/em&gt;, et billede eller &lt;em&gt;Spring over&lt;/em&gt;. Stiklingerne kommer efter planterne. Kræver en plante en ekstra hånd, står det på dens kort.</value>
   </data>
   <data name="GoRoundRoomA2" xml:space="preserve">
     <value>&lt;em&gt;Tjekket&lt;/em&gt; kommer i plantens historik og fortæller vandingspåmindelsen at planten ikke er klar endnu. Du kan sagtens stoppe halvvejs. Åbner du runden igen samme dag, starter den ved den første uden noget logget. I starten er der et link til &lt;em&gt;Bare én plante&lt;/em&gt; og en kontakt til at springe de planter over der kræver en ekstra hånd. Du kan også starte en runde ved en plads på rummets kort, med &lt;em&gt;Gå runden herfra&lt;/em&gt;.</value>
@@ -1045,7 +1045,7 @@
     <value>Hvad med planter der har stået ude om sommeren?</value>
   </data>
   <data name="AboutPlantsThatWereOutsideA1" xml:space="preserve">
-    <value>Markér altanen eller haven som udendørs under Rum og tags på siden Rum. En plads i et udendørs rum tæller også. Når du flytter en plante derfra ind i et indendørs rum, tilbyder Stikling at sætte den i karantæne og logge et tjek for skadedyr. Det virker både fra plantens redigeringsside og når du flytter flere planter på én gang fra plantelisten. Den spørger kun når en plante bliver flyttet, aldrig på en bestemt dato.</value>
+    <value>Markér altanen eller haven som udendørs under "Om rummet" på dens side. En plads i et udendørs rum tæller også. Når du flytter en plante derfra ind i et indendørs rum, tilbyder Stikling at sætte den i karantæne og logge et tjek for skadedyr. Det virker både fra plantens redigeringsside og når du flytter flere planter på én gang fra plantelisten. Den spørger kun når en plante bliver flyttet, aldrig på en bestemt dato.</value>
   </data>
   <data name="CheckNeighboursMeanQ" xml:space="preserve">
     <value>Hvad betyder "Tjek naboerne"?</value>
@@ -1438,13 +1438,13 @@
     <value>Hvad er siden for et rum?</value>
   </data>
   <data name="RoomPageA1" xml:space="preserve">
-    <value>Hvert rum og hver plads har en side med billeder, en note om hvordan stedet er, vækstlys, vinduer og lystjek, og de planter og stiklinger der står der. Siden for et rum viser også dets pladser. Du åbner den fra Rum og tags på siden Rum, fra Placering på en plante eller en stikling, eller fra plantelisten når du har valgt et rum eller en plads. Med &lt;em&gt;Kort over rummet&lt;/em&gt; øverst på siden kan du se hvor alt står. Noten og billederne hører til rummet eller pladsen og ikke til en plante, så de er der stadig når planterne skifter. Du omdøber eller fjerner stadig et rum under Rum og tags.</value>
+    <value>Hvert rum og hver plads har en side med billeder og med planterne og stiklingerne samlet under den plads de står på. Nederst, foldet sammen under &lt;em&gt;Om rummet&lt;/em&gt;, ligger noten om hvordan stedet er, lys og klima, vækstlys, vinduer og om stedet er udendørs. Du åbner den fra siden Rum, fra Placering på en plante eller en stikling, eller fra plantelisten når du har valgt et rum eller en plads. Med &lt;em&gt;Kort&lt;/em&gt; øverst på siden kan du se hvor alt står. Noten og billederne hører til rummet eller pladsen og ikke til en plante, så de er der stadig når planterne skifter. Med menuen under de tre prikker øverst kan du tilføje en plads eller et billede, omdøbe stedet og fjerne det, så længe der ikke står noget.</value>
   </data>
   <data name="HomeMapQ" xml:space="preserve">
     <value>Kan jeg se hvor planterne står i et rum?</value>
   </data>
   <data name="HomeMapA1" xml:space="preserve">
-    <value>Ja. Hvert rum har et kort hvor planterne er tegnet dér hvor de står. Åbn det med &lt;em&gt;Kort over rummet&lt;/em&gt; øverst på siden for et rum eller en plads, eller med &lt;em&gt;Vis på kortet&lt;/em&gt; på en plante, så kommer du direkte hen til den. Du kan se rummet i &lt;em&gt;3D&lt;/em&gt;, ovenfra med &lt;em&gt;Oppefra&lt;/em&gt; eller en væg ad gangen med &lt;em&gt;Væg&lt;/em&gt;, og med &lt;em&gt;Drej&lt;/em&gt; ser du det fra en anden side. Tryk på en plads for at komme tættere på, og tryk så på en plante for at se hvad den hedder og åbne dens side. &lt;em&gt;Hele rummet&lt;/em&gt; zoomer ud igen. Listen ved siden af tegningen viser alle pladser med de planter der står der, og under &lt;em&gt;Andre steder i rummet&lt;/em&gt; dem der ikke står på en plads. Er der mere end 12 planter på en plads, viser tegningen 12 og hvor mange flere der er.</value>
+    <value>Ja. Hvert rum har et kort hvor planterne er tegnet dér hvor de står. Åbn det med &lt;em&gt;Kort&lt;/em&gt; øverst på siden for et rum eller en plads, eller med &lt;em&gt;Vis på kortet&lt;/em&gt; på en plante, så kommer du direkte hen til den. Du kan se rummet i &lt;em&gt;3D&lt;/em&gt;, ovenfra med &lt;em&gt;Oppefra&lt;/em&gt; eller en væg ad gangen med &lt;em&gt;Væg&lt;/em&gt;, og med &lt;em&gt;Drej&lt;/em&gt; ser du det fra en anden side. Tryk på en plads for at komme tættere på, og tryk så på en plante for at se hvad den hedder og åbne dens side. &lt;em&gt;Hele rummet&lt;/em&gt; zoomer ud igen. Listen ved siden af tegningen viser alle pladser med de planter der står der, og under &lt;em&gt;Andre steder i rummet&lt;/em&gt; dem der ikke står på en plads. Er der mere end 12 planter på en plads, viser tegningen 12 og hvor mange flere der er.</value>
   </data>
   <data name="HomeMapA2" xml:space="preserve">
     <value>Indtil du indretter rummet, gætter kortet ud fra hvad pladserne hedder, for eksempel vindueskarm eller reol. Tryk på &lt;em&gt;Indret&lt;/em&gt; for at rette det: hvor stort rummet er, og for hver plads hvad den er, hvor den er, og hvor stor den er. Du kan flytte en væghylde eller en hængende plads højere op eller længere ned, og en reol kan have flere eller færre hylder. Der bliver ikke ændret noget før du trykker på &lt;em&gt;Gem&lt;/em&gt;.</value>
@@ -1474,19 +1474,19 @@
     <value>Vi er flyttet. Hvad gør jeg?</value>
   </data>
   <data name="MovingHouseA1" xml:space="preserve">
-    <value>Åbn Rum og tags på siden Rum, og tryk på &lt;em&gt;Vi er flyttet&lt;/em&gt;. Vælg den dag du flyttede, og vælg så hvad der sker med hvert rum. Det der står i et rum, kan flytte til et nyt rum som du giver et navn. Rummet kan også selv følge med, som et plantestativ, eller planterne kan vente til du placerer dem senere. Et tomt rum følger med eller bliver tilbage. Intet bliver slettet: et rum du lader blive tilbage, bliver gemt under &lt;em&gt;Før flytningen&lt;/em&gt; med sin historik og sine billeder.</value>
+    <value>Åbn siden Rum, og tryk på &lt;em&gt;Vi er flyttet&lt;/em&gt;. Vælg den dag du flyttede, og vælg så hvad der sker med hvert rum. Det der står i et rum, kan flytte til et nyt rum som du giver et navn. Rummet kan også selv følge med, som et plantestativ, eller planterne kan vente til du placerer dem senere. Et tomt rum følger med eller bliver tilbage. Intet bliver slettet: et rum du lader blive tilbage, bliver gemt under &lt;em&gt;Før flytningen&lt;/em&gt; med sin historik og sine billeder.</value>
   </data>
   <data name="MovingHouseA2" xml:space="preserve">
     <value>Hver plante og stikling får linjen &lt;em&gt;Vi flyttede&lt;/em&gt; i sin historik på flyttedagen, og dem der flytter til et nyt rum, får også den sædvanlige linje om rummet. Vandingerne fra før flytningen bliver i historikken, men vandingspåmindelsen lærer forfra fra flytningen, fordi lys og varme er anderledes i et nyt hjem.</value>
   </data>
   <data name="MovingHouseA3" xml:space="preserve">
-    <value>Det du valgte at placere senere, står i I dag under &lt;em&gt;Værd at se på&lt;/em&gt; og øverst under Rum og tags som planter der mangler et rum. Tryk på det for at vælge et rum til hver, eller flyt alt fra et gammelt rum på én gang. Intet bliver flyttet før du gemmer. Et rum fra før flytningen er ikke med når du vælger rum til en plante, og heller ikke i dagens runde eller i Gå runden. Er du flyttet tilbage, kan du åbne rummet under &lt;em&gt;Før flytningen&lt;/em&gt; og trykke på &lt;em&gt;Brug dette rum igen&lt;/em&gt;.</value>
+    <value>Det du valgte at placere senere, står i I dag under &lt;em&gt;Værd at se på&lt;/em&gt; og øverst på siden Rum som planter der mangler et rum. Tryk på det for at vælge et rum til hver, eller flyt alt fra et gammelt rum på én gang. Intet bliver flyttet før du gemmer. Et rum fra før flytningen er ikke med når du vælger rum til en plante, og heller ikke i dagens runde eller i Gå runden. Er du flyttet tilbage, kan du åbne rummet under &lt;em&gt;Før flytningen&lt;/em&gt; og trykke på &lt;em&gt;Brug dette rum igen&lt;/em&gt;.</value>
   </data>
   <data name="SpotHistoryQ" xml:space="preserve">
     <value>Kan jeg se hvilke planter der har stået i et rum?</value>
   </data>
   <data name="SpotHistoryA1" xml:space="preserve">
-    <value>Ja. Åbn Rum og tags på siden Rum, og tryk på Historik ved et rum eller en plads. Der kan du se hvilke planter der har stået der, hvor længe, og om de står der stadig, er flyttet videre, døde der eller forlod hjemmet derfra. Listen kommer fra flytningerne i hver plantes historik, så du behøver ikke skrive noget ekstra. Linjerne i historikken har det navn rummet havde dengang, så tiden før en omdøbning kommer med når en anden linje viser hvilket rum det gamle navn var. En plante der blev tilføjet uden en flytning, tæller fra den dag den blev tilføjet. Listen siger kun hvad der er sket, og giver ikke stedet en karakter.</value>
+    <value>Ja. På siden for et rum eller en plads finder du &lt;em&gt;Det der har stået her&lt;/em&gt; i menuen under de tre prikker øverst. Der kan du se hvilke planter der har stået der, hvor længe, og om de står der stadig, er flyttet videre, døde der eller forlod hjemmet derfra. Listen kommer fra flytningerne i hver plantes historik, så du behøver ikke skrive noget ekstra. Linjerne i historikken har det navn rummet havde dengang, så tiden før en omdøbning kommer med når en anden linje viser hvilket rum det gamle navn var. En plante der blev tilføjet uden en flytning, tæller fra den dag den blev tilføjet. Listen siger kun hvad der er sket, og giver ikke stedet en karakter.</value>
   </data>
   <data name="CanIShowMyWholeCollectionQ" xml:space="preserve">
     <value>Kan jeg vise hele min samling?</value>

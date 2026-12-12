@@ -9,7 +9,7 @@
 <PageTitle>@Strings.Moving.PlaceTitle</PageTitle>
 <ReloadOnSync Reload="LoadAsync" />
 
-<a class="back-link" href="rooms-and-tags">@Strings.Shared.RoomsTitle</a>
+<a class="back-link" href="rooms">@Strings.Layout.Rooms</a>
 <h1>@Strings.Moving.PlaceTitle</h1>
 
 @if (!loaded)
@@ -21,7 +21,7 @@ else if (groups.Count == 0)
     <div class="empty-state mt-3">
         <p>@Strings.Moving.PlaceEmpty</p>
         <p class="text-body-secondary">@Strings.Moving.PlaceEmptyHint</p>
-        <a class="btn btn-outline-primary mt-3" href="rooms-and-tags">@Strings.Shared.RoomsTitle</a>
+        <a class="btn btn-outline-primary mt-3" href="rooms">@Strings.Layout.Rooms</a>
     </div>
 }
 else if (current.Count == 0)
@@ -29,7 +29,7 @@ else if (current.Count == 0)
     <div class="empty-state mt-3">
         <p>@Strings.Moving.PlaceNoRooms</p>
         <p class="text-body-secondary">@Strings.Moving.PlaceNoRoomsHint</p>
-        <a class="btn btn-outline-primary mt-3" href="rooms-and-tags">@Strings.Shared.RoomsTitle</a>
+        <a class="btn btn-outline-primary mt-3" href="rooms">@Strings.Layout.Rooms</a>
     </div>
 }
 else

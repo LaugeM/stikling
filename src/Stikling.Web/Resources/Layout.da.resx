@@ -87,9 +87,6 @@
   <data name="RoomsEmpty" xml:space="preserve">
     <value>Ingen rum endnu. Tilføj de rum dine planter står i, så vises de her på et kort over dit hjem.</value>
   </data>
-  <data name="RoomsAdd" xml:space="preserve">
-    <value>Tilføj rum</value>
-  </data>
   <data name="ShortcutsTitle" xml:space="preserve">
     <value>Tastaturgenveje</value>
   </data>

@@ -60,6 +60,7 @@ public class MenuSectionsTests
     [InlineData("kinds-of-care", MenuSection.Settings)]
     [InlineData("care-intervals", MenuSection.Settings)]
     [InlineData("plant-names", MenuSection.Settings)]
+    [InlineData("tags", MenuSection.Settings)]
     [InlineData("privacy", MenuSection.Settings)]
     [InlineData("search", MenuSection.Search)]
     [InlineData("more", MenuSection.More)]

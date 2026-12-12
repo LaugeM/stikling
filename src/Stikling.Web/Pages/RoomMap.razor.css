@@ -27,7 +27,19 @@
 .map-colours {
     display: flex;
     width: 100%;
+    margin-bottom: 0;
+}
+
+/* The name of the colour switch, in the small label style, in front of the choices */
+.map-colours-wrap {
     margin-bottom: 0.5rem;
+}
+
+.map-colours-label {
+    display: block;
+    margin-bottom: 0.35rem;
+    font-size: 0.875rem;
+    color: var(--pa-muted);
 }
 
 .map-colours .btn {
@@ -456,7 +468,7 @@
         box-shadow: none;
     }
 
-    .map-colours {
+    .map-colours-wrap {
         grid-area: colours;
         align-self: end;
     }

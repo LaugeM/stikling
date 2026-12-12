@@ -107,11 +107,7 @@ public sealed class RoomService(
         var plantCount = (await plants.GetAllAsync()).Count(p => all.IsIn(p.PlaceId, place.Id));
         var propagationCount = (await propagations.GetAllAsync()).Count(p => all.IsIn(p.PlaceId, place.Id));
 
-        // A spot whose room was deleted on another device has no room to look for a twin in, so
-        // it's only renamed
-        var existing = !place.IsSpot ? all.RoomNamed(renamed.Name)
-            : all.RoomOf(place.Id) is { } room ? all.SpotNamed(room.Id, renamed.Name)
-            : null;
+        var existing = TwinOf(all, place, renamed);
 
         if (existing is null || existing.Id == place.Id)
         {
@@ -133,6 +129,34 @@ public sealed class RoomService(
         await MergeAsync(place, existing);
         return new RoomRename(existing.Name, plantCount, propagationCount, Merged: true);
     }
+
+    /// <summary>
+    /// The place a rename of this one to that name would merge into, or null when the name is free or
+    /// is the place's own. The question before a rename, since putting two places together can't be
+    /// undone. Null too when the place isn't there or the name can't be used.
+    /// </summary>
+    public async Task<Place?> MergesWithAsync(Guid id, string? name)
+    {
+        var all = await places.GetPlacesAsync();
+        if (all.Find(id) is not { } place)
+            return null;
+
+        var renamed = new Place { Name = RoomName.Clean(name) ?? "", RoomId = place.RoomId };
+        if (renamed.Validate().FirstOrDefault() is not null)
+            return null;
+
+        var existing = TwinOf(all, place, renamed);
+        return existing is null || existing.Id == place.Id ? null : existing;
+    }
+
+    /// <summary>
+    /// The other place that already has the name: a room with it, or a spot with it in the same room.
+    /// A spot whose room was deleted on another device has no room to look for a twin in, so it has none.
+    /// </summary>
+    private static Place? TwinOf(Places all, Place place, Place renamed) =>
+        !place.IsSpot ? all.RoomNamed(renamed.Name)
+        : all.RoomOf(place.Id) is { } room ? all.SpotNamed(room.Id, renamed.Name)
+        : null;
 
     /// <summary>Marks a room or spot as outdoors, or as indoors again.</summary>
     public async Task SetOutdoorsAsync(Guid id, bool on)

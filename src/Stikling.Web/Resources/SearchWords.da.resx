@@ -93,9 +93,6 @@
   <data name="Shelf" xml:space="preserve">
     <value>hylde, hylder, reol, billede af hylden, hyldebillede</value>
   </data>
-  <data name="RoomsAndTags" xml:space="preserve">
-    <value>rum og tags, tags, nyt rum, ret rum, omdøb rum</value>
-  </data>
   <data name="MovingHouse" xml:space="preserve">
     <value>flytning, flytte, flyttet, nyt hjem, ny bolig, nye rum</value>
   </data>
@@ -200,5 +197,8 @@
   </data>
   <data name="SettingsAbout" xml:space="preserve">
     <value>om, om appen, version, credits, info</value>
+  </data>
+  <data name="Tags" xml:space="preserve">
+    <value>tags, mærker, mærk en plante</value>
   </data>
 </root>

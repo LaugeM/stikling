@@ -11,6 +11,7 @@ using Stikling.Core.Flowering;
 using Stikling.Core.Leaves;
 using Stikling.Core.Lights;
 using Stikling.Core.Measurements;
+using Stikling.Core.Moving;
 using Stikling.Core.Models;
 using Stikling.Core.Names;
 using Stikling.Core.People;
@@ -115,6 +116,7 @@ public abstract class PlantPageTestSupport : BunitContext, IAsyncLifetime
             provider.GetRequiredService<CollectionsService>()));
 
         Services.AddSingleton(new RoomService(placeStore, plantStore, propagationStore));
+        Services.AddSingleton(new MovingService(placeStore, plantStore, propagationStore, timelineStore, Clock));
         Services.AddSingleton(new CoverPhotos(photos));
         Services.AddSingleton(new CrossService(EmptyRepository.Of<ICrossRepository>(), EmptyRepository.Of<ISeedLotRepository>(),
             plantStore, propagationStore));

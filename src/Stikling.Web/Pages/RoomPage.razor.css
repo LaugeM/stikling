@@ -1,16 +1,67 @@
-/* The newest photo is the cover, at the size and radius of a plant's. The link fills it like the plant page's button */
-.room-cover a {
-    display: block;
-    width: 100%;
-    height: 100%;
+/* The name with Go round, Map and the dots beside it, wrapping under the name on a phone */
+.room-head-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
 }
 
-/* Up to five more photos in a row under it, square, as in a plant's history */
+.room-head-row h1 {
+    margin: 0;
+}
+
+.room-head-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.room-head-actions .btn {
+    min-height: 2.75rem;
+}
+
+.room-head-more {
+    flex: none;
+    width: 2.75rem;
+    padding: 0;
+}
+
+.room-head-more svg {
+    width: 1.2rem;
+    height: 1.2rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* What stands in the place, and the room a spot is in, in one quiet line under the name */
+.room-meta {
+    margin: 0.35rem 0 0;
+    font-size: 0.875rem;
+    color: var(--pa-muted);
+}
+
+.room-meta + .room-meta {
+    margin-top: 0.5rem;
+}
+
+.room-meta a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    margin-block: -0.7rem;
+}
+
+/* Up to six photos in a row, the cover first, square, as in a plant's history */
 .room-tiles {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 0.5rem;
-    margin: 0 0 0.25rem;
+    margin: 0;
     padding: 0;
     list-style: none;
 }
@@ -41,34 +92,15 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 0 0.75rem;
-    margin-bottom: 0.5rem;
+    margin-top: 0.25rem;
 }
 
-.room-no-photo {
-    padding: 1.5rem 1rem;
-    margin-bottom: 1rem;
-}
-
-/* The room a spot is in, under its name */
-.room-meta {
-    margin: -0.5rem 0 0.5rem;
-    font-size: 0.8rem;
-    color: var(--pa-muted);
-}
-
-.room-meta a {
-    display: inline-flex;
-    align-items: center;
+.room-photo-links .btn {
     min-height: 2.75rem;
-    margin-block: -0.7rem;
 }
 
 .room-section {
     margin-top: 1.75rem;
-}
-
-.room-main > .room-section:first-child {
-    margin-top: 0;
 }
 
 /* Link-style buttons on their own line get a full tap area */
@@ -78,17 +110,13 @@
     margin-top: 0.25rem;
 }
 
-.room-no-photo .btn,
-.room-photo-links .btn {
+.room-show-all {
     min-height: 2.75rem;
+    margin-top: 0.5rem;
 }
 
 .room-switches {
     margin-top: 0.75rem;
-}
-
-.room-add-spot {
-    margin-top: 0.5rem;
 }
 
 .add-actions {
@@ -96,4 +124,77 @@
     align-items: center;
     gap: 0.5rem;
     margin-top: 0.75rem;
+}
+
+/* About the room is a whole-row button that folds the setup away, drawn like a Settings row */
+.room-about {
+    width: 100%;
+    min-height: 3.5rem;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.room-about:hover,
+.room-about:focus-visible {
+    border-color: var(--pa-green);
+}
+
+.room-about:focus-visible {
+    box-shadow: 0 0 0 0.2rem rgba(var(--bs-primary-rgb), 0.25);
+}
+
+.room-about .item-name {
+    display: block;
+}
+
+.room-about-line {
+    display: block;
+    font-size: 0.875rem;
+    color: var(--pa-muted);
+    overflow-wrap: anywhere;
+}
+
+.room-about-chevron {
+    flex: none;
+    width: 1.1rem;
+    height: 1.1rem;
+    color: var(--pa-muted);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 0.15s ease-out;
+}
+
+.room-about[aria-expanded="true"] .room-about-chevron {
+    transform: rotate(180deg);
+}
+
+/* The note, the light and climate, the grow lights and the switches, under the row that opens them */
+.room-about-block {
+    max-width: 48rem;
+}
+
+.room-about-block:not(.open) {
+    display: none;
+}
+
+/* The question before two places are put together, and before one is removed */
+.room-merge-ask {
+    margin: 0 0 0.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .room-about-chevron {
+        transition: none;
+    }
+}
+
+/* A spot's name opens its page, so it is as tall as anything else to tap */
+.room-group > .section-label a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
 }

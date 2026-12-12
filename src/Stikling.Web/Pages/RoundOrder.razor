@@ -9,7 +9,7 @@
 
 @if (loaded)
 {
-    <a class="back-link" href="rooms/@Id">@(view?.Name ?? Strings.Shared.RoomsTitle)</a>
+    <a class="back-link" href="rooms/@Id">@(view?.Name ?? Strings.Layout.Rooms)</a>
 }
 <h1>@Strings.Moving.OrderTitle</h1>
 
@@ -21,7 +21,7 @@ else if (view is not { } here || here.Place.IsSpot || here.Place.LeftOn is not n
 {
     <div class="empty-state mt-3">
         <p>@Strings.Moving.OrderNotHere</p>
-        <a class="btn btn-outline-primary mt-3" href="rooms-and-tags">@Strings.Shared.RoomsTitle</a>
+        <a class="btn btn-outline-primary mt-3" href="rooms">@Strings.Layout.Rooms</a>
     </div>
 }
 else if (rows.Count == 0)

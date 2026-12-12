@@ -4,14 +4,16 @@
 @inject MovingService Moving
 @inject ShelfService Shelf
 @inject PhotoService Photos
+@inject GrowLightService LightService
 @inject PlantService PlantService
 @inject ICareLogRepository CareLogRepository
 @inject IPlantRepository PlantRepository
 @inject IPropagationRepository PropagationRepository
+@inject NavigationManager Navigation
 @inject TimeProvider Time
 @inject ILogger<RoomPage> Logger
 
-<PageTitle>@F(Strings.Shared.RoomPageTitle, view?.Place.Name ?? Strings.Shared.RoomsTitle)</PageTitle>
+<PageTitle>@F(Strings.Shared.RoomPageTitle, view?.Place.Name ?? Strings.Layout.Rooms)</PageTitle>
 <ReloadOnSync Reload="LoadAsync" />
 
 @* The back link waits for the load, so it never shows one place and then another. A room with nothing above it
@@ -40,231 +42,364 @@ else
     var anything = here.Plants.Count + here.Propagations.Count > 0;
     var leftOn = here.Place.LeftOn ?? here.Room?.LeftOn;
 
-    @* On a wide screen these are two columns: the place on the left, what stands there on the right *@
-    <div class="profile-layout page-full">
-        <div class="profile-side">
-            <section aria-label="@Strings.Shared.RoomPagePhotos">
-                @if (photos.Count == 0)
-                {
-                    <div class="empty-state room-no-photo">
-                        <p>@F(Strings.Shared.RoomPageNoPhotos, name)</p>
-                        <IfCan Edit>
-                            <p class="text-body-secondary">@Strings.Shared.RoomPageNoPhotosHint</p>
-                            <button type="button" class="btn btn-primary mt-3" @onclick="OpenAdd">@Strings.Shared.RoomPageAddPhoto</button>
-                        </IfCan>
-                    </div>
-                }
-                else
-                {
-                    <div class="detail-hero room-cover">
-                        <a href="shelf/@(photos[0].Id)?from=room" aria-label="@TileLabel(photos[0])" title="@TileLabel(photos[0])">
-                            <PhotoImage PhotoId="photos[0].Id" Thumbnail="false" Framed="false" />
-                        </a>
-                    </div>
-                    @if (photos.Count > 1)
+    @* One column, using the width of the page: the name and a few buttons, the plants under the spot they
+       stand in, and the setup folded into one row at the end *@
+    <div class="page-full room-page">
+        <header class="room-head">
+            <div class="room-head-row">
+                <h1>@name</h1>
+                <div class="room-head-actions">
+                    @if (anything && leftOn is null)
                     {
-                        <ul class="room-tiles">
-                            @foreach (var photo in photos.Skip(1).Take(5))
-                            {
-                                <li>
-                                    <a class="room-tile" href="shelf/@(photo.Id)?from=room" aria-label="@TileLabel(photo)" title="@TileLabel(photo)">
-                                        <PhotoImage PhotoId="photo.Id" Framed="false" />
-                                    </a>
-                                </li>
-                            }
-                        </ul>
+                        <IfCan Log>
+                            <a class="btn btn-primary" href="round/@placeId?from=room">@Strings.Shared.RoomsGoRound</a>
+                        </IfCan>
                     }
-                    <div class="room-photo-links">
-                        <IfCan Edit><button type="button" class="btn btn-link btn-sm link-action" @onclick="OpenAdd">@Strings.Shared.RoomPageAddPhoto</button></IfCan>
-                        @if (photos.Count > 6)
-                        {
-                            <a class="btn btn-link btn-sm link-action" href="shelf?place=@placeId">@Strings.Shared.RoomPageAllPhotos</a>
-                        }
-                    </div>
-                }
-            </section>
-            <div class="room-photo-links">
-                <a class="btn btn-link btn-sm link-action" href="rooms/@placeId/map">@Strings.HomeMap.ShowMap</a>
-                @if (here.Room is null)
-                {
-                    <a class="btn btn-link btn-sm link-action" href="catalogue?room=@placeId">@Strings.Catalogue.LinkFromRoom</a>
-                }
+                    <a class="btn btn-outline-primary" href="rooms/@placeId/map">@Strings.Shared.RoomPageMap</a>
+                    <button type="button" class="btn btn-outline-primary room-head-more"
+                            aria-label="@F(Strings.Shared.RoomPageMoreAbout, name)" title="@F(Strings.Shared.RoomPageMoreAbout, name)"
+                            @onclick="() => OpenMenu(Menu.Rows)">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.More</svg>
+                    </button>
+                </div>
             </div>
 
-            <h1>@name</h1>
-            @if (here.Room is { } room)
-            {
-                <p class="room-meta"><a href="rooms/@room.Id">@room.Name</a></p>
-            }
+            <p class="room-meta">
+                @if (here.Room is { } room)
+                {
+                    <a href="rooms/@room.Id">@room.Name</a>
+                    <text> · </text>
+                }
+                @RoomText.Held(here.Plants.Count, here.Propagations.Count)
+            </p>
+
             @if (leftOn is { } left)
             {
                 <p class="room-meta">@F(Strings.Moving.FromBeforeTheMove, Labels.Date(left))</p>
                 <IfCan Edit>
-                <button type="button" class="btn btn-outline-primary btn-sm" disabled="@busy"
-                        @onclick="UseAgainAsync">@Strings.Moving.UseAgain</button>
+                    <button type="button" class="btn btn-outline-primary btn-sm" disabled="@busy"
+                            @onclick="UseAgainAsync">@Strings.Moving.UseAgain</button>
                 </IfCan>
             }
+        </header>
 
-            <section class="room-section" aria-labelledby="room-note-heading">
-                <h2 class="section-label" id="room-note-heading">@Strings.Shared.RoomPageNote</h2>
-                @if (editingNote)
+        @* The cover first, then up to five more, and All photos once there are more than six *@
+        @if (photos.Count > 0)
+        {
+            <section class="room-section" aria-label="@Strings.Shared.RoomPagePhotos">
+                <ul class="room-tiles">
+                    @foreach (var photo in photos.Take(6))
+                    {
+                        <li>
+                            <a class="room-tile" href="shelf/@(photo.Id)?from=room" aria-label="@TileLabel(photo)" title="@TileLabel(photo)">
+                                <PhotoImage PhotoId="photo.Id" Framed="false" />
+                            </a>
+                        </li>
+                    }
+                </ul>
+                @if (photos.Count > 6)
                 {
-                    <textarea class="form-control" rows="4" @ref="noteInput" aria-label="@F(Strings.Shared.RoomPageNoteFor, name)" disabled="@busy"
-                              @bind="draft" @bind:event="oninput"></textarea>
-                    <div class="add-actions">
-                        <button type="button" class="btn btn-primary" disabled="@busy" @onclick="SaveNoteAsync">@Strings.Common.Save</button>
-                        <button type="button" class="btn btn-link" disabled="@busy" @onclick="StopEditingNote">@Strings.Common.Cancel</button>
+                    <div class="room-photo-links">
+                        <a class="btn btn-link btn-sm link-action" href="shelf?place=@placeId">@Strings.Shared.RoomPageAllPhotos</a>
                     </div>
                 }
-                else if (!string.IsNullOrWhiteSpace(here.Place.Notes))
+            </section>
+        }
+
+        @* A spot's name heads its plants, and the room's own say "In the room", so no card repeats where it stands *@
+        @foreach (var group in groups)
+        {
+            <section class="room-section room-group">
+                @if (group.Heading is { } heading)
                 {
-                    <p class="detail-notes">@here.Place.Notes</p>
-                    <IfCan Edit><button type="button" class="btn btn-link btn-sm link-action room-edit" disabled="@busy" @onclick="StartEditingNote">@Strings.Common.Edit</button></IfCan>
+                    <h2 class="section-label">
+                        @if (group.Href is { } href)
+                        {
+                            <a href="@href">@heading</a>
+                        }
+                        else
+                        {
+                            @heading
+                        }
+                    </h2>
+                }
+
+                @if (group.Total == 0)
+                {
+                    <p class="settings-hint">@Strings.Shared.RoomPageSpotEmpty</p>
                 }
                 else
                 {
-                    <IfCan Edit>
-                        <button type="button" class="btn btn-link btn-sm link-action room-edit" disabled="@busy" @onclick="StartEditingNote">@Strings.Shared.RoomPageAddNote</button>
-                        <p class="settings-hint">@Strings.Shared.RoomPageNoteHint</p>
-                    </IfCan>
-                }
-                @if (message is not null)
-                {
-                    <p class="settings-message" role="status">@message</p>
+                    var shown = expanded.Contains(group.Key) ? group.Cards : group.Cards.Take(FirstShown).ToList();
+                    <ul class="item-list list-grid">
+                        @foreach (var card in shown)
+                        {
+                            <li>
+                                @if (card.Plant is { } plant)
+                                {
+                                    <PlantCard Plant="plant" />
+                                }
+                                else if (card.Propagation is { } cutting)
+                                {
+                                    <PropagationCard Propagation="cutting" ShowStage="true" />
+                                }
+                            </li>
+                        }
+                    </ul>
+                    @if (group.Total > shown.Count)
+                    {
+                        <button type="button" class="btn btn-link btn-sm link-action room-show-all"
+                                @onclick="() => ShowAll(group.Key)">
+                            @F(Strings.Shared.RoomPageShowAll, group.Total)
+                        </button>
+                    }
                 }
             </section>
+        }
 
-            <ReadingsBlock PlaceId="placeId" PlaceName="@name" />
-
-            <RoomLightBlock Place="here.Place" Room="here.Room" PlaceName="@name" OnChanged="LoadAsync" />
-
-            <div class="room-switches">
-                <div class="form-check form-switch room-light">
-                    <input class="form-check-input" type="checkbox" role="switch" id="room-outdoors" disabled="@(busy || here.RoomIsOutdoors)"
-                           aria-label="@F(here.RoomIsOutdoors ? Strings.Shared.RoomsOutdoorsBecauseRoom : Strings.Shared.RoomsOutdoorsFor, name)"
-                           checked="@outdoors" @onchange="e => SetOutdoorsAsync(e.Value is true)" />
-                    <label class="form-check-label" for="room-outdoors">@Strings.Shared.RoomsOutdoors</label>
-                </div>
-                @if (outdoors)
+        @if (!anything && here.Spots.Count == 0)
+        {
+            <div class="empty-state room-section">
+                <p>@Strings.Shared.RoomPageNothing</p>
+                <p class="text-body-secondary">@Strings.Shared.RoomPageNothingHint</p>
+                @if (here.Room is null)
                 {
-                    var roomFrostFree = here.Room?.FrostFree == true;
-                    <div class="form-check form-switch room-light">
-                        <input class="form-check-input" type="checkbox" role="switch" id="room-frost-free" disabled="@(busy || roomFrostFree)"
-                               aria-label="@F(Strings.Shared.RoomsFrostFreeFor, name)"
-                               checked="@(roomFrostFree || here.Place.FrostFree)" @onchange="e => SetFrostFreeAsync(e.Value is true)" />
-                        <label class="form-check-label" for="room-frost-free">@Strings.Shared.RoomsFrostFree</label>
-                    </div>
+                    <IfCan Edit>
+                        <button type="button" class="btn btn-outline-primary mt-3" disabled="@busy"
+                                @onclick="() => OpenMenu(Menu.AddSpot)">@Strings.Shared.RoomsAddSpot</button>
+                    </IfCan>
                 }
             </div>
+        }
+
+        @* The setup of the place folds away into one row, so the plants come first *@
+        <div class="settings-rows room-section room-about-row">
+            <button type="button" class="item-card room-about" aria-expanded="@(aboutOpen ? "true" : "false")"
+                    aria-controls="room-about" @onclick="() => aboutOpen = !aboutOpen">
+                <span class="item-text">
+                    <span class="item-name">@(here.Room is null ? Strings.Shared.RoomPageAboutRoom : Strings.Shared.RoomPageAboutSpot)</span>
+                    <span class="room-about-line">@AboutLine(here)</span>
+                </span>
+                <svg class="room-about-chevron" viewBox="0 0 24 24" aria-hidden="true">@Icons.ChevronDown</svg>
+            </button>
         </div>
 
-        <div class="room-main">
-            @if (here.Plants.Count > 0)
-            {
-                <section class="room-section" aria-labelledby="room-plants-heading">
-                    <h2 class="section-label" id="room-plants-heading">@F(Strings.Shared.RoomPagePlantsHere, here.Plants.Count)</h2>
-                    <ul class="item-list list-grid">
-                        @foreach (var row in here.Plants)
-                        {
-                            <li><PlantCard Plant="row.Plant" Location="@row.SpotName" /></li>
-                        }
-                    </ul>
-                </section>
-            }
-
-            @* A propagation card has no line for where it stands, so the spot isn't shown on it *@
-            @if (here.Propagations.Count > 0)
-            {
-                <section class="room-section" aria-labelledby="room-propagations-heading">
-                    <h2 class="section-label" id="room-propagations-heading">@F(Strings.Shared.RoomPagePropagationsHere, here.Propagations.Count)</h2>
-                    <ul class="item-list list-grid">
-                        @foreach (var row in here.Propagations)
-                        {
-                            <li><PropagationCard Propagation="row.Propagation" ShowStage="true" /></li>
-                        }
-                    </ul>
-                </section>
-            }
-
-            @if (!anything && here.Spots.Count == 0)
-            {
-                <div class="empty-state room-section">
-                    <p>@Strings.Shared.RoomPageNothing</p>
-                    <p class="text-body-secondary">@Strings.Shared.RoomPageNothingHint</p>
-                </div>
-            }
-
-            @* A spot whose room is gone is shown without a room, but still can't hold spots of its own *@
-            @if (!here.Place.IsSpot)
-            {
-                <section class="room-section" aria-labelledby="room-spots-heading">
-                    <h2 class="section-label" id="room-spots-heading">@Strings.Shared.RoomPageSpots</h2>
-                    @if (here.Spots.Count > 0)
+        @* Drawn either way and hidden while closed, so the row always points at something it controls *@
+        <div class="room-about-block @(aboutOpen ? "open" : null)" id="room-about">
+                <section class="room-section" aria-labelledby="room-note-heading">
+                    <h2 class="section-label" id="room-note-heading">@Strings.Shared.RoomPageNote</h2>
+                    @if (editingNote)
                     {
-                        <div class="settings-rows">
-                            @foreach (var spot in here.Spots)
-                            {
-                                <SettingsRow Href="@($"rooms/{spot.Id}")" Title="@spot.Name" Detail="@RoomText.Held(spot.Plants, spot.Propagations)" />
-                            }
+                        <textarea class="form-control" rows="4" @ref="noteInput" aria-label="@F(Strings.Shared.RoomPageNoteFor, name)" disabled="@busy"
+                                  @bind="draft" @bind:event="oninput"></textarea>
+                        <div class="add-actions">
+                            <button type="button" class="btn btn-primary" disabled="@busy" @onclick="SaveNoteAsync">@Strings.Common.Save</button>
+                            <button type="button" class="btn btn-link" disabled="@busy" @onclick="StopEditingNote">@Strings.Common.Cancel</button>
                         </div>
                     }
-                    <div class="room-add-spot">
-                        @if (addingSpot)
-                        {
-                            <RoomRenameRow Label="@F(Strings.Shared.RoomsNewSpotIn, name)" Busy="busy" OnSave="AddSpotAsync" OnCancel="() => addingSpot = false" />
-                        }
-                        else
-                        {
-                            <IfCan Edit>
-                            <button type="button" class="btn btn-link btn-sm link-action" disabled="@busy"
-                                    @onclick="StartAddingSpot">@Strings.Shared.RoomsAddSpot</button>
-                            </IfCan>
-                        }
-                    </div>
+                    else if (!string.IsNullOrWhiteSpace(here.Place.Notes))
+                    {
+                        <p class="detail-notes">@here.Place.Notes</p>
+                        <IfCan Edit><button type="button" class="btn btn-link btn-sm link-action room-edit" disabled="@busy" @onclick="StartEditingNote">@Strings.Common.Edit</button></IfCan>
+                    }
+                    else
+                    {
+                        <IfCan Edit>
+                            <button type="button" class="btn btn-link btn-sm link-action room-edit" disabled="@busy" @onclick="StartEditingNote">@Strings.Shared.RoomPageAddNote</button>
+                            <p class="settings-hint">@Strings.Shared.RoomPageNoteHint</p>
+                        </IfCan>
+                    }
+                    @if (message is not null)
+                    {
+                        <p class="settings-message" role="status">@message</p>
+                    }
                 </section>
-            }
 
-            <div class="settings-rows room-section">
-                @if (anything && leftOn is null)
-                {
-                    <SettingsRow Href="@($"round/{placeId}?from=room")" Title="@Strings.Shared.RoomsGoRound" Detail="@Strings.Shared.RoomPageGoRoundDetail" />
-                }
-                @if (anything && leftOn is null && !here.Place.IsSpot)
-                {
-                    <SettingsRow Href="@($"rooms/{placeId}/order")" Title="@Strings.Moving.OrderRow"
-                                 Detail="@(here.Place.RoundOrder is null ? Strings.Moving.OrderRowUsual : Strings.Moving.OrderRowOwn)" />
-                }
-                <SettingsRow Href="@($"rooms-and-tags/history/{placeId}")" Title="@Strings.Shared.SpotHistoryPageTitle" Detail="@Strings.Shared.RoomPageHistoryDetail" />
-                <SettingsRow Href="@($"plants?room={placeId}")" Title="@Strings.Shared.RoomPageShowInPlants" Detail="@Strings.Shared.RoomPageShowInPlantsDetail" />
-                <SettingsRow Href="rooms-and-tags" Title="@Strings.Shared.RoomPageManage" Detail="@Strings.Shared.RoomPageManageDetail" />
-            </div>
+                <ReadingsBlock PlaceId="placeId" PlaceName="@name" />
 
-            @* Watering counts from today for what stands here, so a stretch nobody kept track of isn't learned as the pace *@
-            @if (here.Plants.Count > 0 && leftOn is null)
-            {
-                <IfCan Edit>
-                    <div class="room-section room-lost">
-                        @if (lostSavedCount is { } savedCount)
-                        {
-                            <p class="settings-message" role="status">@LostTrackChoice.SavedText(lostChoice, savedCount)</p>
-                        }
-                        else if (confirmingLost)
-                        {
-                            <LostTrackChoice @bind-Choice="lostChoice" @bind-FromDay="lostFromDay" />
-                            <div class="add-actions">
-                                <button type="button" class="btn btn-primary btn-sm" disabled="@busy" @onclick="LostTrackAsync">@Strings.Common.Save</button>
-                                <button type="button" class="btn btn-link btn-sm" disabled="@busy" @onclick="() => confirmingLost = false">@Strings.Common.Cancel</button>
-                            </div>
-                        }
-                        else
-                        {
-                            <button type="button" class="btn btn-link btn-sm link-action" disabled="@busy" @onclick="() => { lostChoice = LostTrackChoice.LostTrackMode.SinceLastWatering; lostFromDay = null; confirmingLost = true; }">@Strings.Care.LostTrackRoom</button>
-                        }
+                <RoomLightBlock Place="here.Place" Room="here.Room" PlaceName="@name" OnChanged="LoadAsync" />
+
+                <div class="room-switches">
+                    <div class="form-check form-switch room-light">
+                        <input class="form-check-input" type="checkbox" role="switch" id="room-outdoors" disabled="@(busy || here.RoomIsOutdoors)"
+                               aria-label="@F(here.RoomIsOutdoors ? Strings.Shared.RoomsOutdoorsBecauseRoom : Strings.Shared.RoomsOutdoorsFor, name)"
+                               checked="@outdoors" @onchange="e => SetOutdoorsAsync(e.Value is true)" />
+                        <label class="form-check-label" for="room-outdoors">@Strings.Shared.RoomsOutdoors</label>
                     </div>
-                </IfCan>
-            }
+                    @if (outdoors)
+                    {
+                        var roomFrostFree = here.Room?.FrostFree == true;
+                        <div class="form-check form-switch room-light">
+                            <input class="form-check-input" type="checkbox" role="switch" id="room-frost-free" disabled="@(busy || roomFrostFree)"
+                                   aria-label="@F(Strings.Shared.RoomsFrostFreeFor, name)"
+                                   checked="@(roomFrostFree || here.Place.FrostFree)" @onchange="e => SetFrostFreeAsync(e.Value is true)" />
+                            <label class="form-check-label" for="room-frost-free">@Strings.Shared.RoomsFrostFree</label>
+                        </div>
+                    }
+                </div>
         </div>
     </div>
+
+    @* One row per thing to do with the place, the way a plant's dots work *@
+    <Sheet Title="@name" Open="menu != Menu.None" OpenChanged="open => { if (!open) menu = Menu.None; }">
+        @switch (menu)
+        {
+            case Menu.Rename:
+                <RoomRenameRow Name="@name" Busy="busy" OnSave="RenameAsync" OnCancel="() => menu = Menu.Rows" />
+                @if (sheetMessage is not null)
+                {
+                    <p class="settings-message" role="alert">@sheetMessage</p>
+                }
+                break;
+
+            case Menu.Merge:
+                @if (merging is { } twin)
+                {
+                    <p class="room-merge-ask">@F(Strings.Shared.RoomsMergeAsk, twin.Name, name)</p>
+                    <div class="add-actions">
+                        <button type="button" class="btn btn-primary" disabled="@busy" @onclick="MergeAsync">@Strings.Shared.RoomsMerge</button>
+                        <button type="button" class="btn btn-link" disabled="@busy" @onclick="StopMerging">@Strings.Common.Cancel</button>
+                    </div>
+                }
+                break;
+
+            case Menu.AddSpot:
+                <RoomRenameRow Label="@F(Strings.Shared.RoomsNewSpotIn, name)" Busy="busy" OnSave="AddSpotAsync" OnCancel="() => menu = Menu.Rows" />
+                @if (sheetMessage is not null)
+                {
+                    <p class="settings-message" role="alert">@sheetMessage</p>
+                }
+                break;
+
+            case Menu.AddRoom:
+                <RoomRenameRow Label="@Strings.Shared.RoomsNewRoom" Busy="busy" OnSave="AddRoomAsync" OnCancel="() => menu = Menu.Rows" />
+                @if (sheetMessage is not null)
+                {
+                    <p class="settings-message" role="alert">@sheetMessage</p>
+                }
+                break;
+
+            case Menu.Lost:
+                @* Watering counts from today for what stands here, so a stretch nobody kept track of isn't learned as the pace *@
+                @if (lostSavedCount is { } savedCount)
+                {
+                    <p class="settings-message" role="status">@LostTrackChoice.SavedText(lostChoice, savedCount)</p>
+                }
+                else
+                {
+                    <LostTrackChoice @bind-Choice="lostChoice" @bind-FromDay="lostFromDay" />
+                    <div class="add-actions">
+                        <button type="button" class="btn btn-primary btn-sm" disabled="@busy" @onclick="LostTrackAsync">@Strings.Common.Save</button>
+                        <button type="button" class="btn btn-link btn-sm" disabled="@busy" @onclick="() => menu = Menu.Rows">@Strings.Common.Cancel</button>
+                    </div>
+                }
+                break;
+
+            case Menu.Remove:
+                <p class="room-merge-ask">@F(Strings.Shared.RoomPageRemoveAsk, name)</p>
+                <div class="add-actions">
+                    <button type="button" class="btn btn-primary" disabled="@busy" @onclick="RemovePlaceAsync">@Strings.Common.Remove</button>
+                    <button type="button" class="btn btn-link" disabled="@busy" @onclick="() => menu = Menu.Rows">@Strings.Common.Cancel</button>
+                </div>
+                break;
+
+            default:
+                <ul class="sheet-actions">
+                    <IfCan Edit>
+                        <li>
+                            <button type="button" class="sheet-action" disabled="@busy" @onclick="() => OpenMenu(Menu.Rename)">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Pencil</svg>
+                                <span class="sheet-action-text"><b>@Strings.Shared.RoomsRename</b><small>@Strings.Shared.RoomPageRenameHint</small></span>
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" class="sheet-action" disabled="@busy" @onclick="OpenAdd">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Photo</svg>
+                                <span class="sheet-action-text"><b>@Strings.Shared.RoomPageAddPhoto</b><small>@Strings.Shared.RoomPageNoPhotosHint</small></span>
+                            </button>
+                        </li>
+                        @if (here.Room is null)
+                        {
+                            <li>
+                                <button type="button" class="sheet-action" disabled="@busy" @onclick="() => OpenMenu(Menu.AddSpot)">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Plus</svg>
+                                    <span class="sheet-action-text"><b>@Strings.Shared.RoomsAddSpot</b><small>@Strings.Shared.RoomPageAddSpotHint</small></span>
+                                </button>
+                            </li>
+                        }
+                        @if (anything && leftOn is null && here.Room is null)
+                        {
+                            <li>
+                                <a class="sheet-action" href="rooms/@placeId/order">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.ArrowToEnd</svg>
+                                    <span class="sheet-action-text"><b>@Strings.Moving.OrderRow</b><small>@Strings.Shared.RoomPageOrderHint</small></span>
+                                </a>
+                            </li>
+                        }
+                    </IfCan>
+
+                    <li>
+                        <a class="sheet-action" href="rooms-and-tags/history/@placeId">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Clock</svg>
+                            <span class="sheet-action-text"><b>@Strings.Shared.SpotHistoryPageTitle</b><small>@Strings.Shared.RoomPageHistoryDetail</small></span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sheet-action" href="plants?room=@placeId">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Sprout</svg>
+                            <span class="sheet-action-text"><b>@Strings.Shared.RoomPageShowInPlants</b><small>@Strings.Shared.RoomPageShowInPlantsDetail</small></span>
+                        </a>
+                    </li>
+                    @if (here.Room is null)
+                    {
+                        <li>
+                            <a class="sheet-action" href="catalogue?room=@placeId">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Document</svg>
+                                <span class="sheet-action-text"><b>@Strings.Catalogue.LinkFromRoom</b><small>@Strings.Shared.RoomPageCatalogueHint</small></span>
+                            </a>
+                        </li>
+                    }
+
+                    <IfCan Edit>
+                        @if (here.Plants.Count > 0 && leftOn is null)
+                        {
+                            <li>
+                                <button type="button" class="sheet-action" disabled="@busy" @onclick="StartLostTrack">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Drop</svg>
+                                    <span class="sheet-action-text"><b>@Strings.Care.LostTrackRoom</b><small>@Strings.Shared.RoomPageLostTrackHint</small></span>
+                                </button>
+                            </li>
+                        }
+                        @if (here.Room is null)
+                        {
+                            <li>
+                                <button type="button" class="sheet-action" disabled="@busy" @onclick="() => OpenMenu(Menu.AddRoom)">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Home</svg>
+                                    <span class="sheet-action-text"><b>@Strings.Shared.RoomsAddRoom</b><small>@Strings.Shared.RoomPageAddRoomHint</small></span>
+                                </button>
+                            </li>
+                            @* With one room the Rum page opens this page, so moving house needs a way in from here too *@
+                            <li>
+                                <a class="sheet-action" href="moving-house?from=room">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Home</svg>
+                                    <span class="sheet-action-text"><b>@Strings.Moving.RowTitle</b><small>@Strings.Moving.RowDetail</small></span>
+                                </a>
+                            </li>
+                        }
+                        @if (!anything && here.Spots.Count == 0)
+                        {
+                            <li>
+                                <button type="button" class="sheet-action" disabled="@busy" @onclick="() => OpenMenu(Menu.Remove)">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Close</svg>
+                                    <span class="sheet-action-text"><b>@(here.Room is null ? Strings.Shared.RoomPageRemoveRoom : Strings.Shared.RoomPageRemoveSpot)</b><small>@Strings.Shared.RoomPageRemoveHint</small></span>
+                                </button>
+                            </li>
+                        }
+                    </IfCan>
+                </ul>
+                break;
+        }
+    </Sheet>
 }
 
 <Sheet Title="@Strings.Shared.RoomPageAddPhoto" @bind-Open="addOpen">
@@ -308,16 +443,52 @@ else
     [SupplyParameterFromQuery(Name = "from")]
     public string? From { get; set; }
 
+    /// <summary>What the sheet of the dots button is showing.</summary>
+    private enum Menu
+    {
+        None,
+        Rows,
+        Rename,
+        Merge,
+        AddSpot,
+        AddRoom,
+        Lost,
+        Remove
+    }
+
+    /// <summary>A card in a group: a plant or a cutting. A spot's group holds both, plants first.</summary>
+    private sealed record GroupCard(Plant? Plant, Propagation? Propagation);
+
+    /// <summary>
+    /// The plants and cuttings that stand in one place of the page: the room itself, or one of its spots.
+    /// </summary>
+    /// <param name="Key">The spot's id, or <see cref="Guid.Empty"/> for the place the page is about.</param>
+    /// <param name="Heading">The spot's name, or "In the room". Null when the group needs none.</param>
+    /// <param name="Href">The page of the spot, when the heading links to it.</param>
+    /// <param name="Total">How many plants and cuttings stand there.</param>
+    /// <param name="Cards">All of them, plants first, so the page can show the first few.</param>
+    private sealed record PlantGroup(Guid Key, string? Heading, string? Href, int Total, IReadOnlyList<GroupCard> Cards);
+
+    /// <summary>How many cards of a group show before "Show all".</summary>
+    private const int FirstShown = 6;
+
     private bool loaded;
     private Guid? loadedFor;
     private RoomPageView? view;
     private IReadOnlyList<Photo> photos = [];
+    private IReadOnlyList<PlantGroup> groups = [];
+    private readonly HashSet<Guid> expanded = [];
+    private bool hasLamps;
     private (string Href, string Label)? back;
     private bool editingNote;
     private bool focusNote;
     private ElementReference noteInput;
     private string draft = "";
-    private bool addingSpot;
+    private Menu menu;
+    private Place? merging;
+    private string mergeName = "";
+    private string? sheetMessage;
+    private bool aboutOpen;
     private bool addOpen;
     private bool busy;
     private string? message;
@@ -335,60 +506,14 @@ else
         {
             loadedFor = Id;
             editingNote = false;
-            addingSpot = false;
+            menu = Menu.None;
+            merging = null;
+            expanded.Clear();
             message = null;
+            sheetMessage = null;
         }
 
         await LoadAsync();
-    }
-
-    private async Task UseAgainAsync()
-    {
-        busy = true;
-        try
-        {
-            await Moving.UseAgainAsync(Id);
-            await LoadAsync();
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Bringing a room from before a move back into use failed");
-            message = F(Strings.Moving.Error, ex.Message);
-        }
-
-        busy = false;
-    }
-
-    private bool confirmingLost;
-    private int? lostSavedCount;
-    private LostTrackChoice.LostTrackMode lostChoice = LostTrackChoice.LostTrackMode.SinceLastWatering;
-    private DateOnly? lostFromDay;
-
-    private async Task LostTrackAsync()
-    {
-        if (view is not { } here)
-            return;
-
-        busy = true;
-        try
-        {
-            var plants = here.Plants.Select(r => r.Plant).ToList();
-            var logs = await CareLogRepository.GetAllAsync();
-            lostSavedCount = lostChoice switch
-            {
-                LostTrackChoice.LostTrackMode.FromDay when lostFromDay is { } day => await PlantService.NotLoggedAsync(plants, logs, day),
-                LostTrackChoice.LostTrackMode.StartOver => await PlantService.LostTrackAsync(plants),
-                _ => await PlantService.NotLoggedAsync(plants, logs, null),
-            };
-            confirmingLost = false;
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Saving I lost track for a room failed");
-            message = F(Strings.Care.RoundSaveFailed, ex.Message);
-        }
-
-        busy = false;
     }
 
     private async Task LoadAsync()
@@ -397,12 +522,19 @@ else
         view = await RoomService.GetPageAsync(Id);
         if (gen != loadGeneration)
             return;
+
         if (view is { } here)
         {
             photos = await Shelf.GetForPlaceAsync(here.Place.Id);
+            groups = Groups(here);
+            hasLamps = await HasLampsAsync(here);
         }
         else
+        {
             photos = [];
+            groups = [];
+            hasLamps = false;
+        }
 
         if (gen != loadGeneration)
             return;
@@ -410,6 +542,71 @@ else
         if (gen != loadGeneration)
             return;
         loaded = true;
+    }
+
+    /// <summary>
+    /// The lists the page shows: a spot's own page is one list, and a room's is the plants that stand in the
+    /// room itself and then one group per spot, in the order the spots are kept in.
+    /// </summary>
+    /// <remarks>
+    /// A group's cards are matched to their spot by <see cref="RoomPagePlant.SpotName"/>, which is the spot's
+    /// own name (see <see cref="RoomService.GetPageAsync"/>).
+    /// </remarks>
+    private static List<PlantGroup> Groups(RoomPageView here)
+    {
+        var inRoom = here.Plants.Where(p => p.SpotName is null).ToList();
+        var cuttingsInRoom = here.Propagations.Where(p => p.SpotName is null).ToList();
+        var anything = here.Plants.Count + here.Propagations.Count > 0;
+
+        // A spot's page, and a room without spots, show one list and no headings
+        if (here.Room is not null || here.Spots.Count == 0)
+            return anything ? [GroupOf(Guid.Empty, null, null, inRoom, cuttingsInRoom)] : [];
+
+        var groups = new List<PlantGroup>
+        {
+            GroupOf(Guid.Empty, Strings.Shared.RoomPageInTheRoom, null, inRoom, cuttingsInRoom)
+        };
+        foreach (var spot in here.Spots)
+        {
+            groups.Add(GroupOf(spot.Id, spot.Name, $"rooms/{spot.Id}",
+                [.. here.Plants.Where(p => p.SpotName == spot.Name)],
+                [.. here.Propagations.Where(p => p.SpotName == spot.Name)]));
+        }
+        return groups;
+    }
+
+    private static PlantGroup GroupOf(
+        Guid key, string? heading, string? href, IReadOnlyList<RoomPagePlant> plants, IReadOnlyList<RoomPagePropagation> cuttings) =>
+        new(key, heading, href, plants.Count + cuttings.Count,
+            [.. plants.Select(p => new GroupCard(p.Plant, null)), .. cuttings.Select(p => new GroupCard(null, p.Propagation))]);
+
+    private void ShowAll(Guid key) => expanded.Add(key);
+
+    /// <summary>Whether a grow light shines here or on the spot's room, the same lamps the light block lists.</summary>
+    private async Task<bool> HasLampsAsync(RoomPageView here)
+    {
+        var places = await RoomService.GetPlacesAsync();
+        var roomId = here.Place.IsSpot ? here.Room?.Id : null;
+        return (await LightService.GetAllAsync()).Any(l =>
+            !l.IsDeleted && places.Find(l.PlaceId) is { } at && (at.Id == here.Place.Id || at.Id == roomId));
+    }
+
+    /// <summary>"Note, Light, Windows", or every part in quiet text while none of them is set.</summary>
+    private string AboutLine(RoomPageView here)
+    {
+        var parts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(here.Place.Notes))
+            parts.Add(Strings.Shared.RoomPageNote);
+        if (LightText.CheckOf(here.Place, here.Room).Level is not null)
+            parts.Add(Strings.Shared.RoomPagePartLight);
+        if (LightText.WindowsOf(here.Place, here.Room).Windows.Count > 0)
+            parts.Add(LightStrings.WindowsHeading);
+        if (hasLamps)
+            parts.Add(Strings.Shared.RoomsGrowLight);
+        if (here.RoomIsOutdoors || here.Place.Outdoors)
+            parts.Add(Strings.Shared.RoomsOutdoors);
+
+        return parts.Count == 0 ? Strings.Shared.RoomPageAboutNothing : string.Join(", ", parts);
     }
 
     // Back goes to what the page was opened from, else up one step
@@ -433,6 +630,67 @@ else
 
     private string TileLabel(Photo photo) =>
         F(Strings.Shelf.TileLabel, Labels.Date(Time.LocalDay(photo.TakenAt)));
+
+    private void OpenMenu(Menu show)
+    {
+        sheetMessage = null;
+        menu = show;
+    }
+
+    private async Task UseAgainAsync()
+    {
+        busy = true;
+        try
+        {
+            await Moving.UseAgainAsync(Id);
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Bringing a room from before a move back into use failed");
+            message = F(Strings.Moving.Error, ex.Message);
+        }
+
+        busy = false;
+    }
+
+    private void StartLostTrack()
+    {
+        lostSavedCount = null;
+        lostChoice = LostTrackChoice.LostTrackMode.SinceLastWatering;
+        lostFromDay = null;
+        OpenMenu(Menu.Lost);
+    }
+
+    private int? lostSavedCount;
+    private LostTrackChoice.LostTrackMode lostChoice = LostTrackChoice.LostTrackMode.SinceLastWatering;
+    private DateOnly? lostFromDay;
+
+    private async Task LostTrackAsync()
+    {
+        if (view is not { } here)
+            return;
+
+        busy = true;
+        try
+        {
+            var plants = here.Plants.Select(r => r.Plant).ToList();
+            var logs = await CareLogRepository.GetAllAsync();
+            lostSavedCount = lostChoice switch
+            {
+                LostTrackChoice.LostTrackMode.FromDay when lostFromDay is { } day => await PlantService.NotLoggedAsync(plants, logs, day),
+                LostTrackChoice.LostTrackMode.StartOver => await PlantService.LostTrackAsync(plants),
+                _ => await PlantService.NotLoggedAsync(plants, logs, null),
+            };
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Saving I lost track for a room failed");
+            sheetMessage = F(Strings.Care.RoundSaveFailed, ex.Message);
+        }
+
+        busy = false;
+    }
 
     private void StartEditingNote()
     {
@@ -522,10 +780,71 @@ else
         busy = false;
     }
 
-    private void StartAddingSpot()
+    /// <summary>
+    /// Renames the place, asking first when the name belongs to another one: putting two places together
+    /// can't be undone, so only the question's own button does it.
+    /// </summary>
+    private async Task RenameAsync(string? name)
     {
-        message = null;
-        addingSpot = true;
+        if (view is not { } here)
+            return;
+
+        busy = true;
+        try
+        {
+            if (await RoomService.MergesWithAsync(here.Place.Id, name) is { } twin)
+            {
+                merging = twin;
+                mergeName = name ?? "";
+                OpenMenu(Menu.Merge);
+                return;
+            }
+
+            await RoomService.RenameAsync(here.Place.Id, name);
+            menu = Menu.None;
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Renaming a room or spot failed");
+            sheetMessage = F(Strings.Shared.RoomsRenameError, ex.Message);
+        }
+        finally
+        {
+            // Also when the question is asked, so its own buttons can be used
+            busy = false;
+        }
+    }
+
+    private async Task MergeAsync()
+    {
+        if (view is not { } here || merging is not { } twin)
+            return;
+
+        busy = true;
+        try
+        {
+            await RoomService.RenameAsync(here.Place.Id, mergeName);
+            merging = null;
+            menu = Menu.None;
+            Navigation.NavigateTo($"rooms/{twin.Id}");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Merging two rooms or spots failed");
+            sheetMessage = F(Strings.Shared.RoomsRenameError, ex.Message);
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private void StopMerging()
+    {
+        merging = null;
+        mergeName = "";
+        OpenMenu(Menu.Rows);
     }
 
     private async Task AddSpotAsync(string? spotName)
@@ -537,15 +856,21 @@ else
         try
         {
             var (spot, existed) = await RoomService.AddPlaceAsync(spotName, here.Place.Id);
-            var written = (await RoomService.GetPlacesAsync()).NameOf(spot.Id);
-            addingSpot = false;
+            if (existed)
+            {
+                // The box stays open, so the name can be fixed
+                sheetMessage = F(Strings.Shared.RoomsAlreadyThere, (await RoomService.GetPlacesAsync()).NameOf(spot.Id));
+                return;
+            }
+
+            menu = Menu.None;
             await LoadAsync();
-            message = existed ? F(Strings.Shared.RoomsAlreadyThere, written) : F(Strings.Shared.RoomsAdded, written);
+            expanded.Add(spot.Id);
         }
         catch (ArgumentException ex)
         {
             // The box stays open, so the name can be fixed
-            message = ex.Message;
+            sheetMessage = ex.Message;
         }
         finally
         {
@@ -553,9 +878,59 @@ else
         }
     }
 
+    private async Task AddRoomAsync(string? roomName)
+    {
+        busy = true;
+        try
+        {
+            var (room, existed) = await RoomService.AddPlaceAsync(roomName);
+            if (existed)
+            {
+                // The box stays open, so the name can be fixed
+                sheetMessage = F(Strings.Shared.RoomsAlreadyThere, room.Name);
+                return;
+            }
+
+            menu = Menu.None;
+            Navigation.NavigateTo($"rooms/{room.Id}");
+        }
+        catch (ArgumentException ex)
+        {
+            sheetMessage = ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task RemovePlaceAsync()
+    {
+        if (view is not { } here)
+            return;
+
+        busy = true;
+        try
+        {
+            // A plant that another device moves in at the same time can end up pointing at a removed
+            // place, which shows as no location. See RoomService.RemoveAsync.
+            await RoomService.RemoveAsync(here.Place.Id);
+            menu = Menu.None;
+            Navigation.NavigateTo(here.Room is { } room ? $"rooms/{room.Id}" : "rooms");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Removing a room or spot failed");
+            sheetMessage = F(Strings.Shared.RoomsRemoveError, ex.Message);
+        }
+
+        busy = false;
+    }
+
     private void OpenAdd()
     {
         photoMessage = null;
+        menu = Menu.None;
         addOpen = true;
     }
 

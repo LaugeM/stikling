@@ -223,6 +223,46 @@ public class RoomServiceTests
     }
 
     [Fact]
+    public async Task A_rename_onto_another_rooms_name_finds_that_room_to_ask_about_first()
+    {
+        var stue = places.Add("Stue");
+        var living = places.Add("Living room");
+
+        var twin = await Service.MergesWithAsync(stue.Id, "Living room");
+
+        Assert.Equal(living.Id, twin?.Id);
+        // Asking changes nothing: only the merge itself moves the plants
+        Assert.Equal("Stue", NameOf(stue.Id));
+        Assert.Equal(2, places.Places.Count);
+    }
+
+    [Fact]
+    public async Task Its_own_name_or_a_new_one_merges_nothing()
+    {
+        var stue = places.Add("Stue");
+
+        Assert.Null(await Service.MergesWithAsync(stue.Id, "Stue"));
+        Assert.Null(await Service.MergesWithAsync(stue.Id, "Bedroom"));
+        // A name that can't be used is left to the rename to turn down
+        Assert.Null(await Service.MergesWithAsync(stue.Id, "Bed / room"));
+        Assert.Null(await Service.MergesWithAsync(Guid.NewGuid(), "Stue"));
+    }
+
+    [Fact]
+    public async Task A_spot_rename_onto_a_twin_spot_in_its_own_room_finds_it()
+    {
+        var living = places.Add("Living room");
+        var pc = places.Add("PC", living);
+        var shelf = places.Add("Shelf", living);
+        var bedroom = places.Add("Bedroom");
+        places.Add("Shelf", bedroom);
+
+        Assert.Equal(shelf.Id, (await Service.MergesWithAsync(pc.Id, "Shelf"))?.Id);
+        Assert.Null(await Service.MergesWithAsync(pc.Id, "Windowsill"));
+        Assert.Null(await Service.MergesWithAsync(pc.Id, "PC"));
+    }
+
+    [Fact]
     public async Task Fixing_only_the_spelling_of_a_room_is_not_a_merge()
     {
         var living = places.Add("living room");
