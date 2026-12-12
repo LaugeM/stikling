@@ -1,7 +1,10 @@
 @page "/rooms"
 @layout WideLayout
 @inject RoomService RoomService
+@inject IPlantRepository PlantRepository
+@inject IPropagationRepository PropagationRepository
 @inject NavigationManager Navigation
+@inject ILogger<Rooms> Logger
 
 <PageTitle>@Strings.Layout.RoomsPageTitle</PageTitle>
 <ReloadOnSync Reload="LoadAsync" />
@@ -13,17 +16,24 @@
 else if (home.Rooms.Count == 0)
 {
     <h1>@Strings.Layout.Rooms</h1>
+    @StillToPlaceCard
     <div class="empty-state mt-3">
         <p>@Strings.Layout.RoomsEmpty</p>
-        <IfCan Edit><a class="btn btn-outline-primary mt-3" href="rooms-and-tags">@Strings.Layout.RoomsAdd</a></IfCan>
+        @AddRoomControl
     </div>
 }
 else
 {
+    @* What still waits for a room goes above the map, so it isn't missed *@
+    @StillToPlaceCard
+
     @* The rooms stand on the map of the home, which is the one drawing of it the app has, and each row opens
        the room's page *@
     <HomeOverview Home="home" Heading="@Strings.Layout.Rooms" ListHeading="@Strings.HomeMap.HomeListHeading"
                   RowHref="RoomHref" OnPick="Open">
+        <HeadingActions>
+            @AddRoomControl
+        </HeadingActions>
         <AfterList>
             <IfCan Edit>
                 <p class="rooms-line">
@@ -31,7 +41,6 @@ else
                     {
                         <a class="link-action" href="map/edit">@Strings.HomeMap.Arrange</a>
                     }
-                    <a class="link-action" href="rooms-and-tags?from=rooms">@Strings.Shared.RoomsTitle</a>
                 </p>
                 <div class="settings-rows">
                     <SettingsRow Href="moving-house?from=rooms" Title="@Strings.Moving.RowTitle" Detail="@Strings.Moving.RowDetail" />
@@ -41,9 +50,64 @@ else
     </HomeOverview>
 }
 
+@if (loaded && home is not null)
+{
+    @* The rooms of a home someone has moved away from are kept, with what stood in them, also before a new room is added *@
+    @if (oldRooms.Count > 0)
+    {
+        <section class="settings-section">
+            <h2 class="section-label">@Strings.Moving.BeforeTheMove</h2>
+            <p class="settings-hint">@Strings.Moving.BeforeTheMoveHint</p>
+            <div class="settings-rows">
+                @foreach (var old in oldRooms)
+                {
+                    <SettingsRow Href="@($"rooms/{old.Id}")" Title="@old.Name"
+                                 Detail="@(old.LeftOn is { } left ? F(Strings.Moving.LeftOn, Labels.Date(left)) : RoomText.Held(old.AllPlants, old.AllPropagations))" />
+                }
+            </div>
+        </section>
+    }
+}
+
 @code {
+    private RenderFragment StillToPlaceCard => __builder =>
+    {
+        @if (stillToPlace > 0)
+        {
+            <a class="move-card" href="moving-house/place">
+                <span class="move-card-title">@Plural.Of(stillToPlace, Strings.Moving.StillToPlace_One, Strings.Moving.StillToPlace_Other)</span>
+                <span class="move-card-detail">@Strings.Moving.StillToPlaceDetail</span>
+            </a>
+        }
+    };
+
+    private RenderFragment AddRoomControl => __builder =>
+    {
+        <IfCan Edit>
+            @if (addingRoom)
+            {
+                <RoomRenameRow Label="@Strings.Shared.RoomsNewRoom" Busy="@busy" OnSave="AddRoomAsync"
+                               OnCancel="() => { addingRoom = false; roomMessage = null; }" />
+            }
+            else
+            {
+                <button type="button" class="btn btn-outline-primary @(roomMessage is null ? null : "mt-3")" disabled="@busy"
+                        @onclick="StartAddingRoom">@Strings.Shared.RoomsAddRoom</button>
+            }
+            @if (roomMessage is not null)
+            {
+                <p class="settings-message" role="status">@roomMessage</p>
+            }
+        </IfCan>
+    };
+
     private bool loaded;
     private HomeScene? home;
+    private IReadOnlyList<Room> oldRooms = [];
+    private int stillToPlace;
+    private bool addingRoom;
+    private bool busy;
+    private string? roomMessage;
 
     private int loadGeneration; // bumped on every load, so one that finishes late is dropped
 
@@ -53,12 +117,20 @@ else
     {
         var gen = ++loadGeneration;
         var scene = await RoomService.GetHomeAsync();
+        var places = await RoomService.GetPlacesAsync();
+        var old = await RoomService.GetBeforeMoveAsync();
+        var plants = await PlantRepository.GetAllAsync();
+        var propagations = await PropagationRepository.GetAllAsync();
         if (gen != loadGeneration)
             return;
 
+        oldRooms = old;
+        stillToPlace = MovingService.CountStillToPlace(plants, propagations, places);
+
         // One room would be a page with a single row and a map of one box, so it goes straight to that room's
-        // page, which is what the row would have opened
-        if (scene.Rooms.Count == 1)
+        // page, which is what the row would have opened. Not after a move while old rooms or unplaced plants
+        // are listed here, since this page is their way in.
+        if (scene.Rooms.Count == 1 && oldRooms.Count == 0 && stillToPlace == 0)
         {
             Navigation.NavigateTo($"rooms/{scene.Rooms[0].Room.Id}", replace: true);
             return;
@@ -66,6 +138,39 @@ else
 
         home = scene;
         loaded = true;
+    }
+
+    private void StartAddingRoom()
+    {
+        addingRoom = true;
+        roomMessage = null;
+    }
+
+    /// <summary>Adds a room and opens it, so its page can be given a note, photos and spots.</summary>
+    private async Task AddRoomAsync(string? name)
+    {
+        busy = true;
+        try
+        {
+            var (room, existed) = await RoomService.AddPlaceAsync(name);
+            if (existed)
+            {
+                // The box stays open, so the name can be fixed
+                roomMessage = F(Strings.Shared.RoomsAlreadyThere, room.Name);
+                return;
+            }
+
+            addingRoom = false;
+            Navigation.NavigateTo($"rooms/{room.Id}");
+        }
+        catch (ArgumentException ex)
+        {
+            roomMessage = ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
     }
 
     private string RoomHref(Guid roomId) => $"rooms/{roomId}";

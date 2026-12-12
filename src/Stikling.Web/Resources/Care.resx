@@ -964,8 +964,8 @@
     <comment>Link back to the Plants page.</comment>
   </data>
   <data name="RoundBackRooms" xml:space="preserve">
-    <value>Rooms and tags</value>
-    <comment>Link back to the Rooms and tags page.</comment>
+    <value>Rooms</value>
+    <comment>Link back to the Rooms page.</comment>
   </data>
   <data name="RoundGoingRound" xml:space="preserve">
     <value>Going round</value>

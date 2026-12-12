@@ -112,10 +112,6 @@
     <value>No rooms yet. Add the rooms your plants stand in, and they show here on a map of your home.</value>
     <comment>Empty state of the Rooms page.</comment>
   </data>
-  <data name="RoomsAdd" xml:space="preserve">
-    <value>Add rooms</value>
-    <comment>Link from the empty Rooms page to where rooms are added.</comment>
-  </data>
   <data name="ShortcutsTitle" xml:space="preserve">
     <value>Keyboard shortcuts</value>
   </data>

@@ -310,8 +310,8 @@
     <comment>Label of the control that picks what the drawing is coloured by.</comment>
   </data>
   <data name="ColourPlants" xml:space="preserve">
-    <value>Plants</value>
-    <comment>Colour option: the plants' own colours.</comment>
+    <value>None</value>
+    <comment>Colour option: the drawing left as it is, with the plants in their own colours.</comment>
   </data>
   <data name="ColourWatered" xml:space="preserve">
     <value>Last watered</value>
@@ -487,11 +487,11 @@
   </data>
   <data name="HomeTitle" xml:space="preserve">
     <value>Map of the home</value>
-    <comment>Heading of the map of the whole home, and its row on Rooms and tags.</comment>
+    <comment>Heading of the map of the whole home.</comment>
   </data>
   <data name="HomeRowDetail" xml:space="preserve">
     <value>Every room on one map</value>
-    <comment>Under the map's row on Rooms and tags.</comment>
+    <comment>Under the map's row on the Rooms page.</comment>
   </data>
   <data name="WholeHome" xml:space="preserve">
     <value>Whole home</value>
@@ -531,7 +531,7 @@
   </data>
   <data name="HomeAddRooms" xml:space="preserve">
     <value>Add rooms</value>
-    <comment>Link to Rooms and tags from the empty home's map.</comment>
+    <comment>Link to the Rooms page from the empty home's map.</comment>
   </data>
   <data name="HomeEditTitle" xml:space="preserve">
     <value>Arrange the home</value>

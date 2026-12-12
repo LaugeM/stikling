@@ -120,9 +120,9 @@
     <value>shelf, shelves, shelving, shelf photo, photo of the shelf</value>
     <comment>Everyday words that find the Shelf page in Search.</comment>
   </data>
-  <data name="RoomsAndTags" xml:space="preserve">
-    <value>rooms and tags, tags, assign room, edit rooms, tag rooms</value>
-    <comment>Everyday words that find the Rooms and tags page in Search.</comment>
+  <data name="Tags" xml:space="preserve">
+    <value>tags, tag a plant</value>
+    <comment>Everyday words that find the Tags page in Search.</comment>
   </data>
   <data name="MovingHouse" xml:space="preserve">
     <value>moving, moving house, move, new home, relocate plants</value>

@@ -518,30 +518,6 @@
     <value>Gone</value>
     <comment>Badge on a plant in the results that left the collection.</comment>
   </data>
-  <data name="RoomsTitle" xml:space="preserve">
-    <value>Rooms and tags</value>
-    <comment>Heading of the page where rooms, spots and tags are managed.</comment>
-  </data>
-  <data name="RoomsPageTitle" xml:space="preserve">
-    <value>Rooms and tags · Stikling</value>
-    <comment>Title of the browser tab on the Rooms and tags page.</comment>
-  </data>
-  <data name="RoomsRooms" xml:space="preserve">
-    <value>Rooms</value>
-    <comment>Heading of the rooms section.</comment>
-  </data>
-  <data name="RoomsHint" xml:space="preserve">
-    <value>Add a room here, or let it come from where your plants and propagations are. Renaming one changes it everywhere, and renaming it to a name you already use merges the two. Mark a room or spot as having a grow light, and plants there aren't expected to slow down in winter. Mark one as outdoors, like a balcony or a garden, and a plant you move inside from there offers a quarantine.</value>
-    <comment>Explains the rooms section.</comment>
-  </data>
-  <data name="RoomsEmpty" xml:space="preserve">
-    <value>No rooms yet.</value>
-    <comment>Shown when there are no rooms.</comment>
-  </data>
-  <data name="RoomsEmptyHint" xml:space="preserve">
-    <value>A room is where a plant lives. Add one here, or pick one when you add or edit a plant.</value>
-    <comment>Shown when there are no rooms.</comment>
-  </data>
   <data name="RoomsGoRound" xml:space="preserve">
     <value>Go round</value>
     <comment>Link on a room that starts the round of the plants in it.</comment>
@@ -566,13 +542,9 @@
     <value>Add a room</value>
     <comment>Button that adds a room.</comment>
   </data>
-  <data name="RoomsGrowLightIn" xml:space="preserve">
-    <value>Grow light in {0}</value>
-    <comment>Name of the grow light switch, read out by a screen reader. {0} is the room or spot.</comment>
-  </data>
   <data name="RoomsGrowLight" xml:space="preserve">
     <value>Grow light</value>
-    <comment>Label of the switch that says a room or spot has a grow light.</comment>
+    <comment>Name of the grow lights of a room or spot, as one of the parts About the room lists.</comment>
   </data>
   <data name="RoomsOutdoorsBecauseRoom" xml:space="preserve">
     <value>{0} is outdoors because the room is</value>
@@ -634,21 +606,9 @@
     <value>Couldn't save that: {0}</value>
     <comment>Error. {0} is the reason.</comment>
   </data>
-  <data name="RoomsLightError" xml:space="preserve">
-    <value>Couldn't save the grow light: {0}</value>
-    <comment>Error. {0} is the reason.</comment>
-  </data>
   <data name="RoomsAlreadyThere" xml:space="preserve">
     <value>{0} is already there.</value>
     <comment>Shown after adding a room or spot that exists. {0} is its name.</comment>
-  </data>
-  <data name="RoomsAdded" xml:space="preserve">
-    <value>Added {0}.</value>
-    <comment>Shown after adding a room or spot. {0} is its name.</comment>
-  </data>
-  <data name="RoomsRemoved" xml:space="preserve">
-    <value>Removed {0}.</value>
-    <comment>Shown after removing a room or spot. {0} is its name.</comment>
   </data>
   <data name="RoomsRemoveError" xml:space="preserve">
     <value>Couldn't remove it: {0}</value>
@@ -681,18 +641,6 @@
   <data name="RoomsPlantsAndPropagations" xml:space="preserve">
     <value>{0}, {1}</value>
     <comment>Under a room or spot. {0} is a count of plants, {1} a count of propagations.</comment>
-  </data>
-  <data name="RoomsNothingToRename" xml:space="preserve">
-    <value>Nothing was in {0}, so there was nothing to rename.</value>
-    <comment>Shown after renaming an unused room. {0} is its name.</comment>
-  </data>
-  <data name="RoomsMovedInto" xml:space="preserve">
-    <value>{0} moved into {1}, which you were already using.</value>
-    <comment>Shown after renaming a room into one that exists. {0} is what moved, like 3 plants, {1} the room.</comment>
-  </data>
-  <data name="RoomsRenamedTo" xml:space="preserve">
-    <value>Renamed to {0}, with {1} in it.</value>
-    <comment>Shown after renaming a room. {0} is the new name, {1} is what is in it.</comment>
   </data>
   <data name="RoomsRenameError" xml:space="preserve">
     <value>Couldn't rename: {0}</value>
@@ -1543,14 +1491,6 @@ Maybe</value>
     <value>Drop to add to {0}</value>
     <comment>Shown over a plant or propagation page while photo files are dragged over it on a computer. {0} is the plant or propagation name.</comment>
   </data>
-  <data name="RoomsHistory" xml:space="preserve">
-    <value>History</value>
-    <comment>Link on a room or spot to the list of plants that have stood there.</comment>
-  </data>
-  <data name="RoomsHistoryOf" xml:space="preserve">
-    <value>History of {0}</value>
-    <comment>Screen reader name of the link on a room or spot to its history. {0} is the room or spot.</comment>
-  </data>
   <data name="SpotHistoryPageTitle" xml:space="preserve">
     <value>What has lived here</value>
     <comment>Browser tab title of the page listing the plants that have stood in a room or spot.</comment>
@@ -1695,13 +1635,9 @@ Maybe</value>
     <value>All photos</value>
     <comment>Link on the page of a room or spot to every shelf photo of it, shown when there are more than six.</comment>
   </data>
-  <data name="RoomPageNoPhotos" xml:space="preserve">
-    <value>No photos of {0} yet.</value>
-    <comment>Shown on the page of a room or spot with no shelf photos. {0} is its name.</comment>
-  </data>
   <data name="RoomPageNoPhotosHint" xml:space="preserve">
     <value>A photo of the shelf shows where each plant stands.</value>
-    <comment>Under the line that says there are no photos of a room or spot.</comment>
+    <comment>Line under Add a photo in the menu on the page of a room or spot.</comment>
   </data>
   <data name="RoomPageNote" xml:space="preserve">
     <value>Note</value>
@@ -1719,18 +1655,6 @@ Maybe</value>
     <value>What the place is like: which window, a draught in winter, how warm it gets.</value>
     <comment>Under Add a note on the page of a room or spot, saying what to write.</comment>
   </data>
-  <data name="RoomPagePlantsHere" xml:space="preserve">
-    <value>Plants here ({0})</value>
-    <comment>Heading of the plants that stand in a room or spot. {0} is how many.</comment>
-  </data>
-  <data name="RoomPagePropagationsHere" xml:space="preserve">
-    <value>Propagations here ({0})</value>
-    <comment>Heading of the propagations that stand in a room or spot. {0} is how many.</comment>
-  </data>
-  <data name="RoomPageSpots" xml:space="preserve">
-    <value>Spots</value>
-    <comment>Heading of the spots inside a room, on its page.</comment>
-  </data>
   <data name="RoomPageNothing" xml:space="preserve">
     <value>Nothing stands here yet.</value>
     <comment>Shown on the page of a room or spot with no plants, cuttings or spots.</comment>
@@ -1739,29 +1663,17 @@ Maybe</value>
     <value>Pick this place on a plant or a cutting to put it here.</value>
     <comment>Under the line that says nothing stands in a room or spot.</comment>
   </data>
-  <data name="RoomPageGoRoundDetail" xml:space="preserve">
-    <value>Look over what stands here, one at a time</value>
-    <comment>Line under Go round, a row on the page of a room or spot.</comment>
-  </data>
   <data name="RoomPageHistoryDetail" xml:space="preserve">
     <value>Every plant that has stood here, and for how long</value>
-    <comment>Line under What has lived here, a row on the page of a room or spot.</comment>
+    <comment>Line under History in the menu on the page of a room or spot.</comment>
   </data>
   <data name="RoomPageShowInPlants" xml:space="preserve">
     <value>Show in Plants</value>
-    <comment>Row on the page of a room or spot that opens the Plants list filtered to it.</comment>
+    <comment>Row in the menu on the page of a room or spot that opens the Plants list filtered to it.</comment>
   </data>
   <data name="RoomPageShowInPlantsDetail" xml:space="preserve">
     <value>The Plants list, narrowed to this place</value>
-    <comment>Line under Show in Plants, a row on the page of a room or spot.</comment>
-  </data>
-  <data name="RoomPageManage" xml:space="preserve">
-    <value>Rename or remove</value>
-    <comment>Row on the page of a room or spot that goes to Rooms and tags, where it is renamed or removed.</comment>
-  </data>
-  <data name="RoomPageManageDetail" xml:space="preserve">
-    <value>On Rooms and tags</value>
-    <comment>Line under Rename or remove, a row on the page of a room or spot.</comment>
+    <comment>Line under Show in Plants, a row in the menu on the page of a room or spot.</comment>
   </data>
   <data name="RoomPageAbout" xml:space="preserve">
     <value>About {0}</value>
@@ -2066,5 +1978,93 @@ Maybe</value>
   <data name="RoomsFrostFreeFor" xml:space="preserve">
     <value>Frost free: {0}</value>
     <comment>Name of the frost free switch, read out by a screen reader. {0} is the room or spot.</comment>
+  </data>
+  <data name="RoomPageMap" xml:space="preserve">
+    <value>Map</value>
+    <comment>Button at the top of the page of a room or spot that opens the room's map.</comment>
+  </data>
+  <data name="RoomPageMoreAbout" xml:space="preserve">
+    <value>More about {0}</value>
+    <comment>Name of the dots button at the top of the page of a room or spot, read out by a screen reader. {0} is its name.</comment>
+  </data>
+  <data name="RoomPageInTheRoom" xml:space="preserve">
+    <value>In the room</value>
+    <comment>Heading over the plants that stand in a room itself, when the room also has spots.</comment>
+  </data>
+  <data name="RoomPageShowAll" xml:space="preserve">
+    <value>Show all {0}</value>
+    <comment>Button under the first six plants and cuttings of a spot on a room's page, that opens the rest. {0} is how many there are.</comment>
+  </data>
+  <data name="RoomPageSpotEmpty" xml:space="preserve">
+    <value>Nothing here yet</value>
+    <comment>Under the name of a spot on a room's page, when nothing stands in the spot.</comment>
+  </data>
+  <data name="RoomPageAboutRoom" xml:space="preserve">
+    <value>About the room</value>
+    <comment>Button at the end of the page of a room, that folds out its note, light and climate, grow lights and switches.</comment>
+  </data>
+  <data name="RoomPageAboutSpot" xml:space="preserve">
+    <value>About the spot</value>
+    <comment>Button at the end of the page of a spot, that folds out its note, light and climate, grow lights and switches.</comment>
+  </data>
+  <data name="RoomPagePartLight" xml:space="preserve">
+    <value>Light</value>
+    <comment>One part of what About the room holds, listed beside it when the light check has been answered.</comment>
+  </data>
+  <data name="RoomPageAboutNothing" xml:space="preserve">
+    <value>Note, light, windows, grow light, outdoors</value>
+    <comment>What About the room holds, in quiet text beside it, when nothing has been filled in yet.</comment>
+  </data>
+  <data name="RoomPageRenameHint" xml:space="preserve">
+    <value>Give it another name</value>
+    <comment>Line under Rename in the menu on the page of a room or spot.</comment>
+  </data>
+  <data name="RoomPageAddSpotHint" xml:space="preserve">
+    <value>A place in the room, like a windowsill</value>
+    <comment>Line under Add a spot in the menu on the page of a room.</comment>
+  </data>
+  <data name="RoomPageAddRoomHint" xml:space="preserve">
+    <value>One more room in the home</value>
+    <comment>Line under Add a room in the menu on the page of a room.</comment>
+  </data>
+  <data name="RoomPageOrderHint" xml:space="preserve">
+    <value>The order to look them over in</value>
+    <comment>Line under Round order in the menu on the page of a room or spot.</comment>
+  </data>
+  <data name="RoomPageCatalogueHint" xml:space="preserve">
+    <value>Print a list of what stands here</value>
+    <comment>Line under Print a catalogue in the menu on the page of a room.</comment>
+  </data>
+  <data name="RoomPageLostTrackHint" xml:space="preserve">
+    <value>Start the watering count again from today</value>
+    <comment>Line under I lost track of the watering in the menu on the page of a room or spot.</comment>
+  </data>
+  <data name="RoomPageRemoveRoom" xml:space="preserve">
+    <value>Remove the room</value>
+    <comment>Row in the menu on the page of a room with nothing in it and no spots.</comment>
+  </data>
+  <data name="RoomPageRemoveSpot" xml:space="preserve">
+    <value>Remove the spot</value>
+    <comment>Row in the menu on the page of a spot with nothing in it.</comment>
+  </data>
+  <data name="RoomPageRemoveAsk" xml:space="preserve">
+    <value>Remove {0}?</value>
+    <comment>Asked in the menu before a room or spot is removed. {0} is its name.</comment>
+  </data>
+  <data name="RoomPageRemoveHint" xml:space="preserve">
+    <value>Only while nothing stands in it</value>
+    <comment>Line under the row that removes a room or spot.</comment>
+  </data>
+  <data name="RoomsMergeAsk" xml:space="preserve">
+    <value>There is already a place called {0}. Merge them? Everything in {1} will then stand in {0}.</value>
+    <comment>Asked before a room or spot is renamed to a name already in use. {0} is the name, {1} is the place's own name.</comment>
+  </data>
+  <data name="RoomsMerge" xml:space="preserve">
+    <value>Merge</value>
+    <comment>Button that puts two places with the same name together.</comment>
+  </data>
+  <data name="TagsPageTitle" xml:space="preserve">
+    <value>Tags · Stikling</value>
+    <comment>Title of the browser tab on the page where tags are made and renamed.</comment>
   </data>
 </root>

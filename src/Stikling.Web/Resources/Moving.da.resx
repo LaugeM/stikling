@@ -142,13 +142,13 @@
     <value>Placér dem nu</value>
   </data>
   <data name="DoneBack" xml:space="preserve">
-    <value>Tilbage til Rum og tags</value>
+    <value>Tilbage til Rum</value>
   </data>
   <data name="NoRooms" xml:space="preserve">
     <value>Du har ikke nogen rum endnu.</value>
   </data>
   <data name="NoRoomsHint" xml:space="preserve">
-    <value>Tilføj først de rum du boede i under Rum og tags. Kom så tilbage og fortæl hvor det hele kom hen.</value>
+    <value>Tilføj først de rum du boede i på siden Rum. Kom så tilbage og fortæl hvor det hele kom hen.</value>
   </data>
   <data name="StillToPlace_One" xml:space="preserve">
     <value>{0} plante eller stikling mangler et rum efter flytningen</value>
@@ -223,7 +223,7 @@
     <value>Der er intet rum at flytte til.</value>
   </data>
   <data name="PlaceNoRoomsHint" xml:space="preserve">
-    <value>Tilføj først et rum under Rum og tags.</value>
+    <value>Tilføj først et rum på siden Rum.</value>
   </data>
   <data name="TlKindMovedHouse" xml:space="preserve">
     <value>Flytning</value>

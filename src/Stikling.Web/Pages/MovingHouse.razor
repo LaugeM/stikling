@@ -7,7 +7,7 @@
 
 <PageTitle>@Strings.Moving.PageTitle</PageTitle>
 
-<BackLink Href="rooms-and-tags" Text="@Strings.Shared.RoomsTitle" />
+<BackLink Href="rooms" Text="@Strings.Layout.Rooms" />
 <h1>@Strings.Moving.Title</h1>
 <p class="mb-3"><a class="link-action" href="catalogue">@Strings.Catalogue.LinkFromMoving</a></p>
 
@@ -39,7 +39,7 @@ else if (stage == Stage.Done && result is { } done)
             {
                 <a class="btn btn-primary" href="moving-house/place">@Strings.Moving.DonePlace</a>
             }
-            <a class="btn @(done.ToPlace > 0 ? "btn-link" : "btn-primary")" href="rooms-and-tags">@Strings.Moving.DoneBack</a>
+            <a class="btn @(done.ToPlace > 0 ? "btn-link" : "btn-primary")" href="rooms">@Strings.Moving.DoneBack</a>
         </div>
     </section>
 }
@@ -48,7 +48,7 @@ else if (rooms.Count == 0)
     <div class="empty-state mt-3">
         <p>@Strings.Moving.NoRooms</p>
         <p class="text-body-secondary">@Strings.Moving.NoRoomsHint</p>
-        <a class="btn btn-outline-primary mt-3" href="rooms-and-tags">@Strings.Shared.RoomsTitle</a>
+        <a class="btn btn-outline-primary mt-3" href="rooms">@Strings.Layout.Rooms</a>
     </div>
 }
 else if (stage == Stage.Day)
@@ -65,7 +65,7 @@ else if (stage == Stage.Day)
         }
         <div class="add-actions">
             <button type="button" class="btn btn-primary" disabled="@(day > Today)" @onclick="() => stage = Stage.Rooms">@Strings.Moving.Next</button>
-            <a class="btn btn-link" href="rooms-and-tags">@Strings.Common.Cancel</a>
+            <a class="btn btn-link" href="rooms">@Strings.Common.Cancel</a>
         </div>
     </section>
 }

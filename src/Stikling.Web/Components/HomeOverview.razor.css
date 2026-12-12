@@ -4,6 +4,23 @@
     margin-bottom: 0.25rem;
 }
 
+/* The title with whatever belongs beside it, like the button that adds a room */
+.map-head-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+}
+
+.map-head-row h1 {
+    margin-bottom: 0.25rem;
+}
+
+.map-head-row .btn {
+    min-height: 2.75rem;
+}
+
 /* The drawing goes out to the edges of a phone, and leaves room for the card under it */
 .map-stage {
     position: relative;

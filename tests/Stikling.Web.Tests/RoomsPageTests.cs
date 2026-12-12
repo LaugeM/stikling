@@ -40,9 +40,28 @@ public class RoomsPageTests : RoomMapTestSupport
 
         var page = RoomsPage();
 
-        Assert.Equal("Rooms and tags", page.Find("a[href='rooms-and-tags?from=rooms']").TextContent);
+        Assert.Equal("Add a room", page.Find(".map-head-row button").TextContent.Trim());
         Assert.Equal("map/edit", page.Find("a[href='map/edit']").GetAttribute("href"));
         Assert.NotEmpty(page.FindAll("a[href='moving-house?from=rooms']"));
+    }
+
+    [Fact]
+    public async Task An_editor_adds_a_room_from_the_heading_and_lands_on_its_page()
+    {
+        await AddRoomAsync("Living room");
+        await AddRoomAsync("Kitchen");
+
+        var page = RoomsPage();
+
+        page.Find(".map-head-row button").Click();
+        var box = page.Find(".map-head-row input");
+        box.Input("Bedroom");
+        page.Find(".map-head-row button.btn-primary").Click();
+
+        var places = await Rooms.GetPlacesAsync();
+        var bedroom = places.RoomNamed("Bedroom");
+        Assert.NotNull(bedroom);
+        Assert.EndsWith($"rooms/{bedroom!.Id}", Services.GetRequiredService<NavigationManager>().Uri);
     }
 
     [Fact]
@@ -53,7 +72,7 @@ public class RoomsPageTests : RoomMapTestSupport
 
         var page = RoomsPage(Viewer);
 
-        Assert.Empty(page.FindAll("a[href^='rooms-and-tags']"));
+        Assert.Empty(page.FindAll(".map-head-row button"));
         Assert.Empty(page.FindAll("a[href='map/edit']"));
         Assert.Empty(page.FindAll("a[href^='moving-house']"));
         Assert.Equal(2, page.FindAll("a.map-row").Count);
@@ -65,8 +84,7 @@ public class RoomsPageTests : RoomMapTestSupport
         var page = RoomsPage();
 
         Assert.Contains("No rooms yet.", page.Find(".empty-state").TextContent);
-        Assert.Equal("rooms-and-tags", page.Find(".empty-state a").GetAttribute("href"));
-        Assert.Equal("Add rooms", page.Find(".empty-state a").TextContent);
+        Assert.Equal("Add a room", page.Find(".empty-state button").TextContent.Trim());
         Assert.Empty(page.FindAll("ul.map-list"));
     }
 

@@ -327,7 +327,7 @@ else
         && places.RoomOf(spot.Id)?.Id == places.Find(PlaceId)?.Id ? spot.Id : null;
 
     private string BackHref => FromRoom ? $"rooms/{PlaceId}" : FromMap ? $"rooms/{StartSpot ?? PlaceId}/map"
-        : From switch { "plants" => "plants", "rooms" => "rooms-and-tags", _ => "" };
+        : From switch { "plants" => "plants", "rooms" => "rooms", _ => "" };
 
     private string BackLabel => FromRoom || FromMap ? places.NameOf(FromMap ? StartSpot ?? PlaceId : PlaceId)!
         : From switch { "plants" => Strings.Care.RoundBackPlants, "rooms" => Strings.Care.RoundBackRooms, _ => Strings.Care.RoundBackToday };

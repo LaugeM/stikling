@@ -65,7 +65,6 @@ public static class AppPages
         new("rooms", () => Strings.Layout.Rooms, AppPageGroup.Rooms, "Rooms"),
         new("map", () => Strings.HomeMap.HomeTitle, AppPageGroup.Rooms, "Map"),
         new("shelf", () => Strings.Shelf.ListTitle, AppPageGroup.Rooms, "Shelf"),
-        new("rooms-and-tags", () => Strings.Shared.RoomsTitle, AppPageGroup.Rooms, "RoomsAndTags", AccessLevel.Edit),
         new("moving-house", () => Strings.Moving.RowTitle, AppPageGroup.Rooms, "MovingHouse", AccessLevel.Edit),
 
         new("supplies", () => Strings.Layout.AllSupplies, AppPageGroup.Supplies, "Supplies"),
@@ -94,6 +93,7 @@ public static class AppPages
         new("settings/tidy-up/removed", () => Strings.Tidy.RemovedTitle, AppPageGroup.Settings, "TidyUpRemoved", AccessLevel.Edit),
         new("settings/whats-new", () => Strings.Settings.WhatsNew, AppPageGroup.Settings, "WhatsNew"),
         new("privacy", () => Strings.Settings.Privacy, AppPageGroup.Settings, "Privacy"),
+        new("tags", () => Strings.Shared.RoomsTags, AppPageGroup.Settings, "Tags", AccessLevel.Edit),
 
         // The sections of the Settings page, found by Search only
         new("settings?section=account", () => Strings.Settings.SectionAccount, AppPageGroup.Settings, "SettingsAccount", OnMore: false),
