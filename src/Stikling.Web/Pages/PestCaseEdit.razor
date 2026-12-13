@@ -115,7 +115,9 @@ else
                 }
                 else
                 {
-                <ul class="item-list pick-list">
+                @* Grows with the page rather than scrolling in a box: the list is what the case is picked on,
+                   and an 18rem window hid most of it *@
+                <ul class="item-list">
                     @foreach (var plant in shown)
                     {
                         <li>
@@ -226,7 +228,7 @@ else
             <InputTextArea class="form-control" rows="3" @bind-Value="item.Notes" aria-label="@Strings.Pests.CaseEditNotes" />
         </fieldset>
 
-        <div class="form-actions">
+        <div class="form-actions form-bar">
             <button type="submit" class="btn btn-primary" disabled="@(saving || photosBusy)">@(IsNew ? Strings.Pests.CaseEditOpen : Strings.Common.Save)</button>
             <a class="btn btn-link" href="@BackUrl">@Strings.Common.Cancel</a>
         </div>

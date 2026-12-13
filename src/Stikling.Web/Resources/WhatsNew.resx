@@ -558,4 +558,8 @@
     <value>Today is calmer: one button to start the round, Watered and Still wet buttons on each plant instead of icons, Undo after a tick, and the week as seven days side by side.</value>
     <comment>A line in What's new, December 2026.</comment>
   </data>
+  <data name="Dec2026AddForms" xml:space="preserve">
+    <value>Adding a plant now starts with its name and its room, with the light it stands in under More details. A new cutting starts with what it is, and asks where it came from only when it did come from somewhere. Quick add can put all the plants in one room and keeps its button in reach.</value>
+    <comment>A line in What's new, December 2026.</comment>
+  </data>
 </root>

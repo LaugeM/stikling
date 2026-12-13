@@ -21,6 +21,11 @@
     --pa-text: #1d2520;
     --pa-muted: #5f6b63;
 
+    /* The edge of a bar pinned over the page. It points up, since the bar sits below what it covers.
+       Dark themes need more of it to read at all against a near-black page. */
+    --pa-bar-edge: color-mix(in srgb, var(--pa-text) 16%, var(--pa-border));
+    --pa-bar-shadow: 0 -6px 16px rgb(0 0 0 / 0.14);
+
     /* Clay: plants, the things that live in pots. Green is for growing and for actions. */
     --pa-clay: #b85c38;
     --pa-clay-soft: #f6e6dc;
@@ -149,6 +154,9 @@
 
     --pa-alert: #ff978b;
     --pa-alert-soft: #3d1c1a;
+
+    /* A shadow on a near-black page has to be deeper before it reads at all */
+    --pa-bar-shadow: 0 -6px 18px rgb(0 0 0 / 0.6);
 
     --pa-map-water-1: #8cc8f5;
     --pa-map-water-2: #4f8fc0;
@@ -1208,7 +1216,9 @@ a.item-card:active {
     align-items: center;
 }
 
-/* The Save bar of a long form stays above the bottom navigation */
+/* The Save bar of a long form stays above the bottom navigation. Its edge is a shade deeper than a
+   hairline between two cards, so the cards scrolling behind it pass under a crisp line rather than
+   dissolving into the bar. */
 .form-bar {
     position: sticky;
     bottom: var(--pa-nav-bottom);
@@ -1216,8 +1226,19 @@ a.item-card:active {
     margin: 0 calc(-1 * var(--pa-gutter));
     padding: 0.6rem var(--pa-gutter);
     background: var(--pa-surface);
-    border-top: 1px solid var(--pa-border);
-    box-shadow: 0 -4px 12px rgb(0 0 0 / 0.08);
+    border-top: 1px solid var(--pa-bar-edge);
+    box-shadow: var(--pa-bar-shadow);
+}
+
+/* A long form keeps clear air above the bar, so the last card is never cramped or covered under it */
+.edit-form > .form-bar {
+    margin-top: 1.5rem;
+}
+
+.edit-form .form-split-main,
+.edit-form .form-split-more,
+.edit-form .more-details {
+    padding-bottom: 0.5rem;
 }
 
 /* Plant and propagation pages */

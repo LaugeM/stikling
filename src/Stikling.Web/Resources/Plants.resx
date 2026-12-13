@@ -607,6 +607,9 @@
   <data name="QuickAddHint" xml:space="preserve">
     <value>One plant per line, or separated by commas. Anything after a known name goes into the notes.</value>
   </data>
+  <data name="QuickAddRoomHint" xml:space="preserve">
+    <value>Optional. Sets the room for every plant you add here.</value>
+  </data>
   <data name="QuickAddHaveThis" xml:space="preserve">
     <value>You already have this</value>
   </data>
@@ -619,6 +622,10 @@
   </data>
   <data name="QuickAddAdd_Other" xml:space="preserve">
     <value>Add {0} plants</value>
+  </data>
+  <data name="QuickAddAdd" xml:space="preserve">
+    <value>Add plants</value>
+    <comment>The button that saves the list, before anything has been typed into it.</comment>
   </data>
   <data name="CollectionTitle" xml:space="preserve">
     <value>Your collection</value>

@@ -657,6 +657,12 @@
   <data name="EditSellerPlaceholder" xml:space="preserve">
     <value>fx frøbutik, en ven</value>
   </data>
+  <data name="EditCameFrom" xml:space="preserve">
+    <value>Hvor den kom fra</value>
+  </data>
+  <data name="EditBoughtElsewhere" xml:space="preserve">
+    <value>Købt eller fra en anden?</value>
+  </data>
   <data name="EditCollectionNumber" xml:space="preserve">
     <value>Samlingsnummer</value>
   </data>
@@ -748,7 +754,7 @@
     <value>fx køkkenvindue</value>
   </data>
   <data name="EditArrived" xml:space="preserve">
-    <value>Hvordan du fik den</value>
+    <value>Stand ved ankomst</value>
   </data>
   <data name="EditSetup" xml:space="preserve">
     <value>Opsætning</value>

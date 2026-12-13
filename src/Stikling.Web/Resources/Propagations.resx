@@ -797,6 +797,14 @@
   <data name="EditSellerPlaceholder" xml:space="preserve">
     <value>e.g. Seed shop, a friend</value>
   </data>
+  <data name="EditCameFrom" xml:space="preserve">
+    <value>Where it came from</value>
+    <comment>The section of the propagation form with the parent plant and the seller.</comment>
+  </data>
+  <data name="EditBoughtElsewhere" xml:space="preserve">
+    <value>Bought or from someone else?</value>
+    <comment>A button that opens the field for the seller it was bought from, on a propagation with no parent plant.</comment>
+  </data>
   <data name="EditCollectionNumber" xml:space="preserve">
     <value>Collection number</value>
   </data>
@@ -895,7 +903,8 @@
     <value>e.g. Kitchen window</value>
   </data>
   <data name="EditArrived" xml:space="preserve">
-    <value>How it arrived</value>
+    <value>Condition on arrival</value>
+    <comment>The section on how the cutting stood the day it arrived, which is not where it came from.</comment>
   </data>
   <data name="EditSetup" xml:space="preserve">
     <value>Setup</value>

@@ -149,7 +149,8 @@
     <value>More details</value>
   </data>
   <data name="SectionArrival" xml:space="preserve">
-    <value>How it arrived</value>
+    <value>Condition on arrival</value>
+    <comment>The section on how the plant stood the day it arrived, which is not where it came from.</comment>
   </data>
   <data name="SectionLives" xml:space="preserve">
     <value>Where it lives</value>
@@ -171,6 +172,10 @@
   </data>
   <data name="LightWhereItStands" xml:space="preserve">
     <value>Light where it stands</value>
+  </data>
+  <data name="LikesSuggestionAvailable" xml:space="preserve">
+    <value>Suggestion available</value>
+    <comment>The summary of the What it likes section when nothing is set but the care file has something to offer.</comment>
   </data>
   <data name="LightItLikes" xml:space="preserve">
     <value>Light it likes</value>
