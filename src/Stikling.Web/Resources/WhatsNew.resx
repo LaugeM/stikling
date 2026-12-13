@@ -558,4 +558,12 @@
     <value>Today is calmer: one button to start the round, Watered and Still wet buttons on each plant instead of icons, Undo after a tick, and the week as seven days side by side.</value>
     <comment>A line in What's new, December 2026.</comment>
   </data>
+  <data name="Dec2026Cuttings" xml:space="preserve">
+    <value>A cutting's page now matches a plant's: one row opens its facts on a phone, Edit, Share and Delete wait in the dots menu whether it is still going or finished, and the stage button says what comes next, like Rooting?. The first root, leaf and seedling dates can be changed right there in the stage sheet.</value>
+    <comment>A line in What's new, December 2026.</comment>
+  </data>
+  <data name="Dec2026BreedingTabs" xml:space="preserve">
+    <value>The cross log, the seed lots and the pollen now share one set of tabs at the same width, so moving between them takes one tap. The Propagations heading is a single line with the rest under More, and the batches of an experiment say what sets them apart, like Corm · Living room.</value>
+    <comment>A line in What's new, December 2026.</comment>
+  </data>
 </root>

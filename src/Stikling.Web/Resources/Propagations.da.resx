@@ -1630,7 +1630,7 @@
     <value>hvor de stod</value>
   </data>
   <data name="ListExperimentNotFair" xml:space="preserve">
-    <value>Disse batches er forskellige på mere end ét punkt: {0}. En forskel i resultatet kan derfor ikke tilskrives et af dem alene.</value>
+    <value>Disse batches er forskellige på mere end ét punkt: {0}.</value>
   </data>
   <data name="StatsFairMedium" xml:space="preserve">
     <value>Batches i disse vækstmedier er for det meste også forskellige i {0}, så en forskel her kan ikke tilskrives vækstmediet alene.</value>
@@ -1820,5 +1820,56 @@
   </data>
   <data name="TlEntryMore" xml:space="preserve">
     <value>Flere valg</value>
+  </data>
+  <data name="DetAbout" xml:space="preserve">
+    <value>Om stiklingen</value>
+  </data>
+  <data name="DetEditHint" xml:space="preserve">
+    <value>Navn, vækstmedie og startdato</value>
+  </data>
+  <data name="DetShareHint" xml:space="preserve">
+    <value>En historie, et link og et billedkort</value>
+  </data>
+  <data name="DetNextSprouting" xml:space="preserve">
+    <value>Spirer?</value>
+  </data>
+  <data name="DetNextRooting" xml:space="preserve">
+    <value>Slår rødder?</value>
+  </data>
+  <data name="DetNextReady" xml:space="preserve">
+    <value>Klar?</value>
+  </data>
+  <data name="DetNextRooted" xml:space="preserve">
+    <value>Har rødder?</value>
+  </data>
+  <data name="DetStageButtonNext" xml:space="preserve">
+    <value>Trin: {0}. Skift trin eller pot op</value>
+  </data>
+  <data name="DetSetDate" xml:space="preserve">
+    <value>Tilføj dato</value>
+  </data>
+  <data name="DetOtherOutcomes" xml:space="preserve">
+    <value>Andet der skete</value>
+  </data>
+  <data name="DetMoveSome" xml:space="preserve">
+    <value>Del i to</value>
+  </data>
+  <data name="ListNoDrying" xml:space="preserve">
+    <value>ikke tørret</value>
+  </data>
+  <data name="ListSwapHint" xml:space="preserve">
+    <value>Stiklinger og planter du kan give videre</value>
+  </data>
+  <data name="ListResultsHint" xml:space="preserve">
+    <value>Succesrate og dage til rødder, pr. vækstmedie</value>
+  </data>
+  <data name="ListCrossesHint" xml:space="preserve">
+    <value>Krydsningslog, frøpartier og pollen</value>
+  </data>
+  <data name="ListScanHint" xml:space="preserve">
+    <value>Scan en udskrevet etiket</value>
+  </data>
+  <data name="ListSelectHint" xml:space="preserve">
+    <value>Vælg flere og udskriv etiketter</value>
   </data>
 </root>

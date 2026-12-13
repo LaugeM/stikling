@@ -1,22 +1,23 @@
 @page "/seedlots"
+@layout WideLayout
 @inject CrossService Crosses
+@inject PollenService Pollens
 
 <PageTitle>@Strings.Crosses.LotsPageTitle</PageTitle>
 <ReloadOnSync Reload="LoadAsync" />
 
-<a class="back-link" href="propagations">@Strings.Propagations.ListTitle</a>
+<BackLink TopLevel="true" />
 <div class="page-heading">
     <h1>@Strings.Crosses.LotsTitle</h1>
-    <div class="d-flex align-items-baseline gap-2">
-        <a class="btn btn-link btn-sm link-action" href="crosses">@Strings.Crosses.LogTitle</a>
-        <IfCan Edit>
-            <a class="btn btn-primary btn-sm icon-btn heading-add" href="seedlots/new">
-                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Plus</svg>
-                @Strings.Crosses.AddLot
-            </a>
-        </IfCan>
-    </div>
+    <IfCan Edit>
+        <a class="btn btn-primary btn-sm icon-btn heading-add" href="seedlots/new">
+            <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Plus</svg>
+            @Strings.Crosses.AddLot
+        </a>
+    </IfCan>
 </div>
+
+<BreedingTabs Active="BreedingTab.SeedLots" CrossCount="@book?.Crosses.Count" LotCount="@book?.Lots.Count" PollenCount="@pollenCount" />
 
 @if (book is null)
 {
@@ -54,6 +55,7 @@ else
 
 @code {
     private CrossBook? book;
+    private int? pollenCount;
     private IReadOnlyList<LotView> have = [];
     private IReadOnlyList<LotView> usedUp = [];
 
@@ -61,7 +63,11 @@ else
 
     private async Task LoadAsync()
     {
-        book = await Crosses.GetBookAsync();
+        var bookTask = Crosses.GetBookAsync();
+        var pollensTask = Pollens.GetAllAsync();
+        await Task.WhenAll(bookTask, pollensTask);
+        book = bookTask.Result;
+        pollenCount = pollensTask.Result.Count;
         var views = book.Lots.Select(book.LotView).ToList();
         // The ones to sow by soonest first, then those with no date
         have = [.. views.Where(v => !v.Lot.IsUsedUp)
