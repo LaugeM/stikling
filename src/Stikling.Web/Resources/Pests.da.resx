@@ -436,7 +436,16 @@
     <value>Aldrig tjekket</value>
   </data>
   <data name="CaseClean" xml:space="preserve">
-    <value>Ren</value>
+    <value>Intet fundet</value>
+  </data>
+  <data name="CaseCheckNeighbours" xml:space="preserve">
+    <value>Tjek naboerne ({0})</value>
+  </data>
+  <data name="CaseShowAllPlants" xml:space="preserve">
+    <value>Vis alle {0} planter</value>
+  </data>
+  <data name="CaseNewPlan" xml:space="preserve">
+    <value>Lav en ny plan</value>
   </data>
   <data name="CaseAddToCase" xml:space="preserve">
     <value>Føj til sagen</value>

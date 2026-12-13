@@ -572,8 +572,20 @@
     <comment>Under a neighbour plant that was never checked.</comment>
   </data>
   <data name="CaseClean" xml:space="preserve">
-    <value>Clean</value>
-    <comment>Button that logs a neighbour plant as checked with no pests.</comment>
+    <value>None found</value>
+    <comment>Button that logs a neighbour plant as checked with no pests. Not "clean", which sounds like telling someone to clean the plant.</comment>
+  </data>
+  <data name="CaseCheckNeighbours" xml:space="preserve">
+    <value>Check neighbours ({0})</value>
+    <comment>Row that folds the neighbour plants open and shut. {0} is how many there are.</comment>
+  </data>
+  <data name="CaseShowAllPlants" xml:space="preserve">
+    <value>Show all {0} plants</value>
+    <comment>Button that opens the full plant list of a case on a room or all plants. {0} is how many plants the case covers.</comment>
+  </data>
+  <data name="CaseNewPlan" xml:space="preserve">
+    <value>New plan</value>
+    <comment>Link on a pest case that opens the form for a new treatment plan, which can then start on the case.</comment>
   </data>
   <data name="CaseAddToCase" xml:space="preserve">
     <value>Add to case</value>

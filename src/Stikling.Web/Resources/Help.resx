@@ -1396,7 +1396,7 @@
     <comment>Question in the "Pests and problems" part of the Help page.</comment>
   </data>
   <data name="CheckNeighboursMeanA1" xml:space="preserve">
-    <value>When a case is on plants you picked, the case lists the other plants in the same rooms, since pests spread to plants that stand close. Each shows when it was last checked. &lt;em&gt;Clean&lt;/em&gt; logs a check on it, and &lt;em&gt;Add to case&lt;/em&gt; puts it in the case.</value>
+    <value>When a case is on plants you picked, the case lists the other plants in the same rooms, since pests spread to plants that stand close. Each shows when it was last checked. &lt;em&gt;None found&lt;/em&gt; logs a check on it, and &lt;em&gt;Add to case&lt;/em&gt; puts it in the case.</value>
     <comment>Answer to "What does "Check the neighbours" mean?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="DifferenceBetweenTreatingWatchingQ" xml:space="preserve">
@@ -1512,7 +1512,7 @@
     <comment>Question in the "Pots, mixes and fertilisers" part of the Help page.</comment>
   </data>
   <data name="FollowSetTreatmentsLikeSprayingA1" xml:space="preserve">
-    <value>Yes, with a treatment plan. On the &lt;em&gt;Treatment plans&lt;/em&gt; page on More, add the steps in order. Each step after the first says how many days after the step before it comes, and what it uses: one of your treatment recipes, or whatever you type. To use one, open a case and tap &lt;em&gt;Follow a plan&lt;/em&gt;, or pick the plan when you open the case. The first step is due on the day you start.</value>
+    <value>Yes, with a treatment plan. On the &lt;em&gt;Treatment plans&lt;/em&gt; page on More, add the steps in order. Each step after the first says how many days after the step before it comes, and what it uses: one of your treatment recipes, or whatever you type. To use one, open a case and tap &lt;em&gt;Follow a plan&lt;/em&gt;, or pick the plan when you open the case. With no plans yet, &lt;em&gt;Make a treatment plan&lt;/em&gt; on a case builds one right there and starts it on the case. The first step is due on the day you start.</value>
     <comment>Answer to "Can I follow a set of treatments, like spraying twice and then predatory mites?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="FollowSetTreatmentsLikeSprayingA2" xml:space="preserve">
