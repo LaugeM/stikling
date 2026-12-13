@@ -61,6 +61,19 @@ public static class FairComparison
 
     public static bool IsMoreThanOne(IReadOnlyList<ComparedThing> differing) => differing.Count >= 2;
 
+    /// <summary>
+    /// What a batch has for one of the things batches differ in, compared as the comparison compares
+    /// them: a place merged into another is the one it was merged into, and a plant or a place left
+    /// empty is null.
+    /// </summary>
+    public static string? KeyOf(ComparedThing thing, Propagation propagation, Places places) => thing switch
+    {
+        ComparedThing.Plant => GenusKey(propagation),
+        ComparedThing.StartMonth => propagation.StartedOn.Month.ToString(CultureInfo.InvariantCulture),
+        ComparedThing.WaterChanges => null,
+        _ => KeyFor(thing, places)(propagation)
+    };
+
     /// <summary>What the mediums on the results page mostly differ in, besides the medium.</summary>
     public static IReadOnlyList<ComparedThing> AcrossMediums(IEnumerable<Propagation> propagations, Places places) =>
         Between(Live(propagations).GroupBy(p => p.Medium).Select(g => g.ToList()).ToList(), ComparedThing.Medium, places);

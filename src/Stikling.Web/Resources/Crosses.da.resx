@@ -594,4 +594,7 @@
   <data name="PairSeed" xml:space="preserve">
     <value>Frø: {0}</value>
   </data>
+  <data name="BreedingTabsLabel" xml:space="preserve">
+    <value>Krydsninger, frøpartier og pollen</value>
+  </data>
 </root>

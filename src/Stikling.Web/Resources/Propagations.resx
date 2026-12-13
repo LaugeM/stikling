@@ -1880,7 +1880,7 @@
     <comment>One of the things batches can differ in, used in a list inside a sentence.</comment>
   </data>
   <data name="ListExperimentNotFair" xml:space="preserve">
-    <value>These batches differ in more than one thing: {0}. So a difference in results can't be put down to any one of them.</value>
+    <value>These batches differ in more than one thing: {0}.</value>
     <comment>Under an experiment's heading. {0} is the list of things that differ.</comment>
   </data>
   <data name="StatsFairMedium" xml:space="preserve">
@@ -2134,5 +2134,67 @@
   <data name="TlEntryMore" xml:space="preserve">
     <value>More about this entry</value>
     <comment>Button on a note or a photo in the history that opens what can be done with it, and the title of that sheet.</comment>
+  </data>
+  <data name="DetAbout" xml:space="preserve">
+    <value>About this cutting</value>
+    <comment>Whole-row button on a phone that opens the facts of a propagation, and the heading of the card it opens.</comment>
+  </data>
+  <data name="DetEditHint" xml:space="preserve">
+    <value>Name, what it grows in and when it started</value>
+  </data>
+  <data name="DetShareHint" xml:space="preserve">
+    <value>A story, a link and a photo card</value>
+  </data>
+  <data name="DetNextSprouting" xml:space="preserve">
+    <value>Sprouting?</value>
+    <comment>The stage button of seeds that were sown. Tapping it marks that they are sprouting.</comment>
+  </data>
+  <data name="DetNextRooting" xml:space="preserve">
+    <value>Rooting?</value>
+    <comment>The stage button of a cutting that was started. Tapping it marks that roots are showing.</comment>
+  </data>
+  <data name="DetNextReady" xml:space="preserve">
+    <value>Ready?</value>
+    <comment>The stage button of germinating seeds. Tapping it marks that they have sprouted.</comment>
+  </data>
+  <data name="DetNextRooted" xml:space="preserve">
+    <value>Rooted?</value>
+    <comment>The stage button of a rooting cutting. Tapping it marks that the roots are long enough.</comment>
+  </data>
+  <data name="DetStageButtonNext" xml:space="preserve">
+    <value>Stage: {0}. Change stage or pot up</value>
+    <comment>Read out for the stage button. {0} is the name of the stage it is in now.</comment>
+  </data>
+  <data name="DetSetDate" xml:space="preserve">
+    <value>Add the date</value>
+    <comment>Link in the stage sheet that opens a date field for a first root or first seedling.</comment>
+  </data>
+  <data name="DetOtherOutcomes" xml:space="preserve">
+    <value>Other outcomes</value>
+    <comment>Heading over the quieter buttons of the stage sheet: gave some away, move some to a new batch, mark failed.</comment>
+  </data>
+  <data name="DetMoveSome" xml:space="preserve">
+    <value>Move some to a new batch</value>
+    <comment>Button that moves a few of the cuttings into a propagation of their own.</comment>
+  </data>
+  <data name="ListNoDrying" xml:space="preserve">
+    <value>not dried</value>
+    <comment>On a batch of an experiment whose cut end didn't dry before it went in.</comment>
+  </data>
+  <data name="ListSwapHint" xml:space="preserve">
+    <value>Cuttings and plants you can pass on</value>
+    <comment>Under the link to the page of things that can be swapped, in the More sheet of a phone.</comment>
+  </data>
+  <data name="ListResultsHint" xml:space="preserve">
+    <value>Success rate and days to root, by medium</value>
+  </data>
+  <data name="ListCrossesHint" xml:space="preserve">
+    <value>The cross log, seed lots and pollen</value>
+  </data>
+  <data name="ListScanHint" xml:space="preserve">
+    <value>Read a printed label</value>
+  </data>
+  <data name="ListSelectHint" xml:space="preserve">
+    <value>Pick several to print labels</value>
   </data>
 </root>
