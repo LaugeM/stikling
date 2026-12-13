@@ -444,6 +444,9 @@
   <data name="Dec2026Today" xml:space="preserve">
     <value>"I dag" er blevet roligere: én knap til at starte runden, knapperne "Vandet" og "Stadig fugtig" på hver plante i stedet for ikoner, "Fortryd" efter et flueben og ugen som syv dage ved siden af hinanden.</value>
   </data>
+  <data name="Dec2026AddForms" xml:space="preserve">
+    <value>Når du tilføjer en plante, vælger du nu rummet lige efter navnet, og lyset ligger under "Flere detaljer". En ny stikling starter med hvad den er, og spørger først om sælger når du beder om det. Hurtig tilføjelse kan sætte ét rum for alle planterne og viser knappen fra start.</value>
+  </data>
   <data name="Dec2026Cuttings" xml:space="preserve">
     <value>En stiklings side ligner nu en plantes: én række åbner fakta på en telefon, og "Rediger", "Del" og "Slet" ligger i prikmenuen uanset om den stadig er i gang eller er færdig. Trinknappen viser næste skridt, fx "Slår rødder?", og datoerne for første rod, blad og spiring kan rettes direkte i trin-vinduet.</value>
   </data>

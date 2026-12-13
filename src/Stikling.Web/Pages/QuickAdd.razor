@@ -1,9 +1,11 @@
 @page "/plants/quick-add"
 @attribute [NeedsAccess(AccessLevel.Edit)]
 @inject IPlantRepository Repository
+@inject IPropagationRepository PropagationRepository
 @inject ILogger<QuickAdd> Logger
 @inject PlantService PlantService
 @inject PlantNameService Names
+@inject RoomService RoomService
 @inject NavigationManager Navigation
 @inject TimeProvider Time
 
@@ -18,6 +20,12 @@
               placeholder="@Strings.Plants.QuickAddPlaceholder"
               autocapitalize="sentences" spellcheck="false"></textarea>
     <div class="form-text">@Strings.Plants.QuickAddHint</div>
+</div>
+
+@* One room for all of them, since the list is written in one go and they mostly go the same place *@
+<div class="mb-3">
+    <RoomPicker @bind-Value="location" Rooms="rooms" />
+    <div class="form-text">@Strings.Plants.QuickAddRoomHint</div>
 </div>
 
 @if (errors.Count > 0)
@@ -57,19 +65,22 @@
             </li>
         }
     </ul>
-
-    <div class="form-actions">
-        <button type="button" class="btn btn-primary" disabled="@saving" @onclick="SaveAsync">
-            @Plural.Of(drafts.Count, Strings.Plants.QuickAddAdd_One, Strings.Plants.QuickAddAdd_Other)
-        </button>
-        <a class="btn btn-link" href="plants">@Strings.Common.Cancel</a>
-    </div>
 }
+
+@* Always there, so the one button on the page is found before anything is typed *@
+<div class="form-actions">
+    <button type="button" class="btn btn-primary" disabled="@(saving || drafts.Count == 0)" @onclick="SaveAsync">
+        @(drafts.Count == 0 ? Strings.Plants.QuickAddAdd : Plural.Of(drafts.Count, Strings.Plants.QuickAddAdd_One, Strings.Plants.QuickAddAdd_Other))
+    </button>
+    <a class="btn btn-link" href="plants">@Strings.Common.Cancel</a>
+</div>
 
 @code {
     private string text = "";
+    private string? location;
     private PlantDictionary dictionary = PlantDictionary.Empty;
     private IReadOnlyList<Plant> existing = [];
+    private IReadOnlyList<Room> rooms = [];
     private List<Plant> drafts = [];
     private List<string> errors = [];
     private bool saving;
@@ -80,6 +91,7 @@
     {
         dictionary = await Names.GetDictionaryAsync();
         existing = await Repository.GetAllAsync();
+        rooms = Room.List(await RoomService.GetPlacesAsync(), existing, await PropagationRepository.GetAllAsync());
     }
 
     private void Typed(ChangeEventArgs e)
@@ -93,12 +105,19 @@
 
     private async Task SaveAsync()
     {
+        if (saving || drafts.Count == 0)
+            return;
+
         saving = true;
         errors = [];
         try
         {
+            // One room for the whole list, made once rather than once per plant
+            var placeId = string.IsNullOrWhiteSpace(location) ? null : await RoomService.PlaceIdAsync(location);
             foreach (var draft in drafts.ToList())
             {
+                if (placeId is not null)
+                    draft.PlaceId = placeId;
                 await PlantService.CreateAsync(draft);
                 drafts.Remove(draft); // so a retry after a failure doesn't add it twice
             }
