@@ -72,6 +72,9 @@
   <data name="Collection" xml:space="preserve">
     <value>samling, samlingsnummer, nummer, katalog, mine planter</value>
   </data>
+  <data name="Stocktake" xml:space="preserve">
+    <value>optælling, lageroptælling, tæl planter, manglende planter, mistet etiket</value>
+  </data>
   <data name="Year" xml:space="preserve">
     <value>år, året der gik, årets planter, tilbageblik, statistik, årligt</value>
   </data>

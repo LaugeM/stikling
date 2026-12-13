@@ -1,0 +1,310 @@
+/* The stocktake: one column on a phone, room cards and plant cards in a grid from 48rem. */
+
+.stocktake-intro {
+    color: var(--pa-muted);
+    max-width: 40rem;
+}
+
+.stocktake-progress {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    margin-bottom: 1rem;
+    color: var(--pa-muted);
+}
+
+.stocktake-progress progress {
+    width: 100%;
+    height: 0.5rem;
+    accent-color: var(--pa-green);
+}
+
+.stocktake-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+}
+
+.stocktake-hint {
+    color: var(--pa-muted);
+    font-size: 0.875rem;
+}
+
+.room-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+}
+
+@media (min-width: 48rem) {
+    .room-grid {
+        grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+    }
+
+    .plant-grid {
+        grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+    }
+
+    .summary-tiles {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+.room-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+    padding: 1rem;
+    background: var(--pa-surface);
+    border: 1px solid var(--pa-border);
+    border-radius: 0.75rem;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.room-card:hover,
+.room-card:focus-visible {
+    border-color: var(--pa-green);
+}
+
+.room-card:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 0.2rem rgba(var(--bs-primary-rgb), 0.25);
+}
+
+.room-card.done {
+    background: var(--pa-green-soft);
+    border-color: var(--pa-green);
+}
+
+.room-name {
+    font-family: var(--pa-font-display);
+    font-size: 1.0625rem;
+    font-weight: 600;
+    color: var(--pa-text);
+}
+
+.room-meta,
+.room-state {
+    color: var(--pa-muted);
+    font-size: 0.875rem;
+}
+
+.room-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.room-state svg {
+    width: 0.95rem;
+    height: 0.95rem;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    fill: none;
+}
+
+.room-card.done .room-state {
+    color: var(--pa-green-dark);
+    font-weight: 600;
+}
+
+.room-flag {
+    color: var(--pa-alert);
+    font-size: 0.875rem;
+}
+
+.chip-row {
+    margin-bottom: 1rem;
+}
+
+.plant-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+}
+
+.spot-heading {
+    grid-column: 1 / -1;
+    margin: 0.75rem 0 0;
+}
+
+.plant-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 0.85rem;
+    background: var(--pa-surface);
+    border: 1px solid var(--pa-border);
+    border-radius: 0.75rem;
+}
+
+.plant-card.is-here {
+    border-color: var(--pa-green);
+}
+
+.plant-card.is-notfound {
+    border-color: var(--pa-alert);
+}
+
+.plant-card-head {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+}
+
+.plant-card .item-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.answers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.answer {
+    flex: 1 1 5.5rem;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    padding: 0.5rem 0.45rem;
+    background: var(--pa-surface);
+    border: 1px solid var(--pa-border);
+    border-radius: 0.6rem;
+    font-family: var(--pa-font-display);
+    font-weight: 600;
+    font-size: 0.875rem;
+    color: var(--pa-text);
+    cursor: pointer;
+    transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.answer:hover,
+.answer:focus-visible {
+    border-color: var(--pa-green);
+}
+
+.answer:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 0.2rem rgba(var(--bs-primary-rgb), 0.25);
+}
+
+.answer svg {
+    width: 1rem;
+    height: 1rem;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    fill: none;
+}
+
+.answer.here {
+    background: var(--pa-green-soft);
+    border-color: var(--pa-green);
+    color: var(--pa-green-dark);
+}
+
+.answer.notfound {
+    background: var(--pa-alert-soft);
+    border-color: var(--pa-alert);
+    color: var(--pa-alert);
+}
+
+.answer.labellost {
+    background: var(--pa-bg);
+    border-color: var(--pa-green);
+    color: var(--pa-text);
+}
+
+.walk-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+}
+
+.back-to-rooms {
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+}
+
+.summary-tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+}
+
+.summary-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.125rem;
+    padding: 0.75rem;
+    background: var(--pa-green-soft);
+    border-radius: 0.75rem;
+}
+
+.summary-count {
+    font-family: var(--pa-font-display);
+    font-size: 1.4rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--pa-green-dark);
+}
+
+.summary-label {
+    color: var(--pa-muted);
+    font-size: 0.875rem;
+}
+
+.stocktake-results-empty {
+    color: var(--pa-muted);
+}
+
+.result-list {
+    list-style: none;
+    margin: 0 0 1.5rem;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.result-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--pa-border);
+}
+
+.result-row:last-child {
+    border-bottom: none;
+}
+
+.result-row .item-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.mark-gone {
+    flex-shrink: 0;
+}
+
+.gone-plant {
+    font-weight: 600;
+}

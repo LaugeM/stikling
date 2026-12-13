@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Stocktake</value>
+    <comment>Title of the Stocktake page, the link to it on the Plants list and the card on Today.</comment>
+  </data>
+  <data name="Intro" xml:space="preserve">
+    <value>Go through your rooms and mark each plant as you come to it. An answer only confirms the plant is still here, nothing else is logged.</value>
+    <comment>Short intro under the Stocktake heading.</comment>
+  </data>
+  <data name="EmptyBody" xml:space="preserve">
+    <value>There are no plants in your collection yet, so there is nothing to check.</value>
+    <comment>Empty state of the Stocktake page.</comment>
+  </data>
+  <data name="SeeResults" xml:space="preserve">
+    <value>See results</value>
+    <comment>Button that opens the results of the stocktake.</comment>
+  </data>
+  <data name="ProgressOf" xml:space="preserve">
+    <value>{0} of {1} checked</value>
+    <comment>Progress line. {0} is how many plants are checked, {1} how many there are in all.</comment>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>Done</value>
+    <comment>Shown on a room card when every plant in it is checked.</comment>
+  </data>
+  <data name="RoomPlants_One" xml:space="preserve">
+    <value>1 plant</value>
+    <comment>On a room card and next to a results heading. Singular.</comment>
+  </data>
+  <data name="RoomPlants_Other" xml:space="preserve">
+    <value>{0} plants</value>
+    <comment>On a room card and next to a results heading. Plural.</comment>
+  </data>
+  <data name="RoomNotFound_One" xml:space="preserve">
+    <value>1 can't be found</value>
+    <comment>On a room card. Singular.</comment>
+  </data>
+  <data name="RoomNotFound_Other" xml:space="preserve">
+    <value>{0} can't be found</value>
+    <comment>On a room card. Plural.</comment>
+  </data>
+  <data name="RoomLabelLost_One" xml:space="preserve">
+    <value>1 label lost</value>
+    <comment>On a room card. Singular.</comment>
+  </data>
+  <data name="RoomLabelLost_Other" xml:space="preserve">
+    <value>{0} labels lost</value>
+    <comment>On a room card. Plural.</comment>
+  </data>
+  <data name="NoRoom" xml:space="preserve">
+    <value>No room</value>
+    <comment>Heading of the group of plants that have no room.</comment>
+  </data>
+  <data name="BackToRooms" xml:space="preserve">
+    <value>All rooms</value>
+    <comment>Back button from one room's walk to the room list.</comment>
+  </data>
+  <data name="FilterAll" xml:space="preserve">
+    <value>All</value>
+    <comment>Chip in the room walk.</comment>
+  </data>
+  <data name="FilterUnchecked" xml:space="preserve">
+    <value>Not checked yet</value>
+    <comment>Chip in the room walk.</comment>
+  </data>
+  <data name="Here" xml:space="preserve">
+    <value>Here</value>
+    <comment>One of the three answers in a stocktake.</comment>
+  </data>
+  <data name="NotFound" xml:space="preserve">
+    <value>Can't find it</value>
+    <comment>One of the three answers in a stocktake, and the heading of that list in the results.</comment>
+  </data>
+  <data name="LabelLost" xml:space="preserve">
+    <value>Label lost</value>
+    <comment>One of the three answers in a stocktake, and the heading of that list in the results.</comment>
+  </data>
+  <data name="AnnouncedHere" xml:space="preserve">
+    <value>{0} marked here</value>
+    <comment>Read out when a plant is marked. {0} is the plant's name.</comment>
+  </data>
+  <data name="AnnouncedNotFound" xml:space="preserve">
+    <value>{0} marked can't find it</value>
+    <comment>Read out when a plant is marked. {0} is the plant's name.</comment>
+  </data>
+  <data name="AnnouncedLabelLost" xml:space="preserve">
+    <value>{0} marked label lost</value>
+    <comment>Read out when a plant is marked. {0} is the plant's name.</comment>
+  </data>
+  <data name="AnnouncedCleared" xml:space="preserve">
+    <value>{0} no longer marked today</value>
+    <comment>Read out when today's mark is taken off. {0} is the plant's name.</comment>
+  </data>
+  <data name="NextRoom" xml:space="preserve">
+    <value>Next room</value>
+    <comment>Button at the end of a room's walk.</comment>
+  </data>
+  <data name="ResultsTitle" xml:space="preserve">
+    <value>Stocktake results</value>
+    <comment>Heading of the results view.</comment>
+  </data>
+  <data name="Unchecked" xml:space="preserve">
+    <value>Not checked</value>
+    <comment>Summary tile in the results.</comment>
+  </data>
+  <data name="NoPhoto" xml:space="preserve">
+    <value>No photo</value>
+    <comment>Heading of the results list of plants with no photo.</comment>
+  </data>
+  <data name="NoPhoto_One" xml:space="preserve">
+    <value>1 without a photo</value>
+    <comment>On the See results button and next to a results heading. Singular.</comment>
+  </data>
+  <data name="NoPhoto_Other" xml:space="preserve">
+    <value>{0} without a photo</value>
+    <comment>On the See results button and next to a results heading. Plural. {0} is how many plants.</comment>
+  </data>
+  <data name="MarkedOn" xml:space="preserve">
+    <value>marked {0}</value>
+    <comment>In a results row. {0} is the day the plant was marked, like 14 Mar 2026.</comment>
+  </data>
+  <data name="MarkAsGone" xml:space="preserve">
+    <value>Mark as gone</value>
+    <comment>Button in a results row, and the title of the sheet it opens.</comment>
+  </data>
+  <data name="ResultsEmpty" xml:space="preserve">
+    <value>Nothing to look at: every plant was found, still has its label and has a photo.</value>
+    <comment>Shown when all three lists in the results are empty.</comment>
+  </data>
+  <data name="TodaySkip" xml:space="preserve">
+    <value>Skip this month</value>
+    <comment>Skip label on the stocktake card on Today.</comment>
+  </data>
+  <data name="TodayAll_One" xml:space="preserve">
+    <value>1 plant to check</value>
+    <comment>Meta line on the stocktake card on Today when nothing is checked yet. Singular.</comment>
+  </data>
+  <data name="TodayAll_Other" xml:space="preserve">
+    <value>{0} plants to check</value>
+    <comment>Meta line on the stocktake card on Today when nothing is checked yet. Plural.</comment>
+  </data>
+  <data name="TodayRemaining" xml:space="preserve">
+    <value>{0} of {1} left to check</value>
+    <comment>Meta line on the stocktake card on Today. {0} is how many plants are left, {1} how many there are in all.</comment>
+  </data>
+  <data name="LastSeenLine" xml:space="preserve">
+    <value>Last seen {0}</value>
+    <comment>Line on a plant's page. {0} is the day the stocktake last saw it, like 14 Mar 2026.</comment>
+  </data>
+  <data name="AnnouncedGone" xml:space="preserve">
+    <value>{0} marked as gone</value>
+    <comment>Read out after a plant is marked as gone from the results. {0} is the plant's name.</comment>
+  </data>
+  <data name="RoomAllChecked" xml:space="preserve">
+    <value>Every plant in this room has been checked.</value>
+    <comment>Shown in a room walk when the "Not checked yet" filter is on and none are left.</comment>
+  </data>
+</root>

@@ -374,4 +374,16 @@
     <value>{0}–{1}</value>
     <comment>Three or more months in a row as a range. {0} is the first month like Mar, {1} the last like May. The dash between them is an en dash.</comment>
   </data>
+  <data name="ErrStocktakeNeedsPlant" xml:space="preserve">
+    <value>A stocktake answer needs a plant.</value>
+  </data>
+  <data name="ErrStocktakePickAnswer" xml:space="preserve">
+    <value>Pick what the stocktake found: here, can't find it or label lost.</value>
+  </data>
+  <data name="ErrStocktakeNeedsDay" xml:space="preserve">
+    <value>A stocktake answer needs a day.</value>
+  </data>
+  <data name="ErrStocktakeInFuture" xml:space="preserve">
+    <value>The stocktake day can't be in the future.</value>
+  </data>
 </root>

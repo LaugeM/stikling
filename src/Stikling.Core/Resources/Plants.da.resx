@@ -342,4 +342,16 @@
   <data name="GoodMonthsRange" xml:space="preserve">
     <value>{0}–{1}</value>
   </data>
+  <data name="ErrStocktakeNeedsPlant" xml:space="preserve">
+    <value>En optælling skal knyttes til en plante.</value>
+  </data>
+  <data name="ErrStocktakePickAnswer" xml:space="preserve">
+    <value>Vælg hvad optællingen fandt: her, kan ikke finde den eller etiket væk.</value>
+  </data>
+  <data name="ErrStocktakeNeedsDay" xml:space="preserve">
+    <value>En optælling skal have en dag.</value>
+  </data>
+  <data name="ErrStocktakeInFuture" xml:space="preserve">
+    <value>Dagen for optællingen kan ikke ligge i fremtiden.</value>
+  </data>
 </root>

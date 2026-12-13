@@ -8,6 +8,7 @@ using Stikling.Core.Pests;
 using Stikling.Core.Plants;
 using Stikling.Core.Problems;
 using Stikling.Core.Propagations;
+using Stikling.Core.Stocktake;
 
 namespace Stikling.Core.Today;
 
@@ -72,6 +73,15 @@ public sealed record TodaySections
     public IReadOnlyList<PhotoDue> PhotosDue { get; init; } = [];
     public bool PhotoRoundShows { get; init; }
 
+    /// <summary>The stocktake card in March and September, while plants are still unchecked.</summary>
+    public bool StocktakeShows { get; init; }
+
+    /// <summary>How many in-collection plants still need checking in the current stocktake.</summary>
+    public int StocktakeRemaining { get; init; }
+
+    /// <summary>How many in-collection plants there are in all.</summary>
+    public int StocktakeTotal { get; init; }
+
     /// <summary>
     /// How many plants each kind of care suits this month, on the first of the month when the line is
     /// turned on in Settings. A hint only: never counted as due, and never on an easy day.
@@ -125,6 +135,9 @@ public sealed record TodaySections
         NextRoundChecks = null,
         PhotosDue = [],
         PhotoRoundShows = false,
+        StocktakeShows = false,
+        StocktakeRemaining = 0,
+        StocktakeTotal = 0,
         GoodMonthsNow = [],
         DueCount = Away ? 0 : DueTreatments.Count + FlaggedNow.Count + (Holding ? BackRows.Count : WaterChanges.Count)
     };
@@ -167,6 +180,15 @@ public sealed record TodaySections
             ? PhotoRound.Due(plants, propagations, data.NewestPhotos, places, clock)
             : [];
         var photoShows = photoRound.Count > 0 && !putOffs.IsPutOff(PutOffs.PhotoRound, day);
+
+        // The stocktake card in March and September, while at least one plant is still unchecked
+        var activePlantCount = plants.Count(p => !p.IsDeleted && p.InCollection);
+        var stocktakeRemaining = StocktakeRules.RemainingForSeason(plants, data.StocktakeEntries, day);
+        var stocktakeShows = settings.StocktakeReminder
+            && StocktakeRules.IsSeasonMonth(day)
+            && activePlantCount > 0
+            && stocktakeRemaining > 0
+            && !putOffs.IsPutOff(PutOffs.Stocktake(day), day);
 
         var awayNow = AwayTime.Current(data.Stretches, day);
         var backDay = AwayTime.BackDay(data.Stretches, day);
@@ -268,7 +290,8 @@ public sealed record TodaySections
               + (holding ? backRows.Count : checksNow.Count + wateringDue.Count(d => d.DueNow))
               + (holding ? 0 : careNow.Sum(g => g.Items.Count) + waterChanges.Count)
               + (roundSuggestion is not null ? 1 : 0)
-              + (photoShows ? 1 : 0);
+              + (photoShows ? 1 : 0)
+              + (!holding && stocktakeShows ? 1 : 0);
 
         return new TodaySections
         {
@@ -311,6 +334,9 @@ public sealed record TodaySections
             WaterChanges = waterChanges,
             PhotosDue = photoRound,
             PhotoRoundShows = photoShows,
+            StocktakeShows = stocktakeShows,
+            StocktakeRemaining = stocktakeRemaining,
+            StocktakeTotal = activePlantCount,
             GoodMonthsNow = goodMonthsNow,
             DueCount = dueCount,
             IsEasyDay = settings.EasyDay == day

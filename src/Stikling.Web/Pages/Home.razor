@@ -943,6 +943,28 @@ else
         </section>
     }
 
+    @if (!Easy && !sections.Away && !sections.Holding && sections.StocktakeShows && Access.CanEdit)
+    {
+        <section class="today-section stocktake-section">
+            <ul class="item-list">
+                <TodayRow OnPutOff="days => PutOffAsync(PutOffs.Stocktake(Today), Today.AddDays(days))"
+                          SkipLabel="@Strings.Stocktake.TodaySkip" OnSkip="() => PutOffAsync(PutOffs.Stocktake(Today), StocktakeRules.NextSeason(Today))">
+                    <a class="item-card" href="stocktake?from=today">
+                        <div class="item-thumb" aria-hidden="true">
+                            <svg viewBox="0 0 24 24">@Icons.Checklist</svg>
+                        </div>
+                        <div class="item-text">
+                            <div class="item-name">@Strings.Stocktake.Title</div>
+                            <div class="item-meta">@(sections.StocktakeRemaining == sections.StocktakeTotal
+                                ? Plural.Of(sections.StocktakeTotal, Strings.Stocktake.TodayAll_One, Strings.Stocktake.TodayAll_Other)
+                                : F(Strings.Stocktake.TodayRemaining, sections.StocktakeRemaining, sections.StocktakeTotal))</div>
+                        </div>
+                    </a>
+                </TodayRow>
+            </ul>
+        </section>
+    }
+
     @if (!sections.Away && !Easy && !sections.Holding)
     {
     <section class="today-section worth-a-look">

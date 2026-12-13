@@ -1,6 +1,8 @@
 using Bunit;
 using Stikling.Core.Models;
 using Stikling.Core.Pests;
+using Stikling.Core.Stocktake;
+using Stikling.Web.Services;
 
 namespace Stikling.Web.Tests;
 
@@ -81,5 +83,42 @@ public class PlantPageTests : PlantPageTestSupport
         var ask = page.Find(".sheet-confirm");
         Assert.Contains("Monstera", ask.TextContent);
         Assert.Equal("Delete", ask.QuerySelector(".btn-danger")!.TextContent.Trim());
+    }
+
+    [Fact]
+    public async Task A_plant_seen_in_a_stocktake_shows_the_day_it_was_last_seen()
+    {
+        var plant = await AddPlantAsync("Monstera");
+        var seen = Today.AddDays(-5);
+        await StocktakeStore.SaveAsync(new StocktakeEntry { PlantId = plant.Id, On = seen, Answer = StocktakeAnswer.Here });
+
+        var page = PlantPage(plant.Id);
+
+        var line = page.FindAll(".profile-facts").SingleOrDefault(p => p.TextContent.Contains("Last seen"));
+        Assert.NotNull(line);
+        Assert.Equal($"Last seen {Labels.Date(seen)}", line!.TextContent.Trim());
+    }
+
+    [Fact]
+    public async Task A_plant_only_marked_cant_find_it_shows_no_last_seen_line()
+    {
+        var plant = await AddPlantAsync("Monstera");
+        await StocktakeStore.SaveAsync(new StocktakeEntry
+        {
+            PlantId = plant.Id, On = Today, Answer = StocktakeAnswer.NotFound
+        });
+
+        var page = PlantPage(plant.Id);
+
+        Assert.DoesNotContain(page.FindAll(".profile-facts"), p => p.TextContent.Contains("Last seen"));
+    }
+
+    [Fact]
+    public async Task A_plant_never_in_a_stocktake_shows_no_last_seen_line()
+    {
+        var plant = await AddPlantAsync("Monstera");
+        var page = PlantPage(plant.Id);
+
+        Assert.DoesNotContain(page.FindAll(".profile-facts"), p => p.TextContent.Contains("Last seen"));
     }
 }

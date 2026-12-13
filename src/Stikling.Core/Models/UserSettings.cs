@@ -40,6 +40,12 @@ public sealed class UserSettings : Entity
     public bool GoodMonthsLine { get; set; }
 
     /// <summary>
+    /// The stocktake reminder on Today in March and September. Off until turned on in Settings.
+    /// Older settings without it read as off.
+    /// </summary>
+    public bool StocktakeReminder { get; set; }
+
+    /// <summary>
     /// The usual date of the first frost, as month and day like "10-15". Today lists the plants to bring in
     /// around it. Null until it's typed in Settings. Older settings without it read as null.
     /// </summary>

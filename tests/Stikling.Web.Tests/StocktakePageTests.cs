@@ -1,0 +1,357 @@
+using AngleSharp.Dom;
+
+using Bunit;
+
+using Microsoft.AspNetCore.Components.Web;
+
+using Microsoft.Extensions.DependencyInjection;
+
+using Stikling.Core.Models;
+
+using Stikling.Core.Plants;
+
+using Stikling.Core.Propagations;
+
+using Stikling.Core.Rooms;
+
+using Stikling.Core.Settings;
+
+using Stikling.Core.Stocktake;
+
+using Stikling.Core.Timeline;
+
+using Stikling.Web.Services;
+
+using StocktakePage = Stikling.Web.Pages.Stocktake;
+
+namespace Stikling.Web.Tests;
+
+/// <summary>
+/// The Stocktake page with everything it asks for wired to in-memory stores: rooms and plants, the photos,
+/// the stocktake answers, and the services over them, so a test walks rooms and marks plants like the app does.
+/// </summary>
+public class StocktakePageTests : BunitContext
+{
+    private static readonly TimeProvider Clock = new FixedTimeProvider(new DateTimeOffset(2026, 6, 15, 12, 0, 0, TimeSpan.Zero));
+
+    private static DateOnly Today => Clock.Today();
+
+    private readonly InMemoryPlaces placeStore = new();
+    private readonly InMemoryPlants plantStore = new();
+    private readonly InMemoryPropagations propagationStore = new();
+    private readonly InMemoryTimeline timelineStore = new();
+    private readonly InMemoryStocktakeEntries stocktakeStore = new();
+    private readonly InMemoryPhotos photoStore = new();
+
+    public StocktakePageTests()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        JSInterop.SetupModule("./js/wakelock.js").Mode = JSRuntimeMode.Loose;
+
+        var settings = new SettingsService(EmptyRepository.Of<ISettingsRepository>());
+        var rooms = new RoomService(placeStore, plantStore, propagationStore);
+
+        Services.AddSingleton<IPlaceRepository>(placeStore);
+        Services.AddSingleton<IPlantRepository>(plantStore);
+        Services.AddSingleton<IPropagationRepository>(propagationStore);
+        Services.AddSingleton<ITimelineRepository>(timelineStore);
+        Services.AddSingleton<IPhotoRepository>(photoStore);
+        Services.AddSingleton<IStocktakeRepository>(stocktakeStore);
+        Services.AddSingleton(rooms);
+        Services.AddSingleton(new StocktakeService(stocktakeStore, plantStore, photoStore, rooms, Clock));
+        Services.AddSingleton(new PlantService(plantStore, timelineStore, Clock));
+        Services.AddSingleton(settings);
+        Services.AddSingleton(new ScreenAwake(JSInterop.JSRuntime, settings));
+        Services.AddSingleton(new Announcer());
+        Services.AddSingleton(new CoverPhotos(photoStore));
+        Services.AddSingleton<TimeProvider>(Clock);
+    }
+
+    private IRenderedComponent<StocktakePage> Page() => Render<StocktakePage>();
+
+    private async Task<Place> AddRoomAsync(string name)
+    {
+        var room = new Place { Name = name };
+        await placeStore.SaveAsync(room);
+        return room;
+    }
+
+    private async Task<Plant> AddPlantAsync(Place? room, string nickname)
+    {
+        var plant = new Plant { Nickname = nickname, Genus = "Monstera", Species = "deliciosa", PlaceId = room?.Id };
+        await plantStore.SaveAsync(plant);
+        return plant;
+    }
+
+    private async Task<StocktakeEntry> AddEntryAsync(Plant plant, StocktakeAnswer answer, DateOnly on)
+    {
+        var entry = new StocktakeEntry { PlantId = plant.Id, On = on, Answer = answer };
+        await stocktakeStore.SaveAsync(entry);
+        return entry;
+    }
+
+    private static IElement Card(IRenderedComponent<StocktakePage> page, string name) =>
+        page.FindAll(".plant-card").Single(c => c.QuerySelector(".item-name a")!.TextContent.Trim() == name);
+
+    [Fact]
+    public void With_no_plants_there_is_nothing_to_check()
+    {
+        var page = Page();
+
+        page.WaitForAssertion(() =>
+        {
+            Assert.Contains("nothing to check", page.Find(".empty-state").TextContent);
+            Assert.NotNull(page.Find(".empty-state a[href='plants/new']"));
+        });
+    }
+
+    [Fact]
+    public async Task The_rooms_are_listed_with_their_plants_and_the_no_room_group_last()
+    {
+        var kitchen = await AddRoomAsync("Kitchen");
+        var living = await AddRoomAsync("Living room");
+        await AddPlantAsync(kitchen, "Fern");
+        await AddPlantAsync(living, "Monstera");
+        await AddPlantAsync(null, "Basil");
+
+        var page = Page();
+
+        page.WaitForAssertion(() =>
+        {
+            Assert.Equal("Stocktake", page.Find("h1").TextContent.Trim());
+            var cards = page.FindAll(".room-card");
+            Assert.Equal(["Kitchen", "Living room", "No room"],
+                cards.Select(c => c.QuerySelector(".room-name")!.TextContent.Trim()));
+            Assert.All(cards, c => Assert.Equal("1 plant", c.QuerySelector(".room-meta")!.TextContent.Trim()));
+        });
+    }
+
+    [Fact]
+    public async Task Walking_a_room_and_marking_a_plant_here_saves_one_entry_for_today()
+    {
+        var kitchen = await AddRoomAsync("Kitchen");
+        var fern = await AddPlantAsync(kitchen, "Fern");
+        await AddPlantAsync(kitchen, "Monstera");
+
+        var page = Page();
+        await page.Find(".room-card").ClickAsync(new MouseEventArgs());
+
+        page.WaitForAssertion(() =>
+        {
+            Assert.Equal("Kitchen", page.Find("h1").TextContent.Trim());
+            Assert.Equal(2, page.FindAll(".plant-card").Count);
+            Assert.Contains("0 of 2 checked", page.Find(".stocktake-progress").TextContent);
+        });
+
+        // The first answer button on a card is Here
+        await Card(page, "Fern").QuerySelector(".answer")!.ClickAsync(new MouseEventArgs());
+
+        var entry = Assert.Single(stocktakeStore.Entries.Values, e => !e.IsDeleted);
+        Assert.Equal(fern.Id, entry.PlantId);
+        Assert.Equal(StocktakeAnswer.Here, entry.Answer);
+        Assert.Equal(Today, entry.On);
+
+        page.WaitForAssertion(() =>
+        {
+            Assert.Contains("1 of 2 checked", page.Find(".stocktake-progress").TextContent);
+            var here = Card(page, "Fern").QuerySelector(".answer")!;
+            Assert.Contains("here", here.ClassName ?? "");
+            Assert.Equal("true", here.GetAttribute("aria-pressed"));
+        });
+
+        // The filter chip leaves only the plants not checked yet
+        await page.FindAll(".chip-row .chip")[1].ClickAsync(new MouseEventArgs());
+        page.WaitForAssertion(() =>
+        {
+            var left = page.FindAll(".plant-card");
+            Assert.Single(left);
+            Assert.Equal("Monstera", left[0].QuerySelector(".item-name a")!.TextContent.Trim());
+        });
+    }
+
+    [Fact]
+    public async Task Tapping_todays_answer_again_takes_the_mark_off()
+    {
+        var kitchen = await AddRoomAsync("Kitchen");
+        var fern = await AddPlantAsync(kitchen, "Fern");
+        await AddEntryAsync(fern, StocktakeAnswer.Here, Today);
+
+        var page = Page();
+        await page.Find(".room-card").ClickAsync(new MouseEventArgs());
+        page.WaitForAssertion(() =>
+            Assert.Equal("true", Card(page, "Fern").QuerySelector(".answer")!.GetAttribute("aria-pressed")));
+
+        await Card(page, "Fern").QuerySelector(".answer")!.ClickAsync(new MouseEventArgs());
+
+        Assert.True(stocktakeStore.Entries.Values.Single().IsDeleted);
+        page.WaitForAssertion(() =>
+            Assert.Equal("false", Card(page, "Fern").QuerySelector(".answer")!.GetAttribute("aria-pressed")));
+    }
+
+    [Fact]
+    public async Task A_room_card_says_how_many_cant_be_found_or_lost_their_label()
+    {
+        var kitchen = await AddRoomAsync("Kitchen");
+        var fern = await AddPlantAsync(kitchen, "Fern");
+        var monstera = await AddPlantAsync(kitchen, "Monstera");
+        await AddEntryAsync(fern, StocktakeAnswer.NotFound, Today);
+        await AddEntryAsync(monstera, StocktakeAnswer.LabelLost, Today);
+
+        var page = Page();
+
+        page.WaitForAssertion(() =>
+        {
+            var card = page.Find(".room-card");
+            Assert.Equal("Done", card.QuerySelector(".room-state")!.TextContent.Trim());
+            Assert.Contains("1 can't be found", card.TextContent);
+            Assert.Contains("1 label lost", card.TextContent);
+        });
+    }
+
+    [Fact]
+    public async Task The_next_room_button_walks_to_a_room_with_plants_unchecked()
+    {
+        var kitchen = await AddRoomAsync("Kitchen");
+        var living = await AddRoomAsync("Living room");
+        await AddPlantAsync(kitchen, "Fern");
+        await AddPlantAsync(living, "Monstera");
+
+        var page = Page();
+        await page.FindAll(".room-card")[0].ClickAsync(new MouseEventArgs());
+        page.WaitForAssertion(() => Assert.Equal("Kitchen", page.Find("h1").TextContent.Trim()));
+
+        await page.Find(".walk-actions .btn-primary").ClickAsync(new MouseEventArgs());
+        page.WaitForAssertion(() => Assert.Equal("Living room", page.Find("h1").TextContent.Trim()));
+    }
+
+    [Fact]
+    public async Task The_results_gather_cant_find_it_label_lost_and_the_plants_without_a_photo()
+    {
+        var kitchen = await AddRoomAsync("Kitchen");
+        var fern = await AddPlantAsync(kitchen, "Fern");
+        var monstera = await AddPlantAsync(kitchen, "Monstera");
+        var basil = await AddPlantAsync(kitchen, "Basil");
+        await AddEntryAsync(fern, StocktakeAnswer.NotFound, Today);
+        await AddEntryAsync(monstera, StocktakeAnswer.LabelLost, Today.AddDays(-2));
+        // Basil has a photo of its own; Monstera only a reference one, which doesn't count
+        await photoStore.AddAsync(new Photo { SubjectType = SubjectType.Plant, SubjectId = basil.Id });
+        await photoStore.AddAsync(new Photo { SubjectType = SubjectType.Plant, SubjectId = monstera.Id, IsReference = true });
+
+        var page = Page();
+        await page.Find(".stocktake-actions button").ClickAsync(new MouseEventArgs());
+
+        page.WaitForAssertion(() =>
+        {
+            Assert.Equal("Stocktake results", page.Find("h1").TextContent.Trim());
+
+            var tiles = page.FindAll(".summary-tile");
+            Assert.Equal(["0", "1", "1", "1"], tiles.Select(t => t.QuerySelector(".summary-count")!.TextContent.Trim()));
+            Assert.Equal(["Here", "Can't find it", "Label lost", "Not checked"],
+                tiles.Select(t => t.QuerySelector(".summary-label")!.TextContent.Trim()));
+
+            var headings = page.FindAll("h2.section-label").Select(h => h.TextContent.Trim());
+            Assert.Equal(["Can't find it (1 plant)", "Label lost (1 plant)", "No photo (2 plants)"], headings);
+
+            var lists = page.FindAll("ul.result-list");
+            Assert.Equal(3, lists.Count);
+
+            var notFound = lists[0];
+            Assert.Equal("Fern", notFound.QuerySelector(".item-name a")!.TextContent.Trim());
+            Assert.Equal($"plants/{fern.Id}?from=stocktake", notFound.QuerySelector(".item-name a")!.GetAttribute("href"));
+            Assert.Equal("Kitchen", notFound.QuerySelector(".item-meta")!.TextContent.Trim());
+            Assert.Contains("marked " + Labels.Date(Today), notFound.TextContent);
+            Assert.NotNull(notFound.QuerySelector(".mark-gone"));
+
+            var labelLost = lists[1];
+            Assert.Equal("Monstera", labelLost.QuerySelector(".item-name a")!.TextContent.Trim());
+            Assert.NotNull(labelLost.QuerySelector($"a[href='plants/{monstera.Id}/edit']"));
+            Assert.Contains("marked " + Labels.Date(Today.AddDays(-2)), labelLost.TextContent);
+
+            // Sorted by name inside the room: Fern, then Monstera; Basil has a photo and stays out
+            Assert.Equal(["Fern", "Monstera"],
+                lists[2].QuerySelectorAll(".item-name a").Select(a => a.TextContent.Trim()));
+        });
+    }
+
+    [Fact]
+    public async Task Mark_as_gone_from_cant_find_it_picks_lost_track_and_saves_the_leaving()
+    {
+        var kitchen = await AddRoomAsync("Kitchen");
+        var fern = await AddPlantAsync(kitchen, "Fern");
+        await AddPlantAsync(kitchen, "Monstera");
+        await AddEntryAsync(fern, StocktakeAnswer.NotFound, Today);
+
+        var page = Page();
+        await page.Find(".stocktake-actions button").ClickAsync(new MouseEventArgs());
+        page.WaitForAssertion(() => Assert.Equal(3, page.FindAll("ul.result-list .mark-gone").Count));
+
+        // The first list is Can't find it, and its row is the one to mark as gone
+        await page.FindAll("ul.result-list")[0].QuerySelector(".mark-gone")!.ClickAsync(new MouseEventArgs());
+        page.WaitForAssertion(() =>
+        {
+            // The plant can't be found, so Lost track is the reason already picked
+            Assert.NotNull(page.Find("#gone-because-losttrack").GetAttribute("checked"));
+            Assert.Equal("Mark as died", page.Find(".form-actions .btn-danger").TextContent.Trim());
+        });
+
+        await page.Find(".form-actions .btn-danger").ClickAsync(new MouseEventArgs());
+
+        page.WaitForAssertion(() =>
+        {
+            var saved = plantStore.Plants[fern.Id];
+            Assert.Equal(PlantStatus.Died, saved.Status);
+            Assert.Equal(LeftBecause.LostTrack, saved.LeftBecause);
+        });
+
+        // The plant left the collection, so it is out of the results now; only the No photo list is left
+        page.WaitForAssertion(() =>
+        {
+            var headings = page.FindAll("h2.section-label").Select(h => h.TextContent.Trim());
+            Assert.Equal(["No photo (1 plant)"], headings);
+        });
+    }
+}
+
+/// <summary>The photos of a test, kept in memory like the other stores.</summary>
+public sealed class InMemoryPhotos : IPhotoRepository
+{
+    public Dictionary<Guid, Photo> Photos { get; } = [];
+
+    private IReadOnlyList<Photo> Live => [.. Photos.Values.Where(p => !p.IsDeleted)];
+
+    public Task<IReadOnlyList<Photo>> GetForAsync(Guid subjectId) =>
+        Task.FromResult<IReadOnlyList<Photo>>([.. Live.Where(p => p.SubjectId == subjectId)]);
+
+    public Task<Photo?> GetAsync(Guid id) =>
+        Task.FromResult(Photos.TryGetValue(id, out var photo) && !photo.IsDeleted ? photo : null);
+
+    public Task<IReadOnlyList<Photo>> GetOfKindAsync(SubjectType subjectType) =>
+        Task.FromResult<IReadOnlyList<Photo>>([.. Live.Where(p => p.SubjectType == subjectType)]);
+
+    public Task<IReadOnlyList<Photo>> GetAllAsync() => Task.FromResult<IReadOnlyList<Photo>>(Live);
+
+    public Task<IReadOnlyDictionary<Guid, Photo>> GetNewestPerSubjectAsync() =>
+        Task.FromResult<IReadOnlyDictionary<Guid, Photo>>(
+            Live.Where(p => !p.IsReference)
+                .GroupBy(p => p.SubjectId)
+                .ToDictionary(g => g.Key, g => g.OrderByDescending(p => p.TakenAt).ThenBy(p => p.Id).First()));
+
+    public Task AddAsync(Photo photo)
+    {
+        Photos[photo.Id] = photo;
+        return Task.CompletedTask;
+    }
+
+    public Task UpdateAsync(Photo photo)
+    {
+        Photos[photo.Id] = photo;
+        return Task.CompletedTask;
+    }
+
+    public Task DeleteAsync(Guid id)
+    {
+        if (Photos.TryGetValue(id, out var photo))
+            photo.DeletedAt = DateTimeOffset.UtcNow;
+        return Task.CompletedTask;
+    }
+}

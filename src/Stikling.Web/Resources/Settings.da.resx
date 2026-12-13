@@ -543,6 +543,12 @@
   <data name="GoodMonthsLineHint" xml:space="preserve">
     <value>Den første i hver måned viser "I dag" en enkelt linje om hvad måneden er god til.</value>
   </data>
+  <data name="StocktakeReminder" xml:space="preserve">
+    <value>Optællingspåmindelse</value>
+  </data>
+  <data name="StocktakeReminderHint" xml:space="preserve">
+    <value>I marts og september beder "I dag" dig gå rummene igennem og markere hver plante som Her, Kan ikke finde den eller Etiket væk.</value>
+  </data>
   <data name="FirstFrost" xml:space="preserve">
     <value>Første frost</value>
   </data>

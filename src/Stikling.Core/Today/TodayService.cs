@@ -11,6 +11,7 @@ using Stikling.Core.Problems;
 using Stikling.Core.Propagations;
 using Stikling.Core.Rooms;
 using Stikling.Core.Settings;
+using Stikling.Core.Stocktake;
 using Stikling.Core.Timeline;
 
 namespace Stikling.Core.Today;
@@ -36,6 +37,7 @@ public sealed class TodayService(
     ProblemService problems,
     RoomService rooms,
     OrderService orders,
+    IStocktakeRepository stocktakeEntries,
     TimeProvider time)
 {
     /// <param name="days">How many days from today the list on the day back is read for.</param>
@@ -66,10 +68,11 @@ public sealed class TodayService(
         var potsTask = pots.GetAllAsync();
         var pestCasesTask = pestCases.GetAllAsync();
         var pestTreatmentsTask = pestTreatments.GetAllAsync();
+        var stocktakeEntriesTask = stocktakeEntries.GetAllAsync();
         await Task.WhenAll(stretchesTask, plantsTask, propagationsTask, settingsTask, putOffsTask, latestTask,
             propagationCareTask, problemsTask, problemUpdatesTask, placesTask, careIntervalsTask, careLogsTask, ownKindsTask,
             feedsTask, newestPhotosTask, lastActivityTask, comingBackTask, plantChangesTask, lightsTask, potsTask,
-            pestCasesTask, pestTreatmentsTask);
+            pestCasesTask, pestTreatmentsTask, stocktakeEntriesTask);
 
         var stretches = stretchesTask.Result;
         var propagationCare = propagationCareTask.Result;
@@ -109,6 +112,7 @@ public sealed class TodayService(
             PestCases = pestCasesTask.Result,
             PestTreatments = pestTreatmentsTask.Result,
             Orders = await orders.GetAllAsync(plantsTask.Result),
+            StocktakeEntries = stocktakeEntriesTask.Result,
             BackTimelines = backTimelines
         };
     }

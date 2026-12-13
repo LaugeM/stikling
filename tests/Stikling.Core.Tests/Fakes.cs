@@ -27,6 +27,7 @@ using Stikling.Core.Settings;
 using Stikling.Core.Sharing;
 using Stikling.Core.SoilMixes;
 using Stikling.Core.Stock;
+using Stikling.Core.Stocktake;
 using Stikling.Core.Sync;
 using Stikling.Core.Timeline;
 using Stikling.Core.Today;
@@ -1463,5 +1464,16 @@ internal sealed class FakeSavedViewRepository() : FakeRepository<SavedView>(stam
     {
         if (view.Validate().Count > 0)
             throw new InvalidOperationException("Invalid view");
+    }
+}
+
+internal sealed class FakeStocktakeRepository() : FakeRepository<StocktakeEntry>(stampsDates: true), IStocktakeRepository
+{
+    public Dictionary<Guid, StocktakeEntry> Entries => Records;
+
+    protected override void Check(StocktakeEntry entry)
+    {
+        if (entry.Validate(new DateOnly(2100, 1, 1)).Count > 0)
+            throw new InvalidOperationException("Invalid stocktake entry");
     }
 }

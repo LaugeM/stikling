@@ -20,6 +20,7 @@
 @inject SoilBatchService BatchService
 @inject IFeedRepository FeedRepository
 @inject PlantService PlantService
+@inject StocktakeService StocktakeService
 @inject RoomService RoomService
 @inject SellerService SellerService
 @inject OwnFieldService OwnFieldBook
@@ -175,6 +176,10 @@ else
                     @if (recentChanges.Count > 0)
                     {
                         <p class="profile-facts">@RecentChangesText</p>
+                    }
+                    @if (lastSeen is { } seen)
+                    {
+                        <p class="profile-facts">@F(Strings.Stocktake.LastSeenLine, Labels.Date(seen))</p>
                     }
                 </div>
             </header>
@@ -2539,6 +2544,9 @@ else
 
     private IReadOnlyList<RecentChange> recentChanges = [];
 
+    /// <summary>The last day a stocktake saw this plant, when it has been seen.</summary>
+    private DateOnly? lastSeen;
+
     // "Repotted 6 days ago, moved to Hall 3 days ago": only what happened, never what it means
     private string RecentChangesText =>
         string.Join(", ", recentChanges.Select((change, i) =>
@@ -2776,8 +2784,9 @@ else
             var mixesTask = MixRepository.GetAllAsync();
             var batchesTask = BatchService.GetOptionsAsync();
             var feedsTask = FeedRepository.GetAllAsync();
+            var lastSeenTask = StocktakeService.GetLastSeenAsync(plant.Id);
             await Task.WhenAll(allPropagationsTask, crossBookTask, plantEntriesTask, originTask, placesTask, sellersTask,
-                ownFieldsTask, allCasesTask, pestTreatmentsTask, potsTask, potCoversTask, mixesTask, batchesTask, feedsTask);
+                ownFieldsTask, allCasesTask, pestTreatmentsTask, potsTask, potCoversTask, mixesTask, batchesTask, feedsTask, lastSeenTask);
             if (gen != loadGeneration)
                 return;
 
@@ -2823,6 +2832,7 @@ else
             mixes = mixesTask.Result;
             batches = batchesTask.Result;
             feeds = feedsTask.Result;
+            lastSeen = lastSeenTask.Result;
 
             if (gen != loadGeneration)
                 return;

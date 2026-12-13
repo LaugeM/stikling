@@ -27,6 +27,7 @@ using Stikling.Core.Settings;
 using Stikling.Core.Sharing;
 using Stikling.Core.SoilMixes;
 using Stikling.Core.Stock;
+using Stikling.Core.Stocktake;
 using Stikling.Core.Today;
 using Stikling.Core.Wishlist;
 
@@ -356,4 +357,10 @@ public sealed class IndexedDbSavedViewRepository(IndexedDb db, TimeProvider time
     : IndexedDbEntityRepository<SavedView>(db, time, RecordKinds.SavedViews), ISavedViewRepository
 {
     protected override IReadOnlyList<string> Validate(SavedView view) => view.Validate();
+}
+
+public sealed class IndexedDbStocktakeRepository(IndexedDb db, TimeProvider time)
+    : IndexedDbEntityRepository<StocktakeEntry>(db, time, RecordKinds.StocktakeEntries), IStocktakeRepository
+{
+    protected override IReadOnlyList<string> Validate(StocktakeEntry entry) => entry.Validate(Today);
 }

@@ -92,6 +92,10 @@
     <value>collection, collection number, number, catalogue, my plants</value>
     <comment>Everyday words that find the Collection page in Search.</comment>
   </data>
+  <data name="Stocktake" xml:space="preserve">
+    <value>stocktake, inventory, count plants, missing plants, lost label</value>
+    <comment>Everyday words that find the Stocktake page in Search.</comment>
+  </data>
   <data name="Year" xml:space="preserve">
     <value>year, year in review, yearly, annual, stats for the year</value>
     <comment>Everyday words that find the Year page in Search.</comment>
