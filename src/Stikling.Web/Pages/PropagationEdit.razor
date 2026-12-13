@@ -40,52 +40,7 @@ else
             <p class="form-text">@Strings.Propagations.EditIntro</p>
         }
 
-        <fieldset>
-            <legend>@Strings.Propagations.EditWhatLegend</legend>
-            <div class="mb-3">
-                <label class="form-label" for="parent">@Strings.Propagations.EditTakenFrom</label>
-                <InputSelect id="parent" class="form-select" @bind-Value="propagation.ParentPlantId" @bind-Value:after="form!.ParentChanged">
-                    <option value="">@Strings.Propagations.EditNoParent</option>
-                    @foreach (var p in form!.Plants.OrderBy(p => p.LivesElsewhere))
-                    {
-                        <option value="@p.Id">@PlantLineage.ParentLabel(p)</option>
-                    }
-                </InputSelect>
-                @if (propagation.ParentPlantId is not null)
-                {
-                    <div class="form-check parent-guess">
-                        <InputCheckbox id="parent-guess" class="form-check-input" @bind-Value="propagation.ParentIsGuess" />
-                        <label class="form-check-label" for="parent-guess">@Strings.Tidy.ParentIsGuess</label>
-                    </div>
-                }
-                <button type="button" class="btn btn-link btn-sm link-action" @onclick="() => addParentOpen = true">@Strings.Propagations.EditParentNotMine</button>
-            </div>
-            @if (propagation.ParentPlantId is null)
-            {
-                <div class="mb-3">
-                    <SellerPicker @bind-Value="form!.SellerText" Names="sellerNames" Placeholder="@Strings.Propagations.EditSellerPlaceholder" />
-                </div>
-            }
-            <div class="mb-1">
-                <label class="form-label" for="collection-number">@Strings.Propagations.EditCollectionNumber</label>
-                <input id="collection-number" class="form-control" autocomplete="off"
-                           @bind="propagation.CollectionNumber" @bind:event="oninput" placeholder="@Strings.Propagations.EditNumberPlaceholder"
-                           aria-invalid="@(NumberInvalid ? "true" : null)" />
-                @if (NumberInvalid)
-                {
-                    <div class="form-text text-danger">@CollectionNumbers.NotValidText</div>
-                }
-                else if (NumberClashes is { Count: > 0 } clashes)
-                {
-                    <div class="form-text">@CollectionNumbers.ClashNote(NumberCode!, clashes)</div>
-                }
-                else
-                {
-                    <div class="form-text">@Strings.Propagations.EditNumberHint</div>
-                }
-            </div>
-        </fieldset>
-
+        @* What it is comes first: a cutting is a name and a kind of cutting before it is a purchase *@
         <fieldset>
             <legend>@Strings.Propagations.EditNameLegend</legend>
             @if (NameCollapsed)
@@ -116,8 +71,17 @@ else
                     </div>
                 }
             }
+            @* The number is for those who number their plants: it sits with the name once this one or
+               any other has one, and under More details until then *@
+            @if (numberOnTop)
+            {
+                <div class="mt-3">
+                    @CollectionNumberField
+                </div>
+            }
         </fieldset>
 
+        @* The banner sits right above the fields it fills in, which are the ones about what it is *@
         @if (form!.LastTimeMatch is { } lastTime)
         {
             <div class="last-time d-flex align-items-center justify-content-between gap-2 mb-3">
@@ -161,6 +125,27 @@ else
                     </div>
                 }
             </div>
+            @* What it roots in is part of what it is, not of the container and the aids below *@
+            <div class="mb-3">
+                <label class="form-label" for="medium">@Strings.Propagations.EditGrowsIn</label>
+                <InputSelect id="medium" class="form-select" @bind-Value="propagation.Medium"
+                             aria-describedby="@(Labels.Explain(propagation.Medium) is null ? null : "medium-help")">
+                    @foreach (var medium in Enum.GetValues<GrowingMedium>())
+                    {
+                        <option value="@medium">@Labels.For(medium)</option>
+                    }
+                </InputSelect>
+                @if (Labels.Explain(propagation.Medium) is { } mediumHelp)
+                {
+                    <div id="medium-help" class="form-text">@mediumHelp</div>
+                }
+            </div>
+            @if (propagation.Medium == GrowingMedium.Soil)
+            {
+                <div class="mb-3">
+                    <MixPicker @bind-Value="propagation.SoilMixId" @bind-BatchValue="propagation.SoilBatchId" Mixes="form!.Mixes" Batches="form!.Batches" />
+                </div>
+            }
             <div class="mb-1">
                 <label class="form-label" for="started">@Strings.Propagations.EditStartedOn</label>
                 <InputDate id="started" class="form-control" @bind-Value="propagation.StartedOn" max="@Today.ToString("yyyy-MM-dd")" />
@@ -172,6 +157,44 @@ else
                     </div>
                 }
             </div>
+        </fieldset>
+
+        @* Where it came from comes after what it is, since only some cuttings come from a shop *@
+        <fieldset>
+            <legend>@Strings.Propagations.EditCameFrom</legend>
+            <div class="mb-3">
+                <label class="form-label" for="parent">@Strings.Propagations.EditTakenFrom</label>
+                <InputSelect id="parent" class="form-select" @bind-Value="propagation.ParentPlantId" @bind-Value:after="form!.ParentChanged">
+                    <option value="">@Strings.Propagations.EditNoParent</option>
+                    @foreach (var p in form!.Plants.OrderBy(p => p.LivesElsewhere))
+                    {
+                        <option value="@p.Id">@PlantLineage.ParentLabel(p)</option>
+                    }
+                </InputSelect>
+                @if (propagation.ParentPlantId is not null)
+                {
+                    <div class="form-check parent-guess">
+                        <InputCheckbox id="parent-guess" class="form-check-input" @bind-Value="propagation.ParentIsGuess" />
+                        <label class="form-check-label" for="parent-guess">@Strings.Tidy.ParentIsGuess</label>
+                    </div>
+                }
+                <button type="button" class="btn btn-link btn-sm link-action" @onclick="() => addParentOpen = true">@Strings.Propagations.EditParentNotMine</button>
+            </div>
+            @* A row of shops is not the first thing a new cutting should ask. It waits behind one quiet
+               line, and is out for a propagation that already has a seller or a source on it *@
+            @if (propagation.ParentPlantId is null)
+            {
+                @if (sellerOpen)
+                {
+                    <div class="mb-3">
+                        <SellerPicker @bind-Value="form!.SellerText" Names="sellerNames" Placeholder="@Strings.Propagations.EditSellerPlaceholder" />
+                    </div>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-link btn-sm link-action" @onclick="() => sellerOpen = true">@Strings.Propagations.EditBoughtElsewhere</button>
+                }
+            }
         </fieldset>
 
         @if (IsNew)
@@ -241,6 +264,13 @@ else
         <div class="form-split-more">
         <h2 class="section-label">@Strings.Propagations.EditMoreDetails</h2>
         <div class="more-details mb-4">
+            @if (!numberOnTop)
+            {
+                <FormSection Title="@Strings.Propagations.EditCollectionNumber" Summary="@NumberCode">
+                    @CollectionNumberField
+                </FormSection>
+            }
+
             <FormSection Title="@Strings.Propagations.EditWhere" Summary="@form!.Location" Open="openWhere">
                 <div class="mb-3">
                     <RoomPicker @bind-Value="form!.Location" Rooms="rooms" SpotPlaceholder="@Strings.Propagations.EditSpotPlaceholder" />
@@ -255,20 +285,6 @@ else
             }
 
             <FormSection Title="@Strings.Propagations.EditSetup" Summary="@SetupSummary" Open="openSetup">
-                <div class="mb-3">
-                    <label class="form-label" for="medium">@Strings.Propagations.EditGrowsIn</label>
-                    <InputSelect id="medium" class="form-select" @bind-Value="propagation.Medium"
-                                 aria-describedby="@(Labels.Explain(propagation.Medium) is null ? null : "medium-help")">
-                        @foreach (var medium in Enum.GetValues<GrowingMedium>())
-                        {
-                            <option value="@medium">@Labels.For(medium)</option>
-                        }
-                    </InputSelect>
-                    @if (Labels.Explain(propagation.Medium) is { } mediumHelp)
-                    {
-                        <div id="medium-help" class="form-text">@mediumHelp</div>
-                    }
-                </div>
                 @if (WaterChangeLog.Takes(propagation.Medium))
                 {
                     <div class="mb-3">
@@ -276,12 +292,6 @@ else
                         <InputNumber id="water-change-days" class="form-control" @bind-Value="propagation.WaterChangeDays"
                                      min="1" max="@Propagation.MaxWaterChangeDays" inputmode="numeric" aria-describedby="water-change-help" />
                         <div id="water-change-help" class="form-text">@Strings.Propagations.EditWaterChangeHint</div>
-                    </div>
-                }
-                @if (propagation.Medium == GrowingMedium.Soil)
-                {
-                    <div class="mb-3">
-                        <MixPicker @bind-Value="propagation.SoilMixId" @bind-BatchValue="propagation.SoilBatchId" Mixes="form!.Mixes" Batches="form!.Batches" />
                     </div>
                 }
                 <div class="mb-3">
@@ -608,6 +618,30 @@ else
             ? CollectionNumbers.Clashes(code, propagation!.Id, form!.Plants, form.Propagations)
             : [];
 
+    // Set when the form loads, so the field doesn't move while a number is typed
+    private bool numberOnTop;
+
+    private RenderFragment CollectionNumberField => __builder =>
+    {
+        @* Under More details the section is already called this, so the label is only read out there *@
+        <label class="@(numberOnTop ? "form-label" : "visually-hidden")" for="collection-number">@Strings.Propagations.EditCollectionNumber</label>
+        <input id="collection-number" class="form-control" autocomplete="off"
+               @bind="propagation!.CollectionNumber" @bind:event="oninput" placeholder="@Strings.Propagations.EditNumberPlaceholder"
+               aria-invalid="@(NumberInvalid ? "true" : null)" />
+        @if (NumberInvalid)
+        {
+            <div class="form-text text-danger">@CollectionNumbers.NotValidText</div>
+        }
+        else if (NumberClashes is { Count: > 0 } clashes)
+        {
+            <div class="form-text">@CollectionNumbers.ClashNote(NumberCode!, clashes)</div>
+        }
+        else
+        {
+            <div class="form-text">@Strings.Propagations.EditNumberHint</div>
+        }
+    };
+
     private IReadOnlyList<Room> rooms = [];
     private IReadOnlyList<string> experiments = [];
     private IReadOnlyList<PotUse> containerUses = [];
@@ -618,6 +652,9 @@ else
     private bool openProgress;
     private bool openSitter;
     private bool openSwap;
+
+    // Whether the seller chips are out. One quiet line asks instead, unless there is one already
+    private bool sellerOpen;
 
     // Set by "Change name", or by a name error, and kept for the rest of the visit
     private bool nameExpanded;
@@ -653,9 +690,7 @@ else
         string.Join(" · ", parts.Where(p => !string.IsNullOrWhiteSpace(p)));
 
     private string? SetupSummary => propagation is null ? null : Joined(
-        Labels.For(propagation.Medium),
         form!.ContainerText,
-        propagation.Medium == GrowingMedium.Soil && propagation.SoilMixId is { } mix ? form!.Mixes.FirstOrDefault(m => m.Id == mix)?.Name : null,
         propagation.RootingAids.Count > 0 ? string.Join(", ", propagation.RootingAids.Select(Labels.For)) : null,
         propagation.DriedForHours is { } dried ? F(Strings.Propagations.EditDried, Drying.Shown(dried)) : null,
         WaterChangeLog.Takes(propagation.Medium) && propagation.WaterChangeDays is { } every
@@ -679,8 +714,10 @@ else
         propagation.FirstLeafOn is { } leaf ? F(Strings.Propagations.EditSummaryFirstLeaf, Labels.Date(leaf)) : null,
         propagation.PottedUpCount + propagation.FailedCount + propagation.GivenAwayCount > 0 ? PropagationService.Outcome(propagation) : null);
 
+    // What it roots in is at the top of the form now, so a section that counted it open would open on
+    // every new propagation
     private static bool HasSetup(Propagation p) =>
-        !string.IsNullOrWhiteSpace(p.Container) || p.SoilMixId is not null || p.RootingAids.Count > 0
+        !string.IsNullOrWhiteSpace(p.Container) || p.RootingAids.Count > 0
         || p.DriedForHours is not null || p.WaterChangeDays is not null || !string.IsNullOrWhiteSpace(p.Experiment) || p.CormSizeMm is not null;
 
     private static bool HasProgress(Propagation p) =>
@@ -729,16 +766,24 @@ else
 
         traitSuggestions = Traits.Suggestions(form.Plants, form.Propagations);
         var isNew = form.IsNew;
+        numberOnTop = !string.IsNullOrWhiteSpace(propagation.CollectionNumber)
+            || form.Plants.Any(p => !string.IsNullOrWhiteSpace(p.CollectionNumber))
+            || form.Propagations.Any(p => !string.IsNullOrWhiteSpace(p.CollectionNumber));
+        // A seller is only asked about when one is already there (including prefilled from a wish)
+        sellerOpen = !string.IsNullOrWhiteSpace(form.SellerText)
+            || (!isNew && (propagation.SellerId is not null || !string.IsNullOrWhiteSpace(propagation.Source)));
         openArrival = !isNew && (propagation.ArrivedIn is not null || propagation.ArrivalProblems.Count > 0 || !string.IsNullOrWhiteSpace(propagation.ArrivalNote));
         openWhere = !isNew && !string.IsNullOrWhiteSpace(form.Location);
-        openSetup = isNew || HasSetup(propagation);
+        // The setup stays folded on a new propagation: what it grows in is at the top with the rest of
+        // what it is, so what is left here is the container, the aids and the experiment
+        openSetup = !isNew && HasSetup(propagation);
         openProgress = !isNew && HasProgress(propagation);
         if (!isNew && Field is "first-root" or "first-leaf")
         {
             openProgress = true;
             focusFieldId = Field;
         }
-        else if (!isNew && Field is "water-change-days")
+        else if (Field is "water-change-days")
         {
             openSetup = true;
             focusFieldId = Field;

@@ -113,6 +113,30 @@ else
             }
         </fieldset>
 
+        @* Where it lives comes straight after the name: it is the other thing a plant is known by,
+           and it was behind More details before anyone would think to look there *@
+        <fieldset>
+            <legend>@Strings.PlantEdit.SectionLives</legend>
+            <div class="mb-3">
+                <RoomPicker @bind-Value="form.Location" Rooms="rooms" />
+            </div>
+            @if (form.CameInside)
+            {
+                <div class="back-from-outside mb-3" role="group" aria-labelledby="back-from-outside-title">
+                    <b id="back-from-outside-title">@Strings.PlantEdit.BackFromOutside</b>
+                    <p class="form-text mb-2">@Strings.PlantEdit.BackFromOutsideNote</p>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="back-quarantine" @bind="form.BackQuarantine" />
+                        <label class="form-check-label" for="back-quarantine">@Plural.Of(form.QuarantineLength, Strings.PlantEdit.BackQuarantine_One, Strings.PlantEdit.BackQuarantine_Other)</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="back-checked" @bind="form.BackChecked" />
+                        <label class="form-check-label" for="back-checked">@Strings.PlantEdit.BackChecked</label>
+                    </div>
+                </div>
+            }
+        </fieldset>
+
         <fieldset>
             <legend>@Strings.PlantEdit.LegendCameFrom</legend>
             <div class="mb-3">
@@ -243,41 +267,12 @@ else
         <div class="form-split-more">
         <h2 class="section-label">@Strings.PlantEdit.MoreDetails</h2>
         <div class="more-details mb-4">
-            @if (!numberOnTop)
-            {
-                <FormSection Title="@Strings.PlantEdit.CollectionNumber" Summary="@NumberCode">
-                    @CollectionNumberField
-                </FormSection>
-            }
-
-            @if (ShowArrival)
-            {
-                <FormSection Title="@Strings.PlantEdit.SectionArrival" Summary="@ArrivalFields.Summary(plant.ArrivedIn, plant.ArrivalProblems)" Open="openArrival">
-                    <ArrivalFields @bind-Rating="plant.ArrivedIn" Problems="plant.ArrivalProblems" @bind-Note="plant.ArrivalNote" />
-                </FormSection>
-            }
-
-            <FormSection Title="@Strings.PlantEdit.SectionLives" Summary="@LivesSummary" Open="openLives">
+            @* The light and the kind of light it wants sit apart: this one is about the spot it stands in,
+               and it is folded away because the room above already says most of it *@
+            <FormSection Title="@Strings.PlantEdit.LightWhereItStands" Summary="@(plant.Light is { } light ? Labels.For(light) : null)" Open="openLives">
                 <div class="mb-3">
-                    <RoomPicker @bind-Value="form.Location" Rooms="rooms" />
-                </div>
-                @if (form.CameInside)
-                {
-                    <div class="back-from-outside mb-3" role="group" aria-labelledby="back-from-outside-title">
-                        <b id="back-from-outside-title">@Strings.PlantEdit.BackFromOutside</b>
-                        <p class="form-text mb-2">@Strings.PlantEdit.BackFromOutsideNote</p>
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" id="back-quarantine" @bind="form.BackQuarantine" />
-                            <label class="form-check-label" for="back-quarantine">@Plural.Of(form.QuarantineLength, Strings.PlantEdit.BackQuarantine_One, Strings.PlantEdit.BackQuarantine_Other)</label>
-                        </div>
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" id="back-checked" @bind="form.BackChecked" />
-                            <label class="form-check-label" for="back-checked">@Strings.PlantEdit.BackChecked</label>
-                        </div>
-                    </div>
-                }
-                <div class="mb-3">
-                    <label class="form-label" for="light">@Strings.PlantEdit.LightWhereItStands</label>
+                    @* The section already says this, so the label is only read out here *@
+                    <label class="visually-hidden" for="light">@Strings.PlantEdit.LightWhereItStands</label>
                     <InputSelect id="light" class="form-select" @bind-Value="plant.Light">
                         <option value="">@Strings.Plants.ListNotSet</option>
                         @foreach (var light in Enum.GetValues<LightLevel>())
@@ -289,12 +284,12 @@ else
                 </div>
             </FormSection>
 
-            @if (CareFor is { } suggested && CareSuggestion.Fills(plant, suggested) is { Count: > 0 } suggestedFills)
-            {
-                <CareOffer Care="suggested" Fills="suggestedFills" Book="careBook" OnUse="() => UseCare(suggested)" />
-            }
-
             <FormSection Title="@Strings.Plants.ListLikesLabel" Summary="@LikesSummary" Open="openLikes">
+                @* What common plants of this species like, inside the fold it fills rather than loose between sections *@
+                @if (CareSuggestionFor is { } suggested)
+                {
+                    <CareOffer Care="suggested" Fills="CareFills" Book="careBook" OnUse="() => UseCare(suggested)" />
+                }
                 <div class="mb-3">
                     <label class="form-label" for="likes-light">@Strings.PlantEdit.LightItLikes</label>
                     <InputSelect id="likes-light" class="form-select" @bind-Value="plant.LikesLight">
@@ -661,6 +656,22 @@ else
                 }
                 <div class="form-text mb-3">@Strings.PlantEdit.OwnFieldsHelp</div>
             </FormSection>
+
+            @* The two nobody needs often, so they come last: a number only those who number their plants
+               use, and how it stood the day it arrived, which is not the same as where it came from *@
+            @if (!numberOnTop)
+            {
+                <FormSection Title="@Strings.PlantEdit.CollectionNumber" Summary="@NumberCode">
+                    @CollectionNumberField
+                </FormSection>
+            }
+
+            @if (ShowArrival)
+            {
+                <FormSection Title="@Strings.PlantEdit.SectionArrival" Summary="@ArrivalFields.Summary(plant.ArrivedIn, plant.ArrivalProblems)" Open="openArrival">
+                    <ArrivalFields @bind-Rating="plant.ArrivedIn" Problems="plant.ArrivalProblems" @bind-Note="plant.ArrivalNote" />
+                </FormSection>
+            }
         </div>
         </div>
 
@@ -854,6 +865,13 @@ else
 
     private PlantCare? CareFor => plant is null ? null : careBook.Find(plant.Genus, plant.Species, plant.NameQualifier);
 
+    /// <summary>What the care file would fill in on this plant, when it has anything to offer it.</summary>
+    private PlantCare? CareSuggestionFor =>
+        plant is not null && CareFor is { } care && CareSuggestion.Fills(plant, care).Count > 0 ? care : null;
+
+    private IReadOnlyList<LikesField> CareFills =>
+        plant is not null && CareSuggestionFor is { } care ? CareSuggestion.Fills(plant, care) : [];
+
     // Nothing is saved until the form is
     private void UseCare(PlantCare care)
     {
@@ -914,14 +932,25 @@ else
         }
     }
 
-    private string? LikesSummary => plant is null ? null : Joined(
-        plant.LikesLight is { } light ? Labels.For(light) : null,
-        plant.LikesWater is { } water ? Labels.For(water) : null,
-        plant.LikesHumidity is { } humidity ? Labels.For(humidity) : null,
-        plant.GrowingSeason is { } season ? Labels.For(season) : null,
-        plant.LowestTemperature is { } lowest ? F(Strings.Plants.DownTo, Climate.Temperature(lowest)) : null,
-        GoodMonths.HasAny(plant) ? Strings.PlantEdit.GoodMonthsLegend : null,
-        plant.EatsIt ? Strings.PlantEdit.EatsIt : null);
+    private string? LikesSummary
+    {
+        get
+        {
+            var set = plant is null ? null : Joined(
+                plant.LikesLight is { } light ? Labels.For(light) : null,
+                plant.LikesWater is { } water ? Labels.For(water) : null,
+                plant.LikesHumidity is { } humidity ? Labels.For(humidity) : null,
+                plant.GrowingSeason is { } season ? Labels.For(season) : null,
+                plant.LowestTemperature is { } lowest ? F(Strings.Plants.DownTo, Climate.Temperature(lowest)) : null,
+                GoodMonths.HasAny(plant) ? Strings.PlantEdit.GoodMonthsLegend : null,
+                plant.EatsIt ? Strings.PlantEdit.EatsIt : null);
+            if (!string.IsNullOrWhiteSpace(set))
+                return set;
+
+            // Nothing set yet, but there is something to take: say so, since the offer is inside the fold
+            return CareSuggestionFor is null ? null : Strings.PlantEdit.LikesSuggestionAvailable;
+        }
+    }
     private bool openPot;
     private bool openTags;
     private bool openHand;
@@ -945,8 +974,6 @@ else
 
     private static string? Joined(params string?[] parts) =>
         string.Join(" · ", parts.Where(p => !string.IsNullOrWhiteSpace(p)));
-
-    private string? LivesSummary => Joined(form?.Location, plant?.Light is { } light ? Labels.For(light) : null);
 
     private string? PotSummary => plant is null || form is null ? null : Joined(
         Labels.For(plant.Medium),
@@ -1046,7 +1073,8 @@ else
         openArrival = !isNew && (plant.ArrivedIn is not null || plant.ArrivalProblems.Count > 0 || !string.IsNullOrWhiteSpace(plant.ArrivalNote));
 
         // All closed when adding, even from a copy, where the summaries show what was copied
-        openLives = !isNew && (!string.IsNullOrWhiteSpace(form.Location) || plant.Light is not null);
+        // The room is a fieldset of its own in the main column now, so this one only covers the light
+        openLives = !isNew && plant.Light is not null;
         openLikes = !isNew && (CareLikes.HasAny(plant) || plant.EatsIt);
         openPot = !isNew && (plant.SoilMixId is not null || plant.InnerPotId is not null || plant.OuterPotId is not null);
         openTags = !isNew && plant.Tags.Count > 0;

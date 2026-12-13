@@ -510,6 +510,9 @@
   <data name="QuickAddHint" xml:space="preserve">
     <value>Én plante pr. linje, eller med komma imellem. Det der står efter et kendt navn, kommer med i noterne.</value>
   </data>
+  <data name="QuickAddRoomHint" xml:space="preserve">
+    <value>Valgfrit. Sætter rummet for alle planterne du tilføjer her.</value>
+  </data>
   <data name="QuickAddHaveThis" xml:space="preserve">
     <value>Den har du allerede</value>
   </data>
@@ -521,6 +524,9 @@
   </data>
   <data name="QuickAddAdd_Other" xml:space="preserve">
     <value>Tilføj {0} planter</value>
+  </data>
+  <data name="QuickAddAdd" xml:space="preserve">
+    <value>Tilføj planter</value>
   </data>
   <data name="CollectionTitle" xml:space="preserve">
     <value>Din samling</value>

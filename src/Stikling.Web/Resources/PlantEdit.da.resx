@@ -136,7 +136,7 @@
     <value>Flere detaljer</value>
   </data>
   <data name="SectionArrival" xml:space="preserve">
-    <value>Hvordan den kom</value>
+    <value>Stand ved ankomst</value>
   </data>
   <data name="SectionLives" xml:space="preserve">
     <value>Hvor den bor</value>
@@ -158,6 +158,9 @@
   </data>
   <data name="LightWhereItStands" xml:space="preserve">
     <value>Lys hvor den står</value>
+  </data>
+  <data name="LikesSuggestionAvailable" xml:space="preserve">
+    <value>Forslag klar</value>
   </data>
   <data name="LightItLikes" xml:space="preserve">
     <value>Lys den kan lide</value>

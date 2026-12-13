@@ -788,4 +788,8 @@
     <value>Seed: {0}</value>
     <comment>On a cross in a pair history. {0} is the amount of seed, like 20 seeds.</comment>
   </data>
+  <data name="BreedingTabsLabel" xml:space="preserve">
+    <value>Crosses, seed lots and pollen</value>
+    <comment>Read out for the strip of tabs at the top of the three breeding pages.</comment>
+  </data>
 </root>

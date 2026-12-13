@@ -1,0 +1,37 @@
+/* The three pages of breeding share one tab strip: the picked one is underlined the way a tab of the app is */
+.breeding-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.25rem;
+    margin: 0 0 1.25rem;
+    border-bottom: 1px solid var(--pa-border);
+}
+
+.breeding-tab {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.4rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 0;
+    color: var(--pa-muted);
+    font-family: var(--pa-font-display);
+    font-weight: 600;
+    text-decoration: none;
+    border-bottom: 2px solid transparent;
+}
+
+.breeding-tab:hover,
+.breeding-tab:focus-visible {
+    color: var(--pa-green-dark);
+}
+
+.breeding-tab.active {
+    color: var(--pa-green-dark);
+    border-bottom-color: var(--pa-green);
+}
+
+.breeding-tab-count {
+    font-size: 0.85rem;
+    font-weight: 400;
+    color: var(--pa-muted);
+}

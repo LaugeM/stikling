@@ -1,0 +1,39 @@
+@* One strip of tabs for the three pages of breeding: the cross log, the seed lots and the pollen. The count of a
+   page shows once that page has read it, so a strip without counts is one that is still loading. *@
+<nav class="breeding-tabs" aria-label="@Strings.Crosses.BreedingTabsLabel">
+    @foreach (var tab in Tabs)
+    {
+        <a class="breeding-tab @(tab.Tab == Active ? "active" : null)" href="@tab.Href" aria-current="@(tab.Tab == Active ? "page" : null)">
+            <span class="breeding-tab-label">@tab.Label</span>
+            @if (tab.Count is { } count)
+            {
+                <span class="breeding-tab-count">@count</span>
+            }
+        </a>
+    }
+</nav>
+
+@code {
+    /// <summary>The page the strip is shown on.</summary>
+    [Parameter]
+    public BreedingTab Active { get; set; }
+
+    /// <summary>How many crosses the collection has, once the page has read them.</summary>
+    [Parameter]
+    public int? CrossCount { get; set; }
+
+    /// <summary>How many seed lots it has, once the page has read them.</summary>
+    [Parameter]
+    public int? LotCount { get; set; }
+
+    /// <summary>How many pollen it has, once the page has read them.</summary>
+    [Parameter]
+    public int? PollenCount { get; set; }
+
+    private (BreedingTab Tab, string Label, string Href, int? Count)[] Tabs =>
+    [
+        (BreedingTab.Crosses, Strings.Crosses.LogTitle, "crosses", CrossCount),
+        (BreedingTab.SeedLots, Strings.Crosses.LotsTitle, "seedlots", LotCount),
+        (BreedingTab.Pollen, Strings.Crosses.PollenTitle, "pollen", PollenCount)
+    ];
+}
