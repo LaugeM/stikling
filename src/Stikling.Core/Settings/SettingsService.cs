@@ -96,6 +96,13 @@ public sealed class SettingsService(ISettingsRepository settings)
         await settings.SaveAsync(current);
     }
 
+    public async Task SetStocktakeReminderAsync(bool on)
+    {
+        var current = await GetAsync();
+        current.StocktakeReminder = on;
+        await settings.SaveAsync(current);
+    }
+
     public async Task SetGoodMonthsLineAsync(bool on)
     {
         var current = await GetAsync();

@@ -39,9 +39,6 @@
   <data name="ComingNextAndroid" xml:space="preserve">
     <value>Stikling som en app du kan installere på Android.</value>
   </data>
-  <data name="ComingNextLeaving" xml:space="preserve">
-    <value>En optælling af dine planter, rum for rum.</value>
-  </data>
   <data name="ComingNextRecords" xml:space="preserve">
     <value>En note om hvornår et usikkert navn blev tjekket og en note om fredede arter.</value>
   </data>
@@ -455,5 +452,8 @@
   </data>
   <data name="Dec2026BreedingTabs" xml:space="preserve">
     <value>Krydsningslog, frøpartier og pollen deler nu én række faner i samme bredde, så du skifter mellem dem med ét tryk. Overskriften på Stiklinger fylder én linje med resten under "Mere", og batches i et forsøg viser hvad der adskiller dem, fx "Knold · Stuen".</value>
+  </data>
+  <data name="Dec2026Stocktake" xml:space="preserve">
+    <value>På den nye side Optælling kan du gå rummene igennem en gang eller to om året og markere hver plante som Her, Kan ikke finde den eller Etiket væk. Et svar bekræfter kun at planten stadig er der, og bagefter samler resultatet de planter du skal kigge på, med en knap til at markere dem som væk.</value>
   </data>
 </root>

@@ -57,6 +57,7 @@ public static class AppPages
         new("add-photos", () => Strings.AddPhotos.Title, AppPageGroup.Collection, "AddPhotos", AccessLevel.Log),
         new("plants/flowering", () => Strings.Pests.FloweringTitle, AppPageGroup.Collection, "Flowering"),
         new("plants/collection", () => Strings.Plants.CollectionTitle, AppPageGroup.Collection, "Collection"),
+        new("stocktake", () => Strings.Stocktake.Title, AppPageGroup.Collection, "Stocktake", AccessLevel.Edit),
         new("year", () => Strings.Layout.MoreYear, AppPageGroup.Collection, "Year"),
         new("labels", () => Strings.Shared.LabelsTitle, AppPageGroup.Collection, "Labels"),
         new("scan", () => Strings.QrLabels.ScanTitle, AppPageGroup.Collection, "Scan"),

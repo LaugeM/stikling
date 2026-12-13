@@ -2503,4 +2503,16 @@
     <value>Yes. Type when the first and last frost usually come under &lt;em&gt;Settings&lt;/em&gt;. From a week before the first frost, Today lists the plants in places marked as outdoors, with the ones that take no frost first. Pick a room and move them in one by one or all at once. In the four weeks after the last frost it lists the plants that were outdoors last summer. Mark a place as &lt;em&gt;Frost free&lt;/em&gt; on its page to leave it out, and &lt;em&gt;Not this year&lt;/em&gt; hides a list until next year. No weather is fetched.</value>
     <comment>Answer on the Help page.</comment>
   </data>
+  <data name="StocktakeQ" xml:space="preserve">
+    <value>What is the stocktake for?</value>
+    <comment>Question on the Help page.</comment>
+  </data>
+  <data name="StocktakeA1" xml:space="preserve">
+    <value>Once or twice a year, in March or September, you can walk your rooms and mark each plant as &lt;em&gt;Here&lt;/em&gt;, &lt;em&gt;Can't find it&lt;/em&gt; or &lt;em&gt;Label lost&lt;/em&gt;. An answer only confirms the plant is still there: nothing is written to its history or its care log.</value>
+    <comment>Answer to "What is the stocktake for?" on the Help page. Keep the HTML tags where they are.</comment>
+  </data>
+  <data name="StocktakeA2" xml:space="preserve">
+    <value>Afterwards the results gather the plants you couldn't find, the ones whose label is lost and the ones with no photo, each with a &lt;em&gt;Mark as gone&lt;/em&gt; button. On each plant's own page it says when it was last seen. The reminder on Today can be turned on or off in Settings, under Today.</value>
+    <comment>Second answer to "What is the stocktake for?" on the Help page. Keep the HTML tags where they are.</comment>
+  </data>
 </root>

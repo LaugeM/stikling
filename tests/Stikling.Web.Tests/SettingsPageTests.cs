@@ -10,6 +10,7 @@ using Stikling.Core.Care;
 using Stikling.Core.Examples;
 using Stikling.Core.Fields;
 using Stikling.Core.Measurements;
+using Stikling.Core.Models;
 using Stikling.Core.Names;
 using Stikling.Core.Plants;
 using Stikling.Core.Settings;
@@ -110,6 +111,40 @@ public class SettingsPageTests : RoomMapTestSupport
             Assert.Empty(page.FindAll("#calendar"));
             Assert.Empty(page.FindAll("a[href='settings/public-page']"));
         });
+    }
+
+    [Fact]
+    public async Task The_stocktake_reminder_switch_turns_on_and_is_saved()
+    {
+        // A settings store that keeps what was saved, so the switch is checked against more than the page's own field
+        var settings = new InMemorySettings();
+        Services.AddSingleton<ISettingsRepository>(settings);
+        Services.AddSingleton(new SettingsService(settings));
+
+        var page = Render<SettingsPage>();
+        page.WaitForAssertion(() => Assert.Null(page.Find("#stocktake-reminder").GetAttribute("checked")));
+
+        await page.Find("#stocktake-reminder").ChangeAsync(true);
+
+        page.WaitForAssertion(() =>
+        {
+            Assert.NotNull(page.Find("#stocktake-reminder").GetAttribute("checked"));
+            Assert.True(settings.Settings[UserSettings.SettingsId].StocktakeReminder);
+        });
+    }
+
+    private sealed class InMemorySettings : ISettingsRepository
+    {
+        public Dictionary<Guid, UserSettings> Settings { get; } = [];
+
+        public Task<UserSettings?> GetAsync(Guid id) =>
+            Task.FromResult(Settings.TryGetValue(id, out var settings) && !settings.IsDeleted ? settings : null);
+
+        public Task SaveAsync(UserSettings settings)
+        {
+            Settings[settings.Id] = settings;
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class TestHostEnvironment : IWebAssemblyHostEnvironment

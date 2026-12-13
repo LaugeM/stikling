@@ -30,6 +30,7 @@ using Stikling.Core.Shelves;
 using Stikling.Core.Settings;
 using Stikling.Core.SoilMixes;
 using Stikling.Core.Stock;
+using Stikling.Core.Stocktake;
 using Stikling.Core.Timeline;
 using Stikling.Core.Wishlist;
 using Stikling.Web.Services;
@@ -51,6 +52,7 @@ public abstract class PlantPageTestSupport : BunitContext, IAsyncLifetime
     private readonly InMemoryCareLogs careLogStore = new();
     private readonly InMemoryPestCases pestCaseStore = new();
     private readonly InMemoryPestTreatments pestTreatmentStore = new();
+    private readonly InMemoryStocktakeEntries stocktakeStore = new();
 
     /// <summary>The clock the page gets: one fixed day, so "today" and "3 days ago" don't move between runs.</summary>
     protected static readonly TimeProvider Clock = new FixedTimeProvider(new DateTimeOffset(2026, 6, 15, 12, 0, 0, TimeSpan.Zero));
@@ -116,6 +118,10 @@ public abstract class PlantPageTestSupport : BunitContext, IAsyncLifetime
             provider.GetRequiredService<CollectionsService>()));
 
         Services.AddSingleton(new RoomService(placeStore, plantStore, propagationStore));
+
+        Services.AddSingleton<IStocktakeRepository>(stocktakeStore);
+        Services.AddSingleton(provider => new StocktakeService(stocktakeStore, plantStore, photos,
+            provider.GetRequiredService<RoomService>(), Clock));
         Services.AddSingleton(new MovingService(placeStore, plantStore, propagationStore, timelineStore, Clock));
         Services.AddSingleton(new CoverPhotos(photos));
         Services.AddSingleton(new CrossService(EmptyRepository.Of<ICrossRepository>(), EmptyRepository.Of<ISeedLotRepository>(),
@@ -184,6 +190,9 @@ public abstract class PlantPageTestSupport : BunitContext, IAsyncLifetime
 
     /// <summary>The pest cases of the test.</summary>
     protected InMemoryPestCases PestCaseStore => pestCaseStore;
+
+    /// <summary>The stocktake answers of the test.</summary>
+    protected InMemoryStocktakeEntries StocktakeStore => stocktakeStore;
 
     /// <summary>A player with full rights, so every action on the page shows.</summary>
     protected static MemberAccess Editor => MemberAccess.Full(Guid.NewGuid());
@@ -288,5 +297,35 @@ public abstract class PlantPageTestSupport : BunitContext, IAsyncLifetime
         public Task SaveAsync(Seller seller) => Task.CompletedTask;
 
         public Task DeleteAsync(Guid id) => Task.CompletedTask;
+    }
+}
+
+/// <summary>The stocktake answers of a test, kept in memory like the other stores.</summary>
+public sealed class InMemoryStocktakeEntries : IStocktakeRepository
+{
+    public Dictionary<Guid, StocktakeEntry> Entries { get; } = [];
+
+    public Task<IReadOnlyList<StocktakeEntry>> GetAllAsync() =>
+        Task.FromResult<IReadOnlyList<StocktakeEntry>>(Entries.Values.Where(e => !e.IsDeleted).ToList());
+
+    public Task<StocktakeEntry?> GetAsync(Guid id) =>
+        Task.FromResult(Entries.TryGetValue(id, out var entry) && !entry.IsDeleted ? entry : null);
+
+    public Task SaveAsync(StocktakeEntry entry)
+    {
+        if (entry.Validate(new DateOnly(2100, 1, 1)).Count > 0)
+            throw new InvalidOperationException("Invalid stocktake entry");
+        if (entry.CreatedAt == default)
+            entry.CreatedAt = DateTimeOffset.UtcNow;
+        entry.UpdatedAt = DateTimeOffset.UtcNow;
+        Entries[entry.Id] = entry;
+        return Task.CompletedTask;
+    }
+
+    public Task DeleteAsync(Guid id)
+    {
+        if (Entries.TryGetValue(id, out var entry))
+            entry.DeletedAt = DateTimeOffset.UtcNow;
+        return Task.CompletedTask;
     }
 }

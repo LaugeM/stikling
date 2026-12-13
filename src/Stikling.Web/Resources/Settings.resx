@@ -713,6 +713,14 @@
     <value>On the first of the month, one line on Today says what the month is good for.</value>
     <comment>Small text under the switch. Today is the name of the Today page.</comment>
   </data>
+  <data name="StocktakeReminder" xml:space="preserve">
+    <value>Stocktake reminder</value>
+    <comment>Switch in Settings, in the Today group.</comment>
+  </data>
+  <data name="StocktakeReminderHint" xml:space="preserve">
+    <value>In March and September, Today asks you to go through the rooms and mark each plant Here, Can't find it or Label lost.</value>
+    <comment>Small text under the switch. Today is the name of the Today page.</comment>
+  </data>
   <data name="FirstFrost" xml:space="preserve">
     <value>First frost</value>
     <comment>Label in Settings of the usual date of the first frost in autumn.</comment>

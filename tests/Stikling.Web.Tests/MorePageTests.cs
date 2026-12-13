@@ -83,4 +83,21 @@ public class MorePageTests : RoomMapTestSupport
 
         Assert.Empty(page.FindAll(".more-count"));
     }
+
+    [Fact]
+    public void The_stocktake_tile_is_listed_for_an_editor()
+    {
+        var page = MorePage();
+
+        var tile = page.Find("a[href='stocktake']");
+        Assert.Equal("Stocktake", tile.TextContent.Trim());
+    }
+
+    [Fact]
+    public void A_viewer_gets_no_stocktake_tile()
+    {
+        var page = MorePage(Viewer);
+
+        Assert.Empty(page.FindAll("a[href='stocktake']"));
+    }
 }

@@ -1,0 +1,585 @@
+@page "/stocktake"
+@layout WideLayout
+@attribute [NeedsAccess(AccessLevel.Edit)]
+@implements IAsyncDisposable
+@inject StocktakeService StocktakeService
+@inject PlantService PlantService
+@inject ScreenAwake Awake
+@inject Announcer Announcer
+
+<PageTitle>@Strings.Stocktake.Title</PageTitle>
+
+@* No ReloadOnSync here: the cards must not jump around while plants are being checked off *@
+
+@if (overview is null)
+{
+    <BackLink Href="plants" Text="@Strings.Plants.ListTitle" />
+    <p>@Strings.Plants.Loading</p>
+}
+else if (overview.Summary.TotalPlants == 0)
+{
+    <BackLink Href="plants" Text="@Strings.Plants.ListTitle" />
+    <div class="page-heading">
+        <h1>@Strings.Stocktake.Title</h1>
+    </div>
+    <div class="empty-state">
+        <p>@Strings.Stocktake.EmptyBody</p>
+        <a class="btn btn-primary mt-3" href="plants/new">@Strings.Plants.AddAPlant</a>
+    </div>
+}
+else if (showingResults)
+{
+    <button type="button" class="back-link back-to-rooms" @onclick="() => showingResults = false">@Strings.Stocktake.BackToRooms</button>
+    <div class="page-heading">
+        <h1>@Strings.Stocktake.ResultsTitle</h1>
+    </div>
+
+    <div class="summary-tiles">
+        <div class="summary-tile">
+            <span class="summary-count">@overview.Summary.HereCount</span>
+            <span class="summary-label">@Strings.Stocktake.Here</span>
+        </div>
+        <div class="summary-tile">
+            <span class="summary-count">@overview.Summary.NotFoundCount</span>
+            <span class="summary-label">@Strings.Stocktake.NotFound</span>
+        </div>
+        <div class="summary-tile">
+            <span class="summary-count">@overview.Summary.LabelLostCount</span>
+            <span class="summary-label">@Strings.Stocktake.LabelLost</span>
+        </div>
+        <div class="summary-tile">
+            <span class="summary-count">@overview.Summary.UncheckedCount</span>
+            <span class="summary-label">@Strings.Stocktake.Unchecked</span>
+        </div>
+    </div>
+
+    @if (overview.Summary.NotFound.Count == 0 && overview.Summary.LabelLost.Count == 0 && overview.Summary.NoPhoto.Count == 0)
+    {
+        <p class="stocktake-results-empty">@Strings.Stocktake.ResultsEmpty</p>
+    }
+    else
+    {
+        @if (overview.Summary.NotFound.Count > 0)
+        {
+            <h2 class="section-label">@Strings.Stocktake.NotFound (@Plural.Of(overview.Summary.NotFound.Count, Strings.Stocktake.RoomPlants_One, Strings.Stocktake.RoomPlants_Other))</h2>
+            <ul class="result-list">
+                @foreach (var row in overview.Summary.NotFound)
+                {
+                    <li class="result-row">
+                        <SubjectThumb Subject="row.Plant" />
+                        <div class="item-text">
+                            <div class="item-name">
+                                <NumberTag Code="@row.Plant.CollectionNumber" />
+                                <a href="plants/@row.Plant.Id?from=stocktake">@PlantTitle(row.Plant)</a>
+                            </div>
+                            <div class="item-meta">@(row.Location ?? Strings.Stocktake.NoRoom)</div>
+                            @if (row.MarkedOn is { } markedOn)
+                            {
+                                <div class="item-meta">@F(Strings.Stocktake.MarkedOn, Labels.Date(markedOn))</div>
+                            }
+                        </div>
+                        <button type="button" class="btn btn-outline-danger btn-sm mark-gone" @onclick="() => OpenGone(row.Plant, LeftBecause.LostTrack)">@Strings.Stocktake.MarkAsGone</button>
+                    </li>
+                }
+            </ul>
+        }
+        @if (overview.Summary.LabelLost.Count > 0)
+        {
+            <h2 class="section-label">@Strings.Stocktake.LabelLost (@Plural.Of(overview.Summary.LabelLost.Count, Strings.Stocktake.RoomPlants_One, Strings.Stocktake.RoomPlants_Other))</h2>
+            <ul class="result-list">
+                @foreach (var row in overview.Summary.LabelLost)
+                {
+                    <li class="result-row">
+                        <SubjectThumb Subject="row.Plant" />
+                        <div class="item-text">
+                            <div class="item-name">
+                                <NumberTag Code="@row.Plant.CollectionNumber" />
+                                <a href="plants/@row.Plant.Id?from=stocktake">@PlantTitle(row.Plant)</a>
+                            </div>
+                            <div class="item-meta">@(row.Location ?? Strings.Stocktake.NoRoom)</div>
+                            @if (row.MarkedOn is { } markedOn)
+                            {
+                                <div class="item-meta">@F(Strings.Stocktake.MarkedOn, Labels.Date(markedOn))</div>
+                            }
+                            <div class="item-meta"><a class="link-action" href="plants/@row.Plant.Id/edit">@Strings.Common.Edit</a></div>
+                        </div>
+                        <button type="button" class="btn btn-outline-danger btn-sm mark-gone" @onclick="() => OpenGone(row.Plant, null)">@Strings.Stocktake.MarkAsGone</button>
+                    </li>
+                }
+            </ul>
+        }
+        @if (overview.Summary.NoPhoto.Count > 0)
+        {
+            <h2 class="section-label">@Strings.Stocktake.NoPhoto (@Plural.Of(overview.Summary.NoPhoto.Count, Strings.Stocktake.RoomPlants_One, Strings.Stocktake.RoomPlants_Other))</h2>
+            <ul class="result-list">
+                @foreach (var row in overview.Summary.NoPhoto)
+                {
+                    <li class="result-row">
+                        <SubjectThumb Subject="row.Plant" />
+                        <div class="item-text">
+                            <div class="item-name">
+                                <NumberTag Code="@row.Plant.CollectionNumber" />
+                                <a href="plants/@row.Plant.Id?from=stocktake">@PlantTitle(row.Plant)</a>
+                            </div>
+                            <div class="item-meta">@(row.Location ?? Strings.Stocktake.NoRoom)</div>
+                        </div>
+                        <button type="button" class="btn btn-outline-danger btn-sm mark-gone" @onclick="() => OpenGone(row.Plant, null)">@Strings.Stocktake.MarkAsGone</button>
+                    </li>
+                }
+            </ul>
+        }
+    }
+}
+else if (CurrentRoom is { } room)
+{
+    <button type="button" class="back-link back-to-rooms" @onclick="CloseRoom">@Strings.Stocktake.BackToRooms</button>
+    <div class="page-heading">
+        <h1>@(room.RoomName ?? Strings.Stocktake.NoRoom)</h1>
+    </div>
+
+    <div class="stocktake-progress">
+        <span>@F(Strings.Stocktake.ProgressOf, room.CheckedCount, room.Plants.Count)</span>
+        <progress max="@room.Plants.Count" value="@room.CheckedCount" aria-label="@F(Strings.Stocktake.ProgressOf, room.CheckedCount, room.Plants.Count)"></progress>
+    </div>
+
+    <div class="chip-row" role="group" aria-label="@Strings.Stocktake.FilterUnchecked">
+        <button type="button" class="chip @(!onlyUnchecked ? "picked" : null)" aria-pressed="@(!onlyUnchecked ? "true" : "false")" @onclick="() => onlyUnchecked = false">@Strings.Stocktake.FilterAll</button>
+        <button type="button" class="chip @(onlyUnchecked ? "picked" : null)" aria-pressed="@(onlyUnchecked ? "true" : "false")" @onclick="() => onlyUnchecked = true">@Strings.Stocktake.FilterUnchecked</button>
+    </div>
+
+    var groups = SpotGroups(room).ToList();
+    @if (groups.Count == 0)
+    {
+        <p class="stocktake-results-empty">@Strings.Stocktake.RoomAllChecked</p>
+    }
+    else
+    {
+    <div class="plant-grid">
+        @foreach (var group in groups)
+        {
+            if (group.Spot is not null)
+            {
+                <h3 class="section-label spot-heading">@group.Spot</h3>
+            }
+            foreach (var row in group.Rows)
+            {
+            <article class="plant-card @CardStateClass(row)">
+                <div class="plant-card-head">
+                    <SubjectThumb Subject="row.Plant" />
+                    <div class="item-text">
+                        <div class="item-name">
+                            <NumberTag Code="@row.Plant.CollectionNumber" />
+                            <a href="plants/@row.Plant.Id?from=stocktake">
+                                @if (string.IsNullOrWhiteSpace(row.Plant.Nickname) && row.Plant.BotanicalName is not null)
+                                {
+                                    <BotanicalName Genus="@row.Plant.Genus" Species="@row.Plant.Species" Cultivar="@row.Plant.Cultivar" Qualifier="@row.Plant.NameQualifier" Note="@row.Plant.NameNote" />
+                                }
+                                else
+                                {
+                                    @row.Plant.DisplayName
+                                }
+                            </a>
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(row.Plant.Nickname) && row.Plant.BotanicalName is not null)
+                        {
+                            <div class="item-sub"><BotanicalName Genus="@row.Plant.Genus" Species="@row.Plant.Species" Cultivar="@row.Plant.Cultivar" Qualifier="@row.Plant.NameQualifier" Note="@row.Plant.NameNote" /></div>
+                        }
+                    </div>
+                </div>
+                <div class="answers" role="group" aria-label="@row.Plant.DisplayName">
+                    <button type="button" class="answer @(IsPicked(row, StocktakeAnswer.Here) ? "here" : null)"
+                            aria-pressed="@(IsPicked(row, StocktakeAnswer.Here) ? "true" : "false")"
+                            disabled="@answerBusy" @onclick="() => AnswerAsync(row, StocktakeAnswer.Here)">
+                        @if (IsPicked(row, StocktakeAnswer.Here))
+                        {
+                            <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Check</svg>
+                        }
+                        @Strings.Stocktake.Here
+                    </button>
+                    <button type="button" class="answer @(IsPicked(row, StocktakeAnswer.NotFound) ? "notfound" : null)"
+                            aria-pressed="@(IsPicked(row, StocktakeAnswer.NotFound) ? "true" : "false")"
+                            disabled="@answerBusy" @onclick="() => AnswerAsync(row, StocktakeAnswer.NotFound)">@Strings.Stocktake.NotFound</button>
+                    <button type="button" class="answer @(IsPicked(row, StocktakeAnswer.LabelLost) ? "labellost" : null)"
+                            aria-pressed="@(IsPicked(row, StocktakeAnswer.LabelLost) ? "true" : "false")"
+                            disabled="@answerBusy" @onclick="() => AnswerAsync(row, StocktakeAnswer.LabelLost)">@Strings.Stocktake.LabelLost</button>
+                </div>
+            </article>
+            }
+        }
+    </div>
+    }
+
+    <div class="walk-actions">
+        @if (NextRoom() is { } next)
+        {
+            <button type="button" class="btn btn-primary" @onclick="() => OpenRoom(next.RoomId)">@Strings.Stocktake.NextRoom</button>
+        }
+        <button type="button" class="btn btn-outline-primary" @onclick="() => { walking = false; showingResults = true; }">@Strings.Stocktake.SeeResults</button>
+    </div>
+}
+else
+{
+    <BackLink Href="plants" Text="@Strings.Plants.ListTitle" />
+    <div class="page-heading">
+        <h1>@Strings.Stocktake.Title</h1>
+    </div>
+    <p class="stocktake-intro">@Strings.Stocktake.Intro</p>
+
+    @if (CheckedTotal > 0)
+    {
+        <div class="stocktake-progress">
+            <span>@F(Strings.Stocktake.ProgressOf, CheckedTotal, overview.Summary.TotalPlants)</span>
+            <progress max="@overview.Summary.TotalPlants" value="@CheckedTotal" aria-label="@F(Strings.Stocktake.ProgressOf, CheckedTotal, overview.Summary.TotalPlants)"></progress>
+        </div>
+    }
+
+    <div class="stocktake-actions">
+        <button type="button" class="btn btn-outline-primary" @onclick="() => showingResults = true">@Strings.Stocktake.SeeResults</button>
+        @if (ResultsHint() is { } hint)
+        {
+            <span class="stocktake-hint">@hint</span>
+        }
+    </div>
+
+    <div class="room-grid">
+        @foreach (var walkRoom in overview.Rooms)
+        {
+            <button type="button" class="room-card @(walkRoom.IsDone ? "done" : null)" @onclick="() => OpenRoom(walkRoom.RoomId)">
+                <span class="room-name">@(walkRoom.RoomName ?? Strings.Stocktake.NoRoom)</span>
+                <span class="room-meta">@Plural.Of(walkRoom.Plants.Count, Strings.Stocktake.RoomPlants_One, Strings.Stocktake.RoomPlants_Other)</span>
+                <span class="room-state">
+                    @if (walkRoom.IsDone)
+                    {
+                        <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Check</svg>
+                    }
+                    @(walkRoom.IsDone ? Strings.Stocktake.Done : F(Strings.Stocktake.ProgressOf, walkRoom.CheckedCount, walkRoom.Plants.Count))
+                </span>
+                @if (walkRoom.NotFoundCount > 0)
+                {
+                    <span class="room-flag">@Plural.Of(walkRoom.NotFoundCount, Strings.Stocktake.RoomNotFound_One, Strings.Stocktake.RoomNotFound_Other)</span>
+                }
+                @if (walkRoom.LabelLostCount > 0)
+                {
+                    <span class="room-flag">@Plural.Of(walkRoom.LabelLostCount, Strings.Stocktake.RoomLabelLost_One, Strings.Stocktake.RoomLabelLost_Other)</span>
+                }
+            </button>
+        }
+    </div>
+}
+
+<Sheet Title="@Strings.Stocktake.MarkAsGone" @bind-Open="goneOpen">
+    @if (gonePlant is not null)
+    {
+        <p class="gone-plant mb-3"><a href="plants/@gonePlant.Id?from=stocktake">@gonePlant.DisplayName</a></p>
+
+        <div class="btn-group segmented mb-3 w-100" role="radiogroup" aria-label="@Strings.PlantDetail.WhatHappenedGroup">
+            @foreach (var choice in new[] { PlantStatus.Died, PlantStatus.GivenAway, PlantStatus.Sold })
+            {
+                var id = $"gone-status-{choice.ToString().ToLowerInvariant()}";
+                <input type="radio" class="btn-check" name="gone-status" id="@id" checked="@(goneStatus == choice)" @onchange="() => goneStatus = choice" />
+                <label class="btn btn-outline-primary" for="@id">@Labels.For(choice)</label>
+            }
+        </div>
+
+        @if (goneStatus == PlantStatus.Died)
+        {
+            <div class="mb-3">
+                <span class="form-label d-block" id="gone-how-it-left">@Strings.PlantDetail.HowItLeft</span>
+                <div class="segmented leave-reasons w-100" role="radiogroup" aria-labelledby="gone-how-it-left">
+                    @foreach (var (value, label) in HowItLeftChoices)
+                    {
+                        var id = $"gone-because-{(value?.ToString().ToLowerInvariant() ?? "died")}";
+                        <input type="radio" class="btn-check" name="gone-because" id="@id" checked="@(goneBecause == value)" @onchange="() => goneBecause = value" />
+                        <label class="btn btn-outline-primary" for="@id">@label</label>
+                    }
+                </div>
+            </div>
+            @* The cause is only asked for when it died or was thrown out for pests; culled and lost track of say it all *@
+            @if (goneBecause is null or LeftBecause.Pests)
+            {
+                <div class="mb-3">
+                    <label class="form-label" for="gone-cause">@Strings.PlantDetail.WhatHappenedQ <span class="text-body-secondary">@Strings.PlantDetail.Optional</span></label>
+                    <input id="gone-cause" class="form-control" @bind="goneCauseOfDeath" placeholder="@Strings.PlantDetail.CausePlaceholder" />
+                </div>
+            }
+        }
+        else
+        {
+            var sold = goneStatus == PlantStatus.Sold;
+            <div class="mb-3">
+                <label class="form-label" for="gone-left-to">@(sold ? Strings.PlantDetail.WhoBought : Strings.PlantDetail.WhoGotIt) <span class="text-body-secondary">@Strings.PlantDetail.Optional</span></label>
+                <input id="gone-left-to" class="form-control" @bind="goneLeftTo" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="gone-left-for">@(sold ? Strings.PlantDetail.SoldFor : Strings.PlantDetail.SwappedFor) <span class="text-body-secondary">@Strings.PlantDetail.Optional</span></label>
+                <input id="gone-left-for" class="form-control" @bind="goneLeftFor" placeholder="@(sold ? Strings.PlantDetail.SoldPlaceholder : Strings.PlantDetail.SwappedPlaceholder)" />
+            </div>
+            @if (sold)
+            {
+                <div class="mb-3">
+                    <label class="form-label" for="gone-sold-price">@Strings.PlantDetail.SoldPrice <span class="text-body-secondary">@Strings.PlantDetail.Optional</span></label>
+                    <InputNumber id="gone-sold-price" class="form-control" @bind-Value="goneSoldPrice" min="0" step="any" inputmode="decimal" aria-describedby="gone-sold-price-help" />
+                    <div class="form-text" id="gone-sold-price-help">@Strings.PlantDetail.SoldPriceHint</div>
+                </div>
+            }
+            @if (Labels.PotsTakenChoices([gonePlant]) is { Count: > 0 } potChoices)
+            {
+                <div class="mb-3">
+                    <span class="form-label d-block" id="gone-pots-taken">@Strings.PlantDetail.WhatWentWith</span>
+                    <div class="btn-group segmented" role="radiogroup" aria-labelledby="gone-pots-taken">
+                        @foreach (var (value, label) in potChoices)
+                        {
+                            var id = $"gone-taken-{value}";
+                            <input type="radio" class="btn-check" name="gone-pots-taken" id="@id"
+                                   checked="@(gonePlant.Fit(gonePotsTaken) == value)" @onchange="() => gonePotsTaken = value" />
+                            <label class="btn btn-outline-primary" for="@id">@label</label>
+                        }
+                    </div>
+                    <div class="form-text">@Strings.PlantDetail.PotsTakenNote</div>
+                </div>
+            }
+        }
+
+        <div class="mb-3">
+            <span class="form-label d-block" id="gone-get-again-q">@Strings.PlantDetail.WouldGetAgain</span>
+            <div class="btn-group segmented" role="radiogroup" aria-labelledby="gone-get-again-q">
+                @foreach (var answer in GetAgainChoices)
+                {
+                    var id = $"gone-get-again-{answer.ToString().ToLowerInvariant()}";
+                    <input type="radio" class="btn-check" name="gone-get-again" id="@id" checked="@(goneGetAgain == answer)" @onchange="() => goneGetAgain = answer" />
+                    <label class="btn btn-outline-primary" for="@id">@Labels.For(answer)</label>
+                }
+            </div>
+            @if (goneGetAgain is not null)
+            {
+                <button type="button" class="btn btn-link btn-sm link-action mt-1" @onclick="() => goneGetAgain = null">@Strings.PlantDetail.Clear</button>
+            }
+            @if (goneGetAgain is not null)
+            {
+                <div class="mt-2">
+                    <label class="form-label" for="gone-get-again-why">@Strings.PlantDetail.GetAgainWhy <span class="text-body-secondary">@Strings.PlantDetail.Optional</span></label>
+                    <input id="gone-get-again-why" class="form-control" @bind="goneGetAgainWhy" />
+                </div>
+            }
+        </div>
+
+        <div class="form-actions">
+            <button type="button" class="btn @(goneStatus == PlantStatus.Died ? "btn-danger" : "btn-primary")" disabled="@goneBusy" @onclick="SaveGoneAsync">@GoneButtonText</button>
+            <button type="button" class="btn btn-link" @onclick="() => goneOpen = false">@Strings.Common.Back</button>
+        </div>
+    }
+</Sheet>
+
+@code {
+    private StocktakeOverview? overview;
+    private bool walking;
+    private Guid? openRoomId;
+    private bool showingResults;
+    private bool onlyUnchecked;
+
+    private AwakeKeeper? keeper;
+
+    private Plant? gonePlant;
+    private PlantStatus goneStatus = PlantStatus.Died;
+    private LeftBecause? goneBecause;
+    private string? goneCauseOfDeath;
+    private string? goneLeftTo;
+    private string? goneLeftFor;
+    private decimal? goneSoldPrice;
+    private PotsTaken gonePotsTaken;
+    private GetAgain? goneGetAgain;
+    private string? goneGetAgainWhy;
+    private bool goneOpen;
+    private bool goneBusy;
+    private bool answerBusy;
+
+    // How a plant that died left, for the segmented group in the sheet: "It died" is no reason
+    private (LeftBecause? Value, string Label)[] HowItLeftChoices =>
+    [
+        (null, Strings.PlantDetail.ItDied),
+        (LeftBecause.LostTrack, Labels.For(LeftBecause.LostTrack)),
+        (LeftBecause.Culled, Labels.For(LeftBecause.Culled)),
+        (LeftBecause.Pests, Labels.For(LeftBecause.Pests))
+    ];
+
+    private static readonly GetAgain[] GetAgainChoices = [GetAgain.Yes, GetAgain.Maybe, GetAgain.No];
+
+    private string GoneButtonText => goneStatus switch
+    {
+        PlantStatus.Sold => Strings.PlantDetail.MarkAsSold,
+        PlantStatus.GivenAway => Strings.PlantDetail.MarkAsGivenAway,
+        _ => Strings.PlantDetail.MarkAsDied,
+    };
+
+    private StocktakeRoom? CurrentRoom =>
+        !walking || overview is null ? null : overview.Rooms.FirstOrDefault(r => r.RoomId == openRoomId);
+
+    private int CheckedTotal =>
+        overview is null ? 0 : overview.Summary.TotalPlants - overview.Summary.UncheckedCount;
+
+    private static RenderFragment PlantTitle(Plant plant) => __builder =>
+    {
+        if (string.IsNullOrWhiteSpace(plant.Nickname) && plant.BotanicalName is not null)
+        {
+            <BotanicalName Genus="@plant.Genus" Species="@plant.Species" Cultivar="@plant.Cultivar" Qualifier="@plant.NameQualifier" Note="@plant.NameNote" />
+        }
+        else
+        {
+            @plant.DisplayName
+        }
+    };
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            keeper ??= Awake.Keeper();
+            await keeper.SetAsync(true);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (keeper is not null)
+            await keeper.DisposeAsync();
+    }
+
+    private async Task LoadAsync() => overview = await StocktakeService.LoadAsync();
+
+    private void OpenRoom(Guid? roomId)
+    {
+        openRoomId = roomId;
+        walking = true;
+        showingResults = false;
+        onlyUnchecked = false;
+    }
+
+    private void CloseRoom()
+    {
+        walking = false;
+        showingResults = false;
+    }
+
+    private StocktakeRoom? NextRoom() =>
+        overview?.Rooms.FirstOrDefault(r => !r.IsDone && r.RoomId != openRoomId);
+
+    private IEnumerable<StocktakePlantRow> FilteredRows(StocktakeRoom room) =>
+        onlyUnchecked
+            ? room.Plants.Where(p => p.CurrentAnswer is not { Answer: not null })
+            : room.Plants;
+
+    private IEnumerable<(string? Spot, IReadOnlyList<StocktakePlantRow> Rows)> SpotGroups(StocktakeRoom room)
+    {
+        var groups = new List<(string? Spot, List<StocktakePlantRow> Rows)>();
+        foreach (var row in FilteredRows(room))
+        {
+            if (groups.Count == 0 || groups[^1].Spot != row.SpotName)
+                groups.Add((row.SpotName, []));
+            groups[^1].Rows.Add(row);
+        }
+        return groups.Select(g => (g.Spot, (IReadOnlyList<StocktakePlantRow>)g.Rows));
+    }
+
+    private bool IsPicked(StocktakePlantRow row, StocktakeAnswer answer) =>
+        row.CurrentAnswer is { Answer: not null } && row.CurrentAnswer.Answer == answer;
+
+    private static string? CardStateClass(StocktakePlantRow row) => row.CurrentAnswer?.Answer switch
+    {
+        StocktakeAnswer.Here => "is-here",
+        StocktakeAnswer.NotFound => "is-notfound",
+        StocktakeAnswer.LabelLost => "is-labellost",
+        _ => null,
+    };
+
+    private async Task AnswerAsync(StocktakePlantRow row, StocktakeAnswer answer)
+    {
+        if (answerBusy)
+            return;
+        answerBusy = true;
+        try
+        {
+            // Tapping the answer that is already marked today takes the mark off again
+            if (IsPicked(row, answer) && row.CurrentAnswer!.On == overview!.Today)
+            {
+                await StocktakeService.ClearTodayAsync(row.Plant.Id);
+                Announcer.Say(F(Strings.Stocktake.AnnouncedCleared, row.Plant.DisplayName));
+            }
+            else
+            {
+                await StocktakeService.RecordAsync(row.Plant.Id, answer);
+                Announcer.Say(answer switch
+                {
+                    StocktakeAnswer.Here => F(Strings.Stocktake.AnnouncedHere, row.Plant.DisplayName),
+                    StocktakeAnswer.NotFound => F(Strings.Stocktake.AnnouncedNotFound, row.Plant.DisplayName),
+                    _ => F(Strings.Stocktake.AnnouncedLabelLost, row.Plant.DisplayName),
+                });
+            }
+            await LoadAsync();
+        }
+        finally
+        {
+            answerBusy = false;
+        }
+    }
+
+    private string? ResultsHint()
+    {
+        if (overview is null)
+            return null;
+        var summary = overview.Summary;
+        var parts = new List<string>();
+        if (summary.NotFoundCount > 0)
+            parts.Add(Plural.Of(summary.NotFoundCount, Strings.Stocktake.RoomNotFound_One, Strings.Stocktake.RoomNotFound_Other));
+        if (summary.LabelLostCount > 0)
+            parts.Add(Plural.Of(summary.LabelLostCount, Strings.Stocktake.RoomLabelLost_One, Strings.Stocktake.RoomLabelLost_Other));
+        if (summary.NoPhoto.Count > 0)
+            parts.Add(Plural.Of(summary.NoPhoto.Count, Strings.Stocktake.NoPhoto_One, Strings.Stocktake.NoPhoto_Other));
+        return parts.Count == 0 ? null : string.Join(", ", parts);
+    }
+
+    private void OpenGone(Plant plant, LeftBecause? because)
+    {
+        gonePlant = plant;
+        goneStatus = PlantStatus.Died;
+        goneBecause = because;
+        goneCauseOfDeath = null;
+        goneLeftTo = null;
+        goneLeftFor = null;
+        goneSoldPrice = null;
+        gonePotsTaken = plant.Fit(plant.PotsTaken);
+        goneGetAgain = null;
+        goneGetAgainWhy = null;
+        goneOpen = true;
+    }
+
+    private async Task SaveGoneAsync()
+    {
+        if (gonePlant is null)
+            return;
+        goneBusy = true;
+        try
+        {
+            var before = gonePlant.Copy();
+            gonePlant.Status = goneStatus;
+            gonePlant.CauseOfDeath = goneCauseOfDeath;
+            gonePlant.LeftBecause = goneBecause;
+            gonePlant.GetAgain = goneGetAgain;
+            gonePlant.GetAgainWhy = goneGetAgainWhy;
+            gonePlant.LeftTo = goneLeftTo;
+            gonePlant.LeftFor = goneLeftFor;
+            gonePlant.SoldPrice = goneSoldPrice;
+            gonePlant.PotsTaken = gonePotsTaken;
+            await PlantService.UpdateAsync(before, gonePlant, Labels.For);
+            await PlantService.CarryStatusToPottedWithAsync(gonePlant, before.Status, Labels.For);
+            Announcer.Say(F(Strings.Stocktake.AnnouncedGone, gonePlant.DisplayName));
+            goneOpen = false;
+            await LoadAsync();
+        }
+        finally
+        {
+            goneBusy = false;
+        }
+    }
+}

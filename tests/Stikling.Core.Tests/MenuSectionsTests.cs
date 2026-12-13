@@ -10,6 +10,7 @@ public class MenuSectionsTests
     [InlineData("week", MenuSection.Today)]
     [InlineData("year", MenuSection.Today)]
     [InlineData("plants", MenuSection.Plants)]
+    [InlineData("stocktake", MenuSection.Plants)]
     [InlineData("photos", MenuSection.Plants)]
     [InlineData("add-photos", MenuSection.Plants)]
     [InlineData("scan", MenuSection.Plants)]

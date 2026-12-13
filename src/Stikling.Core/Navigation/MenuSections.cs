@@ -38,6 +38,7 @@ public static class MenuSections
         ["year"] = MenuSection.Today,
 
         ["plants"] = MenuSection.Plants,
+        ["stocktake"] = MenuSection.Plants,
         ["photos"] = MenuSection.Plants,
         ["add-photos"] = MenuSection.Plants,
         ["scan"] = MenuSection.Plants,

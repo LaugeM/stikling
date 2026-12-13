@@ -332,3 +332,19 @@ test("a database from every older version upgrades without losing a store or a r
             assert.deepEqual(fake.storeData("stikling", name).get("kept"), { id: "kept" }, `${name} from version ${old}`);
     }
 });
+
+test("a database from version 37 gets the stocktakeEntries store and keeps its saved views", async () => {
+    const fake = install();
+    const seeded = fake.seed("stikling", 37);
+    seeded.createObjectStore("plants", { keyPath: "id" });
+    seeded.createObjectStore("savedViews", { keyPath: "id" });
+    fake.storeData("stikling", "savedViews").set("kept", { id: "kept", name: "Frost tender" });
+    const db = await importFresh(DB, "upgrade-37-to-38");
+
+    await db.get("plants", "x");
+
+    const upgraded = fake.indexedDB.dbs.get("stikling");
+    assert.equal(upgraded.version, 38);
+    assert.ok([...upgraded.objectStoreNames].includes("stocktakeEntries"));
+    assert.deepEqual(fake.storeData("stikling", "savedViews").get("kept"), { id: "kept", name: "Frost tender" });
+});

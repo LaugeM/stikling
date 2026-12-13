@@ -20,6 +20,7 @@ using Stikling.Core.Pots;
 using Stikling.Core.Rooms;
 using Stikling.Core.Sellers;
 using Stikling.Core.Settings;
+using Stikling.Core.Stocktake;
 using Stikling.Core.Timeline;
 using Stikling.Core.Today;
 using Stikling.Core.Wishlist;
@@ -73,7 +74,7 @@ public class WaterPlantsTests : BunitContext
             EmptyRepository.Of<IPestCaseRepository>(), EmptyRepository.Of<IPestTreatmentRepository>(), careLogStore,
             EmptyRepository.Of<IPropagationCareLogRepository>(), EmptyRepository.Of<IPotRepository>(),
             EmptyRepository.Of<ICareIntervalRepository>(), EmptyRepository.Of<IFeedRepository>(), settings, putOffs,
-            lights, away, ownKinds, problems, rooms, orders, Clock);
+            lights, away, ownKinds, problems, rooms, orders, EmptyRepository.Of<IStocktakeRepository>(), Clock);
         // The sync runner is only asked whether it is running, so what it is built from is never touched
         var sync = new SyncRunner(null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!,
             null!, null!, null!, null!, null!, null!, null!, Clock);

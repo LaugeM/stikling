@@ -126,7 +126,7 @@ public class RecordKindTests
         foreach (var list in BackupData.Lists)
             first += await list.RestoreAsync(data, empty, RestoreTime);
 
-        Assert.Equal(new MergeCounts(49, 0, 0, 0), first);
+        Assert.Equal(new MergeCounts(50, 0, 0, 0), first);
         foreach (var kind in RecordKinds.All)
             Assert.Equal([ids[kind.Name]], empty.IdsOf(kind));
 
@@ -134,7 +134,7 @@ public class RecordKindTests
         foreach (var list in BackupData.Lists)
             second += await list.RestoreAsync(data, empty, RestoreTime);
 
-        Assert.Equal(new MergeCounts(0, 0, 0, 49), second);
+        Assert.Equal(new MergeCounts(0, 0, 0, 50), second);
     }
 
     [Fact]
@@ -158,7 +158,7 @@ public class RecordKindTests
             "plants,propagations,propagationCareLogs,timeline,photos,careLogs,pestCases,pestTreatments,pots,soilMixes,"
             + "products,feeds,treatmentRecipes,places,putOffs,growLights,receivedHistories,awayStretches,sitterSheets,"
             + "floweringMarks,problems,problemUpdates,wishes,sellers,ownCareKinds,ownFields,careIntervals,treatmentPlans,"
-            + "orders,orderItems,leaves,photoMarks,supplies,supplyEntries,shoppingItems,measurements,ownMeasureKinds,photoMarkups,placeReadings,nameNotes,files,crosses,seedLots,pollen,soilBatches,batchMixings,feedMixings,savedViews,settings",
+            + "orders,orderItems,leaves,photoMarks,supplies,supplyEntries,shoppingItems,measurements,ownMeasureKinds,photoMarkups,placeReadings,nameNotes,files,crosses,seedLots,pollen,soilBatches,batchMixings,feedMixings,savedViews,stocktakeEntries,settings",
             string.Join(",", SyncKinds.All));
     }
 

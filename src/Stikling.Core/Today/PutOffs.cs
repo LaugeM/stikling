@@ -15,6 +15,12 @@ public sealed class PutOffs
     /// <summary>The key for the monthly photo reminder as a whole.</summary>
     public const string PhotoRound = "photos";
 
+    /// <summary>
+    /// The key for the stocktake reminder. The month it was put off in is part of it, so next
+    /// month's stocktake isn't still hidden.
+    /// </summary>
+    public static string Stocktake(DateOnly day) => $"stocktake:{day.Year:0000}-{day.Month:00}";
+
     private readonly Dictionary<string, DateOnly> until;
     private readonly Dictionary<string, DateOnly> ended;
 

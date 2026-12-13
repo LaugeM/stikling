@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Optælling</value>
+  </data>
+  <data name="Intro" xml:space="preserve">
+    <value>Gå rummene igennem og markér hver plante når du kommer til den. Et svar bekræfter kun at planten stadig er her, og der logges ikke andet.</value>
+  </data>
+  <data name="EmptyBody" xml:space="preserve">
+    <value>Der er ingen planter i din samling endnu, så der er ikke noget at tjekke.</value>
+  </data>
+  <data name="SeeResults" xml:space="preserve">
+    <value>Se resultatet</value>
+  </data>
+  <data name="ProgressOf" xml:space="preserve">
+    <value>{0} af {1} tjekket</value>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>Færdig</value>
+  </data>
+  <data name="RoomPlants_One" xml:space="preserve">
+    <value>1 plante</value>
+  </data>
+  <data name="RoomPlants_Other" xml:space="preserve">
+    <value>{0} planter</value>
+  </data>
+  <data name="RoomNotFound_One" xml:space="preserve">
+    <value>1 kan ikke findes</value>
+  </data>
+  <data name="RoomNotFound_Other" xml:space="preserve">
+    <value>{0} kan ikke findes</value>
+  </data>
+  <data name="RoomLabelLost_One" xml:space="preserve">
+    <value>1 etiket væk</value>
+  </data>
+  <data name="RoomLabelLost_Other" xml:space="preserve">
+    <value>{0} etiketter væk</value>
+  </data>
+  <data name="NoRoom" xml:space="preserve">
+    <value>Intet rum</value>
+  </data>
+  <data name="BackToRooms" xml:space="preserve">
+    <value>Alle rum</value>
+  </data>
+  <data name="FilterAll" xml:space="preserve">
+    <value>Alle</value>
+  </data>
+  <data name="FilterUnchecked" xml:space="preserve">
+    <value>Ikke tjekket endnu</value>
+  </data>
+  <data name="Here" xml:space="preserve">
+    <value>Her</value>
+  </data>
+  <data name="NotFound" xml:space="preserve">
+    <value>Kan ikke finde den</value>
+  </data>
+  <data name="LabelLost" xml:space="preserve">
+    <value>Etiket væk</value>
+  </data>
+  <data name="AnnouncedHere" xml:space="preserve">
+    <value>{0} markeret her</value>
+  </data>
+  <data name="AnnouncedNotFound" xml:space="preserve">
+    <value>{0} markeret: kan ikke finde den</value>
+  </data>
+  <data name="AnnouncedLabelLost" xml:space="preserve">
+    <value>{0} markeret: etiket væk</value>
+  </data>
+  <data name="AnnouncedCleared" xml:space="preserve">
+    <value>{0} ikke længere markeret i dag</value>
+  </data>
+  <data name="NextRoom" xml:space="preserve">
+    <value>Næste rum</value>
+  </data>
+  <data name="ResultsTitle" xml:space="preserve">
+    <value>Resultat af optællingen</value>
+  </data>
+  <data name="Unchecked" xml:space="preserve">
+    <value>Ikke tjekket</value>
+  </data>
+  <data name="NoPhoto" xml:space="preserve">
+    <value>Intet billede</value>
+  </data>
+  <data name="NoPhoto_One" xml:space="preserve">
+    <value>1 uden billede</value>
+  </data>
+  <data name="NoPhoto_Other" xml:space="preserve">
+    <value>{0} uden billede</value>
+  </data>
+  <data name="MarkedOn" xml:space="preserve">
+    <value>markeret {0}</value>
+  </data>
+  <data name="MarkAsGone" xml:space="preserve">
+    <value>Markér som væk</value>
+  </data>
+  <data name="ResultsEmpty" xml:space="preserve">
+    <value>Intet at følge op på: alle planter er fundet, har stadig deres etiket og har et billede.</value>
+  </data>
+  <data name="TodaySkip" xml:space="preserve">
+    <value>Spring over denne måned</value>
+  </data>
+  <data name="TodayAll_One" xml:space="preserve">
+    <value>1 plante at tjekke</value>
+  </data>
+  <data name="TodayAll_Other" xml:space="preserve">
+    <value>{0} planter at tjekke</value>
+  </data>
+  <data name="TodayRemaining" xml:space="preserve">
+    <value>{0} af {1} tilbage</value>
+  </data>
+  <data name="LastSeenLine" xml:space="preserve">
+    <value>Sidst set {0}</value>
+  </data>
+  <data name="AnnouncedGone" xml:space="preserve">
+    <value>{0} markeret som væk</value>
+  </data>
+  <data name="RoomAllChecked" xml:space="preserve">
+    <value>Alle planter i dette rum er tjekket.</value>
+  </data>
+</root>

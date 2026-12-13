@@ -1896,4 +1896,13 @@
   <data name="FrostA1" xml:space="preserve">
     <value>Ja. Skriv hvornår den første og sidste frost plejer at komme under &lt;em&gt;Indstillinger&lt;/em&gt;. Fra en uge før den første frost viser "I dag" planterne på de steder der er markeret som udendørs, først dem der ikke tåler frost. Vælg et rum og flyt dem ind en ad gangen eller alle sammen. I de fire uger efter den sidste frost viser den de planter der stod udendørs sidste sommer. Markér et sted som &lt;em&gt;Frostfrit&lt;/em&gt; på dets side for at holde det udenfor, og &lt;em&gt;Ikke i år&lt;/em&gt; skjuler en liste til næste år. Der hentes ikke noget vejr.</value>
   </data>
+  <data name="StocktakeQ" xml:space="preserve">
+    <value>Hvad bruges optællingen til?</value>
+  </data>
+  <data name="StocktakeA1" xml:space="preserve">
+    <value>En gang eller to om året, i marts eller september, kan du gå dine rum igennem og markere hver plante som &lt;em&gt;Her&lt;/em&gt;, &lt;em&gt;Kan ikke finde den&lt;/em&gt; eller &lt;em&gt;Etiket væk&lt;/em&gt;. Et svar bekræfter kun at planten stadig er der: der skrives ikke noget til dens historik eller plejelog.</value>
+  </data>
+  <data name="StocktakeA2" xml:space="preserve">
+    <value>Bagefter samler resultatet de planter du ikke kunne finde, dem hvis etiket er væk, og dem uden billede, hver med en knap der hedder &lt;em&gt;Markér som væk&lt;/em&gt;. På hver plantes egen side står der hvornår den sidst blev set. Påmindelsen på "I dag" kan du slå til og fra i Indstillinger under "I dag".</value>
+  </data>
 </root>

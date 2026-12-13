@@ -1,6 +1,7 @@
 using Stikling.Core.Models;
 using Stikling.Core.Orders;
 using Stikling.Core.Rooms;
+using Stikling.Core.Stocktake;
 
 namespace Stikling.Core.Today;
 
@@ -34,6 +35,8 @@ public sealed record TodayData
     public IReadOnlyList<PestCase> PestCases { get; init; } = [];
     public IReadOnlyList<PestTreatment> PestTreatments { get; init; } = [];
     public IReadOnlyList<OrderView> Orders { get; init; } = [];
+
+    public IReadOnlyList<StocktakeEntry> StocktakeEntries { get; init; } = [];
 
     /// <summary>The timeline the list on the day back reads, for each day back that is within reach.</summary>
     public IReadOnlyDictionary<DateOnly, IReadOnlyList<TimelineEntry>> BackTimelines { get; init; } =

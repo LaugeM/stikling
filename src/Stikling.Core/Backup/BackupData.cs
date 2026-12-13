@@ -68,6 +68,7 @@ public sealed class BackupData
     public List<BatchMixing> BatchMixings { get; set; } = [];
     public List<FeedMixing> FeedMixings { get; set; } = [];
     public List<SavedView> SavedViews { get; set; } = [];
+    public List<StocktakeEntry> StocktakeEntries { get; set; } = [];
 
     /// <summary>The photos' list on its own, since their images are saved and restored after the records.</summary>
     // Before Lists, which uses it: static fields are set in the order they are written
@@ -131,6 +132,7 @@ public sealed class BackupData
         List(RecordKinds.BatchMixings, d => d.BatchMixings, (d, l) => d.BatchMixings = l),
         List(RecordKinds.FeedMixings, d => d.FeedMixings, (d, l) => d.FeedMixings = l),
         List(RecordKinds.SavedViews, d => d.SavedViews, (d, l) => d.SavedViews = l),
+        List(RecordKinds.StocktakeEntries, d => d.StocktakeEntries, (d, l) => d.StocktakeEntries = l),
     ];
 
     private static BackupList<T> List<T>(RecordKind<T> kind, Func<BackupData, List<T>> get, Action<BackupData, List<T>> set)
@@ -189,7 +191,8 @@ public sealed class BackupData
         SoilBatches.Count(b => !b.IsDeleted),
         BatchMixings.Count(m => !m.IsDeleted),
         FeedMixings.Count(m => !m.IsDeleted),
-        SavedViews.Count(v => !v.IsDeleted));
+        SavedViews.Count(v => !v.IsDeleted),
+        StocktakeEntries.Count(e => !e.IsDeleted));
 }
 
 public sealed record BackupCounts(
@@ -241,4 +244,5 @@ public sealed record BackupCounts(
     int SoilBatches,
     int BatchMixings,
     int FeedMixings,
-    int SavedViews);
+    int SavedViews,
+    int StocktakeEntries);
