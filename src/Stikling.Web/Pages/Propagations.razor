@@ -25,16 +25,14 @@
     <h1>@Strings.Propagations.ListTitle</h1>
     @if (all is { Count: > 0 })
     {
-        <div class="d-flex align-items-baseline gap-2">
-            <span class="text-body-secondary small">@F(Strings.Propagations.ListShownOf, visible.Count, all.Count)</span>
-            <a class="btn btn-link btn-sm link-action phone-link" href="swap">@Strings.Propagations.ListSwapLink</a>
-            @if (scanAvailable)
+        <div class="d-flex align-items-baseline justify-content-end flex-wrap gap-2">
+            <span class="text-body-secondary small page-count">@F(Strings.Propagations.ListShownOf, visible.Count, all.Count)</span>
+            @* The page's other links wait in one sheet on a phone, so the heading stays one short line *@
+            <button type="button" class="btn btn-link btn-sm link-action phone-link" aria-haspopup="dialog" @onclick="() => moreOpen = true">@Strings.Plants.ListMore</button>
+            @if (selecting)
             {
-                <a class="btn btn-link btn-sm link-action phone-link" href="scan">@Strings.QrLabels.ScanTitle</a>
+                <button type="button" class="btn btn-link btn-sm link-action phone-link" @onclick="ToggleSelectMode">@Strings.Common.Done</button>
             }
-            <button type="button" class="btn btn-link btn-sm link-action phone-link" @onclick="ToggleSelectMode">
-                @(selecting ? Strings.Common.Done : Strings.Propagations.ListSelect)
-            </button>
             @* Takes over from the round add button on a wide screen *@
             <IfCan Edit>
             <a class="btn btn-primary btn-sm icon-btn heading-add" href="propagations/new">
@@ -48,11 +46,6 @@
 <OpenCollectionLine />
 
 <CrossesSection Book="crossBook" PollenCount="pollenCount" />
-
-@if (all is { Count: > 0 })
-{
-    <a class="results-link phone-link" href="propagations/results">@Strings.Propagations.ListResultsLink</a>
-}
 
 @if (all is null)
 {
@@ -117,6 +110,10 @@ else
             <a class="btn btn-link btn-sm link-action list-side-link" href="propagations/results">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20v-9" /></svg>
                 @Strings.Propagations.ListResultsLink
+            </a>
+            <a class="btn btn-link btn-sm link-action list-side-link" href="crosses">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v9a4 4 0 0 0 4 4h6M14 14l3 3-3 3M17 7c0-2-1.5-3-3.5-3" /></svg>
+                @Strings.Layout.CrossesAndSeeds
             </a>
             @if (scanAvailable)
             {
@@ -195,8 +192,8 @@ else
                 {
                     <li @key="entry.Propagation.Id">
                         <a class="experiment-row" href="propagations/@entry.Propagation.Id" aria-current="@(HasPane && entry.Propagation.Id == Open ? "true" : null)"
-                           aria-label="@F(Strings.Propagations.ListRowLabel, entry.Propagation.DisplayName, Labels.For(entry.Propagation.Medium))">
-                            <span class="experiment-medium">@Labels.For(entry.Propagation.Medium)</span>
+                           aria-label="@F(Strings.Propagations.ListRowLabel, entry.Propagation.DisplayName, RowLabel(entry.Propagation))">
+                            <span class="experiment-medium">@RowLabel(entry.Propagation)</span>
                             @if (entry.DaysToRoot is { } days)
                             {
                                 <span class="experiment-result rooted">@Plural.Of(days, Strings.Propagations.ListRootedIn_One, Strings.Propagations.ListRootedIn_Other)</span>
@@ -288,19 +285,6 @@ else
     </SidePaneScope>
 }
 
-@if (crossBook is { Any: false } && pollenCount == 0)
-{
-    @* Before the first cross or seed lot, a quiet line at the bottom is the way in *@
-    <IfCan Edit>
-        <p class="crosses-start">
-            @Strings.Crosses.StartLine
-            <a class="link-action" href="crosses/new">@Strings.Crosses.RecordCross</a>
-            <span aria-hidden="true"> · </span>
-            <a class="link-action" href="seedlots/new">@Strings.Crosses.AddLot</a>
-        </p>
-    </IfCan>
-}
-
 @if (selecting)
 {
     <div class="bulk-bar" role="region" aria-label="@Strings.Propagations.ListBulkLabel">
@@ -352,6 +336,50 @@ else
 </Sheet>
 
 <canvas @ref="canvas" hidden aria-hidden="true"></canvas>
+
+@* A phone's way to the page's other links, which a wide screen has in the filter column *@
+<Sheet Title="@Strings.Plants.ListMore" @bind-Open="moreOpen">
+    <ul class="sheet-actions">
+        <li>
+            <a class="sheet-action" href="swap">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4" /></svg>
+                <span class="sheet-action-text"><b>@Strings.Propagations.ListSwapLink</b><small>@Strings.Propagations.ListSwapHint</small></span>
+            </a>
+        </li>
+        <li>
+            <a class="sheet-action" href="propagations/results">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20v-9" /></svg>
+                <span class="sheet-action-text"><b>@Strings.Propagations.ListResultsLink</b><small>@Strings.Propagations.ListResultsHint</small></span>
+            </a>
+        </li>
+        <li>
+            <a class="sheet-action" href="crosses">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v9a4 4 0 0 0 4 4h6M14 14l3 3-3 3M17 7c0-2-1.5-3-3.5-3" /></svg>
+                <span class="sheet-action-text"><b>@Strings.Layout.CrossesAndSeeds</b><small>@Strings.Propagations.ListCrossesHint</small></span>
+            </a>
+        </li>
+        @if (scanAvailable)
+        {
+            <li>
+                <a class="sheet-action" href="scan">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16M4 12h16" /></svg>
+                    <span class="sheet-action-text"><b>@Strings.QrLabels.ScanTitle</b><small>@Strings.Propagations.ListScanHint</small></span>
+                </a>
+            </li>
+        }
+        @if (!selecting)
+        {
+            <IfCan Edit>
+            <li>
+                <button type="button" class="sheet-action" @onclick="SelectFromMore">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.CheckBox</svg>
+                    <span class="sheet-action-text"><b>@Strings.Propagations.ListSelect</b><small>@Strings.Propagations.ListSelectHint</small></span>
+                </button>
+            </li>
+            </IfCan>
+        }
+    </ul>
+</Sheet>
 
 @code {
     [CascadingParameter]
@@ -408,6 +436,15 @@ else
     private bool selecting;
     private readonly HashSet<Guid> selected = [];
     private Guid? selectAnchor;
+
+    // The phone's More sheet, which holds the links a wide screen has in the filter column
+    private bool moreOpen;
+
+    private void SelectFromMore()
+    {
+        moreOpen = false;
+        ToggleSelectMode();
+    }
 
     private string? search;
     private ProgressFilter progress = ProgressFilter.Active;
@@ -500,9 +537,28 @@ else
         visible = new PropagationFilter(search, progress, p => everyday?.For(p.Genus, Stikling.Core.Models.PlantNames.SpeciesToLookUp(p.Species, p.NameQualifier), p.Cultivar)).Apply(all ?? []).ToList();
         experiments = Experiments.Group(visible, Time.Today());
 
+        // A batch is labelled by what tells it apart from the others, worked out once for the whole list
+        experimentLabels = [];
+        foreach (var experiment in experiments)
+            foreach (var (id, label) in ExperimentLabels.For(experiment, places, Words))
+                experimentLabels[id] = label;
+
         var grouped = experiments.SelectMany(e => e.Entries).Select(e => e.Propagation.Id).ToHashSet();
         ungrouped = visible.Where(p => !grouped.Contains(p.Id)).ToList();
     }
+
+    private Dictionary<Guid, string> experimentLabels = [];
+
+    // The words a batch's row is built from, in the language of the app
+    private static readonly ExperimentWords Words = new(
+        medium => Labels.For(medium),
+        type => Labels.For(type),
+        aid => Labels.For(aid),
+        hours => hours is > 0 ? Drying.Shown(hours.Value) : Strings.Propagations.ListNoDrying);
+
+    // "Corm · Living room" for a batch of an experiment, or the medium when that is what sets it apart
+    private string RowLabel(Propagation propagation) =>
+        experimentLabels.GetValueOrDefault(propagation.Id) ?? Labels.For(propagation.Medium);
 
     // Days to root, or days so far for a batch still going. A batch that finished without
     // rooting gets no bar, since its count of days stopped meaning anything.

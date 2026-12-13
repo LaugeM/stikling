@@ -1,23 +1,24 @@
 @page "/pollen"
+@layout WideLayout
 @inject PollenService Pollens
+@inject CrossService Crosses
 @inject TimeProvider Time
 
 <PageTitle>@Strings.Crosses.PollenPageTitle</PageTitle>
 <ReloadOnSync Reload="LoadAsync" />
 
-<a class="back-link" href="propagations">@Strings.Propagations.ListTitle</a>
+<BackLink TopLevel="true" />
 <div class="page-heading">
     <h1>@Strings.Crosses.PollenTitle</h1>
-    <div class="d-flex align-items-baseline gap-2">
-        <a class="btn btn-link btn-sm link-action" href="crosses">@Strings.Crosses.LogTitle</a>
-        <IfCan Edit>
-            <a class="btn btn-primary btn-sm icon-btn heading-add" href="pollen/new">
-                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Plus</svg>
-                @Strings.Crosses.AddPollen
-            </a>
-        </IfCan>
-    </div>
+    <IfCan Edit>
+        <a class="btn btn-primary btn-sm icon-btn heading-add" href="pollen/new">
+            <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Plus</svg>
+            @Strings.Crosses.AddPollen
+        </a>
+    </IfCan>
 </div>
+
+<BreedingTabs Active="BreedingTab.Pollen" CrossCount="@book?.Crosses.Count" LotCount="@book?.Lots.Count" PollenCount="@items?.Count" />
 
 @if (items is null)
 {
@@ -59,8 +60,16 @@ else
 
 @code {
     private IReadOnlyList<PollenView>? items;
+    private CrossBook? book;
 
     protected override async Task OnInitializedAsync() => await LoadAsync();
 
-    private async Task LoadAsync() => items = await Pollens.GetAllAsync();
+    private async Task LoadAsync()
+    {
+        var pollensTask = Pollens.GetAllAsync();
+        var bookTask = Crosses.GetBookAsync();
+        await Task.WhenAll(pollensTask, bookTask);
+        items = pollensTask.Result;
+        book = bookTask.Result;
+    }
 }

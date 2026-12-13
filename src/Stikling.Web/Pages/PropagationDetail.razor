@@ -47,9 +47,9 @@
 }
 else
 {
-    @* On a wide screen these are two columns, three on a very wide one: who it is, its history, and the details *@
+    @* On a wide screen these are two columns: who it is and its facts, and its history beside them *@
     <div class="profile-frame">
-    <div class="profile-layout profile-three">
+    <div class="profile-layout profile-two">
         <div class="profile-head">
             @if (ShownCover is { } coverId)
             {
@@ -116,10 +116,7 @@ else
                         {
                             <a class="badge swap-badge" href="swap">@F(Strings.Propagations.CardToSwap, propagation.SpareAvailable)</a>
                         }
-                        @if (!propagation.IsActive)
-                        {
-                            <span class="badge @(propagation.Stage == PropagationStage.Failed ? "text-bg-secondary" : "stage-badge")">@Labels.Stage(propagation.Stage)</span>
-                        }
+                        <span class="badge @(propagation.Stage == PropagationStage.Failed ? "text-bg-secondary" : "stage-badge")">@Labels.Stage(propagation.Stage, propagation.Type)</span>
                     </div>
                 </div>
             </header>
@@ -208,9 +205,9 @@ else
                 {
                     <text> · @Labels.Age(propagation, Today)</text>
                 }
-                @if (places.NameOf(propagation.PlaceId) is { } place)
+                @if (places.Find(propagation.PlaceId) is { } home)
                 {
-                    <text> · @place</text>
+                    <text> · </text><a href="rooms/@home.Id?propagation=@propagation.Id">@places.NameOf(home.Id)</a>
                 }
                 @if (propagation.IsActive && LastCare is { } lastCare)
                 {
@@ -285,24 +282,21 @@ else
                 </p>
             }
 
-            <div class="profile-links">
-                <button type="button" class="btn btn-link btn-sm link-action details-toggle" aria-expanded="@(detailsOpen ? "true" : "false")"
-                        aria-controls="propagation-details" @onclick="() => detailsOpen = !detailsOpen">
-                    @Strings.Propagations.DetDetails
-                    <svg class="link-chevron" viewBox="0 0 24 24" aria-hidden="true">@Icons.ChevronRight</svg>
-                </button>
-                <IfCan Edit><a class="btn btn-link btn-sm link-action" href="propagations/@propagation.Id/edit">@Strings.Common.Edit</a></IfCan>
-                @if (propagation.IsActive && places.Find(propagation.PlaceId) is not null)
-                {
-                    <a class="btn btn-link btn-sm link-action" href="rooms/@places.RoomOf(propagation.PlaceId)!.Id/map?propagation=@propagation.Id">@Strings.HomeMap.ShowOnMap</a>
-                }
-                <button type="button" class="btn btn-link btn-sm link-action" @onclick="OpenShare">@Strings.Propagations.DetShare</button>
-            </div>
-
         </div>
         <div class="profile-more">
+            @* A phone opens the details from one whole-row button, in place of a link to them *@
+            <button type="button" class="plant-about-row" aria-expanded="@(detailsOpen ? "true" : "false")"
+                    aria-controls="propagation-details" @onclick="() => detailsOpen = !detailsOpen">
+                <span class="plant-about-name">@Strings.Propagations.DetAbout</span>
+                @if (AboutLine is { } aboutLine)
+                {
+                    <span class="plant-about-line">@aboutLine</span>
+                }
+            </button>
+
             <div id="propagation-details" class="profile-details @(detailsOpen ? "open" : null)">
                 <section class="detail-card">
+                    <h2>@Strings.Propagations.DetAbout</h2>
                     <dl class="detail-list">
                         <dt>@(parent is null ? Strings.Propagations.DetCameFrom : Strings.Propagations.EditTakenFrom)</dt>
                         <dd>
@@ -485,9 +479,13 @@ else
 
                         <dt>@Strings.Propagations.DetLocation</dt>
                         <dd>
-                            @if (places.Find(propagation.PlaceId) is { } home)
+                            @if (places.Find(propagation.PlaceId) is { } stands)
                             {
-                                <a href="rooms/@home.Id?propagation=@propagation.Id">@places.NameOf(home.Id)</a>
+                                <a href="rooms/@stands.Id?propagation=@propagation.Id">@places.NameOf(stands.Id)</a>
+                                if (propagation.IsActive && MapLink is { } mapLink)
+                                {
+                                    <text> · </text><a href="@mapLink">@Strings.HomeMap.ShowOnMap</a>
+                                }
                             }
                             else
                             {
@@ -502,8 +500,6 @@ else
                             <dd>@(dormantSince == Today ? Strings.Propagations.DetSinceToday : F(Strings.Propagations.DetSinceDate, Labels.Date(dormantSince), Plural.Of(propagation.DaysDormant(Today) ?? 0, Strings.Propagations.Days_One, Strings.Propagations.Days_Other)))</dd>
                         }
 
-                        <PublicPageRow SubjectId="propagation.Id" />
-                        <PublicPageHideRow Subject="propagation" />
                     </dl>
 
                     @if (propagation.Traits.Count > 0)
@@ -517,8 +513,6 @@ else
                         <h2>@Strings.Propagations.EditAbout</h2>
                         <p class="detail-notes">@propagation.Notes</p>
                     }
-
-                    <ReferencePhotoAdd SubjectType="SubjectType.Propagation" SubjectId="propagation.Id" OnAdded="() => historyVersion++" />
                 </section>
 
                 <MentionedIn SubjectId="propagation.Id" />
@@ -548,25 +542,6 @@ else
             </div>
 
             <GrowthBlock @key="@($"{historyVersion}-{growthVersion}")" SubjectId="propagation.Id" StartDay="PhotoDayCount.StartOf(propagation)" />
-
-            <div class="profile-details @(detailsOpen ? "open" : null)">
-                <IfCan Edit>
-                <section class="danger-zone">
-                    @if (confirmDelete)
-                    {
-                        <p class="mb-2">
-                            @((MarkupString)F(Strings.Propagations.DetConfirmDelete, System.Net.WebUtility.HtmlEncode(propagation.DisplayName)))
-                        </p>
-                        <button type="button" class="btn btn-danger btn-sm" @onclick="DeleteAsync">@Strings.Common.Delete</button>
-                        <button type="button" class="btn btn-link btn-sm" @onclick="() => confirmDelete = false">@Strings.Common.Cancel</button>
-                    }
-                    else
-                    {
-                        <button type="button" class="btn btn-link btn-sm text-danger link-action" @onclick="() => confirmDelete = true">@Strings.Propagations.DetDelete</button>
-                    }
-                </section>
-                </IfCan>
-            </div>
         </div>
 
         <div class="profile-history">
@@ -575,7 +550,7 @@ else
                 {
                     // Looking only: no photo, note or care here
                 }
-                else if (googleOn)
+                else if (PhotoChoice)
                 {
                     <button type="button" class="btn btn-primary icon-btn" @onclick="() => photoChoice = true">
                         <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Camera</svg>
@@ -588,12 +563,6 @@ else
                         <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Camera</svg>
                         @Strings.Propagations.TlKindPhoto
                     </label>
-                }
-                @if (cameraAvailable && hasGhostPhotos && Access.CanLog)
-                {
-                    <button type="button" class="btn btn-outline-primary icon-btn dock-angle" aria-label="@Strings.Camera.SameAngle" title="@Strings.Camera.SameAngle" @onclick="() => cameraOpen = true">
-                        <SameAngleIcon />
-                    </button>
                 }
                 <IfCan Log>
                 <button type="button" class="btn btn-outline-primary icon-btn" @onclick="() => composer?.OpenNote()">
@@ -610,15 +579,16 @@ else
                     </button>
                     </IfCan>
                     <IfCan Edit>
-                    <button type="button" class="btn btn-outline-primary icon-btn dock-stage" data-tour="stage" aria-label="@F(Strings.Propagations.DetStageButtonLabel, Labels.Stage(propagation.Stage, propagation.Type))" title="@F(Strings.Propagations.DetStageButtonLabel, Labels.Stage(propagation.Stage, propagation.Type))" @onclick="OpenStage">
+                    <button type="button" class="btn btn-outline-primary icon-btn dock-stage" data-tour="stage" aria-label="@F(Strings.Propagations.DetStageButtonNext, Labels.Stage(propagation.Stage, propagation.Type))" title="@F(Strings.Propagations.DetStageButtonNext, Labels.Stage(propagation.Stage, propagation.Type))" @onclick="OpenStage">
                         <span class="stage-steps" data-step="@StageStep" aria-hidden="true"><i></i><i></i><i></i></span>
-                        @Labels.Stage(propagation.Stage, propagation.Type)
-                    </button>
-                    <button type="button" class="btn btn-outline-primary dock-more" aria-label="@Strings.Propagations.DetMoreLabel" title="@Strings.Propagations.DetMoreLabel" @onclick="() => more = More.Menu">
-                        <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.More</svg>
+                        @NextStepWord
                     </button>
                     </IfCan>
                 }
+                @* Open on every propagation, finished or not, so Edit, Share and Delete are always in reach *@
+                <button type="button" class="btn btn-outline-primary dock-more" aria-label="@Strings.Propagations.DetMoreLabel" title="@Strings.Propagations.DetMoreLabel" @onclick="() => more = More.Menu">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.More</svg>
+                </button>
             </div>
 
             @if (Arrived)
@@ -642,7 +612,15 @@ else
 
     <ShareSheet Open="shareOpen" OpenChanged="open => shareOpen = open" Tone="propagation" SubjectId="propagation.Id" StartOnLink="shareOnLink"
                 StartBeforeId="shareBeforeId" StartAfterId="shareAfterId"
-                CoverPhotoId="ShownCover" PhotoAge="day => PhotoDayCount.DayLabel(PhotoDayCount.StartOf(propagation), day)" Text="ShareCardText.ForPropagation(propagation, parent, Today)" ThisPropagation="propagation" Parent="parent" />
+                CoverPhotoId="ShownCover" PhotoAge="day => PhotoDayCount.DayLabel(PhotoDayCount.StartOf(propagation), day)" Text="ShareCardText.ForPropagation(propagation, parent, Today)" ThisPropagation="propagation" Parent="parent">
+        @* Whether the propagation's page is public is part of sharing it, so it sits in this sheet *@
+        <Extra>
+            <dl class="detail-list">
+                <PublicPageRow SubjectId="propagation.Id" />
+                <PublicPageHideRow Subject="propagation" />
+            </dl>
+        </Extra>
+    </ShareSheet>
 
     <IfCan Log><PagePhotoDrop InputId="@photoInputId" Name="@propagation.DisplayName" Area="@(InPane ? ".side-pane" : null)" /></IfCan>
     <EntryComposer @key="propagation.Id" @ref="composer" SubjectType="SubjectType.Propagation" SubjectId="propagation.Id" PhotoInputId="@photoInputId" OnPicked="() => photoChoice = false"
@@ -651,7 +629,8 @@ else
     <GhostCamera SubjectType="SubjectType.Propagation" SubjectId="propagation.Id" Open="cameraOpen" PickerInputId="@photoInputId"
                  OnClosed="CameraClosed" OnTaken="CameraTakenAsync" />
 
-    @if (googleOn)
+    @* Photo asks which way when it has something beside the device's own picker to offer *@
+    @if (PhotoChoice)
     {
         <Sheet Title="@Strings.Propagations.ComposerTitlePhoto" Open="photoChoice" OpenChanged="open => photoChoice = open">
             <ul class="sheet-actions">
@@ -661,12 +640,24 @@ else
                         <span class="sheet-action-text"><b>@Strings.Propagations.DetFromDevice</b><small>@Strings.Propagations.DetFromDeviceHint</small></span>
                     </label>
                 </li>
-                <li>
-                    <button type="button" class="sheet-action" @onclick="PickFromGoogleAsync">
-                        <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Cloud</svg>
-                        <span class="sheet-action-text"><b>@Strings.Propagations.DetFromGoogle</b><small>@Strings.Propagations.DetFromGoogleHint</small></span>
-                    </button>
-                </li>
+                @if (cameraAvailable && hasGhostPhotos)
+                {
+                    <li>
+                        <button type="button" class="sheet-action" @onclick="OpenCamera">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.EmptyPhoto</svg>
+                            <span class="sheet-action-text"><b>@Strings.Camera.SameAngle</b><small>@Strings.Camera.SameAngleHint</small></span>
+                        </button>
+                    </li>
+                }
+                @if (googleOn)
+                {
+                    <li>
+                        <button type="button" class="sheet-action" @onclick="PickFromGoogleAsync">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Cloud</svg>
+                            <span class="sheet-action-text"><b>@Strings.Propagations.DetFromGoogle</b><small>@Strings.Propagations.DetFromGoogleHint</small></span>
+                        </button>
+                    </li>
+                }
             </ul>
         </Sheet>
     }
@@ -679,7 +670,7 @@ else
             <PropagationCareSheet Propagation="propagation" Logs="careLogs" OnLogged="CareLoggedAsync" OnRemoved="LoadAsync" />
         </Sheet>
 
-        <Sheet Title="@StageTitle" Open="stageView != StageView.None" OpenChanged="open => { if (!open) { stageView = StageView.None; askLeafDay = false; } }">
+        <Sheet Title="@StageTitle" Open="stageView != StageView.None" OpenChanged="open => { if (!open) { stageView = StageView.None; editingDate = StageDate.None; } }">
             @switch (stageView)
             {
                 case StageView.Stage:
@@ -717,55 +708,16 @@ else
                         @if (propagation.Type == PropagationType.Seed)
                         {
                             <dt>@Strings.Propagations.DetFirstSeedlingUp</dt>
-                            <dd>
-                                @if (propagation.FirstGerminatedOn is { } germinated)
-                                {
-                                    @F(Strings.Propagations.DetDateDay, Labels.Date(germinated), Math.Max(0, germinated.DayNumber - propagation.StartedOn.DayNumber))
-                                }
-                                else
-                                {
-                                    <span class="text-body-secondary">@Strings.Propagations.DetNotYet</span>
-                                }
-                            </dd>
+                            <dd>@DateRow(StageDate.FirstGerminated, propagation.FirstGerminatedOn, propagation.FirstGerminatedOn is { } seedling ? Math.Max(0, seedling.DayNumber - propagation.StartedOn.DayNumber) : null, Strings.Propagations.DetSetDate)</dd>
                         }
                         else
                         {
                             <dt>@Strings.Propagations.EditFirstRoot</dt>
-                            <dd>
-                                @if (propagation.FirstRootOn is { } root)
-                                {
-                                    <a class="@(Access.CanEdit ? "link-action" : null)" href="@(Access.CanEdit ? $"propagations/{propagation.Id}/edit?field=first-root" : null)">@F(Strings.Propagations.DetDateDay, Labels.Date(root), propagation.DaysToFirstRoot)</a>
-                                }
-                                else
-                                {
-                                    <span class="text-body-secondary">@Strings.Propagations.DetNotYet</span>
-                                }
-                            </dd>
+                            <dd>@DateRow(StageDate.FirstRoot, propagation.FirstRootOn, propagation.DaysToFirstRoot, Strings.Propagations.DetSetDate)</dd>
                         }
 
                         <dt>@Strings.Propagations.EditFirstLeaf</dt>
-                        <dd>
-                            @if (propagation.FirstLeafOn is { } leaf)
-                            {
-                                <a class="@(Access.CanEdit ? "link-action" : null)" href="@(Access.CanEdit ? $"propagations/{propagation.Id}/edit?field=first-leaf" : null)">@F(Strings.Propagations.DetDateDay, Labels.Date(leaf), propagation.DaysToFirstLeaf)</a>
-                            }
-                            else if (askLeafDay)
-                            {
-                                <div class="leaf-day d-flex flex-wrap align-items-center gap-2">
-                                    <label class="visually-hidden" for="first-leaf-day">@Strings.Propagations.EditFirstLeaf</label>
-                                    <input id="first-leaf-day" type="date" class="form-control w-auto" @bind="sawLeafDay" @bind:format="yyyy-MM-dd"
-                                           min="@propagation.StartedOn.ToString("yyyy-MM-dd")" max="@Today.ToString("yyyy-MM-dd")" />
-                                    <button type="button" class="btn btn-primary" disabled="@(busy || sawLeafDay < propagation.StartedOn || sawLeafDay > Today)" @onclick="RecordFirstLeafAsync">@Strings.Common.Save</button>
-                                    <button type="button" class="btn btn-link" disabled="@busy" @onclick="() => askLeafDay = false">@Strings.Common.Cancel</button>
-                                </div>
-                            }
-                            else
-                            {
-                                <span class="text-body-secondary">@Strings.Propagations.DetNotYet</span>
-                                <button type="button" class="btn btn-link btn-sm link-action ms-2 align-baseline" disabled="@busy"
-                                        @onclick="AskLeafDay">@Strings.Propagations.DetSawLeaf</button>
-                            }
-                        </dd>
+                        <dd>@DateRow(StageDate.FirstLeaf, propagation.FirstLeafOn, propagation.DaysToFirstLeaf, Strings.Propagations.DetSawLeaf)</dd>
 
                         @if (propagation.RootedOn is { } rootedOn)
                         {
@@ -773,20 +725,21 @@ else
                             <dd>@Labels.Date(rootedOn)</dd>
                         }
                     </dl>
-                    <p class="form-text mb-3">@((MarkupString)F(Strings.Propagations.DetWrongDate, $"<a href=\"propagations/{propagation.Id}/edit\">{System.Net.WebUtility.HtmlEncode(Strings.Common.Edit)}</a>"))</p>
 
                     <div class="sheet-section">
-                        <div class="d-flex gap-2">
-                            <button type="button" class="btn btn-primary flex-fill" @onclick="OpenPotUp">@PotUpWord</button>
-                            <button type="button" class="btn btn-outline-danger flex-fill" @onclick="OpenFailed">@Strings.Propagations.DetMarkFailed</button>
+                        <button type="button" class="btn btn-primary w-100" @onclick="OpenPotUp">@PotUpWord</button>
+
+                        <h3 class="section-label mt-3">@Strings.Propagations.DetOtherOutcomes</h3>
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="OpenGaveAway">
+                                @(propagation.RemainingCount == 1 ? Strings.Propagations.DetGaveIt : Strings.Propagations.DetGaveSome)
+                            </button>
+                            @if (propagation.RemainingCount >= 2)
+                            {
+                                <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="OpenSplitOff">@Strings.Propagations.DetMoveSome</button>
+                            }
                         </div>
-                        <button type="button" class="btn btn-outline-primary w-100 mt-2" @onclick="OpenGaveAway">
-                            @(propagation.RemainingCount == 1 ? Strings.Propagations.DetGaveIt : Strings.Propagations.DetGaveSome)
-                        </button>
-                        @if (propagation.RemainingCount >= 2)
-                        {
-                            <button type="button" class="btn btn-outline-primary w-100 mt-2" @onclick="OpenSplitOff">@Strings.Propagations.DetSplitOff</button>
-                        }
+                        <button type="button" class="btn btn-link btn-sm text-danger mt-2" @onclick="OpenFailed">@Strings.Propagations.DetMarkFailed</button>
                     </div>
                     break;
 
@@ -1049,57 +1002,78 @@ else
                     break;
             }
         </Sheet>
+    }
 
-        <Sheet Title="@MoreTitle" Open="more != More.None" OpenChanged="open => { if (!open) more = More.None; }">
-            @switch (more)
-            {
-                case More.Menu:
-                    <ul class="sheet-actions">
-                        @if (Access.CanEdit)
-                        {
-                            <li>
-                                <label class="sheet-action" for="@filesInputId">
-                                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Document</svg>
-                                    <span class="sheet-action-text"><b>@Strings.Files.Add</b><small>@Strings.Files.AddHint</small></span>
-                                </label>
-                            </li>
-                        }
+    @* Open on every propagation, finished or not: Edit, Share and Delete live here *@
+    <Sheet Title="@MoreTitle" Open="more != More.None" OpenChanged="open => { if (!open) { more = More.None; confirmDelete = false; } }">
+        @switch (more)
+        {
+            case More.Menu:
+                <ul class="sheet-actions">
+                    <IfCan Edit>
+                    <li>
+                        <a class="sheet-action" href="propagations/@propagation.Id/edit">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Pencil</svg>
+                            <span class="sheet-action-text"><b>@Strings.Common.Edit</b><small>@Strings.Propagations.DetEditHint</small></span>
+                        </a>
+                    </li>
+                    </IfCan>
+                    <li>
+                        <button type="button" class="sheet-action" @onclick="() => { more = More.None; OpenShare(); }">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.700-5.700l-1.300 1.300" /><path d="M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.700 5.700l1.300-1.300" /></svg>
+                            <span class="sheet-action-text"><b>@Strings.Propagations.DetShare</b><small>@Strings.Propagations.DetShareHint</small></span>
+                        </button>
+                    </li>
+                    <IfCan Edit>
+                    <li>
+                        <label class="sheet-action" for="@filesInputId">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Document</svg>
+                            <span class="sheet-action-text"><b>@Strings.Files.Add</b><small>@Strings.Files.AddHint</small></span>
+                        </label>
+                    </li>
+                    @if (propagation.IsActive)
+                    {
                         <li>
                             <button type="button" class="sheet-action" @onclick="() => more = More.Flag">
                                 <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Flag</svg>
                                 <span class="sheet-action-text"><b>@(propagation.Attention is null ? Strings.Propagations.AttentionFlagIt : Strings.Propagations.DetChangeFlag)</b><small>@Strings.Propagations.DetFlagHint</small></span>
                             </button>
                         </li>
-                        @if (propagation.Type is PropagationType.Seed or PropagationType.Cutting || propagation.Verdict is not null)
-                        {
-                            <li>
-                                <button type="button" class="sheet-action" @onclick="() => more = More.Verdict">
-                                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.CheckBox</svg>
-                                    <span class="sheet-action-text"><b>@Strings.Shared.VerdictTitle</b><small>@(Verdicts.Summary(propagation.Verdict, propagation.VerdictReason, propagation.VerdictRating) ?? Strings.Shared.VerdictMenuHint)</small></span>
-                                </button>
-                            </li>
-                        }
-                        @if (propagation.IsActive)
-                        {
-                            <li>
-                                <button type="button" class="sheet-action" @onclick="OpenSwap">
-                                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Repeat</svg>
-                                    <span class="sheet-action-text"><b>@Strings.Propagations.EditSwap</b><small>@(propagation.SpareAvailable > 0 ? F(Strings.Propagations.DetOffered, propagation.SpareAvailable) : Strings.Propagations.DetOfferSome)</small></span>
-                                </button>
-                            </li>
-                        }
+                    }
+                    @if (propagation.Type is PropagationType.Seed or PropagationType.Cutting || propagation.Verdict is not null)
+                    {
                         <li>
-                            <button type="button" class="sheet-action" @onclick="() => more = More.Leaf">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Seedling</svg>
-                                <span class="sheet-action-text"><b>@Strings.Shared.LeafMenuTitle</b><small>@Strings.Shared.LeafMenuHint</small></span>
+                            <button type="button" class="sheet-action" @onclick="() => more = More.Verdict">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.CheckBox</svg>
+                                <span class="sheet-action-text"><b>@Strings.Shared.VerdictTitle</b><small>@(Verdicts.Summary(propagation.Verdict, propagation.VerdictReason, propagation.VerdictRating) ?? Strings.Shared.VerdictMenuHint)</small></span>
                             </button>
                         </li>
+                    }
+                    @if (propagation.IsActive)
+                    {
                         <li>
-                            <a class="sheet-action" href="labels?cuttings=@propagation.Id">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Tag</svg>
-                                <span class="sheet-action-text"><b>@Strings.Propagations.DetPrintLabelMenu</b><small>@Strings.Propagations.DetPrintLabelHint</small></span>
-                            </a>
+                            <button type="button" class="sheet-action" @onclick="OpenSwap">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Repeat</svg>
+                                <span class="sheet-action-text"><b>@Strings.Propagations.EditSwap</b><small>@(propagation.SpareAvailable > 0 ? F(Strings.Propagations.DetOffered, propagation.SpareAvailable) : Strings.Propagations.DetOfferSome)</small></span>
+                            </button>
                         </li>
+                    }
+                    <li>
+                        <button type="button" class="sheet-action" @onclick="() => more = More.Leaf">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Seedling</svg>
+                            <span class="sheet-action-text"><b>@Strings.Shared.LeafMenuTitle</b><small>@Strings.Shared.LeafMenuHint</small></span>
+                        </button>
+                    </li>
+                    </IfCan>
+                    <li>
+                        <a class="sheet-action" href="labels?cuttings=@propagation.Id">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Tag</svg>
+                            <span class="sheet-action-text"><b>@Strings.Propagations.DetPrintLabelMenu</b><small>@Strings.Propagations.DetPrintLabelHint</small></span>
+                        </a>
+                    </li>
+                    <IfCan Edit>
+                    @if (propagation.IsActive)
+                    {
                         <li>
                             @if (propagation.IsDormant)
                             {
@@ -1116,54 +1090,56 @@ else
                                 </button>
                             }
                         </li>
-                    </ul>
-                    break;
+                    }
+                    @DeleteRow
+                    </IfCan>
+                </ul>
+                break;
 
-                case More.Verdict:
-                    <VerdictEditor @key="propagation.Id" Verdict="propagation.Verdict" Reason="@propagation.VerdictReason" Rating="propagation.VerdictRating"
-                                   Busy="busy" OnSave="SaveVerdictAsync" OnBack="() => more = More.Menu" />
-                    break;
+            case More.Verdict:
+                <VerdictEditor @key="propagation.Id" Verdict="propagation.Verdict" Reason="@propagation.VerdictReason" Rating="propagation.VerdictRating"
+                               Busy="busy" OnSave="SaveVerdictAsync" OnBack="() => more = More.Menu" />
+                break;
 
-                case More.Swap:
-                    <div class="mb-3">
-                        <label class="form-label" for="spare-count">@Strings.Propagations.EditSpare</label>
-                        <input id="spare-count" type="number" class="form-control" inputmode="numeric" min="0" max="@propagation.RemainingCount"
-                               @bind="swapCount" />
-                        <div class="form-text">@((MarkupString)F(Strings.Propagations.DetSwapHint, propagation.RemainingCount, $"<a href=\"swap\">{System.Net.WebUtility.HtmlEncode(Strings.Propagations.ListSwapLink)}</a>"))</div>
-                    </div>
-                    <div class="form-actions">
-                        <button type="button" class="btn btn-primary" disabled="@busy" @onclick="SetSpareAsync">@Strings.Common.Save</button>
-                        <button type="button" class="btn btn-link" @onclick="() => more = More.Menu">@Strings.Common.Back</button>
-                    </div>
-                    break;
+            case More.Swap:
+                <div class="mb-3">
+                    <label class="form-label" for="spare-count">@Strings.Propagations.EditSpare</label>
+                    <input id="spare-count" type="number" class="form-control" inputmode="numeric" min="0" max="@propagation.RemainingCount"
+                           @bind="swapCount" />
+                    <div class="form-text">@((MarkupString)F(Strings.Propagations.DetSwapHint, propagation.RemainingCount, $"<a href=\"swap\">{System.Net.WebUtility.HtmlEncode(Strings.Propagations.ListSwapLink)}</a>"))</div>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-primary" disabled="@busy" @onclick="SetSpareAsync">@Strings.Common.Save</button>
+                    <button type="button" class="btn btn-link" @onclick="() => more = More.Menu">@Strings.Common.Back</button>
+                </div>
+                break;
 
-                case More.Flag:
-                    <AttentionPanel Current="propagation.Attention" Later="propagation.AttentionLater" NextRoundDay="nextRoundDay" Editing="true" EditingChanged="_ => more = More.None"
-                                    Suggestions="AttentionPanel.PropagationReasons" OnSave="SetAttentionAsync" />
-                    break;
+            case More.Flag:
+                <AttentionPanel Current="propagation.Attention" Later="propagation.AttentionLater" NextRoundDay="nextRoundDay" Editing="true" EditingChanged="_ => more = More.None"
+                                Suggestions="AttentionPanel.PropagationReasons" OnSave="SetAttentionAsync" />
+                break;
 
-                case More.Dormant:
-                    <div class="mb-3">
-                        <label class="form-label" for="dormant-since">@Strings.Propagations.DetSince</label>
-                        <input id="dormant-since" type="date" class="form-control" @bind="since" max="@Today.ToString("yyyy-MM-dd")" />
-                        <div class="form-text">@Strings.Propagations.DetDormantHelp</div>
-                    </div>
-                    <div class="form-actions">
-                        <button type="button" class="btn btn-primary" disabled="@busy" @onclick="SetDormantAsync">@Strings.Propagations.DetMarkDormant</button>
-                        <button type="button" class="btn btn-link" @onclick="() => more = More.Menu">@Strings.Common.Back</button>
-                    </div>
-                    break;
+            case More.Dormant:
+                <div class="mb-3">
+                    <label class="form-label" for="dormant-since">@Strings.Propagations.DetSince</label>
+                    <input id="dormant-since" type="date" class="form-control" @bind="since" max="@Today.ToString("yyyy-MM-dd")" />
+                    <div class="form-text">@Strings.Propagations.DetDormantHelp</div>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-primary" disabled="@busy" @onclick="SetDormantAsync">@Strings.Propagations.DetMarkDormant</button>
+                    <button type="button" class="btn btn-link" @onclick="() => more = More.Menu">@Strings.Common.Back</button>
+                </div>
+                break;
 
-                case More.Leaf:
-                    <LeafSheet SubjectType="SubjectType.Propagation" SubjectId="propagation.Id" BackLabel="@Strings.Common.Back" OnBack="() => more = More.Menu" OnSaved="LeafSavedAsync" />
-                    break;
+            case More.Leaf:
+                <LeafSheet SubjectType="SubjectType.Propagation" SubjectId="propagation.Id" BackLabel="@Strings.Common.Back" OnBack="() => more = More.Menu" OnSaved="LeafSavedAsync" />
+                break;
 
-                case More.ThisLeaf when editingLeaf is not null:
-                    <LeafSheet @key="editingLeaf.Id" SubjectType="SubjectType.Propagation" SubjectId="propagation.Id" Leaf="editingLeaf" OnSaved="LeafSavedAsync" />
-                    break;
-            }
-        </Sheet>
-    }
+            case More.ThisLeaf when editingLeaf is not null:
+                <LeafSheet @key="editingLeaf.Id" SubjectType="SubjectType.Propagation" SubjectId="propagation.Id" Leaf="editingLeaf" OnSaved="LeafSavedAsync" />
+                break;
+        }
+    </Sheet>
 }
 
 @if (identifyOffered)
@@ -1209,6 +1185,9 @@ else
     }
 
     private enum StageView { None, Stage, PotUp, Failed, GaveAway, SplitOff, PassOn }
+
+    /// <summary>The milestone dates the stage sheet changes in place.</summary>
+    private enum StageDate { None, FirstRoot, FirstGerminated, FirstLeaf }
 
     private enum More { None, Menu, Flag, Dormant, Swap, Leaf, ThisLeaf, Verdict }
     private bool shareOpen;
@@ -1329,6 +1308,16 @@ else
             await composer.AddTakenAsync(shot);
     }
     private bool photoChoice;
+
+    // Photo opens a sheet only when it has something to offer beside the device's own picker
+    private bool PhotoChoice => Access.CanLog && (googleOn || (cameraAvailable && hasGhostPhotos));
+
+    private void OpenCamera()
+    {
+        photoChoice = false;
+        cameraOpen = true;
+    }
+
     private Timeline? timeline;
     private readonly string photoInputId = $"propagation-photo-{Guid.NewGuid():N}";
     private readonly string filesInputId = $"propagation-files-{Guid.NewGuid():N}";
@@ -1397,6 +1386,63 @@ else
     private bool InPlantMedium => propagation?.InPlantMedium == true;
 
     private string PotUpWord => InPlantMedium ? Strings.Propagations.DetPlantNow : Strings.Propagations.DetPotUp;
+
+    /// <summary>
+    /// What the stage button offers next, so the button says what to do rather than what already happened:
+    /// a seed asks if it is sprouting, a cutting if it is rooting, and a rooted batch pots up.
+    /// </summary>
+    private string NextStepWord => propagation?.Stage switch
+    {
+        PropagationStage.Started => propagation.Type == PropagationType.Seed ? Strings.Propagations.DetNextSprouting : Strings.Propagations.DetNextRooting,
+        PropagationStage.Rooting => propagation.Type == PropagationType.Seed ? Strings.Propagations.DetNextReady : Strings.Propagations.DetNextRooted,
+        _ => PotUpWord
+    };
+
+    /// <summary>"Vis på kortet", when it is still going and placed: the map of its room, with it on it.</summary>
+    private string? MapLink =>
+        propagation is { IsActive: true } && places.RoomOf(propagation.PlaceId) is { } room
+            ? $"rooms/{room.Id}/map?propagation={propagation.Id}"
+            : null;
+
+    // The quiet line on the row that opens the details on a phone: what it is and where it stands
+    private string? AboutLine
+    {
+        get
+        {
+            if (propagation is null)
+                return null;
+            var parts = new List<string> { Labels.Summary(propagation) };
+            if (places.NameOf(propagation.PlaceId) is { } place)
+                parts.Add(place);
+            return string.Join(" · ", parts);
+        }
+    }
+
+    // Delete and its question, inside the dots menu, for whoever can edit
+    private RenderFragment DeleteRow => __builder =>
+    {
+        if (!Access.CanEdit || propagation is null)
+            return;
+        if (confirmDelete)
+        {
+            <li class="sheet-confirm">
+                <p class="mb-2">@((MarkupString)F(Strings.Propagations.DetConfirmDelete, System.Net.WebUtility.HtmlEncode(propagation.DisplayName)))</p>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-danger btn-sm" @onclick="DeleteAsync">@Strings.Common.Delete</button>
+                    <button type="button" class="btn btn-link btn-sm" @onclick="() => confirmDelete = false">@Strings.Common.Cancel</button>
+                </div>
+            </li>
+        }
+        else
+        {
+            <li>
+                <button type="button" class="sheet-action danger" @onclick="() => confirmDelete = true">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Close</svg>
+                    <span class="sheet-action-text"><b>@Strings.Propagations.DetDelete</b></span>
+                </button>
+            </li>
+        }
+    };
 
     private string MoreTitle => more switch
     {
@@ -1698,7 +1744,7 @@ else
     private void OpenStage()
     {
         message = null;
-        askLeafDay = false;
+        editingDate = StageDate.None;
         stageView = StageView.Stage;
     }
 
@@ -1730,36 +1776,133 @@ else
         await LoadAsync();
     }
 
-    private bool askLeafDay;
-    private DateOnly sawLeafDay;
+    // The date being changed in place in the stage sheet, and the day the field holds while it is open
+    private StageDate editingDate;
+    private DateOnly editingDateValue;
 
-    private void AskLeafDay()
+    private bool DateFits => propagation is not null && editingDateValue >= propagation.StartedOn && editingDateValue <= Today;
+
+    private void BeginDate(StageDate field, DateOnly? current)
     {
-        sawLeafDay = Today;
-        askLeafDay = true;
+        editingDate = field;
+        editingDateValue = current ?? Today;
     }
 
-    private async Task RecordFirstLeafAsync()
+    /// <summary>The milestone row of the sheet: a day that opens the field when tapped, or the field itself.</summary>
+    private RenderFragment DateRow(StageDate field, DateOnly? date, int? day, string addLabel) => __builder =>
+    {
+        if (editingDate == field)
+        {
+            var inputId = $"stage-day-{field}";
+            <div class="leaf-day d-flex flex-wrap align-items-center gap-2">
+                <label class="visually-hidden" for="@inputId">@DateName(field)</label>
+                <input id="@inputId" type="date" class="form-control w-auto" @bind="editingDateValue" @bind:format="yyyy-MM-dd"
+                       min="@propagation!.StartedOn.ToString("yyyy-MM-dd")" max="@Today.ToString("yyyy-MM-dd")" />
+                <button type="button" class="btn btn-primary" disabled="@(busy || !DateFits)" @onclick="() => SaveDateAsync(field)">@Strings.Common.Save</button>
+                @if (date is not null)
+                {
+                    <button type="button" class="btn btn-link" disabled="@busy" @onclick="() => ClearDateAsync(field)">@Strings.Common.Remove</button>
+                }
+                <button type="button" class="btn btn-link" disabled="@busy" @onclick="() => editingDate = StageDate.None">@Strings.Common.Cancel</button>
+            </div>
+        }
+        else if (date is { } on)
+        {
+            if (Access.CanEdit)
+            {
+                <button type="button" class="btn btn-link btn-sm link-action p-0 align-baseline" disabled="@busy" @onclick="() => BeginDate(field, on)">@F(Strings.Propagations.DetDateDay, Labels.Date(on), day)</button>
+            }
+            else
+            {
+                <text>@F(Strings.Propagations.DetDateDay, Labels.Date(on), day)</text>
+            }
+        }
+        else
+        {
+            <span class="text-body-secondary">@Strings.Propagations.DetNotYet</span>
+            if (Access.CanEdit)
+            {
+                <button type="button" class="btn btn-link btn-sm link-action ms-2 align-baseline" disabled="@busy" @onclick="() => BeginDate(field, null)">@addLabel</button>
+            }
+        }
+    };
+
+    private string DateName(StageDate field) => field switch
+    {
+        StageDate.FirstGerminated => Strings.Propagations.DetFirstSeedlingUp,
+        StageDate.FirstRoot => Strings.Propagations.EditFirstRoot,
+        _ => Strings.Propagations.EditFirstLeaf
+    };
+
+    private async Task SaveDateAsync(StageDate field)
+    {
+        if (propagation is null || !DateFits)
+            return;
+        var day = editingDateValue;
+        busy = true;
+        try
+        {
+            if (field == StageDate.FirstGerminated)
+            {
+                // Seeds have no milestone of their own in the service, so the day is set and kept as it is
+                var hadGerminated = propagation.FirstGerminatedOn is not null;
+                propagation.FirstGerminatedOn = day;
+                await Repository.SaveAsync(propagation);
+                if (!hadGerminated)
+                    moment = new(F(Strings.Propagations.MomentFirstSeedling, Math.Max(0, day.DayNumber - propagation.StartedOn.DayNumber)), propagation.DisplayName);
+            }
+            else
+            {
+                var milestone = field == StageDate.FirstLeaf ? Milestone.FirstLeaf : Milestone.FirstRoot;
+                var had = field == StageDate.FirstLeaf ? propagation.FirstLeafOn is not null : propagation.FirstRootOn is not null;
+                await PropagationService.RecordMilestoneAsync(propagation, milestone, Labels.For(propagation), day);
+                if (!had)
+                {
+                    moment = field == StageDate.FirstLeaf
+                        ? new(F(Strings.Propagations.MomentFirstLeaf, propagation.DaysToFirstLeaf ?? 0), propagation.DisplayName)
+                        : new(F(Strings.Propagations.MomentFirstRoot, propagation.DaysToFirstRoot ?? 0), propagation.DisplayName);
+                }
+            }
+            message = null;
+            editingDate = StageDate.None;
+            historyVersion++;
+            await LoadAsync();
+        }
+        catch (InvalidOperationException ex)
+        {
+            message = ex.Message;
+            editingDate = StageDate.None;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task ClearDateAsync(StageDate field)
     {
         if (propagation is null)
             return;
         busy = true;
         try
         {
-            var hadFirstLeaf = propagation.FirstLeafOn is not null;
-            await PropagationService.RecordMilestoneAsync(propagation, Milestone.FirstLeaf, Labels.For(propagation), sawLeafDay);
-            if (!hadFirstLeaf && propagation.FirstLeafOn is not null && propagation.DaysToFirstLeaf is { } leafDays)
-                moment = new(F(Strings.Propagations.MomentFirstLeaf, leafDays), propagation.DisplayName);
+            switch (field)
+            {
+                case StageDate.FirstGerminated:
+                    propagation.FirstGerminatedOn = null;
+                    break;
+                case StageDate.FirstRoot:
+                    propagation.FirstRootOn = null;
+                    break;
+                default:
+                    propagation.FirstLeafOn = null;
+                    break;
+            }
+            await Repository.SaveAsync(propagation);
             message = null;
+            editingDate = StageDate.None;
             historyVersion++;
-            askLeafDay = false;
-            stageView = StageView.None;
-        }
-        catch (InvalidOperationException ex)
-        {
-            message = ex.Message;
-            askLeafDay = false;
-            stageView = StageView.None;
+            await LoadAsync();
         }
         finally
         {

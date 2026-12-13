@@ -467,6 +467,11 @@ h1 {
     margin: 0;
 }
 
+/* The count of a list never breaks into three lines beside the title */
+.page-heading .page-count {
+    white-space: nowrap;
+}
+
 /* Round "add" button floating above the bottom navigation, and above a banner when one shows */
 main.app-content.with-banner .fab {
     bottom: calc(var(--pa-nav-bottom) + 4.5rem);
@@ -3151,7 +3156,7 @@ main.app-content:has(.bulk-bar, .pass-progress) ~ .first-sync-banner {
     color: var(--pa-green-dark);
 }
 
-/* On a phone the plant's details open from one whole-row button, in place of a Details link */
+/* On a phone a plant's or a propagation's details open from one whole-row button */
 .plant-about-row {
     display: flex;
     align-items: center;
@@ -3342,7 +3347,7 @@ main.app-content:has(.bulk-bar, .pass-progress) ~ .first-sync-banner {
     margin-bottom: 1.75rem;
 }
 
-/* On a phone the details wait behind the Details link. A wide screen shows them, see below. */
+/* On a phone the details wait behind the About row. A wide screen shows them, see below. */
 .profile-details:not(.open) {
     display: none;
 }

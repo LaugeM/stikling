@@ -254,7 +254,7 @@ Safe-area insets are respected everywhere it matters: the header pads for the no
 
 Vertical rhythm runs on a rem scale of 0.3, 0.5, 0.75, 1, 1.25 and 1.75. Sections separate at 1.75rem, cards at 1rem, list rows at 0.6rem.
 
-There are two breakpoints. At 48rem the detail hero stops bleeding to the screen edges and gains a radius. At 64rem the layout goes wide, as above, and a propagation's page takes a third column at 96rem. A plant's page stays at two columns whatever the width. Everything else is fluid. Lists reserve 5rem of trailing padding so the add button never covers the last row.
+There are two breakpoints. At 48rem the detail hero stops bleeding to the screen edges and gains a radius. At 64rem the layout goes wide, as above. Both a plant's page and a propagation's page stay at two columns whatever the width. Everything else is fluid. Lists reserve 5rem of trailing padding so the add button never covers the last row.
 
 ### Named Rules
 

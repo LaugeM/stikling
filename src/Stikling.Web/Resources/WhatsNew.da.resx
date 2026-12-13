@@ -447,4 +447,10 @@
   <data name="Dec2026AddForms" xml:space="preserve">
     <value>Når du tilføjer en plante, vælger du nu rummet lige efter navnet, og lyset ligger under "Flere detaljer". En ny stikling starter med hvad den er, og spørger først om sælger når du beder om det. Hurtig tilføjelse kan sætte ét rum for alle planterne og viser knappen fra start.</value>
   </data>
+  <data name="Dec2026Cuttings" xml:space="preserve">
+    <value>En stiklings side ligner nu en plantes: én række åbner fakta på en telefon, og "Rediger", "Del" og "Slet" ligger i prikmenuen uanset om den stadig er i gang eller er færdig. Trinknappen viser næste skridt, fx "Slår rødder?", og datoerne for første rod, blad og spiring kan rettes direkte i trin-vinduet.</value>
+  </data>
+  <data name="Dec2026BreedingTabs" xml:space="preserve">
+    <value>Krydsningslog, frøpartier og pollen deler nu én række faner i samme bredde, så du skifter mellem dem med ét tryk. Overskriften på Stiklinger fylder én linje med resten under "Mere", og batches i et forsøg viser hvad der adskiller dem, fx "Knold · Stuen".</value>
+  </data>
 </root>
