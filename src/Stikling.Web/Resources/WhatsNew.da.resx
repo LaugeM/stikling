@@ -444,4 +444,7 @@
   <data name="Dec2026Today" xml:space="preserve">
     <value>"I dag" er blevet roligere: én knap til at starte runden, knapperne "Vandet" og "Stadig fugtig" på hver plante i stedet for ikoner, "Fortryd" efter et flueben og ugen som syv dage ved siden af hinanden.</value>
   </data>
+  <data name="Dec2026PestCasePage" xml:space="preserve">
+    <value>Sager om skadedyr er lettere at overskue: på en bred skærm får planterne og naboerne den brede kolonne, naboerne ligger bag én "Tjek naboerne"-række, og du kan lave og starte en behandlingsplan direkte på sagen.</value>
+  </data>
 </root>

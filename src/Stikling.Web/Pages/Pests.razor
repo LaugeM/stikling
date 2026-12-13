@@ -110,11 +110,15 @@ else
     </div>
 }
 
-<IfCan Edit>
-<a class="fab" href="pests/new" aria-label="@Strings.Pests.OpenPestCase" title="@Strings.Pests.OpenPestCase">
-    <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Plus</svg>
-</a>
-</IfCan>
+@* The empty state already has the "Open a case" button, so the page only gets a fab once there is something to add to *@
+@if (views.Count > 0 || problems.Count > 0)
+{
+    <IfCan Edit>
+    <a class="fab" href="pests/new" aria-label="@Strings.Pests.OpenPestCase" title="@Strings.Pests.OpenPestCase">
+        <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Plus</svg>
+    </a>
+    </IfCan>
+}
 
 @code {
     [CascadingParameter]
@@ -167,14 +171,15 @@ else
         $"{ProblemText.Signs(item.Problem.KnownSigns)} · {ProblemText.Duration(ProblemText.DaysLasted(item.Problem, Today))}"
         + (item.Trend is { } trend ? $" · {ProblemText.Trend(trend).ToLowerInvariant()}" : "");
 
-    private RenderFragment Card(PestCaseView view) => @<a class="item-card" href="pests/@view.Case.Id">
+    private RenderFragment Card(PestCaseView view) => @<a class="item-card pest-card" href="pests/@view.Case.Id">
         <div class="item-thumb @(view.Case.IsOpen ? "alert" : null)" aria-hidden="true">
             <svg viewBox="0 0 24 24">@Icons.Pest</svg>
         </div>
         <div class="item-text">
             <div class="item-name">@Labels.For(view.Case.Pest)</div>
             <div class="item-meta">
-                @if (view.Case.IsOpen)
+                @* "In treatment" next to "no treatment yet" would contradict itself, so it waits for the first treatment *@
+                @if (view.Case.IsOpen && !(view.Untreated && view.Case.Status == PestCaseStatus.Active))
                 {
                     <span class="badge stage-badge">@Labels.For(view.Case.Status)</span>
                 }

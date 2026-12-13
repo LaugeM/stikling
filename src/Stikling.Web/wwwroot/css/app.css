@@ -345,6 +345,30 @@ h1 {
     --bs-btn-disabled-color: #2a0d0a;
 }
 
+/* The active "Seen here" button on a pest case: pest red, since green would read as "all clear".
+   White on the light red, and dark ink on the dark-mode red, both stay above 4.5:1. */
+.btn-pest-seen {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: var(--pa-alert);
+    --bs-btn-border-color: var(--pa-alert);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: color-mix(in srgb, var(--pa-alert) 85%, black);
+    --bs-btn-hover-border-color: color-mix(in srgb, var(--pa-alert) 85%, black);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: color-mix(in srgb, var(--pa-alert) 85%, black);
+    --bs-btn-active-border-color: color-mix(in srgb, var(--pa-alert) 85%, black);
+    --bs-btn-disabled-bg: var(--pa-alert);
+    --bs-btn-disabled-border-color: var(--pa-alert);
+    min-height: 2.75rem;
+}
+
+:root[data-bs-theme="dark"] .btn-pest-seen {
+    --bs-btn-color: #2a0d0a;
+    --bs-btn-hover-color: #2a0d0a;
+    --bs-btn-active-color: #2a0d0a;
+    --bs-btn-disabled-color: #2a0d0a;
+}
+
 .btn-outline-danger {
     --bs-btn-color: var(--pa-alert);
     --bs-btn-border-color: var(--pa-alert);
@@ -696,6 +720,13 @@ a.item-card:active {
 /* A line that is the point of the row, like a watering reminder, wraps instead */
 .item-card .item-meta.wraps {
     white-space: normal;
+}
+
+/* A pest card on a wide screen has room for the whole line, so the found date wraps instead of clipping */
+@media (min-width: 64rem) {
+    .pest-card .item-meta {
+        white-space: normal;
+    }
 }
 
 .item-card .item-meta > * + * {
@@ -1415,9 +1446,21 @@ img.framed {
 }
 
 .detail-actions {
-    display: flex;
-    gap: 0.5rem;
     margin-bottom: 1rem;
+}
+
+/* The secondary actions wrap in a tidy row under the primary one, and every button keeps a full-size tap area */
+.detail-actions .btn,
+.detail-actions a.btn {
+    min-height: 2.75rem;
+}
+
+.detail-actions-secondary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
 }
 
 /* A short line after an action on a detail page, like "Treatment logged." */
@@ -1692,6 +1735,51 @@ img.framed {
     border-radius: 0.6rem;
     font-weight: 600;
     text-decoration: none;
+}
+
+/* One whole-width row that folds a list open and shut, like the neighbours of a pest case */
+.fold-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    min-height: 3rem;
+    margin-bottom: 0.25rem;
+    padding: 0.6rem 0.9rem;
+    background: var(--pa-bg);
+    border: 1px solid var(--pa-border);
+    border-radius: 0.75rem;
+    color: var(--pa-text);
+    font-family: var(--pa-font-display);
+    font-weight: 600;
+    text-align: start;
+}
+
+.fold-row::after {
+    content: "";
+    flex: none;
+    width: 0.55rem;
+    height: 0.55rem;
+    margin: 0 0.15rem 0 auto;
+    border-right: 2px solid var(--pa-muted);
+    border-bottom: 2px solid var(--pa-muted);
+    transform: rotate(-45deg);
+    transition: transform 0.2s ease-out;
+}
+
+.fold-row[aria-expanded="true"]::after {
+    transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fold-row::after {
+        transition: none;
+    }
+}
+
+.fold-hint {
+    margin: 0.25rem 0 0.5rem;
+    font-size: 0.9rem;
 }
 
 .pest-due {
@@ -4535,13 +4623,13 @@ main.app-content.with-tour.tour-closing {
     }
 }
 
-/* A pest case or a problem on a wide screen: the case and its facts on the left, the updates beside
-   them. The markup keeps the phone order, so the updates are placed in the second column and span
-   the rows of the first. */
+/* A pest case, problem or order on a wide screen: the summary and facts in the narrow left column,
+   and the long lists or updates beside them. PestCaseDetail wraps its two columns in .case-overview
+   and .case-main; ProblemDetail and OrderDetail place their right column with .case-side. */
 @media (min-width: 64rem) {
     .case-layout {
         display: grid;
-        grid-template-columns: clamp(16rem, 32%, 22rem) minmax(0, 1fr);
+        grid-template-columns: clamp(18rem, 32%, 24rem) minmax(0, 1fr);
         /* The last, flexible row takes whatever height the updates need beyond the left column's cards,
            so a long history doesn't spread those cards apart */
         grid-template-rows: repeat(20, auto) 1fr;
@@ -4549,14 +4637,35 @@ main.app-content.with-tour.tour-closing {
         align-items: start;
     }
 
-    .case-layout > * {
+    .case-layout > *,
+    .case-overview {
         grid-column: 1;
         min-width: 0;
     }
 
-    .case-layout > .case-side {
+    .case-layout > .case-side,
+    .case-main {
         grid-column: 2;
         grid-row: 1 / -1;
+        min-width: 0;
+    }
+
+    /* The plant and neighbour rows flow into columns of at least 20rem, so a dense wide screen uses
+       the space and a plant name doesn't wrap over three lines */
+    .case-main .neighbour-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+        column-gap: 1.5rem;
+    }
+
+    .case-main .neighbour-list li {
+        border: 1px solid var(--bs-border-color);
+        border-radius: 0.6rem;
+        padding: 0.5rem 0.75rem;
+    }
+
+    .case-main .neighbour-list li:first-child {
+        border-top: 1px solid var(--bs-border-color);
     }
 }
 

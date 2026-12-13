@@ -10,142 +10,16 @@
 <BackLink Href="pests" Text="@Strings.Pests.PestsTitle" />
 <h1>@Strings.Pests.PlansTitle</h1>
 
-<p class="settings-hint">@Strings.Pests.PlansIntro</p>
-
-@if (errors.Count > 0)
+@* The intro says the same as the empty state below, so it only shows once there are plans *@
+@if (plans.Count > 0)
 {
-    <div class="alert alert-danger" role="alert">
-        @foreach (var error in errors)
-        {
-            <div>@error</div>
-        }
-    </div>
+    <p class="settings-hint">@Strings.Pests.PlansIntro</p>
 }
 
 @if (draft is not null)
 {
-    <section class="settings-section supply-form">
-        <h2>@(editing ? Strings.Pests.PlansEditPlan : Strings.Pests.PlansAddAPlan)</h2>
-
-        <div class="mb-3">
-            <label class="form-label" for="plan-name">@Strings.Pests.PlansName</label>
-            <input id="plan-name" class="form-control" placeholder="@Strings.Pests.PlansNamePlaceholder" autocomplete="off"
-                   value="@draft.Name" @oninput="e => draft.Name = e.Value?.ToString()" />
-        </div>
-
-        <div class="mb-3">
-            <div class="form-label">@Strings.Pests.PlansSteps</div>
-
-            <ol class="plan-steps">
-                @for (var i = 0; i < draft.Steps.Count; i++)
-                {
-                    var index = i;
-                    var step = draft.Steps[index];
-                    <li class="plan-step">
-                        <div class="plan-step-head">
-                            <div class="plan-step-days">
-                                @if (index == 0)
-                                {
-                                    <span class="plan-first">@Strings.Pests.PlansFirstStep</span>
-                                }
-                                else
-                                {
-                                    <label class="form-label" for="@($"plan-days-{index}")">@Strings.Pests.PlansDaysAfter</label>
-                                    <input id="@($"plan-days-{index}")" type="number" min="1" inputmode="numeric"
-                                           class="form-control" value="@step.DaysAfter"
-                                           @onchange="e => SetDays(step, e.Value?.ToString())" />
-                                }
-                            </div>
-                            <div class="plan-tools">
-                                <button type="button" class="plan-tool" disabled="@(index == 0)"
-                                        aria-label="@(F(Strings.Pests.PlansMoveUp, index + 1))" title="@(F(Strings.Pests.PlansMoveUp, index + 1))"
-                                        @onclick="() => MoveUp(index)">▲</button>
-                                <button type="button" class="plan-tool" disabled="@(index == draft.Steps.Count - 1)"
-                                        aria-label="@(F(Strings.Pests.PlansMoveDown, index + 1))" title="@(F(Strings.Pests.PlansMoveDown, index + 1))"
-                                        @onclick="() => MoveDown(index)">▼</button>
-                                <button type="button" class="plan-tool remove" aria-label="@(F(Strings.Pests.PlansRemoveStep, index + 1))" title="@(F(Strings.Pests.PlansRemoveStep, index + 1))"
-                                        @onclick="() => Remove(index)"><svg class="x-icon" viewBox="0 0 24 24" aria-hidden="true">@Icons.Close</svg></button>
-                            </div>
-                        </div>
-
-                        @if (recipes.Count > 0)
-                        {
-                            <div class="chip-row mb-2" role="group" aria-label="@(F(Strings.Pests.PlansRecipesForStep, index + 1))">
-                                @foreach (var recipe in recipes)
-                                {
-                                    <button type="button" class="chip @(step.RecipeId == recipe.Id ? "picked" : null)"
-                                            aria-pressed="@(step.RecipeId == recipe.Id ? "true" : "false")"
-                                            @onclick="() => Pick(step, recipe)">@recipe.Name</button>
-                                }
-                            </div>
-                        }
-
-                        <div class="mb-2">
-                            <label class="form-label" for="@($"plan-what-{index}")">@Strings.Pests.PlansWhat</label>
-                            <input id="@($"plan-what-{index}")" class="form-control" autocomplete="off"
-                                   placeholder="@Strings.Pests.PlansWhatPlaceholder" value="@step.What"
-                                   @oninput="e => TypeWhat(step, e.Value?.ToString())" />
-                        </div>
-
-                        <div>
-                            <label class="form-label" for="@($"plan-note-{index}")">@Strings.Pests.SheetNote</label>
-                            <input id="@($"plan-note-{index}")" class="form-control" autocomplete="off"
-                                   placeholder="@Strings.Pests.PlansNotePlaceholder" value="@step.Notes"
-                                   @oninput="e => step.Notes = e.Value?.ToString()" />
-                        </div>
-                    </li>
-                }
-            </ol>
-
-            <button type="button" class="btn btn-outline-primary btn-sm" @onclick="AddStep">@Strings.Pests.PlansAddStep</button>
-        </div>
-
-        <div class="mb-3">
-            <label class="form-check">
-                <input type="checkbox" class="form-check-input" id="plan-repeat"
-                       checked="@(draft.RepeatAfterDays is not null)" @onchange="e => SetRepeats((bool)(e.Value ?? false))" />
-                <span class="form-check-label">@Strings.Pests.PlansRepeat</span>
-            </label>
-            @if (draft.RepeatAfterDays is { } repeatDays)
-            {
-                <div class="plan-step-days mt-2">
-                    <label class="form-label" for="plan-repeat-days">@Strings.Pests.PlansRepeatDays</label>
-                    <input id="plan-repeat-days" type="number" min="1" inputmode="numeric"
-                           class="form-control" value="@repeatDays"
-                           @onchange="e => SetRepeatDays(e.Value?.ToString())" />
-                </div>
-            }
-        </div>
-
-        <div class="mb-3">
-            <label class="form-label" for="plan-notes">@Strings.Pests.CaseEditNotes</label>
-            <textarea id="plan-notes" class="form-control" rows="2"
-                      placeholder="@Strings.Pests.PlansNotesPlaceholder" @bind="draft.Notes"></textarea>
-        </div>
-
-        <div class="form-actions">
-            <button type="button" class="btn btn-primary" disabled="@busy" @onclick="SaveAsync">
-                @(editing ? Strings.Pests.PlansSaveChanges : Strings.Pests.PlansAddPlan)
-            </button>
-            <button type="button" class="btn btn-link" @onclick="Cancel">@Strings.Common.Cancel</button>
-            @if (editing)
-            {
-                <button type="button" class="btn btn-link text-danger" @onclick="() => confirming = draft.Id">@Strings.Common.Delete</button>
-            }
-        </div>
-
-        @if (editing && confirming == draft.Id)
-        {
-            <div class="plan-confirm">
-                <p>@F(Strings.Pests.PlansDeleteConfirm, draft.Name)</p>
-                <div class="care-actions">
-                    <button type="button" class="btn btn-danger btn-sm" disabled="@busy"
-                            @onclick="() => DeleteAsync(draft)">@Strings.Common.Delete</button>
-                    <button type="button" class="btn btn-link btn-sm" @onclick="() => confirming = null">@Strings.Common.Cancel</button>
-                </div>
-            </div>
-        }
-    </section>
+    <TreatmentPlanForm Draft="draft" Recipes="recipes" Editing="editing" Busy="busy" Errors="errors"
+                       OnSave="SaveAsync" OnCancel="Cancel" OnDelete="() => DeleteAsync(draft)" />
 }
 else
 {
@@ -211,7 +85,6 @@ else
 
     private TreatmentPlan? draft;
     private bool editing;
-    private Guid? confirming;
 
     protected override Task OnInitializedAsync() => LoadAsync();
 
@@ -238,83 +111,10 @@ else
             : what;
     }
 
-    private void AddStep()
-    {
-        // A new step defaults to a week after the one before; the first is always the start day
-        draft!.Steps.Add(new PlanStep { DaysAfter = draft.Steps.Count == 0 ? 0 : 7 });
-    }
-
-    // Ticking it starts at the gap the last step had, since that is how often the plan was already treating
-    private void SetRepeats(bool repeats)
-    {
-        var last = draft!.Steps.Count > 1 ? draft.Steps[^1].DaysAfter : 0;
-        draft.RepeatAfterDays = repeats ? (last > 0 ? last : 4) : null;
-    }
-
-    private void SetRepeatDays(string? value)
-    {
-        if (int.TryParse(value, out var days))
-            draft!.RepeatAfterDays = days;
-    }
-
-    private void SetDays(PlanStep step, string? value)
-    {
-        if (int.TryParse(value, out var days))
-            step.DaysAfter = days;
-    }
-
-    private void Pick(PlanStep step, TreatmentRecipe recipe)
-    {
-        if (step.RecipeId == recipe.Id)
-        {
-            step.RecipeId = null;
-            return;
-        }
-
-        step.RecipeId = recipe.Id;
-        step.What = recipe.Name?.Trim();
-    }
-
-    // Typing something else means it's no longer the recipe
-    private void TypeWhat(PlanStep step, string? value)
-    {
-        step.What = value;
-        if (step.RecipeId is { } id && recipes.FirstOrDefault(r => r.Id == id)?.Name?.Trim() != value?.Trim())
-            step.RecipeId = null;
-    }
-
-    // The first step is always the start day, whichever step ends up there
-    private void MoveUp(int index)
-    {
-        draft!.MoveUp(index);
-        FixFirst();
-    }
-
-    private void MoveDown(int index)
-    {
-        draft!.MoveDown(index);
-        FixFirst();
-    }
-
-    private void Remove(int index)
-    {
-        draft!.Steps.RemoveAt(index);
-        FixFirst();
-    }
-
-    private void FixFirst()
-    {
-        if (draft!.Steps.Count > 0)
-            draft.Steps[0].DaysAfter = 0;
-        foreach (var step in draft.Steps.Skip(1).Where(s => s.DaysAfter < 1))
-            step.DaysAfter = 7;
-    }
-
     private void StartNew()
     {
         editing = false;
         errors = [];
-        confirming = null;
         draft = new TreatmentPlan { Steps = [new PlanStep()] };
     }
 
@@ -322,7 +122,6 @@ else
     {
         editing = true;
         errors = [];
-        confirming = null;
         draft = plan.Copy();
     }
 
@@ -330,7 +129,6 @@ else
     {
         draft = null;
         editing = false;
-        confirming = null;
         errors = [];
     }
 

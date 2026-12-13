@@ -1051,7 +1051,7 @@
     <value>Hvad betyder "Tjek naboerne"?</value>
   </data>
   <data name="CheckNeighboursMeanA1" xml:space="preserve">
-    <value>Når en sag gælder planter du har valgt, viser sagen de andre planter i de samme rum, fordi skadedyr spreder sig til planter der står tæt. Ved hver står der hvornår den sidst blev tjekket. &lt;em&gt;Ren&lt;/em&gt; logger et tjek på den, og &lt;em&gt;Føj til sagen&lt;/em&gt; tager den med i sagen.</value>
+    <value>Når en sag gælder planter du har valgt, viser sagen de andre planter i de samme rum, fordi skadedyr spreder sig til planter der står tæt. Ved hver står der hvornår den sidst blev tjekket. &lt;em&gt;Intet fundet&lt;/em&gt; logger et tjek på den, og &lt;em&gt;Føj til sagen&lt;/em&gt; tager den med i sagen.</value>
   </data>
   <data name="DifferenceBetweenTreatingWatchingQ" xml:space="preserve">
     <value>Hvad er forskellen på at behandle og at holde øje?</value>
@@ -1138,7 +1138,7 @@
     <value>Kan jeg følge en række behandlinger, fx at sprøjte to gange og så rovmider?</value>
   </data>
   <data name="FollowSetTreatmentsLikeSprayingA1" xml:space="preserve">
-    <value>Ja, med en behandlingsplan. På siden &lt;em&gt;Behandlingsplaner&lt;/em&gt; på Mere tilføjer du trinene i rækkefølge. Hvert trin efter det første siger hvor mange dage efter det forrige trin det kommer, og hvad det bruger: en af dine behandlingsopskrifter eller det du selv skriver. Vil du bruge en plan, åbner du en sag og trykker på &lt;em&gt;Følg en plan&lt;/em&gt;, eller du vælger planen når du opretter sagen. Det første trin skal gøres den dag du starter.</value>
+    <value>Ja, med en behandlingsplan. På siden &lt;em&gt;Behandlingsplaner&lt;/em&gt; på Mere tilføjer du trinene i rækkefølge. Hvert trin efter det første siger hvor mange dage efter det forrige trin det kommer, og hvad det bruger: en af dine behandlingsopskrifter eller det du selv skriver. Vil du bruge en plan, åbner du en sag og trykker på &lt;em&gt;Følg en plan&lt;/em&gt;, eller du vælger planen når du opretter sagen. Har du ingen planer endnu, kan du trykke på &lt;em&gt;Lav en behandlingsplan&lt;/em&gt; på sagen og starte den med det samme. Det første trin skal gøres den dag du starter.</value>
   </data>
   <data name="FollowSetTreatmentsLikeSprayingA2" xml:space="preserve">
     <value>Mens planen kører, viser I dag og sagen det næste trin. &lt;em&gt;Log&lt;/em&gt; det når det er gjort, &lt;em&gt;Spring over&lt;/em&gt; hvis du ikke vil gøre det, eller &lt;em&gt;Flyt&lt;/em&gt; det til en senere dag. Det næste trin tæller fra den dag det forrige blev gjort eller sprunget over, så en sprøjtning der kommer for sent, rykker resten med. En behandling du logger uden for planen, fx en ekstra sprøjtning, rykker den ikke videre. Efter sidste trin spørger I dag om du vil holde øje med sagen eller fortsætte behandlingen. Fortsætter du, kører sagen videre med sit interval. Til skadedyr der kræver flere runder, kan en plan også starte forfra efter sidste trin. Sæt flueben ved &lt;em&gt;Start forfra efter sidste trin&lt;/em&gt; på planen. Så viser I dag og sagen hvilken runde den er i, og planen bliver ved med at gå rundt, til du begynder at holde øje med sagen eller markerer den som løst. Du kan også stoppe en plan fra sagen når som helst.</value>
