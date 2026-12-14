@@ -102,12 +102,19 @@ public sealed record Guide(
     IReadOnlyList<GuideBlock> Blocks,
     IReadOnlyList<GuideSource> Sources)
 {
+    /// <summary>
+    /// The title of the guide's plain HTML page on the live site, which search results show. It says more than the
+    /// title in the app, since it has to stand on its own there.
+    /// </summary>
+    public string StaticTitleKey => "Static" + TitleKey;
+
     /// <summary>Every key of text this guide uses, so a test can check each has an English and a Danish text.</summary>
     public IEnumerable<string> Keys
     {
         get
         {
             yield return TitleKey;
+            yield return StaticTitleKey;
             yield return RowKey;
             yield return LeadKey;
             yield return LinkKey;
@@ -117,6 +124,9 @@ public sealed record Guide(
                 yield return key;
         }
     }
+
+    /// <summary>Every photo in the guide, in the order they are shown.</summary>
+    public IEnumerable<GuidePhoto> Photos => Blocks.SelectMany(Flatten).OfType<GuidePhotos>().SelectMany(p => p.Photos);
 
     private static IEnumerable<GuideBlock> Flatten(GuideBlock block) => block switch
     {

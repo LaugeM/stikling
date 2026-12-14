@@ -48,6 +48,14 @@
     <value>What happens to what you put into Stikling, with and without an account.</value>
     <comment>Shown by search engines for the Privacy page.</comment>
   </data>
+  <data name="StaticGuidesTitle" xml:space="preserve">
+    <value>Houseplant guides: cuttings, soil and pests</value>
+    <comment>Title of the Guides page in a browser tab and in search results. " · Stikling" is added after it.</comment>
+  </data>
+  <data name="StaticGuidesDescription" xml:space="preserve">
+    <value>Short guides to taking cuttings, semi-hydro, wick watering, soil mixes, houseplant pests and plant groups from aroids to orchids. Each one lists its sources.</value>
+    <comment>Shown by search engines for the Guides page.</comment>
+  </data>
   <data name="ShellOpening" xml:space="preserve">
     <value>Opening Stikling</value>
     <comment>Under the icon while the app starts, for someone who has been here before.</comment>
@@ -265,6 +273,9 @@
   </data>
   <data name="FooterHelp" xml:space="preserve">
     <value>Help</value>
+  </data>
+  <data name="FooterGuides" xml:space="preserve">
+    <value>Guides</value>
   </data>
   <data name="FooterPrivacy" xml:space="preserve">
     <value>Privacy</value>

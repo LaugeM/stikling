@@ -1,7 +1,9 @@
-// Renders the app's Help, Privacy and Deletion pages and the front page to plain HTML, so the live site can serve
-// them as pages that search engines, AI tools and sign-in providers can read without running the app. It does so
-// once for each language that is ready, into <output folder>/<code>/: help.html, privacy.html, deletion.html and
-// front.html, plus text.json with the titles, descriptions and the text around the app in index.html. It also
+// Renders the app's Help, Privacy, Deletion and Guides pages, each guide and the front page to plain HTML, so the live
+// site can serve them as pages that search engines, AI tools and sign-in providers can read without running the app.
+// It does so once for each language that is ready, into <output folder>/<code>/: help.html, privacy.html,
+// deletion.html, guides.html, guides/<id>.html for each guide and front.html, plus text.json with the titles,
+// descriptions and the text around the app in index.html, and guides.json with each guide's title, description and
+// first photo. It also
 // writes <output folder>/languages.json, the ready languages in order. The deploy runs it before
 // prepare-pages.py, which puts the HTML into the pages of the site, the sitemap and llms.txt.
 // Run from the repository root: dotnet run tools/static-pages/render.cs -- <output folder>
@@ -10,6 +12,7 @@
 #:property PublishAot=false
 
 using System.Globalization;
+using System.Reflection;
 using System.Text.Json;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
@@ -17,6 +20,10 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.JSInterop;
+using Stikling.Core.Guides;
+using Stikling.Core.Pests;
+using Stikling.Core.Plants;
+using Stikling.Core.Propagations;
 using Stikling.Core.Settings;
 using Stikling.Web.Pages;
 using Stikling.Web.StaticPages;
@@ -40,6 +47,11 @@ services.AddSingleton<DeviceFiles>();
 services.AddSingleton<PageScripts>();
 services.AddSingleton(AccountSettings.From(config, isDevelopment: false));
 services.AddSingleton<AccountService>();
+// A guide only reads these when it was opened from a plant, a cutting or a pest case (?from=), which a plain
+// page never is. A read arriving here is a mistake.
+services.AddSingleton(NoRepository.Of<IPlantRepository>());
+services.AddSingleton(NoRepository.Of<IPropagationRepository>());
+services.AddSingleton(NoRepository.Of<IPestCaseRepository>());
 await using var provider = services.BuildServiceProvider();
 
 await using var renderer = new HtmlRenderer(provider, NullLoggerFactory.Instance);
@@ -59,6 +71,20 @@ foreach (var language in ready)
     await Render<Privacy>(folder, "privacy.html");
     await Render<Deletion>(folder, "deletion.html");
     await Render<FrontPage>(folder, "front.html");
+    await Render<GuidesIndex>(folder, "guides.html");
+    Directory.CreateDirectory(Path.Combine(folder, "guides"));
+    foreach (var guide in GuideBook.All)
+        await Render<GuidePage>(folder, $"guides/{guide.Id}.html", new() { [nameof(GuidePage.GuideId)] = guide.Id });
+    File.WriteAllText(Path.Combine(folder, "guides.json"), JsonSerializer.Serialize(
+        GuideBook.All.Select(guide => new
+        {
+            id = guide.Id,
+            title = GuideLinks.Text(guide.StaticTitleKey),
+            headline = GuideLinks.Text(guide.TitleKey),
+            description = GuideLinks.Text(guide.LeadKey),
+            image = guide.Photos.FirstOrDefault() is { } photo ? $"img/guides/{photo.File}" : null
+        }),
+        new JsonSerializerOptions { WriteIndented = true }));
     File.WriteAllText(Path.Combine(folder, "text.json"), JsonSerializer.Serialize(StaticPageText.Current(), new JsonSerializerOptions { WriteIndented = true }));
 }
 
@@ -66,10 +92,10 @@ File.WriteAllText(Path.Combine(args[0], "languages.json"),
     JsonSerializer.Serialize(ready.Select(l => new { code = l.Code, name = l.NativeName }), new JsonSerializerOptions { WriteIndented = true }));
 return 0;
 
-async Task Render<TPage>(string folder, string name) where TPage : IComponent
+async Task Render<TPage>(string folder, string name, Dictionary<string, object?>? parameters = null) where TPage : IComponent
 {
     var html = await renderer.Dispatcher.InvokeAsync(async () =>
-        (await renderer.RenderComponentAsync<TPage>()).ToHtmlString());
+        (await renderer.RenderComponentAsync<TPage>(ParameterView.FromDictionary(parameters ?? []))).ToHtmlString());
     var path = Path.Combine(folder, name);
     File.WriteAllText(path, html);
     Console.WriteLine($"Rendered {typeof(TPage).Name} to {path}");
@@ -89,4 +115,13 @@ sealed class NoJSRuntime : IJSRuntime
 sealed class StaticNavigationManager : NavigationManager
 {
     public StaticNavigationManager() => Initialize("https://stikling.app/", "https://stikling.app/");
+}
+
+// Stands in for a repository the pages ask for but never read on a plain page
+class NoRepository : DispatchProxy
+{
+    public static T Of<T>() where T : class => Create<T, NoRepository>();
+
+    protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) =>
+        throw new InvalidOperationException($"The static page read {targetMethod?.DeclaringType?.Name}.{targetMethod?.Name}");
 }

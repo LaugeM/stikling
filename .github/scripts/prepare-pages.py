@@ -6,9 +6,11 @@ also changes its SHA-256 hash, and the PWA service worker refuses to cache files
 hash doesn't match service-worker-assets.js, so the hash is updated there too (and for sitemap.xml).
 
 It also writes the pages search engines and AI tools read without running the app. For each ready language
-(English at the root, the others under /<code>/, like /da/) that is the front page and help.html, privacy.html
-and deletion.html, made from the folder tools/static-pages/render.cs renders them to. Every page links to the
-same page in the other languages, the sitemap lists them all, and llms.txt is built from the English Help.
+(English at the root, the others under /<code>/, like /da/) that is the front page, help.html, privacy.html,
+deletion.html, the list of guides in guides/index.html and each guide in guides/<id>.html, made from the folder
+tools/static-pages/render.cs renders them to. Every page links to the same page in the other languages, and the
+sitemap lists them all. llms.txt is the short description of Stikling next to this script, and llms-full.txt adds
+the English Help to it.
 
 Usage: python prepare-pages.py <wwwroot dir> <base path, e.g. / or /stikling/> <rendered pages dir>
 """
@@ -24,6 +26,9 @@ from html.parser import HTMLParser
 
 SITE = "https://stikling.app/"
 PAGES = ("help", "privacy", "deletion")
+# The list of guides is a folder's index page, since the guides are in a folder of the same name. GitHub Pages sends
+# /guides on to /guides/, so that is the address every link and the sitemap use.
+GUIDES = "guides/"
 
 # Set by main() from its arguments, and read by the functions below
 root = None
@@ -31,6 +36,7 @@ template = ""
 languages = []
 codes = []
 texts = {}
+guides = {}  # The guides of each language, as tools/static-pages/render.cs lists them in guides.json
 CLERK = API = SENTRY = ""
 
 
@@ -38,7 +44,8 @@ def prefix(code):
     return "" if code == "en" else f"{code}/"
 
 
-# The address of a page, relative to the base href. name is "" for the front page, else help, privacy or deletion.
+# The address of a page, relative to the base href. name is "" for the front page, else help, privacy, deletion,
+# guides/ or guides/<id>.
 def local_href(code, name):
     return (prefix(code) + name) or "."
 
@@ -57,20 +64,50 @@ def plain_characters(text):
     )
 
 
-# Links to the app's own pages stay in the language of the page: help, privacy and deletion, and the front page.
-# Anything else, like the link to Settings, goes to the app, which picks its language itself.
-def keep_in_language(text, code):
-    if code == "en":
-        return text
-    text = re.sub(
-        r'href="(help|privacy|deletion)((?:#[^"]*)?)"',
-        lambda m: f'href="{prefix(code)}{m.group(1)}{m.group(2)}"',
-        text,
-    )
-    return re.sub(r'href="(?:\.|\./)?"', f'href="{prefix(code)}"', text)
+# The pages that are served as plain HTML, by name, in the order the sitemap lists them
+def static_names():
+    return ["", *PAGES, GUIDES, *(GUIDES + guide["id"] for guide in guides["en"])]
 
 
-# Visitors from a search land on the static pages, so a link back to Settings means nothing to them yet
+# The page a link in the app goes to, as the name of a page served as plain HTML and the #topic after it, or None
+# when it goes to a page that only the app has, like Settings
+def static_target(href):
+    path, mark, topic = href.partition("#")
+    path = re.sub(r"^\./", "", path)
+    if path in ("", "."):
+        name = ""
+    elif path in ("guides", GUIDES):
+        name = GUIDES
+    elif path in static_names():
+        name = path
+    else:
+        return None
+    return name, mark + topic
+
+
+# Links to the pages served as plain HTML stay in the language of the page. A link to a page only the app has, like
+# Settings or Pots, would find nothing here, so it is left as its text. Links to other sites and to a topic on the
+# same page stay as they are.
+def static_links(text, code):
+    def link(match):
+        href = re.search(r'\shref="([^"]*)"', match.group("attrs"))
+        if not href:
+            return match.group(0)
+        value = htmllib.unescape(href.group(1))
+        if "://" in value or value.startswith(("mailto:", "#")):
+            return match.group(0)
+        target = static_target(value)
+        if target is None:
+            return match.group("text")
+        name, topic = target
+        new = attribute(local_href(code, name) + topic)
+        return match.group(0).replace(href.group(0), f' href="{new}"', 1)
+
+    return re.sub(r"<a\b(?P<attrs>[^>]*)>(?P<text>.*?)</a>", link, text, flags=re.S)
+
+
+# Visitors from a search land on the static pages, so a link back to Settings means nothing to them yet. A guide
+# keeps its link back to the list of guides.
 def strip_back_link(text):
     return re.sub(r'\s*<a class="back-link"[^>]*>.*?</a>', "", text, count=1, flags=re.S)
 
@@ -141,13 +178,37 @@ def structured_data(code, url, description):
             },
         ],
     }
+    return json_ld(data)
+
+
+def json_ld(data):
     encoded = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
     return f'<script type="application/ld+json">{encoded}</script>'
 
 
+# A guide is an article. It has no HowTo or FAQPage data, which search engines no longer show for sites like this.
+def article(code, url, guide):
+    return json_ld({
+        "@context": "https://schema.org",
+        "@type": "Article",
+        "headline": guide["headline"],
+        "description": guide["description"],
+        "inLanguage": code,
+        "image": SITE + (guide["image"] or "img/preview.png"),
+        "mainEntityOfPage": {"@type": "WebPage", "@id": url},
+        "publisher": {
+            "@type": "Organization",
+            "name": "Stikling",
+            "url": SITE,
+            "logo": {"@type": "ImageObject", "url": SITE + "icon-192.png"},
+        },
+    })
+
+
 # One page of the site: the template with a language's head tags, shell text and hreflang links. name is "" for
-# the front page. The 404 shell uses the English front page's head with no rendered body.
-def make_page(code, name, title, description, body):
+# the front page. The 404 shell uses the English front page's head with no rendered body. data is the structured
+# data of a page other than the front page, which gets its own.
+def make_page(code, name, title, description, body, data=""):
     text = texts[code]
     url = full_url(code, name)
     page = template.replace('<html lang="en">', f'<html lang="{code}">', 1)
@@ -190,9 +251,11 @@ def make_page(code, name, title, description, body):
                 json.dumps(shell, ensure_ascii=False).replace("</", "<\\/"), page)
 
     front = name == "" and body is not None
-    page = page.replace("<!-- structured data -->", structured_data(code, url, description) if front else "")
+    page = page.replace("<!-- structured data -->", structured_data(code, url, description) if front else data)
     if body is not None:
-        body = keep_in_language(plain_characters(body), code)
+        if not (name.startswith(GUIDES) and name != GUIDES):
+            body = strip_back_link(body)
+        body = static_links(plain_characters(body), code)
     if front:
         # Only the front page has its own styles. Load the app's in the background until the app opens.
         page = page.replace('<link rel="stylesheet"', '<link rel="stylesheet" media="print"')
@@ -222,7 +285,7 @@ def make_page(code, name, title, description, body):
             '<img src="icon-192.png" alt="" width="32" height="32" />Stikling</a>'
             f'<div class="static-actions"><a class="btn btn-outline-primary" href="{home}#open">'
             f'{element_text(text["openButton"])}</a>{language_links(code, name)}</div></header>\n'
-            f'{strip_back_link(body)}</main>\n'
+            f'{body}</main>\n'
         )
         page, count = re.subn(
             r'(<div id="app">).*?(</div>\s*<div id="blazor-error-ui"[^>]*>)',
@@ -306,11 +369,12 @@ def with_policy(page):
     return page
 
 
+# A name ending in / is a folder, served from its index.html
 def write_page(code, name, page):
     page = with_policy(page)
-    folder = root / prefix(code).rstrip("/")
-    folder.mkdir(exist_ok=True)
-    (folder / ("index.html" if name == "" else f"{name}.html")).write_text(page, encoding="utf-8", newline="\n")
+    path = root / prefix(code) / (name + "index.html" if name == "" or name.endswith("/") else f"{name}.html")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(page, encoding="utf-8", newline="\n")
 
 
 # Elements that never have an end tag, so they don't open anything a skipped part has to wait to close
@@ -318,7 +382,8 @@ VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link",
 
 
 # Where a link in the English Help page goes, as a full address. A link to a topic on the page itself ("#watering")
-# goes to that topic on the Help page, not to the front page.
+# goes to that topic on the Help page, not to the front page. The links have been through static_links, so the
+# rest go to pages served as plain HTML.
 def help_link(href):
     href = href or ""
     if "://" in href or href.startswith("mailto:"):
@@ -330,7 +395,7 @@ def help_link(href):
 
 
 class Markdown(HTMLParser):
-    """The Help page as Markdown for llms.txt: topics as headings, each question in bold over its answer."""
+    """The Help page as Markdown for llms-full.txt: topics as headings, each question in bold over its answer."""
 
     def __init__(self):
         super().__init__()
@@ -381,11 +446,12 @@ class Markdown(HTMLParser):
         text = "".join(self.out)
         text = re.sub(r"[ \t]+\n", "\n", text)
         text = re.sub(r"\n[ \t]+", "\n", text)
+        text = re.sub(r"\[\s+", "[", text)
         return re.sub(r"\n{3,}", "\n\n", text).strip() + "\n"
 
 
 def main(argv):
-    global root, template, languages, codes, texts, CLERK, API, SENTRY
+    global root, template, languages, codes, texts, guides, CLERK, API, SENTRY
 
     root = pathlib.Path(argv[1])
     base_path = argv[2]
@@ -405,6 +471,7 @@ def main(argv):
     if "en" not in codes:
         sys.exit("languages.json has no English")
     texts = {code: json.loads((rendered / code / "text.json").read_text(encoding="utf-8")) for code in codes}
+    guides = {code: json.loads((rendered / code / "guides.json").read_text(encoding="utf-8")) for code in codes}
 
     settings = json.loads((root / "appsettings.Production.json").read_text(encoding="utf-8"))
     CLERK = origin(settings["Clerk"]["FrontendApi"])
@@ -422,13 +489,23 @@ def main(argv):
             body = (rendered / code / f"{name}.html").read_text(encoding="utf-8")
             write_page(code, name, make_page(code, name, f'{text[name + "Title"]} · Stikling', text[name + "Description"], body))
 
+        # The guides, rendered from the app's own pages. Each title is written for search results, so it stands
+        # on its own without the name of the app.
+        body = (rendered / code / "guides.html").read_text(encoding="utf-8")
+        write_page(code, GUIDES, make_page(code, GUIDES, f'{text["guidesTitle"]} · Stikling', text["guidesDescription"], body))
+        for guide in guides[code]:
+            name = GUIDES + guide["id"]
+            body = (rendered / code / "guides" / f'{guide["id"]}.html').read_text(encoding="utf-8")
+            data = article(code, full_url(code, name), guide)
+            write_page(code, name, make_page(code, name, guide["title"], guide["description"], body, data))
+
     # Every page of the site, in every language
     sitemap = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         "<!-- The pages that are served as plain HTML (see .github/scripts/prepare-pages.py), in every language that is ready. "
         "Every other path loads the app. -->\n"
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-        + "".join(f"  <url><loc>{full_url(code, name)}</loc></url>\n" for code in codes for name in ("", *PAGES))
+        + "".join(f"  <url><loc>{full_url(code, name)}</loc></url>\n" for code in codes for name in static_names())
         + "</urlset>\n"
     )
     (root / "sitemap.xml").write_text(sitemap, encoding="utf-8", newline="\n")
@@ -457,30 +534,17 @@ def main(argv):
     text = texts["en"]
     write_page("en", "404", make_page("en", "", text["title"], text["description"], None))
 
-    # What Stikling is, for AI tools that read llms.txt (llmstxt.org). It stays in English. The answers come from the
-    # English Help page, so they stay in step with the app.
+    # What Stikling is, for AI tools that read llms.txt (llmstxt.org). It stays in English and is kept short, with the
+    # guides listed by hand next to this script. llms-full.txt adds every answer from the English Help page, so those
+    # stay in step with the app.
+    llms = (pathlib.Path(__file__).parent / "llms.txt").read_text(encoding="utf-8")
+    missing = [guide["id"] for guide in guides["en"] if f'({full_url("en", GUIDES + guide["id"])})' not in llms]
+    if missing:
+        sys.exit(f"Add these guides to .github/scripts/llms.txt: {', '.join(missing)}")
+    (root / "llms.txt").write_text(llms, encoding="utf-8", newline="\n")
     parser = Markdown()
-    parser.feed(strip_back_link((rendered / "en" / "help.html").read_text(encoding="utf-8")))
-    (root / "llms.txt").write_text(
-        "# Stikling\n\n"
-        "> A free app for keeping track of houseplants and the cuttings grown from them, with a history of photos "
-        "and notes for each one. It runs in the browser on a phone or a computer, works offline, and needs no "
-        "account. Signing in is optional and keeps the same plants on every device. It is open source.\n\n"
-        "Stikling is Danish for a cutting. A cutting, or anything else grown into a new plant from one you have "
-        "(a corm, an offset, a leaf, a division, seeds), gets its own record, linked to the plant it came from, "
-        "with what it is rooting in, its stage and how long it took. Once potted up it becomes a plant of its own "
-        "and keeps the link to its parent. The app also keeps a care log, pest cases with treatments, experiments "
-        "comparing rooting mediums, and the pots, soil mixes and fertilisers used. There are no ads, no analytics "
-        "and no tracking.\n\n"
-        "## Links\n\n"
-        "- [Stikling](https://stikling.app/): the app\n"
-        "- [Help](https://stikling.app/help): answers to common questions, the same as below\n"
-        "- [Privacy](https://stikling.app/privacy): what happens to what people put into the app\n"
-        "- [Source code](https://github.com/LaugeM/stikling): the code on GitHub\n\n"
-        "## Help\n\n" + parser.text(),
-        encoding="utf-8",
-        newline="\n",
-    )
+    parser.feed(static_links(strip_back_link((rendered / "en" / "help.html").read_text(encoding="utf-8")), "en"))
+    (root / "llms-full.txt").write_text(llms + "\n## Help\n\n" + parser.text(), encoding="utf-8", newline="\n")
 
     # Stop Jekyll from hiding folders that start with an underscore (_framework)
     (root / ".nojekyll").touch()

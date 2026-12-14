@@ -96,7 +96,7 @@ jobs:
             -p:InformationalVersion="$(date -u +%Y.%m.%d)" \
             -p:SourceRevisionId="${{ github.sha }}"
 
-      # The front page, Help, Privacy and Deletion as plain HTML in every ready language, for search engines and AI tools that don't run the app
+      # The front page, Help, Privacy, Deletion and the guides as plain HTML in every ready language, for search engines and AI tools that don't run the app
       - name: Render the static pages
         run: dotnet run tools/static-pages/render.cs -- release/static-pages
 
@@ -276,3 +276,65 @@ jobs:
       - id: deployment
         if: steps.newer.outputs.skip == 'false'
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+      # Tells search engines that use IndexNow, like Bing, about every page in the sitemap. The key file is
+      # src/Stikling.Web/wwwroot/2ecc4eee1495160682977580f99ef5b4.txt, which IndexNow fetches to check the key
+      # is ours. The key is public on purpose. A failure here never stops the deploy.
+      - name: Tell IndexNow about the pages
+        if: steps.newer.outputs.skip == 'false'
+        continue-on-error: true
+        run: |
+          python3 - <<'EOF'
+          import json
+          import re
+          import sys
+          import time
+          import urllib.error
+          import urllib.request
+
+          SITEMAP_URL = "https://stikling.app/sitemap.xml"
+          GUIDES_URL = "https://stikling.app/guides/"
+          KEY = "2ecc4eee1495160682977580f99ef5b4"
+
+          sitemap = None
+          for attempt in range(1, 6):
+              try:
+                  with urllib.request.urlopen(SITEMAP_URL, timeout=30) as response:
+                      sitemap = response.read().decode("utf-8", "replace")
+              except Exception as error:
+                  print(f"Attempt {attempt}: fetching the sitemap failed: {error}")
+              else:
+                  if GUIDES_URL in sitemap:
+                      print(f"Attempt {attempt}: the sitemap lists {GUIDES_URL}")
+                      break
+                  print(f"Attempt {attempt}: the sitemap does not list {GUIDES_URL} yet")
+              if attempt < 5:
+                  time.sleep(10)
+
+          if sitemap is None:
+              print("The sitemap could not be fetched at all, so there is nothing to send.")
+              sys.exit(1)
+
+          urls = [url.strip() for url in re.findall(r"<loc>([^<]+)</loc>", sitemap)]
+          print(f"The sitemap lists {len(urls)} pages")
+
+          body = json.dumps({
+              "host": "stikling.app",
+              "key": KEY,
+              "keyLocation": f"https://stikling.app/{KEY}.txt",
+              "urlList": urls,
+          }).encode("utf-8")
+          request = urllib.request.Request(
+              "https://api.indexnow.org/indexnow",
+              data=body,
+              headers={"Content-Type": "application/json; charset=utf-8"},
+              method="POST",
+          )
+          try:
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  print(f"Sent {len(urls)} URLs to IndexNow, HTTP {response.status}")
+          except urllib.error.HTTPError as error:
+              print(f"IndexNow answered HTTP {error.code}")
+              print(error.read().decode("utf-8", "replace"))
+              sys.exit(1)
+          EOF
