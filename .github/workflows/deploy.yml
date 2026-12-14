@@ -304,30 +304,33 @@ jobs:
                   return response.read().decode("utf-8", "replace")
 
 
-          # Wait until the site serves this commit, so the sitemap sent is the new one. A newer deploy sends its own.
-          served = None
+          # Wait until the site serves this commit and its sitemap, which can reach the cache later than the front page.
+          # A newer deploy sends its own.
+          RUN = os.environ["GITHUB_RUN_ID"]
+          NAMESPACE = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+          NEEDED = [f"{SITE}guides/", f"{SITE}da/guides/"]
+          urls = []
           for attempt in range(1, 11):
               try:
-                  page = fetch(f"{SITE}?indexnow={SHA}-{attempt}")
+                  page = fetch(f"{SITE}?run={RUN}-{attempt}")
                   found = re.search(r'<meta name="stikling-release" content="([0-9a-f]{40})"', page)
                   served = found and found.group(1)
-              except (urllib.error.URLError, TimeoutError, OSError) as error:
-                  print(f"Attempt {attempt}: the front page didn't answer: {error}")
-              if served == SHA:
-                  break
-              print(f"Attempt {attempt}: the site serves {served or 'an unknown commit'}, waiting for {SHA}")
+                  if served != SHA:
+                      print(f"Attempt {attempt}: the site serves {served or 'an unknown commit'}, waiting for {SHA}")
+                  else:
+                      sitemap = fetch(f"{SITE}sitemap.xml?run={RUN}-{attempt}")
+                      locs = ET.fromstring(sitemap).findall("s:url/s:loc", NAMESPACE)
+                      urls = [loc.text.strip() for loc in locs if loc.text]
+                      if all(url in urls for url in NEEDED):
+                          break
+                      print(f"Attempt {attempt}: the sitemap doesn't list {' and '.join(NEEDED)} yet")
+              except (urllib.error.URLError, TimeoutError, OSError, ET.ParseError) as error:
+                  print(f"Attempt {attempt}: couldn't read the site: {error}")
               time.sleep(15)
           else:
-              print("The site never served this commit, so nothing is sent.")
+              print("The site never served this commit's sitemap, so nothing is sent.")
               sys.exit(0)
 
-          try:
-              sitemap = fetch(f"{SITE}sitemap.xml?indexnow={SHA}")
-              namespace = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
-              urls = [loc.text.strip() for loc in ET.fromstring(sitemap).findall("s:url/s:loc", namespace) if loc.text]
-          except (urllib.error.URLError, TimeoutError, OSError, ET.ParseError) as error:
-              print(f"Couldn't read the sitemap, so nothing is sent: {error}")
-              sys.exit(0)
           if not urls or not all(url.startswith(SITE) for url in urls):
               print(f"The sitemap has {len(urls)} addresses, or some outside {SITE}, so nothing is sent.")
               sys.exit(0)
