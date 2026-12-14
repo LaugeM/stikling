@@ -141,7 +141,7 @@
     <comment>Question in the "Getting started" part of the Help page.</comment>
   </data>
   <data name="WhyDidTakeWhileOpenA1" xml:space="preserve">
-    <value>The first visit downloads the whole app, about 4&amp;nbsp;MB, so it can work without signal afterwards. On slow mobile data that can take half a minute. After that it opens from the phone in a moment.</value>
+    <value>The first time you open Stikling, it downloads the whole app, about 4&amp;nbsp;MB, so it can work without signal afterwards. On slow mobile data that can take half a minute. After that it opens from the phone in a moment.</value>
     <comment>Answer to "Why did it take a while to open the first time?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="SearchEverythingAtOnceQ" xml:space="preserve">

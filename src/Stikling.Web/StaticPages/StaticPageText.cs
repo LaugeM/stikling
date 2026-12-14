@@ -23,7 +23,7 @@ public static class StaticPageText
         ["shellUnsupported"] = Strings.FrontPage.ShellUnsupported,
         ["shellTryAgain"] = Strings.FrontPage.ShellTryAgain,
         ["languageSuggest"] = Strings.FrontPage.LanguageSuggest,
-        ["noJavaScript"] = Strings.FrontPage.NoJavaScript,
+        ["openButton"] = Strings.FrontPage.OpenButton,
         ["deletionTitle"] = Strings.FrontPage.StaticDeletionTitle,
         ["deletionDescription"] = Strings.FrontPage.StaticDeletionDescription,
         ["helpTitle"] = Strings.FrontPage.StaticHelpTitle,

@@ -3,10 +3,10 @@
 // The chosen code ("en", "da" and so on) is kept in localStorage only for that first start. The saved
 // settings record is what counts, and the app writes it here once it has started.
 // The live site also has a copy of each page for every ready language under /<code>/, like /da/help, for search
-// engines and for links in that language (see .github/scripts/prepare-pages.py). The app has no such routes, so this
-// takes the code off the address and remembers it as the language of the page the person arrived on. It only
-// applies when no language has been chosen, and isn't saved as a choice. The codes come from the hreflang links
-// in <head>, which only the live site has, so nothing changes on localhost.
+// engines and for links in that language (see .github/scripts/prepare-pages.py). The app has no such routes, so it
+// remembers the code as the language of the page the person arrived on, and stripAddress() takes it off the address
+// when the app is started. It only applies when no language has been chosen, and isn't saved as a choice. The codes
+// come from the hreflang links in <head>, which only the live site has, so nothing changes on localhost.
 (function () {
     const storageKey = "stikling-language";
 
@@ -63,7 +63,7 @@
         apply(code);
     }
 
-    // The language code in the address, like "da" for /da/help, taken off so the app sees /help
+    // Remember both paths. The reading page keeps /da/help, and the app opens at /help.
     function fromAddress() {
         try {
             const codes = Array.from(document.querySelectorAll('link[rel="alternate"][hreflang]'))
@@ -78,14 +78,14 @@
             if (!codes.includes(code)) return null;
 
             const path = base + rest.slice(code.length).replace(/^\//, "");
-            history.replaceState(history.state, "", path + location.search + location.hash);
-            return code;
+            return { code, original: location.pathname, path };
         } catch {
             return null;
         }
     }
 
-    const pageLanguage = fromAddress();
+    const inAddress = fromAddress();
+    const pageLanguage = inAddress ? inAddress.code : null;
 
     // The language of the page the person arrived on, like "da" after opening /da/, or null
     function page() {
@@ -95,14 +95,8 @@
     // The languages the browser is set to, most preferred first, like ["da-DK", "en"]. With no language chosen,
     // the one in the address comes first
     function browser() {
-        try {
-            const list = navigator.languages && navigator.languages.length
-                ? Array.from(navigator.languages)
-                : navigator.language ? [navigator.language] : [];
-            return pageLanguage && !get() ? [pageLanguage, ...list] : list;
-        } catch {
-            return pageLanguage && !get() ? [pageLanguage] : [];
-        }
+        const list = browserList();
+        return pageLanguage && !get() ? [pageLanguage, ...list] : list;
     }
 
     // The static pages have a hidden bar for each other language, like "Se siden på dansk". With no language chosen,
@@ -140,14 +134,23 @@
         }
     }
 
-    window.stiklingLanguage = { get, set, browser, page, show: apply };
-    apply(get());
-
-    // On a first visit to the English front page with a Danish browser, the app starts in Danish a moment later.
-    // Telling the browser now keeps it from translating the page before then, which is when the text and the tour
-    // broke. The bar offers the front page in Danish instead.
-    if (!get()) {
-        const coming = expected();
-        if (coming && coming !== primary(document.documentElement.lang)) protect(coming);
+    // Drop the language and the Open link's marker together. Keep the query and any other fragment.
+    function stripAddress() {
+        const path = inAddress && location.pathname === inAddress.original ? inAddress.path : location.pathname;
+        const hash = location.hash === "#open" ? "" : location.hash;
+        if (path !== location.pathname || hash !== location.hash) {
+            try {
+                history.replaceState(history.state, "", path + location.search + hash);
+            } catch { /* Leave the address as it is if the browser blocks history changes. */ }
+        }
+        protect(get() || expected() || document.documentElement.lang);
     }
+
+    window.stiklingLanguage = { get, set, browser, page, show: apply, stripAddress };
+
+    // Until the app opens, leave the static page translatable when the browser prefers another language.
+    const lang = document.documentElement.lang;
+    const chosen = get();
+    if (chosen) apply(chosen);
+    else if (primary(browserList()[0]) === primary(lang)) protect(lang);
 })();

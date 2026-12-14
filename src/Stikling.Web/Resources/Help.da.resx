@@ -109,7 +109,7 @@
     <value>Hvorfor tog det lidt tid at åbne den første gang?</value>
   </data>
   <data name="WhyDidTakeWhileOpenA1" xml:space="preserve">
-    <value>Ved første besøg hentes hele appen, omkring 4&amp;nbsp;MB, så den kan virke uden internet bagefter. På en langsom mobilforbindelse kan det tage et halvt minut. Derefter åbner den fra telefonen på et øjeblik.</value>
+    <value>Første gang du åbner Stikling, hentes hele appen, omkring 4&amp;nbsp;MB, så den kan virke uden internet bagefter. På en langsom mobilforbindelse kan det tage et halvt minut. Derefter åbner den fra telefonen på et øjeblik.</value>
   </data>
   <data name="SearchEverythingAtOnceQ" xml:space="preserve">
     <value>Kan jeg søge i det hele på én gang?</value>

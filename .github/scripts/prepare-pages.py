@@ -19,7 +19,6 @@ import json
 import os
 import pathlib
 import re
-import shutil
 import sys
 from html.parser import HTMLParser
 
@@ -115,8 +114,39 @@ def language_suggestions(code, name):
     )
 
 
+def structured_data(code, url, description):
+    data = {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "WebSite",
+                "name": "Stikling",
+                "url": SITE,
+                "inLanguage": codes,
+            },
+            {
+                "@type": "WebApplication",
+                "name": "Stikling",
+                "url": url,
+                "description": description,
+                "inLanguage": code,
+                "availableLanguage": codes,
+                "sameAs": ["https://github.com/LaugeM/stikling"],
+                "applicationCategory": "LifestyleApplication",
+                "operatingSystem": "Any",
+                "browserRequirements": "Requires JavaScript",
+                "image": SITE + "img/preview.png",
+                "isAccessibleForFree": True,
+                "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"},
+            },
+        ],
+    }
+    encoded = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
+    return f'<script type="application/ld+json">{encoded}</script>'
+
+
 # One page of the site: the template with a language's head tags, shell text and hreflang links. name is "" for
-# the front page. title and description are the page's own, in that language, and body is its rendered HTML.
+# the front page. The 404 shell uses the English front page's head with no rendered body.
 def make_page(code, name, title, description, body):
     text = texts[code]
     url = full_url(code, name)
@@ -130,13 +160,10 @@ def make_page(code, name, title, description, body):
     canonical = f'<link rel="canonical" href="{url}" />'
     page = page.replace(canonical, canonical + alternates, 1)
     page = fill(r'(<meta property="og:url" content=")[^"]*(" />)', url, page)
-    page = fill(r'(<meta property="og:title" content=")[^"]*(" />)', attribute(title if name else "Stikling"), page)
+    page = fill(r'(<meta property="og:title" content=")[^"]*(" />)', attribute(title), page)
     page = fill(r'(<meta name="description" content=")[^"]*(" />)', attribute(description), page)
     page = fill(r'(<meta property="og:description" content=")[^"]*(" />)', attribute(description), page)
     page = fill(r'(<meta property="og:image:alt" content=")[^"]*(" />)', attribute(text["ogImageAlt"]), page)
-    # The description in the structured data, written as JSON
-    page = fill(r'("@type": "WebApplication",.*?"description": ")[^"]*(")',
-                json.dumps(text["description"], ensure_ascii=False)[1:-1], page, flags=re.S)
 
     # The text around the app: the icon while it starts, and the bar when something fails
     page = fill(r'(<div class="intro-quiet"><img [^>]*?alt=")[^"]*(")', attribute(text["shellStarting"]), page)
@@ -154,7 +181,7 @@ def make_page(code, name, title, description, body):
     page = fill(r'(<meta name="stikling-release" content=")[^"]*(" />)', attribute(os.environ.get("GITHUB_SHA", "")), page)
 
     # The shell text of every language, so the icon and the error bar follow the language the person uses. The
-    # static pages (help, privacy, deletion) start the app too, so they need it as much as the front page.
+    # static pages also start the app for returning visitors.
     shell = {
         c: {key[len("shell"):].lower(): value for key, value in texts[c].items() if key.startswith("shell")}
         for c in codes
@@ -162,9 +189,14 @@ def make_page(code, name, title, description, body):
     page = fill(r'(<script type="application/json" id="shell-text">)[^<]*(</script>)',
                 json.dumps(shell, ensure_ascii=False).replace("</", "<\\/"), page)
 
-    body = keep_in_language(plain_characters(body), code)
-    if name == "":
-        # What a first visit sees while the app downloads, with the other languages in the footer
+    front = name == "" and body is not None
+    page = page.replace("<!-- structured data -->", structured_data(code, url, description) if front else "")
+    if body is not None:
+        body = keep_in_language(plain_characters(body), code)
+    if front:
+        # Only the front page has its own styles. Load the app's in the background until the app opens.
+        page = page.replace('<link rel="stylesheet"', '<link rel="stylesheet" media="print"')
+        # The other languages go in the footer.
         body = body.replace("</footer>", language_links(code, name) + "</footer>", 1)
         # The intro says which language it is in, since the <html> element can say another once a language is in use.
         # The bars come first, at the top of the page.
@@ -177,13 +209,21 @@ def make_page(code, name, title, description, body):
         if count != 1:
             sys.exit("Expected exactly one <!-- intro: --> ... <!-- /intro --> block in index.html")
     else:
-        # A page the app also has, as plain HTML with its text in place of the front page. Pages serves name.html
-        # for /name with a 200, and search engines, AI tools and Meta's check for the deletion page read it
-        # without running the app. The app replaces it with the same page once it has started.
         page, count = re.subn(r"\s*<!-- intro:.*?<!-- /intro -->", "", page, flags=re.S)
         if count != 1:
             sys.exit("Expected exactly one <!-- intro: --> ... <!-- /intro --> block in index.html")
-        main = f'\n<main class="static-page" lang="{code}">\n{language_suggestions(code, name)}{language_links(code, name)}\n{strip_back_link(body)}</main>\n'
+        if body is None:
+            return page  # The 404 shell keeps the opening icon in #app.
+        # Pages serves name.html for /name. On a first visit the reader stays on this page.
+        home = local_href(code, "")
+        main = (
+            f'\n<main class="static-page" lang="{code}">\n{language_suggestions(code, name)}'
+            f'<header class="static-header"><a class="intro-brand" href="{home}">'
+            '<img src="icon-192.png" alt="" width="32" height="32" />Stikling</a>'
+            f'<div class="static-actions"><a class="btn btn-outline-primary" href="{home}#open">'
+            f'{element_text(text["openButton"])}</a>{language_links(code, name)}</div></header>\n'
+            f'{strip_back_link(body)}</main>\n'
+        )
         page, count = re.subn(
             r'(<div id="app">).*?(</div>\s*<div id="blazor-error-ui"[^>]*>)',
             lambda m: m.group(1) + main + m.group(2),
@@ -214,8 +254,6 @@ GOOGLE_PHOTOS = "https://photospicker.googleapis.com https://www.googleapis.com 
 PLANTNET = "https://my-api.plantnet.org"
 # The public pages of share links (shareDomain in infra/main.bicepparam). Compare shows a friend's cover photos from there.
 SHARE = "https://share.stikling.app"
-# The stylesheets load with media="print" and switch to all with this handler, which 'unsafe-hashes' lets run
-LINK_ONLOAD = "this.media='all'"
 
 
 def sha256(text):
@@ -236,13 +274,11 @@ def inline_scripts(page):
 
 def content_security_policy(page):
     scripts = " ".join(sorted({sha256(body) for body in inline_scripts(page)}))
-    if 'onload="' + LINK_ONLOAD + '"' not in page:
-        sys.exit("Expected the stylesheets' onload handler in index.html; update LINK_ONLOAD in prepare-pages.py")
     directives = [
         "default-src 'self'",
         # .NET runs as WebAssembly. 'unsafe-eval' is for h264-mp4-encoder, the time-lapse encoder for browsers without
         # WebCodecs like Firefox on Android, whose Emscripten bindings are made with new Function.
-        f"script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval' {scripts} 'unsafe-hashes' {sha256(LINK_ONLOAD)} "
+        f"script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval' {scripts} "
         f"{CLERK} {TURNSTILE} {GOOGLE_SIGN_IN}client",
         # Blazor, Clerk and the app set styles on elements
         f"style-src 'self' 'unsafe-inline' {GOOGLE_SIGN_IN}style",
@@ -418,7 +454,8 @@ def main(argv):
 
     # GitHub Pages serves 404.html for unknown paths, which lets deep links like /plants load the app. It answers
     # with a 404, so search engines leave those paths out, and the pages above that should be found get their own file.
-    shutil.copyfile(index, root / "404.html")
+    text = texts["en"]
+    write_page("en", "404", make_page("en", "", text["title"], text["description"], None))
 
     # What Stikling is, for AI tools that read llms.txt (llmstxt.org). It stays in English. The answers come from the
     # English Help page, so they stay in step with the app.
