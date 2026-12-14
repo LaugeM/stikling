@@ -1,0 +1,66 @@
+# Stikling
+
+> A free app for keeping track of houseplants and the cuttings grown from them, with a history of photos and notes for each one. It runs in the browser on a phone or a computer, works offline and needs no account. It is open source.
+
+Stikling is Danish for a cutting. A cutting, or anything else grown into a new plant from one you have (a corm, an offset, a leaf, a division, seeds), gets its own record, linked to the plant it came from. Once potted up it becomes a plant of its own and keeps the link to its parent.
+
+## Key facts
+
+- Free, with no ads, no subscription and nothing to unlock. No analytics and no tracking.
+- Works offline. Plants, notes and photos are kept on the device, in the browser, and it can be installed to the home screen.
+- No account is needed. Signing in is optional and keeps the same plants, photos and settings on every device.
+- Open source under the AGPL-3.0 licence, with the code on GitHub.
+- Everything, photos included, can be saved as a ZIP backup and restored. Plants and propagations can be imported from a spreadsheet (a CSV file or pasted cells) and exported as CSV.
+- Each propagation records what it is rooting in, its stage, how many were started and how long it took, with a photo history and a day count on each photo. Experiments compare rooting mediums side by side.
+- No fixed watering schedule. The app learns from each plant's own history how long it usually goes between waterings, and asks you to check the plant when it is likely due, rather than telling you to water.
+- A care log for watering, feeding and repotting, and care that comes back by itself, like feeding through the summer.
+- Pest cases with a treatment plan and a reminder for each round.
+- Rooms and spots inside them, with a note, photos and a map of the home.
+- In English and Danish.
+
+## Pages
+
+- [Stikling](https://stikling.app/): the app and what it does
+- [Help](https://stikling.app/help): short answers about how the app works
+- [Guides](https://stikling.app/guides/): guides to propagating, growing media, pests and plant groups
+- [Privacy](https://stikling.app/privacy): what happens to what people put into the app
+- [Deleting your data](https://stikling.app/deletion): how to delete what Stikling keeps, with or without an account
+- [Full text](https://stikling.app/llms-full.txt): this file with every Help answer included
+- [Source code](https://github.com/LaugeM/stikling): the code on GitHub
+
+## Guides
+
+Each guide lists the sources it is written from, such as the RHS and university extension services.
+
+### Propagating
+
+- [Taking a cutting](https://stikling.app/guides/taking-a-cutting): when to cut, the steps, rooting in water, a cutting mix or sphagnum moss, and potting up
+
+### Growing media
+
+- [Moving a plant to semi-hydro](https://stikling.app/guides/semi-hydro): moving a plant from soil to LECA or PON, which plants suit it, setting up the pot and the water level
+- [Watering through a wick](https://stikling.app/guides/wick-watering): how a wick pot lifts water from a reservoir, how wet the mix gets, and where growers disagree
+- [Mixing soil](https://stikling.app/guides/mixing-soil): what goes in a potting mix, and how the mix is matched to the plant and to how you water
+
+### Pests
+
+- [Checking for pests](https://stikling.app/guides/checking-for-pests): how to look a plant over, sticky traps, telling pests apart, and what to do first
+- [Thrips](https://stikling.app/guides/thrips): how to tell thrips from other pests, and the ways to treat them
+- [Spider mites](https://stikling.app/guides/spider-mites): how to tell spider mites from other pests, and the ways to treat them
+- [Fungus gnats](https://stikling.app/guides/fungus-gnats): whether they harm the plant, and the ways to treat them
+- [Mealybugs](https://stikling.app/guides/mealybugs): how to tell mealybugs from other pests, and the ways to treat them
+- [Scale](https://stikling.app/guides/scale): soft and armoured scale, telling live from dead, and the ways to treat it
+- [Aphids](https://stikling.app/guides/aphids): how to tell aphids from other pests, and the ways to treat them
+- [Whitefly](https://stikling.app/guides/whitefly): how to tell whitefly from other pests, and the ways to treat them
+
+### By plant group
+
+- [Aroids](https://stikling.app/guides/aroids): climbing, aerial roots and winter rest for alocasias, for monstera, philodendron and their relatives
+- [Begonias](https://stikling.app/guides/begonias): the kinds grown indoors, keeping the leaves dry, and the kinds that root from a leaf
+- [Bromeliads and air plants](https://stikling.app/guides/bromeliads): the cup, flowers and pups, and air plants that need no soil
+- [Cacti and succulents](https://stikling.app/guides/cacti-and-succulents): light, a gritty mix, winter rest, stretched plants and new plants from offsets, stems, leaves and seed
+- [Carnivorous plants](https://stikling.app/guides/carnivorous-plants): water without minerals, a poor mix, food, light and winter for a Venus flytrap
+- [Ferns](https://stikling.app/guides/ferns): humid air, brown fronds, and spore cases that look like scale
+- [Hoyas](https://stikling.app/guides/hoyas): watering by the leaves, peduncles, pruning, and rooting a cutting or layering
+- [Orchids](https://stikling.app/guides/orchids): roots, watering, what to do after moth orchids (Phalaenopsis) flower, and keikis
+- [Prayer plants](https://stikling.app/guides/prayer-plants): water, humid air and brown leaf edges for Maranta and calatheas

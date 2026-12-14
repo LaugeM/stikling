@@ -39,6 +39,12 @@
   <data name="StaticPrivacyDescription" xml:space="preserve">
     <value>Hvad der sker med det du lægger ind i Stikling, med og uden konto.</value>
   </data>
+  <data name="StaticGuidesTitle" xml:space="preserve">
+    <value>Guider til stueplanter: stiklinger, jord og skadedyr</value>
+  </data>
+  <data name="StaticGuidesDescription" xml:space="preserve">
+    <value>Korte guider om stiklinger, semi-hydro, vanding med væge og jordblanding, skadedyr på stueplanter og plantegrupper fra aroider til orkidéer. Hver guide nævner sine kilder.</value>
+  </data>
   <data name="ShellOpening" xml:space="preserve">
     <value>Åbner Stikling</value>
   </data>
@@ -233,6 +239,9 @@
   </data>
   <data name="FooterHelp" xml:space="preserve">
     <value>Hjælp</value>
+  </data>
+  <data name="FooterGuides" xml:space="preserve">
+    <value>Guider</value>
   </data>
   <data name="FooterPrivacy" xml:space="preserve">
     <value>Privatliv</value>

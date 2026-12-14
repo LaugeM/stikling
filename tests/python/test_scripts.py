@@ -22,6 +22,13 @@ def load(name, path):
 pages = load("prepare_pages", ".github/scripts/prepare-pages.py")
 merge = load("merge_keep_both", "tools/git/merge-keep-both.py")
 
+# The guides llms.txt links to, which prepare-pages.py requires to be listed there
+GUIDE_IDS = re.findall(
+    r"\(https://stikling\.app/guides/([a-z-]+)\)",
+    (ROOT / ".github" / "scripts" / "llms.txt").read_text(encoding="utf-8"),
+)
+assert len(GUIDE_IDS) == 21, f"Expected 21 guides in llms.txt, found {len(GUIDE_IDS)}"
+
 
 def markdown(html):
     parser = pages.Markdown()
@@ -79,13 +86,24 @@ class PageHelpers(unittest.TestCase):
         )
         self.assertEqual(["run()", "mod()"], list(pages.inline_scripts(page)))
 
-    def test_links_stay_in_the_language_of_the_page(self):
-        text = '<a href="help#a">h</a><a href="privacy">p</a><a href=".">f</a><a href="settings">s</a>'
-        self.assertEqual(
-            '<a href="da/help#a">h</a><a href="da/privacy">p</a><a href="da/">f</a><a href="settings">s</a>',
-            pages.keep_in_language(text, "da"),
+    def test_static_links_keep_pages_in_the_language_and_leave_app_only_links_as_text(self):
+        old_guides = pages.guides
+        pages.guides = {"en": [{"id": "thrips"}]}
+        self.addCleanup(setattr, pages, "guides", old_guides)
+        text = (
+            '<a href="help#a">h</a><a href="privacy">p</a><a href=".">f</a><a href="guides">g</a>'
+            '<a href="guides/thrips">t</a><a href="settings">s</a><a href="#x">x</a><a href="https://e.org">e</a>'
         )
-        self.assertEqual(text, pages.keep_in_language(text, "en"))
+        self.assertEqual(
+            '<a href="da/help#a">h</a><a href="da/privacy">p</a><a href="da/">f</a><a href="da/guides/">g</a>'
+            '<a href="da/guides/thrips">t</a>s<a href="#x">x</a><a href="https://e.org">e</a>',
+            pages.static_links(text, "da"),
+        )
+        self.assertEqual(
+            '<a href="help#a">h</a><a href="privacy">p</a><a href=".">f</a><a href="guides/">g</a>'
+            '<a href="guides/thrips">t</a>s<a href="#x">x</a><a href="https://e.org">e</a>',
+            pages.static_links(text, "en"),
+        )
 
     def test_plain_characters_leaves_ascii_entities(self):
         self.assertEqual("å &#x3C;", pages.plain_characters("&#xE5; &#x3C;"))
@@ -178,7 +196,7 @@ LANGUAGES = [
 TEXT_KEYS = (
     "title description ogImageAlt languageSuggest shellOpening shellStarting shellError shellReload "
     "shellClose shellStartFailed shellUnsupported shellTryAgain helpTitle helpDescription privacyTitle "
-    "privacyDescription deletionTitle deletionDescription"
+    "privacyDescription deletionTitle deletionDescription guidesTitle guidesDescription"
 ).split()
 PAGE_TEXTS = {
     code: {**{key: f"{code} {key}" for key in TEXT_KEYS}, "openButton": label}
@@ -216,9 +234,41 @@ class PreparePages(unittest.TestCase):
             folder = rendered / code
             folder.mkdir(parents=True)
             (folder / "text.json").write_text(json.dumps(PAGE_TEXTS[code], ensure_ascii=False), encoding="utf-8")
-            (folder / "front.html").write_text('<div class="intro" id="intro"><footer></footer></div>', encoding="utf-8")
+            (folder / "front.html").write_text(
+                '<div class="intro" id="intro"><footer><a href="guides">Guides</a></footer></div>',
+                encoding="utf-8",
+            )
+            links = (
+                '<p><a href="settings?section=calendar">Calendar</a> <a href="shelf">Shelf</a> '
+                '<a href="guides">Guides</a> <a href="privacy#error-reports">Reports</a> '
+                '<a href="#top">Top</a> <a href="mailto:support@stikling.app">Mail</a></p>'
+            )
             for name in pages.PAGES:
-                (folder / f"{name}.html").write_text(f"<h1>{name}</h1>", encoding="utf-8")
+                (folder / f"{name}.html").write_text(f"<h1>{name}</h1>{links}", encoding="utf-8")
+            (folder / "guides.json").write_text(json.dumps([
+                {
+                    "id": guide_id,
+                    "title": f"{code} title {guide_id}",
+                    "headline": f"{code} headline {guide_id}",
+                    "description": f"{code} description {guide_id}",
+                    "image": "img/guides/thrips-adult.webp" if guide_id == "thrips" else None,
+                }
+                for guide_id in GUIDE_IDS
+            ], ensure_ascii=False), encoding="utf-8")
+            (folder / "guides.html").write_text(
+                '<a class="back-link" data-only-top="true" href="more">More</a><h1>Guides</h1>'
+                + "".join(f'<a href="guides/{guide_id}">x</a>' for guide_id in GUIDE_IDS),
+                encoding="utf-8",
+            )
+            guides_folder = folder / "guides"
+            guides_folder.mkdir()
+            for guide_id in GUIDE_IDS:
+                (guides_folder / f"{guide_id}.html").write_text(
+                    f'<a class="back-link" href="guides">Back to Guides</a><h1>{guide_id}</h1>'
+                    '<p><a href="guides/thrips">Thrips</a> <a href="pests">Pests</a> '
+                    '<a href="https://example.org/x">src</a></p>',
+                    encoding="utf-8",
+                )
         pages.main(["prepare-pages.py", str(cls.root), "/", str(rendered)])
 
     def output(self, *parts):
@@ -283,6 +333,9 @@ class PreparePages(unittest.TestCase):
         outputs = [("index.html",), ("da", "index.html")]
         outputs += [(f"{name}.html",) for name in pages.PAGES]
         outputs += [("da", f"{name}.html") for name in pages.PAGES]
+        outputs += [("guides", "index.html"), ("da", "guides", "index.html")]
+        outputs += [("guides", f"{guide_id}.html") for guide_id in GUIDE_IDS]
+        outputs += [("da", "guides", f"{guide_id}.html") for guide_id in GUIDE_IDS]
         outputs.append(("404.html",))
         for parts in outputs:
             with self.subTest(page="/".join(parts)):
@@ -300,6 +353,165 @@ class PreparePages(unittest.TestCase):
             digest = base64.b64encode(hashlib.sha256((self.root / name).read_bytes()).digest()).decode()
             pattern = r'"hash":\s*"sha256-' + re.escape(digest) + r'"\s*,\s*"url":\s*"' + re.escape(name) + r'"'
             self.assertRegex(manifest, pattern)
+
+    @staticmethod
+    def page_names():
+        return ["", *pages.PAGES, pages.GUIDES, *(pages.GUIDES + guide_id for guide_id in GUIDE_IDS)]
+
+    def page_file(self, code, name):
+        file_name = name + "index.html" if name == "" or name.endswith("/") else f"{name}.html"
+        return self.root / pages.prefix(code) / file_name
+
+    def page_url(self, code, name):
+        return "https://stikling.app/" + pages.prefix(code) + name
+
+    def all_pages(self):
+        for code in ("en", "da"):
+            for name in self.page_names():
+                yield code, name
+
+    def test_the_sitemap_lists_every_static_page_exactly_once(self):
+        locs = re.findall(r"<loc>([^<]+)</loc>", self.output("sitemap.xml"))
+        self.assertEqual(52, len(locs))
+        self.assertEqual(len(locs), len(set(locs)))
+        for url in (
+            "https://stikling.app/guides/",
+            "https://stikling.app/da/guides/",
+            "https://stikling.app/guides/thrips",
+            "https://stikling.app/da/guides/thrips",
+        ):
+            self.assertIn(url, locs)
+
+    def test_every_guide_has_a_page_in_both_languages_and_no_guides_html_is_left(self):
+        guide_files = 0
+        for code in ("en", "da"):
+            with self.subTest(language=code):
+                folder = self.root / pages.prefix(code)
+                self.assertTrue((folder / "guides" / "index.html").is_file())
+                self.assertFalse((folder / "guides.html").exists())
+                for guide_id in GUIDE_IDS:
+                    self.assertTrue((folder / "guides" / f"{guide_id}.html").is_file(), guide_id)
+                guide_files += len(list((folder / "guides").glob("*.html")))
+        self.assertEqual(44, guide_files)
+
+    def test_every_page_has_its_own_canonical_and_alternates_in_both_languages(self):
+        for code, name in self.all_pages():
+            with self.subTest(page=f"{code}/{name}"):
+                html = self.page_file(code, name).read_text(encoding="utf-8")
+                url = self.page_url(code, name)
+                self.assertEqual(1, html.count('rel="canonical"'))
+                self.assertIn(f'<link rel="canonical" href="{url}" />', html)
+                self.assertEqual(3, html.count('rel="alternate"'))
+                en_url = self.page_url("en", name)
+                da_url = self.page_url("da", name)
+                self.assertIn(f'<link rel="alternate" hreflang="en" href="{en_url}" />', html)
+                self.assertIn(f'<link rel="alternate" hreflang="da" href="{da_url}" />', html)
+                self.assertIn(f'<link rel="alternate" hreflang="x-default" href="{en_url}" />', html)
+                self.assertIn(f'<html lang="{code}">', html)
+
+    def test_guide_pages_and_the_list_have_their_own_titles_with_the_app_name(self):
+        self.assertIn("<title>en guidesTitle · Stikling</title>", self.output("guides", "index.html"))
+        self.assertIn("<title>da guidesTitle · Stikling</title>", self.output("da", "guides", "index.html"))
+        thrips = self.output("da", "guides", "thrips.html")
+        self.assertIn("<title>da title thrips · Stikling</title>", thrips)
+        self.assertIn("<title>en title thrips · Stikling</title>", self.output("guides", "thrips.html"))
+
+    def test_each_guide_page_has_one_article_structured_data_script(self):
+        for code, name in self.all_pages():
+            if not (name.startswith(pages.GUIDES) and name != pages.GUIDES):
+                continue
+            with self.subTest(page=f"{code}/{name}"):
+                html = self.page_file(code, name).read_text(encoding="utf-8")
+                scripts = re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)
+                self.assertEqual(1, len(scripts))
+                data = json.loads(scripts[0])
+                guide_id = name[len(pages.GUIDES):]
+                self.assertEqual("https://schema.org", data["@context"])
+                self.assertEqual("Article", data["@type"])
+                self.assertEqual(f"{code} headline {guide_id}", data["headline"])
+                self.assertEqual(f"{code} description {guide_id}", data["description"])
+                self.assertEqual(code, data["inLanguage"])
+                self.assertEqual({"@type": "WebPage", "@id": self.page_url(code, name)}, data["mainEntityOfPage"])
+                self.assertEqual("Stikling", data["publisher"]["name"])
+                self.assertEqual("https://stikling.app/icon-192.png", data["publisher"]["logo"]["url"])
+                expected_image = (
+                    "https://stikling.app/img/guides/thrips-adult.webp"
+                    if guide_id == "thrips"
+                    else "https://stikling.app/img/preview.png"
+                )
+                self.assertEqual(expected_image, data["image"])
+                for gone in ("HowTo", "FAQPage", "WebApplication", "WebSite"):
+                    self.assertNotIn(gone, html)
+
+    def test_the_guides_index_has_no_structured_data(self):
+        for code in ("en", "da"):
+            with self.subTest(language=code):
+                html = self.output(pages.prefix(code), "guides", "index.html")
+                self.assertNotIn("application/ld+json", html)
+                for gone in ("HowTo", "FAQPage", "WebApplication", "WebSite"):
+                    self.assertNotIn(gone, html)
+
+    def test_only_guide_pages_keep_the_back_link_to_the_list(self):
+        for code, name in self.all_pages():
+            with self.subTest(page=f"{code}/{name}"):
+                html = self.page_file(code, name).read_text(encoding="utf-8")
+                if name.startswith(pages.GUIDES) and name != pages.GUIDES:
+                    back = "guides/" if code == "en" else "da/guides/"
+                    self.assertEqual(1, html.count('class="back-link"'))
+                    self.assertIn(f'<a class="back-link" href="{back}">', html)
+                elif name == pages.GUIDES or name in pages.PAGES:
+                    self.assertNotIn('class="back-link"', html)
+
+    def test_no_page_links_to_a_file_that_does_not_exist(self):
+        for code, name in self.all_pages():
+            with self.subTest(page=f"{code}/{name}"):
+                html = self.page_file(code, name).read_text(encoding="utf-8")
+                if name == "":
+                    block = re.search(r'id="intro".*?</footer>', html, re.S)
+                else:
+                    block = re.search(r"<main\b[^>]*>(.*?)</main>", html, re.S)
+                self.assertIsNotNone(block)
+                for href in re.findall(r'<a\b[^>]*?\bhref="([^"]*)"', block.group(0)):
+                    if "://" in href or href.startswith("mailto:") or href.startswith("#"):
+                        continue
+                    path = href.split("#", 1)[0]
+                    self.assertNotIn(path, ("settings?section=calendar", "shelf", "pests"))
+                    if path == ".":
+                        path = ""
+                    target = path + "index.html" if path == "" or path.endswith("/") else path + ".html"
+                    self.assertTrue((self.root / target).is_file(), f"{code}/{name} links to {href}")
+        for code in ("en", "da"):
+            help_page = self.output(pages.prefix(code), "help.html")
+            self.assertIn("Calendar", help_page)
+            self.assertIn("Shelf", help_page)
+
+    def test_llms_txt_is_copied_byte_for_byte_and_lists_every_guide(self):
+        source = (ROOT / ".github" / "scripts" / "llms.txt").read_bytes()
+        written = (self.root / "llms.txt").read_bytes()
+        self.assertEqual(source, written)
+        self.assertLess(len(written), 10240)
+        text = written.decode("utf-8")
+        self.assertIn("https://stikling.app/llms-full.txt", text)
+        for guide_id in GUIDE_IDS:
+            self.assertIn(f"https://stikling.app/guides/{guide_id}", text)
+
+    def test_llms_full_txt_appends_the_help_page_as_markdown(self):
+        llms = (self.root / "llms.txt").read_text(encoding="utf-8")
+        full = (self.root / "llms-full.txt").read_text(encoding="utf-8")
+        self.assertTrue(full.startswith(llms))
+        self.assertIn("\n## Help\n\n", full)
+        self.assertIn("[Guides](https://stikling.app/guides/)", full)
+        self.assertIn("https://stikling.app/privacy#error-reports", full)
+        self.assertNotIn("settings?section", full)
+        self.assertNotIn("](https://stikling.app/shelf)", full)
+
+
+class IndexNowKey(unittest.TestCase):
+    def test_exactly_one_key_file_whose_content_is_its_name(self):
+        wwwroot = ROOT / "src" / "Stikling.Web" / "wwwroot"
+        keys = [entry for entry in wwwroot.iterdir() if re.fullmatch(r"[0-9a-f]{32}\.txt", entry.name)]
+        self.assertEqual(1, len(keys))
+        self.assertEqual(keys[0].name[: -len(".txt")], keys[0].read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

@@ -9,13 +9,13 @@
 
 @if (guide is null)
 {
-    <PageTitle>@Strings.Guides.PageTitle</PageTitle>
+    <PageTitle>@Strings.Guides.PageTitle · Stikling</PageTitle>
     <a class="back-link" href="guides">@Strings.Guides.BackToGuides</a>
     <p class="mt-4">@Strings.Shared.NotFoundTitle</p>
 }
 else
 {
-    <PageTitle>@GuideLinks.Text(guide.TitleKey)</PageTitle>
+    <PageTitle>@GuideLinks.Text(guide.TitleKey) · Stikling</PageTitle>
 
     <a class="back-link" href="@backHref">@backText</a>
     <h1>@GuideLinks.Text(guide.TitleKey)</h1>

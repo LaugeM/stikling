@@ -21,7 +21,7 @@
     <comment>Heading of the Guides page.</comment>
   </data>
   <data name="Intro" xml:space="preserve">
-    <value>Short how-tos that work without a connection. They say the same to everyone and show where they come from.</value>
+    <value>Short how-tos that say the same to everyone and show where they come from. In the app they also work without a connection.</value>
     <comment>Line under the heading of the Guides page.</comment>
   </data>
   <data name="GroupPropagating" xml:space="preserve">
@@ -2807,5 +2807,89 @@
   <data name="GroupPlantGroups" xml:space="preserve">
     <value>By plant group</value>
     <comment>Heading over the guides about plant groups on the Guides page.</comment>
+  </data>
+  <data name="StaticTitleCutting" xml:space="preserve">
+    <value>How to take and root a houseplant cutting</value>
+    <comment>Title of the guide's plain HTML page on the live site, in a browser tab and in search results. " · Stikling" is added after it.</comment>
+  </data>
+  <data name="StaticTitleSemiHydro" xml:space="preserve">
+    <value>Moving a houseplant from soil to semi-hydro (LECA or PON)</value>
+    <comment>Title of the guide's plain HTML page on the live site, in a browser tab and in search results. " · Stikling" is added after it.</comment>
+  </data>
+  <data name="StaticTitleWick" xml:space="preserve">
+    <value>Wick watering for houseplants: how a wick pot works</value>
+    <comment>Title of the guide's plain HTML page on the live site, in a browser tab and in search results. " · Stikling" is added after it.</comment>
+  </data>
+  <data name="StaticTitleMix" xml:space="preserve">
+    <value>How to mix potting soil for houseplants</value>
+    <comment>Title of the guide's plain HTML page on the live site, in a browser tab and in search results. " · Stikling" is added after it.</comment>
+  </data>
+  <data name="StaticTitleCheck" xml:space="preserve">
+    <value>How to check houseplants for pests and tell which one it is</value>
+    <comment>Title of the guide's plain HTML page on the live site, in a browser tab and in search results. " · Stikling" is added after it.</comment>
+  </data>
+  <data name="StaticTitleThrips" xml:space="preserve">
+    <value>Thrips on houseplants: how to spot and treat them</value>
+    <comment>Title of the guide's plain HTML page on the live site, in a browser tab and in search results. " · Stikling" is added after it.</comment>
+  </data>
+  <data name="StaticTitleMites" xml:space="preserve">
+    <value>Spider mites on houseplants: how to spot and treat them</value>
+    <comment>Title of the guide's plain HTML page on the live site, in a browser tab and in search results. " · Stikling" is added after it.</comment>
+  </data>
+  <data name="StaticTitleGnats" xml:space="preserve">
+    <value>Fungus gnats in houseplants: what they are and what to do</value>
+    <comment>Title of the guide's plain HTML page on the live site, in a browser tab and in search results. " · Stikling" is added after it.</comment>
+  </data>
+  <data name="StaticTitleMealy" xml:space="preserve">
+    <value>Mealybugs on houseplants: how to find and treat them</value>
+    <comment>Title of the guide's plain HTML page on the live site, in a browser tab and in search results. " · Stikling" is added after it.</comment>
+  </data>
+  <data name="StaticTitleScale" xml:space="preserve">
+    <value>Scale insects on houseplants: how to spot and treat them</value>
+    <comment>Title of the guide's plain HTML page on the live site, in a browser tab and in search results. " · Stikling" is added after it.</comment>
+  </data>
+  <data name="StaticTitleAphids" xml:space="preserve">
+    <value>Aphids on houseplants: how to recognise and treat them</value>
+    <comment>Title of the guide's plain HTML page on the live site, in a browser tab and in search results. " · Stikling" is added after it.</comment>
+  </data>
+  <data name="StaticTitleWhitefly" xml:space="preserve">
+    <value>Whitefly on houseplants: how to spot and treat them</value>
+    <comment>Title of the guide's plain HTML page on the live site, in a browser tab and in search results. " · Stikling" is added after it.</comment>
+  </data>
+  <data name="StaticTitleAroids" xml:space="preserve">
+    <value>Aroid care: monstera, philodendron, alocasia and more</value>
+    <comment>Title of the guide's plain HTML page on the live site, in a browser tab and in search results. " · Stikling" is added after it.</comment>
+  </data>
+  <data name="StaticTitleBegonias" xml:space="preserve">
+    <value>Growing begonias indoors: kinds, care and leaf cuttings</value>
+    <comment>Title of the guide's plain HTML page on the live site, in a browser tab and in search results. " · Stikling" is added after it.</comment>
+  </data>
+  <data name="StaticTitleBrom" xml:space="preserve">
+    <value>Bromeliads and air plants: the cup, pups and care</value>
+    <comment>Title of the guide's plain HTML page on the live site, in a browser tab and in search results. " · Stikling" is added after it.</comment>
+  </data>
+  <data name="StaticTitleSucc" xml:space="preserve">
+    <value>Cacti and succulents indoors: care, winter rest and cuttings</value>
+    <comment>Title of the guide's plain HTML page on the live site, in a browser tab and in search results. " · Stikling" is added after it.</comment>
+  </data>
+  <data name="StaticTitleCarniv" xml:space="preserve">
+    <value>Venus flytrap and other carnivorous plants indoors</value>
+    <comment>Title of the guide's plain HTML page on the live site, in a browser tab and in search results. " · Stikling" is added after it.</comment>
+  </data>
+  <data name="StaticTitleFerns" xml:space="preserve">
+    <value>Ferns as houseplants: humid air, water and brown fronds</value>
+    <comment>Title of the guide's plain HTML page on the live site, in a browser tab and in search results. " · Stikling" is added after it.</comment>
+  </data>
+  <data name="StaticTitleHoyas" xml:space="preserve">
+    <value>Hoyas (wax plants): care, flowers and cuttings</value>
+    <comment>Title of the guide's plain HTML page on the live site, in a browser tab and in search results. " · Stikling" is added after it.</comment>
+  </data>
+  <data name="StaticTitleOrchids" xml:space="preserve">
+    <value>Moth orchid care: roots, watering and flowering again</value>
+    <comment>Title of the guide's plain HTML page on the live site, in a browser tab and in search results. " · Stikling" is added after it.</comment>
+  </data>
+  <data name="StaticTitlePrayer" xml:space="preserve">
+    <value>Prayer plants and calatheas: water, humid air and brown edges</value>
+    <comment>Title of the guide's plain HTML page on the live site, in a browser tab and in search results. " · Stikling" is added after it.</comment>
   </data>
 </root>

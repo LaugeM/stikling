@@ -6,7 +6,7 @@
 .guide-body > p,
 .guide-body > .guide-where,
 .guide-body > .guide-section:not(.guide-methods) {
-    max-width: 44rem;
+    max-width: min(44rem, 72ch);
 }
 
 .guide-lead {
@@ -232,4 +232,31 @@
     display: inline-flex;
     align-items: center;
     min-height: 2.75rem;
+}
+
+/* The plain HTML copy of a guide on the live site (.github/scripts/prepare-pages.py) can't switch between methods,
+   since the app isn't running. It shows every method one under the other, each as a card with its name. */
+.static-page .guide-switch {
+    display: none !important;
+}
+
+.static-page .guide-method-grid,
+.static-page .guide-method-grid.four {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+}
+
+.static-page .guide-method:not(.is-picked),
+.static-page .guide-method {
+    display: block;
+    min-width: 0;
+    padding: 0.8rem 1rem 1rem;
+    background: var(--pa-surface);
+    border: 1px solid var(--pa-border);
+    border-radius: 0.75rem;
+}
+
+.static-page .guide-method-title {
+    display: block;
 }

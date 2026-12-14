@@ -19,7 +19,7 @@
     <value>Guider</value>
   </data>
   <data name="Intro" xml:space="preserve">
-    <value>Korte vejledninger der virker uden forbindelse. De er de samme for alle og viser hvor de kommer fra.</value>
+    <value>Korte vejledninger der er de samme for alle og viser hvor de kommer fra. I appen virker de også uden forbindelse.</value>
   </data>
   <data name="GroupPropagating" xml:space="preserve">
     <value>Stiklinger</value>
@@ -2108,5 +2108,68 @@
   </data>
   <data name="GroupPlantGroups" xml:space="preserve">
     <value>Efter plantegruppe</value>
+  </data>
+  <data name="StaticTitleCutting" xml:space="preserve">
+    <value>Sådan tager du en stikling af en stueplante</value>
+  </data>
+  <data name="StaticTitleSemiHydro" xml:space="preserve">
+    <value>Stueplanter i semi-hydro: fra jord til LECA eller PON</value>
+  </data>
+  <data name="StaticTitleWick" xml:space="preserve">
+    <value>Vanding med væge: sådan virker en vægepotte</value>
+  </data>
+  <data name="StaticTitleMix" xml:space="preserve">
+    <value>Jordblanding til stueplanter: sådan blander du selv</value>
+  </data>
+  <data name="StaticTitleCheck" xml:space="preserve">
+    <value>Skadedyr på stueplanter: sådan tjekker du for dem</value>
+  </data>
+  <data name="StaticTitleThrips" xml:space="preserve">
+    <value>Trips på stueplanter: sådan finder og behandler du dem</value>
+  </data>
+  <data name="StaticTitleMites" xml:space="preserve">
+    <value>Spindemider på stueplanter: sådan genkender og behandler du dem</value>
+  </data>
+  <data name="StaticTitleGnats" xml:space="preserve">
+    <value>Sørgemyg i stueplanter: hvad de er og hvad du kan gøre</value>
+  </data>
+  <data name="StaticTitleMealy" xml:space="preserve">
+    <value>Uldlus på stueplanter: sådan finder og behandler du dem</value>
+  </data>
+  <data name="StaticTitleScale" xml:space="preserve">
+    <value>Skjoldlus på stueplanter: sådan genkender og behandler du dem</value>
+  </data>
+  <data name="StaticTitleAphids" xml:space="preserve">
+    <value>Bladlus på stueplanter: sådan genkender og behandler du dem</value>
+  </data>
+  <data name="StaticTitleWhitefly" xml:space="preserve">
+    <value>Hvide fluer (mellus) på stueplanter: sådan behandler du dem</value>
+  </data>
+  <data name="StaticTitleAroids" xml:space="preserve">
+    <value>Pleje af aroider: monstera, philodendron, alocasia og flere</value>
+  </data>
+  <data name="StaticTitleBegonias" xml:space="preserve">
+    <value>Begonier indendørs: typer, pleje og bladstiklinger</value>
+  </data>
+  <data name="StaticTitleBrom" xml:space="preserve">
+    <value>Bromelier og luftplanter: tragten, aflæggere og pleje</value>
+  </data>
+  <data name="StaticTitleSucc" xml:space="preserve">
+    <value>Kaktusser og sukkulenter: pleje, vinterhvile og stiklinger</value>
+  </data>
+  <data name="StaticTitleCarniv" xml:space="preserve">
+    <value>Venusfluefanger og andre kødædende planter indendørs</value>
+  </data>
+  <data name="StaticTitleFerns" xml:space="preserve">
+    <value>Bregner som stueplanter: fugtig luft, vand og brune blade</value>
+  </data>
+  <data name="StaticTitleHoyas" xml:space="preserve">
+    <value>Hoyaer (voksplanter): pleje, blomster og stiklinger</value>
+  </data>
+  <data name="StaticTitleOrchids" xml:space="preserve">
+    <value>Sommerfugleorkidéer: pleje, rødder og ny blomstring</value>
+  </data>
+  <data name="StaticTitlePrayer" xml:space="preserve">
+    <value>Bedeplanter og calathea: vand, fugtig luft og brune bladkanter</value>
   </data>
 </root>
