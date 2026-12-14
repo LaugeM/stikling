@@ -234,7 +234,9 @@ class PreparePages(unittest.TestCase):
                 match = re.search(r'<script type="application/ld\+json">(.*?)</script>', front, re.S)
                 self.assertIsNotNone(match)
                 by_type = {entry["@type"]: entry for entry in json.loads(match.group(1))["@graph"]}
-                self.assertIn("WebSite", by_type)
+                site = by_type["WebSite"]
+                self.assertEqual("https://stikling.app/", site["url"])
+                self.assertEqual(["en", "da"], site["inLanguage"])
                 app = by_type["WebApplication"]
                 self.assertEqual(PAGE_TEXTS[code]["description"], app["description"])
                 self.assertEqual(urls[code], app["url"])
@@ -250,7 +252,20 @@ class PreparePages(unittest.TestCase):
                     html = self.output(pages.prefix(code), f"{name}.html")
                     main = re.search(r"<main\b[^>]*>(.*?)</main>", html, re.S)
                     self.assertIsNotNone(main)
-                    self.assertIn(f'href="{home}">{PAGE_TEXTS[code]["openButton"]}</a>', main.group(1))
+                    header = re.search(r'<header class="static-header">(.*?)</header>', main.group(1), re.S)
+                    self.assertIsNotNone(header)
+                    brand = re.search(r'<a class="intro-brand" href="([^"]+)">(.*?)</a>', header.group(1), re.S)
+                    self.assertIsNotNone(brand)
+                    self.assertEqual(home, brand.group(1))
+                    self.assertIn("icon-192.png", brand.group(2))
+                    self.assertIn("Stikling", brand.group(2))
+                    opens = re.search(
+                        r'<a class="btn btn-outline-primary" href="([^"]*#open)">(.*?)</a>', header.group(1), re.S
+                    )
+                    self.assertIsNotNone(opens)
+                    self.assertEqual(f"{home}#open", opens.group(1))
+                    self.assertEqual(PAGE_TEXTS[code]["openButton"], opens.group(2))
+                    self.assertIn('class="language-links"', header.group(1))
                     self.assertNotIn("application/ld+json", html)
                     links = re.findall(r'<link\b[^>]*rel="stylesheet"[^>]*>', html)
                     for href in ("lib/bootstrap/dist/css/bootstrap.min.css", "css/app.css", "Stikling.Web.styles.css"):

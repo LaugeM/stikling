@@ -5,12 +5,12 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#2f7d4f" />
-    <meta name="description" content="A free tracker for your houseplant collection and cuttings, with photos and notes for each one. Works offline with no account and no fixed watering schedules." />
+    <meta name="description" content="A free tracker for your houseplant collection and cuttings, with photos and notes for each one. Works offline, needs no account and has no fixed watering schedules." />
     <title>Stikling · Free houseplant and cutting tracker</title>
     <link rel="canonical" href="https://stikling.app/" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Stikling · Free houseplant and cutting tracker" />
-    <meta property="og:description" content="A free tracker for your houseplant collection and cuttings, with photos and notes for each one. Works offline with no account and no fixed watering schedules." />
+    <meta property="og:description" content="A free tracker for your houseplant collection and cuttings, with photos and notes for each one. Works offline, needs no account and has no fixed watering schedules." />
     <meta property="og:url" content="https://stikling.app/" />
     <meta property="og:image" content="https://stikling.app/img/preview.png" />
     <meta property="og:image:width" content="1200" />
@@ -22,9 +22,16 @@
     <meta name="stikling-release" content="" />
     <script src="js/theme.js"></script>
     <script src="js/language.js"></script>
-    <script>
-        // The worker can serve the cached front page for any app route. Hide it before the first paint.
-        if (navigator.serviceWorker && navigator.serviceWorker.controller) document.documentElement.classList.add("returning");
+    <script id="visit-mode">
+        // A hard reload or an evicted worker should still open the app on a device that has used it.
+        (function () {
+            var opened = false;
+            try { opened = localStorage.getItem("stikling-opened") === "1"; } catch (e) { }
+            if (opened || (navigator.serviceWorker && navigator.serviceWorker.controller) ||
+                (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches)) {
+                document.documentElement.classList.add("returning");
+            }
+        })();
     </script>
     <style>
         /* The front page carries its own styles so it can show before the app's styles arrive. */
@@ -38,6 +45,8 @@
         }
 
         :root {
+            /* Match app.css so opening the app doesn't change the width of the text. */
+            scrollbar-gutter: stable;
             --intro-bg: #f6f7f4;
             --intro-surface: #ffffff;
             --intro-tint: #e6f2ea;
@@ -165,9 +174,17 @@
             color: var(--intro-ink);
         }
 
-        .intro-loading {
+        .intro-action {
+            display: grid;
+            align-items: center;
             max-width: 22rem;
-            margin-top: 1.5rem;
+            margin-top: 0.75rem;
+            /* Reserve the progress bar and up to three lines of the download note. */
+            min-height: 6.5rem;
+        }
+
+        .intro-loading:focus {
+            outline: none;
         }
 
         /* Blazor sets the two --blazor-load-percentage properties while it downloads */
@@ -544,7 +561,7 @@
         }
 
         .intro-open {
-            margin-top: 1.5rem;
+            justify-self: start;
             min-height: 2.75rem;
             padding: 0.5rem 1.125rem;
             border: 0;
@@ -871,7 +888,8 @@
             // Some hosts serve index.html for app routes too. Only the actual front page waits for a click.
             var language = intro && intro.lang;
             var front = new URL(language && language !== "en" ? language + "/" : ".", document.baseURI).pathname;
-            if (!returning && intro && (location.pathname === front || location.pathname === front + "index.html")) {
+            var onFront = intro && (location.pathname === front || location.pathname === front + "index.html");
+            if (!returning && onFront && location.hash !== "#open") {
                 function showScreens() {
                     var theme = root.dataset.bsTheme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
                     intro.querySelectorAll(".intro-shot img[data-light]").forEach(function (image) {
@@ -884,8 +902,10 @@
 
                 var button = document.getElementById("intro-open");
                 button.addEventListener("click", function () {
+                    var loading = intro.querySelector(".intro-loading");
+                    loading.hidden = false;
                     button.hidden = true;
-                    intro.querySelector(".intro-loading").hidden = false;
+                    loading.focus({ preventScroll: true });
                     var app = document.getElementById("app");
                     new MutationObserver(function (_, observer) {
                         var heading = app.querySelector("h1");
@@ -935,8 +955,16 @@
                     if (document.hidden && !startup.started) startup.hidden = true;
                 });
 
+                function retryStart() {
+                    // The app may already have stripped the language and #open. Retry in the same language.
+                    if (onFront) {
+                        try { history.replaceState(history.state, "", front + location.search + "#open"); } catch (e) { }
+                    }
+                    location.reload();
+                }
+
                 var retry = document.querySelector(".start-failed-retry");
-                if (retry) retry.addEventListener("click", function () { location.reload(); });
+                if (retry) retry.addEventListener("click", retryStart);
 
                 var failedOnce = false;
                 // reported: Sentry's own handler for unhandled errors already sent it
@@ -953,7 +981,7 @@
                                 again = true;
                             }
                         } catch (e) { /* no storage: the message is shown instead */ }
-                        if (again) location.reload();
+                        if (again) retryStart();
                         else root.classList.add("start-failed");
                     }
                     // errors.js may still be setting up reports, so this waits for it, but no more than a few seconds
@@ -1014,6 +1042,7 @@
                         if (window.stiklingLanguage) window.stiklingLanguage.stripAddress();
                         Blazor.start().then(function () {
                             startup.started = true;
+                            try { localStorage.setItem("stikling-opened", "1"); } catch (e) { }
                             try { sessionStorage.removeItem(retryKey); } catch (e) { }
                         }, failed);
                         if (navigator.serviceWorker) navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' });

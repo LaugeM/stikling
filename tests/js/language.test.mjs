@@ -72,6 +72,24 @@ test("the base path, history state, current query and fragment are kept", () => 
     assert.equal(history.state, state);
 });
 
+test("the Open link's marker comes off with the language, and the rest of the address stays", () => {
+    for (const { at, base, lang, route } of [
+        { at: "/da/#open", base: "/", lang: "da", route: "/" },
+        { at: "/da/help#open", base: "/", lang: "da", route: "/help" },
+        { at: "/da/help#top", base: "/", lang: "da", route: "/help#top" },
+        { at: "/site/da/?rum=1#open", base: "/site/", lang: "da", route: "/site/?rum=1" },
+        { at: "/#open", base: "/", lang: "en", route: "/" }
+    ]) {
+        const { language, location, history } = page({ at, base, lang });
+        const state = history.state;
+
+        language.stripAddress();
+        assert.deepEqual(history.urls, [route]);
+        assert.equal(location.pathname + location.search + location.hash, route);
+        assert.equal(history.state, state);
+    }
+});
+
 test("addresses without a ready language prefix are left alone, including localhost", () => {
     for (const args of [{ at: "/" }, { at: "/help" }, { at: "/en/help" }, { at: "/de/help" }, { at: "/da/help", hreflang: [] }]) {
         const { language, history } = page(args);

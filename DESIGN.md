@@ -595,7 +595,7 @@ For a computer: / for Search, N for a new plant, W for watering, Esc to close, t
 Questions and answers grouped by topic, each topic under a Label heading. The questions in a topic close up into one bordered block divided by hairlines, like an experiment group, and each folds open with a stroked chevron on the right that turns over when open. Questions are set in the system font at weight 600, because they are sentences. A row of chips at the top jumps to each topic. The page is reached from About in Settings and from the first-run empty states, not from the header, so it doesn't compete with the app itself.
 
 ### Loading Page
-What shows in `index.html` while the app downloads, which on a first visit over slow mobile data is half a minute. It is also what search engines and link previews read, so it says what Stikling is in plain words: the wordmark, a Headline, two sentences, a slim Potting Green bar fed by Blazor's download percentage, and two phone screens from the app rising out of a Leaf Tint panel that cuts off their bottoms. On a wide screen the text and the screens sit side by side.
+On a first visit the front page stays in place until the reader chooses Open Stikling. Search engines and link previews read the same page. The wordmark, a Headline and a short introduction lead to the solid Potting Green Open Stikling button. Two phone screens in the current theme rise out of a Leaf Tint panel that cuts off their bottoms. On a wide screen the text and the screens sit side by side.
 
 Below that first screen, for someone who arrived from a search or a post and wants to know more, the page goes on to say what the app does. On a wide screen the first screen leaves the next heading peeking out at the bottom, so it's clear there is more.
 
@@ -606,9 +606,11 @@ Below that first screen, for someone who arrived from a search or a post and wan
 
 On a wide screen the last two sections put their heading on the left and the content on the right. The section only uses what the app already has, with no new pictures, so it adds nothing to download before the app starts.
 
-The page sits outside `#app`, so the app starts underneath it. When the app has rendered, it opens straight away for someone still near the top. For someone reading further down, a bar fixed to the bottom of the screen says it's ready and has an Open button (the Anchored bar shadow, padded for the safe area), so they aren't pulled away mid-sentence.
+Choosing Open Stikling starts the download. A slim Potting Green progress bar and a note about the first download take the button's place. The page reserves room for them so the screens below stay put. Focus moves to the loading message, then to the app's heading when it opens.
 
-It carries its own styles in a `<style>` block, with the colours from this file under its own names, and the app's stylesheets load without holding it up. Someone coming back, whose page the service worker serves, only sees the icon in the middle, faded in after a moment, since the app is usually on screen before then.
+The front page carries its own styles. Help, Privacy and the deletion page load the app's styles straight away and can be read without opening the app. Their top bar has the leaf and the Stikling wordmark in Deep Moss on the left. It links to the front page in the same language. On the right an outlined Open Stikling button opens the app in one tap, beside the link to the other language.
+
+An installed app, a browser that has opened Stikling before and a page served by the service worker all start the app straight away. The icon fades in after a moment if the app is still loading. A first visit through a deep link or the Open Stikling link on a reading page goes straight to the app too, with the icon and download progress visible from the start.
 
 The screens and the link preview picture (`img/preview.png`, 1200 by 630, in the same layout) show a demo pothos and its cutting, with photos from Wikimedia Commons under CC0. Nothing on them may suggest users, numbers or reviews the app doesn't have.
 

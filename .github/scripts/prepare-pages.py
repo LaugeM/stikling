@@ -121,8 +121,8 @@ def structured_data(code, url, description):
             {
                 "@type": "WebSite",
                 "name": "Stikling",
-                "url": url,
-                "inLanguage": code,
+                "url": SITE,
+                "inLanguage": codes,
             },
             {
                 "@type": "WebApplication",
@@ -215,10 +215,13 @@ def make_page(code, name, title, description, body):
         if body is None:
             return page  # The 404 shell keeps the opening icon in #app.
         # Pages serves name.html for /name. On a first visit the reader stays on this page.
+        home = local_href(code, "")
         main = (
             f'\n<main class="static-page" lang="{code}">\n{language_suggestions(code, name)}'
-            f'<header class="static-header"><a class="btn btn-primary" href="{local_href(code, "")}">'
-            f'{element_text(text["openButton"])}</a>{language_links(code, name)}</header>\n'
+            f'<header class="static-header"><a class="intro-brand" href="{home}">'
+            '<img src="icon-192.png" alt="" width="32" height="32" />Stikling</a>'
+            f'<div class="static-actions"><a class="btn btn-outline-primary" href="{home}#open">'
+            f'{element_text(text["openButton"])}</a>{language_links(code, name)}</div></header>\n'
             f'{strip_back_link(body)}</main>\n'
         )
         page, count = re.subn(

@@ -134,11 +134,13 @@
         }
     }
 
-    // Only the app needs an unprefixed route. Keep the current query, fragment and history entry.
+    // Drop the language and the Open link's marker together. Keep the query and any other fragment.
     function stripAddress() {
-        if (inAddress && location.pathname === inAddress.original) {
+        const path = inAddress && location.pathname === inAddress.original ? inAddress.path : location.pathname;
+        const hash = location.hash === "#open" ? "" : location.hash;
+        if (path !== location.pathname || hash !== location.hash) {
             try {
-                history.replaceState(history.state, "", inAddress.path + location.search + location.hash);
+                history.replaceState(history.state, "", path + location.search + hash);
             } catch { /* Leave the address as it is if the browser blocks history changes. */ }
         }
         protect(get() || expected() || document.documentElement.lang);

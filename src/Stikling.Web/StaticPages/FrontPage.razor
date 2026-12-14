@@ -14,12 +14,14 @@
                     <h1>@Strings.FrontPage.HeroTitle</h1>
                     <p class="intro-lead">@Strings.FrontPage.HeroLead</p>
                     <p>@Strings.FrontPage.HeroFree</p>
-                    <button type="button" class="intro-open" id="intro-open">@Strings.FrontPage.OpenButton</button>
-                    <noscript><p>@Strings.FrontPage.NoJavaScript</p></noscript>
-                    <div class="intro-loading" role="status" hidden>
-                        <div class="intro-bar" aria-hidden="true"><span></span></div>
-                        <p class="intro-loading-text">@Strings.FrontPage.Loading</p>
-                        <p class="intro-note">@Strings.FrontPage.LoadingNote</p>
+                    <div class="intro-action">
+                        <button type="button" class="intro-open" id="intro-open">@Strings.FrontPage.OpenButton</button>
+                        <noscript><p>@Strings.FrontPage.NoJavaScript</p></noscript>
+                        <div class="intro-loading" role="status" tabindex="-1" hidden>
+                            <div class="intro-bar" aria-hidden="true"><span></span></div>
+                            <p class="intro-loading-text">@Strings.FrontPage.Loading</p>
+                            <p class="intro-note">@Strings.FrontPage.LoadingNote</p>
+                        </div>
                     </div>
                 </div>
                 <div class="intro-shots">
