@@ -1,5 +1,5 @@
 @using System.Net
-@* The front page: what a first visit sees while the app downloads, and what search engines read. It is not a
+@* The front page: what a first visit sees before opening the app, and what search engines read. It is not a
    page of the app (it has no @page). The deploy renders it with tools/static-pages/render.cs, once for each
    language, and prepare-pages.py puts it into index.html between the intro markers. Its text is in
    Resources/FrontPage.resx. Every class name and id here is used by the styles and the script in
@@ -14,34 +14,35 @@
                     <h1>@Strings.FrontPage.HeroTitle</h1>
                     <p class="intro-lead">@Strings.FrontPage.HeroLead</p>
                     <p>@Strings.FrontPage.HeroFree</p>
-                    <div class="intro-loading">
+                    <button type="button" class="intro-open" id="intro-open">@Strings.FrontPage.OpenButton</button>
+                    <noscript><p>@Strings.FrontPage.NoJavaScript</p></noscript>
+                    <div class="intro-loading" role="status" hidden>
                         <div class="intro-bar" aria-hidden="true"><span></span></div>
                         <p class="intro-loading-text">@Strings.FrontPage.Loading</p>
                         <p class="intro-note">@Strings.FrontPage.LoadingNote</p>
-                        <noscript><p>@Strings.FrontPage.NoJavaScript</p></noscript>
                     </div>
                 </div>
-                @* Each screen in both themes. The CSS shows the one that matches the theme the app is set to, or the
-                   system's without scripts, and a lazy picture that isn't shown is never downloaded. A <picture>
-                   could only follow the system, not the app's own setting. *@
                 <div class="intro-shots">
-                    <span class="intro-shot">
-                        <img class="intro-shot-light" src="img/intro-cutting-light.webp" width="520" height="1085" decoding="async"
-                             loading="lazy" alt="@Strings.FrontPage.ShotCuttingAlt" />
-                        <img class="intro-shot-dark" src="img/intro-cutting-dark.webp" width="520" height="1085" decoding="async"
-                             loading="lazy" alt="@Strings.FrontPage.ShotCuttingAlt" />
-                    </span>
-                    <span class="intro-shot">
-                        <img class="intro-shot-light" src="img/intro-plant-light.webp" width="520" height="1085" decoding="async"
-                             loading="lazy" alt="@Strings.FrontPage.ShotPlantAlt" />
-                        <img class="intro-shot-dark" src="img/intro-plant-dark.webp" width="520" height="1085" decoding="async"
-                             loading="lazy" alt="@Strings.FrontPage.ShotPlantAlt" />
-                    </span>
+                    @foreach (var (shot, alt) in new[] { ("cutting", Strings.FrontPage.ShotCuttingAlt), ("plant", Strings.FrontPage.ShotPlantAlt) })
+                    {
+                        @* The script picks the file after theme.js applies the saved theme. Without scripts the
+                           browser picks one from the system theme. *@
+                        <span class="intro-shot">
+                            <img data-light="img/intro-@shot-light.webp" data-dark="img/intro-@shot-dark.webp"
+                                 width="520" height="1085" fetchpriority="high" decoding="async" alt="@alt" />
+                            <noscript>
+                                <picture>
+                                    <source media="(prefers-color-scheme: dark)" srcset="img/intro-@shot-dark.webp" />
+                                    <img src="img/intro-@shot-light.webp" width="520" height="1085" fetchpriority="high" alt="@alt" />
+                                </picture>
+                            </noscript>
+                        </span>
+                    }
                 </div>
             </div>
         </div>
 
-        <div class="intro-more" id="intro-more">
+        <div class="intro-more">
             <section aria-labelledby="intro-story">
                 <h2 id="intro-story">@Strings.FrontPage.StoryTitle</h2>
                 <p>@Strings.FrontPage.StoryText</p>
@@ -193,13 +194,6 @@
         <a href="privacy">@Strings.FrontPage.FooterPrivacy</a>
         <a href="https://github.com/LaugeM/stikling">@Strings.FrontPage.FooterSource</a>
     </footer>
-
-    <div class="intro-ready" role="status">
-        <div class="intro-ready-inner">
-            <p>@Strings.FrontPage.ReadyText</p>
-            <button type="button" class="intro-open" id="intro-open">@Strings.FrontPage.OpenButton</button>
-        </div>
-    </div>
 </div>
 
 @code {

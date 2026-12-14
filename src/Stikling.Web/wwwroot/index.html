@@ -5,12 +5,12 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#2f7d4f" />
-    <meta name="description" content="A free app to keep track of your plants and the cuttings you propagate from them, with photos and notes for each one. Works offline, and needs no account." />
-    <title>Stikling · Free app to track your plants and cuttings</title>
+    <meta name="description" content="A free tracker for your houseplant collection and cuttings, with photos and notes for each one. Works offline with no account and no fixed watering schedules." />
+    <title>Stikling · Free houseplant and cutting tracker</title>
     <link rel="canonical" href="https://stikling.app/" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Stikling" />
-    <meta property="og:description" content="A free app to keep track of your plants and the cuttings you propagate from them, with photos and notes for each one. Works offline, and needs no account." />
+    <meta property="og:title" content="Stikling · Free houseplant and cutting tracker" />
+    <meta property="og:description" content="A free tracker for your houseplant collection and cuttings, with photos and notes for each one. Works offline with no account and no fixed watering schedules." />
     <meta property="og:url" content="https://stikling.app/" />
     <meta property="og:image" content="https://stikling.app/img/preview.png" />
     <meta property="og:image:width" content="1200" />
@@ -22,20 +22,12 @@
     <meta name="stikling-release" content="" />
     <script src="js/theme.js"></script>
     <script src="js/language.js"></script>
-    <script defer src="lib/sentry/bundle.min.js"></script>
-    <script defer src="js/errors.js"></script>
     <script>
-        // Someone who has been here before gets the app from the service worker in a moment, so the
-        // page below only shows the icon, and only if starting takes a while
+        // The worker can serve the cached front page for any app route. Hide it before the first paint.
         if (navigator.serviceWorker && navigator.serviceWorker.controller) document.documentElement.classList.add("returning");
-        // Someone opening a link to keep a plant's history, or scanning the QR code on a label (/l/, in any
-        // case since the code is in capitals), comes for that, not for the intro, and may be starting the
-        // app for the first time, so the page says it is opening and shows the progress
-        if (location.pathname.indexOf("/received/") !== -1 || /^\/l\//i.test(location.pathname)) document.documentElement.classList.add("returning", "receiving");
     </script>
     <style>
-        /* The page that shows while the app downloads, which is also what search engines and link
-           previews read. It carries its own styles, so it doesn't wait for the app's. */
+        /* The front page carries its own styles so it can show before the app's styles arrive. */
         @font-face {
             font-family: "Bricolage Grotesque";
             font-style: normal;
@@ -238,24 +230,8 @@
             margin-top: 2rem;
         }
 
-        /* The screens in the theme in use: the app's own setting once theme.js has run, the system's without it */
-        .intro-shots .intro-shot-dark,
-        :root[data-bs-theme="dark"] .intro-shots .intro-shot-light {
+        .intro-shots img:not([src]) {
             display: none;
-        }
-
-        :root[data-bs-theme="dark"] .intro-shots .intro-shot-dark {
-            display: block;
-        }
-
-        @media (prefers-color-scheme: dark) {
-            :root:not([data-bs-theme]) .intro-shots .intro-shot-light {
-                display: none;
-            }
-
-            :root:not([data-bs-theme]) .intro-shots .intro-shot-dark {
-                display: block;
-            }
         }
 
         @media (min-width: 56rem) {
@@ -567,42 +543,8 @@
             padding-top: 0.5rem;
         }
 
-        /* The app has started underneath while someone reads further down. It waits for them here, within
-           reach of a thumb, instead of replacing the page */
-        .intro-ready {
-            display: none;
-        }
-
-        .app-ready .intro-ready {
-            position: fixed;
-            right: 0;
-            bottom: 0;
-            left: 0;
-            z-index: 10;
-            display: block;
-            padding: 0.75rem 1rem max(0.75rem, env(safe-area-inset-bottom));
-            border-top: 1px solid var(--intro-border);
-            background: var(--intro-surface);
-            box-shadow: 0 -4px 12px rgb(0 0 0 / 0.08);
-            animation: intro-ready-in 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-
-        .intro-ready-inner {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 1rem;
-            max-width: 64rem;
-            margin: 0 auto;
-        }
-
-        .intro .intro-ready p {
-            margin: 0;
-            color: var(--intro-ink);
-        }
-
         .intro-open {
-            flex-shrink: 0;
+            margin-top: 1.5rem;
             min-height: 2.75rem;
             padding: 0.5rem 1.125rem;
             border: 0;
@@ -617,20 +559,6 @@
 
         .intro-open:hover {
             background: var(--intro-moss);
-        }
-
-        .app-ready .intro {
-            padding-bottom: 6rem;
-        }
-
-        .app-ready .intro-loading {
-            display: none;
-        }
-
-        @keyframes intro-ready-in {
-            from {
-                transform: translateY(100%);
-            }
         }
 
         @media (min-width: 56rem) {
@@ -693,12 +621,7 @@
             .intro-faq summary svg {
                 transition: none;
             }
-
-            .app-ready .intro-ready {
-                animation: none;
-            }
         }
-
 
         /* Coming back: only the icon, faded in if the app hasn't started after a moment */
         .intro-quiet {
@@ -709,7 +632,7 @@
             display: none;
         }
 
-        /* On a first visit the app starts underneath the page and is shown when it opens */
+        /* Keep progress visible until the app has rendered. */
         :root:not(.returning) .intro ~ #app {
             display: none;
         }
@@ -852,20 +775,11 @@
             display: none !important;
         }
     </style>
-    <link rel="preload" id="webassembly" />
     <link rel="preload" href="fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <!-- The app's styles load without holding up the page above, which only needs its own. The
-         app itself takes far longer to start than they take to arrive, even from the cache. -->
-    <link rel="stylesheet" href="lib/bootstrap/dist/css/bootstrap.min.css" media="print" onload="this.media='all'" />
-    <link rel="stylesheet" href="css/app.css" media="print" onload="this.media='all'" />
-    <link rel="stylesheet" href="Stikling.Web.styles.css" media="print" onload="this.media='all'" />
-    <!-- Without scripts the swap above never happens, and the static pages made from this one need app.css -->
-    <noscript>
-        <link rel="stylesheet" href="lib/bootstrap/dist/css/bootstrap.min.css" />
-        <link rel="stylesheet" href="css/app.css" />
-        <link rel="stylesheet" href="Stikling.Web.styles.css" />
-        <style>.intro-bar, .intro-loading-text, .intro-note { display: none; }</style>
-    </noscript>
+    <link rel="stylesheet" href="lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="css/app.css" />
+    <link rel="stylesheet" href="Stikling.Web.styles.css" />
+    <noscript><style>.intro-open { display: none; }</style></noscript>
     <!-- Google shows a site icon only in a multiple of 48 pixels, so it gets the 192 one -->
     <link rel="icon" type="image/png" sizes="64x64" href="favicon.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
@@ -873,35 +787,11 @@
     <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png" />
     <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
     <script type="importmap"></script>
-    <!-- Tells search engines the site's name and that it's a free app that runs in the browser -->
-    <script type="application/ld+json">
-        {
-            "@context": "https://schema.org",
-            "@graph": [
-                {
-                    "@type": "WebSite",
-                    "name": "Stikling",
-                    "url": "https://stikling.app/"
-                },
-                {
-                    "@type": "WebApplication",
-                    "name": "Stikling",
-                    "url": "https://stikling.app/",
-                    "description": "A free app to keep track of your plants and the cuttings you propagate from them, with photos and notes for each one. Works offline, and needs no account.",
-                    "applicationCategory": "LifestyleApplication",
-                    "operatingSystem": "Any",
-                    "browserRequirements": "Requires JavaScript",
-                    "image": "https://stikling.app/img/preview.png",
-                    "isAccessibleForFree": true,
-                    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" }
-                }
-            ]
-        }
-    </script>
+    <!-- structured data -->
 </head>
 
 <body>
-    <!-- intro: the page a first visit sees while the app downloads. The deploy fills it from StaticPages/FrontPage.razor
+    <!-- intro: the page a first visit sees before opening the app. The deploy fills it from StaticPages/FrontPage.razor
          (tools/static-pages/render.cs and prepare-pages.py), so the page on localhost has no intro. The static pages
          made from this one have none either -->
     <!-- /intro -->
@@ -929,38 +819,6 @@
         <p class="start-unsupported-text">This browser can't run Stikling. Updating it may help. On an iPhone or iPad, Lockdown Mode also stops it.</p>
         <button type="button" class="start-failed-retry">Try again</button>
     </div>
-    <script>
-        // On a first visit the app starts underneath the page above and opens once it has rendered. Someone
-        // who has scrolled down to read isn't pulled away mid-sentence: the app waits for them to tap Open.
-        (function () {
-            var intro = document.getElementById("intro");
-            if (!intro || document.documentElement.classList.contains("returning")) return;
-            var app = document.getElementById("app");
-            var more = document.getElementById("intro-more");
-
-            function open(focusApp) {
-                intro.remove();
-                document.documentElement.classList.remove("app-ready");
-                window.scrollTo({ top: 0, behavior: "instant" });
-                var heading = focusApp && app.querySelector("h1");
-                if (heading) {
-                    heading.setAttribute("tabindex", "-1");
-                    heading.focus({ preventScroll: true });
-                }
-            }
-
-            new MutationObserver(function (_, observer) {
-                // Blazor replaces the icon with the app when it renders
-                if (!app.querySelector(":scope > :not(.intro-quiet)")) return;
-                observer.disconnect();
-                var reading = more.getBoundingClientRect().top < window.innerHeight * 0.6;
-                if (reading) document.documentElement.classList.add("app-ready");
-                else open(false);
-            }).observe(app, { childList: true });
-
-            document.getElementById("intro-open").addEventListener("click", function () { open(true); });
-        })();
-    </script>
     <!-- The text of the page above and the bar before the app has started, for every language the live site has.
          prepare-pages.py fills it in. It is empty on localhost, where everything stays English -->
     <script type="application/json" id="shell-text">{}</script>
@@ -1003,118 +861,170 @@
             } catch (e) { /* the text just stays English */ }
         })();
     </script>
-    <script src="_framework/blazor.webassembly#[.{fingerprint}].js" autostart="false"></script>
-    <script>
-        // Starts the app, so that a start that fails can be reported, tried once more, and then explained
+    <script id="app-start">
         (function () {
-            var retryKey = "stikling-start-retry";
-            var fiveMinutes = 5 * 60 * 1000;
             var root = document.documentElement;
+            var intro = document.getElementById("intro");
+            var returning = root.classList.contains("returning");
+            if (!returning && document.querySelector(".static-page")) return;
 
-            function recentRetry() {
-                try {
-                    var time = parseInt(sessionStorage.getItem(retryKey), 10);
-                    return !isNaN(time) && Date.now() - time < fiveMinutes;
-                } catch (e) { return false; }
+            // Some hosts serve index.html for app routes too. Only the actual front page waits for a click.
+            var language = intro && intro.lang;
+            var front = new URL(language && language !== "en" ? language + "/" : ".", document.baseURI).pathname;
+            if (!returning && intro && (location.pathname === front || location.pathname === front + "index.html")) {
+                function showScreens() {
+                    var theme = root.dataset.bsTheme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+                    intro.querySelectorAll(".intro-shot img[data-light]").forEach(function (image) {
+                        image.src = image.dataset[theme];
+                    });
+                }
+                showScreens();
+                var themes = new MutationObserver(showScreens);
+                themes.observe(root, { attributes: true, attributeFilter: ["data-bs-theme"] });
+
+                var button = document.getElementById("intro-open");
+                button.addEventListener("click", function () {
+                    button.hidden = true;
+                    intro.querySelector(".intro-loading").hidden = false;
+                    var app = document.getElementById("app");
+                    new MutationObserver(function (_, observer) {
+                        var heading = app.querySelector("h1");
+                        if (!heading) return;
+                        observer.disconnect();
+                        themes.disconnect();
+                        intro.remove();
+                        window.scrollTo({ top: 0, behavior: "instant" });
+                        heading.setAttribute("tabindex", "-1");
+                        heading.focus({ preventScroll: true });
+                    }).observe(app, { childList: true, subtree: true });
+                    startStikling();
+                }, { once: true });
+                return;
             }
 
-            var startup = window.stiklingStartup = {
-                started: false,
-                hidden: document.hidden,
-                retried: recentRetry(),
-                // .NET's runtime here needs WebAssembly with SIMD. Lockdown Mode on iPhone turns WebAssembly off.
-                canRun: function () {
+            // Deep links, the 404 shell and local development start directly.
+            if (intro) intro.remove();
+            if (!returning) root.classList.add("returning", "receiving");
+            startStikling();
+
+            function startStikling() {
+                var retryKey = "stikling-start-retry";
+                var fiveMinutes = 5 * 60 * 1000;
+
+                function recentRetry() {
                     try {
-                        return typeof WebAssembly === "object" && WebAssembly.validate(new Uint8Array(
-                            [0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]));
+                        var time = parseInt(sessionStorage.getItem(retryKey), 10);
+                        return !isNaN(time) && Date.now() - time < fiveMinutes;
                     } catch (e) { return false; }
                 }
-            };
 
-            document.addEventListener("visibilitychange", function () {
-                if (document.hidden && !startup.started) startup.hidden = true;
-            });
+                var startup = window.stiklingStartup = {
+                    started: false,
+                    hidden: document.hidden,
+                    retried: recentRetry(),
+                    // .NET's runtime here needs WebAssembly with SIMD. Lockdown Mode on iPhone turns WebAssembly off.
+                    canRun: function () {
+                        try {
+                            return typeof WebAssembly === "object" && WebAssembly.validate(new Uint8Array(
+                                [0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]));
+                        } catch (e) { return false; }
+                    }
+                };
 
-            var retry = document.querySelector(".start-failed-retry");
-            if (retry) retry.addEventListener("click", function () { location.reload(); });
-
-            var failedOnce = false;
-            // reported: Sentry's own handler for unhandled errors already sent it
-            function failed(error, reported) {
-                if (failedOnce || startup.started) return;
-                failedOnce = true;
-                function show() {
-                    // A retry only makes sense once, and only if it can be remembered that it was tried
-                    var again = false;
-                    try {
-                        var last = parseInt(sessionStorage.getItem(retryKey), 10);
-                        if (isNaN(last) || Date.now() - last >= fiveMinutes) {
-                            sessionStorage.setItem(retryKey, String(Date.now()));
-                            again = true;
-                        }
-                    } catch (e) { /* no storage: the message is shown instead */ }
-                    if (again) location.reload();
-                    else root.classList.add("start-failed");
-                }
-                // errors.js may still be setting up reports, so this waits for it, but no more than a few seconds
-                whenReportsReady(function () {
-                    try {
-                        if (window.Sentry && Sentry.getClient && Sentry.getClient()) {
-                            if (!reported) Sentry.captureException(error);
-                            Promise.resolve(Sentry.flush(2000)).then(show, show);
-                            return;
-                        }
-                    } catch (e) { /* the report is lost, the rest carries on */ }
-                    show();
+                document.addEventListener("visibilitychange", function () {
+                    if (document.hidden && !startup.started) startup.hidden = true;
                 });
-            }
 
-            function whenReportsReady(then) {
-                var done = false;
-                function go() {
-                    if (!done) { done = true; then(); }
+                var retry = document.querySelector(".start-failed-retry");
+                if (retry) retry.addEventListener("click", function () { location.reload(); });
+
+                var failedOnce = false;
+                // reported: Sentry's own handler for unhandled errors already sent it
+                function failed(error, reported) {
+                    if (failedOnce || startup.started) return;
+                    failedOnce = true;
+                    function show() {
+                        // A retry only makes sense once, and only if it can be remembered that it was tried
+                        var again = false;
+                        try {
+                            var last = parseInt(sessionStorage.getItem(retryKey), 10);
+                            if (isNaN(last) || Date.now() - last >= fiveMinutes) {
+                                sessionStorage.setItem(retryKey, String(Date.now()));
+                                again = true;
+                            }
+                        } catch (e) { /* no storage: the message is shown instead */ }
+                        if (again) location.reload();
+                        else root.classList.add("start-failed");
+                    }
+                    // errors.js may still be setting up reports, so this waits for it, but no more than a few seconds
+                    whenReportsReady(function () {
+                        try {
+                            if (window.Sentry && Sentry.getClient && Sentry.getClient()) {
+                                if (!reported) Sentry.captureException(error);
+                                Promise.resolve(Sentry.flush(2000)).then(show, show);
+                                return;
+                            }
+                        } catch (e) { /* the report is lost, the rest carries on */ }
+                        show();
+                    });
                 }
-                setTimeout(go, 3000);
-                function wait() {
+
+                function whenReportsReady(then) {
+                    var done = false;
+                    function go() {
+                        if (!done) { done = true; then(); }
+                    }
+                    setTimeout(go, 3000);
                     var errors = window.stiklingErrors;
                     if (errors && errors.ready) errors.ready.then(go, go);
                     else go();
                 }
-                // errors.js is deferred, so it may not have run yet
-                if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", wait);
-                else wait();
-            }
 
-            if (!startup.canRun()) {
-                root.classList.add("start-unsupported");
-                return;
-            }
-            // Blazor's start promise never settles when the start fails (it runs the start as a promise's
-            // executor, so the error is left unhandled), so the failure is caught as that unhandled error. Often it
-            // doesn't get that far: a file the app needs fails to download and the runtime stops there. Files it
-            // can do without fail as "optional download", which isn't a failed start.
-            window.addEventListener("unhandledrejection", function (event) {
-                var reason = event.reason;
-                var message = reason && typeof reason.message === "string" ? reason.message : "";
-                if (message.indexOf("Failed to start platform.") !== 0 && message.indexOf("download '") !== 0) return;
-                failed(reason, !!(window.Sentry && Sentry.getClient && Sentry.getClient()));
-            });
-            // blazor.webassembly.js itself may not have arrived
-            if (typeof Blazor === "undefined" || !Blazor.start) {
-                failed(new Error("blazor.webassembly.js didn't load"));
-                return;
-            }
-            try {
-                Blazor.start().then(function () {
-                    startup.started = true;
-                    try { sessionStorage.removeItem(retryKey); } catch (e) { }
-                }, failed);
-            } catch (e) {
-                failed(e);
+                if (!startup.canRun()) {
+                    root.classList.add("start-unsupported");
+                    return;
+                }
+                // Blazor's start promise never settles when the start fails (it runs the start as a promise's
+                // executor, so the error is left unhandled), so the failure is caught as that unhandled error. Often it
+                // doesn't get that far: a file the app needs fails to download and the runtime stops there. Files it
+                // can do without fail as "optional download", which isn't a failed start.
+                window.addEventListener("unhandledrejection", function (event) {
+                    var reason = event.reason;
+                    var message = reason && typeof reason.message === "string" ? reason.message : "";
+                    if (message.indexOf("Failed to start platform.") !== 0 && message.indexOf("download '") !== 0) return;
+                    failed(reason, !!(window.Sentry && Sentry.getClient && Sentry.getClient()));
+                });
+                document.querySelectorAll('link[rel="stylesheet"][media="print"]').forEach(function (link) {
+                    link.media = "all";
+                });
+                // Fetch the error reporter and Blazor together, and run them in order.
+                ["lib/sentry/bundle.min.js", "js/errors.js"].forEach(function (src) {
+                    var report = document.createElement("script");
+                    report.async = false;
+                    report.src = src;
+                    document.head.appendChild(report);
+                });
+                var script = document.createElement("script");
+                script.async = false;
+                script.src = "_framework/blazor.webassembly#[.{fingerprint}].js";
+                script.setAttribute("autostart", "false");
+                script.onerror = function () { failed(new Error("blazor.webassembly.js didn't load")); };
+                script.onload = function () {
+                    try {
+                        if (window.stiklingLanguage) window.stiklingLanguage.stripAddress();
+                        Blazor.start().then(function () {
+                            startup.started = true;
+                            try { sessionStorage.removeItem(retryKey); } catch (e) { }
+                        }, failed);
+                        if (navigator.serviceWorker) navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' });
+                    } catch (e) {
+                        failed(e);
+                    }
+                };
+                document.head.appendChild(script);
             }
         })();
     </script>
-    <script>navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' });</script>
 </body>
 
 </html>

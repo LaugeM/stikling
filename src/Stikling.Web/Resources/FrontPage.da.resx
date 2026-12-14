@@ -13,10 +13,10 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="PageTitle" xml:space="preserve">
-    <value>Stikling · Gratis app til at holde styr på dine planter og stiklinger</value>
+    <value>Stikling · Gratis app til dine stueplanter og stiklinger</value>
   </data>
   <data name="MetaDescription" xml:space="preserve">
-    <value>En gratis app til at holde styr på dine planter og de stiklinger du tager af dem, med billeder og noter til hver enkelt. Virker offline og kræver ingen konto.</value>
+    <value>En gratis app til din plantesamling og de stiklinger du tager, med billeder og noter til hver enkelt. Virker offline, uden konto og uden faste vandingsplaner.</value>
   </data>
   <data name="OgImageAlt" xml:space="preserve">
     <value>To skærmbilleder fra Stikling: en pothos-stikling der slår rødder i et glas vand på dag 14, og planten den er taget fra</value>
@@ -67,10 +67,10 @@
     <value>Stikling kræver at JavaScript er slået til.</value>
   </data>
   <data name="HeroTitle" xml:space="preserve">
-    <value>Hold styr på dine planter og de stiklinger du tager af dem</value>
+    <value>Hold styr på dine stueplanter og de stiklinger du tager af dem</value>
   </data>
   <data name="HeroLead" xml:space="preserve">
-    <value>Hver plante og stikling får sin egen historik med billeder og noter: hvor den kom fra, hvad den slår rødder i, og hvor lang tid det tog.</value>
+    <value>Hver plante og stikling får sin egen historik med billeder og noter: hvor den kom fra, hvad den slår rødder i, og hvor lang tid det tog. Brug Stikling til en håndfuld planter, eller flyt din plantesamling over fra et regneark.</value>
   </data>
   <data name="HeroFree" xml:space="preserve">
     <value>Appen er gratis, uden reklamer og abonnement, og den virker offline. Alt bliver gemt på din enhed, og du behøver ikke en konto.</value>
@@ -145,7 +145,7 @@
     <value>Pleje</value>
   </data>
   <data name="KeepsCareText" xml:space="preserve">
-    <value>Vanding, gødning og ompotning, logget med ét tryk, og de potter, jordblandinger og gødninger du bruger.</value>
+    <value>Vanding, gødning og ompotning, logget med ét tryk, og de potter, jordblandinger og gødninger du bruger. Uden faste vandingsplaner.</value>
   </data>
   <data name="KeepsPestsTitle" xml:space="preserve">
     <value>Skadedyr og problemer</value>
@@ -169,7 +169,7 @@
     <value>Telefon og computer</value>
   </data>
   <data name="KeepsDevicesText" xml:space="preserve">
-    <value>Log ind for at have de samme planter på alle dine enheder, eller gem det hele i en sikkerhedskopi. Du behøver ingen af delene.</value>
+    <value>Log ind for at have de samme planter på alle dine enheder, gem en fuld sikkerhedskopi, eller flyt dine planter ind og ud af et regneark. Du behøver ingen af delene.</value>
   </data>
   <data name="QuestionsTitle" xml:space="preserve">
     <value>Spørgsmål</value>
@@ -239,9 +239,6 @@
   </data>
   <data name="FooterSource" xml:space="preserve">
     <value>Kildekode</value>
-  </data>
-  <data name="ReadyText" xml:space="preserve">
-    <value>Stikling er klar.</value>
   </data>
   <data name="OpenButton" xml:space="preserve">
     <value>Åbn Stikling</value>

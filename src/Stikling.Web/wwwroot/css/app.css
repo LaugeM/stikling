@@ -2858,11 +2858,36 @@ a.tag-label:hover {
     color: var(--pa-muted);
 }
 
-/* A page the live site serves as plain HTML (help, privacy, deletion), before the app has started */
+/* Reading pages on the live site */
 .static-page {
     max-width: 48rem;
     margin: 0 auto;
     padding: 1rem;
+}
+
+.static-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.static-header .btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding-inline: 1.125rem;
+}
+
+.static-header .language-links a {
+    color: var(--pa-green-dark);
+}
+
+.static-header a:focus-visible {
+    outline: 2px solid var(--pa-green);
+    outline-offset: 2px;
 }
 
 /* A full-screen overlay (the photo viewer, comparing photos, the Same angle camera, the label scanner) is a
