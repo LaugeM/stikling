@@ -489,15 +489,14 @@ def main(argv):
             body = (rendered / code / f"{name}.html").read_text(encoding="utf-8")
             write_page(code, name, make_page(code, name, f'{text[name + "Title"]} · Stikling', text[name + "Description"], body))
 
-        # The guides, rendered from the app's own pages. Each title is written for search results, so it stands
-        # on its own without the name of the app.
+        # The guides, rendered from the app's own pages. Each has a title written for search results.
         body = (rendered / code / "guides.html").read_text(encoding="utf-8")
         write_page(code, GUIDES, make_page(code, GUIDES, f'{text["guidesTitle"]} · Stikling', text["guidesDescription"], body))
         for guide in guides[code]:
             name = GUIDES + guide["id"]
             body = (rendered / code / "guides" / f'{guide["id"]}.html').read_text(encoding="utf-8")
             data = article(code, full_url(code, name), guide)
-            write_page(code, name, make_page(code, name, guide["title"], guide["description"], body, data))
+            write_page(code, name, make_page(code, name, f'{guide["title"]} · Stikling', guide["description"], body, data))
 
     # Every page of the site, in every language
     sitemap = (

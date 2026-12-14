@@ -409,12 +409,12 @@ class PreparePages(unittest.TestCase):
                 self.assertIn(f'<link rel="alternate" hreflang="x-default" href="{en_url}" />', html)
                 self.assertIn(f'<html lang="{code}">', html)
 
-    def test_guide_pages_have_their_own_titles_and_the_list_page_has_the_app_name(self):
+    def test_guide_pages_and_the_list_have_their_own_titles_with_the_app_name(self):
         self.assertIn("<title>en guidesTitle · Stikling</title>", self.output("guides", "index.html"))
         self.assertIn("<title>da guidesTitle · Stikling</title>", self.output("da", "guides", "index.html"))
         thrips = self.output("da", "guides", "thrips.html")
-        self.assertIn("<title>da title thrips</title>", thrips)
-        self.assertNotIn("Stikling</title>", thrips)
+        self.assertIn("<title>da title thrips · Stikling</title>", thrips)
+        self.assertIn("<title>en title thrips · Stikling</title>", self.output("guides", "thrips.html"))
 
     def test_each_guide_page_has_one_article_structured_data_script(self):
         for code, name in self.all_pages():

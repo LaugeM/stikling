@@ -6,7 +6,7 @@
 .guide-body > p,
 .guide-body > .guide-where,
 .guide-body > .guide-section:not(.guide-methods) {
-    max-width: 44rem;
+    max-width: min(44rem, 72ch);
 }
 
 .guide-lead {

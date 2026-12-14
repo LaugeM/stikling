@@ -19,7 +19,7 @@
     <value>Guider</value>
   </data>
   <data name="Intro" xml:space="preserve">
-    <value>Korte vejledninger der virker uden forbindelse. De er de samme for alle og viser hvor de kommer fra.</value>
+    <value>Korte vejledninger der er de samme for alle og viser hvor de kommer fra. I appen virker de også uden forbindelse.</value>
   </data>
   <data name="GroupPropagating" xml:space="preserve">
     <value>Stiklinger</value>
@@ -2128,7 +2128,7 @@
     <value>Trips på stueplanter: sådan finder og behandler du dem</value>
   </data>
   <data name="StaticTitleMites" xml:space="preserve">
-    <value>Spindemider på stueplanter: sådan kender og behandler du dem</value>
+    <value>Spindemider på stueplanter: sådan genkender og behandler du dem</value>
   </data>
   <data name="StaticTitleGnats" xml:space="preserve">
     <value>Sørgemyg i stueplanter: hvad de er og hvad du kan gøre</value>
@@ -2137,10 +2137,10 @@
     <value>Uldlus på stueplanter: sådan finder og behandler du dem</value>
   </data>
   <data name="StaticTitleScale" xml:space="preserve">
-    <value>Skjoldlus på stueplanter: sådan kender og behandler du dem</value>
+    <value>Skjoldlus på stueplanter: sådan genkender og behandler du dem</value>
   </data>
   <data name="StaticTitleAphids" xml:space="preserve">
-    <value>Bladlus på stueplanter: sådan kender og behandler du dem</value>
+    <value>Bladlus på stueplanter: sådan genkender og behandler du dem</value>
   </data>
   <data name="StaticTitleWhitefly" xml:space="preserve">
     <value>Hvide fluer (mellus) på stueplanter: sådan behandler du dem</value>

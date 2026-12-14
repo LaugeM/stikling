@@ -277,51 +277,65 @@ jobs:
         if: steps.newer.outputs.skip == 'false'
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
-      # Tells search engines that use IndexNow, like Bing, about every page in the sitemap. The key file is
-      # src/Stikling.Web/wwwroot/2ecc4eee1495160682977580f99ef5b4.txt, which IndexNow fetches to check the key
-      # is ours. The key is public on purpose. A failure here never stops the deploy.
+      # Tells search engines that use IndexNow, like Bing, about every page in the sitemap, once the site serves
+      # this commit. The key file is src/Stikling.Web/wwwroot/2ecc4eee1495160682977580f99ef5b4.txt, which IndexNow
+      # fetches to check the key is ours. The key is public on purpose. A failure here never stops the deploy.
       - name: Tell IndexNow about the pages
         if: steps.newer.outputs.skip == 'false'
         continue-on-error: true
         run: |
           python3 - <<'EOF'
           import json
+          import os
           import re
           import sys
           import time
           import urllib.error
           import urllib.request
+          import xml.etree.ElementTree as ET
 
-          SITEMAP_URL = "https://stikling.app/sitemap.xml"
-          GUIDES_URL = "https://stikling.app/guides/"
+          SITE = "https://stikling.app/"
           KEY = "2ecc4eee1495160682977580f99ef5b4"
+          SHA = os.environ["GITHUB_SHA"]
 
-          sitemap = None
-          for attempt in range(1, 6):
+
+          def fetch(url):
+              with urllib.request.urlopen(url, timeout=30) as response:
+                  return response.read().decode("utf-8", "replace")
+
+
+          # Wait until the site serves this commit, so the sitemap sent is the new one. A newer deploy sends its own.
+          served = None
+          for attempt in range(1, 11):
               try:
-                  with urllib.request.urlopen(SITEMAP_URL, timeout=30) as response:
-                      sitemap = response.read().decode("utf-8", "replace")
-              except Exception as error:
-                  print(f"Attempt {attempt}: fetching the sitemap failed: {error}")
-              else:
-                  if GUIDES_URL in sitemap:
-                      print(f"Attempt {attempt}: the sitemap lists {GUIDES_URL}")
-                      break
-                  print(f"Attempt {attempt}: the sitemap does not list {GUIDES_URL} yet")
-              if attempt < 5:
-                  time.sleep(10)
+                  page = fetch(f"{SITE}?indexnow={SHA}-{attempt}")
+                  found = re.search(r'<meta name="stikling-release" content="([0-9a-f]{40})"', page)
+                  served = found and found.group(1)
+              except (urllib.error.URLError, TimeoutError, OSError) as error:
+                  print(f"Attempt {attempt}: the front page didn't answer: {error}")
+              if served == SHA:
+                  break
+              print(f"Attempt {attempt}: the site serves {served or 'an unknown commit'}, waiting for {SHA}")
+              time.sleep(15)
+          else:
+              print("The site never served this commit, so nothing is sent.")
+              sys.exit(0)
 
-          if sitemap is None:
-              print("The sitemap could not be fetched at all, so there is nothing to send.")
-              sys.exit(1)
-
-          urls = [url.strip() for url in re.findall(r"<loc>([^<]+)</loc>", sitemap)]
-          print(f"The sitemap lists {len(urls)} pages")
+          try:
+              sitemap = fetch(f"{SITE}sitemap.xml?indexnow={SHA}")
+              namespace = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+              urls = [loc.text.strip() for loc in ET.fromstring(sitemap).findall("s:url/s:loc", namespace) if loc.text]
+          except (urllib.error.URLError, TimeoutError, OSError, ET.ParseError) as error:
+              print(f"Couldn't read the sitemap, so nothing is sent: {error}")
+              sys.exit(0)
+          if not urls or not all(url.startswith(SITE) for url in urls):
+              print(f"The sitemap has {len(urls)} addresses, or some outside {SITE}, so nothing is sent.")
+              sys.exit(0)
 
           body = json.dumps({
               "host": "stikling.app",
               "key": KEY,
-              "keyLocation": f"https://stikling.app/{KEY}.txt",
+              "keyLocation": f"{SITE}{KEY}.txt",
               "urlList": urls,
           }).encode("utf-8")
           request = urllib.request.Request(
@@ -332,9 +346,11 @@ jobs:
           )
           try:
               with urllib.request.urlopen(request, timeout=30) as response:
-                  print(f"Sent {len(urls)} URLs to IndexNow, HTTP {response.status}")
+                  print(f"Sent {len(urls)} addresses to IndexNow, HTTP {response.status}")
           except urllib.error.HTTPError as error:
-              print(f"IndexNow answered HTTP {error.code}")
-              print(error.read().decode("utf-8", "replace"))
+              print(f"IndexNow answered HTTP {error.code}: {error.read().decode('utf-8', 'replace')[:500]}")
+              sys.exit(1)
+          except (urllib.error.URLError, TimeoutError, OSError) as error:
+              print(f"Couldn't reach IndexNow: {error}")
               sys.exit(1)
           EOF
