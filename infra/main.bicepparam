@@ -21,6 +21,10 @@ param plantFactsTrefleOn = true
 // see docs/ops/hosting.md.
 param identificationOn = true
 
+// The /mcp connector for ChatGPT and Claude. The number of people allowed. Their Clerk user ids are the
+// secrets mcp-allowed-people-0, -1 and so on in the Key Vault, see docs/ops/hosting.md.
+param mcpAllowedPeopleCount = 2
+
 // The notification job's own identity. Turn it on once id-stikling-notify has its user in the database,
 // see docs/ops/hosting.md.
 param notifyOwnIdentity = false

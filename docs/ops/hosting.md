@@ -136,6 +136,18 @@ To turn it off, set it back to `false` and deploy again.
 
 Turn it on only after step 2, since the container can't start a revision that points at a secret that isn't there. To turn it off again, set `identificationOn` back to `false` and deploy. The photo is passed on to Pl@ntNet and never stored. The API's client has no logging, because the key is in the address of each request.
 
+## Turning on the /mcp connector
+
+`/mcp` lets ChatGPT and Claude read and log care for a collection, see [mcp.md](../dev/mcp.md). It is only for the people on a list of Clerk user ids, and answers 404 until the list has someone. The ids are secrets in the Key Vault, named `mcp-allowed-people-0`, `mcp-allowed-people-1` and so on, and `mcpAllowedPeopleCount` in `infra/main.bicepparam` says how many there are. Never put an id in the repository, the deploy command or a pull request.
+
+1. Give yourself the right to write secrets, if you haven't (step 2 under notifications).
+2. Store each id without it landing in the shell history. In PowerShell: `$id = Read-Host -AsSecureString "Clerk user id"`, then `az keyvault secret set --vault-name <vault> --name mcp-allowed-people-0 --value ([Net.NetworkCredential]::new('', $id).Password) --query name -o tsv`, and the same with `-1` for the next person. In Bash, `read -rs id` and `--value "$id"`, with `unset id` after. `--query name` keeps the value out of the output.
+3. Set `mcpAllowedPeopleCount` in `infra/main.bicepparam`, commit it, and deploy the Bicep. That adds the secrets, `Mcp__Enabled` and `Mcp__AllowedPeople__<n>` to the API.
+
+The secrets have to be in the vault before the deploy, since the container can't start a revision that points at a secret that isn't there. To add a person, add the next secret and raise the count. To turn the connector off, set the count to 0 and deploy, or turn `Mcp__Enabled` off on the container app to cut access at once. A deploy goes back to what the Bicep says.
+
+The access token has to be for the audience in `Mcp:Resource`, `https://api.stikling.app/mcp`. If sign-in finishes but every call gets 401, look at the `aud` of the token Clerk issues first.
+
 ## Error reports
 
 There is no error tracker. Sentry was removed in December 2026, since it was the one outside service that could follow someone through the app, and Stikling doesn't track people. The API's errors are in its logs in Log Analytics. Problems in the app reach us when someone uses Write to me.

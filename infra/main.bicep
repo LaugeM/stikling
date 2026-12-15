@@ -44,6 +44,11 @@ param plantFactsTrefleOn bool = false
 @description('Turns on plant identification: the API reads the Pl@ntNet key from the Key Vault secret plantnet-api-key. Leave it off until the secret is set, see docs/ops/hosting.md.')
 param identificationOn bool = false
 
+@description('How many people may use the /mcp connector. 0 leaves it off. Their Clerk user ids are the Key Vault secrets mcp-allowed-people-0, -1 and so on, which have to be there first, see docs/ops/hosting.md.')
+@minValue(0)
+@maxValue(10)
+param mcpAllowedPeopleCount int = 0
+
 @description('Whether the notification job runs as its own identity, id-stikling-notify. Turn it on once that identity has a user in the database, see docs/ops/hosting.md. Off, the job runs as the API\'s identity.')
 param notifyOwnIdentity bool = false
 
@@ -84,6 +89,7 @@ module resources 'resources.bicep' = {
     vapidPublicKey: vapidPublicKey
     plantFactsTrefleOn: plantFactsTrefleOn
     identificationOn: identificationOn
+    mcpAllowedPeopleCount: mcpAllowedPeopleCount
     notifyOwnIdentity: notifyOwnIdentity
     sqlAdminGroupName: sqlAdminGroupName
     sqlAdminGroupId: sqlAdminGroupId
