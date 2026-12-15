@@ -204,6 +204,9 @@
   <data name="WateringNotYet" xml:space="preserve">
     <value>Ikke endnu</value>
   </data>
+  <data name="NotifyTestBody" xml:space="preserve">
+    <value>Notifikationer er slået til. Dagens liste kommer på det tidspunkt, du valgte.</value>
+  </data>
   <data name="NotifyTestTryLater" xml:space="preserve">
     <value>Kunne ikke sende en test lige nu. Prøv igen om lidt.</value>
   </data>

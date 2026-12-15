@@ -14,7 +14,17 @@ public record EndpointRequest(string? Endpoint);
 /// </summary>
 public record DaysRequest(string? TimeZone, string? NotifyAt, List<NotificationDay>? Days);
 
-/// <summary>The text of the notification for one day.</summary>
+/// <summary>
+/// Asks the server to send a test to one device, with the title and text in the language of the app.
+/// Without them the server sends its English text.
+/// </summary>
+public record TestRequest(string? Endpoint, string? Title = null, string? Body = null);
+
+/// <summary>
+/// The text of the notification for one day. The title is in the language of the app, since the
+/// server doesn't know it. Without a title the server sends its English one.
+/// </summary>
 public record NotificationDay(
     [property: JsonPropertyName("day")] DateOnly Day,
-    [property: JsonPropertyName("text")] string Text);
+    [property: JsonPropertyName("text")] string Text,
+    [property: JsonPropertyName("title")] string? Title = null);

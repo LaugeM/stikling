@@ -1,5 +1,6 @@
 using Stikling.Core.Models;
 using Stikling.Core.Notifications;
+using Strings = Stikling.Core.Resources;
 
 namespace Stikling.Core.Today;
 
@@ -27,7 +28,7 @@ public static class NoticeUpload
         [
             .. days
                 .Where(d => settings.NotifyOn == NotifyDays.EveryDay || wanted?.Contains(d.Day.DayOfWeek.ToWeekday()) == true)
-                .Select(d => new NotificationDay(d.Day, Fit(d.Text)))
+                .Select(d => new NotificationDay(d.Day, Fit(d.Text), Strings.Care.NoticeTitle))
         ];
     }
 

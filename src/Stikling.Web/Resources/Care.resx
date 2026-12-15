@@ -237,6 +237,9 @@
   <data name="WateringNotYet" xml:space="preserve">
     <value>Not yet</value>
   </data>
+  <data name="NotifyTestBody" xml:space="preserve">
+    <value>Notifications are on. Your day's list will come at the time you picked.</value>
+  </data>
   <data name="NotifyTestTryLater" xml:space="preserve">
     <value>Couldn't send a test right now. Try again in a moment.</value>
   </data>

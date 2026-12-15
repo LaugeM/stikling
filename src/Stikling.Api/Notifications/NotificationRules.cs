@@ -12,6 +12,9 @@ public static class NotificationRules
     public const int MaxDays = 31;
     public const int MaxTextLength = 400;
 
+    /// <summary>The longest title the app can send with a day or a test.</summary>
+    public const int MaxTitleLength = 100;
+
     /// <summary>A day more than this late after its time is skipped, e.g. because the job was stopped.</summary>
     public static readonly TimeSpan MissedAfter = TimeSpan.FromHours(2);
 
@@ -72,6 +75,8 @@ public static class NotificationRules
                 return "A day is outside the range from yesterday to 31 days ahead.";
             if (day.Text is null || day.Text.Length > MaxTextLength)
                 return $"A text can be at most {MaxTextLength} characters.";
+            if (day.Title is { Length: > MaxTitleLength })
+                return $"A title can be at most {MaxTitleLength} characters.";
         }
 
         if (days.Select(d => d.Day).Distinct().Count() != days.Count)
