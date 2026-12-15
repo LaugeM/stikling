@@ -116,7 +116,7 @@ public sealed class StiklingTools
 
         var cleanNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
         const string tool = "log_care";
-        var hash = McpReceipts.Hash(tool, new { plantId, kind = logged.ToString(), moisture, note = cleanNote });
+        var hash = McpReceipts.Hash(tool, new { plantId, kind = logged.ToString(), moisture, note = cleanNote?.ToLowerInvariant() });
 
         try
         {
@@ -218,7 +218,7 @@ public sealed class StiklingTools
             asPlanned,
             extra,
             daysBeforeEating,
-            notes = cleanNotes,
+            notes = cleanNotes?.ToLowerInvariant(),
         });
 
         try

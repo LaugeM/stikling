@@ -165,6 +165,10 @@ public static class SprayDraft
                     What = Clean(request.Used),
                     DaysBeforeEating = request.DaysBeforeEating,
                 };
+
+            // A wait the person gave wins over the recipe's, also on a confirmed step
+            if (request.AsPlanned && request.DaysBeforeEating is { } days)
+                treatment.DaysBeforeEating = days;
         }
         else
         {

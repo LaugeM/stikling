@@ -197,6 +197,21 @@ public class SprayDraftTests
     }
 
     [Fact]
+    public void A_wait_given_with_a_confirmed_step_is_kept()
+    {
+        var plant = AddPlant("A");
+        var item = AddCase(on: plant);
+        item.PlanSteps = [new PlanStep { What = "Spray", DaysAfter = 0 }];
+        item.PlanStartedOn = Today;
+
+        var outcome = Build(new SprayRequest([plant.Id], item.Id, AsPlanned: true, DaysBeforeEating: 14));
+
+        Assert.Null(outcome.Stop);
+        Assert.Equal(14, outcome.Treatment!.DaysBeforeEating);
+        Assert.Equal("Spray", outcome.Treatment.What);
+    }
+
+    [Fact]
     public void A_due_step_with_neither_planned_nor_used_asks_to_confirm()
     {
         var plant = AddPlant("A");

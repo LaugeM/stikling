@@ -27,8 +27,8 @@ public sealed class McpReceipts(StiklingDbContext db, TimeProvider clock)
     /// <summary>Null when the write may go ahead, else the sentence to answer with.</summary>
     public async Task<string?> ProblemAsync(McpCaller caller, string tool, string hash, bool again)
     {
-        var startOfToday = TimeZoneInfo.ConvertTimeToUtc(
-            caller.Time.Today().ToDateTime(TimeOnly.MinValue), caller.Time.LocalTimeZone);
+        // Counted back from now, so a day whose midnight a clock change skips still has a start
+        var startOfToday = clock.GetUtcNow() - caller.Time.GetLocalNow().TimeOfDay;
         var today = await db.McpReceipts.CountAsync(r => r.PersonId == caller.PersonId && r.CreatedAt >= startOfToday);
         if (today >= DailyLimit)
             return "Stikling takes at most 30 entries a day from this connection, and today's are used. Nothing was saved. Log the rest in the Stikling app.";

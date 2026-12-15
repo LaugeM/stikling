@@ -30,7 +30,7 @@ The tools read through `CollectionWriter.ReadAsync`, so the person needs the `Vi
 
 ## The tools
 
-`find_plant` and `recent_care` only read. `log_care` and `log_pest_treatment` write. When the grant or the collection can't be used, the answer is a sentence saying why.
+`find_plant` and `recent_care` only read. `log_care` and `log_pest_treatment` write. When the grant or the collection can't be used, the answer is a sentence saying why. The answers are English text for the model, which passes them on in the person's language, so they are not in the `.resx` files.
 
 - `find_plant(query)`: up to 5 candidates (id, name, place, number) and how many matched in all, from Core's `PlantFinder`. The description tells the model to ask which plant the person means when there is more than one or the match isn't exact.
 - `recent_care(plantId, days = 14)`: the plant's care entries from the last `days` days (at most 60) by the grant's clock, newest first, at most 30. Each has the date, what was done, an amount, a moisture reading or reservoir level where there is one, and the note. The logic is Core's `RecentCare`.
