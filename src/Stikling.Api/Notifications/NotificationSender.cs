@@ -58,7 +58,8 @@ public class NotificationSender(IServiceScopeFactory scopes, IPushSender push, T
         NotificationRules.TryParseTimeZone(schedule.TimeZone, out var zone);
         var day = NotificationRules.LocalDay(due, zone);
         var days = NotificationRules.ReadDays(schedule.DaysJson);
-        var text = days.FirstOrDefault(d => d.Day == day)?.Text;
+        var today = days.FirstOrDefault(d => d.Day == day);
+        var text = today?.Text;
         var previous = schedule.LastSentOn;
         var next = NotificationRules.NextSendAt(schedule.TimeZone, schedule.NotifyAt, days, day, now);
 
@@ -74,7 +75,7 @@ public class NotificationSender(IServiceScopeFactory scopes, IPushSender push, T
         if (string.IsNullOrWhiteSpace(text) || now - due > NotificationRules.MissedAfter)
             return;
 
-        var payload = JsonSerializer.Serialize(new { title = "Today in Stikling", body = text, tag = "today", url = "/" });
+        var payload = JsonSerializer.Serialize(new { title = string.IsNullOrWhiteSpace(today?.Title) ? "Today in Stikling" : today.Title, body = text, tag = "today", url = "/" });
         var subscriptions = await db.PushSubscriptions.AsNoTracking().Where(s => s.PersonId == personId).ToListAsync(cancellationToken);
 
         var delivered = 0;

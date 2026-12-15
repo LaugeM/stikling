@@ -206,7 +206,7 @@ public sealed class NotificationService(
         try
         {
             var endpoint = await files.GetAsync(EndpointKey);
-            var status = endpoint is null ? HttpStatusCode.NotFound : await api.SendNotificationTestAsync(endpoint);
+            var status = endpoint is null ? HttpStatusCode.NotFound : await api.SendNotificationTestAsync(endpoint, "Stikling", Strings.Care.NotifyTestBody);
 
             if (status is HttpStatusCode.NotFound or HttpStatusCode.Gone)
             {
@@ -214,7 +214,7 @@ public sealed class NotificationService(
                 if (await ResubscribeAsync() is not { } renewed)
                     return new TestOutcome(false, turnOffAndOn);
 
-                return await api.SendNotificationTestAsync(renewed) == HttpStatusCode.NoContent
+                return await api.SendNotificationTestAsync(renewed, "Stikling", Strings.Care.NotifyTestBody) == HttpStatusCode.NoContent
                     ? sent
                     : new TestOutcome(false, turnOffAndOn);
             }

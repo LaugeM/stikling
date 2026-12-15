@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Stikling.Core.Models;
 using Stikling.Core.Settings;
@@ -64,6 +65,24 @@ public class NoticeUploadTests
     {
         Assert.Empty(NoticeUpload.Days(Week, new UserSettings { NotifyOn = NotifyDays.Picked }));
         Assert.Empty(NoticeUpload.Days(Week, new UserSettings { NotifyOn = NotifyDays.Picked, NotifyWeekdays = [] }));
+    }
+
+    [Fact]
+    public void Every_day_has_the_title_in_the_language_of_the_app()
+    {
+        var days = NoticeUpload.Days([new NoticeDay(new DateOnly(2026, 11, 2), "x")], new UserSettings());
+        Assert.Equal("Today in Stikling", days[0].Title);
+
+        var before = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = new CultureInfo("da");
+            Assert.Equal("I dag i Stikling", NoticeUpload.Days([new NoticeDay(new DateOnly(2026, 11, 2), "x")], new UserSettings())[0].Title);
+        }
+        finally
+        {
+            (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = before;
+        }
     }
 
     [Fact]

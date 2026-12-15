@@ -320,6 +320,9 @@
   <data name="NoticePhoto_Other" xml:space="preserve">
     <value>Take {0} photos</value>
   </data>
+  <data name="NoticeTitle" xml:space="preserve">
+    <value>Today in Stikling</value>
+  </data>
   <data name="NoticeAndMore" xml:space="preserve">
     <value>and {0} more</value>
   </data>
