@@ -21,6 +21,7 @@ def load(name, path):
 
 pages = load("prepare_pages", ".github/scripts/prepare-pages.py")
 merge = load("merge_keep_both", "tools/git/merge-keep-both.py")
+phone = load("phone", "tools/phone/phone.py")
 
 # The guides llms.txt links to, which prepare-pages.py requires to be listed there
 GUIDE_IDS = re.findall(
@@ -511,6 +512,23 @@ class IndexNowKey(unittest.TestCase):
         keys = [entry for entry in wwwroot.iterdir() if re.fullmatch(r"[0-9a-f]{32}\.txt", entry.name)]
         self.assertEqual(1, len(keys))
         self.assertEqual(keys[0].name[: -len(".txt")], keys[0].read_text(encoding="utf-8"))
+
+
+class PhoneSerial(unittest.TestCase):
+    DEVICES = "List of devices attached\n192.168.1.5:5555\tdevice\nABC123\tdevice\nXYZ\tunauthorized\n\n"
+
+    def test_usb_comes_before_wifi(self):
+        self.assertEqual("ABC123", phone.pick_serial(self.DEVICES))
+
+    def test_wifi_when_it_is_the_only_one(self):
+        self.assertEqual("192.168.1.5:5555", phone.pick_serial("List of devices attached\n192.168.1.5:5555\tdevice\n"))
+
+    def test_a_phone_that_is_not_ready_is_skipped(self):
+        self.assertIsNone(phone.pick_serial("List of devices attached\nXYZ\tunauthorized\n"))
+
+    def test_a_named_serial_must_be_connected(self):
+        self.assertEqual("ABC123", phone.pick_serial(self.DEVICES, "ABC123"))
+        self.assertIsNone(phone.pick_serial(self.DEVICES, "XYZ"))
 
 
 if __name__ == "__main__":
