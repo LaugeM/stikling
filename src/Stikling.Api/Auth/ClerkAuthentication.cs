@@ -1,6 +1,8 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Stikling.Api.Mcp;
 
 namespace Stikling.Api.Auth;
 
@@ -13,6 +15,15 @@ public static class ClerkAuthentication
 {
     /// <summary>The origin the token was issued to. Clerk's docs say to check it.</summary>
     public const string AuthorizedPartyClaim = "azp";
+
+    /// <summary>
+    /// The scheme for the OAuth access tokens Clerk issues to ChatGPT or Claude for <c>/mcp</c>. Only
+    /// <c>/mcp</c> asks for it, and the app's own scheme turns those tokens away.
+    /// </summary>
+    public const string McpScheme = "McpBearer";
+
+    /// <summary>The <c>typ</c> of an OAuth access token (RFC 9068). Clerk's session tokens have another.</summary>
+    public const string AccessTokenType = "at+jwt";
 
     public static IServiceCollection AddClerkAuthentication(this IServiceCollection services)
     {
@@ -42,14 +53,36 @@ public static class ClerkAuthentication
                 {
                     OnTokenValidated = context =>
                     {
-                        CheckAuthorizedParty(context, origins.Value);
+                        if (IsAccessToken(context))
+                            context.Fail("An OAuth access token is only for /mcp.");
+                        else
+                            CheckAuthorizedParty(context, origins.Value);
                         return Task.CompletedTask;
                     },
                 };
             });
 
+        // Clerk as the OAuth server for /mcp: an access token, issued for exactly that address
+        services.AddAuthentication().AddJwtBearer(McpScheme);
+        services.AddOptions<JwtBearerOptions>(McpScheme)
+            .Configure<IOptions<ClerkOptions>, IOptions<McpOptions>>((jwt, clerk, mcp) =>
+            {
+                jwt.Authority = clerk.Value.Authority;
+                jwt.MapInboundClaims = false;
+                jwt.TokenValidationParameters.ValidTypes = [AccessTokenType, "application/" + AccessTokenType];
+                jwt.TokenValidationParameters.ValidateAudience = true;
+                jwt.TokenValidationParameters.ValidAudience = mcp.Value.Resource;
+                jwt.TokenValidationParameters.NameClaimType = "sub";
+            });
+
         return services;
     }
+
+    /// <summary>Whether the token is an OAuth access token, which only <see cref="McpScheme"/> takes.</summary>
+    public static bool IsAccessToken(TokenValidatedContext context) =>
+        context.SecurityToken is JsonWebToken token
+        && (string.Equals(token.Typ, AccessTokenType, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(token.Typ, "application/" + AccessTokenType, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// Turns the token away unless it was issued to one of the app's origins. The audience isn't checked,

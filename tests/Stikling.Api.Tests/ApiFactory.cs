@@ -15,6 +15,7 @@ using Microsoft.IdentityModel.Protocols;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Stikling.Api.Auth;
 using Stikling.Api.Collections;
 using Stikling.Api.Data;
 using Stikling.Api.Identification;
@@ -35,6 +36,14 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     public const string AppOrigin = "http://localhost:5170";
     public const string ShareBaseUrl = "https://share.stikling.test";
     public const string PlantNetKey = "test-plantnet-key-9f3a";
+
+    /// <summary>The address /mcp is set up with in the tests, which an access token's audience has to name.</summary>
+    public const string McpResource = "http://localhost/mcp";
+
+    /// <summary>Two Clerk user ids on the connector's allow list.</summary>
+    public const string McpPilot = "user_mcp_pilot_1";
+
+    public const string McpPilot2 = "user_mcp_pilot_2";
 
     /// <summary>The key invite tokens are encrypted with in the tests: 32 bytes as base64.</summary>
     public const string InviteTokenKey = "dGVzdC1pbnZpdGUtdG9rZW4ta2V5LXN0aWtsaW5nLTE=";
@@ -110,14 +119,18 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             services.AddSingleton<ITrefleSource>(Trefle);
             services.RemoveAll<IPlantIdentifier>();
             services.AddSingleton<IPlantIdentifier>(Identifier);
-            services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, jwt =>
+            // Both of Clerk's schemes: the app's session tokens and the access tokens for /mcp
+            foreach (var scheme in new[] { JwtBearerDefaults.AuthenticationScheme, ClerkAuthentication.McpScheme })
             {
-                // Stands in for the OpenID configuration the API would fetch from Clerk
-                var configuration = new OpenIdConnectConfiguration { Issuer = Issuer };
-                configuration.SigningKeys.Add(SigningKey);
-                jwt.Configuration = configuration;
-                jwt.ConfigurationManager = new StaticConfigurationManager<OpenIdConnectConfiguration>(configuration);
-            });
+                services.PostConfigure<JwtBearerOptions>(scheme, jwt =>
+                {
+                    // Stands in for the OpenID configuration the API would fetch from Clerk
+                    var configuration = new OpenIdConnectConfiguration { Issuer = Issuer };
+                    configuration.SigningKeys.Add(SigningKey);
+                    jwt.Configuration = configuration;
+                    jwt.ConfigurationManager = new StaticConfigurationManager<OpenIdConnectConfiguration>(configuration);
+                });
+            }
         });
     }
 
@@ -135,6 +148,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         ["Notifications:VapidPrivateKey"] = Vapid.Private,
         ["Identification:PlantNetApiKey"] = PlantNetKey,
         [InviteTokens.KeySetting] = InviteTokenKey,
+        ["Mcp:Enabled"] = "true",
+        ["Mcp:Resource"] = McpResource,
+        ["Mcp:AllowedPeople:0"] = McpPilot,
+        ["Mcp:AllowedPeople:1"] = McpPilot2,
     };
 
     /// <summary>
@@ -172,6 +189,34 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             NotBefore = expiresAt.AddMinutes(-1),
             Expires = expiresAt,
             SigningCredentials = new SigningCredentials(signingKey ?? SigningKey, SecurityAlgorithms.RsaSha256),
+        });
+    }
+
+    /// <summary>
+    /// An OAuth access token like the ones Clerk issues to ChatGPT or Claude for /mcp: typ at+jwt, an
+    /// audience and scopes, and no azp.
+    /// </summary>
+    public string McpTokenFor(
+        string clerkUserId,
+        string? scope = "plants:read care:append",
+        string audience = McpResource,
+        string type = "at+jwt")
+    {
+        var claims = new Dictionary<string, object> { ["sub"] = clerkUserId };
+        if (scope is not null)
+            claims["scope"] = scope;
+
+        var now = DateTime.UtcNow;
+        return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
+        {
+            Issuer = Issuer,
+            Audience = audience,
+            TokenType = type,
+            Claims = claims,
+            IssuedAt = now.AddMinutes(-1),
+            NotBefore = now.AddMinutes(-1),
+            Expires = now.AddMinutes(5),
+            SigningCredentials = new SigningCredentials(SigningKey, SecurityAlgorithms.RsaSha256),
         });
     }
 

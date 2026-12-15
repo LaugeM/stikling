@@ -287,6 +287,33 @@ namespace Stikling.Api.Data.Migrations
                     b.ToTable("Invites");
                 });
 
+            modelBuilder.Entity("Stikling.Api.Data.McpGrant", b =>
+                {
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CollectionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("TimeZone")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("PersonId");
+
+                    b.ToTable("McpGrants");
+                });
+
             modelBuilder.Entity("Stikling.Api.Data.Membership", b =>
                 {
                     b.Property<Guid>("CollectionId")
@@ -789,6 +816,15 @@ namespace Stikling.Api.Data.Migrations
                         .WithMany()
                         .HasForeignKey("CreatedBy")
                         .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("Stikling.Api.Data.McpGrant", b =>
+                {
+                    b.HasOne("Stikling.Api.Data.Person", null)
+                        .WithOne()
+                        .HasForeignKey("Stikling.Api.Data.McpGrant", "PersonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Stikling.Api.Data.Membership", b =>
