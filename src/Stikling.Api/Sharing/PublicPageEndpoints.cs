@@ -13,7 +13,8 @@ namespace Stikling.Api.Sharing;
 
 /// <summary>
 /// What the app calls to turn the public page of a collection on and off and to change it. A
-/// collection has one page that is on at a time. The page itself is in <see cref="PublicPagePages"/>.
+/// collection has one page for the whole of it that is on at a time, and pages for part of it under
+/// <c>/filtered</c>. The page itself is in <see cref="PublicPagePages"/>.
 /// </summary>
 public static class PublicPageEndpoints
 {
@@ -229,7 +230,172 @@ public static class PublicPageEndpoints
         })
         .RequireAuthorization(CollectionPolicies.Edit);
 
+        MapFiltered(pages);
         return app;
+    }
+
+    // Pages for part of the collection: one genus, one tag or what is up for swap. They live in their own
+    // table, have no name, can't have the swap or wishlist part or swap requests, and share the share link limits.
+    private static void MapFiltered(RouteGroupBuilder pages)
+    {
+        var filtered = pages.MapGroup("/filtered");
+
+        filtered.MapGet("", async (Guid collectionId, StiklingDbContext db, IOptions<ShareOptions> options) =>
+        {
+            var list = await db.FilteredPublicPages.AsNoTracking()
+                .Where(p => p.CollectionId == collectionId && p.TurnedOffAt == null)
+                .OrderBy(p => p.CreatedAt)
+                .ToListAsync();
+            return Results.Ok(list.Select(p => Info(p, options.Value)).ToList());
+        })
+        .RequireAuthorization(CollectionPolicies.View);
+
+        filtered.MapPost("", async (
+            Guid collectionId, TurnOnFilteredPageRequest request, CurrentPerson current,
+            StiklingDbContext db, IOptions<ShareOptions> options, TimeProvider clock) =>
+        {
+            if (PublicPageFilter.Clean(request.Kind, request.Value) is not { } filter)
+                return Results.ValidationProblem(new Dictionary<string, string[]> { ["value"] = ["Pick a genus or a tag."] });
+
+            if (string.IsNullOrWhiteSpace(options.Value.BaseUrl))
+                return Results.Problem("Public pages aren't set up on the server yet.", statusCode: StatusCodes.Status503ServiceUnavailable);
+
+            if (await current.FindAsync() is not { } person)
+                return Results.NotFound();
+
+            var now = clock.GetUtcNow();
+            return await db.RetryingAsync(async () =>
+            {
+                await using var transaction = await db.Database.BeginTransactionAsync();
+                await db.LockCollectionAsync(collectionId);
+
+                // The same part asked for twice is the same page
+                var live = await db.FilteredPublicPages.AsNoTracking()
+                    .Where(p => p.CollectionId == collectionId && p.TurnedOffAt == null && p.FilterKind == filter.Kind)
+                    .ToListAsync();
+                if (live.FirstOrDefault(p => filter.SameAs(p.Filter)) is { } existing)
+                    return Results.Ok(Info(existing, options.Value));
+
+                if (await ShareLinkEndpoints.CheckLimitAsync(db, collectionId, person.Id, now) is { } limit)
+                    return limit;
+
+                var page = new FilteredPublicPage
+                {
+                    Token = NewToken(),
+                    CollectionId = collectionId,
+                    CreatedBy = person.Id,
+                    CreatedAt = now,
+                    UpdatedAt = now,
+                    FilterKind = filter.Kind,
+                    FilterValue = filter.Value,
+                    ShowPropagations = filter.HasCuttings,
+                    Language = PublicPageLanguages.Normalize(request.Language),
+                    TimeZone = ShareLinkEndpoints.KnownZone(request.TimeZone),
+                };
+                db.FilteredPublicPages.Add(page);
+                await db.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                return Results.Created($"/collections/{collectionId}/public-page/filtered/{page.Id}", Info(page, options.Value));
+            });
+        })
+        .RequireAuthorization(CollectionPolicies.Edit);
+
+        filtered.MapPut("/{pageId:guid}", async (
+            Guid collectionId, Guid pageId, UpdatePublicPageRequest request,
+            StiklingDbContext db, IOptions<ShareOptions> options, TimeProvider clock) =>
+        {
+            var title = ShareLinkRules.Clean(request.Title);
+            var line = ShareLinkRules.Clean(request.Line);
+
+            var errors = new Dictionary<string, string[]>();
+            if (title is { Length: > PublicPageRules.MaxTitleLength })
+                errors["title"] = [$"The title can have at most {PublicPageRules.MaxTitleLength} characters."];
+            if (line is { Length: > PublicPageRules.MaxLineLength })
+                errors["line"] = [$"The line can have at most {PublicPageRules.MaxLineLength} characters."];
+            if (!Enum.IsDefined(request.Layout))
+                errors["layout"] = ["Unknown layout."];
+            if (!Enum.IsDefined(request.Order))
+                errors["order"] = ["Unknown order."];
+            if (errors.Count > 0)
+                return Results.ValidationProblem(errors);
+
+            var page = await db.FilteredPublicPages.SingleOrDefaultAsync(p =>
+                p.Id == pageId && p.CollectionId == collectionId && p.TurnedOffAt == null);
+            if (page is null)
+                return Results.NotFound();
+
+            page.Title = title;
+            page.Line = line;
+            page.Layout = request.Layout;
+            page.Order = request.Order;
+            // Only what a page for part of the collection can have. The swap and wishlist parts stay off.
+            page.ShowPropagations = request.ShowPropagations && page.Filter.HasCuttings;
+            page.ShowStories = request.ShowStories;
+            page.Searchable = request.Searchable;
+            if (request.Language is not null)
+                page.Language = PublicPageLanguages.Normalize(request.Language);
+            page.TimeZone = ShareLinkEndpoints.KnownZone(request.TimeZone);
+            page.UpdatedAt = clock.GetUtcNow();
+            await db.SaveChangesAsync();
+
+            return Results.Ok(Info(page, options.Value));
+        })
+        .RequireAuthorization(CollectionPolicies.Edit);
+
+        // A tag renamed on the plants: the pages for it follow. Any page for the old name, whatever its case,
+        // and when the rename carries its time only pages turned on by then, so an offline rename can't touch a newer page.
+        filtered.MapPost("/rename-tag", async (
+            Guid collectionId, RenamePageTagRequest request,
+            StiklingDbContext db, TimeProvider clock) =>
+        {
+            if (PublicPageFilter.Clean(PublicPageFilterKind.Tag, request.From) is not { } from
+                || PublicPageFilter.Clean(PublicPageFilterKind.Tag, request.To) is not { } to)
+                return Results.ValidationProblem(new Dictionary<string, string[]> { ["to"] = ["A tag needs a name."] });
+
+            var now = clock.GetUtcNow();
+            return await db.RetryingAsync(async () =>
+            {
+                await using var transaction = await db.Database.BeginTransactionAsync();
+                await db.LockCollectionAsync(collectionId);
+
+                var query = db.FilteredPublicPages
+                    .Where(p => p.CollectionId == collectionId && p.TurnedOffAt == null && p.FilterKind == PublicPageFilterKind.Tag);
+                if (request.At is { } at)
+                    query = query.Where(p => p.CreatedAt <= at);
+
+                var tagPages = await query.ToListAsync();
+                var renamed = tagPages.Where(p => from.SameAs(p.Filter) && p.FilterValue != to.Value).ToList();
+                foreach (var page in renamed)
+                {
+                    page.FilterValue = to.Value;
+                    page.UpdatedAt = now;
+                }
+                if (renamed.Count > 0)
+                    await db.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                return Results.Ok(renamed.Count);
+            });
+        })
+        .RequireAuthorization(CollectionPolicies.Edit);
+
+        // Like the page of the whole collection, the row stays so the address answers "turned off"
+        filtered.MapDelete("/{pageId:guid}", async (Guid collectionId, Guid pageId, StiklingDbContext db, TimeProvider clock) =>
+        {
+            var page = await db.FilteredPublicPages.SingleOrDefaultAsync(p =>
+                p.Id == pageId && p.CollectionId == collectionId && p.TurnedOffAt == null);
+            if (page is not null)
+            {
+                var now = clock.GetUtcNow();
+                page.TurnedOffAt = now;
+                page.UpdatedAt = now;
+                await db.SaveChangesAsync();
+            }
+
+            return Results.NoContent();
+        })
+        .RequireAuthorization(CollectionPolicies.Edit);
     }
 
     // The same words whether the name is in use or was given up
@@ -240,6 +406,11 @@ public static class PublicPageEndpoints
         new(page.Id, options.UrlOf(page.Token), page.Name is null ? null : options.NamedUrlOf(page.Name), page.Name, page.Title, page.Line,
             page.Layout, page.Order, page.ShowPropagations, page.ShowSwap, page.ShowWishlist, page.ShowStories, page.Searchable,
             page.Language, page.CreatedAt, page.SwapRequests, page.SwapContact);
+
+    internal static PublicPageInfo Info(FilteredPublicPage page, ShareOptions options) =>
+        new(page.Id, options.UrlOf(page.Token), null, null, page.Title, page.Line,
+            page.Layout, page.Order, page.ShowPropagations, false, false, page.ShowStories, page.Searchable,
+            page.Language, page.CreatedAt, false, null, page.Filter);
 
     /// <summary>16 random bytes as base64url without padding, 22 characters that can't be guessed.</summary>
     private static string NewToken() => WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(16));

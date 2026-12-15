@@ -19,6 +19,7 @@ public class StiklingDbContext(DbContextOptions<StiklingDbContext> options) : Db
     public DbSet<DeletedAccount> DeletedAccounts => Set<DeletedAccount>();
     public DbSet<ShareLink> ShareLinks => Set<ShareLink>();
     public DbSet<PublicPage> PublicPages => Set<PublicPage>();
+    public DbSet<FilteredPublicPage> FilteredPublicPages => Set<FilteredPublicPage>();
     public DbSet<PublicPageName> PublicPageNames => Set<PublicPageName>();
     public DbSet<StoredPushSubscription> PushSubscriptions => Set<StoredPushSubscription>();
     public DbSet<IdentificationUse> IdentificationUses => Set<IdentificationUse>();
@@ -204,6 +205,29 @@ public class StiklingDbContext(DbContextOptions<StiklingDbContext> options) : Db
             page.HasIndex(p => p.Name).IsUnique().HasFilter("[Name] IS NOT NULL");
             // A collection has one page that is on. Two devices asking at once get the same one.
             page.HasIndex(p => p.CollectionId).IsUnique().HasFilter("[TurnedOffAt] IS NULL");
+            page.HasIndex(p => new { p.CreatedBy, p.CreatedAt });
+
+            page.HasOne<Collection>().WithMany().HasForeignKey(p => p.CollectionId).OnDelete(DeleteBehavior.Cascade);
+            page.HasOne<Person>().WithMany().HasForeignKey(p => p.CreatedBy).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        model.Entity<FilteredPublicPage>(page =>
+        {
+            // The token is case sensitive
+            page.Property(p => p.Token).HasMaxLength(40).UseCollation("Latin1_General_100_BIN2");
+            page.HasIndex(p => p.Token).IsUnique();
+            page.Property(p => p.FilterKind).HasConversion<string>().HasMaxLength(20);
+            page.Property(p => p.FilterValue).HasMaxLength(PublicPageFilter.MaxValueLength);
+            page.Property(p => p.Title).HasMaxLength(PublicPageRules.MaxTitleLength);
+            page.Property(p => p.Line).HasMaxLength(PublicPageRules.MaxLineLength);
+            page.Property(p => p.Layout).HasConversion<string>().HasMaxLength(20).HasDefaultValue(PublicPageLayout.Shelves);
+            page.Property(p => p.Order).HasConversion<string>().HasMaxLength(20).HasDefaultValue(PublicPageOrder.Newest);
+            page.Property(p => p.ShowPropagations).HasDefaultValue(true);
+            page.Property(p => p.Language).HasMaxLength(10);
+            page.Property(p => p.TimeZone).HasMaxLength(100);
+
+            page.HasIndex(p => new { p.CollectionId, p.TurnedOffAt });
+            page.HasIndex(p => new { p.CollectionId, p.FilterKind });
             page.HasIndex(p => new { p.CreatedBy, p.CreatedAt });
 
             page.HasOne<Collection>().WithMany().HasForeignKey(p => p.CollectionId).OnDelete(DeleteBehavior.Cascade);

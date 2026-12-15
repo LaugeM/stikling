@@ -1,7 +1,9 @@
 @page "/tags"
 @attribute [NeedsAccess(AccessLevel.Edit)]
+@implements IDisposable
 @inject PlantService PlantService
 @inject IPlantRepository Plants
+@inject PublicPageService PublicPages
 @inject ILogger<Tags> Logger
 
 <PageTitle>@Strings.Shared.TagsPageTitle</PageTitle>
@@ -27,6 +29,10 @@ else
             <li>
                 @if (renamingTag == t.Name)
                 {
+                    @if (HasFilteredPageForTag(t.Name))
+                    {
+                        <p class="settings-hint">@Strings.PublicPage.PartTagRenameHint</p>
+                    }
                     <RoomRenameRow Name="@t.Name" Busy="busy" OnSave="name => RenameTagAsync(t.Name, name)" OnCancel="StopRenamingTag" />
                 }
                 else
@@ -122,7 +128,18 @@ else
             ? activePlants
             : activePlants.Where(p => p.DisplayName.Contains(tagSearch.Trim(), StringComparison.CurrentCultureIgnoreCase)).ToList();
 
-    protected override async Task OnInitializedAsync() => await LoadDataAsync();
+    protected override async Task OnInitializedAsync()
+    {
+        PublicPages.Changed += OnPublicPagesChanged;
+        await LoadDataAsync();
+    }
+
+    private bool HasFilteredPageForTag(string tagName) =>
+        PublicPages.FilteredPages.Any(p => p.Filter is { Kind: PublicPageFilterKind.Tag } filter && PlantTags.Same(filter.Value, tagName));
+
+    private void OnPublicPagesChanged() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => PublicPages.Changed -= OnPublicPagesChanged;
 
     /// <summary>What comes from the records, which sync can change while the page is open.</summary>
     private async Task LoadDataAsync()
@@ -196,6 +213,9 @@ else
             var name = PlantTags.Clean(to);
             var merged = name is not null && tags.Any(t => PlantTags.Same(t.Name, name) && !PlantTags.Same(t.Name, from));
             var changed = name is null ? 0 : await PlantService.RenameTagAsync(from, name);
+            // A public page for the tag follows it to its new name, at the next sync if not now
+            if (changed > 0)
+                await PublicPages.TagRenamedAsync(from, name!);
             tags = PlantTags.InUse(await Plants.GetAllAsync());
             tagMessage = (changed, merged) switch
             {

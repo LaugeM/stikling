@@ -17,6 +17,7 @@
 <PageTitle>@Strings.PublicPage.PageTitle</PageTitle>
 <ReloadOnSync Reload="LoadCountsAsync" />
 
+<div class="pp-settings">
 <a class="back-link" href="settings?section=account">@Strings.Account.BackToSettings</a>
 <h1>@Strings.PublicPage.Heading</h1>
 
@@ -227,6 +228,29 @@ else
     </section>
 }
 
+@if (hintRead && signedIn && PublicPages.Known)
+{
+    @* Pages for part of the collection are there whether the page of the whole collection is on or off *@
+    <section class="pp-section pp-parts" aria-labelledby="pp-parts-heading">
+        <h2 class="pp-parts-heading" id="pp-parts-heading">@Strings.PublicPage.PartsHeading</h2>
+        <p class="settings-hint">@Strings.PublicPage.PartsIntro</p>
+        @if (PublicPages.FilteredPages.Count > 0)
+        {
+            <div class="settings-rows">
+                @foreach (var part in PublicPages.FilteredPages)
+                {
+                    <SettingsRow Href="@($"settings/public-page/part/{part.Id}")" Title="@PublicFilteredPage.FilterName(part.Filter!)"
+                                 Detail="@PartDetail(part)" />
+                }
+            </div>
+        }
+        <div class="settings-actions">
+            <a class="btn btn-outline-primary" href="settings/public-page/part/new">@Strings.PublicPage.PartsAdd</a>
+        </div>
+    </section>
+}
+</div>
+
 @code {
     private bool hintRead;
     private bool signedIn;
@@ -353,6 +377,13 @@ else
     ];
 
     private static string Address(PublicPageInfo page) => page.NamedUrl ?? page.Url;
+
+    // The title it shows when one is written, and its address without https://
+    private static string PartDetail(PublicPageInfo part)
+    {
+        var address = part.Url.Replace("https://", "", StringComparison.OrdinalIgnoreCase);
+        return part.Title is { } title ? $"{title} · {address}" : address;
+    }
 
     // The part of the address in front of the name, like share.stikling.app/@
     private static string NamePrefix(PublicPageInfo page) =>

@@ -1263,11 +1263,25 @@
         }
     }
 
-    /// <summary>"Off", or the address of the page without https://. Only shown when someone is signed in.</summary>
-    private string PublicPageLine =>
-        PublicPages.Page is { } page ? (page.NamedUrl ?? page.Url).Replace("https://", "", StringComparison.OrdinalIgnoreCase)
-        : PublicPages.Known ? Strings.Common.Off
-        : Strings.PublicPage.RowDetailUnknown;
+    /// <summary>
+    /// "Off", or the address of the page without https://, with how many pages for part of the collection are on
+    /// when there are any. Only shown when someone is signed in.
+    /// </summary>
+    private string PublicPageLine
+    {
+        get
+        {
+            if (!PublicPages.Known)
+                return Strings.PublicPage.RowDetailUnknown;
+
+            var whole = PublicPages.Page is { } page
+                ? (page.NamedUrl ?? page.Url).Replace("https://", "", StringComparison.OrdinalIgnoreCase)
+                : Strings.Common.Off;
+            var parts = PublicPages.FilteredPages.Count;
+            return parts == 0 ? whole
+                : $"{whole} · {Plural.Of(parts, Strings.PublicPage.RowDetailParts_One, Strings.PublicPage.RowDetailParts_Other)}";
+        }
+    }
 
     public void Dispose()
     {

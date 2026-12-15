@@ -1,0 +1,517 @@
+@page "/settings/public-page/part/new"
+@page "/settings/public-page/part/{PageId:guid}"
+@attribute [NeedsAccess(AccessLevel.Edit)]
+@implements IDisposable
+@using System.Globalization
+@inject AccountService Accounts
+@inject SyncRunner Sync
+@inject PublicPageService PublicPages
+@inject ShareCardService Cards
+@inject IPlantRepository PlantRepository
+@inject IPropagationRepository PropagationRepository
+@inject NavigationManager Nav
+
+@* A public page for part of the collection: one genus, one tag or what is up for swap. Like the page of the
+   whole collection it lives on the server, so every change goes there through PublicPageService. It has no
+   name, no swap or wishlist part and no swap requests, and it follows the same hidden list. *@
+
+<PageTitle>@Heading</PageTitle>
+<ReloadOnSync Reload="LoadLocalAsync" />
+
+<div class="pp-settings">
+<a class="back-link" href="settings/public-page">@Strings.PublicPage.Heading</a>
+<h1>@Heading</h1>
+
+@if (!hintRead)
+{
+    @* Nothing until it's known whether anyone is signed in *@
+}
+else if (!signedIn)
+{
+    <p class="settings-hint">@Strings.PublicPage.SignedOut</p>
+    <div class="settings-actions">
+        <a class="btn btn-primary" href="sign-in">@Strings.Account.AccountSignIn</a>
+    </div>
+}
+else if (!PublicPages.Known)
+{
+    @if (loading)
+    {
+        <p class="settings-hint" role="status">@Strings.PublicPage.Loading</p>
+    }
+    else
+    {
+        <p class="settings-hint" role="status">@(message ?? Strings.PublicPage.ErrorOffline)</p>
+        <div class="settings-actions">
+            <button type="button" class="btn btn-outline-primary" @onclick="LoadAsync">@Strings.PublicPage.TryAgain</button>
+        </div>
+    }
+}
+else if (PageId is null)
+{
+    <p>@Strings.PublicPage.PartNewIntro</p>
+
+    <section class="pp-section">
+        <div class="pp-label" id="pp-kind-label">@Strings.PublicPage.PartKindLabel</div>
+        <div class="pp-looks" role="radiogroup" aria-labelledby="pp-kind-label">
+            @foreach (var (choice, name, hint) in Kinds())
+            {
+                <label class="pp-look @(kind == choice ? "picked" : null)">
+                    <input type="radio" class="visually-hidden" name="pp-kind" checked="@(kind == choice)"
+                           @onchange="() => PickKind(choice)" />
+                    <span class="pp-look-name">@name</span>
+                    <span class="pp-look-hint">@hint</span>
+                </label>
+            }
+        </div>
+
+        @if (kind == PublicPageFilterKind.Genus)
+        {
+            <label class="pp-label pp-sublabel" for="pp-value">@Strings.PublicPage.PartGenusLabel</label>
+            @if (genera.Count == 0)
+            {
+                <p class="settings-hint">@Strings.PublicPage.PartNoGenera</p>
+            }
+            else
+            {
+                <select id="pp-value" class="form-select w-auto pp-order" @bind="value">
+                    @foreach (var genus in genera)
+                    {
+                        <option value="@genus">@genus</option>
+                    }
+                </select>
+            }
+        }
+        else if (kind == PublicPageFilterKind.Tag)
+        {
+            <label class="pp-label pp-sublabel" for="pp-value">@Strings.PublicPage.PartTagLabel</label>
+            @if (tags.Count == 0)
+            {
+                <p class="settings-hint">@Strings.PublicPage.PartNoTags</p>
+            }
+            else
+            {
+                <select id="pp-value" class="form-select w-auto pp-order" @bind="value">
+                    @foreach (var tag in tags)
+                    {
+                        <option value="@tag">@tag</option>
+                    }
+                </select>
+            }
+        }
+    </section>
+
+    @if (PublicPageFilter.Clean(kind, value) is { } picked)
+    {
+        <p class="settings-hint pp-section">@ShowsNow(picked, plants, cuttings)</p>
+    }
+
+    <div class="settings-actions">
+        <button type="button" class="btn btn-primary" disabled="@(busy || PublicPageFilter.Clean(kind, value) is null)" @onclick="TurnOnAsync">
+            @(busy ? Strings.PublicPage.TurningOn : Strings.PublicPage.PartTurnOn)
+        </button>
+    </div>
+    @Message
+}
+else if (PublicPages.Filtered(PageId.Value) is not { Filter: { } filter } shown)
+{
+    <p class="settings-hint">@Strings.PublicPage.PartGone</p>
+    <div class="settings-actions">
+        <a class="btn btn-outline-primary" href="settings/public-page">@Strings.PublicPage.Heading</a>
+    </div>
+}
+else
+{
+    <p class="settings-hint">@ShowsNow(filter, plants, cuttings, shown)</p>
+
+    <section class="pp-section" aria-labelledby="pp-address-label">
+        <div class="pp-label" id="pp-address-label">@Strings.PublicPage.AddressLabel</div>
+        <p class="pp-address">@shown.Url</p>
+        <div class="settings-actions pp-actions">
+            <button type="button" class="btn btn-primary" @onclick="() => CopyAsync(shown)">@Strings.PublicPage.Copy</button>
+            <a class="btn btn-outline-primary" href="@shown.Url" target="_blank" rel="noopener">@Strings.PublicPage.Open<span class="visually-hidden"> @Strings.Common.OpensInNewTab</span></a>
+        </div>
+        @if (copied)
+        {
+            <p class="settings-hint" role="status">@Strings.PublicPage.Copied</p>
+        }
+    </section>
+
+    @* Starts over when a save failed, so the controls show what the page really has *@
+    <div @key="controlsVersion">
+        <section class="pp-section">
+            <div class="pp-fields">
+                <div>
+                    <label class="pp-label" for="pp-title">@Strings.PublicPage.TitleLabel</label>
+                    <input id="pp-title" class="form-control" maxlength="@PublicPageRules.MaxTitleLength" placeholder="@DefaultTitle(filter)"
+                           @bind="title" @bind:event="oninput" @onchange="SaveWordsAsync" />
+                </div>
+                <div>
+                    <label class="pp-label" for="pp-line">@Strings.PublicPage.LineLabel</label>
+                    <input id="pp-line" class="form-control" maxlength="@PublicPageRules.MaxLineLength" placeholder="@Strings.PublicPage.LinePlaceholder"
+                           @bind="line" @bind:event="oninput" @onchange="SaveWordsAsync" />
+                </div>
+            </div>
+        </section>
+
+        <section class="pp-section">
+            <h2 class="pp-label">@Strings.PublicPage.LookHeading</h2>
+            <div class="pp-label pp-sublabel" id="pp-layout-label">@Strings.PublicPage.LayoutLabel</div>
+            <div class="pp-looks" role="radiogroup" aria-labelledby="pp-layout-label">
+                @foreach (var (layout, name, hint) in Layouts())
+                {
+                    <label class="pp-look @(shown.Layout == layout ? "picked" : null)">
+                        <input type="radio" class="visually-hidden" name="pp-layout" checked="@(shown.Layout == layout)"
+                               @onchange="() => ChangeAsync(shown with { Layout = layout })" />
+                        <span class="pp-look-name">@name</span>
+                        <span class="pp-look-hint">@hint</span>
+                    </label>
+                }
+            </div>
+            <label class="pp-label pp-sublabel" for="pp-order">@Strings.PublicPage.OrderLabel</label>
+            <select id="pp-order" class="form-select w-auto pp-order" @onchange="e => ChangeAsync(shown with { Order = Enum.Parse<PublicPageOrder>(e.Value?.ToString() ?? nameof(PublicPageOrder.Newest)) })">
+                <option value="@nameof(PublicPageOrder.Newest)" selected="@(shown.Order == PublicPageOrder.Newest)">@Strings.PublicPage.OrderNewest</option>
+                <option value="@nameof(PublicPageOrder.Name)" selected="@(shown.Order == PublicPageOrder.Name)">@Strings.PublicPage.OrderName</option>
+            </select>
+        </section>
+
+        <section class="pp-section">
+            <h2 class="pp-label">@Strings.PublicPage.OnPageHeading</h2>
+            @if (filter.HasCuttings)
+            {
+                @Switch("pp-cuttings", Strings.PublicPage.ShowCuttings,
+                    filter.Kind == PublicPageFilterKind.Swap ? Strings.PublicPage.PartSwapCuttingsHint : Strings.PublicPage.PartGenusCuttingsHint,
+                    shown.ShowPropagations, on => ChangeAsync(shown with { ShowPropagations = on }))
+            }
+            @Switch("pp-stories", Strings.PublicPage.ShowStories, Strings.PublicPage.ShowStoriesHint, shown.ShowStories, on => ChangeAsync(shown with { ShowStories = on }))
+            <p class="settings-hint">@Strings.PublicPage.PartHiddenHint <a href="settings/public-page/plants">@Strings.PublicPage.PartHiddenLink</a></p>
+        </section>
+
+        <section class="pp-section">
+            <h2 class="pp-label">@Strings.PublicPage.SearchHeading</h2>
+            @Switch("pp-search", Strings.PublicPage.SearchSwitch, Strings.PublicPage.SearchHint, shown.Searchable, on => ChangeAsync(shown with { Searchable = on }))
+        </section>
+    </div>
+
+    @Message
+
+    <section class="pp-section">
+        @if (confirmingOff)
+        {
+            <div class="confirm-card confirm-card-danger">
+                <p>@Strings.PublicPage.PartTurnOffConfirm</p>
+                <div class="settings-actions">
+                    <button type="button" class="btn btn-danger" disabled="@busy" @onclick="() => TurnOffAsync(shown)">@Strings.PublicPage.TurnOffButton</button>
+                    <button type="button" class="btn btn-link" disabled="@busy" @onclick="() => confirmingOff = false">@Strings.Common.Cancel</button>
+                </div>
+            </div>
+        }
+        else
+        {
+            <button type="button" class="btn btn-outline-danger" disabled="@busy" @onclick="() => { confirmingOff = true; ClearMessages(); }">@Strings.PublicPage.TurnOffButton</button>
+        }
+    </section>
+}
+</div>
+
+@code {
+    /// <summary>The page to change, or null to make a new one.</summary>
+    [Parameter] public Guid? PageId { get; set; }
+
+    private bool hintRead;
+    private bool signedIn;
+    private bool loading;
+    private bool busy;
+    private bool copied;
+    private bool saved;
+    private bool confirmingOff;
+    private string? message;
+    private string title = "";
+    private string line = "";
+    private Guid? wordsFor;
+    private int controlsVersion;
+    private PublicPageFilterKind kind = PublicPageFilterKind.Genus;
+    private string? value;
+    private List<Plant> plants = [];
+    private List<Propagation> cuttings = [];
+    private List<string> genera = [];
+    private List<string> tags = [];
+
+    private string Heading =>
+        PageId is { } id && PublicPages.Filtered(id) is { Filter: { } filter } ? FilterName(filter) : Strings.PublicPage.PartNewHeading;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Accounts.IsAvailable)
+        {
+            Nav.NavigateTo("settings?section=account", replace: true);
+            return;
+        }
+
+        PublicPages.Changed += OnPageChanged;
+        signedIn = await Accounts.WasSignedInAsync();
+        hintRead = true;
+        if (signedIn)
+        {
+            await LoadLocalAsync();
+            if (!PublicPages.Known)
+                await LoadAsync();
+            TakeWords();
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        // Going from the new page to the page just made keeps the component, so the fields start over
+        ClearMessages();
+        confirmingOff = false;
+        if (PageId is null)
+            wordsFor = null;
+        TakeWords();
+    }
+
+    private async Task LoadAsync()
+    {
+        loading = !PublicPages.Known;
+        message = null;
+        var result = await PublicPages.LoadAsync();
+        if (!result.Ok && result.Offline)
+        {
+            // The collection isn't known until a sync has run
+            await Sync.SyncNowAsync();
+            result = await PublicPages.LoadAsync();
+        }
+
+        loading = false;
+        if (!result.Ok)
+            message = Words(result.Offline, result.Status);
+        TakeWords();
+    }
+
+    // The genera and tags to pick from, and what the page would show, from the plants on this device
+    private async Task LoadLocalAsync()
+    {
+        plants = [.. await PlantRepository.GetAllAsync()];
+        cuttings = [.. await PropagationRepository.GetAllAsync()];
+
+        var byName = StringComparer.Create(CultureInfo.CurrentCulture, ignoreCase: true);
+        genera = [.. plants.Where(PublicCollectionPage.CouldShowPlant).Select(p => Stikling.Core.Models.PlantNames.Genus(p.Genus))
+            .Concat(cuttings.Where(PublicCollectionPage.CouldShowPropagation).Select(p => Stikling.Core.Models.PlantNames.Genus(p.Genus)))
+            .OfType<string>()
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Order(byName)];
+        tags = [.. PlantTags.InUse(plants.Where(PublicCollectionPage.CouldShowPlant)).Select(t => t.Name)];
+        if (PageId is null)
+            PickValue();
+    }
+
+    private void PickKind(PublicPageFilterKind picked)
+    {
+        kind = picked;
+        value = null;
+        ClearMessages();
+        PickValue();
+    }
+
+    // The first in the list, so the button works without touching the select
+    private void PickValue()
+    {
+        var choices = kind switch
+        {
+            PublicPageFilterKind.Genus => genera,
+            PublicPageFilterKind.Tag => tags,
+            _ => []
+        };
+        if (value is null || !choices.Contains(value))
+            value = choices.FirstOrDefault();
+    }
+
+    private void TakeWords()
+    {
+        if (PageId is not { } id || PublicPages.Filtered(id) is not { } page || wordsFor == page.Id)
+            return;
+
+        wordsFor = page.Id;
+        title = page.Title ?? "";
+        line = page.Line ?? "";
+    }
+
+    private void OnPageChanged() => _ = InvokeAsync(() =>
+    {
+        TakeWords();
+        StateHasChanged();
+    });
+
+    private RenderFragment Message => @<text>
+        @if (message is not null)
+        {
+            <p class="pp-error" role="alert">@message</p>
+        }
+        else if (saved)
+        {
+            <p class="settings-hint" role="status">@Strings.PublicPage.Saved</p>
+        }
+    </text>;
+
+    private RenderFragment Switch(string id, string label, string hint, bool on, Func<bool, Task> changed) => @<div class="pp-switch">
+        <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" role="switch" id="@id" checked="@on" aria-describedby="@(id)-hint"
+                   @onchange="e => changed(e.Value is true)" />
+            <label class="form-check-label" for="@id">@label</label>
+        </div>
+        <div class="settings-hint" id="@(id)-hint">@hint</div>
+    </div>;
+
+    private static IEnumerable<(PublicPageFilterKind Value, string Name, string Hint)> Kinds() =>
+    [
+        (PublicPageFilterKind.Genus, Strings.PublicPage.PartKindGenus, Strings.PublicPage.PartKindGenusHint),
+        (PublicPageFilterKind.Tag, Strings.PublicPage.PartKindTag, Strings.PublicPage.PartKindTagHint),
+        (PublicPageFilterKind.Swap, Strings.PublicPage.PartKindSwap, Strings.PublicPage.PartKindSwapHint),
+    ];
+
+    private static IEnumerable<(PublicPageLayout Value, string Name, string Hint)> Layouts() =>
+    [
+        (PublicPageLayout.Shelves, Strings.PublicPage.LayoutShelves, Strings.PublicPage.LayoutShelvesHint),
+        (PublicPageLayout.LongPage, Strings.PublicPage.LayoutLongPage, Strings.PublicPage.LayoutLongPageHint),
+        (PublicPageLayout.PhotoWall, Strings.PublicPage.LayoutPhotoWall, Strings.PublicPage.LayoutPhotoWallHint),
+    ];
+
+    /// <summary>What a page for part of the collection is called in the app, like "Genus Hoya", "Tag Variegated" or "Up for swap".</summary>
+    public static string FilterName(PublicPageFilter filter) => filter.Kind switch
+    {
+        PublicPageFilterKind.Genus => F(Strings.PublicPage.PartNameGenus, filter.Value),
+        PublicPageFilterKind.Tag => F(Strings.PublicPage.PartNameTag, filter.Value),
+        _ => Strings.PublicPage.PartKindSwap
+    };
+
+    // The title the page has when none is written, the way the server writes it
+    private static string DefaultTitle(PublicPageFilter filter) =>
+        filter.Kind == PublicPageFilterKind.Swap ? Strings.PublicPage.PartKindSwap : filter.Value ?? "";
+
+    /// <summary>
+    /// What the page would show now, from the plants on this device, like "Shows 12 plants and 3 cuttings
+    /// now", or that it is empty. The hidden list and the cuttings switch apply.
+    /// </summary>
+    public static string ShowsNow(PublicPageFilter filter, IEnumerable<Plant> plants, IEnumerable<Propagation> cuttings, PublicPageInfo? page = null)
+    {
+        var settings = new PublicPageSettings(null, null, PublicPageLayout.Shelves, PublicPageOrder.Newest,
+            page?.ShowPropagations ?? filter.HasCuttings, false, false, false, filter);
+        var subjects = PublicCollectionPage.Subjects(settings, plants, cuttings, []);
+        var plantCount = subjects.Plants.Count;
+        var cuttingCount = subjects.Cuttings.Count;
+        if (plantCount == 0 && cuttingCount == 0)
+            return Strings.PublicPage.PartShowsNothing;
+
+        var counts = plantCount == 0
+            ? Plural.Of(cuttingCount, Strings.Common.Cutting_One, Strings.Common.Cutting_Other)
+            : cuttingCount == 0
+                ? Labels.Plants(plantCount)
+                : F(Strings.PublicPage.PartAnd, Labels.Plants(plantCount), Plural.Of(cuttingCount, Strings.Common.Cutting_One, Strings.Common.Cutting_Other));
+        return F(Strings.PublicPage.PartShowsNow, counts);
+    }
+
+    private static string Words(bool offline, int status) =>
+        offline ? Strings.PublicPage.ErrorOffline
+        : status switch
+        {
+            400 => Strings.PublicPage.ErrorBadRequest,
+            401 => Strings.Account.ShareSignInRanOut,
+            403 => Strings.PublicPage.ErrorNotAllowed,
+            404 => Strings.PublicPage.PartGone,
+            409 => F(Strings.PublicPage.PartErrorLimit, ShareLinkRules.MaxActivePerCollection),
+            429 => Strings.PublicPage.ErrorTooOften,
+            503 => Strings.PublicPage.ErrorNotSetUp,
+            _ => Strings.PublicPage.ErrorOther
+        };
+
+    private void ClearMessages()
+    {
+        message = null;
+        saved = false;
+        copied = false;
+    }
+
+    private async Task TurnOnAsync()
+    {
+        busy = true;
+        ClearMessages();
+        try
+        {
+            var result = await PublicPages.TurnOnFilteredAsync(kind, value, TimeZoneInfo.Local.Id, CultureInfo.CurrentUICulture.Name);
+            if (result.Ok && result.Value is { } page)
+                Nav.NavigateTo($"settings/public-page/part/{page.Id}", replace: true);
+            else
+                message = Words(result.Offline, result.Status);
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task CopyAsync(PublicPageInfo page)
+    {
+        ClearMessages();
+        copied = await Cards.CopyTextAsync(page.Url);
+        if (!copied)
+            message = Strings.Propagations.PassOnCopyFailed;
+    }
+
+    private async Task ChangeAsync(PublicPageInfo changed)
+    {
+        ClearMessages();
+        var result = await PublicPages.UpdateFilteredAsync(changed, TimeZoneInfo.Local.Id, CultureInfo.CurrentUICulture.Name);
+        if (result.Ok)
+        {
+            saved = true;
+            return;
+        }
+
+        message = Words(result.Offline, result.Status);
+        PutControlsBack();
+    }
+
+    private async Task SaveWordsAsync()
+    {
+        if (PageId is not { } id || PublicPages.Filtered(id) is not { } page)
+            return;
+
+        var cleanTitle = ShareLinkRules.Clean(title);
+        var cleanLine = ShareLinkRules.Clean(line);
+        if (cleanTitle == ShareLinkRules.Clean(page.Title) && cleanLine == ShareLinkRules.Clean(page.Line))
+            return;
+
+        await ChangeAsync(page with { Title = cleanTitle, Line = cleanLine });
+    }
+
+    private void PutControlsBack()
+    {
+        if (PageId is { } id && PublicPages.Filtered(id) is { } page)
+        {
+            title = page.Title ?? "";
+            line = page.Line ?? "";
+        }
+
+        controlsVersion++;
+    }
+
+    private async Task TurnOffAsync(PublicPageInfo page)
+    {
+        busy = true;
+        ClearMessages();
+        try
+        {
+            var result = await PublicPages.TurnOffFilteredAsync(page.Id);
+            if (result.Ok)
+                Nav.NavigateTo("settings/public-page");
+            else
+                message = Words(result.Offline, result.Status);
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    public void Dispose() => PublicPages.Changed -= OnPageChanged;
+}

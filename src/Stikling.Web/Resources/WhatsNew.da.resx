@@ -45,9 +45,6 @@
   <data name="ComingNextBreeding" xml:space="preserve">
     <value>Til krydsninger og bytte: stiklinger der er lovet væk og spiretest af frø.</value>
   </data>
-  <data name="ComingNextSharing" xml:space="preserve">
-    <value>En offentlig side for kun én slægt eller ét tag.</value>
-  </data>
   <data name="ComingNextRootingTimes" xml:space="preserve">
     <value>Hvor længe stiklinger af en slags plejer at være om at slå rødder indtil du har dine egne resultater.</value>
   </data>
@@ -452,6 +449,9 @@
   </data>
   <data name="Dec2026BreedingTabs" xml:space="preserve">
     <value>Krydsningslog, frøpartier og pollen deler nu én række faner i samme bredde, så du skifter mellem dem med ét tryk. Overskriften på Stiklinger fylder én linje med resten under "Mere", og batches i et forsøg viser hvad der adskiller dem, fx "Knold · Stuen".</value>
+  </data>
+  <data name="Dec2026PublicPageParts" xml:space="preserve">
+    <value>En offentlig side for en del af din samling: én slægt, ét tag eller det du har til bytte, hver med sin egen adresse. Du finder dem under Offentlig side i Indstillinger, også mens siden for hele samlingen er slået fra.</value>
   </data>
   <data name="Dec2026NoErrorReports" xml:space="preserve">
     <value>Appen sender ikke længere fejlrapporter. De var anonyme, men de var det eneste der blev sendt uden at du selv valgte at sende det. Hvis noget går i stykker, så fortæl mig det med Skriv til mig.</value>

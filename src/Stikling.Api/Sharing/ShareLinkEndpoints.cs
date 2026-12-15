@@ -76,22 +76,9 @@ public static class ShareLinkEndpoints
                 if (existing is not null)
                     return Results.Ok(Info(existing, options.Value));
 
-                var active = await db.ShareLinks.CountAsync(l => l.CollectionId == collectionId && l.TurnedOffAt == null);
-                if (active >= ShareLinkRules.MaxActivePerCollection)
-                {
-                    return Results.Problem(
-                        $"This collection already has {ShareLinkRules.MaxActivePerCollection} shared pages. Turn one off to share another.",
-                        statusCode: StatusCodes.Status409Conflict);
-                }
-
-                var since = now.AddDays(-1);
-                var recent = await db.ShareLinks.CountAsync(l => l.CreatedBy == person.Id && l.CreatedAt > since);
-                if (recent >= ShareLinkRules.MaxCreatedPerPersonPerDay)
-                {
-                    return Results.Problem(
-                        $"You have turned on {ShareLinkRules.MaxCreatedPerPersonPerDay} shared pages today. Try again tomorrow.",
-                        statusCode: StatusCodes.Status429TooManyRequests);
-                }
+                // Share links and pages for part of the collection share the same limits
+                if (await CheckLimitAsync(db, collectionId, person.Id, now) is { } limit)
+                    return limit;
 
                 var link = new ShareLink
                 {
@@ -179,6 +166,34 @@ public static class ShareLinkEndpoints
 
     /// <summary>16 random bytes as base64url without padding, 22 characters that can't be guessed.</summary>
     private static string NewToken() => WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(16));
+
+    /// <summary>
+    /// Enforces both the per-collection active limit and the per-person daily creation limit across
+    /// share links and filtered public pages together. Call inside a transaction after locking the collection.
+    /// </summary>
+    internal static async Task<IResult?> CheckLimitAsync(StiklingDbContext db, Guid collectionId, Guid personId, DateTimeOffset now)
+    {
+        var active = await db.ShareLinks.CountAsync(l => l.CollectionId == collectionId && l.TurnedOffAt == null)
+            + await db.FilteredPublicPages.CountAsync(p => p.CollectionId == collectionId && p.TurnedOffAt == null);
+        if (active >= ShareLinkRules.MaxActivePerCollection)
+        {
+            return Results.Problem(
+                $"This collection already has {ShareLinkRules.MaxActivePerCollection} shared pages. Turn one off to share another.",
+                statusCode: StatusCodes.Status409Conflict);
+        }
+
+        var since = now.AddDays(-1);
+        var recent = await db.ShareLinks.CountAsync(l => l.CreatedBy == personId && l.CreatedAt > since)
+            + await db.FilteredPublicPages.CountAsync(p => p.CreatedBy == personId && p.CreatedAt > since);
+        if (recent >= ShareLinkRules.MaxCreatedPerPersonPerDay)
+        {
+            return Results.Problem(
+                $"You have turned on {ShareLinkRules.MaxCreatedPerPersonPerDay} shared pages today. Try again tomorrow.",
+                statusCode: StatusCodes.Status429TooManyRequests);
+        }
+
+        return null;
+    }
 
     /// <summary>The time zone id if this machine knows it, or null.</summary>
     internal static string? KnownZone(string? id)

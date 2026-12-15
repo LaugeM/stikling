@@ -312,4 +312,131 @@
   <data name="ContactInvalid" xml:space="preserve">
     <value>Use an email address or a link that starts with https://</value>
   </data>
+  <data name="PartsHeading" xml:space="preserve">
+    <value>Pages for part of your collection</value>
+    <comment>Pages for part of your collection</comment>
+  </data>
+  <data name="PartsIntro" xml:space="preserve">
+    <value>A page of its own for one genus, one tag or what is up for swap, at an address of its own. They work whether the page for the whole collection is on or off.</value>
+    <comment>Under the settings of the public page, before the list of pages for part of the collection.</comment>
+  </data>
+  <data name="PartsAdd" xml:space="preserve">
+    <value>New page for part of it</value>
+    <comment>Button that starts a new public page for one genus, tag or what is up for swap.</comment>
+  </data>
+  <data name="PartNewHeading" xml:space="preserve">
+    <value>New page for part of your collection</value>
+    <comment>Heading of the screen that makes a public page for part of the collection.</comment>
+  </data>
+  <data name="PartNewIntro" xml:space="preserve">
+    <value>It gets an address of its own on share.stikling.app. New plants that fit show up on it by themselves, and what you hide from your public page stays hidden here too.</value>
+    <comment>Under the heading when making a page for part of the collection.</comment>
+  </data>
+  <data name="PartKindLabel" xml:space="preserve">
+    <value>What it shows</value>
+    <comment>Label over the choice of genus, tag or Up for swap.</comment>
+  </data>
+  <data name="PartKindGenus" xml:space="preserve">
+    <value>One genus</value>
+    <comment>A choice: a page with the plants of one genus.</comment>
+  </data>
+  <data name="PartKindGenusHint" xml:space="preserve">
+    <value>Like only the hoyas, with their cuttings.</value>
+    <comment>Under One genus.</comment>
+  </data>
+  <data name="PartKindTag" xml:space="preserve">
+    <value>One tag</value>
+    <comment>A choice: a page with the plants that have one tag.</comment>
+  </data>
+  <data name="PartKindTagHint" xml:space="preserve">
+    <value>The plants with one of your tags. It follows the tag if you rename it.</value>
+    <comment>Under One tag.</comment>
+  </data>
+  <data name="PartKindSwap" xml:space="preserve">
+    <value>Up for swap</value>
+    <comment>A choice, and the name in the app of a page with what is up for swap.</comment>
+  </data>
+  <data name="PartKindSwapHint" xml:space="preserve">
+    <value>Plants you marked for swap and cuttings you have to spare.</value>
+    <comment>Under Up for swap.</comment>
+  </data>
+  <data name="PartGenusLabel" xml:space="preserve">
+    <value>Genus</value>
+    <comment>Label of the list of genera to pick from.</comment>
+  </data>
+  <data name="PartTagLabel" xml:space="preserve">
+    <value>Tag</value>
+    <comment>Label of the list of tags to pick from.</comment>
+  </data>
+  <data name="PartNoGenera" xml:space="preserve">
+    <value>None of your plants has a genus yet.</value>
+    <comment>When there is no genus to pick.</comment>
+  </data>
+  <data name="PartNoTags" xml:space="preserve">
+    <value>None of your plants has a tag yet. You add tags when you edit a plant.</value>
+    <comment>When there is no tag to pick.</comment>
+  </data>
+  <data name="PartTurnOn" xml:space="preserve">
+    <value>Turn on page</value>
+    <comment>Button that turns on a page for part of the collection.</comment>
+  </data>
+  <data name="PartGone" xml:space="preserve">
+    <value>This page is off. It may have been turned off on another device.</value>
+    <comment>When the page for part of the collection being looked at is no longer on.</comment>
+  </data>
+  <data name="PartNameGenus" xml:space="preserve">
+    <value>Genus {0}</value>
+    <comment>The name in the app of a page for one genus. {0} is the genus, like Hoya.</comment>
+  </data>
+  <data name="PartNameTag" xml:space="preserve">
+    <value>Tag {0}</value>
+    <comment>The name in the app of a page for one tag. {0} is the tag.</comment>
+  </data>
+  <data name="PartShowsNow" xml:space="preserve">
+    <value>Shows {0} now.</value>
+    <comment>What a page for part of the collection shows right now. {0} is like 12 plants, or 12 plants and 3 cuttings.</comment>
+  </data>
+  <data name="PartAnd" xml:space="preserve">
+    <value>{0} and {1}</value>
+    <comment>Joins the number of plants and of cuttings, like 12 plants and 3 cuttings.</comment>
+  </data>
+  <data name="PartShowsNothing" xml:space="preserve">
+    <value>Nothing in your collection fits it right now. The page says so until something does.</value>
+    <comment>When a page for part of the collection has nothing in it.</comment>
+  </data>
+  <data name="PartGenusCuttingsHint" xml:space="preserve">
+    <value>Cuttings of this genus that are still going.</value>
+    <comment>Under the Cuttings switch on a page for one genus.</comment>
+  </data>
+  <data name="PartSwapCuttingsHint" xml:space="preserve">
+    <value>Cuttings you have some of to spare.</value>
+    <comment>Under the Cuttings switch on a page with what is up for swap.</comment>
+  </data>
+  <data name="PartHiddenHint" xml:space="preserve">
+    <value>It follows the same hidden list as your public page.</value>
+    <comment>On a page for part of the collection, before the link to what is hidden.</comment>
+  </data>
+  <data name="PartHiddenLink" xml:space="preserve">
+    <value>Choose what is hidden</value>
+    <comment>Link to the list of plants hidden from public pages.</comment>
+  </data>
+  <data name="PartTurnOffConfirm" xml:space="preserve">
+    <value>The address stops working for good. Your other public pages stay as they are.</value>
+    <comment>Asks before a page for part of the collection is turned off.</comment>
+  </data>
+  <data name="PartErrorLimit" xml:space="preserve">
+    <value>This collection already has {0} shared pages. Turn one off first.</value>
+    <comment>When the limit of shared links and pages is reached. {0} is the limit.</comment>
+  </data>
+  <data name="RowDetailParts_One" xml:space="preserve">
+    <value>{0} page for part of it</value>
+    <comment>On the Public page row in Settings, after the address or Off. {0} is the number.</comment>
+  </data>
+  <data name="RowDetailParts_Other" xml:space="preserve">
+    <value>{0} pages for part of it</value>
+  </data>
+  <data name="PartTagRenameHint" xml:space="preserve">
+    <value>Pages for this tag will follow the new name. If you merge two tags, they will show the plants from both.</value>
+    <comment>Shown on the Tags screen when renaming a tag that has a public page.</comment>
+  </data>
 </root>

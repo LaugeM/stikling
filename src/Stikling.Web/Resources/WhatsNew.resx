@@ -50,9 +50,6 @@
   <data name="ComingNextBreeding" xml:space="preserve">
     <value>For crosses and swaps: germination tests for seed, and cuttings promised to someone.</value>
   </data>
-  <data name="ComingNextSharing" xml:space="preserve">
-    <value>A public page for just one genus or tag.</value>
-  </data>
   <data name="ComingNextRootingTimes" xml:space="preserve">
     <value>How long cuttings of a kind usually take to root, until you have results of your own.</value>
   </data>
@@ -570,6 +567,10 @@
   <data name="Dec2026BreedingTabs" xml:space="preserve">
     <value>The cross log, the seed lots and the pollen now share one set of tabs at the same width, so moving between them takes one tap. The Propagations heading is a single line with the rest under More, and the batches of an experiment say what sets them apart, like Corm · Living room.</value>
     <comment>A line in What's new, December 2026.</comment>
+  </data>
+  <data name="Dec2026PublicPageParts" xml:space="preserve">
+    <value>A public page for part of your collection: one genus, one tag or what is up for swap, each at an address of its own. You find them under Public page in Settings, also while the page for your whole collection is off.</value>
+    <comment>A line in What's new, December 2026. Links to the public page settings.</comment>
   </data>
   <data name="Dec2026NoErrorReports" xml:space="preserve">
     <value>The app no longer sends error reports. They were anonymous, but they were the one thing that went out without you choosing to send it. If something breaks, tell me with Write to me.</value>

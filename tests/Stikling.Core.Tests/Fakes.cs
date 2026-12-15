@@ -1082,6 +1082,99 @@ internal sealed class FakePublicPageServer : IPublicPageServer
         Page = null;
         return Task.FromResult(ShareOutcome<bool>.Success(true));
     }
+
+    /// <summary>The pages for part of the collection that are on.</summary>
+    public List<PublicPageInfo> Filtered { get; } = [];
+
+    public List<RenamePageTagRequest> Renames { get; } = [];
+
+    /// <summary>When set, renames fail with this status while the rest works.</summary>
+    public int? RenameFailsWith { get; set; }
+
+    public Task<ShareOutcome<IReadOnlyList<PublicPageInfo>>> GetFilteredAsync(Guid collectionId) =>
+        Task.FromResult(Failed<IReadOnlyList<PublicPageInfo>>() ?? ShareOutcome<IReadOnlyList<PublicPageInfo>>.Success([.. Filtered]));
+
+    public Task<ShareOutcome<PublicPageInfo>> TurnOnFilteredAsync(Guid collectionId, TurnOnFilteredPageRequest request)
+    {
+        if (Failed<PublicPageInfo>() is { } failed)
+            return Task.FromResult(failed);
+
+        var filter = new PublicPageFilter(request.Kind, request.Value);
+        if (Filtered.FirstOrDefault(p => filter.SameAs(p.Filter)) is { } existing)
+            return Task.FromResult(ShareOutcome<PublicPageInfo>.Success(existing));
+
+        var whole = Page;
+        var page = Add() with { Filter = filter, ShowPropagations = filter.HasCuttings, Language = request.Language ?? "en" };
+        Page = whole;
+        Filtered.Add(page);
+        return Task.FromResult(ShareOutcome<PublicPageInfo>.Success(page));
+    }
+
+    public Task<ShareOutcome<PublicPageInfo>> UpdateFilteredAsync(Guid collectionId, Guid pageId, UpdatePublicPageRequest request)
+    {
+        if (Failed<PublicPageInfo>() is { } failed)
+            return Task.FromResult(failed);
+
+        var at = Filtered.FindIndex(p => p.Id == pageId);
+        if (at < 0)
+            return Task.FromResult(ShareOutcome<PublicPageInfo>.Failure("Status 404", status: 404));
+
+        Updates.Add(request);
+        Filtered[at] = Filtered[at] with
+        {
+            Title = request.Title,
+            Line = request.Line,
+            Layout = request.Layout,
+            Order = request.Order,
+            ShowPropagations = request.ShowPropagations,
+            ShowStories = request.ShowStories,
+            Searchable = request.Searchable
+        };
+        return Task.FromResult(ShareOutcome<PublicPageInfo>.Success(Filtered[at]));
+    }
+
+    public Task<ShareOutcome<bool>> TurnOffFilteredAsync(Guid collectionId, Guid pageId)
+    {
+        if (Failed<bool>() is { } failed)
+            return Task.FromResult(failed);
+
+        Filtered.RemoveAll(p => p.Id == pageId);
+        return Task.FromResult(ShareOutcome<bool>.Success(true));
+    }
+
+    public Task<ShareOutcome<int>> RenameTagAsync(Guid collectionId, RenamePageTagRequest request)
+    {
+        if (Failed<int>() is { } failed)
+            return Task.FromResult(failed);
+        if (RenameFailsWith is { } status)
+            return Task.FromResult(ShareOutcome<int>.Failure($"Status {status}", Offline, Offline ? 0 : status));
+
+        Renames.Add(request);
+        var changed = 0;
+        for (var i = 0; i < Filtered.Count; i++)
+        {
+            if (Filtered[i].Filter is { Kind: PublicPageFilterKind.Tag } filter && filter.SameAs(new PublicPageFilter(PublicPageFilterKind.Tag, request.From)))
+            {
+                Filtered[i] = Filtered[i] with { Filter = filter with { Value = request.To } };
+                changed++;
+            }
+        }
+        return Task.FromResult(ShareOutcome<int>.Success(changed));
+    }
+}
+
+/// <summary>Tag renames kept in memory, the way the app keeps them on the device.</summary>
+internal sealed class FakePendingTagRenames : IPendingTagRenames
+{
+    public List<RenamePageTagRequest> Kept { get; set; } = [];
+
+    public Task<IReadOnlyList<RenamePageTagRequest>> LoadAsync() => Task.FromResult<IReadOnlyList<RenamePageTagRequest>>([.. Kept]);
+
+    public Task SaveAsync(IReadOnlyList<RenamePageTagRequest> renames)
+    {
+        Kept = [.. renames];
+        return Task.CompletedTask;
+    }
 }
 
 internal sealed class FakeFloweringMarkRepository() : FakeRepository<FloweringMark>(stampsDates: true), IFloweringMarkRepository

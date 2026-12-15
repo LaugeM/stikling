@@ -2,13 +2,17 @@ using System.Globalization;
 using Stikling.Core.Compare;
 using Stikling.Core.Examples;
 using Stikling.Core.Models;
+using Stikling.Core.Plants;
 using Stikling.Core.Text;
 using Stikling.Core.Timeline;
 using Strings = Stikling.Core.Resources;
 
 namespace Stikling.Core.Sharing;
 
-/// <summary>What the owner has set the public collection page to show.</summary>
+/// <summary>
+/// What the owner has set the public collection page to show. With a <paramref name="Filter"/> it is a page
+/// for part of the collection, which never has the swap or wishlist part, and has no cuttings for a tag.
+/// </summary>
 public sealed record PublicPageSettings(
     string? Title,
     string? Line,
@@ -17,7 +21,17 @@ public sealed record PublicPageSettings(
     bool ShowPropagations,
     bool ShowSwap,
     bool ShowWishlist,
-    bool ShowStories);
+    bool ShowStories,
+    PublicPageFilter? Filter = null)
+{
+    /// <summary>The settings as the page follows them: a page for part of the collection turns off what it can't have.</summary>
+    public PublicPageSettings Effective => Filter is not { } filter ? this : this with
+    {
+        ShowSwap = false,
+        ShowWishlist = false,
+        ShowPropagations = ShowPropagations && filter.HasCuttings
+    };
+}
 
 /// <summary>The parts of the page.</summary>
 public enum PublicPartKind
@@ -149,6 +163,33 @@ public static class PublicCollectionPage
     /// <summary>A photo is on the page when it is of the plant itself and not hidden. Whether its image is on the server is for the API to check.</summary>
     public static bool ShowsPhoto(Photo photo) => CouldShowPhoto(photo) && !photo.HiddenFromPublicPage;
 
+    /// <summary>Whether a plant is in the part of the collection the filter picks. Every plant is when there is no filter.</summary>
+    public static bool Matches(PublicPageFilter? filter, Plant plant) => filter?.Kind switch
+    {
+        null => true,
+        PublicPageFilterKind.Genus => SameName(PlantNames.Genus(plant.Genus), filter.Value),
+        PublicPageFilterKind.Tag => PlantTags.Has(plant, filter.Value),
+        PublicPageFilterKind.Swap => plant.IsOffered,
+        _ => false
+    };
+
+    /// <summary>Whether a cutting is in the part of the collection the filter picks. A tag is only on plants, so no cutting is.</summary>
+    public static bool Matches(PublicPageFilter? filter, Propagation propagation) => filter?.Kind switch
+    {
+        null => true,
+        PublicPageFilterKind.Genus => SameName(PlantNames.Genus(propagation.Genus), filter.Value),
+        PublicPageFilterKind.Swap => propagation.SpareAvailable > 0,
+        _ => false
+    };
+
+    private static bool SameName(string? a, string? b) => a is not null && string.Equals(a, b?.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Whether this page shows the plant: it shows on public pages and is in the page's part of the collection.</summary>
+    public static bool Shows(PublicPageSettings settings, Plant plant) => ShowsPlant(plant) && Matches(settings.Filter, plant);
+
+    /// <summary>Whether this page shows the cutting, leaving aside whether its Cuttings part is on.</summary>
+    public static bool Shows(PublicPageSettings settings, Propagation propagation) => ShowsPropagation(propagation) && Matches(settings.Filter, propagation);
+
     /// <summary>Whether the page could show the plant if it were not hidden. The app lists these for the owner to hide.</summary>
     public static bool CouldShowPlant(Plant plant) =>
         !plant.IsDeleted && plant.InCollection && !ExampleFamily.PlantIds.Contains(plant.Id);
@@ -162,6 +203,18 @@ public static class PublicCollectionPage
 
     /// <summary>The title as it is shown: the cleaned one, or the app's own words.</summary>
     public static string TitleOf(string? title) => ShareLinkRules.Clean(title) ?? Strings.PublicPage.DefaultTitle;
+
+    /// <summary>
+    /// The title as it is shown: the cleaned one, else for a page for part of the collection what it shows,
+    /// like Hoya or Up for swap, else the app's own words.
+    /// </summary>
+    public static string TitleOf(PublicPageSettings settings) =>
+        ShareLinkRules.Clean(settings.Title) ?? settings.Filter switch
+        {
+            { Kind: PublicPageFilterKind.Swap } => Strings.PublicPage.PartSwap,
+            { Value: { } value } when !string.IsNullOrWhiteSpace(value) => value.Trim(),
+            _ => Strings.PublicPage.DefaultTitle
+        };
 
     /// <summary>The part's name, like "Cuttings".</summary>
     public static string PartName(PublicPartKind kind) => kind switch
@@ -188,12 +241,15 @@ public static class PublicCollectionPage
     public static PublicSubjects Subjects(
         PublicPageSettings settings, IEnumerable<Plant> plants, IEnumerable<Propagation> propagations, IEnumerable<Wish> wishes)
     {
-        var shownPlants = plants.Where(ShowsPlant).ToList();
-        var shownPropagations = propagations.Where(ShowsPropagation).ToList();
+        settings = settings.Effective;
+        var shownPlants = plants.Where(p => Shows(settings, p)).ToList();
+        var shownPropagations = propagations.Where(p => Shows(settings, p)).ToList();
 
-        var plantSubjects = Order(shownPlants.Select(p => (Subject: PlantSubject(p), p.CreatedAt)), settings.Order);
+        // A page of what is up for swap says on each tile what is on offer, the way the swap part does
+        var forSwap = settings.Filter?.Kind == PublicPageFilterKind.Swap;
+        var plantSubjects = Order(shownPlants.Select(p => (Subject: forSwap ? SwapSubject(p) : PlantSubject(p), p.CreatedAt)), settings.Order);
         var cuttingSubjects = settings.ShowPropagations
-            ? Order(shownPropagations.Select(p => (Subject: PropagationSubject(p), p.CreatedAt)), settings.Order)
+            ? Order(shownPropagations.Select(p => (Subject: forSwap ? SwapSubject(p, p.SpareAvailable, p.Stage) : PropagationSubject(p), p.CreatedAt)), settings.Order)
             : [];
 
         // The swap list keeps its own order: cuttings, then plants on request, then plants
@@ -206,22 +262,14 @@ public static class PublicCollectionPage
             foreach (var line in list.Cuttings)
             {
                 if (line.SubjectId is { } id && propagationsById.TryGetValue(id, out var cutting))
-                {
-                    var stage = SwapLists.StageText(line.Stage ?? cutting.Stage);
-                    swap.Add(PropagationSubject(cutting) with
-                    {
-                        Caption = string.Format(CultureInfo.CurrentCulture, Strings.PublicPage.SwapCuttingCaption, line.Count, stage),
-                        SpareCount = line.Count,
-                        Stage = line.Stage ?? cutting.Stage
-                    });
-                }
+                    swap.Add(SwapSubject(cutting, line.Count, line.Stage ?? cutting.Stage));
             }
-            foreach (var (lines, mark) in new[] { (list.OnRequest, SpareMark.CuttingsToSpare), (list.Plants, SpareMark.UpForSwap) })
+            foreach (var lines in new[] { list.OnRequest, list.Plants })
             {
                 foreach (var line in lines)
                 {
                     if (line.SubjectId is { } id && plantsById.TryGetValue(id, out var plant))
-                        swap.Add(PlantSubject(plant) with { Caption = SwapLists.MarkText(mark), Mark = mark });
+                        swap.Add(SwapSubject(plant));
                 }
             }
         }
@@ -248,6 +296,19 @@ public static class PublicCollectionPage
         order == PublicPageOrder.Name
             ? [.. subjects.Select(s => s.Subject).OrderBy(s => s.Name, NameComparer).ThenBy(s => s.Id)]
             : [.. subjects.OrderByDescending(s => s.CreatedAt).ThenBy(s => s.Subject.Id).Select(s => s.Subject)];
+
+    // A cutting on offer, with how many and how far along under its name
+    private static PublicSubject SwapSubject(Propagation cutting, int count, PropagationStage stage) =>
+        PropagationSubject(cutting) with
+        {
+            Caption = string.Format(CultureInfo.CurrentCulture, Strings.PublicPage.SwapCuttingCaption, count, SwapLists.StageText(stage)),
+            SpareCount = count,
+            Stage = stage
+        };
+
+    // A plant on offer, with what is offered under its name
+    private static PublicSubject SwapSubject(Plant plant) =>
+        plant.Spare is { } mark ? PlantSubject(plant) with { Caption = SwapLists.MarkText(mark), Mark = mark } : PlantSubject(plant);
 
     private static PublicSubject PlantSubject(Plant plant)
     {
@@ -339,7 +400,7 @@ public static class PublicCollectionPage
 
         var first = parts.FirstOrDefault(p => p.Kind == PublicPartKind.Plants)?.Tiles.FirstOrDefault();
         return new PublicPageModel(
-            TitleOf(settings.Title),
+            TitleOf(settings),
             ShareLinkRules.Clean(settings.Line),
             subjects.Plants.Count,
             subjects.IsOn(PublicPartKind.Cuttings) ? subjects.Cuttings.Count : 0,
@@ -398,12 +459,16 @@ public static class PublicCollectionPage
     public static FriendList ForCompare(PublicSubjects subjects, IEnumerable<Photo> photos, bool swapRequests, string? swapContact)
     {
         var bySubject = photos.ToLookup(p => p.SubjectId);
-        var swapById = subjects.Swap.ToDictionary(s => s.Id);
+        // What is spare comes from the swap part, or on a page of what is up for swap from every tile
+        IEnumerable<PublicSubject> spare = subjects.Settings.Filter?.Kind == PublicPageFilterKind.Swap
+            ? subjects.Plants.Concat(subjects.Cuttings)
+            : subjects.IsOn(PublicPartKind.Swap) ? subjects.Swap : [];
+        var swapById = spare.ToDictionary(s => s.Id);
 
         var plants = CompareSubjects(subjects).Select((subject, index) =>
         {
             var cover = CoverOf(subject.CoverPhotoId, subject.Type, subject.Id, bySubject[subject.Id]);
-            var swap = subjects.IsOn(PublicPartKind.Swap) && swapById.TryGetValue(subject.Id, out var s) ? s : null;
+            var swap = swapById.TryGetValue(subject.Id, out var s) ? s : null;
             var (spare, count, stage) = swap switch
             {
                 { Type: SubjectType.Propagation } => (FriendSpare.Cuttings, swap.SpareCount, swap.Stage),
@@ -470,7 +535,8 @@ public static class PublicCollectionPage
         IEnumerable<Photo> photos, IEnumerable<TimelineEntry> entries, IEnumerable<ReceivedHistory> received,
         TimeZoneInfo zone, DateOnly today)
     {
-        if (!settings.ShowStories || !ShowsPlant(plant))
+        settings = settings.Effective;
+        if (!settings.ShowStories || !Shows(settings, plant))
             return null;
 
         var photoList = photos.ToList();
@@ -486,7 +552,7 @@ public static class PublicCollectionPage
 
         var model = SharePage.ForPlant(
             plant,
-            parent is not null && ShowsPlant(parent) ? parent : null,
+            parent is not null && Shows(settings, parent) ? parent : null,
             visibleFrom,
             visibleTaken,
             photoList,
@@ -505,13 +571,14 @@ public static class PublicCollectionPage
         IEnumerable<Photo> photos, IEnumerable<TimelineEntry> entries, IEnumerable<ReceivedHistory> received,
         TimeZoneInfo zone, DateOnly today)
     {
-        if (!settings.ShowStories || !settings.ShowPropagations || !ShowsPropagation(propagation))
+        settings = settings.Effective;
+        if (!settings.ShowStories || !settings.ShowPropagations || !Shows(settings, propagation))
             return null;
 
         var photoList = photos.ToList();
         var model = SharePage.ForPropagation(
             propagation,
-            parent is not null && ShowsPlant(parent) ? parent : null,
+            parent is not null && Shows(settings, parent) ? parent : null,
             photoList,
             entries,
             received,
@@ -538,12 +605,13 @@ public static class PublicCollectionPage
         PublicPageSettings settings, Photo photo, Plant? plant, Propagation? propagation,
         IReadOnlyCollection<Photo> subjectPhotos, IReadOnlyCollection<Plant> pottedUp, TimeZoneInfo zone)
     {
+        settings = settings.Effective;
         if (!ShowsPhoto(photo))
             return false;
 
         if (photo.SubjectType == SubjectType.Plant)
         {
-            if (plant is null || plant.Id != photo.SubjectId || !ShowsPlant(plant))
+            if (plant is null || plant.Id != photo.SubjectId || !Shows(settings, plant))
                 return false;
             // A plant's tile is always on the page, and its story is when stories are on
             return settings.ShowStories || CoverOf(plant.CoverPhotoId, SubjectType.Plant, plant.Id, subjectPhotos)?.Id == photo.Id;
@@ -552,7 +620,7 @@ public static class PublicCollectionPage
         if (photo.SubjectType != SubjectType.Propagation || propagation is null || propagation.Id != photo.SubjectId)
             return false;
 
-        if (ShowsPropagation(propagation))
+        if (Shows(settings, propagation))
         {
             // Its tile is on the page under Cuttings, or under Up for swap while it has some to spare
             var tile = settings.ShowPropagations || (settings.ShowSwap && propagation.SpareAvailable > 0);
@@ -567,7 +635,7 @@ public static class PublicCollectionPage
         {
             foreach (var potted in pottedUp)
             {
-                if (potted.FromPropagationId == propagation.Id && ShowsPlant(potted)
+                if (potted.FromPropagationId == propagation.Id && Shows(settings, potted)
                     && SharePage.RootingPhotos(potted, propagation, [photo], zone).Count > 0)
                     return true;
             }
