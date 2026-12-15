@@ -35,6 +35,7 @@
 @inject ScreenAwake Awake
 @inject Announcer Announcer
 @inject YearCardService YearCardsService
+@inject IPromiseRepository PromiseRepository
 @using Stikling.Core.Year
 @implements IAsyncDisposable
 
@@ -965,6 +966,29 @@ else
         </section>
     }
 
+    @if (!Easy && !sections.Away && !sections.Holding && rootedReserved.Count > 0)
+    {
+        <section class="today-section rooted-reserved">
+            <h2>@Strings.Promises.TodayHeading</h2>
+            <ul class="item-list">
+                @foreach (var item in rootedReserved)
+                {
+                    <li class="today-row" @key="item.Propagation.Id">
+                        <a class="item-card" href="propagations/@item.Propagation.Id">
+                            <PropagationThumb Propagation="item.Propagation" Days="item.Propagation.DaysSinceStart(Today)" />
+                            <div class="item-text">
+                                <div class="item-name">@item.Propagation.ListName</div>
+                                <div class="item-meta">
+                                    <span>@F(Strings.Promises.TodayLine, string.Join(", ", PromiseRules.ReservedNames(item.Promises, PromiseOf.Propagation, item.Propagation.Id)))</span>
+                                </div>
+                            </div>
+                        </a>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+
     @if (!sections.Away && !Easy && !sections.Holding)
     {
     <section class="today-section worth-a-look">
@@ -1285,6 +1309,8 @@ else
     private TodaySections sections = new();
     private IReadOnlyList<Plant> plants = [];
     private IReadOnlyList<Propagation> propagations = [];
+    private IReadOnlyList<Promise> promises = [];
+    private IReadOnlyList<RootedReservation> rootedReserved = [];
     private List<Propagation> active = [];
     private IReadOnlyList<TimelineEntry> recent = [];
     private LookAgain? looking;
@@ -1713,6 +1739,9 @@ else
         sections = TodaySections.For(data, Today, Time).Shown();
         waterOrder = WaterIds;
         WatchOuterPot();
+        // Promises are only read when the line is on, so a collection without any pays nothing for it
+        promises = data.Settings.PromisesOnToday == true ? await PromiseRepository.GetAllAsync() : [];
+        rootedReserved = PromiseRules.RootedReservations(propagations, promises);
         // The pollen card needs the flowerings and crosses only when there is pollen to offer
         allPollen = await PollenBook.GetAllAsync();
         if (allPollen.Any(p => !p.Pollen.IsUsedUp))

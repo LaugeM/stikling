@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Logging.Abstractions;
 
+using Stikling.Core.Crosses;
 using Stikling.Core.Care;
 using Stikling.Core.Examples;
 using Stikling.Core.Fields;
@@ -13,6 +14,7 @@ using Stikling.Core.Measurements;
 using Stikling.Core.Models;
 using Stikling.Core.Names;
 using Stikling.Core.Plants;
+using Stikling.Core.Promises;
 using Stikling.Core.Settings;
 using Stikling.Core.Sharing;
 using Stikling.Core.Sync;
@@ -129,6 +131,37 @@ public class SettingsPageTests : RoomMapTestSupport
         {
             Assert.NotNull(page.Find("#stocktake-reminder").GetAttribute("checked"));
             Assert.True(settings.Settings[UserSettings.SettingsId].StocktakeReminder);
+        });
+    }
+
+    [Fact]
+    public async Task The_promises_switch_appears_once_a_promise_exists_and_turns_the_line_on()
+    {
+        var settings = new InMemorySettings();
+        Services.AddSingleton<ISettingsRepository>(settings);
+        Services.AddSingleton(new SettingsService(settings));
+        var promises = new InMemoryPromises();
+        Services.AddSingleton<IPromiseRepository>(promises);
+        Services.AddSingleton(new PromiseService(promises, PropagationStore, PlantStore,
+            EmptyRepository.Of<ISeedLotRepository>(), EmptyRepository.Of<IPollenRepository>(), TimelineStore,
+            CuttingLogStore, CareLogStore, EmptyRepository.Of<IPhotoRepository>(), new SettingsService(settings), Clock));
+
+        // Nothing is promised yet, so there is nothing to turn on
+        var page = Render<SettingsPage>();
+        page.WaitForAssertion(() => Assert.Single(page.FindAll("#stocktake-reminder")));
+        Assert.Empty(page.FindAll("#promises-on-today"));
+
+        await promises.SaveAsync(new Promise { Of = PromiseOf.Propagation, SubjectId = Guid.NewGuid(), To = "Anna", MadeOn = Today });
+        page = Render<SettingsPage>();
+
+        page.WaitForAssertion(() => Assert.Single(page.FindAll("#promises-on-today")));
+        Assert.Null(page.Find("#promises-on-today").GetAttribute("checked"));
+        await page.Find("#promises-on-today").ChangeAsync(true);
+
+        page.WaitForAssertion(() =>
+        {
+            Assert.NotNull(page.Find("#promises-on-today").GetAttribute("checked"));
+            Assert.True(settings.Settings[UserSettings.SettingsId].PromisesOnToday);
         });
     }
 

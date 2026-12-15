@@ -1,6 +1,7 @@
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using Stikling.Core.Crosses;
 using Stikling.Core.Care;
 using Stikling.Core.Lights;
 using Stikling.Core.Models;
@@ -9,6 +10,7 @@ using Stikling.Core.People;
 using Stikling.Core.Pests;
 using Stikling.Core.Plants;
 using Stikling.Core.Problems;
+using Stikling.Core.Promises;
 using Stikling.Core.Propagations;
 using Stikling.Core.Readings;
 using Stikling.Core.Rooms;
@@ -84,6 +86,13 @@ public abstract class RoomMapTestSupport : BunitContext, IAsyncLifetime
         Services.AddSingleton<IPestCaseRepository>(pestCaseStore);
         Services.AddSingleton<IPestTreatmentRepository>(pestTreatmentStore);
         Services.AddSingleton(new SettingsService(EmptyRepository.Of<ISettingsRepository>()));
+        // A promise store answers with nothing here, since none of these pages show a promise
+        var promises = new InMemoryPromises();
+        Services.AddSingleton<IPromiseRepository>(promises);
+        Services.AddSingleton(new PromiseService(promises, propagationStore, plantStore,
+            EmptyRepository.Of<ISeedLotRepository>(), EmptyRepository.Of<IPollenRepository>(), timelineStore,
+            cuttingLogStore, careLogStore, EmptyRepository.Of<IPhotoRepository>(),
+            new SettingsService(EmptyRepository.Of<ISettingsRepository>()), Clock));
         Services.AddSingleton(new Announcer());
         var plantService = new PlantService(plantStore, timelineStore, Clock);
         Services.AddSingleton(plantService);
@@ -359,6 +368,9 @@ public abstract class InMemoryRecords<T> : IRepository<T> where T : Entity
 {
     public Dictionary<Guid, T> Records { get; } = [];
 
+    /// <summary>When set, the next save throws with this message and keeps nothing, like a full disk.</summary>
+    public string? FailNextSaveWith { get; set; }
+
     public Task<IReadOnlyList<T>> GetAllAsync() =>
         Task.FromResult<IReadOnlyList<T>>([.. Records.Values.Where(r => !r.IsDeleted)]);
 
@@ -367,6 +379,11 @@ public abstract class InMemoryRecords<T> : IRepository<T> where T : Entity
 
     public Task SaveAsync(T item)
     {
+        if (FailNextSaveWith is { } message)
+        {
+            FailNextSaveWith = null;
+            throw new InvalidOperationException(message);
+        }
         Records[item.Id] = item;
         return Task.CompletedTask;
     }

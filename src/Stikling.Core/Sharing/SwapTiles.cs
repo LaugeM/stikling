@@ -1,5 +1,6 @@
 using Stikling.Core.Models;
 using Stikling.Core.Plants;
+using Stikling.Core.Promises;
 using Stikling.Core.Text;
 using Strings = Stikling.Core.Resources;
 using static Stikling.Core.Text.Format;
@@ -22,12 +23,17 @@ public static class SwapTiles
     /// and stage are added up, and a plant with a collection number is on its own.
     /// </summary>
     /// <param name="photos">Used to find how a cover photo is framed.</param>
+    /// <param name="promises">Units reserved for someone come off the counts, as in the shared text, and a
+    /// group with nothing left is left out, as is a whole plant reserved for someone. Names and prices are never drawn.</param>
     public static IReadOnlyList<SwapTile> For(
         IEnumerable<Plant> plants,
         IEnumerable<Propagation> propagations,
         IEnumerable<Photo>? photos,
-        bool nicknames)
+        bool nicknames,
+        IEnumerable<Promise>? promises = null)
     {
+        var reserved = (promises ?? []).Where(p => !p.IsDeleted).ToList();
+        int Left(Propagation p) => Math.Max(0, p.SpareAvailable - PromiseRules.ReservedCount(reserved, p.Id));
         var frames = new Dictionary<Guid, PhotoFrame?>();
         var references = new HashSet<Guid>();
         foreach (var photo in photos ?? [])
@@ -48,19 +54,20 @@ public static class SwapTiles
 
         var tiles = new List<SwapTile>();
 
-        var cuttings = propagations.Where(p => p.SpareAvailable > 0)
+        var cuttings = propagations.Where(p => Left(p) > 0)
             .GroupBy(p => (Name: NameOf(p.Nickname, p.Genus, p.Species, p.Cultivar, p.NameQualifier, p.NameNote), p.Stage))
             .OrderBy(g => g.Key.Name, byName).ThenBy(g => g.Key.Stage);
         foreach (var group in cuttings)
         {
-            var count = group.Sum(p => p.SpareAvailable);
+            var count = group.Sum(Left);
             var (id, frame) = CoverOf(group.Select(p => (p.DisplayName, p.CoverPhotoId)));
             tiles.Add(new SwapTile(group.Key.Name,
                 F(count == 1 ? Strings.Shared.SwapTileCuttings_One : Strings.Shared.SwapTileCuttings_Other, count, SwapLists.StageText(group.Key.Stage)),
                 "propagation", id, frame));
         }
 
-        var offered = plants.Where(p => p.IsOffered).ToList();
+        // A plant held back for someone isn't on offer, and a picture can't say who it is for
+        var offered = plants.Where(p => p.IsOffered && !PromiseRules.AnyReserved(reserved, PromiseOf.Plant, p.Id)).ToList();
         IEnumerable<SwapTile> Counted(SpareMark mark, bool onRequest) => offered.Where(p => p.Spare == mark)
             .GroupBy(p => (Number: CollectionNumbers.Normalize(p.CollectionNumber), Name: NameOf(p.Nickname, p.Genus, p.Species, p.Cultivar, p.NameQualifier, p.NameNote)))
             .OrderBy(g => g.Key.Name, byName).ThenBy(g => g.Key.Number, StringComparer.Ordinal)

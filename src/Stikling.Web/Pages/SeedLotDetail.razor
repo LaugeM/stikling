@@ -178,6 +178,8 @@ else
         </IfCan>
     </section>
 
+    <PromisesCard Of="PromiseOf.SeedLot" SubjectId="lot.Id" AsksCount="true" Changed="LoadAsync" />
+
     <section class="detail-card" id="lot-sowings">
         <h2>@Strings.Crosses.SowingsHeading</h2>
         @if (view.Sowings.Count == 0)

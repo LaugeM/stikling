@@ -9,6 +9,7 @@
 @inject PlantService PlantService
 @inject PlantNameService Names
 @inject SitterSheetActions Sharer
+@inject IPromiseRepository PromiseRepository
 
 <PageTitle>@Strings.Shared.SwapPageTitle</PageTitle>
 <ReloadOnSync Reload="LoadAsync" />
@@ -51,14 +52,25 @@ else
                 <li>
                     <a class="item-card" href="propagations/@propagation.Id">
                         <div class="item-thumb day-thumb" aria-hidden="true">
-                            <b>@line.Count</b>
-                            <small>@Strings.Shared.SwapToSwap</small>
+                            @if (line.Count == 0)
+                            {
+                                <small class="all-reserved">@Strings.Promises.SwapAllReserved</small>
+                            }
+                            else
+                            {
+                                <b>@line.Count</b>
+                                <small>@Strings.Shared.SwapToSwap</small>
+                            }
                         </div>
                         <div class="item-text">
                             <div class="item-name">@propagation.ListName</div>
                             <div class="item-meta">
-                                <span class="visually-hidden">@Plural.Of(line.Count, Strings.Common.Cutting_One, Strings.Common.Cutting_Other),</span>
+                                <span class="visually-hidden">@(line.Count == 0 ? Strings.Promises.SwapAllReserved : Plural.Of(line.Count, Strings.Common.Cutting_One, Strings.Common.Cutting_Other)),</span>
                                 <StageBadge Stage="propagation.Stage" Type="propagation.Type" />
+                                @if (line.ReservedFor is { Count: > 0 } names)
+                                {
+                                    <span>@F(Strings.Promises.SwapReservedFor, string.Join(", ", names))</span>
+                                }
                             </div>
                         </div>
                     </a>
@@ -73,7 +85,7 @@ else
         <ul class="item-list list-grid swap-list">
             @foreach (var line in list.OnRequest)
             {
-                <li>@PlantRow(plantsById[line.SubjectId!.Value])</li>
+                <li>@PlantRow(line, plantsById[line.SubjectId!.Value])</li>
             }
         </ul>
     }
@@ -84,7 +96,7 @@ else
         <ul class="item-list list-grid swap-list">
             @foreach (var line in list.Plants)
             {
-                <li>@PlantRow(plantsById[line.SubjectId!.Value])</li>
+                <li>@PlantRow(line, plantsById[line.SubjectId!.Value])</li>
             }
         </ul>
     }
@@ -113,6 +125,13 @@ else
                 <input id="swap-footer" type="checkbox" class="form-check-input" role="switch" @bind="footer" />
                 <label class="form-check-label" for="swap-footer">@Strings.Shared.SwapFooter</label>
             </div>
+            @if (AnyReserved)
+            {
+                <div class="form-check form-switch">
+                    <input id="swap-details" type="checkbox" class="form-check-input" role="switch" @bind="shareDetails" />
+                    <label class="form-check-label" for="swap-details">@Strings.Promises.SwapShareDetails</label>
+                </div>
+            }
         }
     </div>
     @if (tab == "picture")
@@ -174,6 +193,7 @@ else
 
     private IReadOnlyList<Plant> plants = [];
     private IReadOnlyList<Propagation> propagations = [];
+    private IReadOnlyList<Promise> promises = [];
     private Dictionary<Guid, Plant> plantsById = [];
     private Dictionary<Guid, Propagation> propagationsById = [];
     private IReadOnlyList<Plant> tagged = [];
@@ -181,6 +201,7 @@ else
     private SwapList? list;
     private bool nicknames;
     private bool footer = true;
+    private bool shareDetails;
     private bool shareOpen;
     private bool busy;
     private bool disposed;
@@ -204,11 +225,12 @@ else
         everyday = await Names.GetEverydayNamesAsync();
         plants = await PlantRepository.GetAllAsync();
         propagations = await PropagationRepository.GetAllAsync();
+        promises = await PromiseRepository.GetAllAsync();
         plantsById = plants.ToDictionary(p => p.Id);
         propagationsById = propagations.ToDictionary(p => p.Id);
         photos = [.. (await PhotoRepository.GetOfKindAsync(SubjectType.Plant)).Concat(await PhotoRepository.GetOfKindAsync(SubjectType.Propagation))];
         tagged = PlantService.TaggedForSwap(plants);
-        list = SwapLists.Build(plants, propagations);
+        list = SwapLists.Build(plants, propagations, promises);
 
         // The sheet is open while changes arrive, so its pictures follow the list
         if (shareOpen && tab == "picture" && !disposed)
@@ -241,7 +263,7 @@ else
         }
     </text>;
 
-    private RenderFragment PlantRow(Plant plant) => @<a class="item-card" href="plants/@plant.Id">
+    private RenderFragment PlantRow(SwapLine line, Plant plant) => @<a class="item-card" href="plants/@plant.Id">
         <SubjectThumb Subject="plant" />
         <div class="item-text">
             <div class="item-name">@plant.DisplayName</div>
@@ -253,10 +275,18 @@ else
             {
                 <div class="item-sub everyday-name">@called</div>
             }
+            @if (line.ReservedFor is { Count: > 0 } names)
+            {
+                <div class="item-meta">@F(Strings.Promises.SwapReservedFor, string.Join(", ", names))</div>
+            }
         </div>
     </a>;
 
-    private string ShareText => SwapLists.WriteSwap(plants, propagations, (g, s, c) => everyday?.For(g, s, c), nicknames, footer);
+    private string ShareText => SwapLists.WriteSwap(plants, propagations, (g, s, c) => everyday?.For(g, s, c), nicknames, footer, promises, shareDetails);
+
+    // Only offered when something on the list is held back for someone, since there is nothing to say otherwise
+    private bool AnyReserved => list is { } shown && shown.Cuttings.Concat(shown.OnRequest).Concat(shown.Plants)
+        .Any(line => line.ReservedFor is { Count: > 0 });
 
     private string AspectStyle => format switch
     {
@@ -272,6 +302,8 @@ else
     private async Task OpenShare()
     {
         status = "";
+        // Names and prices are only shared when asked for this time, so a switch left on last time never leaks them
+        shareDetails = false;
         shareOpen = true;
         if (tab == "picture")
             await DrawAsync();
@@ -305,7 +337,7 @@ else
     {
         var run = ++drawRun;
         var old = specs.Select(s => s.Id).ToList();
-        specs = SwapCardService.SpecsFor(SwapTiles.For(plants, propagations, photos, nicknames), format);
+        specs = SwapCardService.SpecsFor(SwapTiles.For(plants, propagations, photos, nicknames, promises), format);
         drawn.Clear();
         await Cards.ReleaseAsync(old);
         StateHasChanged();

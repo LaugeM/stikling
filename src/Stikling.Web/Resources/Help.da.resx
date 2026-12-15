@@ -1260,6 +1260,18 @@
   <data name="AvailableForSwapPageA1" xml:space="preserve">
     <value>Én liste over det du kan bytte, til et plantebytte eller når en ven spørger. Der er et link til den fra Stiklinger og fra mærket på en plante eller stikling. Stiklinger du allerede har i gang, kommer først, med hvor mange og hvor langt de er, så planter du kan tage stiklinger af, og så planter der selv er til bytte. Tryk på en række for at åbne den. Har du tidligere givet planter tagget "Til bytte", tilbyder siden at markere dem, og tagget bliver på dem. Del laver billeder af listen som du kan lægge op i en gruppe: et gitter af billeder med navne og antal, i kvadrat, 4:5 eller 9:16, fordelt på flere billeder hvis der er meget på listen. Under Tekst får du den i stedet som en besked du kan sende.</value>
   </data>
+  <data name="ReserveCuttingForQ" xml:space="preserve">
+    <value>Kan jeg holde en stikling tilbage til nogen?</value>
+  </data>
+  <data name="ReserveCuttingForA1" xml:space="preserve">
+    <value>&lt;em&gt;Lovet og reserveret&lt;/em&gt; på en plante, en stikling, et frøparti og noget pollen holder styr på hvad du har lovet nogen: hvem det er til, hvor mange, en pris hvis der er en, og en note. &lt;em&gt;Spurgt&lt;/em&gt; betyder at de har spurgt, uden at noget er holdt tilbage endnu, &lt;em&gt;Reserveret&lt;/em&gt; betyder at det er holdt tilbage til dem, og &lt;em&gt;Skal komme tilbage&lt;/em&gt; er til frø eller pollen der skal tilbage igen. På en plante finder du den samme formular som en række under &lt;em&gt;Krydsning og bytte&lt;/em&gt;.</value>
+  </data>
+  <data name="ReserveCuttingForA2" xml:space="preserve">
+    <value>En reserveret stikling går fra det antal siden Tilgængelig til bytte viser, og linjen siger hvem den er til. Der bliver ikke trukket noget fra det stiklingen selv har gemt: &lt;em&gt;Aflever&lt;/em&gt; bruger Gav nogle væk, så antal, historik og Økonomi siger det samme som før, og en plante bliver markeret som givet væk eller solgt, med hvem der fik den. Du kan ikke reservere mere end der er tilbage, når de andre reservationer er trukket fra.</value>
+  </data>
+  <data name="ReserveCuttingForA3" xml:space="preserve">
+    <value>Navne og priser bliver aldrig delt, medmindre du slår &lt;em&gt;Skriv hvem det er reserveret til, og prisen&lt;/em&gt; til under teksten i delingspanelet. Kontakten starter slået fra, hver gang panelet åbner. Når en reserveret stikling har slået rødder, nævner I dag den, hvis &lt;em&gt;Reserverede stiklinger med rødder på I dag&lt;/em&gt; er slået til i Indstillinger.</value>
+  </data>
   <data name="SharePlantListQ" xml:space="preserve">
     <value>Hvordan deler jeg min planteliste?</value>
   </data>

@@ -20,6 +20,7 @@ using Stikling.Core.Photos;
 using Stikling.Core.Plants;
 using Stikling.Core.Pots;
 using Stikling.Core.Products;
+using Stikling.Core.Promises;
 using Stikling.Core.Problems;
 using Stikling.Core.Propagations;
 using Stikling.Core.Readings;
@@ -55,6 +56,7 @@ public abstract class PlantPageTestSupport : BunitContext, IAsyncLifetime
     private readonly InMemoryStocktakeEntries stocktakeStore = new();
     private readonly InMemorySeedLots seedLotStore = new();
     private readonly InMemoryGerminationTests germinationTestStore = new();
+    private readonly InMemoryPromises promiseStore = new();
 
     /// <summary>The clock the page gets: one fixed day, so "today" and "3 days ago" don't move between runs.</summary>
     protected static readonly TimeProvider Clock = new FixedTimeProvider(new DateTimeOffset(2026, 6, 15, 12, 0, 0, TimeSpan.Zero));
@@ -128,6 +130,12 @@ public abstract class PlantPageTestSupport : BunitContext, IAsyncLifetime
         Services.AddSingleton(new CoverPhotos(photos));
         Services.AddSingleton(new CrossService(EmptyRepository.Of<ICrossRepository>(), seedLotStore,
             germinationTestStore, plantStore, propagationStore));
+        // Promises are handed over through the same Gave some away and plant status the pages use, so the
+        // service gets the stores a test saves in and the count it writes is the one the page reads
+        Services.AddSingleton<IPromiseRepository>(promiseStore);
+        Services.AddSingleton(new PromiseService(promiseStore, propagationStore, plantStore, seedLotStore,
+            EmptyRepository.Of<IPollenRepository>(), timelineStore,
+            EmptyRepository.Of<IPropagationCareLogRepository>(), careLogStore, photos, settings, Clock));
         Services.AddSingleton(new FloweringService(EmptyRepository.Of<IFloweringMarkRepository>(), timelineStore, Clock));
         Services.AddSingleton(new LeafService(EmptyRepository.Of<ILeafRepository>(), timelineStore, Clock));
         var problems = new ProblemService(EmptyRepository.Of<IProblemRepository>(),
@@ -201,6 +209,9 @@ public abstract class PlantPageTestSupport : BunitContext, IAsyncLifetime
 
     /// <summary>The germination tests of the test's seed lots.</summary>
     protected InMemoryGerminationTests GerminationTestStore => germinationTestStore;
+
+    /// <summary>The promises of the test.</summary>
+    protected InMemoryPromises PromiseStore => promiseStore;
 
     /// <summary>A player with full rights, so every action on the page shows.</summary>
     protected static MemberAccess Editor => MemberAccess.Full(Guid.NewGuid());
@@ -340,6 +351,9 @@ public sealed class InMemoryStocktakeEntries : IStocktakeRepository
 
 /// <summary>The seed lots of a test.</summary>
 public sealed class InMemorySeedLots : InMemoryRecords<SeedLot>, ISeedLotRepository;
+
+/// <summary>The promises of a test.</summary>
+public sealed class InMemoryPromises : InMemoryRecords<Promise>, IPromiseRepository;
 
 /// <summary>The germination tests of a test, checked and dated on save like the app does.</summary>
 public sealed class InMemoryGerminationTests : IGerminationTestRepository

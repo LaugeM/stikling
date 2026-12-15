@@ -1,0 +1,439 @@
+@* What is promised to someone from this plant, batch of cuttings, seed lot or pollen. Each promise is a
+   record of its own, so the card only ever adds one: handing one over goes through the same Gave some away
+   or plant status the pages use, and the page reloads after it. Nothing here changes a count. *@
+@using System.Globalization
+@inject PromiseService Promises
+@inject TimeProvider Time
+@inject ILogger<PromisesCard> Logger
+
+@if (loaded && (promises.Count > 0 || ShowWhenEmpty))
+{
+    <section class="detail-card promises-card" aria-labelledby="@headingId">
+        <h2 id="@headingId">@Strings.Promises.Heading</h2>
+        @if (warning.Length > 0)
+        {
+            <div class="alert alert-warning" id="promise-warning" role="alert">@warning</div>
+        }
+        @if (promises.Count == 0)
+        {
+            <p class="family-hint">@Strings.Promises.EmptyHint</p>
+        }
+        else
+        {
+            <ul class="care-list promises">
+                @foreach (var promise in promises)
+                {
+                    <li @key="promise.Id" id="promise-@promise.Id">
+                        <div class="care-entry">
+                            <span class="care-what">
+                                <b>@promise.To</b>
+                                @if (CountText(promise) is { } count)
+                                {
+                                    <span> · @count</span>
+                                }
+                                @if (promise.Price is { } price)
+                                {
+                                    <span> · @F(Strings.Promises.PriceLine, Amount(price))</span>
+                                }
+                                <span class="badge text-bg-secondary promise-state">@PromiseRules.StateText(promise.State)</span>
+                                @if (!string.IsNullOrWhiteSpace(promise.Note))
+                                {
+                                    <span class="text-body-secondary fw-normal"> · @promise.Note</span>
+                                }
+                            </span>
+                            <span class="care-when">@Labels.Date(promise.MadeOn)</span>
+                        </div>
+                        <IfCan Edit>
+                            @if (deleting == promise.Id)
+                            {
+                                <div class="problem-confirm">
+                                    <span>@Strings.Promises.DeleteConfirm</span>
+                                    <button type="button" class="btn btn-danger btn-sm" disabled="@busy" @onclick="() => DeleteAsync(promise.Id)">@Strings.Common.Delete</button>
+                                    <button type="button" class="btn btn-link btn-sm" disabled="@busy" @onclick="() => deleting = null">@Strings.Common.Cancel</button>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="promise-actions">
+                                    @if (promise.IsOpen)
+                                    {
+                                        <button type="button" class="btn btn-link btn-sm link-action hand-over" disabled="@busy" @onclick="() => AskHandOver(promise)">@Strings.Promises.HandOver</button>
+                                        <button type="button" class="btn btn-link btn-sm link-action drop-promise" disabled="@busy" @onclick="() => DropAsync(promise)">@Strings.Promises.Drop</button>
+                                    }
+                                    @* A promise that was handed over, sold or dropped is settled, so only deleting it is left *@
+                                    @if (!PromiseService.IsSettled(promise.State))
+                                    {
+                                        <button type="button" class="btn btn-link btn-sm link-action edit-promise" disabled="@busy" @onclick="() => OpenForm(promise)">@Strings.Common.Edit</button>
+                                    }
+                                    <button type="button" class="btn btn-link btn-sm link-action text-danger delete-promise" disabled="@busy" @onclick="() => deleting = promise.Id">@Strings.Common.Delete</button>
+                                </div>
+                            }
+                        </IfCan>
+                    </li>
+                }
+            </ul>
+        }
+
+        <IfCan Edit>
+            <div class="form-actions">
+                <button type="button" class="btn btn-outline-primary add-promise" disabled="@busy" @onclick="() => OpenForm(null)">@Strings.Promises.Add</button>
+            </div>
+        </IfCan>
+    </section>
+}
+
+<Sheet Title="@Strings.Promises.FormHeading" @bind-Open="formOpen">
+    @if (draft is not null)
+    {
+        <EditForm Model="draft" OnSubmit="SaveAsync" novalidate>
+            @if (errors.Count > 0)
+            {
+                <div class="alert alert-danger" id="promise-errors" role="alert">
+                    @foreach (var error in errors)
+                    {
+                        <div>@error</div>
+                    }
+                </div>
+            }
+            <fieldset disabled="@busy">
+                <div class="mb-3">
+                    <label class="form-label" for="promise-to">@Strings.Promises.To</label>
+                    <InputText id="promise-to" class="form-control" maxlength="@Promise.MaxToLength" @bind-Value="draft.To" />
+                </div>
+                @if (AsksCount)
+                {
+                    <div class="mb-3">
+                        <label class="form-label" for="promise-count">@Strings.Promises.HowMany <span class="text-body-secondary">@Strings.PlantDetail.Optional</span></label>
+                        <InputNumber id="promise-count" class="form-control" min="1" step="1" inputmode="numeric" @bind-Value="draft.Count" />
+                    </div>
+                }
+                <div class="mb-3">
+                    <label class="form-label" for="promise-price">@Strings.Promises.Price <span class="text-body-secondary">@Strings.PlantDetail.Optional</span></label>
+                    <InputNumber id="promise-price" class="form-control" min="0" step="any" inputmode="decimal" @bind-Value="draft.Price" />
+                    <div class="form-text">@Strings.Promises.PriceHint</div>
+                </div>
+                <div class="mb-3">
+                    <span class="form-label d-block" id="promise-state">@Strings.Promises.State</span>
+                    <div class="btn-group segmented w-100" role="radiogroup" aria-labelledby="promise-state">
+                        @foreach (var state in StateChoices)
+                        {
+                            var id = $"promise-state-{state.ToString().ToLowerInvariant()}";
+                            <input type="radio" class="btn-check" name="promise-state" id="@id"
+                                   checked="@(draft.State == state)" @onchange="() => draft.State = state" />
+                            <label class="btn btn-outline-primary" for="@id">@PromiseRules.StateText(state)</label>
+                        }
+                    </div>
+                </div>
+                <div class="mb-1">
+                    <label class="form-label" for="promise-note">@Strings.Promises.Note <span class="text-body-secondary">@Strings.PlantDetail.Optional</span></label>
+                    <InputTextArea id="promise-note" class="form-control" rows="2" @bind-Value="draft.Note" />
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary" disabled="@busy">@Strings.Common.Save</button>
+                    <button type="button" class="btn btn-link" @onclick="CloseForm">@Strings.Common.Cancel</button>
+                </div>
+            </fieldset>
+        </EditForm>
+    }
+</Sheet>
+
+<Sheet Title="@Strings.Promises.HandOver" @bind-Open="handOverOpen">
+    @if (handingOver is { } promise)
+    {
+        <p>@F(Strings.Promises.HandOverQuestion, promise.To)</p>
+        @if (promise.Price is { } price)
+        {
+            <div class="form-check form-switch mb-3">
+                <input id="promise-paid" type="checkbox" class="form-check-input" role="switch" @bind="paid" />
+                <label class="form-check-label" for="promise-paid">@F(Strings.Promises.TheyPaid, Amount(price))</label>
+            </div>
+        }
+        <p class="form-text">@HandOverNote(promise)</p>
+        @if (handOverError.Length > 0)
+        {
+            <div class="alert alert-danger" id="promise-hand-over-error" role="alert">@handOverError</div>
+        }
+        <div class="form-actions">
+            <button type="button" class="btn btn-primary" disabled="@busy" @onclick="HandOverAsync">@Strings.Promises.HandOver</button>
+            <button type="button" class="btn btn-link" @onclick="CloseHandOver">@Strings.Common.Cancel</button>
+        </div>
+    }
+</Sheet>
+
+@code {
+    /// <summary>What the promise is of: a plant, a batch of cuttings, a seed lot or some pollen.</summary>
+    [Parameter, EditorRequired]
+    public PromiseOf Of { get; set; }
+
+    /// <summary>The plant, propagation, seed lot or pollen the promises belong to.</summary>
+    [Parameter, EditorRequired]
+    public Guid SubjectId { get; set; }
+
+    /// <summary>Whether the form asks how many. A whole plant is one thing, so it doesn't.</summary>
+    [Parameter]
+    public bool AsksCount { get; set; } = true;
+
+    /// <summary>Draws the heading and the hint line when nothing is promised yet. Off on a plant's page, which is only about promises once one is made.</summary>
+    [Parameter]
+    public bool ShowWhenEmpty { get; set; } = true;
+
+    /// <summary>Called after a promise is handed over or dropped, so the page reloads what it shows.</summary>
+    [Parameter]
+    public EventCallback Changed { get; set; }
+
+    private readonly string headingId = $"promises-{Guid.NewGuid():N}";
+    private IReadOnlyList<Promise> promises = [];
+    private (PromiseOf Of, Guid SubjectId) loadedFor;
+    private bool loaded;
+    private bool busy;
+    private Guid? deleting;
+    private bool formOpen;
+    private Promise? editing;
+    private PromiseDraft? draft;
+    private List<string> errors = [];
+    private bool handOverOpen;
+    private Promise? handingOver;
+    private bool paid;
+    private string handOverError = "";
+    private string warning = "";
+
+    private IEnumerable<PromiseState> StateChoices =>
+        Of is PromiseOf.SeedLot or PromiseOf.Pollen
+            ? [PromiseState.Asked, PromiseState.Reserved, PromiseState.OwedBack]
+            : [PromiseState.Asked, PromiseState.Reserved];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (loaded && loadedFor == (Of, SubjectId))
+            return;
+
+        loaded = true;
+        loadedFor = (Of, SubjectId);
+        // A link from one page to another reuses the component, so nothing half filled in or half confirmed carries over
+        CloseForm();
+        CloseHandOver();
+        deleting = null;
+        warning = "";
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        promises = await Promises.GetForAsync(Of, SubjectId);
+        loaded = true;
+    }
+
+    /// <summary>Opens the form from the page's menu, so a promise is one tap away from More too.</summary>
+    public Task OpenFormFromMenuAsync() => InvokeAsync(() =>
+    {
+        OpenForm(null);
+        StateHasChanged();
+    });
+
+    private void OpenForm(Promise? promise)
+    {
+        editing = promise;
+        draft = promise is null
+            ? new PromiseDraft()
+            : new PromiseDraft
+            {
+                To = promise.To,
+                Count = promise.Count,
+                Price = promise.Price,
+                State = promise.State ?? PromiseState.Reserved,
+                Note = promise.Note
+            };
+        errors = [];
+        formOpen = true;
+    }
+
+    private void CloseForm()
+    {
+        formOpen = false;
+        editing = null;
+        draft = null;
+        errors = [];
+    }
+
+    private async Task SaveAsync()
+    {
+        if (busy || draft is null)
+            return;
+
+        // A new promise is a record of its own, so an edit never writes over what another device promised
+        var promise = editing?.Copy() ?? new Promise { Of = Of, SubjectId = SubjectId, MadeOn = Time.Today() };
+        promise.Of = Of;
+        promise.SubjectId = SubjectId;
+        promise.To = draft.To;
+        promise.Count = AsksCount ? draft.Count : null;
+        promise.Price = draft.Price;
+        promise.State = draft.State;
+        promise.Note = draft.Note;
+
+        errors = [.. promise.Validate(Time.Today())];
+        if (errors.Count > 0)
+            return;
+
+        busy = true;
+        try
+        {
+            await Promises.SaveAsync(promise);
+            CloseForm();
+            await LoadAsync();
+            await Changed.InvokeAsync();
+        }
+        catch (InvalidOperationException ex)
+        {
+            // Too many for what is left, or changed elsewhere: say it on the form, and read what is stored now
+            errors = [ex.Message];
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Saving the promise failed");
+            errors = [F(Strings.Promises.SaveError, ex.Message)];
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private void AskHandOver(Promise promise)
+    {
+        handingOver = promise;
+        paid = false;
+        handOverError = "";
+        handOverOpen = true;
+    }
+
+    private void CloseHandOver()
+    {
+        handOverOpen = false;
+        handingOver = null;
+        handOverError = "";
+    }
+
+    private async Task HandOverAsync()
+    {
+        if (busy || handingOver is not { } promise)
+            return;
+
+        busy = true;
+        handOverError = "";
+        warning = "";
+        try
+        {
+            await Promises.HandOverAsync(promise, paid, Labels.For);
+            CloseHandOver();
+            await LoadAsync();
+            await Changed.InvokeAsync();
+        }
+        catch (Stikling.Core.PartlySavedException ex)
+        {
+            // The promise is handed over, so asking again would hand it over twice. Say what is missing on the card
+            Logger.LogError(ex, "A step after handing over the promise failed");
+            CloseHandOver();
+            warning = F(Strings.Promises.PartlySaved, promise.To);
+            await LoadAsync();
+            await Changed.InvokeAsync();
+        }
+        catch (InvalidOperationException ex)
+        {
+            // Nothing left, someone else's reservation, or a promise changed elsewhere: say so where the question is
+            handOverError = ex.Message;
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Handing over the promise failed");
+            handOverError = F(Strings.Promises.SaveError, ex.Message);
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task DropAsync(Promise promise)
+    {
+        if (busy)
+            return;
+
+        busy = true;
+        warning = "";
+        try
+        {
+            await Promises.SetStateAsync(promise, PromiseState.Dropped);
+            await LoadAsync();
+            await Changed.InvokeAsync();
+        }
+        catch (InvalidOperationException ex)
+        {
+            // Changed or settled somewhere else: show what is stored now
+            warning = ex.Message;
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Dropping the promise failed");
+            warning = F(Strings.Promises.SaveError, ex.Message);
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task DeleteAsync(Guid id)
+    {
+        if (busy || deleting != id)
+            return;
+
+        busy = true;
+        try
+        {
+            await Promises.DeleteAsync(id);
+            deleting = null;
+            await LoadAsync();
+            await Changed.InvokeAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Deleting the promise failed");
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    // What handing over does to the plant or the batch underneath, in a sentence
+    private static string HandOverNote(Promise promise) => promise.Of switch
+    {
+        PromiseOf.Propagation => F(Strings.Promises.PropHandOver, Math.Max(1, promise.Count ?? 1)),
+        PromiseOf.Plant => F(Strings.Promises.PlantHandOver, promise.To),
+        _ => Strings.Promises.LotHandOver
+    };
+
+    // How many, in the words for what it is. A whole plant is one thing, so it says nothing
+    private static string? CountText(Promise promise) => (promise.Of, promise.Count) switch
+    {
+        (PromiseOf.Propagation, { } count) => Plural.Of(count, Strings.Promises.CountCuttings_One, Strings.Promises.CountCuttings_Other),
+        (PromiseOf.SeedLot, { } count) => Plural.Of(count, Strings.Promises.CountSeeds_One, Strings.Promises.CountSeeds_Other),
+        (PromiseOf.Pollen, { } count) => Plural.Of(count, Strings.Promises.CountPortions_One, Strings.Promises.CountPortions_Other),
+        _ => null
+    };
+
+    private static string Amount(decimal price) => price.ToString("0.##", CultureInfo.CurrentCulture);
+
+    /// <summary>What the form for a new or an edited promise holds.</summary>
+    private sealed class PromiseDraft
+    {
+        public string? To { get; set; }
+        public int? Count { get; set; }
+        public decimal? Price { get; set; }
+        public PromiseState State { get; set; } = PromiseState.Reserved;
+        public string? Note { get; set; }
+    }
+}

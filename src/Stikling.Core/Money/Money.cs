@@ -19,7 +19,13 @@ public enum MoneyLink
     Propagation,
     Order,
     Supply,
-    ShoppingList
+    ShoppingList,
+
+    /// <summary>Seeds sold from a seed lot. Added last, so the values before it keep their place.</summary>
+    SeedLot,
+
+    /// <summary>Pollen sold.</summary>
+    Pollen
 }
 
 /// <param name="Name">What it is. Null for a shipping line whose order has no seller name, which the page words itself.</param>
@@ -55,6 +61,7 @@ public static class Money
     /// <param name="orderName">The name to show for an order, usually its seller. Null when it has none.</param>
     /// <param name="supplyName">The name of a supply, as the stock shows it.</param>
     /// <param name="potName">The name of a pot, for a shopping line that is a pot.</param>
+    /// <param name="promiseName">The name to show for a seed lot or some pollen sold through a promise.</param>
     public static IReadOnlyList<MoneyYear> ByYear(
         IEnumerable<Plant> plants,
         IEnumerable<Order> orders,
@@ -67,7 +74,9 @@ public static class Money
         Func<Order, string?>? orderName = null,
         Func<Guid, string?>? supplyName = null,
         Func<Guid, string?>? potName = null,
-        string[]? soldLabels = null)
+        string[]? soldLabels = null,
+        IEnumerable<Promise>? promises = null,
+        Func<Promise, string?>? promiseName = null)
     {
         // The text PlantChanges.Describe writes when a status changes, in the language the line was saved in
         var soldLines = (soldLabels ?? ["Sold"]).Select(label => $"Status: {label}").ToArray();
@@ -123,6 +132,15 @@ public static class Money
             if (!liveCuttings.TryGetValue(entry.SubjectId, out var cutting))
                 continue;
             lines.Add(new(dayOf(entry.OccurredAt), cutting.DisplayName, entry.Price!.Value, MoneyPart.BroughtIn, MoneyLink.Propagation, cutting.Id));
+        }
+
+        // ...and seeds or pollen sold through a promise. A plant or some cuttings sold that way are already counted
+        // from its status and from the Gave some away entry, so counting those again would count them twice
+        foreach (var promise in (promises ?? []).Where(p => !p.IsDeleted && p.State == PromiseState.Sold && p.Price > 0
+            && p.Of is PromiseOf.SeedLot or PromiseOf.Pollen))
+        {
+            lines.Add(new(promise.StateSince ?? promise.MadeOn, promiseName?.Invoke(promise), promise.Price!.Value,
+                MoneyPart.BroughtIn, promise.Of == PromiseOf.SeedLot ? MoneyLink.SeedLot : MoneyLink.Pollen, promise.SubjectId));
         }
 
         return [.. lines

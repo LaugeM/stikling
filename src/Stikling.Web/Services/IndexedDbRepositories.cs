@@ -16,6 +16,7 @@ using Stikling.Core.Models;
 using Stikling.Core.Sync;
 using Stikling.Core.Pests;
 using Stikling.Core.Problems;
+using Stikling.Core.Promises;
 using Stikling.Core.Plants;
 using Stikling.Core.Pots;
 using Stikling.Core.Products;
@@ -333,6 +334,12 @@ public sealed class IndexedDbGerminationTestRepository(IndexedDb db, TimeProvide
     : IndexedDbEntityRepository<GerminationTest>(db, time, RecordKinds.GerminationTests), IGerminationTestRepository
 {
     protected override IReadOnlyList<string> Validate(GerminationTest test) => test.Validate(Today);
+}
+
+public sealed class IndexedDbPromiseRepository(IndexedDb db, TimeProvider time)
+    : IndexedDbEntityRepository<Promise>(db, time, RecordKinds.Promises), IPromiseRepository
+{
+    protected override IReadOnlyList<string> Validate(Promise promise) => promise.Validate(Today);
 }
 
 public sealed class IndexedDbPollenRepository(IndexedDb db, TimeProvider time)

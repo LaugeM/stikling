@@ -219,6 +219,12 @@
   <data name="SwapTilePlant" xml:space="preserve">
     <value>Plante</value>
   </data>
+  <data name="SwapReservedFor" xml:space="preserve">
+    <value>, reserveret til {0}</value>
+  </data>
+  <data name="SwapReservedNamePrice" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
   <data name="YearFigureAdded_One" xml:space="preserve">
     <value>plante tilføjet</value>
   </data>

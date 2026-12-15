@@ -1673,6 +1673,22 @@
     <value>One list of what you can swap, before a plant swap or when a friend asks. It is linked from Propagations and from the label on a plant or propagation. Cuttings that exist come first, with how many and how far along they are, then plants you can take cuttings from, then plants that are up for swap. Tap a row to open it. If you tagged plants "For swap" before, the page offers to mark them, and the tag stays on them. Share makes pictures of the list to post in a group: a grid of photos with names and counts, in square, 4:5 or 9:16, split over several pictures when there is a lot on it. Under Text it is a message to send instead.</value>
     <comment>Answer to "What is the Available for swap page?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
+  <data name="ReserveCuttingForQ" xml:space="preserve">
+    <value>Can I hold a cutting back for someone?</value>
+    <comment>Question in the "Plants" part of the Help page.</comment>
+  </data>
+  <data name="ReserveCuttingForA1" xml:space="preserve">
+    <value>&lt;em&gt;Promised and reserved&lt;/em&gt; on a plant, a cutting, a seed lot and some pollen keeps track of what you have promised someone: who it is for, how many, an asking price if there is one, and a note. &lt;em&gt;Asked&lt;/em&gt; means they have asked and nothing is held back yet, &lt;em&gt;Reserved&lt;/em&gt; means it is held back for them, and &lt;em&gt;Owed back&lt;/em&gt; is for seeds or pollen that are to come back. On a plant the same form is a row under &lt;em&gt;Crossing and swapping&lt;/em&gt;.</value>
+    <comment>Answer to "Can I hold a cutting back for someone?" on the Help page. Keep the HTML tags where they are.</comment>
+  </data>
+  <data name="ReserveCuttingForA2" xml:space="preserve">
+    <value>A reserved cutting comes off the number the Available for swap page shows, and the line says who it is for. Nothing is taken off what the cutting itself keeps: &lt;em&gt;Hand over&lt;/em&gt; uses Gave some away, so the counts, the history and Money say what they always did, and a plant is marked given away or sold, with who got it. You can't reserve more than is left after the other reservations.</value>
+    <comment>Answer to "Can I hold a cutting back for someone?" on the Help page. Keep the HTML tags where they are.</comment>
+  </data>
+  <data name="ReserveCuttingForA3" xml:space="preserve">
+    <value>Names and prices are never shared unless you turn on &lt;em&gt;Say who it's reserved for and the price&lt;/em&gt; under the text in the share sheet. The switch starts off each time the sheet opens. Once a reserved cutting has roots, Today mentions it, when &lt;em&gt;Rooted reserved cuttings on Today&lt;/em&gt; is on in Settings.</value>
+    <comment>Answer to "Can I hold a cutting back for someone?" on the Help page. Keep the HTML tags where they are.</comment>
+  </data>
   <data name="SharePlantListQ" xml:space="preserve">
     <value>How do I share my plant list?</value>
     <comment>Question in the "Plants" part of the Help page.</comment>

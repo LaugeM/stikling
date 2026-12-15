@@ -291,7 +291,11 @@ public static class PublicPagePages
             ? await AllAsync<Propagation>(db, live.Page.CollectionId, "propagations")
             : [];
         var wishes = settings.ShowWishlist ? await AllAsync<Wish>(db, live.Page.CollectionId, "wishes") : [];
-        return PublicCollectionPage.Subjects(settings, plants, propagations, wishes);
+        // What is promised to someone only takes things off what is up for swap. Names and prices never leave here
+        var promises = settings.ShowSwap || settings.Filter?.Kind == PublicPageFilterKind.Swap
+            ? await AllAsync<Promise>(db, live.Page.CollectionId, RecordKinds.Promises.Name)
+            : [];
+        return PublicCollectionPage.Subjects(settings, plants, propagations, wishes, promises);
     }
 
     /// <summary>

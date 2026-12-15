@@ -19,6 +19,7 @@ using Stikling.Core.Pests;
 using Stikling.Core.Plants;
 using Stikling.Core.Pots;
 using Stikling.Core.Problems;
+using Stikling.Core.Promises;
 using Stikling.Core.Products;
 using Stikling.Core.Propagations;
 using Stikling.Core.Rooms;
@@ -1518,6 +1519,17 @@ internal sealed class FakeGerminationTestRepository() : FakeRepository<Germinati
     protected override void Check(GerminationTest test)
     {
         if (test.Validate(new DateOnly(2100, 1, 1)).FirstOrDefault() is { } error)
+            throw new InvalidOperationException(error);
+    }
+}
+
+internal sealed class FakePromiseRepository() : FakeRepository<Promise>(stampsDates: true), IPromiseRepository
+{
+    public Dictionary<Guid, Promise> Promises => Records;
+
+    protected override void Check(Promise promise)
+    {
+        if (promise.Validate(new DateOnly(2100, 1, 1)).FirstOrDefault() is { } error)
             throw new InvalidOperationException(error);
     }
 }

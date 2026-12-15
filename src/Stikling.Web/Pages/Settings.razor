@@ -28,6 +28,7 @@
 @inject MeasurementService MeasureService
 @inject OwnFieldService OwnFieldBook
 @inject ICareIntervalRepository CareIntervalRepository
+@inject PromiseService Promises
 @inject NavigationManager Navigation
 
 <PageTitle>@Strings.Settings.PageTitle</PageTitle>
@@ -227,6 +228,17 @@
             <p class="settings-hint">
                 @Strings.Settings.StocktakeReminderHint
             </p>
+            @if (promisesOnToday is not null)
+            {
+                <div class="form-check form-switch mt-4">
+                    <input class="form-check-input" type="checkbox" role="switch" id="promises-on-today"
+                           checked="@(promisesOnToday == true)" @onchange="SetPromisesOnTodayAsync" />
+                    <label class="form-check-label" for="promises-on-today">@Strings.Promises.PromisesOnToday</label>
+                </div>
+                <p class="settings-hint">
+                    @Strings.Promises.PromisesOnTodayHint
+                </p>
+            }
             <div class="form-check form-switch mt-4">
                 <input class="form-check-input" type="checkbox" role="switch" id="watering-reminder"
                        checked="@wateringReminder" @onchange="SetWateringReminderAsync" />
@@ -683,6 +695,12 @@
     private bool photoReminder;
     private bool goodMonthsLine;
     private bool stocktakeReminder;
+
+    /// <summary>
+    /// Whether rooted cuttings promised to someone show on Today, or null when there is nothing to show yet: the
+    /// switch only appears once a promise is made, or once it has been answered either way.
+    /// </summary>
+    private bool? promisesOnToday;
     private string? firstFrost;
     private string? lastFrost;
     private TextSize textSize;
@@ -723,6 +741,8 @@
         photoReminder = settings.PhotoReminder;
         goodMonthsLine = settings.GoodMonthsLine;
         stocktakeReminder = settings.StocktakeReminder;
+        // Nothing to turn on before something is promised, so the switch waits for the first promise
+        promisesOnToday = settings.PromisesOnToday ?? ((await Promises.GetAllAsync()).Count > 0 ? false : null);
         firstFrost = settings.FirstFrost;
         lastFrost = settings.LastFrost;
         textSize = settings.TextSize ?? TextSize.Normal;
@@ -786,6 +806,12 @@
     {
         stocktakeReminder = e.Value is true;
         await SettingsService.SetStocktakeReminderAsync(stocktakeReminder);
+    }
+
+    private async Task SetPromisesOnTodayAsync(ChangeEventArgs e)
+    {
+        promisesOnToday = e.Value is true;
+        await SettingsService.SetPromisesOnTodayAsync(promisesOnToday == true);
     }
 
     // On this device only: it is not a setting that follows the person, so it is not in UserSettings

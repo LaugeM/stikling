@@ -3,6 +3,7 @@ using Stikling.Core.Compare;
 using Stikling.Core.Examples;
 using Stikling.Core.Models;
 using Stikling.Core.Plants;
+using Stikling.Core.Promises;
 using Stikling.Core.Text;
 using Stikling.Core.Timeline;
 using Strings = Stikling.Core.Resources;
@@ -238,37 +239,53 @@ public static class PublicCollectionPage
     /// Works out what shows, in the order it shows. Pass every plant, propagation and wish that isn't
     /// deleted, or all of them: the rules for what shows are applied here.
     /// </summary>
+    /// <param name="promises">
+    /// What is promised to someone. On what is up for swap, reserved cuttings come off the count, a cutting with
+    /// nothing left for anyone else and a whole plant reserved for someone are left out, and who it is for or
+    /// what was asked for it is never shown.
+    /// </param>
     public static PublicSubjects Subjects(
-        PublicPageSettings settings, IEnumerable<Plant> plants, IEnumerable<Propagation> propagations, IEnumerable<Wish> wishes)
+        PublicPageSettings settings, IEnumerable<Plant> plants, IEnumerable<Propagation> propagations, IEnumerable<Wish> wishes,
+        IEnumerable<Promise>? promises = null)
     {
         settings = settings.Effective;
         var shownPlants = plants.Where(p => Shows(settings, p)).ToList();
         var shownPropagations = propagations.Where(p => Shows(settings, p)).ToList();
+        var held = (promises ?? []).Where(p => !p.IsDeleted).ToList();
+        int Left(Propagation p) => Math.Max(0, p.SpareAvailable - PromiseRules.ReservedCount(held, p.Id));
+        bool Reserved(Plant p) => PromiseRules.AnyReserved(held, PromiseOf.Plant, p.Id);
 
-        // A page of what is up for swap says on each tile what is on offer, the way the swap part does
+        // A page of what is up for swap says on each tile what is on offer, the way the swap part does, and
+        // offers nothing that is already held back for someone
         var forSwap = settings.Filter?.Kind == PublicPageFilterKind.Swap;
-        var plantSubjects = Order(shownPlants.Select(p => (Subject: forSwap ? SwapSubject(p) : PlantSubject(p), p.CreatedAt)), settings.Order);
-        var cuttingSubjects = settings.ShowPropagations
-            ? Order(shownPropagations.Select(p => (Subject: forSwap ? SwapSubject(p, p.SpareAvailable, p.Stage) : PropagationSubject(p), p.CreatedAt)), settings.Order)
-            : [];
+        var plantSubjects = forSwap
+            ? Order(shownPlants.Where(p => !Reserved(p)).Select(p => (Subject: SwapSubject(p), p.CreatedAt)), settings.Order)
+            : Order(shownPlants.Select(p => (Subject: PlantSubject(p), p.CreatedAt)), settings.Order);
+        var cuttingSubjects = !settings.ShowPropagations
+            ? []
+            : forSwap
+                ? Order(shownPropagations.Where(p => Left(p) > 0).Select(p => (Subject: SwapSubject(p, Left(p), p.Stage), p.CreatedAt)), settings.Order)
+                : Order(shownPropagations.Select(p => (Subject: PropagationSubject(p), p.CreatedAt)), settings.Order);
 
         // The swap list keeps its own order: cuttings, then plants on request, then plants
         var swap = new List<PublicSubject>();
         if (settings.ShowSwap)
         {
-            var list = SwapLists.Build(shownPlants, shownPropagations);
+            var list = SwapLists.Build(shownPlants, shownPropagations, held);
             var plantsById = shownPlants.ToDictionary(p => p.Id);
             var propagationsById = shownPropagations.ToDictionary(p => p.Id);
-            foreach (var line in list.Cuttings)
+            // The swap page on the device keeps a line everything is reserved from, to say who it is for. A
+            // public page only offers what is left for anyone else
+            foreach (var line in list.Cuttings.Where(l => l.Count > 0))
             {
                 if (line.SubjectId is { } id && propagationsById.TryGetValue(id, out var cutting))
                     swap.Add(SwapSubject(cutting, line.Count, line.Stage ?? cutting.Stage));
             }
             foreach (var lines in new[] { list.OnRequest, list.Plants })
             {
-                foreach (var line in lines)
+                foreach (var line in lines.Where(l => l.ReservedFor is not { Count: > 0 }))
                 {
-                    if (line.SubjectId is { } id && plantsById.TryGetValue(id, out var plant))
+                    if (line.SubjectId is { } id && plantsById.TryGetValue(id, out var plant) && !Reserved(plant))
                         swap.Add(SwapSubject(plant));
                 }
             }

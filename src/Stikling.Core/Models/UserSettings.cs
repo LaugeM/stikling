@@ -46,6 +46,13 @@ public sealed class UserSettings : Entity
     public bool StocktakeReminder { get; set; }
 
     /// <summary>
+    /// The line on Today when a reserved cutting has rooted. Null until a promise is made, which reads
+    /// as off; the first promise turns it on, and after that the switch in Settings decides. Older
+    /// settings without it read as null.
+    /// </summary>
+    public bool? PromisesOnToday { get; set; }
+
+    /// <summary>
     /// The usual date of the first frost, as month and day like "10-15". Today lists the plants to bring in
     /// around it. Null until it's typed in Settings. Older settings without it read as null.
     /// </summary>
