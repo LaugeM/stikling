@@ -29,8 +29,56 @@ public enum PublicPageOrder
     Name
 }
 
+/// <summary>What a page for part of the collection shows.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<PublicPageFilterKind>))]
+public enum PublicPageFilterKind
+{
+    /// <summary>The plants and cuttings of one genus.</summary>
+    Genus,
+
+    /// <summary>The plants with one tag.</summary>
+    Tag,
+
+    /// <summary>What is up for swap: plants marked for it and cuttings to spare.</summary>
+    Swap
+}
+
 /// <summary>
-/// The public page of a whole collection as the app sees it.
+/// The part of the collection a page shows. A genus or a tag is kept by its name, tidied, and matched
+/// without regard to case. Up for swap has no value.
+/// </summary>
+public sealed record PublicPageFilter(PublicPageFilterKind Kind, string? Value = null)
+{
+    /// <summary>The longest genus or tag a filter can hold.</summary>
+    public const int MaxValueLength = 100;
+
+    /// <summary>
+    /// The filter with its value tidied the way the app keeps the name, or null when it can't be used:
+    /// an unknown kind, a genus or tag with no name or a name over <see cref="MaxValueLength"/>.
+    /// </summary>
+    public static PublicPageFilter? Clean(PublicPageFilterKind kind, string? value)
+    {
+        if (!Enum.IsDefined(kind))
+            return null;
+        if (kind == PublicPageFilterKind.Swap)
+            return new PublicPageFilter(kind);
+
+        var clean = kind == PublicPageFilterKind.Tag ? Plants.PlantTags.Clean(value) : Models.PlantNames.Genus(value);
+        return clean is null || clean.Length > MaxValueLength ? null : new PublicPageFilter(kind, clean);
+    }
+
+    /// <summary>Whether two filters pick the same plants: the same kind and the same name, whatever the case.</summary>
+    public bool SameAs(PublicPageFilter? other) =>
+        other is not null && other.Kind == Kind && string.Equals(other.Value ?? "", Value ?? "", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Whether the page has cuttings to show. A tag is only on plants, so a tag page has none.</summary>
+    public bool HasCuttings => Kind != PublicPageFilterKind.Tag;
+}
+
+/// <summary>
+/// The public page of a whole collection as the app sees it, or a page for part of it when
+/// <paramref name="Filter"/> is set. A page for part of the collection has no name, no swap or wishlist
+/// part and no swap requests.
 /// </summary>
 /// <param name="Url">The random address, like https://share.stikling.app/{token}.</param>
 /// <param name="NamedUrl">The address with the page's own name, like https://share.stikling.app/@name, or null without a name.</param>
@@ -58,7 +106,8 @@ public sealed record PublicPageInfo(
     string Language,
     DateTimeOffset CreatedAt,
     bool SwapRequests = false,
-    string? SwapContact = null);
+    string? SwapContact = null,
+    PublicPageFilter? Filter = null);
 
 /// <summary>Turns on the public page of a collection.</summary>
 /// <param name="TimeZone">The device's IANA time zone id, so the page counts days the way the device does.</param>
@@ -84,6 +133,14 @@ public sealed record UpdatePublicPageRequest(
     string? TimeZone,
     bool? SwapRequests = null,
     string? SwapContact = null);
+
+/// <summary>Turns on a page for part of the collection.</summary>
+/// <param name="TimeZone">The device's IANA time zone id.</param>
+/// <param name="Language">The app's language, which the page is written in.</param>
+public sealed record TurnOnFilteredPageRequest(PublicPageFilterKind Kind, string? Value, string? TimeZone, string? Language);
+
+/// <summary>A tag was renamed on the plants, so the pages for it follow. Pages for <paramref name="From"/> show <paramref name="To"/> from then on. When <paramref name="At"/> is set, only pages turned on by then follow, so a late offline rename never changes a newer page.</summary>
+public sealed record RenamePageTagRequest(string From, string To, DateTimeOffset? At = null);
 
 /// <summary>Gives the page a name, or null to give its name up.</summary>
 public sealed record SetPublicPageNameRequest(string? Name);
@@ -113,7 +170,7 @@ public static class PublicPageRules
     /// <summary>The most times one page can change its name in a day.</summary>
     public const int MaxNamesPerPagePerDay = 3;
 
-    /// <summary>The most public pages one person can turn on in a day.</summary>
+    /// <summary>The most public pages of a whole collection one person can turn on in a day.</summary>
     public const int MaxTurnedOnPerPersonPerDay = 5;
 
     /// <summary>How many tiles a part page holds.</summary>

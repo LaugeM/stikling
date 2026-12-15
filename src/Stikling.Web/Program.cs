@@ -217,6 +217,7 @@ builder.Services.AddScoped<IShareLinkServer>(services => services.GetRequiredSer
 builder.Services.AddScoped<ShareLinkService>();
 builder.Services.AddScoped<IPublicPageServer>(services => services.GetRequiredService<StiklingApi>());
 builder.Services.AddScoped<IFriendPageServer>(services => services.GetRequiredService<StiklingApi>());
+builder.Services.AddScoped<IPendingTagRenames, PendingTagRenames>();
 builder.Services.AddScoped<PublicPageService>();
 builder.Services.AddScoped<SharedCopies>();
 builder.Services.AddScoped<IShareCopySource>(services => services.GetRequiredService<SharedCopies>());

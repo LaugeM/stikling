@@ -230,6 +230,32 @@ public static class ExportEndpoints
                     p.SwapContact,
                     p.TimeZone,
                 }), cancel);
+
+            // The pages for part of the collection that are on now, and the ones this person turned on before.
+            var filteredPages = await db.FilteredPublicPages.AsNoTracking()
+                .Where(p => p.CollectionId == collectionId && (p.TurnedOffAt == null || p.CreatedBy == person.Id))
+                .OrderBy(p => p.CreatedAt)
+                .ToListAsync(cancel);
+            if (filteredPages.Count > 0)
+                await WriteJsonAsync(zip, $"collections/{collectionId}/filteredPublicPages.json", filteredPages.Select(p => new
+                {
+                    p.Id,
+                    p.Token,
+                    p.CreatedAt,
+                    p.UpdatedAt,
+                    p.TurnedOffAt,
+                    FilterKind = p.FilterKind.ToString(),
+                    p.FilterValue,
+                    p.Title,
+                    p.Line,
+                    Layout = p.Layout.ToString(),
+                    Order = p.Order.ToString(),
+                    p.ShowPropagations,
+                    p.ShowStories,
+                    p.Searchable,
+                    p.Language,
+                    p.TimeZone,
+                }), cancel);
         }
     }
 
@@ -330,6 +356,9 @@ public static class ExportEndpoints
                           used or withdrawn. Left out if you made none.
           publicPages.json The public page of the whole collection while it is on, and the ones
                           you turned on before, with their settings. Left out if there are none.
+          filteredPublicPages.json The public pages for part of the collection that are on now,
+                          and the ones you turned on before, with their settings. Left out if
+                          there are none.
           photos/         Your photos. The file name is the photo's id. A file ending in -small
                           is the thumbnail.
           files/          The receipts, plant tags and other files you attached. The file name is

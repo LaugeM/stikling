@@ -1512,6 +1512,18 @@
   <data name="KeepPlantOffMyPublicPageA2" xml:space="preserve">
     <value>En ændring når siden efter næste synkronisering. En plante, der er død, givet væk eller solgt, er aldrig på siden, så der er ikke noget at skjule.</value>
   </data>
+  <data name="PublicPageForPartQ" xml:space="preserve">
+    <value>Kan jeg dele kun mine hoyaer, eller kun det jeg har til bytte?</value>
+  </data>
+  <data name="PublicPageForPartA1" xml:space="preserve">
+    <value>Ja. Åbn Offentlig side under Konto i Indstillinger, og tryk på "Ny side for en del af den". Vælg én slægt, ét tag eller Til bytte, så får siden sin egen adresse på share.stikling.app. Det virker uanset om siden for hele din samling er slået til eller fra.</value>
+  </data>
+  <data name="PublicPageForPartA2" xml:space="preserve">
+    <value>Hver side har sin egen titel, linje, layout, rækkefølge og indstilling for søgning, og den kan vise historier. En side for en slægt og en side med Til bytte kan også vise stiklinger. Det du skjuler på din offentlige side, er også skjult her, og planter du tilføjer senere, kommer med på den side de passer til.</value>
+  </data>
+  <data name="PublicPageForPartA3" xml:space="preserve">
+    <value>Hvis du omdøber et tag, flytter siden med til det nye navn ved næste synkronisering. En side uden noget på skriver det. Siderne tæller med i de 50 delte sider en samling kan have, og når du slår én fra, bliver de andre som de er.</value>
+  </data>
   <data name="SpeciesFactsQ" xml:space="preserve">
     <value>Hvor kommer Om denne art fra?</value>
   </data>

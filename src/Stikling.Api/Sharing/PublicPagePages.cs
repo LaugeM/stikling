@@ -41,7 +41,7 @@ public sealed record PublicPageContext(
     string? SwapContact = null);
 
 /// <summary>
-/// The public pages of whole collections, which anyone can open. What they show is decided in Core's
+/// The public pages of whole collections and of parts of them, which anyone can open. What they show is decided in Core's
 /// <see cref="PublicCollectionPage"/>. This file finds the page and the records, and hands the result
 /// to a component that writes the HTML. They share the address space of <see cref="SharePageEndpoints"/>:
 /// the address is a token or a name with a leading @.
@@ -120,10 +120,43 @@ public static class PublicPagePages
 
     // The page an address stands for
 
-    private sealed record Live(PublicPage Page, string Address, ShareOptions Options, HttpContext Http, TimeZoneInfo Zone, CultureInfo Culture)
+    // Either a whole-collection page or a filtered page, normalized to one shape for rendering
+    private sealed record ResolvedPage(
+        Guid CollectionId,
+        string Token,
+        string? Name,
+        string? Title,
+        string? Line,
+        PublicPageLayout Layout,
+        PublicPageOrder Order,
+        bool ShowPropagations,
+        bool ShowSwap,
+        bool ShowWishlist,
+        bool ShowStories,
+        bool Searchable,
+        string Language,
+        bool SwapRequests,
+        string? SwapContact,
+        string? TimeZone,
+        DateTimeOffset CreatedAt,
+        DateTimeOffset UpdatedAt,
+        PublicPageFilter? Filter)
+    {
+        public static ResolvedPage From(PublicPage p) => new(
+            p.CollectionId, p.Token, p.Name, p.Title, p.Line, p.Layout, p.Order,
+            p.ShowPropagations, p.ShowSwap, p.ShowWishlist, p.ShowStories, p.Searchable,
+            p.Language, p.SwapRequests, p.SwapContact, p.TimeZone, p.CreatedAt, p.UpdatedAt, null);
+
+        public static ResolvedPage From(FilteredPublicPage p) => new(
+            p.CollectionId, p.Token, null, p.Title, p.Line, p.Layout, p.Order,
+            p.ShowPropagations, false, false, p.ShowStories, p.Searchable,
+            p.Language, false, null, p.TimeZone, p.CreatedAt, p.UpdatedAt, p.Filter);
+    }
+
+    private sealed record Live(ResolvedPage Page, string Address, ShareOptions Options, HttpContext Http, TimeZoneInfo Zone, CultureInfo Culture)
     {
         public PublicPageSettings Settings => new(
-            Page.Title, Page.Line, Page.Layout, Page.Order, Page.ShowPropagations, Page.ShowSwap, Page.ShowWishlist, Page.ShowStories);
+            Page.Title, Page.Line, Page.Layout, Page.Order, Page.ShowPropagations, Page.ShowSwap, Page.ShowWishlist, Page.ShowStories, Page.Filter);
 
         /// <summary>The start of the paths, with the address as it was asked for.</summary>
         public string LinkPrefix => Options.IsShareHost(Http.Request.Host.Host) ? $"/{Address}" : $"{SharePageEndpoints.Prefix}/{Address}";
@@ -141,30 +174,45 @@ public static class PublicPagePages
     {
         http.Response.Headers.CacheControl = "no-cache";
 
-        PublicPage? page;
+        ResolvedPage? page;
         if (address.StartsWith('@'))
         {
             var name = PublicPageRules.NormalizeName(address);
             if (name is null || PublicPageRules.CheckName(name) is not null)
                 return (null, SharePageEndpoints.Gone(StatusCodes.Status404NotFound));
 
-            page = await db.PublicPages.AsNoTracking().SingleOrDefaultAsync(p => p.Name == name && p.TurnedOffAt == null);
-            if (page is null)
+            var whole = await db.PublicPages.AsNoTracking().SingleOrDefaultAsync(p => p.Name == name && p.TurnedOffAt == null);
+            if (whole is null)
             {
                 // A name given up stays given up, so its address says "turned off" and never "not here"
                 var hash = PublicPageRules.NameHash(name);
                 var retired = await db.PublicPageNames.AnyAsync(n => n.NameHash == hash);
                 return (null, SharePageEndpoints.Gone(retired ? StatusCodes.Status410Gone : StatusCodes.Status404NotFound));
             }
+            page = ResolvedPage.From(whole);
         }
         else
         {
             // A token is 22 characters, so anything much longer is somebody trying things
-            page = address.Length > 40 ? null : await db.PublicPages.AsNoTracking().SingleOrDefaultAsync(p => p.Token == address);
-            if (page is null)
+            if (address.Length > 40)
                 return (null, SharePageEndpoints.Gone(StatusCodes.Status404NotFound));
-            if (page.TurnedOffAt is not null)
-                return (null, SharePageEndpoints.Gone(StatusCodes.Status410Gone));
+
+            var whole = await db.PublicPages.AsNoTracking().SingleOrDefaultAsync(p => p.Token == address);
+            if (whole is not null)
+            {
+                if (whole.TurnedOffAt is not null)
+                    return (null, SharePageEndpoints.Gone(StatusCodes.Status410Gone));
+                page = ResolvedPage.From(whole);
+            }
+            else
+            {
+                var filtered = await db.FilteredPublicPages.AsNoTracking().SingleOrDefaultAsync(p => p.Token == address);
+                if (filtered is null)
+                    return (null, SharePageEndpoints.Gone(StatusCodes.Status404NotFound));
+                if (filtered.TurnedOffAt is not null)
+                    return (null, SharePageEndpoints.Gone(StatusCodes.Status410Gone));
+                page = ResolvedPage.From(filtered);
+            }
         }
 
         if (page.Searchable)
@@ -237,7 +285,7 @@ public static class PublicPagePages
 
     private static async Task<PublicSubjects> SubjectsAsync(StiklingDbContext db, Live live)
     {
-        var settings = live.Settings;
+        var settings = live.Settings.Effective;
         var plants = await AllAsync<Plant>(db, live.Page.CollectionId, "plants");
         var propagations = settings.ShowPropagations || settings.ShowSwap
             ? await AllAsync<Propagation>(db, live.Page.CollectionId, "propagations")
@@ -285,7 +333,7 @@ public static class PublicPagePages
             ShownContact(live.Page));
 
     // A contact saved before the rules were tightened is left as it is, but not shown unless it still passes them
-    private static string? ShownContact(PublicPage page) =>
+    private static string? ShownContact(ResolvedPage page) =>
         page.SwapRequests && page.SwapContact is { } contact && PublicPageRules.IsContact(contact) ? contact : null;
 
     // The front page
@@ -328,7 +376,7 @@ public static class PublicPagePages
 
         var covers = part.Tiles.Select(t => t.Cover?.Id).OfType<Guid>().ToList();
         var thumbnails = await ThumbnailsAsync(db, live.Page.CollectionId, covers);
-        var title = PublicCollectionPage.TitleOf(live.Page.Title);
+        var title = PublicCollectionPage.TitleOf(live.Settings);
         var updated = new[] { live.Page.UpdatedAt }
             .Concat(subjects.SubjectsOf(kind).Select(s => s.UpdatedAt))
             .Concat(subjects.Wishlist.Select(l => l.UpdatedAt))
@@ -351,7 +399,7 @@ public static class PublicPagePages
         var subjects = await SubjectsAsync(db, live);
         var photos = await PhotosOfAsync(db, live.Page.CollectionId, PublicCollectionPage.CompareIds(subjects));
         var list = PublicCollectionPage.ForCompare(subjects, photos, live.Page.SwapRequests, ShownContact(live.Page))
-            with { Title = PublicCollectionPage.TitleOf(live.Page.Title) };
+            with { Title = PublicCollectionPage.TitleOf(live.Settings) };
 
         var covers = list.Plants.Select(p => p.Cover?.Id).OfType<Guid>().Distinct().ToList();
         var thumbnails = await ThumbnailsAsync(db, live.Page.CollectionId, covers);
@@ -370,7 +418,7 @@ public static class PublicPagePages
             return failure!;
         using var speaking = Speak(live.Culture);
 
-        var settings = live.Settings;
+        var settings = live.Settings.Effective;
         if (!settings.ShowStories)
             return SharePageEndpoints.Gone(StatusCodes.Status404NotFound);
 
@@ -408,7 +456,7 @@ public static class PublicPagePages
 
         var shown = story.Items.SelectMany(i => i.Photos).Select(p => p.Id).ToList();
         var thumbnails = await ThumbnailsAsync(db, collectionId, shown);
-        var title = PublicCollectionPage.TitleOf(live.Page.Title);
+        var title = PublicCollectionPage.TitleOf(live.Settings);
         var segment = type == SubjectType.Plant ? "plants" : "cuttings";
         var context = ContextFor(live, title, $"/{segment}/{id}", story.Updated, [], thumbnails);
         return Written<PublicStoryView>(live.Culture, new { Story = story, Context = context });
@@ -504,10 +552,16 @@ public static class PublicPagePages
             urlset.Add(new XElement(ns + "url", new XElement(ns + "loc", url), new XElement(ns + "lastmod", modified.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))));
         }
 
-        var pages = await db.PublicPages.AsNoTracking()
+        var wholePages = await db.PublicPages.AsNoTracking()
             .Where(p => p.TurnedOffAt == null && p.Searchable)
-            .OrderBy(p => p.CreatedAt)
             .ToListAsync(cancellationToken);
+        var filteredPages = await db.FilteredPublicPages.AsNoTracking()
+            .Where(p => p.TurnedOffAt == null && p.Searchable)
+            .ToListAsync(cancellationToken);
+        var pages = wholePages.Select(ResolvedPage.From)
+            .Concat(filteredPages.Select(ResolvedPage.From))
+            .OrderBy(p => p.CreatedAt)
+            .ToList();
 
         foreach (var page in pages)
         {

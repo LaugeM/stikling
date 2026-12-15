@@ -291,4 +291,100 @@
   <data name="ContactInvalid" xml:space="preserve">
     <value>Brug en mailadresse eller et link der starter med https://</value>
   </data>
+  <data name="PartsHeading" xml:space="preserve">
+    <value>Sider for en del af din samling</value>
+  </data>
+  <data name="PartsIntro" xml:space="preserve">
+    <value>En side for sig for én slægt, ét tag eller det du har til bytte, med sin egen adresse. De virker uanset om siden for hele samlingen er slået til eller fra.</value>
+  </data>
+  <data name="PartsAdd" xml:space="preserve">
+    <value>Ny side for en del af den</value>
+  </data>
+  <data name="PartNewHeading" xml:space="preserve">
+    <value>Ny side for en del af din samling</value>
+  </data>
+  <data name="PartNewIntro" xml:space="preserve">
+    <value>Den får sin egen adresse på share.stikling.app. Nye planter der passer, kommer selv med på den, og det du skjuler på din offentlige side, er også skjult her.</value>
+  </data>
+  <data name="PartKindLabel" xml:space="preserve">
+    <value>Hvad den viser</value>
+  </data>
+  <data name="PartKindGenus" xml:space="preserve">
+    <value>Én slægt</value>
+  </data>
+  <data name="PartKindGenusHint" xml:space="preserve">
+    <value>Fx kun dine hoyaer, med deres stiklinger.</value>
+  </data>
+  <data name="PartKindTag" xml:space="preserve">
+    <value>Ét tag</value>
+  </data>
+  <data name="PartKindTagHint" xml:space="preserve">
+    <value>Planterne med et af dine tags. Siden følger med hvis du omdøber tagget.</value>
+  </data>
+  <data name="PartKindSwap" xml:space="preserve">
+    <value>Til bytte</value>
+  </data>
+  <data name="PartKindSwapHint" xml:space="preserve">
+    <value>Planter du har markeret til bytte, og stiklinger du har til overs.</value>
+  </data>
+  <data name="PartGenusLabel" xml:space="preserve">
+    <value>Slægt</value>
+  </data>
+  <data name="PartTagLabel" xml:space="preserve">
+    <value>Tag</value>
+  </data>
+  <data name="PartNoGenera" xml:space="preserve">
+    <value>Ingen af dine planter har en slægt endnu.</value>
+  </data>
+  <data name="PartNoTags" xml:space="preserve">
+    <value>Ingen af dine planter har et tag endnu. Du tilføjer tags når du redigerer en plante.</value>
+  </data>
+  <data name="PartTurnOn" xml:space="preserve">
+    <value>Slå siden til</value>
+  </data>
+  <data name="PartGone" xml:space="preserve">
+    <value>Siden er slået fra. Det kan være sket på en anden enhed.</value>
+  </data>
+  <data name="PartNameGenus" xml:space="preserve">
+    <value>Slægten {0}</value>
+  </data>
+  <data name="PartNameTag" xml:space="preserve">
+    <value>Tagget {0}</value>
+  </data>
+  <data name="PartShowsNow" xml:space="preserve">
+    <value>Viser {0} lige nu.</value>
+  </data>
+  <data name="PartAnd" xml:space="preserve">
+    <value>{0} og {1}</value>
+  </data>
+  <data name="PartShowsNothing" xml:space="preserve">
+    <value>Intet i din samling passer til den lige nu. Siden skriver det indtil noget gør.</value>
+  </data>
+  <data name="PartGenusCuttingsHint" xml:space="preserve">
+    <value>Stiklinger af slægten der stadig er i gang.</value>
+  </data>
+  <data name="PartSwapCuttingsHint" xml:space="preserve">
+    <value>Stiklinger du har nogle af til overs.</value>
+  </data>
+  <data name="PartHiddenHint" xml:space="preserve">
+    <value>Den følger den samme liste over skjulte ting som din offentlige side.</value>
+  </data>
+  <data name="PartHiddenLink" xml:space="preserve">
+    <value>Vælg hvad der er skjult</value>
+  </data>
+  <data name="PartTurnOffConfirm" xml:space="preserve">
+    <value>Adressen holder op med at virke for altid. Dine andre offentlige sider bliver som de er.</value>
+  </data>
+  <data name="PartErrorLimit" xml:space="preserve">
+    <value>Samlingen har allerede {0} delte sider. Slå en fra først.</value>
+  </data>
+  <data name="RowDetailParts_One" xml:space="preserve">
+    <value>{0} side for en del af den</value>
+  </data>
+  <data name="RowDetailParts_Other" xml:space="preserve">
+    <value>{0} sider for en del af den</value>
+  </data>
+  <data name="PartTagRenameHint" xml:space="preserve">
+    <value>Sider for dette tag følger med til det nye navn. Slår du to tags sammen, viser de planterne fra begge tags.</value>
+  </data>
 </root>

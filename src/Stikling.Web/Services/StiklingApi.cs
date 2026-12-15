@@ -523,6 +523,34 @@ public sealed class StiklingApi(AccountSettings settings, AccountService account
         return result.Ok ? ShareOutcome<bool>.Success(true) : ShareOutcome<bool>.Failure(result.Problem!, result.Offline, result.Status);
     }
 
+    // Pages for part of the collection. A server from before them answers 404 to the list, which reads as none.
+
+    public async Task<ShareOutcome<IReadOnlyList<PublicPageInfo>>> GetFilteredAsync(Guid collectionId)
+    {
+        var result = await PublicPageCallAsync<List<PublicPageInfo>?>(HttpMethod.Get, $"collections/{collectionId}/public-page/filtered", null, notFoundIsEmpty: true);
+        return result.Ok
+            ? ShareOutcome<IReadOnlyList<PublicPageInfo>>.Success(result.Value ?? [])
+            : ShareOutcome<IReadOnlyList<PublicPageInfo>>.Failure(result.Problem!, result.Offline, result.Status);
+    }
+
+    public async Task<ShareOutcome<PublicPageInfo>> TurnOnFilteredAsync(Guid collectionId, TurnOnFilteredPageRequest request) =>
+        Required(await PublicPageCallAsync<PublicPageInfo?>(HttpMethod.Post, $"collections/{collectionId}/public-page/filtered", request));
+
+    public async Task<ShareOutcome<PublicPageInfo>> UpdateFilteredAsync(Guid collectionId, Guid pageId, UpdatePublicPageRequest request) =>
+        Required(await PublicPageCallAsync<PublicPageInfo?>(HttpMethod.Put, $"collections/{collectionId}/public-page/filtered/{pageId}", request));
+
+    public async Task<ShareOutcome<bool>> TurnOffFilteredAsync(Guid collectionId, Guid pageId)
+    {
+        var result = await PublicPageCallAsync<object?>(HttpMethod.Delete, $"collections/{collectionId}/public-page/filtered/{pageId}", null, hasBody: false);
+        return result.Ok ? ShareOutcome<bool>.Success(true) : ShareOutcome<bool>.Failure(result.Problem!, result.Offline, result.Status);
+    }
+
+    public async Task<ShareOutcome<int>> RenameTagAsync(Guid collectionId, RenamePageTagRequest request)
+    {
+        var result = await PublicPageCallAsync<int>(HttpMethod.Post, $"collections/{collectionId}/public-page/filtered/rename-tag", request);
+        return result.Ok ? ShareOutcome<int>.Success(result.Value) : ShareOutcome<int>.Failure(result.Problem!, result.Offline, result.Status);
+    }
+
     private static ShareOutcome<PublicPageInfo> Required(ShareOutcome<PublicPageInfo?> result) =>
         !result.Ok ? ShareOutcome<PublicPageInfo>.Failure(result.Problem!, result.Offline, result.Status, result.NameProblem)
         : result.Value is { } page ? ShareOutcome<PublicPageInfo>.Success(page)

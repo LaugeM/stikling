@@ -1,10 +1,11 @@
-@* The "On your public page" row in a plant's or propagation's Details, while the collection's public page is on.
+@* The "On your public page" row in a plant's or propagation's Details, while any public page of the collection is on,
+   for the whole of it or for part of it, since they all follow the same hidden list.
    The switch hides the plant or cutting from it. Only for what the page could show: a plant that died or left,
    or the example plant, never is on it, so there is nothing to switch. *@
 @implements IDisposable
 @inject PublicPageService PublicPages
 
-@if (PublicPages.Page is not null && Shown is { } shown)
+@if (PublicPages.AnyOn && Shown is { } shown)
 {
     <dt>@Strings.PublicPage.OnYourPage</dt>
     <dd>

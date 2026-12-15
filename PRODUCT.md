@@ -61,7 +61,7 @@ Explicitly undecided:
 
 - **More languages.** English and Danish are built. Other languages are meant to come through Hosted Weblate, which isn't set up yet. Avoid choices that make translating painful: no strings baked into fixed-width layout, and room for longer words.
 - **Native apps.** An Android app installed outside the paid stores (a signed APK and an own F-Droid repository) is next on the list. How the web app is wrapped for it is decided when that work starts. iOS only if Android goes anywhere, because releasing there costs more. This record stays `web` until that work actually starts.
-- **Sharing a plant's progress outward.** The share card, before and after, a time-lapse video, share links to a plant's page and a public page for the collection are built. A public page for one genus or tag is not. Sharing is the intended way the app reaches people.
+- **Sharing a plant's progress outward.** The share card, before and after, a time-lapse video, share links to a plant's page and a public page for the collection and for one genus, one tag or what is up for swap are built. Sharing is the intended way the app reaches people.
 - **Accessibility.** The everyday screens (Go round, Water plants and Today) must work with a screen reader: one sentence per card, focus moving to the next card after an action, messages announced and staying long enough to reach, and nothing that needs a drag, a long press or a double tap. New screens follow the same.
 
 ## Brand Commitments
