@@ -10,8 +10,8 @@ using static Stikling.Core.Text.Format;
 
 namespace Stikling.Core.Care;
 
-/// <summary>One plant watered, or topped up, on the watering screen, with the feed picked for it (or none).</summary>
-public sealed record PassWatering(Guid PlantId, CareKind Kind, Feed? Feed);
+/// <summary>One plant watered, or topped up, on the watering screen, with the feed picked for it (or none) and a note (or none).</summary>
+public sealed record PassWatering(Guid PlantId, CareKind Kind, Feed? Feed, string? Notes = null);
 
 /// <summary>
 /// Writing to the care log. The entry is always saved; the plant's history only gets a line
@@ -168,6 +168,7 @@ public sealed class CareService(
         foreach (var item in items)
         {
             var entry = Start(item.PlantId, item.Kind);
+            entry.Notes = Clean(item.Notes);
             CareLog? extra = null;
 
             if (item.Feed is { Products.Count: > 0 } feed)
@@ -304,17 +305,10 @@ public sealed class CareService(
     {
         if (!IsWatering(entry.Kind))
             return null;
-        if (await plants.GetAsync(entry.PlantId) is not { WateringFeedId: { } feedId } plant)
-            return null;
-        if (await feeds.GetAsync(feedId) is not { IsDeleted: false } feed || feed.Products.Count == 0)
-            return null;
 
-        all ??= await logs.GetAllAsync();
-        // Saving an entry that was already logged isn't a new watering
-        if (all.Any(l => l.Id == entry.Id))
+        if (await FeedDueForAsync(entry, all) is not { } due)
             return null;
-        if (!FeedWithWatering.IsDue(all.Where(l => l.PlantId == entry.PlantId), entry, plant.WateringFeedEvery))
-            return null;
+        var feed = due.Feed;
 
         // The products are read once for the caller's whole batch when it passes a shared loader
         Task<IReadOnlyList<Product>> AllProducts() => productsOnce is not null ? productsOnce.Value : AllProductsAsync();
@@ -339,6 +333,38 @@ public sealed class CareService(
             FeedId = feed.Id,
             FeedName = Clean(feed.Name)
         };
+    }
+
+    /// <summary>
+    /// The feed a watering of this plant today would normally bring with it, or null when there
+    /// isn't one due. It saves nothing.
+    /// </summary>
+    public async Task<Feed?> FeedDueWithWateringAsync(Guid plantId)
+    {
+        var entry = Start(plantId, CareKind.Watered);
+        return (await FeedDueForAsync(entry, null))?.Feed;
+    }
+
+    /// <summary>
+    /// The plant and its watering feed when this entry is a new watering that would bring the feed
+    /// with it: the plant has a feed, the feed is live and has products, and the feed is due.
+    /// </summary>
+    private async Task<(Plant Plant, Feed Feed)?> FeedDueForAsync(CareLog entry, IReadOnlyList<CareLog>? all)
+    {
+        if (await plants.GetAsync(entry.PlantId) is not { WateringFeedId: { } feedId } plant)
+            return null;
+        if (await feeds.GetAsync(feedId) is not { IsDeleted: false } feed || feed.Products.Count == 0)
+            return null;
+
+        all ??= await logs.GetAllAsync();
+
+        // Saving an entry that was already logged isn't a new watering
+        if (all.Any(l => l.Id == entry.Id))
+            return null;
+        if (!FeedWithWatering.IsDue(all.Where(l => l.PlantId == entry.PlantId), entry, plant.WateringFeedEvery))
+            return null;
+
+        return (plant, feed);
     }
 
     /// <summary>
