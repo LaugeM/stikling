@@ -14,7 +14,7 @@ Clerk is the OAuth server. ChatGPT or Claude send the person to Clerk, and get a
 - The app's own scheme turns `at+jwt` tokens away, and `McpBearer` only takes them, so a session token can't be used on `/mcp` and an access token can't be used anywhere else.
 - Scopes are `plants:read` (needed on every call) and `care:append`. The policy on `/mcp` only needs `plants:read`, so each tool that writes checks `care:append` itself (`McpGrants.FindForWritingAsync`) before anything is read. A token without it gets a sentence, not an error.
 - The metadata that tells a client where to sign in is at `/.well-known/oauth-protected-resource/mcp`, served by the MCP package's own scheme, which also answers a call without a token with a 401 pointing at it.
-- `Mcp:AllowedPeople` is a list of Clerk user ids. Anyone else gets 403 before the database is read. Set it in Azure, never in the repo.
+- `Mcp:AllowedPeople` is a list of Clerk user ids. Anyone else gets 403 before the database is read. Set it in Azure, never in the repo: the ids are Key Vault secrets and the Bicep passes them on (docs/ops/hosting.md, "Turning on the /mcp connector").
 
 `McpAccess` has the policy and `McpOptions` the settings.
 

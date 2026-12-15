@@ -17,6 +17,7 @@ param apiMinReplicas int
 param vapidPublicKey string
 param plantFactsTrefleOn bool = false
 param identificationOn bool
+param mcpAllowedPeopleCount int = 0
 param notifyOwnIdentity bool = false
 param sqlAdminGroupName string = ''
 param sqlAdminGroupId string = ''
@@ -461,6 +462,33 @@ var identificationSecrets = identificationOn
     ]
   : []
 
+// The /mcp connector is off until a person is allowed. The Clerk user ids of the allowed people are the
+// secrets mcp-allowed-people-0, -1 and so on in the vault, put in by hand, so they are never in the repository
+// or in a deploy command. Only the API reads them.
+var mcpPeopleEnv = [for i in range(0, mcpAllowedPeopleCount): {
+  name: 'Mcp__AllowedPeople__${i}'
+  secretRef: 'mcp-allowed-people-${i}'
+}]
+
+var mcpEnv = mcpAllowedPeopleCount > 0
+  ? concat(
+      [
+        {
+          name: 'Mcp__Enabled'
+          value: 'true'
+        }
+      ],
+      mcpPeopleEnv
+    )
+  : []
+
+var mcpSecrets = [for i in range(0, mcpAllowedPeopleCount): {
+  name: 'mcp-allowed-people-${i}'
+  // The vault's address, worked out from its name, since a loop can't use the vault's properties
+  keyVaultUrl: 'https://${vault.name}${az.environment().suffixes.keyvaultDns}/secrets/mcp-allowed-people-${i}'
+  identity: apiIdentity.id
+}]
+
 resource api 'Microsoft.App/containerApps@2026-07-01' = {
   name: 'stikling-api'
   location: location
@@ -475,7 +503,7 @@ resource api 'Microsoft.App/containerApps@2026-07-01' = {
     workloadProfileName: 'Consumption'
     configuration: {
       activeRevisionsMode: 'Single'
-      secrets: concat(inviteSecrets, notificationSecrets, plantFactsSecrets, identificationSecrets)
+      secrets: concat(inviteSecrets, notificationSecrets, plantFactsSecrets, identificationSecrets, mcpSecrets)
       ingress: {
         external: true
         targetPort: 8080
@@ -492,7 +520,7 @@ resource api 'Microsoft.App/containerApps@2026-07-01' = {
             cpu: json('0.25')
             memory: '0.5Gi'
           }
-          env: concat(sharedEnv, apiIdentityEnv, apiEnv, inviteEnv, notificationEnv, plantFactsEnv, identificationEnv)
+          env: concat(sharedEnv, apiIdentityEnv, apiEnv, inviteEnv, notificationEnv, plantFactsEnv, identificationEnv, mcpEnv)
           // Startup and liveness ask /health/live, which only says the process answers, so a database that
           // is away for a moment doesn't restart the API. Readiness asks /health, which also asks the
           // database, so a copy that can't reach it gets no requests. Startup allows about 3 minutes, since
