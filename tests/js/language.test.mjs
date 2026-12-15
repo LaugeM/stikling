@@ -115,7 +115,7 @@ test("the language of the page comes before the browser's, before and after the 
 
 test("a Danish browser on the English front page is offered the Danish page", () => {
     const { suggestions, html } = page({ at: "/", languages: ["da-DK", "en-US"], bars: ["da"] });
-    assert.equal(protectedFrom(html), false);
+    assert.equal(protectedFrom(html), true);
     assert.equal(suggestions[0].hidden, false);
 });
 
@@ -145,15 +145,14 @@ test("the static page's own language is protected while it is still static", () 
     assert.equal(protectedFrom(chosen.html), true);
 });
 
-test("an English page is not locked for a browser that lacks English", () => {
+test("an English page is set to the language the app will open in, for a browser that lacks English", () => {
     const { language, html } = page({ at: "/", languages: ["da-DK"] });
 
-    assert.equal(html.lang, "en");
-    assert.equal(protectedFrom(html), false);
+    assert.equal(html.lang, "da");
+    assert.equal(protectedFrom(html), true);
 
-    // The app starts in Danish a moment later, so the browser is told then, and not before
     language.stripAddress();
-    assert.equal(html.lang, "en");
+    assert.equal(html.lang, "da");
     assert.equal(protectedFrom(html), true);
 });
 

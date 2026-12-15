@@ -148,9 +148,15 @@
 
     window.stiklingLanguage = { get, set, browser, page, show: apply, stripAddress };
 
-    // Until the app opens, leave the static page translatable when the browser prefers another language.
+    // Until the app opens, leave the static page translatable when the browser prefers another language the app
+    // doesn't have. When it has one (like Danish on the English start page), the app opens in that language, so the
+    // page is set to it now. Otherwise the browser offers to translate the page, and again on every reload.
     const lang = document.documentElement.lang;
     const chosen = get();
     if (chosen) apply(chosen);
     else if (primary(browserList()[0]) === primary(lang)) protect(lang);
+    else {
+        const coming = expected();
+        if (coming && coming !== primary(lang)) apply(coming);
+    }
 })();
