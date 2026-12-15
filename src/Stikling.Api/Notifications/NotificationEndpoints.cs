@@ -108,10 +108,12 @@ public static class NotificationEndpoints
         });
 
         notifications.MapPost("/test", async (
-            EndpointRequest request, CurrentPerson current, StiklingDbContext db, IPushSender push, CancellationToken cancellation) =>
+            TestRequest request, CurrentPerson current, StiklingDbContext db, IPushSender push, CancellationToken cancellation) =>
         {
             if (string.IsNullOrEmpty(request.Endpoint))
                 return Problem("endpoint", "The endpoint is required.");
+            if (request.Title is { Length: > NotificationRules.MaxTitleLength } || request.Body is { Length: > NotificationRules.MaxTextLength })
+                return Problem("text", "The title or text is too long.");
 
             var person = await current.FindOrCreateAsync();
             var hash = NotificationRules.HashEndpoint(request.Endpoint);
@@ -120,8 +122,8 @@ public static class NotificationEndpoints
 
             var payload = JsonSerializer.Serialize(new
             {
-                title = "Stikling",
-                body = "Notifications are on. Your day's list will come at the time you picked.",
+                title = string.IsNullOrWhiteSpace(request.Title) ? "Stikling" : request.Title,
+                body = string.IsNullOrWhiteSpace(request.Body) ? "Notifications are on. Your day's list will come at the time you picked." : request.Body,
                 tag = "test",
                 url = "/",
             });

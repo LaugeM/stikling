@@ -702,6 +702,60 @@ public class NotificationTests(ApiFactory api)
     // The test message
 
     [Fact]
+    public async Task The_title_the_app_sent_is_the_one_pushed()
+    {
+        var me = await SignIn();
+        var endpoint = NewEndpoint();
+        await api.WithDbAsync(async db =>
+        {
+            db.PushSubscriptions.Add(new StoredPushSubscription
+            {
+                PersonId = me.PersonId, Endpoint = endpoint, EndpointHash = NotificationRules.HashEndpoint(endpoint),
+                P256dh = "BKey", Auth = "authKey", CreatedAt = SendTime,
+            });
+            db.NotificationSchedules.Add(new NotificationSchedule
+            {
+                PersonId = me.PersonId, TimeZone = "Europe/Copenhagen", NotifyAt = new TimeOnly(8, 0), UpdatedAt = SendTime,
+                DaysJson = NotificationRules.WriteDays([new NotificationDay(SendDay, "Vand intet.", "I dag i Stikling")]), NextSendAt = SendTime,
+            });
+            await db.SaveChangesAsync();
+        });
+        var push = new FakePushSender();
+
+        await RunSender(SendTime, push);
+
+        var payload = JsonSerializer.Deserialize<JsonElement>(Assert.Single(push.To(endpoint)).Payload);
+        Assert.Equal("I dag i Stikling", payload.GetProperty("title").GetString());
+        Assert.Equal("Vand intet.", payload.GetProperty("body").GetString());
+    }
+
+    [Fact]
+    public async Task The_test_message_uses_the_title_and_text_the_app_sent()
+    {
+        var me = await SignIn();
+        var endpoint = NewEndpoint();
+        await Subscribe(me.Client, endpoint);
+
+        var response = await me.Client.PostAsJsonAsync("/me/notifications/test", new { endpoint, title = "Stikling", body = "Notifikationer er slået til." });
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        var payload = JsonSerializer.Deserialize<JsonElement>(Assert.Single(api.Push.To(endpoint)).Payload);
+        Assert.Equal("Notifikationer er slået til.", payload.GetProperty("body").GetString());
+    }
+
+    [Fact]
+    public async Task A_title_that_is_too_long_is_turned_down()
+    {
+        var me = await SignIn();
+        var endpoint = NewEndpoint();
+        await Subscribe(me.Client, endpoint);
+
+        var response = await me.Client.PostAsJsonAsync("/me/notifications/test", new { endpoint, title = new string('x', 101) });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
     public async Task The_test_message_goes_to_the_callers_own_endpoint()
     {
         var me = await SignIn();

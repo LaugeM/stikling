@@ -377,10 +377,10 @@ public sealed class StiklingApi(AccountSettings settings, AccountService account
     /// endpoint, 410 the push service says it is gone, 502 the push service refused.
     /// </summary>
     /// <exception cref="HttpRequestException">The API couldn't be reached.</exception>
-    public async Task<HttpStatusCode> SendNotificationTestAsync(string endpoint)
+    public async Task<HttpStatusCode> SendNotificationTestAsync(string endpoint, string? title = null, string? body = null)
     {
         using var request = await RequestAsync(HttpMethod.Post, "me/notifications/test");
-        request.Content = JsonContent.Create(new EndpointRequest(endpoint));
+        request.Content = JsonContent.Create(new TestRequest(endpoint, title, body));
         using var response = await http.SendAsync(request);
         return response.StatusCode;
     }
