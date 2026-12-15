@@ -384,6 +384,20 @@ public class WateringPassTests
     }
 
     [Fact]
+    public async Task A_note_on_a_watering_is_kept_on_the_watering_entry_only()
+    {
+        var saving = new Saving();
+        var feed = Feed();
+        var plant = Guid.NewGuid();
+
+        await saving.Care.LogWateringsAsync([new PassWatering(plant, CareKind.Watered, feed, "  Soaked it  ")], Label);
+
+        Assert.Equal([CareKind.Watered, CareKind.Fertilised], saving.Logs.Logs.Select(l => l.Kind));
+        Assert.Equal("Soaked it", saving.Logs.Logs[0].Notes);
+        Assert.Null(saving.Logs.Logs[1].Notes);
+    }
+
+    [Fact]
     public async Task A_feed_on_a_watering_adds_a_fertilised_entry_with_its_doses()
     {
         var saving = new Saving();
