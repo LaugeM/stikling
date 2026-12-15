@@ -103,6 +103,25 @@ public class AccountDeletionTests(ApiFactory api)
     }
 
     [Fact]
+    public async Task Deleting_an_account_removes_its_connector_receipts()
+    {
+        var me = await SignIn();
+        await api.WithDbAsync(async db =>
+        {
+            db.McpReceipts.Add(new McpReceipt
+            {
+                Id = Guid.NewGuid(), PersonId = me.PersonId, CollectionId = me.CollectionId, Tool = "log_care",
+                RequestHash = new string('a', McpReceipt.HashLength), Records = "[]", CreatedAt = Monday,
+            });
+            await db.SaveChangesAsync();
+        });
+
+        Assert.Equal(HttpStatusCode.NoContent, (await me.Client.DeleteAsync("/me")).StatusCode);
+
+        await api.WithDbAsync(async db => Assert.False(await db.McpReceipts.AnyAsync(r => r.PersonId == me.PersonId)));
+    }
+
+    [Fact]
     public async Task Deleting_an_account_erases_the_share_links_of_its_collection()
     {
         var me = await SignIn();

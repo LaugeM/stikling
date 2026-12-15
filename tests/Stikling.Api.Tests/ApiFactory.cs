@@ -40,10 +40,13 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     /// <summary>The address /mcp is set up with in the tests, which an access token's audience has to name.</summary>
     public const string McpResource = "http://localhost/mcp";
 
-    /// <summary>Two Clerk user ids on the connector's allow list.</summary>
+    /// <summary>Clerk user ids on the connector's allow list.</summary>
     public const string McpPilot = "user_mcp_pilot_1";
 
     public const string McpPilot2 = "user_mcp_pilot_2";
+
+    /// <summary>A third, only for the test of the daily limit on writes.</summary>
+    public const string McpPilot3 = "user_mcp_pilot_3";
 
     /// <summary>The key invite tokens are encrypted with in the tests: 32 bytes as base64.</summary>
     public const string InviteTokenKey = "dGVzdC1pbnZpdGUtdG9rZW4ta2V5LXN0aWtsaW5nLTE=";
@@ -152,6 +155,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         ["Mcp:Resource"] = McpResource,
         ["Mcp:AllowedPeople:0"] = McpPilot,
         ["Mcp:AllowedPeople:1"] = McpPilot2,
+        ["Mcp:AllowedPeople:2"] = McpPilot3,
     };
 
     /// <summary>
