@@ -597,4 +597,46 @@
   <data name="BreedingTabsLabel" xml:space="preserve">
     <value>Krydsninger, frøpartier og pollen</value>
   </data>
+  <data name="GerminationLabel" xml:space="preserve">
+    <value>Spireevne</value>
+  </data>
+  <data name="GerminationResult" xml:space="preserve">
+    <value>{0} % den {1}</value>
+  </data>
+  <data name="TestedPercent" xml:space="preserve">
+    <value>testet {0} %</value>
+  </data>
+  <data name="TestsHeading" xml:space="preserve">
+    <value>Spiretests</value>
+  </data>
+  <data name="TestsEmpty" xml:space="preserve">
+    <value>Ingen spiretests endnu. En spiretest er et par frø sået på fugtigt papir eller i en bakke, og hvor mange af dem der kom op.</value>
+  </data>
+  <data name="TestAdd" xml:space="preserve">
+    <value>Tilføj spiretest</value>
+  </data>
+  <data name="TestFormHeading" xml:space="preserve">
+    <value>Ny spiretest</value>
+  </data>
+  <data name="TestFormHint" xml:space="preserve">
+    <value>Tæl de frø der kom op, når der ikke lader til at komme flere. Tester du igen senere, kommer der en ny linje, og de tidligere resultater bliver som de er.</value>
+  </data>
+  <data name="TestedOn" xml:space="preserve">
+    <value>Testet den</value>
+  </data>
+  <data name="TestSown" xml:space="preserve">
+    <value>Frø sået</value>
+  </data>
+  <data name="TestCameUp" xml:space="preserve">
+    <value>Kom op</value>
+  </data>
+  <data name="TestLine" xml:space="preserve">
+    <value>{0} ud af {1} kom op ({2} %)</value>
+  </data>
+  <data name="TestDeleteConfirm" xml:space="preserve">
+    <value>Vil du slette denne test? De andre tests bliver liggende.</value>
+  </data>
+  <data name="TestDeleteError" xml:space="preserve">
+    <value>Testen kunne ikke slettes: {0}</value>
+  </data>
 </root>

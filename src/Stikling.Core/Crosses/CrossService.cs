@@ -8,6 +8,7 @@ namespace Stikling.Core.Crosses;
 public sealed class CrossService(
     ICrossRepository crosses,
     ISeedLotRepository lots,
+    IGerminationTestRepository germinationTests,
     IPlantRepository plants,
     IPropagationRepository propagations)
 {
@@ -17,7 +18,8 @@ public sealed class CrossService(
 
     /// <summary>Reads everything the book needs. One read, so a page asks once.</summary>
     public async Task<CrossBook> GetBookAsync() =>
-        new(await crosses.GetAllAsync(), await lots.GetAllAsync(), await propagations.GetAllAsync(), await plants.GetAllAsync());
+        new(await crosses.GetAllAsync(), await lots.GetAllAsync(), await propagations.GetAllAsync(), await plants.GetAllAsync(),
+            await germinationTests.GetAllAsync());
 
     /// <summary>The crosses alone, for a page that doesn't need the rest of the book.</summary>
     public Task<IReadOnlyList<Cross>> GetCrossesAsync() => crosses.GetAllAsync();
@@ -33,6 +35,14 @@ public sealed class CrossService(
     public Task SaveLotAsync(SeedLot lot) => lots.SaveAsync(lot);
 
     public Task DeleteLotAsync(Guid id) => lots.DeleteAsync(id);
+
+    /// <summary>
+    /// Saves a germination test. A retest is a new test with an id of its own, so an earlier result is
+    /// never written over. The lot is left as it is: a test doesn't change its sow-by day or its amount.
+    /// </summary>
+    public Task SaveGerminationTestAsync(GerminationTest test) => germinationTests.SaveAsync(test);
+
+    public Task DeleteGerminationTestAsync(Guid id) => germinationTests.DeleteAsync(id);
 
     /// <summary>
     /// A new cross with the plant as pod parent or as pollen parent, for starting one from a plant's page.

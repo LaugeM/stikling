@@ -53,6 +53,8 @@ public abstract class PlantPageTestSupport : BunitContext, IAsyncLifetime
     private readonly InMemoryPestCases pestCaseStore = new();
     private readonly InMemoryPestTreatments pestTreatmentStore = new();
     private readonly InMemoryStocktakeEntries stocktakeStore = new();
+    private readonly InMemorySeedLots seedLotStore = new();
+    private readonly InMemoryGerminationTests germinationTestStore = new();
 
     /// <summary>The clock the page gets: one fixed day, so "today" and "3 days ago" don't move between runs.</summary>
     protected static readonly TimeProvider Clock = new FixedTimeProvider(new DateTimeOffset(2026, 6, 15, 12, 0, 0, TimeSpan.Zero));
@@ -124,8 +126,8 @@ public abstract class PlantPageTestSupport : BunitContext, IAsyncLifetime
             provider.GetRequiredService<RoomService>(), Clock));
         Services.AddSingleton(new MovingService(placeStore, plantStore, propagationStore, timelineStore, Clock));
         Services.AddSingleton(new CoverPhotos(photos));
-        Services.AddSingleton(new CrossService(EmptyRepository.Of<ICrossRepository>(), EmptyRepository.Of<ISeedLotRepository>(),
-            plantStore, propagationStore));
+        Services.AddSingleton(new CrossService(EmptyRepository.Of<ICrossRepository>(), seedLotStore,
+            germinationTestStore, plantStore, propagationStore));
         Services.AddSingleton(new FloweringService(EmptyRepository.Of<IFloweringMarkRepository>(), timelineStore, Clock));
         Services.AddSingleton(new LeafService(EmptyRepository.Of<ILeafRepository>(), timelineStore, Clock));
         var problems = new ProblemService(EmptyRepository.Of<IProblemRepository>(),
@@ -193,6 +195,12 @@ public abstract class PlantPageTestSupport : BunitContext, IAsyncLifetime
 
     /// <summary>The stocktake answers of the test.</summary>
     protected InMemoryStocktakeEntries StocktakeStore => stocktakeStore;
+
+    /// <summary>The seed lots of the test.</summary>
+    protected InMemorySeedLots SeedLotStore => seedLotStore;
+
+    /// <summary>The germination tests of the test's seed lots.</summary>
+    protected InMemoryGerminationTests GerminationTestStore => germinationTestStore;
 
     /// <summary>A player with full rights, so every action on the page shows.</summary>
     protected static MemberAccess Editor => MemberAccess.Full(Guid.NewGuid());
@@ -326,6 +334,57 @@ public sealed class InMemoryStocktakeEntries : IStocktakeRepository
     {
         if (Entries.TryGetValue(id, out var entry))
             entry.DeletedAt = DateTimeOffset.UtcNow;
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>The seed lots of a test.</summary>
+public sealed class InMemorySeedLots : InMemoryRecords<SeedLot>, ISeedLotRepository;
+
+/// <summary>The germination tests of a test, checked and dated on save like the app does.</summary>
+public sealed class InMemoryGerminationTests : IGerminationTestRepository
+{
+    private DateTimeOffset clock = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
+
+    public Dictionary<Guid, GerminationTest> Tests { get; } = [];
+
+    /// <summary>When set, the next save or delete fails with this message, like a storage error would.</summary>
+    public string? FailNextWith { get; set; }
+
+    private void FailIfAsked()
+    {
+        if (FailNextWith is { } message)
+        {
+            FailNextWith = null;
+            throw new InvalidOperationException(message);
+        }
+    }
+
+    public Task<IReadOnlyList<GerminationTest>> GetAllAsync() =>
+        Task.FromResult<IReadOnlyList<GerminationTest>>(Tests.Values.Where(t => !t.IsDeleted).ToList());
+
+    public Task<GerminationTest?> GetAsync(Guid id) =>
+        Task.FromResult(Tests.TryGetValue(id, out var test) && !test.IsDeleted ? test : null);
+
+    public Task SaveAsync(GerminationTest test)
+    {
+        FailIfAsked();
+        if (test.Validate(new DateOnly(2100, 1, 1)).Count > 0)
+            throw new InvalidOperationException("Invalid germination test");
+        // Each save a second after the last, so tests of the same day keep the order they were made in
+        clock = clock.AddSeconds(1);
+        if (test.CreatedAt == default)
+            test.CreatedAt = clock;
+        test.UpdatedAt = clock;
+        Tests[test.Id] = test;
+        return Task.CompletedTask;
+    }
+
+    public Task DeleteAsync(Guid id)
+    {
+        FailIfAsked();
+        if (Tests.TryGetValue(id, out var test))
+            test.DeletedAt = DateTimeOffset.UtcNow;
         return Task.CompletedTask;
     }
 }

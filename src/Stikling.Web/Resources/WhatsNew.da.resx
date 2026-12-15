@@ -43,7 +43,7 @@
     <value>En note om hvornår et usikkert navn blev tjekket og en note om fredede arter.</value>
   </data>
   <data name="ComingNextBreeding" xml:space="preserve">
-    <value>Til krydsninger og bytte: stiklinger der er lovet væk og spiretest af frø.</value>
+    <value>Til krydsninger og bytte: stiklinger der er lovet væk.</value>
   </data>
   <data name="ComingNextRootingTimes" xml:space="preserve">
     <value>Hvor længe stiklinger af en slags plejer at være om at slå rødder indtil du har dine egne resultater.</value>
@@ -458,5 +458,8 @@
   </data>
   <data name="Dec2026Stocktake" xml:space="preserve">
     <value>På den nye side Optælling kan du gå rummene igennem en gang eller to om året og markere hver plante som Her, Kan ikke finde den eller Etiket væk. Et svar bekræfter kun at planten stadig er der, og bagefter samler resultatet de planter du skal kigge på, med en knap til at markere dem som væk.</value>
+  </data>
+  <data name="Dec2026GerminationTests" xml:space="preserve">
+    <value>Test et frøparti: Så et par frø på fugtigt papir, og skriv hvor mange der kom op. Partiet gemmer hver test med dagen, så du kan se hvordan frøene holder sig fra år til år, og det nyeste resultat står i listen over frøpartier.</value>
   </data>
 </root>

@@ -1511,6 +1511,17 @@ internal sealed class FakeSeedLotRepository() : FakeRepository<SeedLot>(stampsDa
     }
 }
 
+internal sealed class FakeGerminationTestRepository() : FakeRepository<GerminationTest>(stampsDates: true), IGerminationTestRepository
+{
+    public Dictionary<Guid, GerminationTest> Tests => Records;
+
+    protected override void Check(GerminationTest test)
+    {
+        if (test.Validate(new DateOnly(2100, 1, 1)).FirstOrDefault() is { } error)
+            throw new InvalidOperationException(error);
+    }
+}
+
 internal sealed class FakePollenRepository() : FakeRepository<Pollen>(stampsDates: true), IPollenRepository
 {
     public Dictionary<Guid, Pollen> Pollen => Records;

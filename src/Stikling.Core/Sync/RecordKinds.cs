@@ -104,6 +104,7 @@ public static class RecordKinds
     public static readonly RecordKind<FeedMixing> FeedMixings = new("feedMixings");
     public static readonly RecordKind<SavedView> SavedViews = new("savedViews");
     public static readonly RecordKind<StocktakeEntry> StocktakeEntries = new("stocktakeEntries");
+    public static readonly RecordKind<GerminationTest> GerminationTests = new("germinationTests");
 
     public static readonly RecordKind<UserSettings> Settings = new(SyncKinds.Settings, RecordOwner.Person, isContent: false);
 
@@ -162,6 +163,7 @@ public static class RecordKinds
         FeedMixings,
         SavedViews,
         StocktakeEntries,
+        GerminationTests,
         Settings,
     ];
 }

@@ -9,3 +9,7 @@ public interface ICrossRepository : IRepository<Cross>
 public interface ISeedLotRepository : IRepository<SeedLot>
 {
 }
+
+public interface IGerminationTestRepository : IRepository<GerminationTest>
+{
+}

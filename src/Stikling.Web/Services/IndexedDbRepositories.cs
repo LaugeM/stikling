@@ -329,6 +329,12 @@ public sealed class IndexedDbSeedLotRepository(IndexedDb db, TimeProvider time)
     protected override IReadOnlyList<string> Validate(SeedLot lot) => lot.Validate(Today);
 }
 
+public sealed class IndexedDbGerminationTestRepository(IndexedDb db, TimeProvider time)
+    : IndexedDbEntityRepository<GerminationTest>(db, time, RecordKinds.GerminationTests), IGerminationTestRepository
+{
+    protected override IReadOnlyList<string> Validate(GerminationTest test) => test.Validate(Today);
+}
+
 public sealed class IndexedDbPollenRepository(IndexedDb db, TimeProvider time)
     : IndexedDbEntityRepository<Pollen>(db, time, RecordKinds.Pollen), IPollenRepository
 {

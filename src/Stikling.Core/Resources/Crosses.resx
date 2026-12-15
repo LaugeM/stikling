@@ -88,6 +88,18 @@
     <value>The amount is too long. Keep it under 80 characters.</value>
     <comment>Error when the amount of pollen is longer than 80 characters.</comment>
   </data>
+  <data name="ErrTestNeedsLot" xml:space="preserve">
+    <value>A germination test has to belong to a seed lot.</value>
+    <comment>Error when a germination test is saved without the seed lot it tested.</comment>
+  </data>
+  <data name="ErrTestSown" xml:space="preserve">
+    <value>Sow at least one seed for the test.</value>
+    <comment>Error when the number of seeds sown for a germination test is less than one.</comment>
+  </data>
+  <data name="ErrTestCameUp" xml:space="preserve">
+    <value>The seeds that came up can be from none up to the number sown.</value>
+    <comment>Error when the number of seeds that came up in a germination test is negative or more than were sown.</comment>
+  </data>
   <data name="PollenAgeToday" xml:space="preserve">
     <value>today</value>
     <comment>How long ago pollen was collected, for today.</comment>

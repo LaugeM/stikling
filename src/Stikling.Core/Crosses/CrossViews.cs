@@ -91,9 +91,13 @@ public enum CrossLogFilter
     NotKnown
 }
 
-/// <summary>A seed lot with the cross it came from, resolved.</summary>
-public sealed record LotView(SeedLot Lot, CrossView? Cross, Propagations.SowingSummary Sowings)
+/// <summary>A seed lot with the cross it came from, resolved, and its germination tests.</summary>
+/// <param name="Tests">The lot's germination tests, the newest first.</param>
+public sealed record LotView(SeedLot Lot, CrossView? Cross, Propagations.SowingSummary Sowings, IReadOnlyList<GerminationTest> Tests)
 {
+    /// <summary>The newest germination test, or null when the lot hasn't been tested.</summary>
+    public GerminationTest? LatestTest => Tests.Count > 0 ? Tests[0] : null;
+
     /// <summary>The lot's own name, else its cross's, else where it came from.</summary>
     public string Title
     {

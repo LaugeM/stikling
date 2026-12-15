@@ -71,6 +71,11 @@ else
                 <dt>@Strings.Crosses.LotSowBy</dt>
                 <dd>@Labels.Date(by)</dd>
             }
+            @if (view.Tests.Count > 0)
+            {
+                <dt>@Strings.Crosses.GerminationLabel</dt>
+                <dd class="germination-summary">@string.Join(", ", view.Tests.Select(Result))</dd>
+            }
             @if (lot.UsedUpOn is { } used)
             {
                 <dt>@Strings.Crosses.LotUsedUpOn</dt>
@@ -82,6 +87,95 @@ else
                 <dd class="pre-line">@lot.Note</dd>
             }
         </dl>
+    </section>
+
+    <section class="detail-card" id="lot-tests">
+        <h2>@Strings.Crosses.TestsHeading</h2>
+        @if (view.Tests.Count == 0)
+        {
+            <p class="family-hint">@Strings.Crosses.TestsEmpty</p>
+        }
+        else
+        {
+            <ul class="care-list germination-tests">
+                @foreach (var test in view.Tests)
+                {
+                    <li @key="test.Id" id="test-@test.Id">
+                        <div class="care-entry">
+                            <span class="care-what">
+                                @F(Strings.Crosses.TestLine, test.CameUp, test.Sown, test.Percent)
+                                @if (!string.IsNullOrWhiteSpace(test.Note))
+                                {
+                                    <span class="text-body-secondary fw-normal"> · @test.Note</span>
+                                }
+                            </span>
+                            <span class="care-when">@Labels.Date(test.TestedOn)</span>
+                        </div>
+                        <IfCan Edit>
+                            @if (deleting == test.Id)
+                            {
+                                <div class="problem-confirm">
+                                    <span>@Strings.Crosses.TestDeleteConfirm</span>
+                                    <button type="button" class="btn btn-danger btn-sm" disabled="@busy" @onclick="() => DeleteTestAsync(test.Id)">@Strings.Common.Delete</button>
+                                    <button type="button" class="btn btn-link btn-sm" disabled="@busy" @onclick="() => deleting = null">@Strings.Common.Cancel</button>
+                                </div>
+                            }
+                            else
+                            {
+                                <button type="button" class="btn btn-link btn-sm link-action text-danger delete-test" disabled="@busy" @onclick="() => deleting = test.Id">@Strings.Common.Delete</button>
+                            }
+                        </IfCan>
+                    </li>
+                }
+            </ul>
+        }
+
+        <IfCan Edit>
+            @if (testErrors.Count > 0)
+            {
+                <div class="alert alert-danger" id="test-errors" role="alert">
+                    @foreach (var error in testErrors)
+                    {
+                        <div>@error</div>
+                    }
+                </div>
+            }
+            @if (draft is null)
+            {
+                <div class="form-actions">
+                    <button type="button" class="btn btn-outline-primary add-test" disabled="@busy" @onclick="OpenTestForm">@Strings.Crosses.TestAdd</button>
+                </div>
+            }
+            else
+            {
+                <EditForm Model="draft" OnSubmit="SaveTestAsync" class="germination-form" novalidate>
+                    <h3>@Strings.Crosses.TestFormHeading</h3>
+                    <fieldset disabled="@busy">
+                    <div class="mb-3">
+                        <label class="form-label" for="test-on">@Strings.Crosses.TestedOn</label>
+                        <InputDate id="test-on" class="form-control" @bind-Value="draft.TestedOn" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="test-sown">@Strings.Crosses.TestSown</label>
+                        <InputNumber id="test-sown" class="form-control" @bind-Value="draft.Sown" min="1" step="1" inputmode="numeric" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="test-up">@Strings.Crosses.TestCameUp</label>
+                        <InputNumber id="test-up" class="form-control" @bind-Value="draft.CameUp" min="0" step="1" inputmode="numeric" />
+                    </div>
+                    <div class="mb-1">
+                        <label class="form-label" for="test-note">@Strings.Crosses.Note</label>
+                        <InputTextArea id="test-note" class="form-control" rows="2" @bind-Value="draft.Note" />
+                    </div>
+                    <div class="form-text">@Strings.Crosses.TestFormHint</div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary" disabled="@busy">@Strings.Common.Save</button>
+                        <button type="button" class="btn btn-link" @onclick="CloseTestForm">@Strings.Common.Cancel</button>
+                    </div>
+                    </fieldset>
+                </EditForm>
+            }
+        </IfCan>
     </section>
 
     <section class="detail-card" id="lot-sowings">
@@ -111,6 +205,9 @@ else
     private string? sellerName;
     private bool loaded;
     private bool busy;
+    private TestDraft? draft;
+    private List<string> testErrors = [];
+    private Guid? deleting;
 
     [Inject]
     private SellerService Sellers { get; set; } = default!;
@@ -120,6 +217,10 @@ else
     protected override async Task OnParametersSetAsync()
     {
         var gen = ++loadGeneration;
+        // A link from one lot to another reuses the page, so nothing half filled in or half confirmed carries over
+        draft = null;
+        testErrors = [];
+        deleting = null;
         await LoadAsync();
         if (gen != loadGeneration)
             return;
@@ -134,6 +235,91 @@ else
             return;
         view = book.FindLot(Id) is { } lot ? book.LotView(lot) : null;
         sellerName = view?.Lot.SellerId is { } sellerId ? (await Sellers.GetSellersAsync()).Find(sellerId)?.Name : null;
+    }
+
+    private static string Result(GerminationTest test) =>
+        F(Strings.Crosses.GerminationResult, test.Percent, Labels.Date(test.TestedOn));
+
+    private void OpenTestForm()
+    {
+        draft = new TestDraft { TestedOn = Time.Today() };
+        testErrors = [];
+    }
+
+    private void CloseTestForm()
+    {
+        draft = null;
+        testErrors = [];
+    }
+
+    // A test is always a new record with an id of its own, so a retest never writes over an earlier result
+    private async Task SaveTestAsync()
+    {
+        if (busy || view is null || draft is null)
+            return;
+
+        var test = new GerminationTest
+        {
+            SeedLotId = view.Lot.Id,
+            TestedOn = draft.TestedOn,
+            Sown = draft.Sown ?? 0,
+            // Left empty is not the same as none came up, so it is asked for
+            CameUp = draft.CameUp ?? -1,
+            Note = string.IsNullOrWhiteSpace(draft.Note) ? null : draft.Note.Trim()
+        };
+        testErrors = [.. test.Validate(Time.Today())];
+        if (testErrors.Count > 0)
+            return;
+
+        busy = true;
+        try
+        {
+            await Crosses.SaveGerminationTestAsync(test);
+            draft = null;
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Saving the germination test failed");
+            testErrors = [F(Strings.Crosses.SaveError, ex.Message)];
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task DeleteTestAsync(Guid id)
+    {
+        if (busy || deleting != id)
+            return;
+
+        busy = true;
+        testErrors = [];
+        try
+        {
+            await Crosses.DeleteGerminationTestAsync(id);
+            deleting = null;
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Deleting the germination test failed");
+            testErrors = [F(Strings.Crosses.TestDeleteError, ex.Message)];
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    /// <summary>What the form for a new test holds. The numbers start empty, so nothing is saved by accident.</summary>
+    private sealed class TestDraft
+    {
+        public DateOnly TestedOn { get; set; }
+        public int? Sown { get; set; }
+        public int? CameUp { get; set; }
+        public string? Note { get; set; }
     }
 
     private async Task SetUsedUpAsync(bool used)
