@@ -14,7 +14,6 @@
 @inject LookService Look
 @inject LanguageService Language
 @inject DisplayPreferences Display
-@inject ErrorReports ErrorReports
 @inject PlantNameService Names
 @inject IndexedDb Db
 @inject TimeProvider Time
@@ -424,7 +423,6 @@
             await Look.ApplySavedAsync();
             await Language.ApplySavedAsync();
             await Display.ApplySavedAsync();
-            await ErrorReports.ApplySavedAsync();
             Names.SettingsChanged();
             message = summary switch
             {

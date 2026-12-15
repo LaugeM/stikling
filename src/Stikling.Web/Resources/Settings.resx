@@ -528,18 +528,6 @@
     <value>No backup on this device yet</value>
     <comment>Line under the link.</comment>
   </data>
-  <data name="ErrorReports" xml:space="preserve">
-    <value>Send error reports</value>
-    <comment>Switch in Settings.</comment>
-  </data>
-  <data name="ErrorReportsHint" xml:space="preserve">
-    <value>When something goes wrong, the app sends a report of what failed so it can be fixed. It never has your plants, notes or photos.</value>
-    <comment>Small text under the switch. A link follows it.</comment>
-  </data>
-  <data name="ErrorReportsLink" xml:space="preserve">
-    <value>What's in a report</value>
-    <comment>Link after the small text under the error reports switch.</comment>
-  </data>
   <data name="ShowMeAround" xml:space="preserve">
     <value>Show me around</value>
     <comment>Link that starts a short tour of the app.</comment>

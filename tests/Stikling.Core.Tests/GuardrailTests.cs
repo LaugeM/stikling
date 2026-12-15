@@ -134,7 +134,6 @@ public class GuardrailTests
         using var settings = JsonDocument.Parse(File.ReadAllText(RepoFile("src", "Stikling.Web", "wwwroot", "appsettings.Production.json")));
         constants["CLERK"] = Origin(settings.RootElement.GetProperty("Clerk").GetProperty("FrontendApi").GetString()!);
         constants["API"] = Origin(settings.RootElement.GetProperty("Api").GetProperty("Address").GetString()!);
-        constants["SENTRY"] = Origin(settings.RootElement.GetProperty("Sentry").GetProperty("Dsn").GetString()!);
 
         var sources = new List<string>();
         foreach (var directive in new[] { "img-src", "connect-src", "script-src", "frame-src" })

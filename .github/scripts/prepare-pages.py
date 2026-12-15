@@ -37,7 +37,7 @@ languages = []
 codes = []
 texts = {}
 guides = {}  # The guides of each language, as tools/static-pages/render.cs lists them in guides.json
-CLERK = API = SENTRY = ""
+CLERK = API = ""
 
 
 def prefix(code):
@@ -237,8 +237,7 @@ def make_page(code, name, title, description, body, data=""):
     page = fill(r'(<p class="start-unsupported-text">)[^<]*(</p>)', element_text(text["shellUnsupported"]), page)
     page = fill(r'(class="start-failed-retry">)[^<]*(</button>)', element_text(text["shellTryAgain"]), page)
 
-    # The version, so error reports from the browser side say which one they came from. It is the full commit,
-    # like the release the .NET side reports.
+    # The version, the full commit. The deploy reads it from the live front page to see which commit the site serves.
     page = fill(r'(<meta name="stikling-release" content=")[^"]*(" />)', attribute(os.environ.get("GITHUB_SHA", "")), page)
 
     # The shell text of every language, so the icon and the error bar follow the language the person uses. The
@@ -349,7 +348,7 @@ def content_security_policy(page):
         f"img-src 'self' data: blob: https://img.clerk.com {API} {SHARE}",
         "font-src 'self' data:",
         "media-src 'self' blob:",
-        f"connect-src 'self' {API} {CLERK} {SENTRY} {PLANTNET} {GOOGLE_PHOTOS} {GOOGLE_SIGN_IN}",
+        f"connect-src 'self' {API} {CLERK} {PLANTNET} {GOOGLE_PHOTOS} {GOOGLE_SIGN_IN}",
         f"frame-src {TURNSTILE} {GOOGLE_SIGN_IN}",
         "worker-src 'self' blob:",
         "manifest-src 'self'",
@@ -451,7 +450,7 @@ class Markdown(HTMLParser):
 
 
 def main(argv):
-    global root, template, languages, codes, texts, guides, CLERK, API, SENTRY
+    global root, template, languages, codes, texts, guides, CLERK, API
 
     root = pathlib.Path(argv[1])
     base_path = argv[2]
@@ -476,7 +475,6 @@ def main(argv):
     settings = json.loads((root / "appsettings.Production.json").read_text(encoding="utf-8"))
     CLERK = origin(settings["Clerk"]["FrontendApi"])
     API = origin(settings["Api"]["Address"])
-    SENTRY = origin(settings["Sentry"]["Dsn"])
 
     # The front page and the three static pages, in each language. Help and Privacy are rendered from the app's own
     # pages by tools/static-pages/render.cs, and so is the page on deleting your data, which Facebook's data deletion

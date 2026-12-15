@@ -40,7 +40,6 @@ public class SettingsPageTests : RoomMapTestSupport
         Services.AddSingleton(sp => new ThemeService(JSInterop.JSRuntime, sp.GetRequiredService<SettingsService>()));
         Services.AddSingleton(sp => new LookService(JSInterop.JSRuntime, sp.GetRequiredService<SettingsService>()));
         Services.AddSingleton(sp => new DisplayPreferences(sp.GetRequiredService<SettingsService>()));
-        Services.AddSingleton(sp => new ErrorReports(JSInterop.JSRuntime, sp.GetRequiredService<SettingsService>()));
         Services.AddSingleton(sp => new LanguageService(JSInterop.JSRuntime, sp.GetRequiredService<SettingsService>(),
             sp.GetRequiredService<NavigationManager>(), new TestHostEnvironment()));
         Services.AddSingleton(sp => new PublicPageService(EmptyRepository.Of<IPublicPageServer>(), null!, null!, null!));

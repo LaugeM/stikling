@@ -670,7 +670,7 @@
     <value>Privatliv</value>
   </data>
   <data name="PrivacyUpdated" xml:space="preserve">
-    <value>Sidst ændret 6. november 2026</value>
+    <value>Sidst ændret 15. december 2026</value>
   </data>
   <data name="PrivacyIntro" xml:space="preserve">
     <value>Stikling er en gratis app som jeg laver og driver som et hobbyprojekt. Jeg er &lt;a href="https://github.com/LaugeM"&gt;LaugeM på GitHub&lt;/a&gt;, og du kan skrive til mig på &lt;a href="mailto:support@stikling.app"&gt;support@stikling.app&lt;/a&gt;. Denne side fortæller hvad der sker med det du lægger i appen.</value>
@@ -679,7 +679,7 @@
     <value>Uden en konto</value>
   </data>
   <data name="PrivacyWithoutText" xml:space="preserve">
-    <value>Alt du tilføjer, bliver på din enhed i browserens eget lager. Intet af det bliver sendt nogen steder hen, bortset fra fejlrapporter når noget går galt. Appen ligger på GitHub Pages, som ser hvert besøg ligesom enhver anden webhost, også din IP-adresse. &lt;a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement"&gt;GitHubs privatlivserklæring&lt;/a&gt; dækker det.</value>
+    <value>Alt du tilføjer, bliver på din enhed i browserens eget lager. Intet af det bliver sendt nogen steder hen. Appen ligger på GitHub Pages, som ser hvert besøg ligesom enhver anden webhost, også din IP-adresse. &lt;a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement"&gt;GitHubs privatlivserklæring&lt;/a&gt; dækker det.</value>
   </data>
   <data name="PrivacyWithHeading" xml:space="preserve">
     <value>Med en konto</value>
@@ -730,16 +730,13 @@
     <value>Fejlrapporter</value>
   </data>
   <data name="PrivacyErrors1" xml:space="preserve">
-    <value>Når noget går galt i appen eller på serveren, bliver der sendt en rapport om hvad der fejlede, til &lt;a href="https://sentry.io/privacy/"&gt;Sentry&lt;/a&gt;, et firma i USA, som gemmer den i Tyskland. Sådan bliver problemer fundet og rettet, også når ingen har skrevet om dem. En rapport har fejltypen og hvor i koden den skete, men ikke fejlens egen besked. Den har også appens version, din browser og dit system, adressen på den skærm du var på, som kun indeholder id'er, og de skærme du åbnede lige før. Den har ikke din konto eller e-mailadresse eller dine planter, noter eller billeder. Sentry ser din IP-adresse når en rapport kommer frem, ligesom ethvert websted, og er sat til ikke at gemme den. Rapporter bliver gemt i 30 dage.</value>
-  </data>
-  <data name="PrivacyErrors2" xml:space="preserve">
-    <value>Du kan slå appens rapporter fra med "Send fejlrapporter" under "Dine data" i Indstillinger. Serverens rapporter afhænger ikke af den kontakt, da de handler om serveren og indeholder samme slags oplysninger.</value>
+    <value>Appen sender ingen fejlrapporter og heller ikke andet der kan følge dig rundt i den. Når noget går galt, kan du fortælle mig det med Skriv til mig i Indstillinger eller på hjælpesiden. Intet bliver sendt før du selv sender det. Versioner fra før december 2026 sendte anonyme fejlrapporter til Sentry. Det er stoppet, og de rapporter er slettet.</value>
   </data>
   <data name="PrivacyDoesntHeading" xml:space="preserve">
     <value>Hvad Stikling ikke gør</value>
   </data>
   <data name="PrivacyDoesntText" xml:space="preserve">
-    <value>Der er ingen reklamer, ingen analyse og ingen sporing. Dine data bliver ikke solgt eller delt med andre end de tjenester der er nævnt på denne side, og de bliver kun brugt til at drive appen. Fejlrapporter bliver kun brugt til at rette fejl. Appen har ingen egne cookies. Clerk sætter de cookies den skal bruge for at holde dig logget ind, og Google kan sætte sine egne hvis du bruger "Vælg fra Google Fotos".</value>
+    <value>Der er ingen reklamer, ingen analyse og ingen sporing. Dine data bliver ikke solgt eller delt med andre end de tjenester der er nævnt på denne side, og de bliver kun brugt til at drive appen. Appen har ingen egne cookies. Clerk sætter de cookies den skal bruge for at holde dig logget ind, og Google kan sætte sine egne hvis du bruger "Vælg fra Google Fotos".</value>
   </data>
   <data name="PrivacyKeptHeading" xml:space="preserve">
     <value>Hvor længe det gemmes</value>

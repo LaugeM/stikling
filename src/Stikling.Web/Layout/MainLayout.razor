@@ -6,7 +6,6 @@
 @inject LookService Look
 @inject LanguageService Language
 @inject DisplayPreferences Display
-@inject ErrorReports ErrorReports
 @inject SyncRunner Sync
 @inject CoverPhotos Covers
 @inject BackupService Backup
@@ -358,8 +357,6 @@
         await Look.ApplySavedAsync();
         await Language.ApplySavedAsync();
         await Display.ApplySavedAsync();
-        await ErrorReports.ApplySavedAsync();
-        await ErrorReports.SetReleaseAsync();
 
         try
         {

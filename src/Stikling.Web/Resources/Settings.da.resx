@@ -399,15 +399,6 @@
   <data name="NoBackup" xml:space="preserve">
     <value>Ingen sikkerhedskopi på denne enhed endnu</value>
   </data>
-  <data name="ErrorReports" xml:space="preserve">
-    <value>Send fejlrapporter</value>
-  </data>
-  <data name="ErrorReportsHint" xml:space="preserve">
-    <value>Når noget går galt, sender appen en rapport om hvad der fejlede, så det kan blive rettet. Den indeholder aldrig dine planter, noter eller billeder.</value>
-  </data>
-  <data name="ErrorReportsLink" xml:space="preserve">
-    <value>Hvad en rapport indeholder</value>
-  </data>
   <data name="ShowMeAround" xml:space="preserve">
     <value>Vis mig rundt</value>
   </data>
