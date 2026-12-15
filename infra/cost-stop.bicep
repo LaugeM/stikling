@@ -456,42 +456,55 @@ resource jobSwitchFailed 'Microsoft.Insights/activityLogAlerts@2020-10-01' = if 
 
 // A run of either Logic App that fails sends an email too. The activity log alerts above only see the calls
 // that reached Azure's management API, not a run that failed before that, like a sign-in that didn't work.
-resource logicAppRunFailed 'Microsoft.Insights/metricAlerts@2018-03-01' = {
-  name: 'stikling-cost-stop-run-failed'
-  location: 'global'
-  properties: {
-    enabled: true
-    description: 'A run of the cost stop or the month start Logic App failed.'
-    severity: 1
-    scopes: [
-      stopApi.id
-      monthStart.id
-    ]
-    targetResourceType: 'Microsoft.Logic/workflows'
-    targetResourceRegion: location
-    evaluationFrequency: 'PT15M'
-    windowSize: 'PT15M'
-    autoMitigate: false
-    criteria: {
-      'odata.type': 'Microsoft.Azure.Monitor.MultipleResourceMultipleMetricCriteria'
-      allOf: [
+// Azure doesn't take one metric alert over several Logic Apps, so each one has its own.
+var runFailedAlerts = [
+  {
+    name: 'stikling-cost-stop-run-failed'
+    description: 'A run of the cost stop Logic App failed.'
+    workflowId: stopApi.id
+  }
+  {
+    name: 'stikling-month-start-run-failed'
+    description: 'A run of the month start Logic App failed.'
+    workflowId: monthStart.id
+  }
+]
+
+resource logicAppRunFailed 'Microsoft.Insights/metricAlerts@2018-03-01' = [
+  for alert in runFailedAlerts: {
+    name: alert.name
+    location: 'global'
+    properties: {
+      enabled: true
+      description: alert.description
+      severity: 1
+      scopes: [
+        alert.workflowId
+      ]
+      evaluationFrequency: 'PT15M'
+      windowSize: 'PT15M'
+      autoMitigate: false
+      criteria: {
+        'odata.type': 'Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria'
+        allOf: [
+          {
+            criterionType: 'StaticThresholdCriterion'
+            name: 'runs-failed'
+            metricNamespace: 'Microsoft.Logic/workflows'
+            metricName: 'RunsFailed'
+            operator: 'GreaterThan'
+            threshold: 0
+            timeAggregation: 'Total'
+          }
+        ]
+      }
+      actions: [
         {
-          criterionType: 'StaticThresholdCriterion'
-          name: 'runs-failed'
-          metricNamespace: 'Microsoft.Logic/workflows'
-          metricName: 'RunsFailed'
-          operator: 'GreaterThan'
-          threshold: 0
-          timeAggregation: 'Total'
+          actionGroupId: emailGroup.id
         }
       ]
     }
-    actions: [
-      {
-        actionGroupId: emailGroup.id
-      }
-    ]
   }
-}
+]
 
 output stopApiActionGroupId string = stopApiGroup.id
