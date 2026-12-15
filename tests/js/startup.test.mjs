@@ -18,7 +18,7 @@ const appStart = inlineScript("app-start");
 function visit(path, {
     front = false, reading = false,
     returning = false, controlled = false, standalone = false,
-    storage = true, start = "resolves"
+    storage = true, start = "resolves", fetch = null
 } = {}) {
     const calls = [];
     const classes = new Set();
@@ -88,20 +88,22 @@ function visit(path, {
     };
     const location = new URL(path, document.baseURI);
     location.reload = () => calls.push("reload");
+    let startOptions = null;
     const Blazor = {
-        start() {
+        start(options) {
             calls.push("start");
+            startOptions = options;
             if (start === "fails") return Promise.reject(new Error("Failed to start platform."));
             return start === "hangs" ? new Promise(() => {}) : Promise.resolve();
         }
     };
     const context = vm.createContext({
         window, document, navigator, location, history, localStorage, sessionStorage,
-        Blazor, URL, matchMedia, MutationObserver: class { observe() {} }, setTimeout: () => 0
+        Blazor, URL, matchMedia, MutationObserver: class { observe() {} }, setTimeout: handler => { handler(); return 0; }, fetch
     });
     vm.runInContext(visitMode, context);
     vm.runInContext(appStart, context);
-    return { calls, button, loading, history, opened };
+    return { calls, button, loading, history, opened, startOptions: () => startOptions };
 }
 
 const boot = ["download", "strip", "start", ["service-worker.js", "none"]];
@@ -187,4 +189,32 @@ test("a failed boot reloads the front page into #open, and a deep link keeps its
         assert.deepEqual(deep.history.urls, []);
         assert.equal(deep.calls.at(-1), "reload");
     }
+});
+
+test("a framework file that fails to download is fetched once more, with its integrity check", async () => {
+    const seen = [];
+    const answers = [{ ok: false, status: 503 }, { ok: true, status: 200 }];
+    const fetch = (uri, options) => { seen.push([uri, options]); return Promise.resolve(answers.shift()); };
+    const { startOptions } = visit("/", { fetch });
+    const load = startOptions().loadBootResource;
+
+    const response = await load("dotnetwasm", "dotnet.native.wasm", "_framework/dotnet.native.wasm", "sha256-abc");
+    assert.equal(response.status, 200);
+    assert.equal(seen.length, 2);
+    assert.equal(seen[1][1].integrity, "sha256-abc");
+    assert.equal(seen[1][1].cache, "no-cache");
+    assert.equal(load("dotnetjs", "dotnet.js", "_framework/dotnet.js", ""), undefined);
+});
+
+test("a framework file that fails twice is handed back, so the start still fails", async () => {
+    let count = 0;
+    const fetch = () => { count++; return Promise.resolve({ ok: false, status: 503 }); };
+    const { startOptions } = visit("/", { fetch });
+
+    const response = await startOptions().loadBootResource("assembly", "A.dll", "_framework/A.dll", "sha256-abc");
+    assert.equal(response.status, 503);
+    assert.equal(count, 2);
+
+    const broken = visit("/", { fetch: () => Promise.reject(new TypeError("offline")) });
+    await assert.rejects(broken.startOptions().loadBootResource("pdb", "A.pdb", "_framework/A.pdb", ""), /offline/);
 });
