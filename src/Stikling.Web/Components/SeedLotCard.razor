@@ -32,5 +32,7 @@
             yield return F(Strings.Crosses.SowByDate, Labels.Date(by));
         if (Lot.Sowings.Count > 0)
             yield return Plural.Of(Lot.Sowings.Count, Strings.Crosses.SownCount_One, Strings.Crosses.SownCount_Other);
+        if (Lot.LatestTest is { } test)
+            yield return F(Strings.Crosses.TestedPercent, test.Percent);
     }
 }

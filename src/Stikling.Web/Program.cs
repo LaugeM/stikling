@@ -100,6 +100,7 @@ builder.Services.AddScoped<IBatchMixingRepository, IndexedDbBatchMixingRepositor
 builder.Services.AddScoped<IFeedMixingRepository, IndexedDbFeedMixingRepository>();
 builder.Services.AddScoped<ISavedViewRepository, IndexedDbSavedViewRepository>();
 builder.Services.AddScoped<IStocktakeRepository, IndexedDbStocktakeRepository>();
+builder.Services.AddScoped<IGerminationTestRepository, IndexedDbGerminationTestRepository>();
 builder.Services.AddScoped<IFileRepository, IndexedDbFileRepository>();
 builder.Services.AddScoped<ISupplyRepository, IndexedDbSupplyRepository>();
 builder.Services.AddScoped<ISupplyEntryRepository, IndexedDbSupplyEntryRepository>();

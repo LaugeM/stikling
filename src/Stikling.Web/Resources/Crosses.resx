@@ -792,4 +792,60 @@
     <value>Crosses, seed lots and pollen</value>
     <comment>Read out for the strip of tabs at the top of the three breeding pages.</comment>
   </data>
+  <data name="GerminationLabel" xml:space="preserve">
+    <value>Germination</value>
+    <comment>Label in a seed lot's details over the results of its germination tests.</comment>
+  </data>
+  <data name="GerminationResult" xml:space="preserve">
+    <value>{0}% on {1}</value>
+    <comment>One germination test result in a seed lot's details. {0} is the percent that came up, {1} the day of the test.</comment>
+  </data>
+  <data name="TestedPercent" xml:space="preserve">
+    <value>tested {0}%</value>
+    <comment>Small note on a seed lot with the newest germination test. {0} is the percent that came up.</comment>
+  </data>
+  <data name="TestsHeading" xml:space="preserve">
+    <value>Germination tests</value>
+    <comment>Heading over the germination tests of a seed lot.</comment>
+  </data>
+  <data name="TestsEmpty" xml:space="preserve">
+    <value>No germination tests yet. A test is a few seeds sown on damp paper or in a tray, and how many of them came up.</value>
+    <comment>Shown on a seed lot with no germination tests.</comment>
+  </data>
+  <data name="TestAdd" xml:space="preserve">
+    <value>Add germination test</value>
+    <comment>Button on a seed lot that opens the form for a new germination test.</comment>
+  </data>
+  <data name="TestFormHeading" xml:space="preserve">
+    <value>New germination test</value>
+    <comment>Heading of the form for a new germination test on a seed lot.</comment>
+  </data>
+  <data name="TestFormHint" xml:space="preserve">
+    <value>Count the seeds that came up once no more seem to come. A retest later adds a new line, and earlier results stay as they are.</value>
+    <comment>Help under the form for a new germination test.</comment>
+  </data>
+  <data name="TestedOn" xml:space="preserve">
+    <value>Tested on</value>
+    <comment>Label of the day a germination test was counted.</comment>
+  </data>
+  <data name="TestSown" xml:space="preserve">
+    <value>Seeds sown</value>
+    <comment>Label of how many seeds were sown for a germination test.</comment>
+  </data>
+  <data name="TestCameUp" xml:space="preserve">
+    <value>Came up</value>
+    <comment>Label of how many seeds came up in a germination test.</comment>
+  </data>
+  <data name="TestLine" xml:space="preserve">
+    <value>{0} of {1} came up ({2}%)</value>
+    <comment>One germination test in the list on a seed lot. {0} is how many came up, {1} how many were sown, {2} the percent.</comment>
+  </data>
+  <data name="TestDeleteConfirm" xml:space="preserve">
+    <value>Delete this test? The other tests stay.</value>
+    <comment>Asked before a germination test is deleted from a seed lot.</comment>
+  </data>
+  <data name="TestDeleteError" xml:space="preserve">
+    <value>The test could not be deleted: {0}</value>
+    <comment>Error when deleting a germination test fails. {0} is the reason.</comment>
+  </data>
 </root>

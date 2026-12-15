@@ -15,16 +15,23 @@ public sealed class CrossBook
     private readonly IReadOnlyList<SeedLot> lots;
     private readonly IReadOnlyList<Propagation> propagations;
     private readonly IReadOnlyList<Plant> plants;
+    private readonly ILookup<Guid, GerminationTest> testsByLot;
     private readonly Dictionary<Guid, Plant> plantById;
     private readonly Dictionary<Guid, Cross> crossById;
     private readonly Dictionary<Guid, SeedLot> lotById;
 
-    public CrossBook(IEnumerable<Cross> crosses, IEnumerable<SeedLot> lots, IEnumerable<Propagation> propagations, IEnumerable<Plant> plants)
+    public CrossBook(
+        IEnumerable<Cross> crosses,
+        IEnumerable<SeedLot> lots,
+        IEnumerable<Propagation> propagations,
+        IEnumerable<Plant> plants,
+        IEnumerable<GerminationTest>? germinationTests = null)
     {
         this.crosses = [.. crosses.Where(c => !c.IsDeleted)];
         this.lots = [.. lots.Where(l => !l.IsDeleted)];
         this.propagations = [.. propagations.Where(p => !p.IsDeleted)];
         this.plants = [.. plants.Where(p => !p.IsDeleted)];
+        testsByLot = (germinationTests ?? []).Where(t => !t.IsDeleted).ToLookup(t => t.SeedLotId);
         plantById = this.plants.ToDictionary(p => p.Id);
         crossById = this.crosses.ToDictionary(c => c.Id);
         lotById = this.lots.ToDictionary(l => l.Id);
@@ -59,8 +66,15 @@ public sealed class CrossBook
     public SowingSummary SowingsOf(SeedLot lot) =>
         new([.. propagations.Where(p => p.SeedLotId == lot.Id).OrderBy(p => p.StartedOn)]);
 
+    /// <summary>
+    /// The germination tests of the lot, the newest first. Each test is a record of its own, so a retest
+    /// adds to the list and the earlier results stay as they were.
+    /// </summary>
+    public IReadOnlyList<GerminationTest> GerminationTestsOf(SeedLot lot) =>
+        [.. testsByLot[lot.Id].OrderByDescending(t => t.TestedOn).ThenByDescending(t => t.CreatedAt)];
+
     public LotView LotView(SeedLot lot) =>
-        new(lot, lot.CrossId is { } id ? ViewOf(id) : null, SowingsOf(lot));
+        new(lot, lot.CrossId is { } id ? ViewOf(id) : null, SowingsOf(lot), GerminationTestsOf(lot));
 
     /// <summary>What came of a cross, counted from what points back to it.</summary>
     public CrossSeedlings SeedlingsOf(Cross cross)

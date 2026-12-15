@@ -69,6 +69,15 @@
   <data name="ErrAmountTooLong" xml:space="preserve">
     <value>Mængden er for lang. Hold den under 80 tegn.</value>
   </data>
+  <data name="ErrTestNeedsLot" xml:space="preserve">
+    <value>En spiretest skal høre til et frøparti.</value>
+  </data>
+  <data name="ErrTestSown" xml:space="preserve">
+    <value>Så mindst ét frø til testen.</value>
+  </data>
+  <data name="ErrTestCameUp" xml:space="preserve">
+    <value>Antallet der kom op, skal være fra nul til det antal du såede.</value>
+  </data>
   <data name="PollenAgeToday" xml:space="preserve">
     <value>i dag</value>
   </data>

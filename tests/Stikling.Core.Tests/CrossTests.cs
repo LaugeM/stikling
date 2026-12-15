@@ -517,8 +517,9 @@ public class CrossServiceTests
     private readonly FakePropagationRepository propagations = new();
     private readonly FakeCrossRepository crosses = new();
     private readonly FakeSeedLotRepository lots = new();
+    private readonly FakeGerminationTestRepository tests = new();
 
-    private CrossService Service => new(crosses, lots, plants, propagations);
+    private CrossService Service => new(crosses, lots, tests, plants, propagations);
 
     private async Task<(Plant Mum, Plant Dad, Cross Cross)> SetUpAsync()
     {

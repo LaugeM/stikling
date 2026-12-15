@@ -1713,6 +1713,15 @@
   <data name="SeedLotA2" xml:space="preserve">
     <value>Vælg &lt;em&gt;Så fra dette parti&lt;/em&gt; på partiet. Det starter en stikling af frø der husker partiet. Den kommer fra frøforælderen, og slægtstræet viser pollenforælderen ved siden af.</value>
   </data>
+  <data name="GerminationTestQ" xml:space="preserve">
+    <value>Hvordan tjekker jeg om gamle frø stadig spirer?</value>
+  </data>
+  <data name="GerminationTestA1" xml:space="preserve">
+    <value>Åbn frøpartiet, og vælg &lt;em&gt;Tilføj spiretest&lt;/em&gt;. Så et par frø på fugtigt papir eller i en bakke, og når der ikke lader til at komme flere, skriver du hvor mange du såede, og hvor mange der kom op. Partiet viser resultatet i procent, og det nyeste resultat står også ved partiet i listen.</value>
+  </data>
+  <data name="GerminationTestA2" xml:space="preserve">
+    <value>Tester du igen senere, bliver det nye resultat tilføjet som en linje for sig, så du kan se hvordan frøene holder sig, for eksempel 62 % i 2024 og 48 % i 2026. En test ændrer ikke hvornår frøene bør være sået, eller hvor mange der er, og du sår fra partiet som før.</value>
+  </data>
   <data name="HybridParentsQ" xml:space="preserve">
     <value>Hvordan ser jeg hvor en hybrid kommer fra?</value>
   </data>
