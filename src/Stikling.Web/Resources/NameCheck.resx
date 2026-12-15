@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Heading" xml:space="preserve">
+    <value>Name check</value>
+    <comment>Screen reader name for the block under a plant's name that holds the checks of its unsure name.</comment>
+  </data>
+  <data name="Link" xml:space="preserve">
+    <value>Check the name</value>
+    <comment>Button under the name of a plant whose name is cf., aff. or sp. It opens the form for noting how the name was checked.</comment>
+  </data>
+  <data name="Latest" xml:space="preserve">
+    <value>Last checked {0} · {1}</value>
+    <comment>{0} is the day the name was last checked, {1} is how, like The seller's tag.</comment>
+  </data>
+  <data name="Never" xml:space="preserve">
+    <value>Not checked yet</value>
+    <comment>Under a plant's name when its unsure name has not been checked yet.</comment>
+  </data>
+  <data name="AllChecks" xml:space="preserve">
+    <value>All checks ({0})</value>
+    <comment>Opens the list of every check of a plant's name. {0} is how many there are.</comment>
+  </data>
+  <data name="EvidenceGone" xml:space="preserve">
+    <value>The photo is no longer here</value>
+    <comment>On a check in the list when the photo kept as its evidence has been deleted.</comment>
+  </data>
+  <data name="HowSellerTag" xml:space="preserve">
+    <value>The seller's tag</value>
+    <comment>One way a name can be checked: the tag the plant came with.</comment>
+  </data>
+  <data name="HowSocietyList" xml:space="preserve">
+    <value>A society's list</value>
+    <comment>One way a name can be checked: a plant society's list of names.</comment>
+  </data>
+  <data name="HowKey" xml:space="preserve">
+    <value>A key</value>
+    <comment>One way a name can be checked: a botanical key.</comment>
+  </data>
+  <data name="HowPerson" xml:space="preserve">
+    <value>Someone who knows</value>
+    <comment>One way a name can be checked: a person who knows the group.</comment>
+  </data>
+  <data name="HowOther" xml:space="preserve">
+    <value>Other</value>
+    <comment>A way a name was checked that the app doesn't know, or one nobody said.</comment>
+  </data>
+  <data name="Day" xml:space="preserve">
+    <value>Day checked</value>
+    <comment>Label over the day a name was checked.</comment>
+  </data>
+  <data name="DayNeeded" xml:space="preserve">
+    <value>Pick the day it was checked.</value>
+    <comment>Shown when a name check is saved with no day.</comment>
+  </data>
+  <data name="How" xml:space="preserve">
+    <value>How it was checked</value>
+    <comment>Label over the choice of how a name was checked.</comment>
+  </data>
+  <data name="PhotoLabel" xml:space="preserve">
+    <value>Evidence photo (optional)</value>
+    <comment>Label over the photos of the plant to choose from when noting how its name was checked.</comment>
+  </data>
+  <data name="NoPhoto" xml:space="preserve">
+    <value>No photo</value>
+    <comment>Choice that saves a name check without a photo.</comment>
+  </data>
+  <data name="PhotoAlt" xml:space="preserve">
+    <value>A photo of the plant</value>
+    <comment>Alt text of the photos to choose from as the evidence of a name check.</comment>
+  </data>
+  <data name="PhotoHint" xml:space="preserve">
+    <value>Choose a photo of the flower or the underside of a leaf, for example.</value>
+    <comment>Under the photos to choose from as the evidence of a name check.</comment>
+  </data>
+  <data name="FormHint" xml:space="preserve">
+    <value>The name itself stays as it is. Every check is kept.</value>
+    <comment>Under the form for noting how a name was checked.</comment>
+  </data>
+  <data name="DayFuture" xml:space="preserve">
+    <value>That day hasn't come yet.</value>
+    <comment>Shown when a name check is dated after today.</comment>
+  </data>
+  <data name="SaveFailed" xml:space="preserve">
+    <value>The check could not be saved.</value>
+    <comment>Shown when saving a name check failed.</comment>
+  </data>
+  <data name="NameChanged" xml:space="preserve">
+    <value>The name is not unsure any more, so nothing was saved.</value>
+    <comment>Shown when a name check can't be added because the plant's name became sure meanwhile.</comment>
+  </data>
+  <data name="EvidenceLeftOff" xml:space="preserve">
+    <value>That photo is no longer here, so the check was saved without it.</value>
+    <comment>Shown after a name check was saved without the photo that was chosen for it.</comment>
+  </data>
+</root>

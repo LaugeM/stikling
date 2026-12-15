@@ -71,6 +71,7 @@ public sealed class BackupData
     public List<StocktakeEntry> StocktakeEntries { get; set; } = [];
     public List<GerminationTest> GerminationTests { get; set; } = [];
     public List<Promise> Promises { get; set; } = [];
+    public List<NameCheck> NameChecks { get; set; } = [];
 
     /// <summary>The photos' list on its own, since their images are saved and restored after the records.</summary>
     // Before Lists, which uses it: static fields are set in the order they are written
@@ -137,6 +138,7 @@ public sealed class BackupData
         List(RecordKinds.StocktakeEntries, d => d.StocktakeEntries, (d, l) => d.StocktakeEntries = l),
         List(RecordKinds.GerminationTests, d => d.GerminationTests, (d, l) => d.GerminationTests = l),
         List(RecordKinds.Promises, d => d.Promises, (d, l) => d.Promises = l),
+        List(RecordKinds.NameChecks, d => d.NameChecks, (d, l) => d.NameChecks = l),
     ];
 
     private static BackupList<T> List<T>(RecordKind<T> kind, Func<BackupData, List<T>> get, Action<BackupData, List<T>> set)
@@ -198,7 +200,8 @@ public sealed class BackupData
         SavedViews.Count(v => !v.IsDeleted),
         StocktakeEntries.Count(e => !e.IsDeleted),
         GerminationTests.Count(t => !t.IsDeleted),
-        Promises.Count(p => !p.IsDeleted));
+        Promises.Count(p => !p.IsDeleted),
+        NameChecks.Count(c => !c.IsDeleted));
 }
 
 public sealed record BackupCounts(
@@ -253,4 +256,5 @@ public sealed record BackupCounts(
     int SavedViews,
     int StocktakeEntries,
     int GerminationTests,
-    int Promises);
+    int Promises,
+    int NameChecks);

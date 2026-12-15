@@ -1,0 +1,283 @@
+@* The checks of a plant's unsure name: when and how it was last checked, every check kept, and the
+   form for adding one. It shows nothing for a name that is sure and was never checked, and nothing
+   for a name that is lost, since there is nothing to check it against. A check is only ever added,
+   so the plant, its name and how sure it is are left as they are. *@
+@inject NameCheckService NameChecks
+@inject IPhotoRepository PhotoRepository
+@inject TimeProvider Time
+@inject ILogger<NameCheckPanel> Logger
+
+@if (history is { } shown && (shown.NeedsChecking || shown.Checks.Count > 0))
+{
+    <section class="name-check mb-3" id="name-check" aria-label="@Strings.NameCheck.Heading">
+        <p class="detail-sub name-check-latest">
+            @if (shown.Latest is { } latest)
+            {
+                @F(Strings.NameCheck.Latest, Labels.Date(latest.CheckedOn), HowLabel(latest.KnownHow))
+            }
+            else
+            {
+                @Strings.NameCheck.Never
+            }
+        </p>
+
+        @* What went wrong, or what to know about the check just saved, stays above the form so it is still read when the form goes *@
+        @if (errors.Count > 0)
+        {
+            <div class="alert alert-danger py-2 px-3 mb-3" id="name-check-errors" role="alert">
+                @foreach (var error in errors)
+                {
+                    <div>@error</div>
+                }
+            </div>
+        }
+        @if (message is not null)
+        {
+            <p class="form-text name-check-message" role="status">@message</p>
+        }
+
+        @if (formOpen && draft is { } newCheck)
+        {
+            <EditForm Model="newCheck" OnSubmit="SaveAsync" class="name-check-form" novalidate>
+                <fieldset disabled="@busy">
+                    <div class="mb-3">
+                        <label class="form-label" for="name-check-on">@Strings.NameCheck.Day</label>
+                        <InputDate id="name-check-on" class="form-control" @bind-Value="newCheck.Day" max="@TodayText" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="name-check-how">@Strings.NameCheck.How</label>
+                        <InputSelect id="name-check-how" class="form-select" @bind-Value="newCheck.How">
+                            @foreach (var way in NameCheckHow.All)
+                            {
+                                <option value="@way">@HowLabel(way)</option>
+                            }
+                        </InputSelect>
+                    </div>
+                    <div class="mb-3">
+                        <span class="form-label d-block">@Strings.NameCheck.PhotoLabel</span>
+                        @if (photos.Count > 0)
+                        {
+                            <div class="photo-picks name-check-photos" role="group" aria-label="@Strings.NameCheck.PhotoLabel">
+                                @foreach (var photo in photos)
+                                {
+                                    var picked = newCheck.PhotoId == photo.Id;
+                                    var photoId = photo.Id;
+                                    <button type="button" class="photo-pick @(picked ? "picked" : null)"
+                                            aria-pressed="@(picked ? "true" : "false")" aria-label="@Strings.NameCheck.PhotoAlt"
+                                            @onclick="() => newCheck.PhotoId = photoId">
+                                        <PhotoImage PhotoId="photoId" Alt="@Strings.NameCheck.PhotoAlt" />
+                                    </button>
+                                }
+                            </div>
+                        }
+                        <div class="chip-row mt-2">
+                            <button type="button" class="chip @(newCheck.PhotoId is null ? "picked" : null)"
+                                    aria-pressed="@(newCheck.PhotoId is null ? "true" : "false")" @onclick="() => newCheck.PhotoId = null">@Strings.NameCheck.NoPhoto</button>
+                        </div>
+                        <div class="form-text">@Strings.NameCheck.PhotoHint</div>
+                    </div>
+                    <div class="form-text">@Strings.NameCheck.FormHint</div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary" disabled="@busy">@Strings.Common.Save</button>
+                        <button type="button" class="btn btn-link" @onclick="CloseForm">@Strings.Common.Cancel</button>
+                    </div>
+                </fieldset>
+            </EditForm>
+        }
+        else if (shown.NeedsChecking && CanEdit)
+        {
+            <button type="button" class="btn btn-link btn-sm link-action name-check-open" @onclick="OpenFormAsync">@Strings.NameCheck.Link</button>
+        }
+
+        @if (shown.Checks.Count > 0)
+        {
+            @* Every check, the latest first, so a name checked twice keeps both and the evidence stays with it *@
+            <details class="name-check-history">
+                <summary>@F(Strings.NameCheck.AllChecks, shown.Checks.Count)</summary>
+                <ul class="name-check-rows">
+                    @foreach (var check in shown.Checks)
+                    {
+                        <li class="name-check-row" @key="check.Id">
+                            <span class="name-check-when">@Labels.Date(check.CheckedOn) · @HowLabel(check.KnownHow)</span>
+                            @if (check.PhotoId is { } evidence && photos.Any(photo => photo.Id == evidence))
+                            {
+                                <PhotoImage PhotoId="evidence" Alt="@Strings.NameCheck.PhotoAlt" Class="name-check-thumb" />
+                            }
+                            else if (check.PhotoId is not null)
+                            {
+                                <span class="name-check-gone">@Strings.NameCheck.EvidenceGone</span>
+                            }
+                        </li>
+                    }
+                </ul>
+            </details>
+        }
+    </section>
+}
+
+@code {
+    /// <summary>The plant whose name is checked.</summary>
+    [Parameter, EditorRequired]
+    public Guid PlantId { get; set; }
+
+    /// <summary>Whether the person may add a check, which a reader may not.</summary>
+    [Parameter]
+    public bool CanEdit { get; set; }
+
+    private NameCheckHistory? history;
+    private IReadOnlyList<Photo> photos = [];
+    private NameCheckDraft? draft;
+    private List<string> errors = [];
+    private string? message;
+    private bool busy;
+    private bool formOpen;
+    private Guid loadedFor;
+    private bool loaded;
+    private int loadGeneration; // bumped on every load, so one that finishes late is dropped
+
+    private DateOnly Today => Time.Today();
+
+    private string TodayText => Today.ToString("yyyy-MM-dd");
+
+    /// <summary>
+    /// Opens the form for a new check, for the link that follows a logged flowering. The checks and the
+    /// photos are read again first, so a photo added since the page opened can be picked. Nothing happens
+    /// for a name that isn't unsure any more, or for someone who may not change the plant.
+    /// </summary>
+    public async Task OpenFormAsync()
+    {
+        if (!CanEdit)
+            return;
+
+        await LoadAsync();
+        if (history is not { NeedsChecking: true })
+            return;
+
+        draft = new NameCheckDraft { Day = Today };
+        errors = [];
+        message = null;
+        formOpen = true;
+        StateHasChanged();
+    }
+
+    /// <summary>Reads the checks again, for the page after a sync or a change made elsewhere.</summary>
+    public async Task ReloadAsync()
+    {
+        message = null;
+        await LoadAsync();
+        // Called from the page, whose render doesn't redraw the panel when its parameters stay the same
+        StateHasChanged();
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // A link from one plant to another reuses the page, so nothing half filled in carries over
+        if (loaded && loadedFor == PlantId)
+            return;
+
+        loadedFor = PlantId;
+        loaded = false;
+        history = null;
+        CloseForm();
+        message = null;
+        await LoadAsync();
+        loaded = true;
+    }
+
+    private async Task LoadAsync()
+    {
+        var gen = ++loadGeneration;
+        var plantId = PlantId;
+        var found = await NameChecks.GetHistoryAsync(plantId);
+        var all = found.NeedsChecking || found.Checks.Any(check => check.PhotoId.HasValue)
+            ? await PhotoRepository.GetForAsync(plantId)
+            : [];
+        if (gen != loadGeneration)
+            return;
+
+        history = found;
+        // Only an own photo of this plant is evidence, so a reference photo or a cuttings photo is never offered
+        photos = [.. all.Where(photo => !photo.IsReference && photo.SubjectType == SubjectType.Plant)];
+    }
+
+    private void CloseForm()
+    {
+        formOpen = false;
+        draft = null;
+        errors = [];
+    }
+
+    private async Task SaveAsync()
+    {
+        if (busy || !CanEdit || draft is not { } newCheck || history is null)
+            return;
+
+        errors = [];
+        message = null;
+        if (newCheck.Day is null)
+            errors = [Strings.NameCheck.DayNeeded];
+        else if (newCheck.Day > Today)
+            errors = [Strings.NameCheck.DayFuture];
+
+        if (errors.Count > 0)
+            return;
+
+        busy = true;
+        try
+        {
+            var check = await NameChecks.AppendAsync(PlantId, newCheck.Day.GetValueOrDefault(), newCheck.How, newCheck.PhotoId);
+            if (draft != newCheck)
+                return;
+            // The photo was picked from this plant's own photos, so it only goes when it was removed meanwhile
+            if (newCheck.PhotoId is not null && check.PhotoId is null)
+                message = Strings.NameCheck.EvidenceLeftOff;
+            draft = null;
+            formOpen = false;
+            await LoadAsync();
+        }
+        catch (InvalidOperationException)
+        {
+            // Either the plant was changed elsewhere so its name is no longer unsure, or the save itself
+            // failed. What the checks say now tells the two apart.
+            var now = await NameChecks.GetHistoryAsync(PlantId);
+            if (now.NeedsChecking)
+            {
+                errors = [Strings.NameCheck.SaveFailed];
+            }
+            else
+            {
+                // The panel keeps reading as it did until the page reloads, so what happened can still be read
+                formOpen = false;
+                draft = null;
+                errors = [Strings.NameCheck.NameChanged];
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Saving a name check failed");
+            errors = [Strings.NameCheck.SaveFailed];
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    /// <summary>How a check was made, as a line reads it. One nobody said, or one this version doesn't know, reads as Other.</summary>
+    private static string HowLabel(string? how) => how switch
+    {
+        NameCheckHow.SellerTag => Strings.NameCheck.HowSellerTag,
+        NameCheckHow.SocietyList => Strings.NameCheck.HowSocietyList,
+        NameCheckHow.Key => Strings.NameCheck.HowKey,
+        NameCheckHow.Person => Strings.NameCheck.HowPerson,
+        _ => Strings.NameCheck.HowOther
+    };
+
+    /// <summary>What the form holds before a check is saved. The day starts at today and the way at the seller's tag.</summary>
+    private sealed class NameCheckDraft
+    {
+        public DateOnly? Day { get; set; }
+        public string How { get; set; } = NameCheckHow.SellerTag;
+        public Guid? PhotoId { get; set; }
+    }
+}
