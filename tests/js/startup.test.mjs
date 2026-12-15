@@ -58,7 +58,7 @@ function visit(path, {
     const window = {
         addEventListener() {},
         matchMedia,
-        stiklingLanguage: { stripAddress: () => calls.push("strip") }
+        stiklingLanguage: { opening: () => calls.push("opening"), stripAddress: () => calls.push("strip") }
     };
     const navigator = {
         serviceWorker: {
@@ -106,7 +106,7 @@ function visit(path, {
     return { calls, button, loading, history, opened, startOptions: () => startOptions };
 }
 
-const boot = ["download", "strip", "start", ["service-worker.js", "none"]];
+const boot = ["opening", "download", "strip", "start", ["service-worker.js", "none"]];
 
 test("the front page stays put until Open starts the download", async () => {
     for (const path of ["/", "/da/?from=search"]) {

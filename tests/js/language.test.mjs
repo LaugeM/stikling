@@ -145,16 +145,36 @@ test("the static page's own language is protected while it is still static", () 
     assert.equal(protectedFrom(chosen.html), true);
 });
 
-test("an English page is not locked for a browser that lacks English", () => {
-    const { language, html } = page({ at: "/", languages: ["da-DK"] });
+test("a static English page keeps its language and stays translatable for a Danish browser", () => {
+    const { html } = page({ at: "/", languages: ["da-DK"] });
 
     assert.equal(html.lang, "en");
     assert.equal(protectedFrom(html), false);
+});
 
-    // The app starts in Danish a moment later, so the browser is told then, and not before
-    language.stripAddress();
-    assert.equal(html.lang, "en");
-    assert.equal(protectedFrom(html), true);
+test("the page is set to the language the app will open in when the app starts downloading", () => {
+    for (const at of ["/", "/help", "/plants/3"]) {
+        const { language, html } = page({ at, languages: ["da-DK"] });
+
+        language.opening();
+        assert.equal(html.lang, "da");
+        assert.equal(protectedFrom(html), true);
+
+        language.stripAddress();
+        assert.equal(html.lang, "da");
+        assert.equal(protectedFrom(html), true);
+    }
+});
+
+test("starting the app leaves the language alone when one is chosen or the browser's isn't offered", () => {
+    const chosen = page({ at: "/", languages: ["da-DK"], chosen: "en" });
+    chosen.language.opening();
+    assert.equal(chosen.html.lang, "en");
+
+    const other = page({ at: "/", languages: ["de-DE"] });
+    other.language.opening();
+    assert.equal(other.html.lang, "en");
+    assert.equal(protectedFrom(other.html), false);
 });
 
 test("an English page stays translatable for a browser the app has no language for", () => {
