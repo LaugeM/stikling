@@ -27,6 +27,7 @@ public class StiklingDbContext(DbContextOptions<StiklingDbContext> options) : Db
 
     public DbSet<CalendarFeed> CalendarFeeds => Set<CalendarFeed>();
     public DbSet<McpGrant> McpGrants => Set<McpGrant>();
+    public DbSet<McpReceipt> McpReceipts => Set<McpReceipt>();
 
     /// <summary>
     /// Locks the collection's row until the end of the transaction, so changes to one collection
@@ -275,6 +276,17 @@ public class StiklingDbContext(DbContextOptions<StiklingDbContext> options) : Db
             grant.HasOne<Person>().WithOne().HasForeignKey<McpGrant>(g => g.PersonId).OnDelete(DeleteBehavior.Cascade);
             // No key to the collection: deleting an account deletes its collections before the person. A grant
             // on a collection that is gone, or that the person is no longer in, finds no rights and reads nothing
+        });
+
+        model.Entity<McpReceipt>(receipt =>
+        {
+            receipt.HasKey(r => r.Id);
+            receipt.Property(r => r.Tool).HasMaxLength(McpReceipt.ToolLength);
+            receipt.Property(r => r.RequestHash).HasMaxLength(McpReceipt.HashLength).IsUnicode(false);
+            // A person's writes in the last minutes or today
+            receipt.HasIndex(r => new { r.PersonId, r.CreatedAt });
+            receipt.HasOne<Person>().WithMany().HasForeignKey(r => r.PersonId).OnDelete(DeleteBehavior.Cascade);
+            // No key to the collection, for the same reason as on the grant
         });
 
         model.Entity<IdentificationUse>(use =>

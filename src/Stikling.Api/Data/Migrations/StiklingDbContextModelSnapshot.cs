@@ -314,6 +314,43 @@ namespace Stikling.Api.Data.Migrations
                     b.ToTable("McpGrants");
                 });
 
+            modelBuilder.Entity("Stikling.Api.Data.McpReceipt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CollectionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Records")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RequestHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<string>("Tool")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PersonId", "CreatedAt");
+
+                    b.ToTable("McpReceipts");
+                });
+
             modelBuilder.Entity("Stikling.Api.Data.Membership", b =>
                 {
                     b.Property<Guid>("CollectionId")
@@ -823,6 +860,15 @@ namespace Stikling.Api.Data.Migrations
                     b.HasOne("Stikling.Api.Data.Person", null)
                         .WithOne()
                         .HasForeignKey("Stikling.Api.Data.McpGrant", "PersonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Stikling.Api.Data.McpReceipt", b =>
+                {
+                    b.HasOne("Stikling.Api.Data.Person", null)
+                        .WithMany()
+                        .HasForeignKey("PersonId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

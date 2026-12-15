@@ -15,6 +15,7 @@ public static class McpEndpoints
     public static IServiceCollection AddStiklingMcp(this IServiceCollection services, IConfiguration config)
     {
         services.AddScoped<CollectionWriter>();
+        services.AddScoped<McpReceipts>();
         services.AddMcpServer(server => server.ServerInfo = new() { Name = "Stikling", Version = "1.0.0" })
             .WithHttpTransport(options => options.Stateless = true)
             .WithTools<StiklingTools>();
