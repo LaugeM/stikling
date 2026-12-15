@@ -25,7 +25,7 @@ public static class McpAccess
     /// <summary>Lets the tools read plants and care.</summary>
     public const string ReadScope = "plants:read";
 
-    /// <summary>Lets the tools add care entries. No tool uses it yet.</summary>
+    /// <summary>Lets the tools add care entries and pest treatments. Each tool that writes checks it, through <see cref="McpGrants.FindForWritingAsync"/>.</summary>
     public const string AppendScope = "care:append";
 
     public static IServiceCollection AddMcpAccess(this IServiceCollection services)

@@ -14,9 +14,25 @@ public sealed record McpCaller(Guid PersonId, Guid CollectionId, TimeProvider Ti
 /// gets one for the collection they own, if they own exactly one. A grant that has been turned off stays
 /// off and is never made again.
 /// </summary>
-public sealed class McpGrants(StiklingDbContext db, CurrentPerson current, TimeProvider clock)
+public sealed class McpGrants(StiklingDbContext db, CurrentPerson current, IHttpContextAccessor http, TimeProvider clock)
 {
     public const string DefaultTimeZone = "Europe/Copenhagen";
+
+    /// <summary>What a tool that adds records answers when the token wasn't given <see cref="McpAccess.AppendScope"/>.</summary>
+    public const string NoAppendScope =
+        "This connection to Stikling may only read. To add care, disconnect Stikling, connect it again and allow it to add care.";
+
+    /// <summary>
+    /// As <see cref="FindAsync"/>, for a tool that adds records: the token also has to hold
+    /// <see cref="McpAccess.AppendScope"/>. The policy on <c>/mcp</c> only needs the read scope, so each
+    /// tool that writes asks for this, and nothing is read before the scope is checked.
+    /// </summary>
+    public async Task<(McpCaller? Caller, string? Problem)> FindForWritingAsync()
+    {
+        if (http.HttpContext?.User is not { } user || !McpAccess.HasScope(user, McpAccess.AppendScope))
+            return (null, NoAppendScope);
+        return await FindAsync();
+    }
 
     /// <summary>The caller, or why they can't use the tools: a sentence the tool hands back.</summary>
     public async Task<(McpCaller? Caller, string? Problem)> FindAsync()

@@ -51,6 +51,7 @@ If they signed up with Google, Facebook or Discord and lost that account, they c
 
    -- The connector for ChatGPT and Claude
    SELECT * FROM McpGrants WHERE PersonId = @person;
+   SELECT * FROM McpReceipts WHERE PersonId = @person;
 
    -- Only there once the account is deleted: the Clerk id and when
    SELECT * FROM DeletedAccounts WHERE ClerkUserId = @clerk;
