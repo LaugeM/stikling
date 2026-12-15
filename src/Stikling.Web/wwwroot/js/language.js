@@ -146,17 +146,20 @@
         protect(get() || expected() || document.documentElement.lang);
     }
 
-    window.stiklingLanguage = { get, set, browser, page, show: apply, stripAddress };
+    // Called when the app starts downloading, which is when it will open in the language it picks. Until then a
+    // static page keeps its own language and stays translatable. With no language chosen, a browser set to a language
+    // the app has gets the page set to it now, so the browser doesn't offer to translate it while the app downloads.
+    function opening() {
+        if (get()) return;
+        const code = expected();
+        if (code && code !== primary(document.documentElement.lang)) apply(code);
+    }
 
-    // Until the app opens, leave the static page translatable when the browser prefers another language the app
-    // doesn't have. When it has one (like Danish on the English start page), the app opens in that language, so the
-    // page is set to it now. Otherwise the browser offers to translate the page, and again on every reload.
+    window.stiklingLanguage = { get, set, browser, page, show: apply, stripAddress, opening };
+
+    // Until the app opens, leave the static page translatable when the browser prefers another language.
     const lang = document.documentElement.lang;
     const chosen = get();
     if (chosen) apply(chosen);
     else if (primary(browserList()[0]) === primary(lang)) protect(lang);
-    else {
-        const coming = expected();
-        if (coming && coming !== primary(lang)) apply(coming);
-    }
 })();

@@ -928,6 +928,8 @@
             startStikling();
 
             function startStikling() {
+                // The app is about to open: tell the browser the page's language now, not once the app is up
+                try { if (window.stiklingLanguage) window.stiklingLanguage.opening(); } catch (e) { }
                 var retryKey = "stikling-start-retry";
                 var fiveMinutes = 5 * 60 * 1000;
 
