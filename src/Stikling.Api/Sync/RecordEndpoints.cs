@@ -129,38 +129,21 @@ public static class RecordEndpoints
                     }
 
                     // Only once the deletion has won is it counted, below
-                    if (current is null)
+                    switch (RecordStore.Apply(db, collection, current, kind, stamp, data, caller.PersonId))
                     {
-                        db.Records.Add(new SyncedRecord
-                        {
-                            CollectionId = collectionId,
-                            Kind = kind,
-                            Id = stamp.Id,
-                            Version = ++collection.LastVersion,
-                            UpdatedAt = stamp.UpdatedAt,
-                            DeletedAt = stamp.DeletedAt,
-                            CreatedBy = caller.PersonId,
-                            Data = data,
-                        });
-                        Deleted(kind, stamp);
-                        continue;
+                        case RecordWrite.Added:
+                        case RecordWrite.Replaced:
+                            Deleted(kind, stamp);
+                            break;
+                        case RecordWrite.Older:
+                            newer.Add(new SyncRecord(current!.Kind, Parse(current.Data), current.CreatedBy));
+                            break;
+                        default:
+                            // Neither wins when it's the same version again, e.g. sent twice because an answer got lost.
+                            // A deletion sent again still clears what it left behind
+                            Deleted(kind, stamp);
+                            break;
                     }
-
-                    var here = new RecordStamp(current.Id, current.UpdatedAt, current.DeletedAt);
-                    if (SyncRules.Replaces(stamp, data, here, current.Data))
-                    {
-                        current.Version = ++collection.LastVersion;
-                        current.UpdatedAt = stamp.UpdatedAt;
-                        current.DeletedAt = stamp.DeletedAt;
-                        current.Data = data;
-                        Deleted(kind, stamp);
-                    }
-                    else if (SyncRules.Replaces(here, current.Data, stamp, data))
-                        newer.Add(new SyncRecord(current.Kind, Parse(current.Data), current.CreatedBy));
-                    else
-                        // Neither wins when it's the same version again, e.g. sent twice because an answer got lost.
-                        // A deletion sent again still clears what it left behind
-                        Deleted(kind, stamp);
                 }
 
                 void Deleted(string kind, RecordStamp stamp)
