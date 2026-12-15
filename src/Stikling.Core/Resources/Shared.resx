@@ -288,6 +288,14 @@
     <value>Plant</value>
     <comment>Under a tile of the swap picture: one plant.</comment>
   </data>
+  <data name="SwapReservedFor" xml:space="preserve">
+    <value>, reserved for {0}</value>
+    <comment>After a line of the shared swap list. {0} is who it is reserved for, like "Anna, Bo". Also under a tile of the swap picture.</comment>
+  </data>
+  <data name="SwapReservedNamePrice" xml:space="preserve">
+    <value>{0} ({1})</value>
+    <comment>Who something on the shared swap list is reserved for, with the price asked. {0} is the name, {1} the price as a number with no currency.</comment>
+  </data>
   <data name="YearFigureAdded_One" xml:space="preserve">
     <value>plant added</value>
     <comment>Caption under the number 1 on a card of the year picture.</comment>

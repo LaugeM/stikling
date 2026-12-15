@@ -16,6 +16,9 @@
 @inject ITimelineRepository TimelineRepository
 @inject SellerService SellerService
 @inject StockService StockService
+@inject CrossService Crosses
+@inject PollenService Pollens
+@inject IPromiseRepository PromiseRepository
 @inject TimeProvider Time
 
 <PageTitle>@Strings.Money.PageTitle</PageTitle>
@@ -128,6 +131,10 @@ else
         var sellers = await SellerService.GetSellersAsync();
         var stock = await StockService.GetAsync();
         var pots = (await PotRepository.GetAllAsync()).ToDictionary(p => p.Id);
+        // Seeds and pollen sold through a promise are named as their own pages name them
+        var book = await Crosses.GetBookAsync();
+        var lots = book.Lots.ToDictionary(lot => lot.Id, lot => book.LotView(lot).Title);
+        var pollens = (await Pollens.GetAllAsync()).ToDictionary(view => view.Pollen.Id, view => view.Title);
         var all = MoneySums.ByYear(
             await PlantRepository.GetAllAsync(),
             await OrderRepository.GetAllAsync(),
@@ -140,7 +147,14 @@ else
             order => sellers.For(order.SellerId, order.SellerName)?.Name,
             supplyId => stock.Find(supplyId)?.Name,
             potId => pots.TryGetValue(potId, out var pot) ? pot.DisplayName : null,
-            Labels.SoldInSavedLines());
+            Labels.SoldInSavedLines(),
+            await PromiseRepository.GetAllAsync(),
+            promise => promise.Of switch
+            {
+                PromiseOf.SeedLot => lots.GetValueOrDefault(promise.SubjectId),
+                PromiseOf.Pollen => pollens.GetValueOrDefault(promise.SubjectId),
+                _ => null
+            });
         years = all;
         var wanted = picked ?? Time.Today().Year;
         current = all.FirstOrDefault(y => y.Year == wanted) ?? all.FirstOrDefault();
@@ -163,6 +177,8 @@ else
         MoneyLink.Propagation => $"propagations/{line.LinkId}",
         MoneyLink.Order => $"orders/{line.LinkId}",
         MoneyLink.Supply => "stock",
+        MoneyLink.SeedLot => $"seedlots/{line.LinkId}",
+        MoneyLink.Pollen => $"pollen/{line.LinkId}/edit",
         _ => "shopping-list"
     };
 }

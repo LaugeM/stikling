@@ -41,6 +41,42 @@ public class SwapTilesTests
     }
 
     [Fact]
+    public void Reserved_cuttings_come_off_the_picture_and_a_fully_reserved_group_is_left_out()
+    {
+        var some = Cutting("carnosa", 3);
+        var all = Cutting("pubicalyx", 2);
+        Promise Reserve(Propagation p, int count, PromiseState state = PromiseState.Reserved) => new()
+        {
+            Of = PromiseOf.Propagation, SubjectId = p.Id, To = "Anna", Count = count, State = state, MadeOn = new DateOnly(2026, 11, 1)
+        };
+
+        var tiles = SwapTiles.For([], [some, all], null, false,
+            [Reserve(some, 1), Reserve(some, 1, PromiseState.Asked), Reserve(all, 2)]);
+
+        var tile = Assert.Single(tiles);
+        Assert.Equal("2 cuttings, rooted", tile.Detail);
+        Assert.DoesNotContain(tiles, t => t.Name.Contains("Anna") || t.Detail.Contains("Anna"));
+        Assert.Equal(3, some.SpareCount);
+    }
+
+    [Fact]
+    public void A_whole_plant_reserved_for_someone_is_never_drawn()
+    {
+        var reserved = new Plant { Nickname = "Fern", Genus = "Asplenium", Spare = SpareMark.UpForSwap };
+        var free = new Plant { Nickname = "Aloe", Genus = "Aloe", Spare = SpareMark.UpForSwap };
+        Promise Promise(PromiseState state) => new()
+        {
+            Of = PromiseOf.Plant, SubjectId = reserved.Id, To = "Anna", Price = 30, State = state, MadeOn = new DateOnly(2026, 11, 1)
+        };
+
+        var tiles = SwapTiles.For([reserved, free], [], null, false, [Promise(PromiseState.Reserved)]);
+        var asked = SwapTiles.For([reserved, free], [], null, false, [Promise(PromiseState.Asked)]);
+
+        Assert.Equal(["Aloe"], tiles.Select(t => t.Name));
+        Assert.Equal(2, asked.Count);
+    }
+
+    [Fact]
     public void Plants_with_the_same_name_are_counted()
     {
         var tiles = SwapTiles.For([Offered("Fern", SpareMark.UpForSwap), Offered("Fern", SpareMark.UpForSwap)], [], null, false);

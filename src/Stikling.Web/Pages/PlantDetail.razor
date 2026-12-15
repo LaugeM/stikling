@@ -894,6 +894,9 @@ else
                 </section>
                 }
 
+                <PromisesCard @ref="promisesCard" Of="PromiseOf.Plant" SubjectId="plant.Id" AsksCount="false"
+                              ShowWhenEmpty="@plant.IsOffered" Changed="LoadAsync" />
+
                 <FilesCard SubjectType="FileSubject.Plant" SubjectId="plant.Id" CanEdit="Access.CanEdit" InputId="@filesInputId" OnPicked="() => { more = More.None; detailsOpen = true; }" />
             </div>
 
@@ -1738,6 +1741,12 @@ else
                     </div>
                     <div class="form-text">@Html(Strings.PlantDetail.SwapHint, Link("swap", Strings.PlantDetail.SwapHintLink))</div>
                 </div>
+                <IfCan Edit>
+                    <button type="button" class="sheet-action promise-row" @onclick="OpenPromiseFormAsync">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Sprout</svg>
+                        <span class="sheet-action-text"><b>@Strings.Promises.Add</b><small>@Strings.Promises.MenuHint</small></span>
+                    </button>
+                </IfCan>
                 <div class="form-actions">
                     <button type="button" class="btn btn-link" @onclick="() => more = More.Menu">@Strings.Common.Back</button>
                 </div>
@@ -2157,6 +2166,7 @@ else
     // A cover that is a reference photo shows as no cover. The plant itself isn't changed.
     private Guid? ShownCover => Covers.Shown(plant?.CoverPhotoId);
     private EntryComposer? composer;
+    private PromisesCard? promisesCard;
     private bool googleOn;
     private bool photoChoice;
     private Timeline? timeline;
@@ -3337,6 +3347,15 @@ else
     {
         confirmDelete = false;
         more = what;
+    }
+
+    // The promise row of the swapping sheet: it drops the sheet and opens the form on the page under it
+    private async Task OpenPromiseFormAsync()
+    {
+        more = More.None;
+        detailsOpen = true;
+        if (promisesCard is { } card)
+            await card.OpenFormFromMenuAsync();
     }
 
     // The Share row of the dots menu, for those who can't open the list of ways to share

@@ -66,6 +66,17 @@
     color: var(--pa-green-dark);
 }
 
+/* The count box of a line everything is reserved from, where a number would say nothing */
+.day-thumb .all-reserved {
+    padding: 0 0.15rem;
+    font-family: var(--pa-font-display);
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--pa-green-dark);
+    text-align: center;
+}
+
 /* The page's main action and the choices on the convert panel are full-size tap targets */
 .swap-share,
 .swap-choice {

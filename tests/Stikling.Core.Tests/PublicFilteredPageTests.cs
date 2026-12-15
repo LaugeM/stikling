@@ -1,5 +1,6 @@
 using Stikling.Core.Compare;
 using Stikling.Core.Models;
+using Stikling.Core.Plants;
 using Stikling.Core.Sharing;
 
 namespace Stikling.Core.Tests;
@@ -111,6 +112,39 @@ public class PublicFilteredPageTests
         var cutting = Assert.Single(subjects.Cuttings);
         Assert.Equal((spare.Id, 2, PropagationStage.Rooted), (cutting.Id, cutting.SpareCount, cutting.Stage));
         Assert.NotNull(cutting.Caption);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Public_swap_lists_only_offer_what_is_left_and_keep_the_promise_private(bool filtered)
+    {
+        var plant = APlant("Palm", change: p => p.Spare = SpareMark.UpForSwap);
+        var free = APlant("Aloe", change: p => p.Spare = SpareMark.UpForSwap);
+        var cutting = ACutting("Hoya", change: p => { p.InitialCount = 3; p.SpareCount = 3; });
+        var allReserved = ACutting("Pothos", change: p => { p.InitialCount = 1; p.SpareCount = 1; });
+        var settings = For(PublicPageFilterKind.Swap);
+        if (!filtered)
+            settings = settings with { Filter = null, ShowSwap = true };
+
+        var subjects = PublicCollectionPage.Subjects(settings, [plant, free], [cutting, allReserved], [],
+        [
+            new Promise { Of = PromiseOf.Plant, SubjectId = plant.Id, To = "Anna", MadeOn = Today },
+            new Promise { Of = PromiseOf.Propagation, SubjectId = cutting.Id, To = "Anna", Count = 2, Price = 73.25m, MadeOn = Today },
+            new Promise { Of = PromiseOf.Propagation, SubjectId = allReserved.Id, To = "Bo", Count = 1, MadeOn = Today },
+            new Promise { Of = PromiseOf.Propagation, SubjectId = cutting.Id, To = "Clara", Count = 1, State = PromiseState.Asked, MadeOn = Today }
+        ]);
+
+        var offers = filtered ? [.. subjects.Plants, .. subjects.Cuttings] : subjects.Swap;
+        var offer = Assert.Single(offers, s => s.Type == SubjectType.Propagation);
+        Assert.Equal(cutting.Id, offer.Id);
+        Assert.Equal(1, offer.SpareCount);
+        Assert.Equal(["Aloe"], offers.Where(s => s.Type == SubjectType.Plant).Select(s => s.Name));
+        var json = System.Text.Json.JsonSerializer.Serialize(offers);
+        Assert.DoesNotContain("Anna", json);
+        Assert.DoesNotContain("Bo", json);
+        Assert.DoesNotContain("73.25", json);
+        Assert.Equal(3, cutting.SpareAvailable);
     }
 
     [Fact]

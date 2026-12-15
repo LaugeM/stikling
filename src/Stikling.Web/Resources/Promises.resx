@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Heading" xml:space="preserve">
+    <value>Promised and reserved</value>
+    <comment>Heading over the promises of a plant, a cutting, a seed lot or some pollen, on its page.</comment>
+  </data>
+  <data name="EmptyHint" xml:space="preserve">
+    <value>Nothing is promised yet.</value>
+    <comment>One short line under the heading when nothing is promised to anyone.</comment>
+  </data>
+  <data name="Add" xml:space="preserve">
+    <value>Promise to someone</value>
+    <comment>Button that opens the form for a new promise.</comment>
+  </data>
+  <data name="FormHeading" xml:space="preserve">
+    <value>Promise to someone</value>
+    <comment>Title of the sheet that holds the form for a new or an edited promise.</comment>
+  </data>
+  <data name="MenuHint" xml:space="preserve">
+    <value>Held back for someone, so it comes off the swap list</value>
+    <comment>The line under the row of the plant's dots menu that opens the promise form.</comment>
+  </data>
+  <data name="To" xml:space="preserve">
+    <value>To</value>
+    <comment>Label of the field for who something is promised to, like "Anna".</comment>
+  </data>
+  <data name="HowMany" xml:space="preserve">
+    <value>How many</value>
+    <comment>Label of the field for how many cuttings, seeds or portions are promised.</comment>
+  </data>
+  <data name="CountCuttings_One" xml:space="preserve">
+    <value>1 cutting</value>
+    <comment>A promise of exactly one cutting.</comment>
+  </data>
+  <data name="CountCuttings_Other" xml:space="preserve">
+    <value>{0} cuttings</value>
+    <comment>A promise of more than one cutting. {0} is the number.</comment>
+  </data>
+  <data name="CountSeeds_One" xml:space="preserve">
+    <value>1 seed</value>
+    <comment>A promise of exactly one seed.</comment>
+  </data>
+  <data name="CountSeeds_Other" xml:space="preserve">
+    <value>{0} seeds</value>
+    <comment>A promise of more than one seed. {0} is the number.</comment>
+  </data>
+  <data name="CountPortions_One" xml:space="preserve">
+    <value>1 portion</value>
+    <comment>A promise of exactly one portion of pollen.</comment>
+  </data>
+  <data name="CountPortions_Other" xml:space="preserve">
+    <value>{0} portions</value>
+    <comment>A promise of more than one portion of pollen. {0} is the number.</comment>
+  </data>
+  <data name="Price" xml:space="preserve">
+    <value>Asking price</value>
+    <comment>Label of the field for what was asked for it, in the money of the hobby, with no currency.</comment>
+  </data>
+  <data name="PriceHint" xml:space="preserve">
+    <value>Leave it empty when it is a gift or a swap.</value>
+    <comment>Hint under the asking price. Money is the name of the page that adds up prices, so it is written without it here.</comment>
+  </data>
+  <data name="PriceLine" xml:space="preserve">
+    <value>asked {0}</value>
+    <comment>On a promise that has a price. {0} is the number, like "50".</comment>
+  </data>
+  <data name="State" xml:space="preserve">
+    <value>Where it stands</value>
+    <comment>Label over the three buttons that pick whether a promise is asked for, reserved or owed back.</comment>
+  </data>
+  <data name="Note" xml:space="preserve">
+    <value>Note</value>
+    <comment>Label of the note on a promise, and the word over it in the list.</comment>
+  </data>
+  <data name="HandOver" xml:space="preserve">
+    <value>Hand over</value>
+    <comment>Button that gives what was promised to whoever it was promised to.</comment>
+  </data>
+  <data name="Drop" xml:space="preserve">
+    <value>Drop</value>
+    <comment>Button that marks a promise as one that didn't happen.</comment>
+  </data>
+  <data name="HandOverQuestion" xml:space="preserve">
+    <value>Hand it over to {0}?</value>
+    <comment>Asked before giving what was promised away. {0} is who it was promised to, like "Anna".</comment>
+  </data>
+  <data name="TheyPaid" xml:space="preserve">
+    <value>They paid {0}</value>
+    <comment>Switch on the hand-over question, shown only when the promise has a price. {0} is the number, like "50".</comment>
+  </data>
+  <data name="PropHandOver" xml:space="preserve">
+    <value>This uses Gave some away: {0} come off what's left.</value>
+    <comment>On the hand-over question of a promise of cuttings. {0} is the number, and Gave some away is the name of the button on the propagation that gives cuttings away, so it is named, not quoted.</comment>
+  </data>
+  <data name="PlantHandOver" xml:space="preserve">
+    <value>The plant is marked given away or sold to {0}.</value>
+    <comment>On the hand-over question of a promise of a whole plant. {0} is who it is promised to.</comment>
+  </data>
+  <data name="LotHandOver" xml:space="preserve">
+    <value>The lot stays as it is. Only the promise moves.</value>
+    <comment>On the hand-over question of a promise of seeds or pollen, since what is left of it is kept on the lot itself.</comment>
+  </data>
+  <data name="DeleteConfirm" xml:space="preserve">
+    <value>Delete this promise?</value>
+    <comment>Asked before a promise is deleted.</comment>
+  </data>
+  <data name="SaveError" xml:space="preserve">
+    <value>Could not save: {0}</value>
+    <comment>Shown in the form when saving a promise fails. {0} is what went wrong.</comment>
+  </data>
+  <data name="SwapReservedFor" xml:space="preserve">
+    <value>Reserved for {0}</value>
+    <comment>Under a line of the Available for swap page. {0} is who it is held back for, like "Anna, Bo".</comment>
+  </data>
+  <data name="SwapAllReserved" xml:space="preserve">
+    <value>All reserved</value>
+    <comment>In the count box of a line of the Available for swap page when everything on it is held back for someone.</comment>
+  </data>
+  <data name="SwapShareDetails" xml:space="preserve">
+    <value>Say who it's reserved for and the price</value>
+    <comment>Switch in the sheet that shares the swap list as text. It adds the names and prices the list otherwise leaves out.</comment>
+  </data>
+  <data name="TodayHeading" xml:space="preserve">
+    <value>Rooted and reserved</value>
+    <comment>Heading of the section on Today that lists cuttings which have rooted and are promised to someone.</comment>
+  </data>
+  <data name="TodayLine" xml:space="preserve">
+    <value>Reserved for {0}, rooted, ready to hand over</value>
+    <comment>Under a cutting on Today that is promised to someone. {0} is who it is held back for, like "Anna".</comment>
+  </data>
+  <data name="PromisesOnToday" xml:space="preserve">
+    <value>Rooted reserved cuttings on Today</value>
+    <comment>Switch in Settings under What Today shows.</comment>
+  </data>
+  <data name="PromisesOnTodayHint" xml:space="preserve">
+    <value>A cutting promised to someone shows up on Today once it has roots, so it can be handed over.</value>
+    <comment>Hint under the switch that puts rooted cuttings promised to someone on Today.</comment>
+  </data>
+  <data name="PartlySaved" xml:space="preserve">
+    <value>The promise to {0} is marked handed over, but the cutting or the plant wasn't changed. Check its count and history before you change anything else.</value>
+    <comment>Shown on the promises card when a promise was saved as handed over but changing the cutting or the plant after it failed. {0} is who it was promised to.</comment>
+  </data>
+</root>

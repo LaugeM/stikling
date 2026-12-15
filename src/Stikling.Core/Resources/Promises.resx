@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ErrNeedsSubject" xml:space="preserve">
+    <value>A promise has to be of a plant, a cutting, a seed lot or some pollen.</value>
+    <comment>Error on the form for promising something to someone.</comment>
+  </data>
+  <data name="ErrNeedsTo" xml:space="preserve">
+    <value>Write who it is promised to.</value>
+    <comment>Error on the form for promising something to someone.</comment>
+  </data>
+  <data name="ErrToTooLong" xml:space="preserve">
+    <value>Who it is promised to can be at most 120 characters.</value>
+    <comment>Error on the form for promising something to someone.</comment>
+  </data>
+  <data name="ErrCount" xml:space="preserve">
+    <value>How many has to be at least 1.</value>
+    <comment>Error on the form for promising something to someone.</comment>
+  </data>
+  <data name="ErrPrice" xml:space="preserve">
+    <value>The price can't be negative.</value>
+    <comment>Error on the form for promising something to someone.</comment>
+  </data>
+  <data name="ErrNeedsDay" xml:space="preserve">
+    <value>Pick the day it was promised.</value>
+    <comment>Error on the form for promising something to someone.</comment>
+  </data>
+  <data name="ErrFuture" xml:space="preserve">
+    <value>The day can't be in the future.</value>
+    <comment>Error on the form for promising something to someone.</comment>
+  </data>
+  <data name="ErrNotOpen" xml:space="preserve">
+    <value>Only a promise that isn't kept yet can be handed over.</value>
+    <comment>Error when handing over a promise that was already handed over, sold or dropped.</comment>
+  </data>
+  <data name="ErrHandOverItself" xml:space="preserve">
+    <value>Hand the promise over instead of setting this state.</value>
+    <comment>Error when a page sets the state by hand that only handing the promise over can set.</comment>
+  </data>
+  <data name="StateAsked" xml:space="preserve">
+    <value>Asked</value>
+    <comment>Where a promise stands: someone asked for it, nothing is held back yet.</comment>
+  </data>
+  <data name="StateReserved" xml:space="preserve">
+    <value>Reserved</value>
+    <comment>Where a promise stands: held back for someone.</comment>
+  </data>
+  <data name="StateHandedOver" xml:space="preserve">
+    <value>Handed over</value>
+    <comment>Where a promise stands: it went to them, given or swapped.</comment>
+  </data>
+  <data name="StateSold" xml:space="preserve">
+    <value>Sold</value>
+    <comment>Where a promise stands: it went to them for the price.</comment>
+  </data>
+  <data name="StateOwedBack" xml:space="preserve">
+    <value>Owed back</value>
+    <comment>Where a promise stands: lent out, and some are to come back.</comment>
+  </data>
+  <data name="StateDropped" xml:space="preserve">
+    <value>Dropped</value>
+    <comment>Where a promise stands: it didn't happen.</comment>
+  </data>
+  <data name="StateUnknown" xml:space="preserve">
+    <value>Unknown</value>
+    <comment>Shown for a promise with a state a later version of the app wrote, which this one doesn't know.</comment>
+  </data>
+  <data name="ErrStale" xml:space="preserve">
+    <value>This promise was changed somewhere else. Open it again.</value>
+    <comment>Error when a promise was changed on another device or in another tab since this copy was read.</comment>
+  </data>
+  <data name="ErrSettled" xml:space="preserve">
+    <value>This promise is already settled.</value>
+    <comment>Error when a promise that was handed over, sold or dropped is edited or opened again.</comment>
+  </data>
+  <data name="ErrNotFound" xml:space="preserve">
+    <value>What was promised is gone.</value>
+    <comment>Error when the plant, cutting, seed lot or pollen a promise is of no longer exists.</comment>
+  </data>
+  <data name="ErrUsedUp" xml:space="preserve">
+    <value>There is nothing left of it.</value>
+    <comment>Error when what a promise is of has been given away, used up or has left the collection.</comment>
+  </data>
+  <data name="ErrAllReserved" xml:space="preserve">
+    <value>Everything left is reserved for someone else.</value>
+    <comment>Error when reserving or handing over something when other promises already hold back all that is left.</comment>
+  </data>
+  <data name="ErrOnlyLeft_One" xml:space="preserve">
+    <value>Only {0} is left that isn't reserved for someone else.</value>
+    <comment>Used for exactly 1. Error when more is promised than what is left after other reservations. {0} is the number left.</comment>
+  </data>
+  <data name="ErrOnlyLeft_Other" xml:space="preserve">
+    <value>Only {0} are left that aren't reserved for someone else.</value>
+    <comment>Used for any other number. Error when more is promised than what is left after other reservations. {0} is the number left.</comment>
+  </data>
+</root>

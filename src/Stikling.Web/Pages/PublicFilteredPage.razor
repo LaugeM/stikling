@@ -7,6 +7,7 @@
 @inject SyncRunner Sync
 @inject PublicPageService PublicPages
 @inject ShareCardService Cards
+@inject IPromiseRepository PromiseRepository
 @inject IPlantRepository PlantRepository
 @inject IPropagationRepository PropagationRepository
 @inject NavigationManager Nav
@@ -103,7 +104,7 @@ else if (PageId is null)
 
     @if (PublicPageFilter.Clean(kind, value) is { } picked)
     {
-        <p class="settings-hint pp-section">@ShowsNow(picked, plants, cuttings)</p>
+        <p class="settings-hint pp-section">@ShowsNow(picked, plants, cuttings, promises: promises)</p>
     }
 
     <div class="settings-actions">
@@ -122,7 +123,7 @@ else if (PublicPages.Filtered(PageId.Value) is not { Filter: { } filter } shown)
 }
 else
 {
-    <p class="settings-hint">@ShowsNow(filter, plants, cuttings, shown)</p>
+    <p class="settings-hint">@ShowsNow(filter, plants, cuttings, shown, promises)</p>
 
     <section class="pp-section" aria-labelledby="pp-address-label">
         <div class="pp-label" id="pp-address-label">@Strings.PublicPage.AddressLabel</div>
@@ -233,6 +234,7 @@ else
     private PublicPageFilterKind kind = PublicPageFilterKind.Genus;
     private string? value;
     private List<Plant> plants = [];
+    private IReadOnlyList<Promise> promises = [];
     private List<Propagation> cuttings = [];
     private List<string> genera = [];
     private List<string> tags = [];
@@ -293,6 +295,7 @@ else
     {
         plants = [.. await PlantRepository.GetAllAsync()];
         cuttings = [.. await PropagationRepository.GetAllAsync()];
+        promises = await PromiseRepository.GetAllAsync();
 
         var byName = StringComparer.Create(CultureInfo.CurrentCulture, ignoreCase: true);
         genera = [.. plants.Where(PublicCollectionPage.CouldShowPlant).Select(p => Stikling.Core.Models.PlantNames.Genus(p.Genus))
@@ -392,11 +395,12 @@ else
     /// What the page would show now, from the plants on this device, like "Shows 12 plants and 3 cuttings
     /// now", or that it is empty. The hidden list and the cuttings switch apply.
     /// </summary>
-    public static string ShowsNow(PublicPageFilter filter, IEnumerable<Plant> plants, IEnumerable<Propagation> cuttings, PublicPageInfo? page = null)
+    public static string ShowsNow(PublicPageFilter filter, IEnumerable<Plant> plants, IEnumerable<Propagation> cuttings, PublicPageInfo? page = null,
+        IEnumerable<Promise>? promises = null)
     {
         var settings = new PublicPageSettings(null, null, PublicPageLayout.Shelves, PublicPageOrder.Newest,
             page?.ShowPropagations ?? filter.HasCuttings, false, false, false, filter);
-        var subjects = PublicCollectionPage.Subjects(settings, plants, cuttings, []);
+        var subjects = PublicCollectionPage.Subjects(settings, plants, cuttings, [], promises);
         var plantCount = subjects.Plants.Count;
         var cuttingCount = subjects.Cuttings.Count;
         if (plantCount == 0 && cuttingCount == 0)

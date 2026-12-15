@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Heading" xml:space="preserve">
+    <value>Lovet og reserveret</value>
+  </data>
+  <data name="EmptyHint" xml:space="preserve">
+    <value>Der er ikke lovet noget endnu.</value>
+  </data>
+  <data name="Add" xml:space="preserve">
+    <value>Lov noget til nogen</value>
+  </data>
+  <data name="FormHeading" xml:space="preserve">
+    <value>Lov noget til nogen</value>
+  </data>
+  <data name="MenuHint" xml:space="preserve">
+    <value>Holdes tilbage til nogen og går fra byttelisten</value>
+  </data>
+  <data name="To" xml:space="preserve">
+    <value>Til hvem</value>
+  </data>
+  <data name="HowMany" xml:space="preserve">
+    <value>Hvor mange</value>
+  </data>
+  <data name="CountCuttings_One" xml:space="preserve">
+    <value>1 stikling</value>
+  </data>
+  <data name="CountCuttings_Other" xml:space="preserve">
+    <value>{0} stiklinger</value>
+  </data>
+  <data name="CountSeeds_One" xml:space="preserve">
+    <value>1 frø</value>
+  </data>
+  <data name="CountSeeds_Other" xml:space="preserve">
+    <value>{0} frø</value>
+  </data>
+  <data name="CountPortions_One" xml:space="preserve">
+    <value>1 portion</value>
+  </data>
+  <data name="CountPortions_Other" xml:space="preserve">
+    <value>{0} portioner</value>
+  </data>
+  <data name="Price" xml:space="preserve">
+    <value>Pris</value>
+  </data>
+  <data name="PriceHint" xml:space="preserve">
+    <value>Lad den stå tom hvis det er en gave eller en byttehandel.</value>
+  </data>
+  <data name="PriceLine" xml:space="preserve">
+    <value>pris {0}</value>
+  </data>
+  <data name="State" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Note" xml:space="preserve">
+    <value>Note</value>
+  </data>
+  <data name="HandOver" xml:space="preserve">
+    <value>Aflever</value>
+  </data>
+  <data name="Drop" xml:space="preserve">
+    <value>Opgiv</value>
+  </data>
+  <data name="HandOverQuestion" xml:space="preserve">
+    <value>Aflever den til {0}?</value>
+  </data>
+  <data name="TheyPaid" xml:space="preserve">
+    <value>Betalte {0}</value>
+  </data>
+  <data name="PropHandOver" xml:space="preserve">
+    <value>Det sker med Gav nogle væk: {0} går fra det der er tilbage.</value>
+  </data>
+  <data name="PlantHandOver" xml:space="preserve">
+    <value>Planten bliver markeret som givet væk eller solgt til {0}.</value>
+  </data>
+  <data name="LotHandOver" xml:space="preserve">
+    <value>Partiet bliver som det er. Kun løftet ændrer sig.</value>
+  </data>
+  <data name="DeleteConfirm" xml:space="preserve">
+    <value>Slet dette løfte?</value>
+  </data>
+  <data name="SaveError" xml:space="preserve">
+    <value>Kunne ikke gemme: {0}</value>
+  </data>
+  <data name="SwapReservedFor" xml:space="preserve">
+    <value>Reserveret til {0}</value>
+  </data>
+  <data name="SwapAllReserved" xml:space="preserve">
+    <value>Alt reserveret</value>
+  </data>
+  <data name="SwapShareDetails" xml:space="preserve">
+    <value>Skriv hvem det er reserveret til, og prisen</value>
+  </data>
+  <data name="TodayHeading" xml:space="preserve">
+    <value>Reserveret og har slået rødder</value>
+  </data>
+  <data name="TodayLine" xml:space="preserve">
+    <value>Reserveret til {0}, har slået rødder og er klar til at blive afleveret</value>
+  </data>
+  <data name="PromisesOnToday" xml:space="preserve">
+    <value>Reserverede stiklinger med rødder på I dag</value>
+  </data>
+  <data name="PromisesOnTodayHint" xml:space="preserve">
+    <value>En stikling der er lovet væk, dukker op på I dag når den har slået rødder, så du husker at aflevere den.</value>
+  </data>
+  <data name="PartlySaved" xml:space="preserve">
+    <value>Løftet til {0} er markeret som afleveret, men stiklingen eller planten blev ikke ændret. Tjek antallet og historikken før du ændrer mere.</value>
+  </data>
+</root>

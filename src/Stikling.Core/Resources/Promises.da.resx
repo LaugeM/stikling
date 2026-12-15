@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ErrNeedsSubject" xml:space="preserve">
+    <value>Et løfte skal gælde en plante, en stikling, et frøparti eller noget pollen.</value>
+  </data>
+  <data name="ErrNeedsTo" xml:space="preserve">
+    <value>Skriv hvem det er lovet til.</value>
+  </data>
+  <data name="ErrToTooLong" xml:space="preserve">
+    <value>Hvem det er lovet til kan højst være 120 tegn.</value>
+  </data>
+  <data name="ErrCount" xml:space="preserve">
+    <value>Antallet skal være mindst 1.</value>
+  </data>
+  <data name="ErrPrice" xml:space="preserve">
+    <value>Prisen kan ikke være negativ.</value>
+  </data>
+  <data name="ErrNeedsDay" xml:space="preserve">
+    <value>Vælg den dag det blev lovet.</value>
+  </data>
+  <data name="ErrFuture" xml:space="preserve">
+    <value>Dagen kan ikke ligge i fremtiden.</value>
+  </data>
+  <data name="ErrNotOpen" xml:space="preserve">
+    <value>Du kan kun aflevere et løfte der ikke er indfriet endnu.</value>
+  </data>
+  <data name="ErrHandOverItself" xml:space="preserve">
+    <value>Aflever løftet i stedet for at sætte denne status.</value>
+  </data>
+  <data name="StateAsked" xml:space="preserve">
+    <value>Spurgt</value>
+  </data>
+  <data name="StateReserved" xml:space="preserve">
+    <value>Reserveret</value>
+  </data>
+  <data name="StateHandedOver" xml:space="preserve">
+    <value>Afleveret</value>
+  </data>
+  <data name="StateSold" xml:space="preserve">
+    <value>Solgt</value>
+  </data>
+  <data name="StateOwedBack" xml:space="preserve">
+    <value>Skal komme tilbage</value>
+  </data>
+  <data name="StateDropped" xml:space="preserve">
+    <value>Opgivet</value>
+  </data>
+  <data name="StateUnknown" xml:space="preserve">
+    <value>Ukendt</value>
+  </data>
+  <data name="ErrStale" xml:space="preserve">
+    <value>Løftet er blevet ændret et andet sted. Åbn det igen.</value>
+  </data>
+  <data name="ErrSettled" xml:space="preserve">
+    <value>Løftet er allerede afsluttet.</value>
+  </data>
+  <data name="ErrNotFound" xml:space="preserve">
+    <value>Det der er lovet væk, findes ikke længere.</value>
+  </data>
+  <data name="ErrUsedUp" xml:space="preserve">
+    <value>Der er ikke noget tilbage af det.</value>
+  </data>
+  <data name="ErrAllReserved" xml:space="preserve">
+    <value>Alt det der er tilbage, er reserveret til andre.</value>
+  </data>
+  <data name="ErrOnlyLeft_One" xml:space="preserve">
+    <value>Der er kun {0} tilbage som ikke er reserveret til andre.</value>
+  </data>
+  <data name="ErrOnlyLeft_Other" xml:space="preserve">
+    <value>Der er kun {0} tilbage som ikke er reserveret til andre.</value>
+  </data>
+</root>

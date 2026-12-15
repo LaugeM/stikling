@@ -103,6 +103,14 @@ public sealed class SettingsService(ISettingsRepository settings)
         await settings.SaveAsync(current);
     }
 
+    /// <summary>Sets whether the promises line shows on Today. Null until a promise is made.</summary>
+    public async Task SetPromisesOnTodayAsync(bool on)
+    {
+        var current = await GetAsync();
+        current.PromisesOnToday = on;
+        await settings.SaveAsync(current);
+    }
+
     public async Task SetGoodMonthsLineAsync(bool on)
     {
         var current = await GetAsync();
