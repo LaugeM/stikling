@@ -11,6 +11,7 @@ using Stikling.Api.Calendar;
 using Stikling.Api.Collections;
 using Stikling.Api.Data;
 using Stikling.Api.Identification;
+using Stikling.Api.Mcp;
 using Stikling.Api.Notifications;
 using Stikling.Api.People;
 using Stikling.Api.PlantFacts;
@@ -55,6 +56,8 @@ builder.Services.AddSingleton<InviteTokens>();
 
 builder.Services.AddClerkAuthentication();
 builder.Services.AddTestSignIn();
+builder.Services.AddMcpAccess();
+builder.Services.AddStiklingMcp(builder.Configuration);
 builder.Services.AddCollectionAuthorization();
 builder.Services.AddRequestLimits(builder.Configuration);
 // Every entry says how much room it takes (Size), and the cache stops at this many, so anonymous
@@ -192,6 +195,7 @@ app.MapNotifications();
 app.MapCalendar();
 app.MapPlantFacts();
 app.MapIdentification();
+app.MapStiklingMcp();
 
 app.Run();
 return 0;

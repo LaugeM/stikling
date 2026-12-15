@@ -26,6 +26,7 @@ public class StiklingDbContext(DbContextOptions<StiklingDbContext> options) : Db
     public DbSet<NotificationSchedule> NotificationSchedules => Set<NotificationSchedule>();
 
     public DbSet<CalendarFeed> CalendarFeeds => Set<CalendarFeed>();
+    public DbSet<McpGrant> McpGrants => Set<McpGrant>();
 
     /// <summary>
     /// Locks the collection's row until the end of the transaction, so changes to one collection
@@ -265,6 +266,15 @@ public class StiklingDbContext(DbContextOptions<StiklingDbContext> options) : Db
             feed.Property(f => f.TokenHash).HasColumnType("char(64)").IsFixedLength();
             feed.HasIndex(f => f.TokenHash).IsUnique();
             feed.HasOne<Person>().WithOne().HasForeignKey<CalendarFeed>(f => f.PersonId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        model.Entity<McpGrant>(grant =>
+        {
+            grant.HasKey(g => g.PersonId);
+            grant.Property(g => g.TimeZone).HasMaxLength(64);
+            grant.HasOne<Person>().WithOne().HasForeignKey<McpGrant>(g => g.PersonId).OnDelete(DeleteBehavior.Cascade);
+            // No key to the collection: deleting an account deletes its collections before the person. A grant
+            // on a collection that is gone, or that the person is no longer in, finds no rights and reads nothing
         });
 
         model.Entity<IdentificationUse>(use =>

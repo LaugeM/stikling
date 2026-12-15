@@ -62,6 +62,12 @@ public sealed class RequestLimitOptions
 
     /// <summary>How many more health checks that address gets each minute after that.</summary>
     public int HealthPerMinute { get; set; } = 60;
+
+    /// <summary>How many calls to /mcp one person can make at once. Each one reads the whole collection.</summary>
+    public int McpBurst { get; set; } = 30;
+
+    /// <summary>How many more calls to /mcp they get each minute after that.</summary>
+    public int McpPerMinute { get; set; } = 30;
 }
 
 /// <summary>
@@ -75,7 +81,7 @@ public sealed class RequestLimitOptions
 /// <item>The paths that cost more than most have a bucket of their own for each person, or for each
 /// address without a sign-in: the public share pages under /s, the plant facts (which ask other sites),
 /// calendar links and invites (where a wrong token still reads the database), the data download, plant
-/// identification and the health check (which asks the database). Signing in doesn't get around these.</item>
+/// identification, the connector at /mcp (which reads the whole collection) and the health check (which asks the database). Signing in doesn't get around these.</item>
 /// </list>
 /// The data download also has a limit on how many are written at the same time (<see cref="ExportPolicy"/>).
 /// <c>/health/live</c> isn't limited, since it answers without touching anything.
@@ -114,6 +120,7 @@ public static class RequestLimits
                         LimitedPath.Export => (options.ExportBurst, options.ExportPerMinute),
                         LimitedPath.Identify => (options.IdentifyBurst, options.IdentifyPerMinute),
                         LimitedPath.Health => (options.HealthBurst, options.HealthPerMinute),
+                        LimitedPath.Mcp => (options.McpBurst, options.McpPerMinute),
                         _ => (options.PublicBurst, options.PublicPerMinute),
                     };
 
@@ -158,6 +165,7 @@ public static class RequestLimits
         Export,
         Identify,
         Health,
+        Mcp,
     }
 
     private static RequestLimitOptions OptionsOf(HttpContext context) =>
@@ -178,6 +186,8 @@ public static class RequestLimits
             return LimitedPath.Export;
         if (path.StartsWithSegments("/identify"))
             return LimitedPath.Identify;
+        if (path.StartsWithSegments("/mcp"))
+            return LimitedPath.Mcp;
         if (string.Equals(path.Value?.TrimEnd('/'), "/health", StringComparison.OrdinalIgnoreCase))
             return LimitedPath.Health;
         return null;

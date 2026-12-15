@@ -49,6 +49,9 @@ If they signed up with Google, Facebook or Discord and lost that account, they c
    SELECT PersonId, FeedId, CollectionId, DaysJson, CreatedAt, UpdatedAt FROM CalendarFeeds WHERE PersonId = @person;
    SELECT * FROM IdentificationUses WHERE PersonId = @person;
 
+   -- The connector for ChatGPT and Claude
+   SELECT * FROM McpGrants WHERE PersonId = @person;
+
    -- Only there once the account is deleted: the Clerk id and when
    SELECT * FROM DeletedAccounts WHERE ClerkUserId = @clerk;
    ```

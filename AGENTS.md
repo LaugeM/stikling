@@ -24,6 +24,7 @@ Photos are resized, stored, read, and sent to and fetched from the API entirely 
 
 - **New kind of record** (a new IndexedDB store): follow every step in `docs/dev/new-record.md`. A missed step quietly leaves the records out of backups or sync.
 - **API or sync code** (`src/Stikling.Api`, `Core/Sync`, `SyncRunner`, how `db.js` saves records, or settings that differ between local and hosted): read `docs/dev/api.md` first.
+- **The MCP connector** (`src/Stikling.Api/Mcp`, `Core/Mcp`): read `docs/dev/mcp.md`.
 - **Sign-in, or testing while signed in**: read `docs/dev/sign-in.md`.
 - **Guides** (`/guides`, `GuideBook`, `Guides.resx`): read `docs/dev/guides.md`. A change to a guide is a change there too.
 - **Pages on other sites** (`OutsidePages`, `OutsideLinks`): read `docs/dev/outside-links.md`.

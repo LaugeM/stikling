@@ -84,6 +84,25 @@ public class AccountDeletionTests(ApiFactory api)
     }
 
     [Fact]
+    public async Task Deleting_an_account_removes_its_connector_grant()
+    {
+        var me = await SignIn();
+        await api.WithDbAsync(async db =>
+        {
+            db.McpGrants.Add(new McpGrant
+            {
+                PersonId = me.PersonId, CollectionId = me.CollectionId, TimeZone = "Europe/Copenhagen",
+                Enabled = true, CreatedAt = Monday, UpdatedAt = Monday,
+            });
+            await db.SaveChangesAsync();
+        });
+
+        Assert.Equal(HttpStatusCode.NoContent, (await me.Client.DeleteAsync("/me")).StatusCode);
+
+        await api.WithDbAsync(async db => Assert.False(await db.McpGrants.AnyAsync(g => g.PersonId == me.PersonId)));
+    }
+
+    [Fact]
     public async Task Deleting_an_account_erases_the_share_links_of_its_collection()
     {
         var me = await SignIn();
