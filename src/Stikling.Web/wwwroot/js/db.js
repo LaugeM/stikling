@@ -9,7 +9,7 @@
 const MAIN_DB = "stikling";
 const OPEN_KEY = "stikling-open-collection";
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const DB_VERSION = 40;
+const DB_VERSION = 41;
 
 // The stores the first version created. Later versions add theirs in their own
 // upgrade block below, so don't add to this list.
@@ -236,6 +236,10 @@ function openNamed(name) {
             if (event.oldVersion < 40) {
                 // Promises: a cutting, a plant, a seed lot or some pollen promised to someone, one record each
                 db.createObjectStore("promises", { keyPath: "id" });
+            }
+            if (event.oldVersion < 41) {
+                // Name checks: one record each time a plant's unsure name was checked, with how and the photo kept as evidence
+                db.createObjectStore("nameChecks", { keyPath: "id" });
             }
         };
 

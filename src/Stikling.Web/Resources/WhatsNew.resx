@@ -45,7 +45,7 @@
     <value>Stikling as an app you can install on Android.</value>
   </data>
   <data name="ComingNextRecords" xml:space="preserve">
-    <value>A note of when an unsure name was checked, and a note on protected species.</value>
+    <value>A note on protected plants in the swap list and the share text.</value>
   </data>
   <data name="ComingNextRootingTimes" xml:space="preserve">
     <value>How long cuttings of a kind usually take to root, until you have results of your own.</value>
@@ -580,6 +580,10 @@
   <data name="Dec2026PromisedReserved" xml:space="preserve">
     <value>Promise a cutting, a plant, a seed lot or some pollen to someone, with how many and an asking price if you want. A reserved cutting comes off the swap list, which says who it is for, and one that has roots shows up on Today so it doesn't get forgotten.</value>
     <comment>A line in What's new, December 2026. Links to the Available for swap page.</comment>
+  </data>
+  <data name="Dec2026NameChecked" xml:space="preserve">
+    <value>For names marked cf., aff. or sp., you can now record when and how you checked the name and add a photo. Every check stays on the plant's page.</value>
+    <comment>A line in What's new, December 2026.</comment>
   </data>
   <data name="Dec2026GerminationTests" xml:space="preserve">
     <value>Test a seed lot: sow a few seeds on damp paper and note how many came up. The lot keeps every test with its day, so you can see how the seed keeps from year to year, and the newest result shows in the list of seed lots.</value>

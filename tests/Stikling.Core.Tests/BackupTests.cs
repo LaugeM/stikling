@@ -215,12 +215,13 @@ public class BackupTests
             SavedViews = [new SavedView { Name = "Frost tender" }, new SavedView { DeletedAt = Now }],
             StocktakeEntries = [new StocktakeEntry { PlantId = Guid.NewGuid(), On = new DateOnly(2026, 11, 1), Answer = StocktakeAnswer.Here }, new StocktakeEntry { DeletedAt = Now }],
             GerminationTests = [new GerminationTest { SeedLotId = Guid.NewGuid(), TestedOn = new DateOnly(2026, 11, 1), Sown = 10, CameUp = 6 }, new GerminationTest { DeletedAt = Now }],
-            Promises = [new Promise { Of = PromiseOf.Propagation, SubjectId = Guid.NewGuid(), To = "Anna", MadeOn = new DateOnly(2026, 11, 1) }, new Promise { DeletedAt = Now }]
+            Promises = [new Promise { Of = PromiseOf.Propagation, SubjectId = Guid.NewGuid(), To = "Anna", MadeOn = new DateOnly(2026, 11, 1) }, new Promise { DeletedAt = Now }],
+            NameChecks = [new NameCheck { PlantId = Guid.NewGuid(), CheckedOn = new DateOnly(2026, 11, 1), How = NameCheckHow.Key }, new NameCheck { DeletedAt = Now }]
         };
 
         // The deleted plant is in the file, but it isn't something the restore brings back.
         // Spots aren't counted as rooms.
-        Assert.Equal(new BackupCounts(1, 0, 0, 2, 0, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1), data.Counts);
+        Assert.Equal(new BackupCounts(1, 0, 0, 2, 0, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1), data.Counts);
         Assert.Equal(BackupData.CurrentVersion, data.Version);
     }
 
@@ -267,6 +268,7 @@ public class BackupTests
         Assert.Empty(data.StocktakeEntries);
         Assert.Empty(data.GerminationTests);
         Assert.Empty(data.Promises);
+        Assert.Empty(data.NameChecks);
     }
 
     [Fact]
@@ -973,14 +975,14 @@ public class BackupTests
             "version,app,exportedAt,plants,propagations,propagationCareLogs,timeline,photos,careLogs,pestCases,pestTreatments,"
             + "pots,soilMixes,products,feeds,treatmentRecipes,places,settings,putOffs,growLights,receivedHistories,awayStretches,"
             + "sitterSheets,floweringMarks,problems,problemUpdates,wishes,sellers,ownCareKinds,careIntervals,treatmentPlans,"
-            + "ownFields,orders,orderItems,leaves,photoMarks,supplies,supplyEntries,shoppingItems,measurements,ownMeasureKinds,photoMarkups,placeReadings,nameNotes,files,crosses,seedLots,pollen,soilBatches,batchMixings,feedMixings,savedViews,stocktakeEntries,germinationTests,promises,counts",
+            + "ownFields,orders,orderItems,leaves,photoMarks,supplies,supplyEntries,shoppingItems,measurements,ownMeasureKinds,photoMarkups,placeReadings,nameNotes,files,crosses,seedLots,pollen,soilBatches,batchMixings,feedMixings,savedViews,stocktakeEntries,germinationTests,promises,nameChecks,counts",
             string.Join(",", json.RootElement.EnumerateObject().Select(p => p.Name)));
 
         Assert.Equal(
             "plants,propagations,entries,photos,careEntries,pestCases,treatments,pots,soilMixes,products,feeds,recipes,rooms,"
             + "settings,putOffs,growLights,receivedHistories,awayStretches,sitterSheets,propagationCareEntries,floweringMarks,"
             + "problems,problemUpdates,wishes,sellers,ownCareKinds,careIntervals,treatmentPlans,ownFields,orders,orderItems,"
-            + "leaves,photoMarks,supplies,supplyEntries,shoppingItems,measurements,ownMeasureKinds,photoMarkups,placeReadings,nameNotes,files,crosses,seedLots,pollen,soilBatches,batchMixings,feedMixings,savedViews,stocktakeEntries,germinationTests,promises",
+            + "leaves,photoMarks,supplies,supplyEntries,shoppingItems,measurements,ownMeasureKinds,photoMarkups,placeReadings,nameNotes,files,crosses,seedLots,pollen,soilBatches,batchMixings,feedMixings,savedViews,stocktakeEntries,germinationTests,promises,nameChecks",
             string.Join(",", json.RootElement.GetProperty("counts").EnumerateObject().Select(p => p.Name)));
     }
 }

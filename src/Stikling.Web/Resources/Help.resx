@@ -496,6 +496,14 @@
     <value>Yes. Open its page in the plant dictionary, or tap See it in the plant dictionary on a plant, and choose Add a note in the Yours card. A note on Hoya carnosa, like "mine like it tight", shows as a short line under the name on every plant of it. It belongs to your collection and follows your account to your other devices. Empty the box and save to remove it.</value>
     <comment>Answer to "Can I write a note on a genus, species or cultivar?" on the Help page.</comment>
   </data>
+  <data name="NameCheckQ" xml:space="preserve">
+    <value>Can I write down that I checked an unsure name?</value>
+    <comment>Question in the "Plants" part of the Help page, about a plant whose name is cf., aff. or sp.</comment>
+  </data>
+  <data name="NameCheckA1" xml:space="preserve">
+    <value>Yes. If the name includes cf., aff. or sp., tap &lt;em&gt;Check the name&lt;/em&gt; under the plant's name or after logging a flowering. Choose the date and how you checked the name. You can also pick one of your photos of the plant, such as a close-up of a flower. The latest check appears under the name. You can still see all your checks after you change the name.</value>
+    <comment>Answer to "Can I write down that I checked an unsure name?" on the Help page.</comment>
+  </data>
   <data name="RoomsSpotsWorkQ" xml:space="preserve">
     <value>How do rooms and spots work?</value>
     <comment>Question in the "Plants" part of the Help page.</comment>

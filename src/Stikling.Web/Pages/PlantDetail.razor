@@ -150,6 +150,7 @@ else
                             </a>
                         }
                     </div>
+                    <NameCheckPanel @ref="nameCheck" PlantId="plant.Id" CanEdit="Access.CanEdit" />
                     @if (plant.HowMany > 1)
                     {
                         <p class="profile-facts">@F(Strings.PlantDetail.HowManyInPot, plant.HowMany)</p>
@@ -1777,6 +1778,11 @@ else
 
             case More.Flowering when floweringSaved is not null:
                 <p class="mb-3" role="status">@floweringSaved</p>
+                @if (NeedsNameCheck && Access.CanEdit)
+                {
+                    @* A flowering is often what settles an unsure name, so the check is offered here too *@
+                    <button type="button" class="btn btn-link btn-sm link-action name-check-from-flowering" @onclick="OpenNameCheckAsync">@Strings.NameCheck.Link</button>
+                }
                 <div class="form-actions">
                     @if (googleOn)
                     {
@@ -2155,6 +2161,7 @@ else
     private void AddPot(Pot pot) => pots = [.. pots, pot];
     private bool scrollToFamily;
     private More more;
+    private NameCheckPanel? nameCheck;
     private int historyVersion;
     private int loadGeneration; // bumped on every parameter set, so a load that finishes late is dropped
 
@@ -2191,6 +2198,9 @@ else
     {
         historyVersion++;
         await RefreshGhostAsync();
+        // A new photo can be the evidence of a name check
+        if (nameCheck is not null)
+            await nameCheck.ReloadAsync();
     }
 
     // Closed without a shot: a sheet that was waiting for a retake comes back
@@ -2850,6 +2860,9 @@ else
             await ReloadFloweringAsync();
             await ReloadLeavesAsync();
             await ReloadProblemsAsync();
+            // The checks of an unsure name can come from another device too, so they follow a reload of the page
+            if (nameCheck is not null)
+                await nameCheck.ReloadAsync();
         }
     }
 
@@ -2981,6 +2994,17 @@ else
     {
         OpenFlowering();
         ShowPastForm();
+    }
+
+    /// <summary>Whether the plant's name is unsure, so another check of it makes sense.</summary>
+    private bool NeedsNameCheck => plant is not null && NameChecks.NeedsChecking(plant.NameQualifier);
+
+    // The check form sits under the plant's name, so the sheet closes and it opens there
+    private async Task OpenNameCheckAsync()
+    {
+        more = More.None;
+        if (nameCheck is not null)
+            await nameCheck.OpenFormAsync();
     }
 
     private void ShowPastForm()

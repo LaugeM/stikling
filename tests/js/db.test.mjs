@@ -344,7 +344,7 @@ test("a database from version 37 gets the stocktakeEntries store and keeps its s
     await db.get("plants", "x");
 
     const upgraded = fake.indexedDB.dbs.get("stikling");
-    assert.equal(upgraded.version, 40);
+    assert.equal(upgraded.version, 41);
     assert.ok([...upgraded.objectStoreNames].includes("stocktakeEntries"));
     assert.deepEqual(fake.storeData("stikling", "savedViews").get("kept"), { id: "kept", name: "Frost tender" });
 });
@@ -361,7 +361,7 @@ test("a database from version 38 gets the germinationTests store and keeps its s
     await db.get("plants", "x");
 
     const upgraded = fake.indexedDB.dbs.get("stikling");
-    assert.equal(upgraded.version, 40);
+    assert.equal(upgraded.version, 41);
     assert.ok([...upgraded.objectStoreNames].includes("germinationTests"));
     assert.ok([...upgraded.objectStoreNames].includes("stocktakeEntries"));
     assert.deepEqual(fake.storeData("stikling", "seedLots").get("kept"), { id: "kept", genus: "Hoya", sowBy: "2027-03-01" });
@@ -378,8 +378,25 @@ test("a database from version 39 gets the promises store and keeps its germinati
     await db.get("plants", "x");
 
     const upgraded = fake.indexedDB.dbs.get("stikling");
-    assert.equal(upgraded.version, 40);
+    assert.equal(upgraded.version, 41);
     assert.ok([...upgraded.objectStoreNames].includes("promises"));
     assert.ok([...upgraded.objectStoreNames].includes("germinationTests"));
     assert.deepEqual(fake.storeData("stikling", "germinationTests").get("kept"), { id: "kept", seedLotId: "lot", sown: 10, cameUp: 6 });
+});
+
+test("a database from version 40 gets the nameChecks store and keeps its promises", async () => {
+    const fake = install();
+    const seeded = fake.seed("stikling", 40);
+    seeded.createObjectStore("plants", { keyPath: "id" });
+    seeded.createObjectStore("promises", { keyPath: "id" });
+    fake.storeData("stikling", "promises").set("kept", { id: "kept", of: "Propagation", madeOn: "2026-11-01", to: "Anna" });
+    const db = await importFresh(DB, "upgrade-40-to-41");
+
+    await db.get("plants", "x");
+
+    const upgraded = fake.indexedDB.dbs.get("stikling");
+    assert.equal(upgraded.version, 41);
+    assert.ok([...upgraded.objectStoreNames].includes("nameChecks"));
+    assert.ok([...upgraded.objectStoreNames].includes("promises"));
+    assert.deepEqual(fake.storeData("stikling", "promises").get("kept"), { id: "kept", of: "Propagation", madeOn: "2026-11-01", to: "Anna" });
 });

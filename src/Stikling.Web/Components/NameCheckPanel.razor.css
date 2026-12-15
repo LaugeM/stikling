@@ -1,0 +1,52 @@
+/* The list of checks a plant's unsure name has had, folded under the line that says when it was last checked */
+.name-check-history {
+    margin-top: 0.5rem;
+}
+
+.name-check-history > summary {
+    min-height: 2.75rem;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    color: var(--pa-muted);
+    font-size: 0.9rem;
+}
+
+.name-check-rows {
+    display: grid;
+    gap: 0.4rem;
+    margin: 0.35rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.name-check-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.9rem;
+}
+
+.name-check-row ::deep .name-check-thumb {
+    flex: none;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 0.4rem;
+    object-fit: cover;
+}
+
+.name-check-gone {
+    color: var(--pa-muted);
+    font-size: 0.85rem;
+}
+
+/* The plant's own photos to choose as the evidence: the picked one is ringed */
+.name-check-photos .photo-pick {
+    padding: 0;
+    border: 2px solid transparent;
+    background: none;
+}
+
+.name-check-photos .photo-pick.picked {
+    border-color: var(--pa-green);
+}

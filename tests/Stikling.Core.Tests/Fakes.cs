@@ -1593,3 +1593,14 @@ internal sealed class FakeStocktakeRepository() : FakeRepository<StocktakeEntry>
             throw new InvalidOperationException("Invalid stocktake entry");
     }
 }
+
+internal sealed class FakeNameCheckRepository() : FakeRepository<NameCheck>(stampsDates: true), INameCheckRepository
+{
+    public Dictionary<Guid, NameCheck> Checks => Records;
+
+    protected override void Check(NameCheck check)
+    {
+        if (check.Validate(new DateOnly(2100, 1, 1)).Count > 0)
+            throw new InvalidOperationException("Invalid name check");
+    }
+}

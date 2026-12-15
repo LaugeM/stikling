@@ -40,7 +40,7 @@
     <value>Stikling som en app du kan installere på Android.</value>
   </data>
   <data name="ComingNextRecords" xml:space="preserve">
-    <value>En note om hvornår et usikkert navn blev tjekket og en note om fredede arter.</value>
+    <value>En note om fredede planter på byttelisten og i den tekst du deler.</value>
   </data>
   <data name="ComingNextRootingTimes" xml:space="preserve">
     <value>Hvor længe stiklinger af en slags plejer at være om at slå rødder indtil du har dine egne resultater.</value>
@@ -458,6 +458,9 @@
   </data>
   <data name="Dec2026PromisedReserved" xml:space="preserve">
     <value>Lov en stikling, en plante, et frøparti eller noget pollen væk til nogen, med hvor mange og en pris hvis du vil. En reserveret stikling går fra byttelisten, som siger hvem den er til, og en der har slået rødder, dukker op på I dag, så den ikke bliver glemt.</value>
+  </data>
+  <data name="Dec2026NameChecked" xml:space="preserve">
+    <value>Står der cf., aff. eller sp. i navnet, kan du nu notere hvornår og hvordan du tjekkede det, og tilføje et billede. Du kan se alle dine tjek på plantens side.</value>
   </data>
   <data name="Dec2026GerminationTests" xml:space="preserve">
     <value>Test et frøparti: Så et par frø på fugtigt papir, og skriv hvor mange der kom op. Partiet gemmer hver test med dagen, så du kan se hvordan frøene holder sig fra år til år, og det nyeste resultat står i listen over frøpartier.</value>

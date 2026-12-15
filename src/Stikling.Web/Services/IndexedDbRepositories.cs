@@ -377,3 +377,9 @@ public sealed class IndexedDbStocktakeRepository(IndexedDb db, TimeProvider time
 {
     protected override IReadOnlyList<string> Validate(StocktakeEntry entry) => entry.Validate(Today);
 }
+
+public sealed class IndexedDbNameCheckRepository(IndexedDb db, TimeProvider time)
+    : IndexedDbEntityRepository<NameCheck>(db, time, RecordKinds.NameChecks), INameCheckRepository
+{
+    protected override IReadOnlyList<string> Validate(NameCheck check) => check.Validate(Today);
+}

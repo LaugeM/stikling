@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Heading" xml:space="preserve">
+    <value>Navnetjek</value>
+  </data>
+  <data name="Link" xml:space="preserve">
+    <value>Tjek navnet</value>
+  </data>
+  <data name="Latest" xml:space="preserve">
+    <value>Sidst tjekket {0} · {1}</value>
+  </data>
+  <data name="Never" xml:space="preserve">
+    <value>Ikke tjekket endnu</value>
+  </data>
+  <data name="AllChecks" xml:space="preserve">
+    <value>Alle tjek ({0})</value>
+  </data>
+  <data name="EvidenceGone" xml:space="preserve">
+    <value>Billedet er der ikke længere</value>
+  </data>
+  <data name="HowSellerTag" xml:space="preserve">
+    <value>Sælgerens plantemærke</value>
+  </data>
+  <data name="HowSocietyList" xml:space="preserve">
+    <value>En liste fra en forening</value>
+  </data>
+  <data name="HowKey" xml:space="preserve">
+    <value>En bestemmelsesnøgle</value>
+  </data>
+  <data name="HowPerson" xml:space="preserve">
+    <value>En der kender planten</value>
+  </data>
+  <data name="HowOther" xml:space="preserve">
+    <value>Andet</value>
+  </data>
+  <data name="Day" xml:space="preserve">
+    <value>Dato for navnetjek</value>
+  </data>
+  <data name="DayNeeded" xml:space="preserve">
+    <value>Vælg den dag du tjekkede navnet.</value>
+  </data>
+  <data name="How" xml:space="preserve">
+    <value>Hvordan tjekkede du navnet?</value>
+  </data>
+  <data name="PhotoLabel" xml:space="preserve">
+    <value>Billede som bevis</value>
+  </data>
+  <data name="NoPhoto" xml:space="preserve">
+    <value>Intet billede</value>
+  </data>
+  <data name="PhotoAlt" xml:space="preserve">
+    <value>Et billede af planten</value>
+  </data>
+  <data name="PhotoHint" xml:space="preserve">
+    <value>Vælg fx et billede af blomsten eller undersiden af et blad.</value>
+  </data>
+  <data name="FormHint" xml:space="preserve">
+    <value>Navnet bliver, som det er. Hvert tjek gemmes.</value>
+  </data>
+  <data name="DayFuture" xml:space="preserve">
+    <value>Den dag er ikke kommet endnu.</value>
+  </data>
+  <data name="SaveFailed" xml:space="preserve">
+    <value>Tjekket kunne ikke gemmes.</value>
+  </data>
+  <data name="NameChanged" xml:space="preserve">
+    <value>Navnet er ikke længere usikkert, så der blev ikke gemt noget.</value>
+  </data>
+  <data name="EvidenceLeftOff" xml:space="preserve">
+    <value>Billedet er der ikke længere, så tjekket blev gemt uden det.</value>
+  </data>
+</root>

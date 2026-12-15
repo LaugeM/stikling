@@ -57,6 +57,8 @@ public abstract class PlantPageTestSupport : BunitContext, IAsyncLifetime
     private readonly InMemorySeedLots seedLotStore = new();
     private readonly InMemoryGerminationTests germinationTestStore = new();
     private readonly InMemoryPromises promiseStore = new();
+    private readonly InMemoryNameChecks nameCheckStore = new();
+    private readonly InMemoryPhotos photoStore = new();
 
     /// <summary>The clock the page gets: one fixed day, so "today" and "3 days ago" don't move between runs.</summary>
     protected static readonly TimeProvider Clock = new FixedTimeProvider(new DateTimeOffset(2026, 6, 15, 12, 0, 0, TimeSpan.Zero));
@@ -70,7 +72,7 @@ public abstract class PlantPageTestSupport : BunitContext, IAsyncLifetime
         var pageScripts = JSInterop.SetupModule("./js/page.js");
         pageScripts.Mode = JSRuntimeMode.Loose;
 
-        var photos = EmptyRepository.Of<IPhotoRepository>();
+        var photos = (IPhotoRepository)photoStore;
         var files = new DeviceFiles(JSInterop.JSRuntime);
         Services.AddSingleton(files);
         var settings = new SettingsService(EmptyRepository.Of<ISettingsRepository>());
@@ -149,6 +151,8 @@ public abstract class PlantPageTestSupport : BunitContext, IAsyncLifetime
         Services.AddSingleton(new SellerService(new EmptySellers(), plantStore, propagationStore));
         Services.AddSingleton(new OwnFieldService(EmptyRepository.Of<IOwnFieldRepository>(), plantStore));
         Services.AddSingleton(new NameNoteService(EmptyRepository.Of<INameNoteRepository>(), names));
+        Services.AddSingleton<INameCheckRepository>(nameCheckStore);
+        Services.AddSingleton(new NameCheckService(nameCheckStore, plantStore, photos, Clock));
         Services.AddSingleton(provider => new DictionaryService(names, plantStore, propagationStore,
             EmptyRepository.Of<IWishRepository>(),
             provider.GetRequiredService<NameNoteService>()));
@@ -186,6 +190,10 @@ public abstract class PlantPageTestSupport : BunitContext, IAsyncLifetime
         Services.AddSingleton(new PestCount(pestCaseStore, plantStore, problems));
 
         this.AddTileServices();
+
+        // The tile services register an empty photo repository after the test's own, so the photos of the
+        // test are put back for the page, which asks for them by their interface
+        Services.AddSingleton<IPhotoRepository>(photoStore);
     }
 
     public Task InitializeAsync() => Task.CompletedTask;
@@ -213,6 +221,12 @@ public abstract class PlantPageTestSupport : BunitContext, IAsyncLifetime
     /// <summary>The promises of the test.</summary>
     protected InMemoryPromises PromiseStore => promiseStore;
 
+    /// <summary>The checks of a plant's unsure name, as the page adds them.</summary>
+    protected InMemoryNameChecks NameCheckStore => nameCheckStore;
+
+    /// <summary>The photos of the test, which are the evidence a name check can keep.</summary>
+    protected InMemoryPhotos PhotoStore => photoStore;
+
     /// <summary>A player with full rights, so every action on the page shows.</summary>
     protected static MemberAccess Editor => MemberAccess.Full(Guid.NewGuid());
 
@@ -225,11 +239,18 @@ public abstract class PlantPageTestSupport : BunitContext, IAsyncLifetime
         });
 
     /// <summary>A room with a plant in it, which is all a page needs to draw.</summary>
-    protected async Task<Plant> AddPlantAsync(string nickname)
+    protected async Task<Plant> AddPlantAsync(string nickname, NameQualifier? qualifier = null)
     {
         var room = new Place { Name = "Living room" };
         await placeStore.SaveAsync(room);
-        var plant = new Plant { Nickname = nickname, Genus = "Monstera", Species = "deliciosa", PlaceId = room.Id };
+        var plant = new Plant
+        {
+            Nickname = nickname,
+            Genus = "Monstera",
+            Species = "deliciosa",
+            NameQualifier = qualifier,
+            PlaceId = room.Id
+        };
         await plantStore.SaveAsync(plant);
         return plant;
     }
@@ -399,6 +420,54 @@ public sealed class InMemoryGerminationTests : IGerminationTestRepository
         FailIfAsked();
         if (Tests.TryGetValue(id, out var test))
             test.DeletedAt = DateTimeOffset.UtcNow;
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>The checks of a plant's unsure name, stamped and checked on save like the app does.</summary>
+public sealed class InMemoryNameChecks : INameCheckRepository
+{
+    private DateTimeOffset clock = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
+
+    public Dictionary<Guid, NameCheck> Checks { get; } = [];
+
+    /// <summary>When set, the next save fails with this message, like a storage error would.</summary>
+    public string? FailNextWith { get; set; }
+
+    /// <summary>How many times the checks were read, so a test can wait for a panel that draws nothing to finish loading.</summary>
+    public int Reads { get; private set; }
+
+    public Task<IReadOnlyList<NameCheck>> GetAllAsync()
+    {
+        Reads++;
+        return Task.FromResult<IReadOnlyList<NameCheck>>([.. Checks.Values.Where(check => !check.IsDeleted)]);
+    }
+
+    public Task<NameCheck?> GetAsync(Guid id) =>
+        Task.FromResult(Checks.TryGetValue(id, out var check) && !check.IsDeleted ? check : null);
+
+    public Task SaveAsync(NameCheck check)
+    {
+        if (FailNextWith is { } message)
+        {
+            FailNextWith = null;
+            throw new InvalidOperationException(message);
+        }
+        if (check.Validate(new DateOnly(2100, 1, 1)).Count > 0)
+            throw new InvalidOperationException("Invalid name check");
+        // Each save a second after the last, so two checks of the same day keep the order they were made in
+        clock = clock.AddSeconds(1);
+        if (check.CreatedAt == default)
+            check.CreatedAt = clock;
+        check.UpdatedAt = clock;
+        Checks[check.Id] = check;
+        return Task.CompletedTask;
+    }
+
+    public Task DeleteAsync(Guid id)
+    {
+        if (Checks.TryGetValue(id, out var check))
+            check.DeletedAt = DateTimeOffset.UtcNow;
         return Task.CompletedTask;
     }
 }
