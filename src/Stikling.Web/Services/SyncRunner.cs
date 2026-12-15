@@ -27,7 +27,6 @@ public sealed class SyncRunner(
     LookService look,
     LanguageService language,
     DisplayPreferences display,
-    ErrorReports errorReports,
     ILogger<SyncRunner> logger,
     PlantNameService names,
     ShareLinkService shares,
@@ -606,7 +605,6 @@ public sealed class SyncRunner(
                 await look.ApplySavedAsync();
                 await language.ApplySavedAsync();
                 await display.ApplySavedAsync();
-                await errorReports.ApplySavedAsync();
                 names.SettingsChanged();
                 Received?.Invoke();
             }

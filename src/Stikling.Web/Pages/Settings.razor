@@ -9,7 +9,6 @@
 @inject PublicPageService PublicPages
 @inject LanguageService Language
 @inject DisplayPreferences Display
-@inject ErrorReports ErrorReports
 @inject RoomService RoomService
 @inject IPlantRepository Plants
 @inject DeviceFiles Files
@@ -508,14 +507,6 @@
             {
                 <p class="settings-hint" role="status">@numberingMessage</p>
             }
-            <div class="form-check form-switch mt-4">
-                <input class="form-check-input" type="checkbox" role="switch" id="error-reports"
-                       checked="@(!errorReportsOff)" @onchange="SetErrorReportsAsync" />
-                <label class="form-check-label" for="error-reports">@Strings.Settings.ErrorReports</label>
-            </div>
-            <p class="settings-hint">
-                @Strings.Settings.ErrorReportsHint <a href="privacy#error-reports">@Strings.Settings.ErrorReportsLink</a>
-            </p>
         </section>
 
         <section class="settings-group @Closed("about")" id="about">
@@ -709,7 +700,6 @@
     private bool accountChecking;
     private bool accountLoadStarted;
     private bool googlePhotos;
-    private bool errorReportsOff;
     private bool accountUnreachable;
     private bool accountHintRead;
 
@@ -741,7 +731,6 @@
         largeButtons = settings.LargeButtons;
         keepScreenOn = settings.KeepScreenOn ?? true;
         googlePhotos = settings.GooglePhotos;
-        errorReportsOff = settings.ErrorReportsOff;
         wateringReminder = settings.WateringReminder;
         emptyOuterPotMinutes = OuterPotReminders.WaitMinutes(settings);
         dailyRound = settings.DailyRound;
@@ -826,12 +815,6 @@
     {
         googlePhotos = e.Value is true;
         await SettingsService.SetGooglePhotosAsync(googlePhotos);
-    }
-
-    private async Task SetErrorReportsAsync(ChangeEventArgs e)
-    {
-        errorReportsOff = e.Value is not true;
-        await ErrorReports.SetOffAsync(errorReportsOff);
     }
 
     private async Task SetWateringReminderAsync(ChangeEventArgs e)

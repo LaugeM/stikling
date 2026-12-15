@@ -139,7 +139,7 @@
     <value>Sender appen noget, når noget går galt?</value>
   </data>
   <data name="AppSendAnythingWhenSomethingA1" xml:space="preserve">
-    <value>Ja. Når noget fejler, sender appen en kort fejlrapport til Sentry, så fejlen kan rettes uden at nogen behøver at skrive. Den fortæller hvad der fejlede, og hvor i koden. Den indeholder aldrig dine planter, noter eller billeder og har hverken IP-adresse eller konto med. Du kan slå det fra med Send fejlrapporter i Indstillinger, og &lt;a href="privacy#error-reports"&gt;siden om privatliv&lt;/a&gt; beskriver præcis hvad en rapport indeholder.</value>
+    <value>Nej. Appen sender ingen fejlrapporter og heller ikke andet om hvordan du bruger den. Hvis noget ikke virker, så fortæl mig det med Skriv til mig under dette svar eller i Indstillinger. Den udfylder appens version og din browser, og intet bliver sendt før du selv sender det. &lt;a href="privacy#error-reports"&gt;Siden om privatliv&lt;/a&gt; har mere.</value>
   </data>
   <data name="HappensIfClearBrowserOrQ" xml:space="preserve">
     <value>Hvad sker der hvis jeg rydder browseren eller sletter appen?</value>

@@ -743,7 +743,7 @@
     <comment>Heading of the page. This page is a privacy statement and is translated as it is.</comment>
   </data>
   <data name="PrivacyUpdated" xml:space="preserve">
-    <value>Last changed 6 November 2026</value>
+    <value>Last changed 15 December 2026</value>
     <comment>Update the date together with the English text.</comment>
   </data>
   <data name="PrivacyIntro" xml:space="preserve">
@@ -754,7 +754,7 @@
     <value>Without an account</value>
   </data>
   <data name="PrivacyWithoutText" xml:space="preserve">
-    <value>Everything you add stays on your device, in the browser's own storage. None of it is sent anywhere, apart from error reports when something goes wrong. The app is served by GitHub Pages, which sees each visit the way any website host does, including your IP address. &lt;a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement"&gt;GitHub's privacy statement&lt;/a&gt; covers that.</value>
+    <value>Everything you add stays on your device, in the browser's own storage. None of it is sent anywhere. The app is served by GitHub Pages, which sees each visit the way any website host does, including your IP address. &lt;a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement"&gt;GitHub's privacy statement&lt;/a&gt; covers that.</value>
     <comment>Contains an HTML link. Keep the tags and the address.</comment>
   </data>
   <data name="PrivacyWithHeading" xml:space="preserve">
@@ -810,17 +810,13 @@
     <value>Error reports</value>
   </data>
   <data name="PrivacyErrors1" xml:space="preserve">
-    <value>When something goes wrong in the app or on the server, a report of what failed is sent to &lt;a href="https://sentry.io/privacy/"&gt;Sentry&lt;/a&gt;, a company in the United States, which stores it in Germany. It's how problems get found and fixed when nobody has written in about them. A report has the kind of error and where in the code it happened, but not the error's own message. It also has the app's version, your browser and system, the address of the screen you were on, which only holds ids, and the screens you opened just before. It doesn't have your account or email address, or your plants, notes or photos. Sentry sees your IP address when a report arrives, the way any website does, and is set not to keep it. Reports are kept for 30 days.</value>
-    <comment>Contains an HTML link. Keep the tags and the address.</comment>
-  </data>
-  <data name="PrivacyErrors2" xml:space="preserve">
-    <value>You can turn off reports from the app with Send error reports, under Your data in Settings. The server's reports don't depend on that switch, since they're about the server and hold the same kind of information.</value>
+    <value>The app sends no error reports, and nothing else that could follow you through it. When something goes wrong, you can tell me with Write to me in Settings or on the Help page. Nothing is sent until you send it yourself. Versions from before December 2026 sent anonymous error reports to Sentry. That has stopped, and those reports have been deleted.</value>
   </data>
   <data name="PrivacyDoesntHeading" xml:space="preserve">
     <value>What Stikling doesn't do</value>
   </data>
   <data name="PrivacyDoesntText" xml:space="preserve">
-    <value>There are no ads, no analytics and no tracking. Your data isn't sold or shared with anyone other than the services named on this page, and it's only used to run the app. Error reports are only used to fix problems. The app doesn't use cookies of its own. Clerk sets the cookies it needs to keep you signed in, and Google may set its own if you use Pick from Google Photos.</value>
+    <value>There are no ads, no analytics and no tracking. Your data isn't sold or shared with anyone other than the services named on this page, and it's only used to run the app. The app doesn't use cookies of its own. Clerk sets the cookies it needs to keep you signed in, and Google may set its own if you use Pick from Google Photos.</value>
   </data>
   <data name="PrivacyKeptHeading" xml:space="preserve">
     <value>How long it's kept</value>

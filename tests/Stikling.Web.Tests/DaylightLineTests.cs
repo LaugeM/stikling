@@ -28,7 +28,7 @@ public class DaylightLineTests : BunitContext
     public DaylightLineTests()
     {
         // The runner only has its Received event used here, so nothing it is built from is touched
-        sync = new SyncRunner(null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, TimeProvider.System);
+        sync = new SyncRunner(null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, TimeProvider.System);
         Services.AddSingleton(sync);
         Services.AddSingleton(new SettingsService(repository));
         Services.AddSingleton(TimeProvider.System);

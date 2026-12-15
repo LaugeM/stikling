@@ -40,7 +40,7 @@ Every action in the workflow is pinned to the commit of a release, and Dependabo
 
 ## Security headers
 
-GitHub Pages can't send headers, so the app's Content Security Policy is a meta tag that `.github/scripts/prepare-pages.py` adds to every page at deploy. It allows the app's own files and the outside services it talks to: Clerk, the API and Sentry (taken from `appsettings.Production.json`), Cloudflare Turnstile for Clerk's bot check, Google's sign-in and Photos picker, and Pl@ntNet. Images may also come from the API (photos of a plant someone sent) and from the share host, `share.stikling.app` (a friend's covers on Compare); `ContentSecurityPolicyTests` checks both are in `img-src`. Inline scripts are allowed by their hash, worked out at deploy. Locally there is no policy, since the dev server adds scripts of its own.
+GitHub Pages can't send headers, so the app's Content Security Policy is a meta tag that `.github/scripts/prepare-pages.py` adds to every page at deploy. It allows the app's own files and the outside services it talks to: Clerk and the API (taken from `appsettings.Production.json`), Cloudflare Turnstile for Clerk's bot check, Google's sign-in and Photos picker, and Pl@ntNet. Images may also come from the API (photos of a plant someone sent) and from the share host, `share.stikling.app` (a friend's covers on Compare); `ContentSecurityPolicyTests` checks both are in `img-src`. Inline scripts are allowed by their hash, worked out at deploy. Locally there is no policy, since the dev server adds scripts of its own.
 
 A feature that loads a script, a frame or an image from a new place, or calls a new service from the browser, has to add it there. Otherwise it works locally and is blocked on stikling.app. To check, publish, run the two steps from the workflow, serve `release/wwwroot` and look for "Content Security Policy" in the console.
 
@@ -134,17 +134,11 @@ To turn it off, set it back to `false` and deploy again.
 2. Store the key: `az keyvault secret set --vault-name <vault> --name plantnet-api-key --value <key>`.
 3. Set `identificationOn` to `true` in `infra/main.bicepparam`, commit it, and deploy the Bicep. That adds the secret and `Identification__PlantNetApiKey` to the API.
 
-Turn it on only after step 2, since the container can't start a revision that points at a secret that isn't there. To turn it off again, set `identificationOn` back to `false` and deploy. The photo is passed on to Pl@ntNet and never stored. The API's client has no logging and Sentry drops breadcrumbs about Pl@ntNet, because the key is in the address of each request.
+Turn it on only after step 2, since the container can't start a revision that points at a secret that isn't there. To turn it off again, set `identificationOn` back to `false` and deploy. The photo is passed on to Pl@ntNet and never stored. The API's client has no logging, because the key is in the address of each request.
 
 ## Error reports
 
-Errors in the app and the API go to Sentry, so problems are seen without anyone writing in. The organization is on the free Developer plan, which has 5,000 errors a month and keeps 30 days of history. Its data is stored in the EU, which can only be chosen when the organization is created.
-
-There are two projects, one for the app and one for the API. In each project's settings, turn on "Prevent storing of IP addresses" and keep the data scrubber on.
-
-The app's DSN goes in `src/Stikling.Web/wwwroot/appsettings.Production.json` under `Sentry:Dsn`. The API's goes in `infra/main.bicepparam` as `sentryDsn`, which is deployed by hand like any Bicep change. With a DSN left empty, that side sends nothing. DSNs are public by design, like Clerk's publishable key, so they can be in the repository.
-
-Session tracking, tracing and replays are turned off in code on purpose. What the app leaves out of a report, and the switch for it in Settings, are on the privacy page.
+There is no error tracker. Sentry was removed in December 2026, since it was the one outside service that could follow someone through the app, and Stikling doesn't track people. The API's errors are in its logs in Log Analytics. Problems in the app reach us when someone uses Write to me.
 
 ## Why SQL and Key Vault are on the public network
 

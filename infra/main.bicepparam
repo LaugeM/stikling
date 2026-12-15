@@ -9,9 +9,6 @@ param clerkAuthority = 'https://clerk.stikling.app'
 param githubRepository = 'LaugeM@46719124/stikling@1377567106'
 param apiImage = 'ghcr.io/laugem/stikling-api:main'
 param apiMinReplicas = 0
-// Sentry's address for the API's error reports. Public by design, like the app's in appsettings.Production.json
-param sentryDsn = 'https://b03541a8513be443b7fde8b1c48bbe73@o4512239109799936.ingest.de.sentry.io/4512239182938192'
-
 // The public half of the VAPID keys for push notifications. The private half is the vapid-private-key
 // secret in the Key Vault. Changing the pair means everyone has to turn notifications on again,
 // see docs/ops/hosting.md.

@@ -13,7 +13,7 @@ RUN dotnet restore src/Stikling.Api/Stikling.Api.csproj
 
 COPY src/Stikling.Api/ src/Stikling.Api/
 COPY src/Stikling.Core/ src/Stikling.Core/
-# The commit, which /health names in its X-Stikling-Commit header and error reports are tagged with. Optional.
+# The commit, which /health names in its X-Stikling-Commit header. Optional.
 ARG SOURCE_REVISION_ID
 RUN dotnet publish src/Stikling.Api/Stikling.Api.csproj --configuration Release --no-restore --output /app ${SOURCE_REVISION_ID:+-p:SourceRevisionId=$SOURCE_REVISION_ID}
 

@@ -72,7 +72,7 @@ class HelpAsMarkdown(unittest.TestCase):
 class PageHelpers(unittest.TestCase):
     def test_origin_keeps_only_scheme_and_host(self):
         self.assertEqual("https://api.stikling.app", pages.origin("https://api.stikling.app/v1/"))
-        self.assertEqual("https://o1.ingest.sentry.io", pages.origin("https://key@o1.ingest.sentry.io/2"))
+        self.assertEqual("https://clerk.example.com", pages.origin("https://user@clerk.example.com/path"))
 
     def test_origin_refuses_an_address_that_is_not_https(self):
         with self.assertRaises(SystemExit):
@@ -217,7 +217,6 @@ class PreparePages(unittest.TestCase):
         (cls.root / "appsettings.Production.json").write_text(json.dumps({
             "Clerk": {"FrontendApi": "https://clerk.example.com"},
             "Api": {"Address": "https://api.example.com/v1/"},
-            "Sentry": {"Dsn": "https://key@o1.ingest.sentry.io/2"},
         }), encoding="utf-8")
         (cls.root / "service-worker-assets.js").write_text(
             'self.serviceWorkerAssets = { "assets": [\n'

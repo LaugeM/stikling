@@ -77,7 +77,7 @@ public class WaterPlantsTests : BunitContext
             lights, away, ownKinds, problems, rooms, orders, EmptyRepository.Of<IStocktakeRepository>(), Clock);
         // The sync runner is only asked whether it is running, so what it is built from is never touched
         var sync = new SyncRunner(null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!,
-            null!, null!, null!, null!, null!, null!, null!, Clock);
+            null!, null!, null!, null!, null!, null!, Clock);
 
         Services.AddSingleton<IPlaceRepository>(placeStore);
         Services.AddSingleton<IPlantRepository>(plantStore);

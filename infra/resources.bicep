@@ -14,7 +14,6 @@ param clerkAuthority string
 param githubRepository string
 param apiImage string
 param apiMinReplicas int
-param sentryDsn string
 param vapidPublicKey string
 param plantFactsTrefleOn bool = false
 param identificationOn bool
@@ -311,11 +310,6 @@ var connectionString = 'Server=tcp:${sql.properties.fullyQualifiedDomainName},14
 
 // What the API and the notification job both get, each with its own identity. Written once so the two can't drift.
 var sharedEnv = [
-  {
-    // Where error reports are sent. Empty sends none
-    name: 'Sentry__Dsn'
-    value: sentryDsn
-  }
   {
     name: 'AZURE_TOKEN_CREDENTIALS'
     value: 'ManagedIdentityCredential'

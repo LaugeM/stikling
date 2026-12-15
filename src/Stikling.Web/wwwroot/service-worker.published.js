@@ -4,7 +4,7 @@
 self.importScripts('./service-worker-assets.js');
 self.addEventListener('install', event => event.waitUntil(onInstall(event)));
 self.addEventListener('activate', event => event.waitUntil(onActivate(event)));
-// Only the app's own files go through the worker. Calls to the API, Clerk and Sentry go straight to the
+// Only the app's own files go through the worker. Calls to the API and Clerk go straight to the
 // network, so they never keep an old worker busy and hold up a new version taking over.
 self.addEventListener('fetch', event => {
     if (isShareTarget(event.request)) event.respondWith(onShareTarget(event.request));

@@ -75,7 +75,7 @@ public abstract class PlantPageTestSupport : BunitContext, IAsyncLifetime
             new EmptyDeviceLanguages());
         // The sync runner is only asked whether it is running, so what it is built from is never touched
         var sync = new SyncRunner(null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!,
-            null!, null!, null!, null!, null!, null!, null!, Clock);
+            null!, null!, null!, null!, null!, null!, Clock);
         var plantService = new PlantService(plantStore, timelineStore, Clock);
         var timelineService = new TimelineService(timelineStore, photos, EmptyRepository.Of<IMeasurementRepository>(), Clock);
 

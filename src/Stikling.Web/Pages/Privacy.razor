@@ -84,10 +84,7 @@
 <section class="privacy-section" id="error-reports">
     <h2>@Strings.Account.PrivacyErrorsHeading</h2>
     <p>
-        @((MarkupString)Strings.Account.PrivacyErrors1)
-    </p>
-    <p>
-        @((MarkupString)Strings.Account.PrivacyErrors2)
+        @Strings.Account.PrivacyErrors1
     </p>
 </section>
 
@@ -119,7 +116,7 @@
 </section>
 
 @code {
-    // Settings and Help link to a section, like privacy#error-reports
+    // Help and What's new link to a section, like privacy#error-reports
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender)

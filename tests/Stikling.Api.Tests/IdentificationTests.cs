@@ -6,10 +6,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Sentry;
 using Stikling.Api.Data;
 using Stikling.Api.Identification;
-using Stikling.Api.Reports;
 using Stikling.Core.Identification;
 using static Stikling.Api.People.MeEndpoints;
 
@@ -360,17 +358,5 @@ public class IdentificationTests : IDisposable
         // It did call Pl@ntNet with the key, and wrote about it, but never the key
         Assert.Contains(ApiFactory.PlantNetKey, handler.Called!.Query);
         Assert.DoesNotContain(logs.Lines, line => line.Contains(ApiFactory.PlantNetKey) || line.Contains("api-key"));
-    }
-
-    [Fact]
-    public void A_breadcrumb_about_a_plantnet_request_is_dropped()
-    {
-        var withKey = new Breadcrumb("POST https://my-api.plantnet.org/v2/identify/all?api-key=secret", "http");
-        var inData = new Breadcrumb("request", "http", new Dictionary<string, string> { ["url"] = "https://my-api.plantnet.org/v2/identify/all" });
-        var other = new Breadcrumb("GET https://api.stikling.app/health", "http");
-
-        Assert.Null(ErrorReporting.ScrubBreadcrumb(withKey, new SentryHint()));
-        Assert.Null(ErrorReporting.ScrubBreadcrumb(inData, new SentryHint()));
-        Assert.Same(other, ErrorReporting.ScrubBreadcrumb(other, new SentryHint()));
     }
 }

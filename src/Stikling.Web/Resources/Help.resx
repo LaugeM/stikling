@@ -181,7 +181,7 @@
     <comment>Question in the "Your data and backups" part of the Help page.</comment>
   </data>
   <data name="AppSendAnythingWhenSomethingA1" xml:space="preserve">
-    <value>Yes. When something fails, the app sends a short error report to Sentry, so it can be fixed without anyone having to write in. It says what failed and where in the code. It never has your plants, notes or photos, and has no IP address or account. You can turn it off with Send error reports in Settings, and the &lt;a href="privacy#error-reports"&gt;privacy page&lt;/a&gt; says exactly what a report holds.</value>
+    <value>No. The app sends no error reports, and nothing else about how you use it. If something doesn't work, tell me with Write to me, under this answer or in Settings. It fills in the app's version and your browser, and nothing is sent until you send it yourself. The &lt;a href="privacy#error-reports"&gt;privacy page&lt;/a&gt; has more.</value>
     <comment>Answer to "Does the app send anything when something goes wrong?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="HappensIfClearBrowserOrQ" xml:space="preserve">

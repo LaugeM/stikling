@@ -61,8 +61,9 @@ public sealed class UserSettings : Entity
     public bool GooglePhotos { get; set; }
 
     /// <summary>
-    /// Error reports from the app. On unless turned off in Settings, so the field is named for turning
-    /// them off and older settings without it read as on.
+    /// The switch for error reports, which the app no longer sends. Kept so settings saved by older
+    /// versions read the same and keep the person's choice when they pass through this version, since an
+    /// older version still installed on another device reads it. Nothing in this version uses it.
     /// </summary>
     public bool ErrorReportsOff { get; set; }
 

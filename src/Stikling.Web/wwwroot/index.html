@@ -18,7 +18,7 @@
     <meta property="og:image:alt" content="Two screens from Stikling: a pothos cutting rooting in a jar of water on day 14, and the plant it was taken from" />
     <meta name="twitter:card" content="summary_large_image" />
     <base href="/" />
-    <!-- The version of the app, filled in by the deploy (prepare-pages.py). errors.js reports it with errors from before the app has started -->
+    <!-- The version of the app, filled in by the deploy (prepare-pages.py). The deploy reads it to see which commit the site serves -->
     <meta name="stikling-release" content="" />
     <script src="js/theme.js"></script>
     <script src="js/language.js"></script>
@@ -931,17 +931,8 @@
                 var retryKey = "stikling-start-retry";
                 var fiveMinutes = 5 * 60 * 1000;
 
-                function recentRetry() {
-                    try {
-                        var time = parseInt(sessionStorage.getItem(retryKey), 10);
-                        return !isNaN(time) && Date.now() - time < fiveMinutes;
-                    } catch (e) { return false; }
-                }
-
-                var startup = window.stiklingStartup = {
+                var startup = {
                     started: false,
-                    hidden: document.hidden,
-                    retried: recentRetry(),
                     // .NET's runtime here needs WebAssembly with SIMD. Lockdown Mode on iPhone turns WebAssembly off.
                     canRun: function () {
                         try {
@@ -950,10 +941,6 @@
                         } catch (e) { return false; }
                     }
                 };
-
-                document.addEventListener("visibilitychange", function () {
-                    if (document.hidden && !startup.started) startup.hidden = true;
-                });
 
                 function retryStart() {
                     // The app may already have stripped the language and #open. Retry in the same language.
@@ -967,45 +954,20 @@
                 if (retry) retry.addEventListener("click", retryStart);
 
                 var failedOnce = false;
-                // reported: Sentry's own handler for unhandled errors already sent it
-                function failed(error, reported) {
+                function failed() {
                     if (failedOnce || startup.started) return;
                     failedOnce = true;
-                    function show() {
-                        // A retry only makes sense once, and only if it can be remembered that it was tried
-                        var again = false;
-                        try {
-                            var last = parseInt(sessionStorage.getItem(retryKey), 10);
-                            if (isNaN(last) || Date.now() - last >= fiveMinutes) {
-                                sessionStorage.setItem(retryKey, String(Date.now()));
-                                again = true;
-                            }
-                        } catch (e) { /* no storage: the message is shown instead */ }
-                        if (again) retryStart();
-                        else root.classList.add("start-failed");
-                    }
-                    // errors.js may still be setting up reports, so this waits for it, but no more than a few seconds
-                    whenReportsReady(function () {
-                        try {
-                            if (window.Sentry && Sentry.getClient && Sentry.getClient()) {
-                                if (!reported) Sentry.captureException(error);
-                                Promise.resolve(Sentry.flush(2000)).then(show, show);
-                                return;
-                            }
-                        } catch (e) { /* the report is lost, the rest carries on */ }
-                        show();
-                    });
-                }
-
-                function whenReportsReady(then) {
-                    var done = false;
-                    function go() {
-                        if (!done) { done = true; then(); }
-                    }
-                    setTimeout(go, 3000);
-                    var errors = window.stiklingErrors;
-                    if (errors && errors.ready) errors.ready.then(go, go);
-                    else go();
+                    // A retry only makes sense once, and only if it can be remembered that it was tried
+                    var again = false;
+                    try {
+                        var last = parseInt(sessionStorage.getItem(retryKey), 10);
+                        if (isNaN(last) || Date.now() - last >= fiveMinutes) {
+                            sessionStorage.setItem(retryKey, String(Date.now()));
+                            again = true;
+                        }
+                    } catch (e) { /* no storage: the message is shown instead */ }
+                    if (again) retryStart();
+                    else root.classList.add("start-failed");
                 }
 
                 if (!startup.canRun()) {
@@ -1020,23 +982,16 @@
                     var reason = event.reason;
                     var message = reason && typeof reason.message === "string" ? reason.message : "";
                     if (message.indexOf("Failed to start platform.") !== 0 && message.indexOf("download '") !== 0) return;
-                    failed(reason, !!(window.Sentry && Sentry.getClient && Sentry.getClient()));
+                    failed();
                 });
                 document.querySelectorAll('link[rel="stylesheet"][media="print"]').forEach(function (link) {
                     link.media = "all";
-                });
-                // Fetch the error reporter and Blazor together, and run them in order.
-                ["lib/sentry/bundle.min.js", "js/errors.js"].forEach(function (src) {
-                    var report = document.createElement("script");
-                    report.async = false;
-                    report.src = src;
-                    document.head.appendChild(report);
                 });
                 var script = document.createElement("script");
                 script.async = false;
                 script.src = "_framework/blazor.webassembly#[.{fingerprint}].js";
                 script.setAttribute("autostart", "false");
-                script.onerror = function () { failed(new Error("blazor.webassembly.js didn't load")); };
+                script.onerror = failed;
                 script.onload = function () {
                     try {
                         if (window.stiklingLanguage) window.stiklingLanguage.stripAddress();
@@ -1047,7 +1002,7 @@
                         }, failed);
                         if (navigator.serviceWorker) navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' });
                     } catch (e) {
-                        failed(e);
+                        failed();
                     }
                 };
                 document.head.appendChild(script);

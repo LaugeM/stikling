@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
-using Sentry;
 using Stikling.Core.Away;
 using Stikling.Core.Crosses;
 using Stikling.Core.Care;
@@ -51,10 +50,6 @@ var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
 builder.RootComponents.Add<HeadOutlet>("head::after");
 
-// Error reports. With no address in appsettings.Production.json the SDK is off. SentrySetup has the
-// rest: anonymous, no query strings, and nothing sent once the person has turned reports off.
-builder.UseSentry(options => SentrySetup.Configure(options, builder.Configuration["Sentry:Dsn"]));
-
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped(_ => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
 builder.Services.AddScoped<ThemeService>();
@@ -64,7 +59,6 @@ builder.Services.AddScoped<Announcer>();
 builder.Services.AddScoped<LanguageService>();
 builder.Services.AddScoped<DisplayPreferences>();
 builder.Services.AddScoped<IAppLanguage>(services => services.GetRequiredService<LanguageService>());
-builder.Services.AddScoped<ErrorReports>();
 builder.Services.AddScoped<IndexedDb>();
 builder.Services.AddScoped<Stikling.Core.Sync.IRecordStore>(sp => sp.GetRequiredService<IndexedDb>());
 builder.Services.AddScoped<IPlantRepository, IndexedDbPlantRepository>();
@@ -236,7 +230,6 @@ builder.Services.AddScoped<ISyncNow>(sp => sp.GetRequiredService<SyncRunner>());
 
 var host = builder.Build();
 var jsRuntime = (IJSInProcessRuntime)host.Services.GetRequiredService<IJSRuntime>();
-SentrySetup.Runtime = jsRuntime;
 
 // The language is chosen before the app runs, since its text is looked up as it renders. It comes from the
 // copy of the saved choice in localStorage, or else the browser. Languages still being translated are only

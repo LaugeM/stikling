@@ -5,9 +5,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
-using Sentry;
 using Stikling.Api.PlantFacts;
-using Stikling.Api.Reports;
 using Stikling.Core.PlantFacts;
 using Facts = Stikling.Core.PlantFacts.PlantFacts;
 
@@ -433,28 +431,6 @@ public class PlantFactsSourceTests
 
         Assert.True(result.Failed);
         Assert.All(logger.Lines, l => Assert.DoesNotContain("secret-token", l));
-    }
-
-    [Fact]
-    public void Error_reports_drop_the_breadcrumbs_for_outgoing_requests_but_keep_the_rest()
-    {
-        var http = new Breadcrumb("GET https://trefle.io/api/v1/species/x?token=secret-token", "http",
-            new Dictionary<string, string> { ["url"] = "https://trefle.io/api/v1/species/x", ["http.query"] = "token=secret-token" }, "HttpClient");
-        var log = new Breadcrumb("Something happened", "default");
-
-        Assert.Null(ErrorReporting.ScrubBreadcrumb(http, new SentryHint()));
-        Assert.Same(log, ErrorReporting.ScrubBreadcrumb(log, new SentryHint()));
-    }
-
-    [Fact]
-    public void Error_reports_keep_no_query_from_the_request_address()
-    {
-        var e = new SentryEvent { Request = new SentryRequest { Url = "https://trefle.io/api/v1/species/x?token=secret-token", QueryString = "token=secret-token" } };
-
-        var scrubbed = ErrorReporting.Scrub(e, new SentryHint());
-
-        Assert.DoesNotContain("secret-token", scrubbed!.Request.Url);
-        Assert.True(string.IsNullOrEmpty(scrubbed.Request.QueryString));
     }
 
     private sealed class ThrowingHandler : HttpMessageHandler
