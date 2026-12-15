@@ -206,6 +206,59 @@ public class FeedWithWateringTests
         Assert.Single(logs.Logs);
     }
 
+    // The feed a watering today would bring with it
+
+    [Fact]
+    public async Task Feed_due_with_a_watering_returns_the_feed_when_it_is_due_and_saves_nothing()
+    {
+        var plant = PlantWith(2);
+        await Water(plant, Today.AddDays(-2));
+        await Water(plant, Today.AddDays(-1));
+        var count = logs.Logs.Count;
+
+        var due = await care.FeedDueWithWateringAsync(plant.Id);
+
+        Assert.Same(feed, due);
+        Assert.Equal(count, logs.Logs.Count);
+    }
+
+    [Fact]
+    public async Task Feed_due_with_a_watering_is_null_when_it_is_not_due_yet()
+    {
+        var plant = PlantWith(2);
+        await Water(plant, Today.AddDays(-1));
+
+        Assert.Null(await care.FeedDueWithWateringAsync(plant.Id));
+    }
+
+    [Fact]
+    public async Task Feed_due_with_a_watering_is_null_when_the_plant_has_no_feed()
+    {
+        var plant = new Plant { Nickname = "Pothos" };
+        plants.Plants[plant.Id] = plant;
+
+        Assert.Null(await care.FeedDueWithWateringAsync(plant.Id));
+    }
+
+    [Fact]
+    public async Task Feed_due_with_a_watering_is_null_when_the_feed_has_no_products()
+    {
+        var empty = new Feed { Name = "Empty", Products = [] };
+        feeds.Feeds[empty.Id] = empty;
+        var plant = PlantWith(1, empty.Id);
+
+        Assert.Null(await care.FeedDueWithWateringAsync(plant.Id));
+    }
+
+    [Fact]
+    public async Task Feed_due_with_a_watering_is_null_when_the_feed_is_deleted()
+    {
+        var plant = PlantWith(1);
+        feed.DeletedAt = DateTimeOffset.UtcNow;
+
+        Assert.Null(await care.FeedDueWithWateringAsync(plant.Id));
+    }
+
     [Fact]
     public async Task Other_kinds_of_care_dont_log_the_feed()
     {
