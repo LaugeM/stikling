@@ -953,6 +953,28 @@
                 var retry = document.querySelector(".start-failed-retry");
                 if (retry) retry.addEventListener("click", retryStart);
 
+                // Right after a deploy, the host sometimes answers 503 for one of the files. Fetch the files the runtime
+                // needs once more after a moment. The integrity check stays on, so a bad file still fails and the
+                // message below is shown. Other kinds of file are left to Blazor.
+                var retried = { assembly: 1, pdb: 1, dotnetwasm: 1, globalization: 1, vfs: 1 };
+                function loadBootResource(type, name, defaultUri, integrity) {
+                    if (!retried[type]) return undefined;
+                    function get(attempt) {
+                        return fetch(defaultUri, { cache: "no-cache", credentials: "omit", integrity: integrity || undefined })
+                            .then(function (response) {
+                                if (response.ok || attempt) return response;
+                                return pause(1500).then(function () { return get(1); });
+                            }, function (error) {
+                                if (attempt) throw error;
+                                return pause(1500).then(function () { return get(1); });
+                            });
+                    }
+                    return get(0);
+                }
+                function pause(ms) {
+                    return new Promise(function (resolve) { setTimeout(resolve, ms); });
+                }
+
                 var failedOnce = false;
                 function failed() {
                     if (failedOnce || startup.started) return;
@@ -995,7 +1017,7 @@
                 script.onload = function () {
                     try {
                         if (window.stiklingLanguage) window.stiklingLanguage.stripAddress();
-                        Blazor.start().then(function () {
+                        Blazor.start({ loadBootResource: loadBootResource }).then(function () {
                             startup.started = true;
                             try { localStorage.setItem("stikling-opened", "1"); } catch (e) { }
                             try { sessionStorage.removeItem(retryKey); } catch (e) { }
