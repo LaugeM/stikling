@@ -6,6 +6,7 @@ Blazor WebAssembly PWA. Everything is stored on the device in IndexedDB. When so
 
 ## Where code goes
 
+- `android/`: the native Android app. `:app` holds the Compose screens and `:core` holds Kotlin rules with no Android dependencies. See [android/README.md](android/README.md).
 - `src/Stikling.Core`: models, rules, and the services pages call (`PlantService`, `CareService` and so on). No browser or UI code. Anything worth testing belongs here.
 - `src/Stikling.Web`: pages, components, and the IndexedDB side. Each Core repository interface (`IPlantRepository` and so on) has its implementation in `Services/IndexedDbRepositories.cs`, which goes through the JavaScript modules in `wwwroot/js`.
 - `src/Stikling.Api`: the ASP.NET Core API for accounts and sync, with EF Core on SQL Server.

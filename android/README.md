@@ -1,0 +1,29 @@
+# Stikling for Android
+
+The debug app opens on Today. Plants, Propagate and More have empty pages. It has no records, account or sync yet.
+
+## Build
+
+Use JDK 21 and the Android SDK with platform 37.2 and Build Tools 36.0.0. Android Studio can install them in SDK Manager. Open this directory as a project and select JDK 21 for Gradle.
+
+For a command line build, set `JAVA_HOME` to the JDK and `ANDROID_HOME` to the SDK. You can also give Gradle the SDK path in an untracked `local.properties` here. On Windows, use forward slashes and escape the drive colon, for example `sdk.dir=C\:/Android/Sdk`.
+
+From this directory run the following command. In PowerShell, use `.\gradlew.bat` in place of `./gradlew`.
+
+```sh
+./gradlew :core:test :app:lintDebug :app:assembleDebug
+```
+
+The wrapper downloads Gradle on the first run. The APK is at `app/build/outputs/apk/debug/app-debug.apk`. Only the debug variant is enabled. Android creates a local debug key on the first build.
+
+## Run
+
+Start an emulator or connect a phone with USB debugging enabled. Use Android 8.0 (API 26) or later. Run `./gradlew :app:installDebug` and open Stikling from the launcher. The app follows the device language and light or dark theme.
+
+## Code
+
+- `:core` holds rules and unit tests in Kotlin. Keep it free of Android APIs.
+- `:app` holds the Compose screens, theme and Android resources. English strings live in `res/values/strings.xml` and Danish in `res/values-da/strings.xml` under `app/src/main`.
+- [The version catalog](gradle/libs.versions.toml) lists the plugins and libraries. Use open source dependencies from Google Maven or Maven Central.
+
+The display font is the web app’s [Bricolage Grotesque](../src/Stikling.Web/wwwroot/fonts/bricolage-grotesque-latin.woff2), decompressed to a variable TrueType font with FontTools. Its [SIL Open Font License](app/src/main/assets/OFL.txt) is included in the APK.

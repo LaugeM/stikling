@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">Stikling</string>
+    <string name="today">I dag</string>
+    <string name="plants">Planter</string>
+    <string name="propagate">Stiklinger</string>
+    <string name="more">Mere</string>
+
+    <string name="today_title">Start med en plante</string>
+    <string name="today_text">Stikling holder styr på dine planter og de stiklinger du tager af dem, med noter og billeder hen ad vejen.\n\nAlt gemmes på denne enhed. Du skal ikke oprette nogen konto.</string>
+    <string name="plants_title">Ingen planter endnu</string>
+    <string name="plants_text">Et navn er nok til at starte samlingen. Resten kan vente.</string>
+    <string name="propagate_title">Ingen stiklinger endnu</string>
+    <string name="propagate_text">Her samler du det du er ved at gøre til nye planter, fx en stikling i vand eller nogle frø.</string>
+    <string name="more_title">Ingen værktøjer endnu</string>
+    <string name="more_text">Her kommer indstillinger og værktøjer til din samling.</string>
+</resources>

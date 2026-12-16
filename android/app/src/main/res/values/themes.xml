@@ -1,0 +1,5 @@
+<resources>
+    <style name="Theme.Stikling" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#f6f7f4</item>
+    </style>
+</resources>
