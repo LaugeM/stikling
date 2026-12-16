@@ -77,6 +77,14 @@ public static class ClerkAuthentication
 
                 jwt.Events = new JwtBearerEvents
                 {
+                    // An OAuth access token is for the Android app's scheme or /mcp's, so it isn't checked here at all.
+                    // The check below still turns one away should it get through.
+                    OnMessageReceived = context =>
+                    {
+                        if (HasAccessToken(context.Request))
+                            context.NoResult();
+                        return Task.CompletedTask;
+                    },
                     OnTokenValidated = context =>
                     {
                         if (IsAccessToken(context))

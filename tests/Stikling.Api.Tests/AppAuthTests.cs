@@ -134,6 +134,26 @@ public class AppAuthTests(ApiFactory api)
     }
 
     [Fact]
+    public async Task The_app_and_the_web_app_share_one_request_limit()
+    {
+        using var factory = api.InEnvironment("Testing", new() { ["RequestLimits:Burst"] = "4", ["RequestLimits:PerMinute"] = "1" });
+        var clerkUserId = ApiFactory.NewClerkUserId();
+        var app = factory.CreateClient();
+        app.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", api.AppTokenFor(clerkUserId));
+        var web = factory.CreateClient();
+        web.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", api.TokenFor(clerkUserId));
+
+        var statuses = new List<HttpStatusCode>();
+        for (var i = 0; i < 3; i++)
+            statuses.Add((await app.GetAsync("/me")).StatusCode);
+        for (var i = 0; i < 3; i++)
+            statuses.Add((await web.GetAsync("/me")).StatusCode);
+
+        Assert.Equal(4, statuses.Count(s => s == HttpStatusCode.OK));
+        Assert.Equal(2, statuses.Count(s => s == HttpStatusCode.TooManyRequests));
+    }
+
+    [Fact]
     public async Task Without_a_client_id_set_no_app_token_is_taken()
     {
         using var factory = api.InEnvironment("Testing", new() { ["Clerk:AndroidClientId"] = "" });
