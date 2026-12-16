@@ -1,0 +1,83 @@
+package app.stikling.core.backup
+
+import app.stikling.core.sync.RecordStamp
+import app.stikling.core.sync.guid
+import kotlin.time.Duration.Companion.nanoseconds
+import kotlin.time.Instant
+
+data class MergeCounts(val added: Int, val updated: Int, val broughtBack: Int, val skipped: Int) {
+    operator fun plus(other: MergeCounts) = MergeCounts(
+        added + other.added,
+        updated + other.updated,
+        broughtBack + other.broughtBack,
+        skipped + other.skipped,
+    )
+}
+
+class MergeResult<T>(val toSave: List<T>, val counts: MergeCounts, val restoredIds: List<String>)
+
+/** Restore decisions for one kind of record. No reads from or writes to the device. */
+object BackupMerge {
+    /**
+     * [stampOf] reads a validated record's id and dates. [withUpdatedAt] must return a copy
+     * with only updatedAt changed. Preserve all other fields, including unknown ones.
+     */
+    fun <T> merge(
+        existing: Iterable<T>,
+        incoming: Iterable<T>,
+        now: Instant,
+        stampOf: (T) -> RecordStamp,
+        withUpdatedAt: (T, Instant) -> T,
+    ): MergeResult<T> {
+        val mine = mutableMapOf<String, RecordStamp>()
+        for (item in existing) {
+            val stamp = stampOf(item)
+            require(mine.put(requireNotNull(guid(stamp.id)), stamp) == null) { "Duplicate local id" }
+        }
+
+        // Keep the first occurrence's position, and the first value when dates tie.
+        val newest = linkedMapOf<String, Pair<RecordStamp, T>>()
+        for (item in incoming) {
+            val stamp = stampOf(item)
+            val id = requireNotNull(guid(stamp.id))
+            val earlier = newest[id]?.first
+            if (earlier == null || stamp.updatedAt > earlier.updatedAt) newest[id] = stamp to item
+        }
+
+        val save = mutableListOf<T>()
+        val restored = mutableListOf<String>()
+        var added = 0
+        var updated = 0
+        var skipped = 0
+        for ((id, candidate) in newest) {
+            val (stamp, item) = candidate
+            val current = mine[id]
+            when {
+                current == null -> added++
+                current.deletedAt != null && stamp.deletedAt == null -> {
+                    restored.add(id)
+                    val at = broughtBackAt(now, current.updatedAt)
+                    save.add(if (at > stamp.updatedAt) withUpdatedAt(item, at) else item)
+                    continue
+                }
+                stamp.updatedAt > current.updatedAt -> updated++
+                else -> {
+                    skipped++
+                    continue
+                }
+            }
+            save.add(item)
+        }
+        return MergeResult(save, MergeCounts(added, updated, restored.size, skipped), restored)
+    }
+
+    private val lastTick = Instant.parse("9999-12-31T23:59:59.9999999Z")
+
+    private fun broughtBackAt(now: Instant, deletedUpdate: Instant): Instant {
+        // A clock may give nanoseconds; DateTimeOffset has one tick per 100 ns.
+        val clock = Instant.fromEpochSeconds(now.epochSeconds, now.nanosecondsOfSecond / 100 * 100)
+        val at = if (clock > deletedUpdate) clock else deletedUpdate + 100.nanoseconds
+        require(at <= lastTick) { "Restore time is outside the record timestamp range" }
+        return at
+    }
+}
