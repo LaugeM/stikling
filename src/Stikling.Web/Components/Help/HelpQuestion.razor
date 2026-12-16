@@ -1,0 +1,112 @@
+@* One Help question that folds open on its answer. On a wide screen in a topic or a search the answer shows in
+   the reading pane beside the list instead, and the question is only marked as the one shown there. In the plain
+   HTML copy of the page it folds open by itself, without the app. *@
+@using Stikling.Core.Search
+
+@if (Context.Interactive && Context.HasPane)
+{
+    <div class="@(Selected ? "help-entry is-selected" : "help-entry")" id="@Entry.Id">
+        <details class="help-item" open="@Open">
+            <summary @onclick="() => Context.Toggle.InvokeAsync(Entry.Id)" @onclick:preventDefault>
+                <span class="help-question">
+                    <span class="help-question-text">@Marked(Entry.Question, Highlights)</span>
+                    @if (Crumb is not null)
+                    {
+                        <span class="help-crumb">@Crumb</span>
+                    }
+                    @if (Snippet is { Length: > 0 } && !Open)
+                    {
+                        <span class="help-snippet">@Marked(Snippet, SnippetHighlights)</span>
+                    }
+                </span>
+            </summary>
+            <div class="help-item-body">
+                <HelpAnswer Entry="@Entry" />
+            </div>
+        </details>
+        <button type="button" class="help-pick" aria-current="@(Selected ? "true" : null)" @onclick="() => Context.Select.InvokeAsync(Entry.Id)">
+            <span class="help-question">
+                <span class="help-question-text">@Marked(Entry.Question, Highlights)</span>
+                @if (Crumb is not null)
+                {
+                    <span class="help-crumb">@Crumb</span>
+                }
+            </span>
+        </button>
+    </div>
+}
+else
+{
+    <details class="help-item" id="@Entry.Id" open="@Open">
+        @if (Context.Interactive)
+        {
+            <summary @onclick="() => Context.Toggle.InvokeAsync(Entry.Id)" @onclick:preventDefault>
+                <span class="help-question">
+                    <span class="help-question-text">@Marked(Entry.Question, Highlights)</span>
+                    @if (Crumb is not null)
+                    {
+                        <span class="help-crumb">@Crumb</span>
+                    }
+                    @if (Snippet is { Length: > 0 } && !Open)
+                    {
+                        <span class="help-snippet">@Marked(Snippet, SnippetHighlights)</span>
+                    }
+                </span>
+            </summary>
+        }
+        else
+        {
+            <summary>@Entry.Question</summary>
+        }
+        <div class="help-item-body">
+            <HelpAnswer Entry="@Entry" />
+        </div>
+    </details>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public HelpEntryText Entry { get; set; } = null!;
+
+    [Parameter]
+    public bool Open { get; set; }
+
+    /// <summary>Whether a wide screen shows this question in the reading pane.</summary>
+    [Parameter]
+    public bool Selected { get; set; }
+
+    /// <summary>The words of the question a search matched, which are marked.</summary>
+    [Parameter]
+    public IReadOnlyList<TextRange> Highlights { get; set; } = [];
+
+    /// <summary>The topic and heading a search result stands under, as one quiet line.</summary>
+    [Parameter]
+    public string? Crumb { get; set; }
+
+    /// <summary>A piece of the answer around what a search matched, shown while the question is folded.</summary>
+    [Parameter]
+    public string? Snippet { get; set; }
+
+    [Parameter]
+    public IReadOnlyList<TextRange> SnippetHighlights { get; set; } = [];
+
+    [CascadingParameter]
+    public HelpContext Context { get; set; } = null!;
+
+    // The text with the words that matched in a mark each
+    private static RenderFragment Marked(string text, IReadOnlyList<TextRange> ranges) => builder =>
+    {
+        var at = 0;
+        foreach (var range in ranges)
+        {
+            if (range.Start < at || range.Start + range.Length > text.Length)
+                continue;
+            builder.AddContent(0, text[at..range.Start]);
+            builder.OpenElement(1, "mark");
+            builder.AddContent(2, text.Substring(range.Start, range.Length));
+            builder.CloseElement();
+            at = range.Start + range.Length;
+        }
+        builder.AddContent(3, text[at..]);
+    };
+}

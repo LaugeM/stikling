@@ -1,0 +1,111 @@
+@* The answer to one Help question: its paragraphs, then the pages it opens, the guides it points at, the questions
+   worth reading next and Write to me. Used inside a folded question and in the reading pane on a wide screen. *@
+@using Stikling.Core.Help
+
+@foreach (var part in Entry.Parts)
+{
+    @if (part is HelpParagraph { Markup: true } markup)
+    {
+        <p>@((MarkupString)markup.Text)</p>
+    }
+    else if (part is HelpParagraph plain)
+    {
+        <p>@plain.Text</p>
+    }
+    else if (part is HelpGuideLink link)
+    {
+        <p><GuideLink Text="@link.Text" /></p>
+    }
+}
+
+@if (Context.Interactive && Opens.Count > 0)
+{
+    <div class="help-opens">
+        @foreach (var (href, label) in Opens)
+        {
+            <a class="btn btn-outline-primary help-open" href="@href">@label</a>
+        }
+    </div>
+}
+
+@if (Book?.Guides is { Count: > 0 } guides)
+{
+    <div class="help-guides">
+        @foreach (var guide in guides)
+        {
+            <p class="help-guide-item"><GuideLink Guide="@guide" From="@(Context.Interactive ? "help" : null)" /></p>
+        }
+    </div>
+}
+
+@if (Related.Count > 0)
+{
+    <div class="help-related">
+        <p class="help-related-heading">@Strings.Help.RelatedQuestions</p>
+        <ul>
+            @foreach (var (topicId, related) in Related)
+            {
+                @if (Context.Interactive && topicId == Context.TopicId)
+                {
+                    @* The topic is already on screen, so the link opens the question here instead of loading the page again *@
+                    <li><a href="@Context.EntryHref(topicId, related.Id)" @onclick="() => Context.Show.InvokeAsync(related.Id)" @onclick:preventDefault>@related.Question</a></li>
+                }
+                else
+                {
+                    <li><a href="@Context.EntryHref(topicId, related.Id)">@related.Question</a></li>
+                }
+            }
+        </ul>
+    </div>
+}
+
+@if (Context.Interactive)
+{
+    <p class="help-write">
+        <button type="button" class="btn btn-link p-0 align-baseline" @onclick="() => Context.WriteToMe.InvokeAsync(Entry.Question)">@Strings.Help.WriteToMeLink</button>
+    </p>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public HelpEntryText Entry { get; set; } = null!;
+
+    [CascadingParameter]
+    public HelpContext Context { get; set; } = null!;
+
+    [Inject]
+    private AccountService Account { get; set; } = null!;
+
+    private HelpEntry? Book => HelpBook.FindEntry(Entry.Id);
+
+    // The pages the answer opens that the reader can use, each with the words of its button
+    private IReadOnlyList<(string Href, string Label)> Opens =>
+    [
+        .. (Book?.Opens ?? [])
+            .Where(open => AppPages.All.FirstOrDefault(page => page.Href == open.Href) is { } page && Allowed(page))
+            .Select(open => (open.Href, Strings.Help.ResourceManager.GetString(open.LabelKey, System.Globalization.CultureInfo.CurrentUICulture) ?? open.LabelKey))
+    ];
+
+    // The questions worth reading next that this reader can see, with the topic each stands in
+    private IReadOnlyList<(string TopicId, HelpEntryText Entry)> Related =>
+    [
+        .. (Book?.Related ?? [])
+            .Select(id => HelpTexts.Resolve(id, Account.IsAvailable))
+            .Where(target => target?.Entry is not null)
+            .Select(target => (target!.Value.Topic.Id, target.Value.Entry!))
+    ];
+
+    private bool Allowed(AppPage page)
+    {
+        if (!Account.IsAvailable && page.Href is "account" or "settings/public-page"
+            or "settings?section=account" or "settings?section=notifications" or "settings?section=calendar")
+            return false;
+
+        return page.Needs switch
+        {
+            AccessLevel.Edit => Context.Access.CanEdit,
+            AccessLevel.Log => Context.Access.CanLog,
+            _ => true
+        };
+    }
+}

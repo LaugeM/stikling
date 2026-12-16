@@ -1,1477 +1,426 @@
 @page "/help"
+@page "/help/{Topic}"
 @layout WideLayout
-@* Short answers to what people ask. Keep this in step with the app: a feature that is added or
-   changed should have its answer added or changed here in the same pull request. The deploy renders it
-   to plain HTML for search engines and llms.txt (tools/static-pages/render.cs), without a browser, so
-   calls into JavaScript stay in OnAfterRenderAsync. *@
-@implements IAsyncDisposable
-@using System.Net
-@inject IJSRuntime JS
+@* Short answers to what people ask, in the topics of Stikling.Core/Help/HelpBook.cs with the text of
+   Resources/Help.resx and Calendar.resx through HelpTexts. A feature that is added or changed should have its
+   answer added or changed in the same pull request. The page has three states: the hub at /help with the answers
+   to read first and the topics, one topic at /help/{topic}, and a search (?q=), which HelpSearch answers. The deploy
+   renders it to plain HTML for search engines and llms.txt with Complete set (tools/static-pages/render.cs), which
+   shows every answer once and nothing that needs the app. docs/dev/help-page.md has the rest. *@
+@implements IDisposable
+@using Stikling.Core.Help
+@using Stikling.Web.Components.Help
 @inject PageScripts Scripts
 @inject AccountService Account
+@inject NavigationManager Navigation
 
-<PageTitle>@Strings.Help.PageTitle</PageTitle>
+<PageTitle>@(topic is null || Complete ? Strings.Help.PageTitle : topic.Title)</PageTitle>
 
-<BackLink TopLevel="true" />
-<h1>@Strings.Help.Title</h1>
-
-<div class="help-layout">
-
-<p class="help-intro">
-    @Strings.Help.Intro
-</p>
-
-@* Only after the first render, since the search needs JavaScript and the plain HTML copy has none *@
-@if (searchReady)
+<CascadingValue Value="context">
+@if (Complete)
 {
-    <div class="help-search">
-        <input type="search" class="form-control" placeholder="@Strings.Help.SearchPlaceholder" aria-label="@Strings.Help.SearchLabel"
-               autocomplete="off" @ref="searchInput" />
-        <div class="help-count" @ref="countLine" role="status" hidden></div>
-        <div class="help-no-match" @ref="noMatch" hidden>
-            @NoMatchParts[0]<button type="button" class="btn btn-link p-0 align-baseline" @onclick="ClearSearchAsync">@Strings.Help.ClearSearch</button>@NoMatchParts[1]
-        </div>
+    <div class="help-page help-complete">
+        <h1>@Strings.Help.Title</h1>
+        <p class="help-intro">@Strings.Help.Intro</p>
+
+        <nav class="help-toc" aria-label="@Strings.Help.TopicsNav">
+            @foreach (var nav in topics)
+            {
+                <a class="chip" href="help#@nav.Id">@nav.Title</a>
+            }
+        </nav>
+
+        @foreach (var shown in topics)
+        {
+            <section class="help-section" id="@shown.Id">
+                <h2>@shown.Title</h2>
+                <p class="help-lead">@shown.Lead</p>
+                @foreach (var group in shown.Groups)
+                {
+                    <h3 class="help-group-title">@group.Title</h3>
+                    <div class="help-block">
+                        @foreach (var entry in group.Entries)
+                        {
+                            <HelpQuestion Entry="@entry" />
+                        }
+                    </div>
+                }
+            </section>
+        }
     </div>
 }
-
-<p class="help-guides"><GuideLink Text="@Strings.Help.GuidesLink" /></p>
-
-<nav class="help-toc" aria-label="@Strings.Help.TopicsNav">
-    @foreach (var (id, title) in topics)
-    {
-        <a class="chip" href="@TopicHref(id)">@title</a>
-    }
-</nav>
-
-<section class="help-section" id="start">
-    <h2>@Strings.Help.SectionGettingStarted</h2>
-
-    <details class="help-item">
-        <summary>@Strings.Help.StiklingForQ</summary>
-        <p>@Strings.Help.StiklingForA1</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.PropagationQ</summary>
-        <p>@Strings.Help.PropagationA1</p>
-        <p>@((MarkupString)Strings.Help.PropagationA2)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.WhereStartQ</summary>
-        <p>@((MarkupString)Strings.Help.WhereStartA1)</p>
-        <p>@Strings.Help.WhereStartA2</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.TryBeforeAddingOwnPlantsQ</summary>
-        <p>@((MarkupString)Strings.Help.TryBeforeAddingOwnPlantsA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.SeeTourAgainQ</summary>
-        <p>@((MarkupString)Strings.Help.SeeTourAgainA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.WhereSettingsQ</summary>
-        <p>@(F(Strings.Help.WhereSettingsA1, Account.IsAvailable ? Strings.Help.WhereSettingsA1Variant : ""))</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.ReportProblemQ</summary>
-        <p>@((MarkupString)Strings.Help.ReportProblemA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.SeeStiklingMadeQ</summary>
-        <p>@((MarkupString)Strings.Help.SeeStiklingMadeA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.PutOnPhoneSHomeQ</summary>
-        <p>@((MarkupString)Strings.Help.PutOnPhoneSHomeA1)</p>
-        <p>@((MarkupString)Strings.Help.PutOnPhoneSHomeA2)</p>
-        <p>@Strings.Help.PutOnPhoneSHomeA3</p>
-        <p>@Strings.Help.PutOnPhoneSHomeA4</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.UseOnComputerQ</summary>
-        <p>@Strings.Help.UseOnComputerA1</p>
-        <p>@(F(Strings.Help.UseOnComputerA2, Account.IsAvailable ? Strings.Help.UseOnComputerA2Variant : Strings.Help.UseOnComputerA2Variant2))</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.WorkWithoutSignalQ</summary>
-        <p>@(F(Strings.Help.WorkWithoutSignalA1, Account.IsAvailable ? Strings.Help.WorkWithoutSignalA1Variant : ""))</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.WhyDidTakeWhileOpenQ</summary>
-        <p>@((MarkupString)Strings.Help.WhyDidTakeWhileOpenA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.SearchEverythingAtOnceQ</summary>
-        <p>@((MarkupString)Strings.Help.SearchEverythingAtOnceA1)</p>
-    </details>
-
-    <details class="help-item" id="guides">
-        <summary>@Strings.Help.GuidesQ</summary>
-        <p>@Strings.Help.GuidesA1</p>
-        <p><GuideLink Text="@Strings.Guides.LinkAll" /></p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.OutsidePagesQ</summary>
-        <p>@Strings.Help.OutsidePagesA1</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.KeyboardShortcutsQ</summary>
-        <p>@Strings.Help.KeyboardShortcutsA1</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.OtherLanguageQ</summary>
-        <p>@Strings.Help.OtherLanguageA1</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.UseInchesQ</summary>
-        <p>@Strings.Help.UseInchesA1</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.BiggerTextQ</summary>
-        <p>@((MarkupString)Strings.Help.BiggerTextA1)</p>
-        <p>@((MarkupString)Strings.Help.BiggerTextA2)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.ScreenReaderQ</summary>
-        <p>@Strings.Help.ScreenReaderA1</p>
-        <p>@((MarkupString)Strings.Help.ScreenReaderA2)</p>
-    </details>
-</section>
-
-<section class="help-section" id="data">
-    <h2>@Strings.Help.SectionYourDataBackups</h2>
-
-    <details class="help-item">
-        <summary>@Strings.Help.WhereDataKeptQ</summary>
-        @if (Account.IsAvailable)
-        {
-            <p>@Strings.Help.WhereDataKeptA1</p>
-        }
-        else
-        {
-            <p>@Strings.Help.WhereDataKeptA2</p>
-        }
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.AppSendAnythingWhenSomethingQ</summary>
-        <p>@((MarkupString)Strings.Help.AppSendAnythingWhenSomethingA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.HappensIfClearBrowserOrQ</summary>
-        <p>@Strings.Help.HappensIfClearBrowserOrA1</p>
-        <p>@Strings.Help.HappensIfClearBrowserOrA2</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.BackUpQ</summary>
-        <p>@((MarkupString)Strings.Help.BackUpA1)</p>
-        @if (Account.IsAvailable)
-        {
-            <p>@Strings.Help.BackUpA2</p>
-        }
-        <p>@Strings.Help.BackUpA3</p>
-        <p>@((MarkupString)Strings.Help.BackUpA4)</p>
-        <p>@((MarkupString)Strings.Help.BackUpA5)</p>
-        <p>@((MarkupString)Strings.Help.BackUpA6)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.GetPhotosOutAppQ</summary>
-        <p>@((MarkupString)Strings.Help.GetPhotosOutAppA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.GetPlantsIntoSpreadsheetQ</summary>
-        <p>@((MarkupString)Strings.Help.GetPlantsIntoSpreadsheetA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.MoveNewPhoneQ</summary>
-        @if (Account.IsAvailable)
-        {
-            <p>@Strings.Help.MoveNewPhoneA1</p>
-            <p>@((MarkupString)Strings.Help.MoveNewPhoneA2)</p>
-        }
-        else
-        {
-            <p>@((MarkupString)Strings.Help.MoveNewPhoneA3)</p>
-        }
-        <p>@Strings.Help.MoveNewPhoneA4</p>
-        <p>@((MarkupString)Strings.Help.MoveNewPhoneA5)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.UseOnTwoDevicesQ</summary>
-        @if (Account.IsAvailable)
-        {
-            <p>@Strings.Help.UseOnTwoDevicesA1</p>
-        }
-        else
-        {
-            <p>@Strings.Help.UseOnTwoDevicesA2</p>
-        }
-    </details>
-
-    @* Signing in is only offered where the app has somewhere to sign in to *@
-    @if (Account.IsAvailable)
-    {
-        <details class="help-item">
-            <summary>@Strings.Help.NeedAccountQ</summary>
-            <p>@((MarkupString)Strings.Help.NeedAccountA1)</p>
-            <p>@Strings.Help.NeedAccountA2</p>
-        </details>
-
-        <details class="help-item">
-            <summary>@Strings.Help.PasskeyQ</summary>
-            <p>@((MarkupString)Strings.Help.PasskeyA1)</p>
-            <p>@Strings.Help.PasskeyA2</p>
-        </details>
-
-        <details class="help-item">
-            <summary>@Strings.Help.WhenSyncQ</summary>
-            <p>@((MarkupString)Strings.Help.WhenSyncA1)</p>
-            <p>@Strings.Help.WhenSyncA2</p>
-            <p>@Strings.Help.WhenSyncA3</p>
-        </details>
-
-        <details class="help-item">
-            <summary>@Strings.Help.ThereLimitOnPhotosQ</summary>
-            <p>@Strings.Help.ThereLimitOnPhotosA1</p>
-        </details>
-
-        <details class="help-item">
-            <summary>@Strings.Help.HappensWhenSignOutQ</summary>
-            <p>@Strings.Help.HappensWhenSignOutA1</p>
-            <p>@Strings.Help.HappensWhenSignOutA2</p>
-        </details>
-
-        <details class="help-item">
-            <summary>@Strings.Help.SeeServerHasAboutMeQ</summary>
-            <p>@((MarkupString)Strings.Help.SeeServerHasAboutMeA1)</p>
-            <p>@Strings.Help.SeeServerHasAboutMeA2</p>
-        </details>
-
-        <details class="help-item">
-            <summary>@Strings.Help.DeleteAccountQ</summary>
-            <p>@((MarkupString)Strings.Help.DeleteAccountA1)</p>
-            <p>@Strings.Help.DeleteAccountA2</p>
-        </details>
-
-        <details class="help-item" id="share-collection">
-            <summary>@Strings.Help.ShareCollectionQ</summary>
-            <p>@((MarkupString)Strings.Help.ShareCollectionA1)</p>
-        </details>
-
-        <details class="help-item" id="collection-roles">
-            <summary>@Strings.Help.CollectionRolesQ</summary>
-            <p>@((MarkupString)Strings.Help.CollectionRolesA1)</p>
-        </details>
-
-        <details class="help-item">
-            <summary>@Strings.Help.OpenSharedCollectionQ</summary>
-            <p>@((MarkupString)Strings.Help.OpenSharedCollectionA1)</p>
-        </details>
-
-        <details class="help-item">
-            <summary>@Strings.Help.LeaveCollectionQ</summary>
-            <p>@Strings.Help.LeaveCollectionA1</p>
-            <p>@Strings.Help.LeaveCollectionA2</p>
-        </details>
-
-        <details class="help-item">
-            <summary>@Strings.Help.WhoSeesNameQ</summary>
-            <p>@((MarkupString)Strings.Help.WhoSeesNameA1)</p>
-        </details>
-    }
-
-    <details class="help-item">
-        <summary>@Strings.Help.WhoSeePlantsQ</summary>
-        <p>@((MarkupString)F(Strings.Help.WhoSeePlantsA1, Account.IsAvailable ? Strings.Help.WhoSeePlantsA1Variant : Strings.Help.WhoSeePlantsA1Variant2))</p>
-    </details>
-</section>
-
-<section class="help-section" id="plants">
-    <h2>@Strings.Help.SectionPlants</h2>
-
-    <details class="help-item">
-        <summary>@Strings.Help.AddLotPlantsAtOnceQ</summary>
-        <p>@((MarkupString)Strings.Help.AddLotPlantsAtOnceA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.IdentifyFromPhotoQ</summary>
-        <p>@((MarkupString)Strings.Help.IdentifyFromPhotoA1)</p>
-        <p>@Strings.Help.IdentifyFromPhotoA2</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.FindPlantLongListQ</summary>
-        <p>@Strings.Help.FindPlantLongListA1</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.SaveFilterOftenQ</summary>
-        <p>@Strings.Help.SaveFilterOftenA1</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.ManyPlantsHaveEachKindQ</summary>
-        <p>@((MarkupString)Strings.Help.ManyPlantsHaveEachKindA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.LogWithoutOpeningPlantQ</summary>
-        <p>@((MarkupString)Strings.Help.LogWithoutOpeningPlantA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.SelectRangeQ</summary>
-        <p>@((MarkupString)Strings.Help.SelectRangeA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.KeepSeveralPlantsOnePotQ</summary>
-        <p>@Strings.Help.KeepSeveralPlantsOnePotA1</p>
-        <p>@((MarkupString)Strings.Help.KeepSeveralPlantsOnePotA2)</p>
-        <p>@((MarkupString)Strings.Help.KeepSeveralPlantsOnePotA3)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.WhyPotUpSayPotQ</summary>
-        <p>@((MarkupString)Strings.Help.WhyPotUpSayPotA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.BringPlantsFromSpreadsheetQ</summary>
-        <p>@((MarkupString)Strings.Help.BringPlantsFromSpreadsheetA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.BringPropagationsFromSpreadsheetQ</summary>
-        <p>@((MarkupString)Strings.Help.BringPropagationsFromSpreadsheetA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.TidyUpQ</summary>
-        <p>@((MarkupString)Strings.Help.TidyUpA1)</p>
-    </details>
-
-    <details class="help-item" id="stocktake">
-        <summary>@Strings.Help.StocktakeQ</summary>
-        <p>@((MarkupString)Strings.Help.StocktakeA1)</p>
-        <p>@((MarkupString)Strings.Help.StocktakeA2)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.AddFieldAppDoesnTQ</summary>
-        <p>@((MarkupString)Strings.Help.AddFieldAppDoesnTA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.WhereNoteTissueCultureSeedQ</summary>
-        <p>@((MarkupString)Strings.Help.WhereNoteTissueCultureSeedA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.GenusSpeciesCultivarQ</summary>
-        <p>@((MarkupString)Strings.Help.GenusSpeciesCultivarA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.WriteDownNameMNotQ</summary>
-        <p>@((MarkupString)Strings.Help.WriteDownNameMNotA1)</p>
-    </details>
-
-    <details class="help-item" id="collection-numbers">
-        <summary>@Strings.Help.CollectionNumberQ</summary>
-        <p>@((MarkupString)Strings.Help.CollectionNumberA1)</p>
-    </details>
-
-    <details class="help-item" id="plant-story">
-        <summary>@Strings.Help.PrintStoryQ</summary>
-        <p>@((MarkupString)Strings.Help.PrintStoryA1)</p>
-        <p>@((MarkupString)Strings.Help.PrintStoryA2)</p>
-    </details>
-
-    <details class="help-item" id="describe-plant">
-        <summary>@Strings.Help.DescribePlantQ</summary>
-        <p>@((MarkupString)Strings.Help.DescribePlantA1)</p>
-        <p>@((MarkupString)Strings.Help.DescribePlantA2)</p>
-    </details>
-
-    <details class="help-item" id="catalogue">
-        <summary>@Strings.Help.PrintCatalogueQ</summary>
-        <p>@((MarkupString)Strings.Help.PrintCatalogueA1)</p>
-        <p>@((MarkupString)Strings.Help.PrintCatalogueA2)</p>
-    </details>
-
-    <details class="help-item" id="labels">
-        <summary>@Strings.Help.PrintLabelsQ</summary>
-        <p>@((MarkupString)Strings.Help.PrintLabelsA1)</p>
-        <p>@((MarkupString)Strings.Help.PrintLabelsA2)</p>
-        <p>@Strings.Help.PrintLabelsA3</p>
-    </details>
-
-    <details class="help-item" id="label-qr">
-        <summary>@Strings.Help.LabelQrQ</summary>
-        <p>@((MarkupString)Strings.Help.LabelQrA1)</p>
-        <p>@Strings.Help.LabelQrA2</p>
-        <p>@((MarkupString)Strings.Help.LabelQrA3)</p>
-    </details>
-
-    <details class="help-item" id="plant-link">
-        <summary>@Strings.Help.PlantLinkQ</summary>
-        <p>@((MarkupString)Strings.Help.PlantLinkA1)</p>
-        <p>@Strings.Help.PlantLinkA2</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.NameUnderPlantSBotanicalQ</summary>
-        <p>@((MarkupString)Strings.Help.NameUnderPlantSBotanicalA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.WhereFamilyAndNativeComeFromQ</summary>
-        <p>@Strings.Help.WhereFamilyAndNativeComeFromA1</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.BrowseDictionaryQ</summary>
-        <p>@Strings.Help.BrowseDictionaryA1</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.YoursPartQ</summary>
-        <p>@Strings.Help.YoursPartA1</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.NameNoteQ</summary>
-        <p>@Strings.Help.NameNoteA1</p>
-    </details>
-
-    <details class="help-item" id="name-check">
-        <summary>@Strings.Help.NameCheckQ</summary>
-        <p>@((MarkupString)Strings.Help.NameCheckA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.ColdNightQ</summary>
-        <p>@((MarkupString)Strings.Help.ColdNightA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.FrostQ</summary>
-        <p>@((MarkupString)Strings.Help.FrostA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.DaylightQ</summary>
-        <p>@((MarkupString)Strings.Help.DaylightA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.HappensWhenPlantDiesOrQ</summary>
-        <p>@((MarkupString)Strings.Help.HappensWhenPlantDiesOrA1)</p>
-        <p>@Strings.Help.HappensWhenPlantDiesOrA2</p>
-    </details>
-
-    <details class="help-item" id="delete-plant">
-        <summary>@Strings.Help.DeletePlantByMistakeQ</summary>
-        <p>@((MarkupString)Strings.Help.DeletePlantByMistakeA1)</p>
-    </details>
-
-    <details class="help-item" id="recently-removed">
-        <summary>@Strings.Help.RemovedByMistakeQ</summary>
-        <p>@((MarkupString)Strings.Help.RemovedByMistakeA1)</p>
-    </details>
-
-    <details class="help-item" id="sellers">
-        <summary>@Strings.Help.WhereKeepTrackWherePlantsQ</summary>
-        <p>@((MarkupString)Strings.Help.WhereKeepTrackWherePlantsA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.HaveTwoSamePlantTypeQ</summary>
-        <p>@((MarkupString)Strings.Help.HaveTwoSamePlantTypeA1)</p>
-        <p>@Strings.Help.HaveTwoSamePlantTypeA2</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.DormantQuarantineMeanQ</summary>
-        <p>@((MarkupString)Strings.Help.DormantQuarantineMeanA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.LogWateringFeedingQ</summary>
-        <p>@((MarkupString)Strings.Help.LogWateringFeedingA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.LoggedCareWrongFixQ</summary>
-        <p>@((MarkupString)Strings.Help.LoggedCareWrongFixA1)</p>
-    </details>
-
-    <details class="help-item" id="own-kinds-of-care">
-        <summary>@Strings.Help.LogCareAppDoesnTQ</summary>
-        <p>@((MarkupString)Strings.Help.LogCareAppDoesnTA1)</p>
-    </details>
-
-    <details class="help-item" id="care-intervals">
-        <summary>@Strings.Help.AppRemindMeFeedOrQ</summary>
-        <p>@((MarkupString)Strings.Help.AppRemindMeFeedOrA1)</p>
-        <p>@((MarkupString)Strings.Help.AppRemindMeFeedOrA2)</p>
-        <p>@Strings.Help.AppRemindMeFeedOrA3</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.WateringReminderWorkQ</summary>
-        <p>@((MarkupString)Strings.Help.WateringReminderWorkA1)</p>
-        <p>@((MarkupString)Strings.Help.WateringReminderWorkA2)</p>
-        <p>@((MarkupString)Strings.Help.WateringReminderWorkA3)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.WhyTodaySayEmptyOuterQ</summary>
-        <p>@((MarkupString)Strings.Help.WhyTodaySayEmptyOuterA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.KeepTrackPlantMovingLECAQ</summary>
-        <p>@((MarkupString)Strings.Help.KeepTrackPlantMovingLECAA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.StillWetNoMeterOnQ</summary>
-        <p>@((MarkupString)Strings.Help.StillWetNoMeterOnA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.KeepTrackSemiHydroReservoirQ</summary>
-        <p>@((MarkupString)Strings.Help.KeepTrackSemiHydroReservoirA1)</p>
-        <p>@((MarkupString)Strings.Help.KeepTrackSemiHydroReservoirA2)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.WaterAtReadingQ</summary>
-        <p>@((MarkupString)Strings.Help.WaterAtReadingA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.ReminderKnowAboutSeasonsGrowQ</summary>
-        <p>@Strings.Help.ReminderKnowAboutSeasonsGrowA1</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.TagsForQ</summary>
-        <p>@Strings.Help.TagsForA1</p>
-    </details>
-
-    <details class="help-item" id="swap">
-        <summary>@Strings.Help.MarkSwapQ</summary>
-        <p>@((MarkupString)Strings.Help.MarkSwapA1)</p>
-    </details>
-
-    <details class="help-item" id="swap-list">
-        <summary>@Strings.Help.AvailableForSwapPageQ</summary>
-        <p>@Strings.Help.AvailableForSwapPageA1</p>
-    </details>
-
-    <details class="help-item" id="promises">
-        <summary>@Strings.Help.ReserveCuttingForQ</summary>
-        <p>@((MarkupString)Strings.Help.ReserveCuttingForA1)</p>
-        <p>@((MarkupString)Strings.Help.ReserveCuttingForA2)</p>
-        <p>@((MarkupString)Strings.Help.ReserveCuttingForA3)</p>
-    </details>
-
-    <details class="help-item" id="compare">
-        <summary>@Strings.Help.CompareWithFriendQ</summary>
-        <p>@Strings.Help.CompareWithFriendA1</p>
-    </details>
-
-    <details class="help-item" id="share-list">
-        <summary>@Strings.Help.SharePlantListQ</summary>
-        <p>@Strings.Help.SharePlantListA1</p>
-    </details>
-    <details class="help-item">
-        <summary>@Strings.Help.KeepPlantAtTopListQ</summary>
-        <p>@Strings.Help.KeepPlantAtTopListA1</p>
-    </details>
-    <details class="help-item">
-        <summary>@Strings.Help.SortPlantListQ</summary>
-        <p>@((MarkupString)Strings.Help.SortPlantListA1)</p>
-    </details>
-    <details class="help-item">
-        <summary>@Strings.Help.SeePlantsAsPhotosOrQ</summary>
-        <p>@Strings.Help.SeePlantsAsPhotosOrA1</p>
-    </details>
-    <details class="help-item">
-        <summary>@Strings.Help.LightSettingForQ</summary>
-        <p>@((MarkupString)Strings.Help.LightSettingForA1)</p>
-    </details>
-    <details class="help-item" id="what-it-likes">
-        <summary>@Strings.Help.LikesForQ</summary>
-        <p>@((MarkupString)Strings.Help.LikesForA1)</p>
-        <p>@((MarkupString)Strings.Help.LikesForA2)</p>
-        <p>@Strings.Help.LikesForA3</p>
-        <p>@Strings.Help.LikesForA4</p>
-    </details>
-    <details class="help-item" id="care-suggestions">
-        <summary>@Strings.Help.WhereSuggestionsForPlantLikesQ</summary>
-        <p>@((MarkupString)Strings.Help.WhereSuggestionsForPlantLikesA1)</p>
-    </details>
-    <details class="help-item" id="toxic-to-pets">
-        <summary>@Strings.Help.PlantToxicCatOrDogQ</summary>
-        <p>@((MarkupString)Strings.Help.PlantToxicCatOrDogA1)</p>
-    </details>
-    <details class="help-item" id="flowering">
-        <summary>@Strings.Help.KeepTrackWhenPlantFlowersQ</summary>
-        <p>@((MarkupString)Strings.Help.KeepTrackWhenPlantFlowersA1)</p>
-    </details>
-    <details class="help-item">
-        <summary>@Strings.Help.FloweringCalendarShowQ</summary>
-        <p>@((MarkupString)Strings.Help.FloweringCalendarShowA1)</p>
-    </details>
-    <details class="help-item" id="variegated">
-        <summary>@Strings.Help.FollowVariegatedPlantQ</summary>
-        <p>@((MarkupString)Strings.Help.FollowVariegatedPlantA1)</p>
-    </details>
-    <details class="help-item" id="wishlist">
-        <summary>@Strings.Help.KeepListPlantsWantQ</summary>
-        <p>@((MarkupString)Strings.Help.KeepListPlantsWantA1)</p>
-    </details>
-    <details class="help-item">
-        <summary>@Strings.Help.HappensWhenGetPlantFromQ</summary>
-        <p>@((MarkupString)Strings.Help.HappensWhenGetPlantFromA1)</p>
-    </details>
-    <details class="help-item">
-        <summary>@Strings.Help.CheckWishlistWhileMOutQ</summary>
-        <p>@((MarkupString)Strings.Help.CheckWishlistWhileMOutA1)</p>
-    </details>
-    <details class="help-item" id="orders">
-        <summary>@Strings.Help.KeepTrackPlantsOrderedQ</summary>
-        <p>@((MarkupString)Strings.Help.KeepTrackPlantsOrderedA1)</p>
-    </details>
-    <details class="help-item">
-        <summary>@Strings.Help.HappensWhenUnpackOrderQ</summary>
-        <p>@((MarkupString)Strings.Help.HappensWhenUnpackOrderA1)</p>
-    </details>
-    <details class="help-item" id="money">
-        <summary>@Strings.Help.SeeWhatSpentQ</summary>
-        <p>@((MarkupString)Strings.Help.SeeWhatSpentA1)</p>
-    </details>
-    <details class="help-item">
-        <summary>@Strings.Help.SpeciesFactsQ</summary>
-        <p>@Strings.Help.SpeciesFactsA1</p>
-    </details>
-</section>
-
-<section class="help-section" id="rooms">
-    <h2>@Strings.Help.SectionRoomsLightMaps</h2>
-
-    <details class="help-item">
-        <summary>@Strings.Help.RoomsSpotsWorkQ</summary>
-        <p>@Strings.Help.RoomsSpotsWorkA1</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.RoomPageQ</summary>
-        <p>@((MarkupString)Strings.Help.RoomPageA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.HomeMapQ</summary>
-        <p>@((MarkupString)Strings.Help.HomeMapA1)</p>
-        <p>@((MarkupString)Strings.Help.HomeMapA2)</p>
-        <p>@((MarkupString)Strings.Help.HomeMapA3)</p>
-        <p>@((MarkupString)Strings.Help.HomeMapA4)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.MapColoursQ</summary>
-        <p>@((MarkupString)Strings.Help.MapColoursA1)</p>
-        <p>@((MarkupString)Strings.Help.MapColoursA2)</p>
-        <p>@((MarkupString)Strings.Help.MapColoursA3)</p>
-        <p>@((MarkupString)Strings.Help.MapColoursA4)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.MovingHouseQ</summary>
-        <p>@((MarkupString)Strings.Help.MovingHouseA1)</p>
-        <p>@((MarkupString)Strings.Help.MovingHouseA2)</p>
-        <p>@((MarkupString)Strings.Help.MovingHouseA3)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.SpotHistoryQ</summary>
-        <p>@Strings.Help.SpotHistoryA1</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.ReadingsKeepQ</summary>
-        <p>@Strings.Help.ReadingsKeepA1</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.LightGuessQ</summary>
-        <p>@Strings.Help.LightGuessA1</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.GrowLightsQ</summary>
-        <p>@((MarkupString)Strings.Help.GrowLightsA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.WindowDirectionQ</summary>
-        <p>@((MarkupString)Strings.Help.WindowDirectionA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.LightCheckQ</summary>
-        <p>@((MarkupString)Strings.Help.LightCheckA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.WinterLightQ</summary>
-        <p>@((MarkupString)Strings.Help.WinterLightA1)</p>
-    </details>
-</section>
-
-<section class="help-section" id="propagations">
-    <h2>@Strings.Help.SectionPropagations</h2>
-
-    <details class="help-item">
-        <summary>@Strings.Help.StartOneQ</summary>
-        <p>@((MarkupString)Strings.Help.StartOneA1)</p>
-        <p>@((MarkupString)Strings.Help.StartOneA2)</p>
-        <p>@((MarkupString)Strings.Help.StartOneA3)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.CuttingCameFromSomeoneElseQ</summary>
-        <p>@((MarkupString)Strings.Help.CuttingCameFromSomeoneElseA1)</p>
-        <p>@((MarkupString)Strings.Help.CuttingCameFromSomeoneElseA2)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.StagesMeanQ</summary>
-        <p>@((MarkupString)Strings.Help.StagesMeanA1)</p>
-        <p>@((MarkupString)Strings.Help.StagesMeanA2)</p>
-        <p>@Strings.Help.StagesMeanA3</p>
-        <p>@((MarkupString)Strings.Help.StagesMeanA4)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.IfHaveSeveralCuttingsOneQ</summary>
-        <p>@Strings.Help.IfHaveSeveralCuttingsOneA1</p>
-        <p>@Strings.Help.IfHaveSeveralCuttingsOneA2</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.TrackSeedsQ</summary>
-        <p>@((MarkupString)Strings.Help.TrackSeedsA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.RecordCrossQ</summary>
-        <p>@((MarkupString)Strings.Help.RecordCrossA1)</p>
-        <p>@Strings.Help.RecordCrossA2</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.KeepOrPassQ</summary>
-        <p>@((MarkupString)Strings.Help.KeepOrPassA1)</p>
-        <p>@((MarkupString)Strings.Help.KeepOrPassA2)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.SeedLotQ</summary>
-        <p>@((MarkupString)Strings.Help.SeedLotA1)</p>
-        <p>@((MarkupString)Strings.Help.SeedLotA2)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.GerminationTestQ</summary>
-        <p>@((MarkupString)Strings.Help.GerminationTestA1)</p>
-        <p>@Strings.Help.GerminationTestA2</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.PollenStoreQ</summary>
-        <p>@((MarkupString)Strings.Help.PollenStoreA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.PollenTodayQ</summary>
-        <p>@((MarkupString)Strings.Help.PollenTodayA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.TraitsQ</summary>
-        <p>@((MarkupString)Strings.Help.TraitsA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.HybridParentsQ</summary>
-        <p>@((MarkupString)Strings.Help.HybridParentsA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.PotUpQ</summary>
-        <p>@((MarkupString)Strings.Help.PotUpA1)</p>
-        <p>@((MarkupString)Strings.Help.PotUpA2)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.PupAlreadyHasRootsPropagationQ</summary>
-        <p>@((MarkupString)Strings.Help.PupAlreadyHasRootsPropagationA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.LogWateringOnPropagationQ</summary>
-        <p>@((MarkupString)Strings.Help.LogWateringOnPropagationA1)</p>
-        <p>@Strings.Help.LogWateringOnPropagationA2</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.WaterChangeReminderQ</summary>
-        <p>@((MarkupString)Strings.Help.WaterChangeReminderA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.ReadyByQ</summary>
-        <p>@((MarkupString)Strings.Help.ReadyByA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.GiveAwayCuttingBeforeHasQ</summary>
-        <p>@((MarkupString)Strings.Help.GiveAwayCuttingBeforeHasA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.FamilyTreeWorkQ</summary>
-        <p>@((MarkupString)Strings.Help.FamilyTreeWorkA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.WildMaterialQ</summary>
-        <p>@((MarkupString)Strings.Help.WildMaterialA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.NotSureWhichParentQ</summary>
-        <p>@((MarkupString)Strings.Help.NotSureWhichParentA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.LineAboutRecentChangesUnderQ</summary>
-        <p>@((MarkupString)Strings.Help.LineAboutRecentChangesUnderA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.LECAPONSphagnumCormRiserQ</summary>
-        <p>@((MarkupString)F(Strings.Help.LECAPONSphagnumCormRiserA1, WebUtility.HtmlEncode(Labels.Explain(GrowingMedium.Leca))))</p>
-        <p>@((MarkupString)F(Strings.Help.LECAPONSphagnumCormRiserA2, WebUtility.HtmlEncode(Labels.Explain(GrowingMedium.Pon))))</p>
-        <p>@((MarkupString)F(Strings.Help.LECAPONSphagnumCormRiserA3, WebUtility.HtmlEncode(Labels.Explain(GrowingMedium.Sphagnum))))</p>
-        <p>@((MarkupString)F(Strings.Help.LECAPONSphagnumCormRiserA4, WebUtility.HtmlEncode(Labels.Explain(GrowingMedium.CormRiser))))</p>
-        <p>@((MarkupString)F(Strings.Help.LECAPONSphagnumCormRiserA5, WebUtility.HtmlEncode(Labels.Explain(PropagationType.AirLayer))))</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.CompareMediumsLikeWaterPerliteQ</summary>
-        <p>@((MarkupString)Strings.Help.CompareMediumsLikeWaterPerliteA1)</p>
-        <p>@Strings.Help.CompareMediumsLikeWaterPerliteA2</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.OnResultsPageQ</summary>
-        <p>@((MarkupString)Strings.Help.OnResultsPageA1)</p>
-        <p>@Strings.Help.OnResultsPageA2</p>
-        <p>@Strings.Help.OnResultsPageA3</p>
-        <p>@Strings.Help.OnResultsPageA4</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.FailedDifferedQ</summary>
-        <p>@Strings.Help.FailedDifferedA1</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.ShouldLetCutEndDryQ</summary>
-        <p>@((MarkupString)Strings.Help.ShouldLetCutEndDryA1)</p>
-    </details>
-</section>
-
-<section class="help-section" id="today">
-    <h2>@Strings.Help.SectionToday</h2>
-
-    <details class="help-item">
-        <summary>@Strings.Help.ShowsUpOnTodayQ</summary>
-        <p>@Strings.Help.ShowsUpOnTodayA1</p>
-        <p>@((MarkupString)Strings.Help.ShowsUpOnTodayA2)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.WaterLotPlantsAtOnceQ</summary>
-        <p>@((MarkupString)Strings.Help.WaterLotPlantsAtOnceA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.DonTHaveMoistureMeterQ</summary>
-        <p>@((MarkupString)Strings.Help.DonTHaveMoistureMeterA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.HappensWhenMAwayQ</summary>
-        <p>@((MarkupString)Strings.Help.HappensWhenMAwayA1)</p>
-        <p>@((MarkupString)Strings.Help.HappensWhenMAwayA2)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.QuietTimeQ</summary>
-        <p>@((MarkupString)Strings.Help.QuietTimeA1)</p>
-    </details>
-
-    <details class="help-item" id="week-ahead">
-        <summary>@Strings.Help.WeekAheadQ</summary>
-        <p>@((MarkupString)Strings.Help.WeekAheadA1)</p>
-        <p>@((MarkupString)Strings.Help.WeekAheadA2)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.MakeSheetForPlantSitterQ</summary>
-        <p>@((MarkupString)Strings.Help.MakeSheetForPlantSitterA1)</p>
-        <p>@((MarkupString)Strings.Help.MakeSheetForPlantSitterA2)</p>
-        <p>@Strings.Help.MakeSheetForPlantSitterA3</p>
-        <p>@((MarkupString)Strings.Help.MakeSheetForPlantSitterA4)</p>
-        <p>@((MarkupString)Strings.Help.MakeSheetForPlantSitterA5)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.CheckPotByWeightQ</summary>
-        <p>@((MarkupString)Strings.Help.CheckPotByWeightA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.LookAtTheseFirstQ</summary>
-        <p>@((MarkupString)Strings.Help.LookAtTheseFirstA1)</p>
-        <p>@((MarkupString)Strings.Help.LookAtTheseFirstA2)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.YourYearQ</summary>
-        <p>@((MarkupString)Strings.Help.YourYearA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.GetPropagationOffWorthLookQ</summary>
-        <p>@Strings.Help.GetPropagationOffWorthLookA1</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.FlagSomethingLaterQ</summary>
-        <p>@((MarkupString)Strings.Help.FlagSomethingLaterA1)</p>
-        <p>@((MarkupString)Strings.Help.FlagSomethingLaterA2)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.PhotoReminderQ</summary>
-        <p>@Strings.Help.PhotoReminderA1</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.GoRoundRoomQ</summary>
-        <p>@((MarkupString)Strings.Help.GoRoundRoomA1)</p>
-        <p>@((MarkupString)Strings.Help.GoRoundRoomA2)</p>
-        <p>@((MarkupString)Strings.Help.GoRoundRoomA3)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.WalkingOrderQ</summary>
-        <p>@((MarkupString)Strings.Help.WalkingOrderA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.DailyRoundQ</summary>
-        <p>@((MarkupString)Strings.Help.DailyRoundA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.RoundDaysQ</summary>
-        <p>@((MarkupString)Strings.Help.RoundDaysA1)</p>
-        <p>@((MarkupString)Strings.Help.RoundDaysA2)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.WhatIsEasyDayQ</summary>
-        <p>@((MarkupString)Strings.Help.WhatIsEasyDayA1)</p>
-        <p>@((MarkupString)Strings.Help.WhatIsEasyDayA2)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.CanLookAtJustOnePlantQ</summary>
-        <p>@((MarkupString)Strings.Help.CanLookAtJustOnePlantA1)</p>
-        <p>@((MarkupString)Strings.Help.CanLookAtJustOnePlantA2)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.LostTrackWateringQ</summary>
-        <p>@((MarkupString)Strings.Help.LostTrackWateringA1)</p>
-        <p>@((MarkupString)Strings.Help.LostTrackWateringA2)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.NeedsAHandQ</summary>
-        <p>@((MarkupString)Strings.Help.NeedsAHandA1)</p>
-        <p>@((MarkupString)Strings.Help.NeedsAHandA2)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.WhyThereOldPhotoOnQ</summary>
-        <p>@((MarkupString)Strings.Help.WhyThereOldPhotoOnA1)</p>
-    </details>
-    <details class="help-item">
-        <summary>@Strings.Help.WhatAnniversaryOnTodayQ</summary>
-        <p>@((MarkupString)Strings.Help.WhatAnniversaryOnTodayA1)</p>
-    </details>
-    <details class="help-item">
-        <summary>@Strings.Help.WhyTodayAskIfPlantQ</summary>
-        <p>@((MarkupString)Strings.Help.WhyTodayAskIfPlantA1)</p>
-    </details>
-
-    @* Notifications need an account, so they are only described where the app has one *@
-    @if (Account.IsAvailable)
-    {
-        <details class="help-item" id="notifications">
-            <summary>@Strings.Help.GetNotificationEachDayQ</summary>
-            <p>@((MarkupString)Strings.Help.GetNotificationEachDayA1)</p>
-            <p>@Strings.Help.GetNotificationEachDayA2</p>
-        </details>
-
-        <details class="help-item">
-            <summary>@Strings.Help.WhyDidnTNotificationComeQ</summary>
-            <p>@((MarkupString)Strings.Help.WhyDidnTNotificationComeA1)</p>
-        </details>
-
-        <details class="help-item">
-            <summary>@Strings.Help.NotificationsOnIPhoneQ</summary>
-            <p>@((MarkupString)Strings.Help.NotificationsOnIPhoneA1)</p>
-        </details>
-
-        <details class="help-item">
-            <summary>@Strings.Help.WillTellMeWaterQ</summary>
-            <p>@Strings.Help.WillTellMeWaterA1</p>
-        </details>
-
-        <details class="help-item" id="calendar">
-            <summary>@Strings.Calendar.HelpCanISeeQ</summary>
-            <p>@((MarkupString)Strings.Calendar.HelpCanISeeA1)</p>
-            <p>@Strings.Calendar.HelpCanISeeA2</p>
-        </details>
-
-        <details class="help-item">
-            <summary>@Strings.Calendar.HelpWhoQ</summary>
-            <p>@((MarkupString)Strings.Calendar.HelpWhoA1)</p>
-        </details>
-    }
-</section>
-
-<section class="help-section" id="history">
-    <h2>@Strings.Help.SectionPhotosHistory</h2>
-
-    <details class="help-item">
-        <summary>@Strings.Help.LinkToAnotherPlantInNoteQ</summary>
-        <p>@((MarkupString)Strings.Help.LinkToAnotherPlantInNoteA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.OnPlantSPageQ</summary>
-        <p>@((MarkupString)Strings.Help.OnPlantSPageA1)</p>
-    </details>
-
-    <details class="help-item" id="reference-photos">
-        <summary>@Strings.Help.ReferencePhotoQ</summary>
-        <p>@((MarkupString)Strings.Help.ReferencePhotoA1)</p>
-    </details>
-
-    <details class="help-item" id="describe-photo">
-        <summary>@Strings.Help.DescribePhotoQ</summary>
-        <p>@((MarkupString)Strings.Help.DescribePhotoA1)</p>
-    </details>
-
-    <details class="help-item" id="photos-from-computer">
-        <summary>@Strings.Help.PhotosFromComputerQ</summary>
-        <p>@((MarkupString)Strings.Help.PhotosFromComputerA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.AddPhotosFromGooglePhotosQ</summary>
-        <p>@((MarkupString)Strings.Help.AddPhotosFromGooglePhotosA1)</p>
-    </details>
-
-    <details class="help-item" id="same-angle">
-        <summary>@Strings.Help.SameAngleQ</summary>
-        <p>@((MarkupString)Strings.Help.SameAngleA1)</p>
-        <p>@((MarkupString)Strings.Help.SameAngleA2)</p>
-        <p>@((MarkupString)Strings.Help.SameAngleA3)</p>
-    </details>
-
-    <details class="help-item" id="compare-photos">
-        <summary>@Strings.Help.ComparePhotosQ</summary>
-        <p>@((MarkupString)Strings.Help.ComparePhotosA1)</p>
-        <p>@((MarkupString)Strings.Help.ComparePhotosA2)</p>
-    </details>
-
-    <details class="help-item" id="mark-up-photos">
-        <summary>@Strings.Help.PointOutOnPhotoQ</summary>
-        <p>@((MarkupString)Strings.Help.PointOutOnPhotoA1)</p>
-        <p>@((MarkupString)Strings.Help.PointOutOnPhotoA2)</p>
-    </details>
-
-    <details class="help-item" id="growth">
-        <summary>@Strings.Help.TrackGrowthQ</summary>
-        <p>@((MarkupString)Strings.Help.TrackGrowthA1)</p>
-        <p>@((MarkupString)Strings.Help.TrackGrowthA2)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.ChangePhotoAtTopOrQ</summary>
-        <p>@((MarkupString)Strings.Help.ChangePhotoAtTopOrA1)</p>
-    </details>
-
-    <details class="help-item" id="add-photos">
-        <summary>@Strings.Help.AddPhotosFromGalleryQ</summary>
-        <p>@((MarkupString)Strings.Help.AddPhotosFromGalleryA1)</p>
-        <p>@((MarkupString)Strings.Help.AddPhotosFromGalleryA2)</p>
-        <p>@((MarkupString)Strings.Help.AddPhotosFromGalleryA3)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.AddOldPhotosFromBeforeQ</summary>
-        <p>@((MarkupString)Strings.Help.AddOldPhotosFromBeforeA1)</p>
-        <p>@((MarkupString)Strings.Help.AddOldPhotosFromBeforeA2)</p>
-        <p>@((MarkupString)Strings.Help.AddOldPhotosFromBeforeA3)</p>
-    </details>
-
-    <details class="help-item" id="attach-files">
-        <summary>@Strings.Help.AttachFileQ</summary>
-        <p>@((MarkupString)Strings.Help.AttachFileA1)</p>
-        <p>@Strings.Help.AttachFileA2</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.SharePlantOrCuttingQ</summary>
-        <p>@((MarkupString)Strings.Help.SharePlantOrCuttingA1)</p>
-        <p>@((MarkupString)Strings.Help.SharePlantOrCuttingA2)</p>
-        <p>@((MarkupString)Strings.Help.SharePlantOrCuttingA3)</p>
-        <p>@((MarkupString)Strings.Help.SharePlantOrCuttingA4)</p>
-        <p>@((MarkupString)Strings.Help.SharePlantOrCuttingA5)</p>
-        <p>@((MarkupString)Strings.Help.SharePlantOrCuttingA6)</p>
-        <p>@((MarkupString)Strings.Help.SharePlantOrCuttingA7)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.ShareLinkPlantSPageQ</summary>
-        <p>@((MarkupString)Strings.Help.ShareLinkPlantSPageA1)</p>
-        <p>@((MarkupString)Strings.Help.ShareLinkPlantSPageA2)</p>
-        <p>@((MarkupString)Strings.Help.ShareLinkPlantSPageA3)</p>
-        <p>@Strings.Help.ShareLinkPlantSPageA4</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.CanIShowMyWholeCollectionQ</summary>
-        <p>@Strings.Help.CanIShowMyWholeCollectionA1</p>
-        <p>@Strings.Help.CanIShowMyWholeCollectionA2</p>
-        <p>@Strings.Help.CanIShowMyWholeCollectionA3</p>
-        <p>@Strings.Help.CanIShowMyWholeCollectionA4</p>
-        <p>@Strings.Help.CanIShowMyWholeCollectionA5</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.KeepPlantOffMyPublicPageQ</summary>
-        <p>@Strings.Help.KeepPlantOffMyPublicPageA1</p>
-        <p>@Strings.Help.KeepPlantOffMyPublicPageA2</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.PublicPageForPartQ</summary>
-        <p>@Strings.Help.PublicPageForPartA1</p>
-        <p>@Strings.Help.PublicPageForPartA2</p>
-        <p>@Strings.Help.PublicPageForPartA3</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.SomeoneSentMeLinkTheirQ</summary>
-        <p>@((MarkupString)Strings.Help.SomeoneSentMeLinkTheirA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.BeforeYouGotQ</summary>
-        <p>@((MarkupString)Strings.Help.BeforeYouGotA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.FixNoteWithWrongDateQ</summary>
-        <p>@((MarkupString)Strings.Help.FixNoteWithWrongDateA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.NoteComeBackNextYearQ</summary>
-        <p>@((MarkupString)Strings.Help.NoteComeBackNextYearA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.SpeakNoteInsteadTypingQ</summary>
-        <p>@Strings.Help.SpeakNoteInsteadTypingA1</p>
-    </details>
-
-    <details class="help-item" id="shelf-photos">
-        <summary>@Strings.Help.WhatShelfPhotoQ</summary>
-        <p>@((MarkupString)Strings.Help.WhatShelfPhotoA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.MarkPlantsInShelfPhotoQ</summary>
-        <p>@((MarkupString)Strings.Help.MarkPlantsInShelfPhotoA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.ShelfPhotoPlantGoneQ</summary>
-        <p>@Strings.Help.ShelfPhotoPlantGoneA1</p>
-    </details>
-</section>
-
-<section class="help-section" id="pests">
-    <h2>@Strings.Help.SectionPestsProblems</h2>
-
-    <details class="help-item">
-        <summary>@Strings.Help.PestCaseQ</summary>
-        <p>@((MarkupString)Strings.Help.PestCaseA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.ChangeCasePlantsQ</summary>
-        <p>@((MarkupString)Strings.Help.ChangeCasePlantsA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.PestCasePhotosQ</summary>
-        <p>@Strings.Help.PestCasePhotosA1</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.WherePestsWhenHaveNothingQ</summary>
-        <p>@((MarkupString)Strings.Help.WherePestsWhenHaveNothingA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.SomethingSWrongWithPlantQ</summary>
-        <p>@((MarkupString)Strings.Help.SomethingSWrongWithPlantA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.WhatCouldItBeQ</summary>
-        <p>@((MarkupString)Strings.Help.WhatCouldItBeA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.SDifferenceBetweenProblemPestQ</summary>
-        <p>@Strings.Help.SDifferenceBetweenProblemPestA1</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.LookAgainQ</summary>
-        <p>@((MarkupString)Strings.Help.LookAgainA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.WillAppTellMeSQ</summary>
-        <p>@Strings.Help.WillAppTellMeSA1</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.CheckPlantWithoutOpeningCaseQ</summary>
-        <p>@((MarkupString)Strings.Help.CheckPlantWithoutOpeningCaseA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.AboutPlantsThatWereOutsideQ</summary>
-        <p>@Strings.Help.AboutPlantsThatWereOutsideA1</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.CheckNeighboursMeanQ</summary>
-        <p>@((MarkupString)Strings.Help.CheckNeighboursMeanA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.DifferenceBetweenTreatingWatchingQ</summary>
-        <p>@((MarkupString)Strings.Help.DifferenceBetweenTreatingWatchingA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.KnowWhenCaseOverQ</summary>
-        <p>@((MarkupString)Strings.Help.KnowWhenCaseOverA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.StickyTrapCountsQ</summary>
-        <p>@((MarkupString)Strings.Help.StickyTrapCountsA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.LeadUpOnProblemQ</summary>
-        <p>@Strings.Help.LeadUpOnProblemA1</p>
-    </details>
-</section>
-
-<section class="help-section" id="supplies">
-    <h2>@Strings.Help.SectionPotsMixesFertilisers</h2>
-
-    <details class="help-item">
-        <summary>@Strings.Help.HaveFillPotsSoilMixesQ</summary>
-        <p>@Strings.Help.HaveFillPotsSoilMixesA1</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.SuppliesStockShoppingQ</summary>
-        <p>@Strings.Help.SuppliesStockShoppingA1</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.WithSoilMixQ</summary>
-        <p>@Strings.Help.WithSoilMixA1</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.SoilBatchQ</summary>
-        <p>@Strings.Help.SoilBatchA1</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.MixedCanQ</summary>
-        <p>@Strings.Help.MixedCanA1</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.OpenedUseByQ</summary>
-        <p>@((MarkupString)Strings.Help.OpenedUseByA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.DifferenceBetweenProductFeedQ</summary>
-        <p>@Strings.Help.DifferenceBetweenProductFeedA1</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.NoteProductQ</summary>
-        <p>@Strings.Help.NoteProductA1</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.FeedGoWithEveryWateringQ</summary>
-        <p>@((MarkupString)Strings.Help.FeedGoWithEveryWateringA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.NurseryPotsOuterPotsQ</summary>
-        <p>@Strings.Help.NurseryPotsOuterPotsA1</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.PotFitQ</summary>
-        <p>@Strings.Help.PotFitA1</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.MeasurePotQ</summary>
-        <p>@((MarkupString)Strings.Help.MeasurePotA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.TellSimilarPotsApartQ</summary>
-        <p>@((MarkupString)Strings.Help.TellSimilarPotsApartA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.TreatmentRecipesQ</summary>
-        <p>@((MarkupString)Strings.Help.TreatmentRecipesA1)</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.FollowSetTreatmentsLikeSprayingQ</summary>
-        <p>@((MarkupString)Strings.Help.FollowSetTreatmentsLikeSprayingA1)</p>
-        <p>@((MarkupString)Strings.Help.FollowSetTreatmentsLikeSprayingA2)</p>
-        <p>@Strings.Help.FollowSetTreatmentsLikeSprayingA3</p>
-    </details>
-
-    <details class="help-item">
-        <summary>@Strings.Help.DaysBeforeEatingQ</summary>
-        <p>@((MarkupString)Strings.Help.DaysBeforeEatingA1)</p>
-    </details>
-</section>
-
-@* Only after the first render, like the search, since the sheet needs JavaScript and the plain HTML copy has none *@
-@if (searchReady)
+else
 {
-    <p class="help-write-me">
-        @Strings.Help.WriteToMeParagraph
-        <button type="button" class="btn btn-link p-0 align-baseline" @onclick="() => OpenWriteToMe(null)">@Strings.Help.WriteToMeButton</button>
-    </p>
-}
+    <div class="help-page @(Reading ? "help-reader" : "help-hub page-full")">
+        <div class="help-head">
+            @if (topic is null)
+            {
+                <BackLink TopLevel="true" />
+            }
+            else
+            {
+                <a class="back-link" href="@context.HubHref">@Strings.Help.AllTopics</a>
+            }
+            <h1>@(topic?.Title ?? Strings.Help.Title)</h1>
+            <p class="help-intro">@(topic?.Lead ?? Strings.Help.Intro)</p>
+            <HelpSearchBox Value="@searching" ValueChanged="OnSearch" Status="@status" />
+        </div>
 
-</div>
+        @if (Reading)
+        {
+            <HelpTopicNav Topics="@topics" Current="@topic?.Id" />
 
-@if (searchReady)
-{
+            <div class="help-list">
+                @if (Searching)
+                {
+                    <HelpSearchResults Results="@results" Query="@searching" EntryOf="@EntryOf" Opened="@opened" Selected="@selected"
+                                       ShowAll="@showAll" OnShowMore="() => showAll = true" OnClear="() => OnSearch(string.Empty)" />
+                }
+                else
+                {
+                    @foreach (var group in topic!.Groups)
+                    {
+                        <section class="help-group" aria-labelledby="help-group-@group.Id">
+                            <h2 class="section-label" id="help-group-@group.Id">@group.Title</h2>
+                            <div class="help-block">
+                                @foreach (var entry in group.Entries)
+                                {
+                                    <HelpQuestion @key="entry.Id" Entry="@entry" Open="@opened.Contains(entry.Id)" Selected="@(entry.Id == selected)" />
+                                }
+                            </div>
+                        </section>
+                    }
+                }
+            </div>
+
+            @* The answer of the selected question, beside the list from 96rem. Below that the questions fold open instead,
+               so the pane is hidden there. A new question gets a new pane, which starts at its top. *@
+            @if (Pane is { } shownEntry)
+            {
+                <article class="help-pane" @key="shownEntry.Id" aria-labelledby="help-pane-title">
+                    @if (Crumb(shownEntry.Id) is { } crumb)
+                    {
+                        <p class="help-crumb">@crumb</p>
+                    }
+                    <h2 class="help-pane-title" id="help-pane-title" tabindex="-1">@shownEntry.Question</h2>
+                    <div class="help-pane-answer">
+                        <HelpAnswer Entry="@shownEntry" />
+                    </div>
+                </article>
+            }
+        }
+        else
+        {
+            <section class="help-start" aria-labelledby="help-start-heading">
+                <h2 class="section-label" id="help-start-heading">@Strings.Help.StartHere</h2>
+                <div class="help-block">
+                    @foreach (var entry in HelpTexts.Essential(Account.IsAvailable))
+                    {
+                        <HelpQuestion @key="entry.Id" Entry="@entry" Open="@opened.Contains(entry.Id)" />
+                    }
+                </div>
+            </section>
+
+            @foreach (var band in topics.GroupBy(t => t.Band).OrderBy(b => b.Key))
+            {
+                <section class="help-band" aria-labelledby="help-band-@band.Key">
+                    <h2 class="section-label" id="help-band-@band.Key">@BandTitle(band.Key)</h2>
+                    <div class="settings-rows help-topics">
+                        @foreach (var row in band)
+                        {
+                            <SettingsRow Href="@context.TopicHref(row.Id)" Title="@row.Title" Detail="@row.Lead" Icon="@HelpTopicIcons.Of(row.Id)" />
+                        }
+                    </div>
+                </section>
+            }
+
+            <div class="help-aside">
+                <section class="help-popular" aria-labelledby="help-guides-heading">
+                    <h2 class="section-label" id="help-guides-heading">@Strings.Help.GuidesHeading</h2>
+                    <div class="help-guides">
+                        @foreach (var guide in PopularGuides)
+                        {
+                            <GuideLink Guide="@guide" From="help" />
+                        }
+                        <GuideLink Text="@GuideLinks.Text("LinkAll")" />
+                    </div>
+                </section>
+
+                <p class="help-write-me">
+                    @Strings.Help.WriteToMeParagraph
+                    <button type="button" class="btn btn-link p-0 align-baseline" @onclick="() => OpenWriteToMe(null)">@Strings.Help.WriteToMeButton</button>
+                </p>
+            </div>
+        }
+    </div>
+
     <WriteToMeSheet Question="@writeQuestion" @bind-Open="writeOpen" />
 }
+</CascadingValue>
 
 @code {
-    /// <summary>A search to start on, from the Search page.</summary>
+    /// <summary>The topic the address names, like /help/rooms, or nothing for the hub.</summary>
+    [Parameter]
+    public string? Topic { get; set; }
+
+    /// <summary>
+    /// Every answer of every topic at once, with links on the page between them and nothing that needs the app.
+    /// The deploy renders the page this way for search engines and llms-full.txt, without a browser.
+    /// </summary>
+    [Parameter]
+    public bool Complete { get; set; }
+
+    /// <summary>A search to start on, from the Search page or a link.</summary>
     [SupplyParameterFromQuery(Name = "q")]
     public string? Query { get; set; }
 
-    /// <summary>Where Help was opened from, kept in the topic links so Back still goes there after a jump.</summary>
+    /// <summary>Where Help was opened from, kept in the links between topics so Back still goes there.</summary>
     [SupplyParameterFromQuery(Name = "from")]
     public string? From { get; set; }
 
-    private string TopicHref(string id) => BackLink.Known(From) is null ? $"help#{id}" : $"help?from={From}#{id}";
+    [CascadingParameter]
+    private MemberAccess Access { get; set; } = MemberAccess.Full(Guid.Empty);
 
-    private static string[] NoMatchParts => Strings.Help.NoMatch.Split("{0}", 2);
+    // A few guides most people want sooner or later, on the hub
+    private static readonly string[] PopularGuides = [GuideBook.Cutting, GuideBook.SemiHydro, GuideBook.CheckingForPests, GuideBook.Mixing];
 
-    private bool searchReady;
-    private ElementReference searchInput;
-    private ElementReference noMatch;
-    private ElementReference countLine;
-    private IJSObjectReference? searchModule;
-    private IJSObjectReference? search;
-    private bool disposed;
-    private string? appliedQuery;
+    private const int QueryDelay = 300;
+    private const int StatusDelay = 500;
+
+    private IReadOnlyList<HelpTopicText> topics = [];
+    private HelpTopicText? topic;
+    private HelpSearchResult results = HelpSearchResult.Empty;
+    private IReadOnlyList<HelpSearchTopic>? searchTopics;
+    private readonly HashSet<string> opened = new(StringComparer.Ordinal);
+    private string? selected;
+    private string searching = "";
+    private string? status;
+    private bool showAll;
     private bool writeOpen;
     private string? writeQuestion;
-    private DotNetObjectReference<Help>? self;
+    private HelpContext context = null!;
+
+    // The address the page last set itself up for, and the one the box last wrote ?q= into
+    private string? lastUri;
+    private string? pushedUri;
+    private bool scrollToFragment;
+    private string? scrollTo;
+    private CancellationTokenSource? queryWait;
+    private CancellationTokenSource? statusWait;
+
+    private bool Searching => !string.IsNullOrWhiteSpace(searching);
+
+    /// <summary>A topic or a search, which read as a list beside a reading pane, rather than the hub.</summary>
+    private bool Reading => topic is not null || Searching;
+
+    private IReadOnlyList<HelpSearchTopic> SearchTopics => searchTopics ??= HelpTexts.SearchTopics(Account.IsAvailable);
+
+    private HelpEntryText? EntryOf(string id) => HelpTexts.Entry(id, Account.IsAvailable);
+
+    private HelpEntryText? Pane => selected is null ? null : EntryOf(selected);
+
+    protected override void OnParametersSet()
+    {
+        topics = HelpTexts.Topics(Account.IsAvailable);
+        if (Complete)
+        {
+            topic = null;
+            context = Context();
+            return;
+        }
+
+        // Only a move to another address sets the page up again. The box's own update of ?q= changes nothing,
+        // since what is typed may already be ahead of it.
+        var uri = Navigation.Uri;
+        if (uri != lastUri && uri != pushedUri)
+            SetUp(uri);
+        lastUri = uri;
+        if (uri == pushedUri)
+            pushedUri = null;
+        context = Context();
+    }
+
+    private void SetUp(string uri)
+    {
+        CancelWaits();
+        topic = HelpTexts.Topic(Topic, Account.IsAvailable);
+        searching = Query ?? "";
+        opened.Clear();
+        selected = null;
+        showAll = false;
+
+        // An address from before the topics had pages of their own (help#rooms, help#flowering), or a question of
+        // another topic, goes to the topic's own address and keeps ?from=. A question named after the # opens and
+        // is brought into view, before a search in the same address.
+        if (HelpTexts.Resolve(FragmentOf(uri), Account.IsAvailable) is { } target)
+        {
+            if (target.Topic.Id != topic?.Id)
+            {
+                topic = target.Topic;
+                searching = "";
+                // Set up for the new address already, so a navigation event that arrives while moving there
+                // doesn't set the page up and move it again
+                var moved = $"help/{target.Topic.Id}{FromQuery}{(target.Entry is null ? "" : "#" + target.Entry.Id)}";
+                lastUri = Navigation.ToAbsoluteUri(moved).ToString();
+                Navigation.NavigateTo(moved, replace: true);
+            }
+            if (target.Entry is { } entry)
+            {
+                searching = "";
+                opened.Add(entry.Id);
+                selected = entry.Id;
+                scrollToFragment = true;
+            }
+        }
+
+        Apply();
+        status = StatusText();
+    }
+
+    private string FromQuery => BackLink.Known(From) is null ? "" : $"?from={Uri.EscapeDataString(From!)}";
+
+    private static string FragmentOf(string uri)
+    {
+        var hash = uri.IndexOf('#');
+        return hash < 0 ? "" : Uri.UnescapeDataString(uri[(hash + 1)..]);
+    }
+
+    private HelpContext Context() => new(
+        Interactive: !Complete,
+        HasPane: Reading,
+        Access: Access,
+        From: From,
+        TopicId: Searching ? null : topic?.Id,
+        Toggle: EventCallback.Factory.Create<string>(this, ToggleAsync),
+        Select: EventCallback.Factory.Create<string>(this, SelectAsync),
+        Show: EventCallback.Factory.Create<string>(this, ShowAsync),
+        WriteToMe: EventCallback.Factory.Create<string?>(this, OpenWriteToMe));
+
+    // Runs the search, and keeps a question selected for the reading pane: the best visible answer while searching,
+    // the first question of the topic otherwise, unless the one selected is still visible in the list
+    private void Apply(bool resetSearchSelection = false)
+    {
+        results = Searching ? HelpSearch.Search(searching, SearchTopics) : HelpSearchResult.Empty;
+
+        if (Searching)
+        {
+            var visibleStrong = (showAll ? results.Strong : results.Strong.Take(HelpSearchResults.FirstShown))
+                .Select(hit => hit.EntryId).ToList();
+            var visible = visibleStrong.Count > 0
+                ? visibleStrong
+                : results.Weak.Select(hit => hit.EntryId).ToList();
+            if (resetSearchSelection || selected is null || !visible.Contains(selected))
+                selected = visible.FirstOrDefault();
+        }
+        else if (topic is not null)
+        {
+            var entries = topic.Groups.SelectMany(g => g.Entries).Select(e => e.Id).ToList();
+            if (selected is null || !entries.Contains(selected))
+                selected = entries.FirstOrDefault();
+        }
+        else
+        {
+            selected = null;
+        }
+    }
+
+    private void OnSearch(string value)
+    {
+        searching = value;
+        showAll = false;
+        Apply(resetSearchSelection: true);
+        context = Context();
+
+        // The address follows the box once typing pauses, so Back and a reload find the same search, and the
+        // count is read out a moment later, not at every letter
+        CancelWaits();
+        if (!Searching)
+        {
+            status = null;
+            WriteQuery();
+            return;
+        }
+        queryWait = new CancellationTokenSource();
+        statusWait = new CancellationTokenSource();
+        _ = AfterAsync(QueryDelay, queryWait.Token, WriteQuery);
+        _ = AfterAsync(StatusDelay, statusWait.Token, () => status = StatusText());
+    }
+
+    private async Task AfterAsync(int delay, CancellationToken token, Action action)
+    {
+        try
+        {
+            await Task.Delay(delay, token);
+        }
+        catch (TaskCanceledException)
+        {
+            return;
+        }
+        await InvokeAsync(() =>
+        {
+            if (token.IsCancellationRequested)
+                return;
+            action();
+            StateHasChanged();
+        });
+    }
+
+    private void WriteQuery()
+    {
+        var uri = Navigation.GetUriWithQueryParameter("q", Searching ? searching : null);
+        var hash = uri.IndexOf('#');
+        if (hash >= 0)
+            uri = uri[..hash];
+        if (uri == Navigation.Uri)
+            return;
+        pushedUri = uri;
+        Navigation.NavigateTo(uri, replace: true);
+    }
+
+    private void CancelWaits()
+    {
+        queryWait?.Cancel();
+        statusWait?.Cancel();
+        queryWait = statusWait = null;
+    }
+
+    private string? StatusText() => !Searching
+        ? null
+        : results.Count == 0 && results.Topics.Count == 0 && GuideLinks.Matching(searching).Count == 0
+            ? F(Strings.Help.SearchNothing, searching.Trim())
+            : Plural.Of(results.Count, Strings.Shared.SearchAnswer_One, Strings.Shared.SearchAnswer_Other);
+
+    // Phone and medium screens fold a question open or shut, clearing the address fragment when shut
+    private async Task ToggleAsync(string id)
+    {
+        if (opened.Remove(id))
+        {
+            if (topic is not null && !Searching && selected == id)
+                await Scripts.ReplaceFragmentAsync("");
+            return;
+        }
+        opened.Add(id);
+        selected = id;
+        if (topic is not null && !Searching)
+            await Scripts.ReplaceFragmentAsync(id);
+    }
+
+    // Wide screens pick a question into the reading pane without folding it shut on a second click
+    private async Task SelectAsync(string id)
+    {
+        selected = id;
+        opened.Add(id);
+        if (topic is not null && !Searching)
+            await Scripts.ReplaceFragmentAsync(id);
+    }
+
+    private async Task ShowAsync(string id)
+    {
+        opened.Add(id);
+        selected = id;
+        scrollTo = id;
+        await Scripts.ReplaceFragmentAsync(id);
+    }
 
     private void OpenWriteToMe(string? question)
     {
@@ -1479,108 +428,41 @@
         writeOpen = true;
     }
 
-    /// <summary>Called by help.js when the link under an answer is tapped, with the question the answer belongs to.</summary>
-    [JSInvokable]
-    public void WriteAbout(string question)
+    // The topic and heading a question stands under, for the line over it in the reading pane
+    private string? Crumb(string entryId)
     {
-        OpenWriteToMe(question);
-        StateHasChanged();
+        foreach (var shown in topics)
+            foreach (var group in shown.Groups)
+                if (group.Entries.Any(e => e.Id == entryId))
+                    return $"{shown.Title} · {group.Title}";
+        return null;
     }
+
+    private static string BandTitle(HelpBand band) => band switch
+    {
+        HelpBand.StartAndData => Strings.Help.BandStartAndData,
+        HelpBand.Everyday => Strings.Help.BandEveryday,
+        HelpBand.PropagationAndPests => Strings.Help.BandPropagationAndPests,
+        _ => Strings.Help.BandMore
+    };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender)
-        {
-            await Scripts.ScrollToFragmentAsync();
-            if (disposed)
-                return;
-            searchReady = true;
-            StateHasChanged();
+        if (Complete)
             return;
-        }
 
-        if (searchReady && search is null && searchModule is null)
+        // Blazor scrolls to the top after moving to a page, so a question named in the address needs a push to show
+        if (scrollToFragment)
         {
-            // The page can be left while these awaits run, so each result is released if it arrives late
-            var importedModule = await JS.InvokeAsync<IJSObjectReference>("import", "./js/help.js");
-            if (disposed)
-            {
-                await ReleaseAsync(importedModule);
-                return;
-            }
-            searchModule = importedModule;
-
-            var attached = await searchModule.InvokeAsync<IJSObjectReference>("attachSearch", searchInput, noMatch, countLine,
-                self ??= DotNetObjectReference.Create(this), Strings.Help.WriteToMeLink,
-                Strings.Shared.SearchAnswer_One, Strings.Shared.SearchAnswer_Other);
-            if (disposed)
-            {
-                await ReleaseAsync(attached, "dispose");
-                return;
-            }
-            search = attached;
+            scrollToFragment = false;
+            await Scripts.ScrollToFragmentAsync();
         }
-
-        // The search from the front page of Search, or from the Search overlay while Help is already open,
-        // where the page stays and only the query changes
-        // Leaving the search lets the same search apply again when it comes back
-        if (string.IsNullOrWhiteSpace(Query))
-            appliedQuery = null;
-        if (search is not null && !disposed && !string.IsNullOrWhiteSpace(Query) && Query != appliedQuery)
+        if (scrollTo is { } id)
         {
-            appliedQuery = Query;
-            await search.InvokeVoidAsync("setValue", Query);
+            scrollTo = null;
+            await Scripts.FocusHelpTargetAsync(id);
         }
     }
 
-    private static async Task ReleaseAsync(IJSObjectReference reference, string? disposeMethod = null)
-    {
-        try
-        {
-            if (disposeMethod is not null)
-                await reference.InvokeVoidAsync(disposeMethod);
-            await reference.DisposeAsync();
-        }
-        catch (JSDisconnectedException)
-        {
-        }
-    }
-
-    private async Task ClearSearchAsync()
-    {
-        if (search is not null)
-            await search.InvokeVoidAsync("clear");
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        disposed = true;
-        try
-        {
-            if (search is not null)
-            {
-                await search.InvokeVoidAsync("dispose");
-                await search.DisposeAsync();
-            }
-            if (searchModule is not null)
-                await searchModule.DisposeAsync();
-        }
-        catch (JSDisconnectedException)
-        {
-        }
-        self?.Dispose();
-    }
-
-    private static (string Id, string Title)[] topics =>
-    [
-        ("start", Strings.Help.TopicGettingStarted),
-        ("data", Strings.Help.TopicDataBackups),
-        ("plants", Strings.Help.TopicPlants),
-        ("rooms", Strings.Help.TopicRoomsLightMaps),
-        ("propagations", Strings.Help.TopicPropagations),
-        ("today", Strings.Help.TopicToday),
-        ("history", Strings.Help.TopicHistory),
-        ("pests", Strings.Help.TopicPestsProblems),
-        ("supplies", Strings.Help.TopicSupplies)
-    ];
+    public void Dispose() => CancelWaits();
 }

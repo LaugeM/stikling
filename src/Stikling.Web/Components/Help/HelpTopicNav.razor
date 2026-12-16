@@ -1,0 +1,20 @@
+@* The topics as a list down the left of Help on a wide screen, which stays in place and marks the one shown. *@
+
+<nav class="help-nav" aria-label="@Strings.Help.TopicsNav">
+    @foreach (var topic in Topics)
+    {
+        <a class="help-nav-link" href="@Context.TopicHref(topic.Id)" aria-current="@(topic.Id == Current ? "page" : null)">@topic.Title</a>
+    }
+</nav>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<HelpTopicText> Topics { get; set; } = [];
+
+    /// <summary>The topic on screen, or null.</summary>
+    [Parameter]
+    public string? Current { get; set; }
+
+    [CascadingParameter]
+    public HelpContext Context { get; set; } = null!;
+}

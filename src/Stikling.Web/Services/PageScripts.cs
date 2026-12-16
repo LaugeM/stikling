@@ -33,4 +33,14 @@ public sealed class PageScripts(IJSRuntime js) : JsModule(js, "./js/page.js")
     /// <summary>Scrolls to an element and fills it for a moment, for a result opened from Search.</summary>
     public async Task ShowFoundAsync(string id) =>
         await (await Module).InvokeVoidAsync("showFound", id);
+
+    /// <summary>
+    /// Puts an id after the # of the address without moving there, or clears it when empty.
+    /// </summary>
+    public async Task ReplaceFragmentAsync(string id) =>
+        await (await Module).InvokeVoidAsync("replaceFragment", id);
+
+    /// <summary>Moves focus to the reading pane or opened Help question after following a related link.</summary>
+    public async Task FocusHelpTargetAsync(string id) =>
+        await (await Module).InvokeVoidAsync("focusHelpTarget", id);
 }

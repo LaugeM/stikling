@@ -465,4 +465,7 @@
   <data name="Dec2026GerminationTests" xml:space="preserve">
     <value>Test et frøparti: Så et par frø på fugtigt papir, og skriv hvor mange der kom op. Partiet gemmer hver test med dagen, så du kan se hvordan frøene holder sig fra år til år, og det nyeste resultat står i listen over frøpartier.</value>
   </data>
+  <data name="Dec2026HelpTopics" xml:space="preserve">
+    <value>Hjælp har en side for hvert emne, en søgning der viser de bedste svar først, og et par svar at starte med. På en stor skærm åbner svaret ved siden af spørgsmålene.</value>
+  </data>
 </root>

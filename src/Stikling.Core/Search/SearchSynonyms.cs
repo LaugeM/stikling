@@ -1,13 +1,12 @@
 namespace Stikling.Core.Search;
 
 /// <summary>
-/// Everyday words that mean the same in English and Danish, so either one finds the other in Help.
-/// The same table is in <c>wwwroot/js/help.js</c> for the filter on the Help page itself. Keep the two
-/// in step.
+/// Everyday words that mean the same in English and Danish, so either one finds the other: on the Help page,
+/// in its search (<see cref="HelpSearch"/>) and in the Search page's words.
 /// </summary>
 public static class SearchSynonyms
 {
-    /// <summary>The pairs, in the order help.js has them.</summary>
+    /// <summary>The pairs.</summary>
     public static readonly IReadOnlyList<(string A, string B)> Pairs =
     [
         ("backup", "sikkerhedskopi"),

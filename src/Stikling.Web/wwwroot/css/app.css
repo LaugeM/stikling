@@ -93,6 +93,13 @@
     --pa-column-inset: max(var(--pa-gutter), calc((100% - var(--pa-nav-side) - var(--pa-column)) / 2 + var(--pa-gutter)));
 }
 
+/* Help's search box draws its own clear button, so hide Chromium's native cancel icon */
+.help-search .form-control::-webkit-search-cancel-button {
+    display: none;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
 /* A computer, or a tablet held sideways. The one width where the layout itself changes. */
 @media (min-width: 64rem) {
     :root {
@@ -118,6 +125,18 @@
     /* The plant table is read across, so it takes the whole width beside the menu */
     :root:has(.page-full) {
         --pa-column: 100vw;
+    }
+
+    /* A Help topic or search is its list of topics and the questions at a reading width, like Settings. From 96rem
+       it adds a reading pane beside the questions and takes the whole width. */
+    :root:has(.help-reader) {
+        --pa-column: 61.5rem;
+    }
+
+    @media (min-width: 96rem) {
+        :root:has(.help-reader) {
+            --pa-column: 100vw;
+        }
     }
 
     /* Settings is its list of sections and one section at a reading width, so it isn't left to one side of a wide column */

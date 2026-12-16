@@ -65,6 +65,8 @@ public class SearchPanelTests : RoomMapTestSupport
         Services.AddSingleton(sp => new DictionaryService(sp.GetRequiredService<PlantNameService>(), PlantStore,
             PropagationStore, EmptyRepository.Of<IWishRepository>(), sp.GetRequiredService<NameNoteService>()));
         Services.AddScoped(_ => new DeviceFiles(JSInterop.JSRuntime));
+        Services.AddSingleton(new AccountSettings(null, null, null));
+        Services.AddScoped<AccountService>();
     }
 
     [Fact]

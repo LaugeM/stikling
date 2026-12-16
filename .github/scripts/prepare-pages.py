@@ -394,7 +394,7 @@ def help_link(href):
 
 
 class Markdown(HTMLParser):
-    """The Help page as Markdown for llms-full.txt: topics as headings, each question in bold over its answer."""
+    """The Help page as Markdown for llms-full.txt: topics and their headings as headings, each question in bold over its answer."""
 
     def __init__(self):
         super().__init__()
@@ -411,6 +411,8 @@ class Markdown(HTMLParser):
             return
         if tag == "h2":
             self.out.append("\n\n### ")
+        elif tag == "h3":
+            self.out.append("\n\n#### ")
         elif tag == "summary":
             self.out.append("\n\n**")
         elif tag == "p":
