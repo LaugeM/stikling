@@ -2564,4 +2564,252 @@
     <value>Afterwards the results gather the plants you couldn't find, the ones whose label is lost and the ones with no photo, each with a &lt;em&gt;Mark as gone&lt;/em&gt; button. On each plant's own page it says when it was last seen. The reminder on Today can be turned on or off in Settings, under Today.</value>
     <comment>Second answer to "What is the stocktake for?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
+  <data name="LeadStart" xml:space="preserve">
+    <value>What the app is for, where to begin, and how to get it onto your phone and computer.</value>
+    <comment>Line under the heading of the Getting started topic on the Help page, saying what it answers.</comment>
+  </data>
+  <data name="GroupFirstSteps" xml:space="preserve">
+    <value>The first steps</value>
+    <comment>Heading over a few questions in the Getting started topic on the Help page.</comment>
+  </data>
+  <data name="GroupFindingYourWay" xml:space="preserve">
+    <value>Finding your way</value>
+    <comment>Heading over a few questions in the Getting started topic on the Help page.</comment>
+  </data>
+  <data name="GroupDevices" xml:space="preserve">
+    <value>On your phone and computer</value>
+    <comment>Heading over a few questions in the Getting started topic on the Help page.</comment>
+  </data>
+  <data name="LeadData" xml:space="preserve">
+    <value>Where your plants are kept, how to back them up, and what an account adds.</value>
+    <comment>Line under the heading of the Your data and backups topic on the Help page, saying what it answers.</comment>
+  </data>
+  <data name="GroupWhereItLives" xml:space="preserve">
+    <value>Where your plants are kept</value>
+    <comment>Heading over a few questions in the Your data and backups topic on the Help page.</comment>
+  </data>
+  <data name="GroupBackups" xml:space="preserve">
+    <value>Backups and moving</value>
+    <comment>Heading over a few questions in the Your data and backups topic on the Help page.</comment>
+  </data>
+  <data name="GroupYourAccount" xml:space="preserve">
+    <value>Your account</value>
+    <comment>Heading over a few questions in the Your data and backups topic on the Help page.</comment>
+  </data>
+  <data name="LeadToday" xml:space="preserve">
+    <value>What is waiting for you today, how the round works, and what the app does while you are away.</value>
+    <comment>Line under the heading of the Today topic on the Help page, saying what it answers.</comment>
+  </data>
+  <data name="GroupTheRound" xml:space="preserve">
+    <value>The round</value>
+    <comment>Heading over a few questions in the Today topic on the Help page.</comment>
+  </data>
+  <data name="GroupWateringOnTheDay" xml:space="preserve">
+    <value>Watering on the day</value>
+    <comment>Heading over a few questions in the Today topic on the Help page.</comment>
+  </data>
+  <data name="GroupWhileAway" xml:space="preserve">
+    <value>While you are away</value>
+    <comment>Heading over a few questions in the Today topic on the Help page.</comment>
+  </data>
+  <data name="GroupFlagsAndPhotos" xml:space="preserve">
+    <value>Flags, notes and photos</value>
+    <comment>Heading over a few questions in the Today topic on the Help page.</comment>
+  </data>
+  <data name="GroupNotificationsAndCalendar" xml:space="preserve">
+    <value>Notifications and the calendar</value>
+    <comment>Heading over a few questions in the Today topic on the Help page.</comment>
+  </data>
+  <data name="TopicCare" xml:space="preserve">
+    <value>Care</value>
+    <comment>Heading of the Care topic on the Help page.</comment>
+  </data>
+  <data name="LeadCare" xml:space="preserve">
+    <value>Writing down what you do, the reminders you can set, and what a plant likes.</value>
+    <comment>Line under the heading of the Care topic on the Help page, saying what it answers.</comment>
+  </data>
+  <data name="GroupLoggingCare" xml:space="preserve">
+    <value>Logging care</value>
+    <comment>Heading over a few questions in the Care topic on the Help page.</comment>
+  </data>
+  <data name="GroupReminders" xml:space="preserve">
+    <value>Reminders</value>
+    <comment>Heading over a few questions in the Care topic on the Help page.</comment>
+  </data>
+  <data name="GroupWaterLightAndWeather" xml:space="preserve">
+    <value>Water, light and weather</value>
+    <comment>Heading over a few questions in the Care topic on the Help page.</comment>
+  </data>
+  <data name="GroupWhatItLikes" xml:space="preserve">
+    <value>What a plant likes</value>
+    <comment>Heading over a few questions in the Care topic on the Help page.</comment>
+  </data>
+  <data name="LeadPlants" xml:space="preserve">
+    <value>Adding plants, finding one in a long list, and printing a label or a story.</value>
+    <comment>Line under the heading of the Plants topic on the Help page, saying what it answers.</comment>
+  </data>
+  <data name="GroupAddingAndImporting" xml:space="preserve">
+    <value>Adding plants and importing</value>
+    <comment>Heading over a few questions in the Plants topic on the Help page.</comment>
+  </data>
+  <data name="GroupFindingAndSorting" xml:space="preserve">
+    <value>Finding and sorting</value>
+    <comment>Heading over a few questions in the Plants topic on the Help page.</comment>
+  </data>
+  <data name="GroupPotsStatusAndTidyUp" xml:space="preserve">
+    <value>Pots, status and tidying up</value>
+    <comment>Heading over a few questions in the Plants topic on the Help page.</comment>
+  </data>
+  <data name="GroupPrintingAndLabels" xml:space="preserve">
+    <value>Printing and labels</value>
+    <comment>Heading over a few questions in the Plants topic on the Help page.</comment>
+  </data>
+  <data name="LeadRooms" xml:space="preserve">
+    <value>Rooms and spots, the map of your home, and the light and readings for each place.</value>
+    <comment>Line under the heading of the Rooms, light and maps topic on the Help page, saying what it answers.</comment>
+  </data>
+  <data name="GroupRoomsAndSpots" xml:space="preserve">
+    <value>Rooms and spots</value>
+    <comment>Heading over a few questions in the Rooms, light and maps topic on the Help page.</comment>
+  </data>
+  <data name="GroupTheMap" xml:space="preserve">
+    <value>The map</value>
+    <comment>Heading over a few questions in the Rooms, light and maps topic on the Help page.</comment>
+  </data>
+  <data name="GroupLightAndReadings" xml:space="preserve">
+    <value>Light and readings</value>
+    <comment>Heading over a few questions in the Rooms, light and maps topic on the Help page.</comment>
+  </data>
+  <data name="LeadHistory" xml:space="preserve">
+    <value>The photos and notes on a plant, how to add them, and how to compare them over time.</value>
+    <comment>Line under the heading of the Photos and history topic on the Help page, saying what it answers.</comment>
+  </data>
+  <data name="GroupPhotosAndHistory" xml:space="preserve">
+    <value>Photos and history</value>
+    <comment>Heading over a few questions in the Photos and history topic on the Help page.</comment>
+  </data>
+  <data name="GroupAddingPhotos" xml:space="preserve">
+    <value>Adding photos and files</value>
+    <comment>Heading over a few questions in the Photos and history topic on the Help page.</comment>
+  </data>
+  <data name="GroupComparingPhotos" xml:space="preserve">
+    <value>Comparing photos</value>
+    <comment>Heading over a few questions in the Photos and history topic on the Help page.</comment>
+  </data>
+  <data name="GroupShelves" xml:space="preserve">
+    <value>Shelves</value>
+    <comment>Heading over a few questions in the Photos and history topic on the Help page.</comment>
+  </data>
+  <data name="LeadPropagations" xml:space="preserve">
+    <value>Starting a cutting, what it can root in, seeds and crosses, and what came of them.</value>
+    <comment>Line under the heading of the Propagations topic on the Help page, saying what it answers.</comment>
+  </data>
+  <data name="GroupStarting" xml:space="preserve">
+    <value>Starting a propagation</value>
+    <comment>Heading over a few questions in the Propagations topic on the Help page.</comment>
+  </data>
+  <data name="GroupMediums" xml:space="preserve">
+    <value>Mediums and rooting</value>
+    <comment>Heading over a few questions in the Propagations topic on the Help page.</comment>
+  </data>
+  <data name="GroupSeedsAndCrosses" xml:space="preserve">
+    <value>Seeds and crosses</value>
+    <comment>Heading over a few questions in the Propagations topic on the Help page.</comment>
+  </data>
+  <data name="GroupResults" xml:space="preserve">
+    <value>Results</value>
+    <comment>Heading over a few questions in the Propagations topic on the Help page.</comment>
+  </data>
+  <data name="LeadPests" xml:space="preserve">
+    <value>A case for what you found, a plan for treating it, and how to tell when it is over.</value>
+    <comment>Line under the heading of the Pests and problems topic on the Help page, saying what it answers.</comment>
+  </data>
+  <data name="GroupCases" xml:space="preserve">
+    <value>Pest cases</value>
+    <comment>Heading over a few questions in the Pests and problems topic on the Help page.</comment>
+  </data>
+  <data name="GroupProblems" xml:space="preserve">
+    <value>Problems</value>
+    <comment>Heading over a few questions in the Pests and problems topic on the Help page.</comment>
+  </data>
+  <data name="GroupTreatment" xml:space="preserve">
+    <value>Treatment</value>
+    <comment>Heading over a few questions in the Pests and problems topic on the Help page.</comment>
+  </data>
+  <data name="LeadSupplies" xml:space="preserve">
+    <value>The pots, soil mixes, feeds and products you use, and what is left of them.</value>
+    <comment>Line under the heading of the Pots, mixes and fertilisers topic on the Help page, saying what it answers.</comment>
+  </data>
+  <data name="GroupPots" xml:space="preserve">
+    <value>Pots</value>
+    <comment>Heading over a few questions in the Pots, mixes and fertilisers topic on the Help page.</comment>
+  </data>
+  <data name="GroupMixesAndFeeds" xml:space="preserve">
+    <value>Mixes and feeds</value>
+    <comment>Heading over a few questions in the Pots, mixes and fertilisers topic on the Help page.</comment>
+  </data>
+  <data name="GroupStockAndRecipes" xml:space="preserve">
+    <value>Stock and recipes</value>
+    <comment>Heading over a few questions in the Pots, mixes and fertilisers topic on the Help page.</comment>
+  </data>
+  <data name="TopicNames" xml:space="preserve">
+    <value>Names</value>
+    <comment>Heading of the Names topic on the Help page.</comment>
+  </data>
+  <data name="LeadNames" xml:space="preserve">
+    <value>Genus, species and cultivar, the dictionary, and the names you give a plant yourself.</value>
+    <comment>Line under the heading of the Names topic on the Help page, saying what it answers.</comment>
+  </data>
+  <data name="GroupBotanicalNames" xml:space="preserve">
+    <value>Genus, species and cultivar</value>
+    <comment>Heading over a few questions in the Names topic on the Help page.</comment>
+  </data>
+  <data name="GroupYourOwnNames" xml:space="preserve">
+    <value>The names you give</value>
+    <comment>Heading over a few questions in the Names topic on the Help page.</comment>
+  </data>
+  <data name="TopicBuying" xml:space="preserve">
+    <value>Buying plants</value>
+    <comment>Heading of the Buying plants topic on the Help page.</comment>
+  </data>
+  <data name="LeadBuying" xml:space="preserve">
+    <value>The wishlist, the plants you have ordered, and what you have spent.</value>
+    <comment>Line under the heading of the Buying plants topic on the Help page, saying what it answers.</comment>
+  </data>
+  <data name="GroupWishlist" xml:space="preserve">
+    <value>The wishlist</value>
+    <comment>Heading over a few questions in the Buying plants topic on the Help page.</comment>
+  </data>
+  <data name="GroupOrders" xml:space="preserve">
+    <value>Orders</value>
+    <comment>Heading over a few questions in the Buying plants topic on the Help page.</comment>
+  </data>
+  <data name="GroupSellersAndMoney" xml:space="preserve">
+    <value>Sellers and money</value>
+    <comment>Heading over a few questions in the Buying plants topic on the Help page.</comment>
+  </data>
+  <data name="TopicSharing" xml:space="preserve">
+    <value>Sharing plants</value>
+    <comment>Heading of the Sharing plants topic on the Help page.</comment>
+  </data>
+  <data name="LeadSharing" xml:space="preserve">
+    <value>A collection with other people in it, swaps and promises, and your public page.</value>
+    <comment>Line under the heading of the Sharing plants topic on the Help page, saying what it answers.</comment>
+  </data>
+  <data name="GroupSharingACollection" xml:space="preserve">
+    <value>A collection with others</value>
+    <comment>Heading over a few questions in the Sharing plants topic on the Help page.</comment>
+  </data>
+  <data name="GroupSwapsAndPromises" xml:space="preserve">
+    <value>Swaps and promises</value>
+    <comment>Heading over a few questions in the Sharing plants topic on the Help page.</comment>
+  </data>
+  <data name="GroupSharingAPlant" xml:space="preserve">
+    <value>Sharing a plant</value>
+    <comment>Heading over a few questions in the Sharing plants topic on the Help page.</comment>
+  </data>
+  <data name="GroupYourPublicPage" xml:space="preserve">
+    <value>Your public page</value>
+    <comment>Heading over a few questions in the Sharing plants topic on the Help page.</comment>
+  </data>
 </root>

@@ -9,9 +9,6 @@ namespace Stikling.Core.Search;
 /// </summary>
 public sealed class SearchIndex
 {
-    private const int BeforeMatch = 60;
-    private const int AfterMatch = 80;
-
     /// <summary>Where else than in its name a record can match, like a tag, its number or its notes.</summary>
     internal sealed record Extra(Func<string, bool> Matches, string Reason, bool IsNotes = false);
 
@@ -116,7 +113,7 @@ public sealed class SearchIndex
             if (!all)
                 continue;
 
-            var (snippet, ranges) = Snippet(note, words);
+            var (snippet, ranges) = TextSnippet.Around(note.Text, note.Folded, words);
             found.Add(new SearchItem(
                 SearchKind.Note, note.RecordId, note.OwnerName, null, reason, false, note.Href,
                 new SearchNote(note.Source, note.Date, note.OwnerType, note.OwnerId, note.OwnerName, note.Label, snippet, ranges)));
@@ -125,96 +122,6 @@ public sealed class SearchIndex
         return [.. found
             .OrderByDescending(i => i.Note!.Date)
             .ThenBy(i => i.Title, StringComparer.CurrentCultureIgnoreCase)];
-    }
-
-    /// <summary>
-    /// About 60 characters before the first match and 80 after, cut between words, with the matches
-    /// found in what is left. The ranges count from the start of the snippet, ellipsis included.
-    /// </summary>
-    internal static (string Snippet, IReadOnlyList<TextRange> Ranges) Snippet(NoteDoc note, IReadOnlyList<string> words)
-    {
-        var text = note.Text;
-        var folded = note.Folded;
-
-        var firstAt = int.MaxValue;
-        var firstLength = 0;
-        foreach (var word in words)
-        {
-            // A word that matched through an extra isn't in the text
-            var at = folded.Text.IndexOf(word, StringComparison.Ordinal);
-            if (at >= 0 && (at < firstAt || at == firstAt && word.Length > firstLength))
-            {
-                firstAt = at;
-                firstLength = word.Length;
-            }
-        }
-
-        // Every word matched through an extra, so there's nothing in the text to show around
-        if (firstAt == int.MaxValue)
-        {
-            var cut = Math.Min(text.Length, BeforeMatch + AfterMatch);
-            return (cut < text.Length ? text[..cut].TrimEnd() + "…" : text, []);
-        }
-
-        var matchStart = folded.Starts[firstAt];
-        var matchEnd = folded.Ends[firstAt + firstLength - 1];
-
-        var start = Math.Max(0, matchStart - BeforeMatch);
-        if (start > 0 && text[start - 1] != ' ')
-        {
-            var space = text.IndexOf(' ', start);
-            start = space >= 0 && space < matchStart ? space + 1 : text.LastIndexOf(' ', matchStart) + 1;
-        }
-
-        var end = Math.Min(text.Length, matchEnd + AfterMatch);
-        if (end < text.Length && text[end] != ' ')
-        {
-            var space = text.LastIndexOf(' ', end - 1);
-            if (space >= matchEnd)
-                end = space;
-            else
-            {
-                var next = text.IndexOf(' ', end);
-                end = next >= 0 ? next : text.Length;
-            }
-        }
-
-        var prefix = start > 0 ? "…" : "";
-        var suffix = end < text.Length ? "…" : "";
-        var snippet = prefix + text[start..end] + suffix;
-
-        var ranges = new List<(int Start, int End)>();
-        foreach (var word in words)
-        {
-            for (var at = folded.Text.IndexOf(word, StringComparison.Ordinal); at >= 0;
-                at = folded.Text.IndexOf(word, at + 1, StringComparison.Ordinal))
-            {
-                var from = Math.Max(start, folded.Starts[at]);
-                var to = Math.Min(end, folded.Ends[at + word.Length - 1]);
-                if (to > from)
-                    ranges.Add((from, to));
-            }
-        }
-
-        var merged = new List<TextRange>();
-        var openStart = -1;
-        var openEnd = -1;
-        foreach (var (from, to) in ranges.OrderBy(r => r.Start))
-        {
-            if (openStart >= 0 && from <= openEnd)
-                openEnd = Math.Max(openEnd, to);
-            else
-            {
-                if (openStart >= 0)
-                    merged.Add(new TextRange(openStart - start + prefix.Length, openEnd - openStart));
-                openStart = from;
-                openEnd = to;
-            }
-        }
-
-        if (openStart >= 0)
-            merged.Add(new TextRange(openStart - start + prefix.Length, openEnd - openStart));
-        return (snippet, merged);
     }
 
     /// <summary>Whitespace of any kind, runs of it included, becomes a single space.</summary>
