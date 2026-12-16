@@ -39,7 +39,7 @@ node --test
 python -m unittest
 ```
 
-The API tests start SQL Server and Azurite (a local stand-in for Azure Blob Storage) in containers, so [Docker Desktop](https://www.docker.com/products/docker-desktop/) has to be running. `node --test` runs the tests of the JavaScript modules in `tests/js`, and `python -m unittest` the tests of the scripts in `.github/scripts` and `tools/git`, both from the repository root. The same checks run on every pull request, with a scan for secrets, a build of the Bicep and a check for NuGet packages with known vulnerabilities.
+The API tests start SQL Server and Azurite (a local stand-in for Azure Blob Storage) in containers, so [Docker Desktop](https://www.docker.com/products/docker-desktop/) has to be running. `node --test` runs the tests of the JavaScript modules in `tests/js`, and `python -m unittest` the tests of the scripts in `.github/scripts`, `tools/git` and `tools/phone`, both from the repository root. The same checks run on every pull request, with a scan for secrets, a build of the Bicep and a check for NuGet packages with known vulnerabilities.
 
 ### The sync API
 

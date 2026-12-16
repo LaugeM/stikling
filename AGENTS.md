@@ -12,7 +12,7 @@ Blazor WebAssembly PWA. Everything is stored on the device in IndexedDB. When so
 - `tests/Stikling.Core.Tests`: xUnit. The services are tested against the in-memory repositories in `Fakes.cs`. `GuardrailTests` checks the rules listed at the end of CODING_STANDARDS.md.
 - `tests/Stikling.Web.Tests`: bUnit tests of components.
 - `tests/Stikling.Api.Tests`: the API's endpoints, against a real SQL Server and Azurite that Testcontainers starts in Docker.
-- `tests/js` and `tests/python`: the JavaScript modules (`node --test`) and the scripts in `.github/scripts` and `tools/git` (`python -m unittest`).
+- `tests/js` and `tests/python`: the JavaScript modules (`node --test`) and the scripts in `.github/scripts`, `tools/git` and `tools/phone` (`python -m unittest`).
 - `tools/plant-names`: builds `wwwroot/data/plant-names.json`, the names the genus, species and cultivar fields suggest. Its README says how to add names. Never edit the JSON by hand.
 - `infra`: the hosted API's Azure resources, in Bicep, deployed by hand. `docs/ops/hosting.md` has the details.
 
@@ -30,6 +30,7 @@ Photos are resized, stored, read, and sent to and fetched from the API entirely 
 - **Pages on other sites** (`OutsidePages`, `OutsideLinks`): read `docs/dev/outside-links.md`.
 - **Help page or front page** (`Help.razor`, `FrontPage.razor`): read `docs/dev/help-page.md`. They are also rendered without a browser.
 - **Testing with a real collection**: read `docs/dev/test-collection.md` first.
+- **Checking a result in the app** (after a deploy, a sync or an MCP write): read `docs/dev/phone.md`. When `adb devices` lists a phone, check on it yourself.
 - **A new outside service the browser talks to**: add it to the Content Security Policy in `.github/scripts/prepare-pages.py`, or it works locally and is blocked on stikling.app. `GuardrailTests` checks the addresses in `wwwroot/js`.
 - **Merging main into a branch, or a pull request with conflicts**: read `docs/dev/merging.md`.
 - **Text people see**: read `docs/dev/translating.md`.
