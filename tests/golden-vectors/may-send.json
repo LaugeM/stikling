@@ -1,0 +1,1376 @@
+{
+  "description": "Whether each role may send this record according to HelperSync.MaySend.",
+  "cases": [
+    {
+      "name": "own awayStretches",
+      "input": {
+        "kind": "awayStretches",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own batchMixings",
+      "input": {
+        "kind": "batchMixings",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own careIntervals",
+      "input": {
+        "kind": "careIntervals",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own careLogs",
+      "input": {
+        "kind": "careLogs",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": true,
+        "Editor": true
+      }
+    },
+    {
+      "name": "another person's careLogs",
+      "input": {
+        "kind": "careLogs",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000003"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "null creator on careLogs",
+      "input": {
+        "kind": "careLogs",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": null
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "missing creator on careLogs",
+      "input": {
+        "kind": "careLogs",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "kind": "Note"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own crosses",
+      "input": {
+        "kind": "crosses",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own feedMixings",
+      "input": {
+        "kind": "feedMixings",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own feeds",
+      "input": {
+        "kind": "feeds",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own files",
+      "input": {
+        "kind": "files",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own floweringMarks",
+      "input": {
+        "kind": "floweringMarks",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own germinationTests",
+      "input": {
+        "kind": "germinationTests",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own growLights",
+      "input": {
+        "kind": "growLights",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own leaves",
+      "input": {
+        "kind": "leaves",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own measurements",
+      "input": {
+        "kind": "measurements",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own nameChecks",
+      "input": {
+        "kind": "nameChecks",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own nameNotes",
+      "input": {
+        "kind": "nameNotes",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own orderItems",
+      "input": {
+        "kind": "orderItems",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own orders",
+      "input": {
+        "kind": "orders",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own ownCareKinds",
+      "input": {
+        "kind": "ownCareKinds",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own ownFields",
+      "input": {
+        "kind": "ownFields",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own ownMeasureKinds",
+      "input": {
+        "kind": "ownMeasureKinds",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own pestCases",
+      "input": {
+        "kind": "pestCases",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own pestTreatments",
+      "input": {
+        "kind": "pestTreatments",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own photoMarks",
+      "input": {
+        "kind": "photoMarks",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own photoMarkups",
+      "input": {
+        "kind": "photoMarkups",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own photos",
+      "input": {
+        "kind": "photos",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": true,
+        "Editor": true
+      }
+    },
+    {
+      "name": "another person's photos",
+      "input": {
+        "kind": "photos",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000003"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "null creator on photos",
+      "input": {
+        "kind": "photos",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": null
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "missing creator on photos",
+      "input": {
+        "kind": "photos",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "kind": "Note"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own placeReadings",
+      "input": {
+        "kind": "placeReadings",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own places",
+      "input": {
+        "kind": "places",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own plants",
+      "input": {
+        "kind": "plants",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own pollen",
+      "input": {
+        "kind": "pollen",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own pots",
+      "input": {
+        "kind": "pots",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own problemUpdates",
+      "input": {
+        "kind": "problemUpdates",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own problems",
+      "input": {
+        "kind": "problems",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own products",
+      "input": {
+        "kind": "products",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own promises",
+      "input": {
+        "kind": "promises",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own propagationCareLogs",
+      "input": {
+        "kind": "propagationCareLogs",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": true,
+        "Editor": true
+      }
+    },
+    {
+      "name": "another person's propagationCareLogs",
+      "input": {
+        "kind": "propagationCareLogs",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000003"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "null creator on propagationCareLogs",
+      "input": {
+        "kind": "propagationCareLogs",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": null
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "missing creator on propagationCareLogs",
+      "input": {
+        "kind": "propagationCareLogs",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "kind": "Note"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own propagations",
+      "input": {
+        "kind": "propagations",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own putOffs",
+      "input": {
+        "kind": "putOffs",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own receivedHistories",
+      "input": {
+        "kind": "receivedHistories",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own savedViews",
+      "input": {
+        "kind": "savedViews",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own seedLots",
+      "input": {
+        "kind": "seedLots",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own sellers",
+      "input": {
+        "kind": "sellers",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own settings",
+      "input": {
+        "kind": "settings",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own shoppingItems",
+      "input": {
+        "kind": "shoppingItems",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own sitterSheets",
+      "input": {
+        "kind": "sitterSheets",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own soilBatches",
+      "input": {
+        "kind": "soilBatches",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own soilMixes",
+      "input": {
+        "kind": "soilMixes",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own stocktakeEntries",
+      "input": {
+        "kind": "stocktakeEntries",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own supplies",
+      "input": {
+        "kind": "supplies",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own supplyEntries",
+      "input": {
+        "kind": "supplyEntries",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own timeline",
+      "input": {
+        "kind": "timeline",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002",
+          "kind": "Note"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": true,
+        "Editor": true
+      }
+    },
+    {
+      "name": "another person's timeline",
+      "input": {
+        "kind": "timeline",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000003",
+          "kind": "Note"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "null creator on timeline",
+      "input": {
+        "kind": "timeline",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": null,
+          "kind": "Note"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "missing creator on timeline",
+      "input": {
+        "kind": "timeline",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "kind": "Note"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own treatmentPlans",
+      "input": {
+        "kind": "treatmentPlans",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own treatmentRecipes",
+      "input": {
+        "kind": "treatmentRecipes",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "own wishes",
+      "input": {
+        "kind": "wishes",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "unknown store",
+      "input": {
+        "kind": "futureKind",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "store case",
+      "input": {
+        "kind": "Photos",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "non-object",
+      "input": {
+        "kind": "photos",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": []
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "invalid creator",
+      "input": {
+        "kind": "careLogs",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "unknown"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "numeric creator",
+      "input": {
+        "kind": "photos",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": 2
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "no timeline kind",
+      "input": {
+        "kind": "timeline",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "change",
+      "input": {
+        "kind": "timeline",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002",
+          "kind": "Change"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "lowercase note",
+      "input": {
+        "kind": "timeline",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002",
+          "kind": "note"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "numeric kind",
+      "input": {
+        "kind": "timeline",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002",
+          "kind": 0
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "conflicting kinds",
+      "input": {
+        "kind": "timeline",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002",
+          "kind": "Note",
+          "Kind": "Change"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "deleted change",
+      "input": {
+        "kind": "timeline",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "kind": "Change"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "deleted note",
+      "input": {
+        "kind": "timeline",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "kind": "Note"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": true,
+        "Editor": true
+      }
+    },
+    {
+      "name": "deleted with no kind",
+      "input": {
+        "kind": "timeline",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": true,
+        "Editor": true
+      }
+    },
+    {
+      "name": "deleted with null kind",
+      "input": {
+        "kind": "timeline",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "createdBy": "abcdef00-1234-4567-89ab-000000000002",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "kind": null
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    },
+    {
+      "name": "stripped deletion",
+      "input": {
+        "kind": "timeline",
+        "personId": "abcdef00-1234-4567-89ab-000000000002",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+        }
+      },
+      "expected": {
+        "Viewer": false,
+        "Helper": false,
+        "Editor": true
+      }
+    }
+  ]
+}

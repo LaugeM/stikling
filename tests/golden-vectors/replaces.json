@@ -1,0 +1,141 @@
+{
+  "description": "Whether the incoming version replaces the current one.",
+  "cases": [
+    {
+      "name": "newer by one tick",
+      "input": {
+        "incoming": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234568+00:00\",\"name\":\"A\"}",
+        "current": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\",\"name\":\"Z\"}"
+      },
+      "expected": true
+    },
+    {
+      "name": "older by one tick",
+      "input": {
+        "incoming": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234566+00:00\",\"name\":\"Z\"}",
+        "current": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\",\"name\":\"A\"}"
+      },
+      "expected": false
+    },
+    {
+      "name": "newer deletion",
+      "input": {
+        "incoming": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\",\"deletedAt\":\"2026-11-01T12:00:00.1234567+00:00\"}",
+        "current": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-10-31T12:00:00.1234567+00:00\",\"name\":\"A\"}"
+      },
+      "expected": true
+    },
+    {
+      "name": "deletion has no special priority at a tie",
+      "input": {
+        "incoming": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\",\"deletedAt\":\"2026-11-01T12:00:00.1234567+00:00\"}",
+        "current": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\",\"name\":\"A\"}"
+      },
+      "expected": false
+    },
+    {
+      "name": "identical",
+      "input": {
+        "incoming": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\",\"name\":\"A\"}",
+        "current": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\",\"name\":\"A\"}"
+      },
+      "expected": false
+    },
+    {
+      "name": "last name wins",
+      "input": {
+        "incoming": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\",\"name\":\"Z\"}",
+        "current": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\",\"name\":\"A\"}"
+      },
+      "expected": true
+    },
+    {
+      "name": "first name loses",
+      "input": {
+        "incoming": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\",\"name\":\"A\"}",
+        "current": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\",\"name\":\"Z\"}"
+      },
+      "expected": false
+    },
+    {
+      "name": "equal instants with different offsets still compare the JSON",
+      "input": {
+        "incoming": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T14:00:00.1234567+02:00\",\"name\":\"A\"}",
+        "current": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\",\"name\":\"A\"}"
+      },
+      "expected": true
+    },
+    {
+      "name": "spacing and key order",
+      "input": {
+        "incoming": "{ \"name\": \"A\", \"updatedAt\": \"2026-11-01T12:00:00.1234567+00:00\", \"id\": \"abcdef00-1234-4567-89ab-000000000001\" }",
+        "current": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\",\"name\":\"A\"}"
+      },
+      "expected": false
+    },
+    {
+      "name": "reordered keys cannot win a tie",
+      "input": {
+        "incoming": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\",\"name\":\"A\"}",
+        "current": "{ \"name\": \"A\", \"updatedAt\": \"2026-11-01T12:00:00.1234567+00:00\", \"id\": \"abcdef00-1234-4567-89ab-000000000001\" }"
+      },
+      "expected": false
+    },
+    {
+      "name": "nested keys and escapes inside an array",
+      "input": {
+        "incoming": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\", \"items\":[{ \"z\":2, \"a\":\"\\u00e6\" }]}",
+        "current": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\", \"items\":[{\"a\":\"æ\",\"z\":2}]}"
+      },
+      "expected": false
+    },
+    {
+      "name": "nested key order decides the winner",
+      "input": {
+        "incoming": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\", \"data\":{\"z\":0,\"a\":2}}",
+        "current": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\", \"data\":{\"z\":9,\"a\":1}}"
+      },
+      "expected": true
+    },
+    {
+      "name": "last duplicate key counts",
+      "input": {
+        "incoming": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\",\"name\":\"Z\",\"name\":\"A\"}",
+        "current": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\",\"name\":\"A\"}"
+      },
+      "expected": false
+    },
+    {
+      "name": "second value wins when a key repeats",
+      "input": {
+        "incoming": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\",\"name\":\"A\",\"name\":\"Z\"}",
+        "current": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\",\"name\":\"A\"}"
+      },
+      "expected": true
+    },
+    {
+      "name": "array order matters",
+      "input": {
+        "incoming": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\", \"items\":[2,1]}",
+        "current": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\", \"items\":[1,2]}"
+      },
+      "expected": true
+    },
+    {
+      "name": "numbers compare as JSON text",
+      "input": {
+        "incoming": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\", \"n\":9}",
+        "current": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\", \"n\":10}"
+      },
+      "expected": true
+    },
+    {
+      "name": "escaped non-ASCII sorts before lowercase",
+      "input": {
+        "incoming": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\",\"name\":\"ø\"}",
+        "current": "{\"id\":\"abcdef00-1234-4567-89ab-000000000001\",\"updatedAt\":\"2026-11-01T12:00:00.1234567+00:00\",\"name\":\"z\"}"
+      },
+      "expected": false
+    }
+  ]
+}

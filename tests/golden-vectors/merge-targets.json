@@ -1,0 +1,201 @@
+{
+  "description": "The id Places.Find and SellerList.Find resolve for the same records.",
+  "cases": [
+    {
+      "name": "live record takes precedence over a pointer",
+      "input": {
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "records": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Name 1",
+            "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000002"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Name 2",
+            "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "mergedIntoId": null
+          }
+        ]
+      },
+      "expected": {
+        "places": "abcdef00-1234-4567-89ab-000000000001",
+        "sellers": "abcdef00-1234-4567-89ab-000000000001"
+      }
+    },
+    {
+      "name": "chain",
+      "input": {
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "records": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Name 1",
+            "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000002"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Name 2",
+            "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000003"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "Name 3",
+            "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "mergedIntoId": null
+          }
+        ]
+      },
+      "expected": {
+        "places": "abcdef00-1234-4567-89ab-000000000003",
+        "sellers": "abcdef00-1234-4567-89ab-000000000003"
+      }
+    },
+    {
+      "name": "target missing",
+      "input": {
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "records": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Name 1",
+            "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000002"
+          }
+        ]
+      },
+      "expected": {
+        "places": null,
+        "sellers": null
+      }
+    },
+    {
+      "name": "target deleted",
+      "input": {
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "records": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Name 1",
+            "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000002"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Name 2",
+            "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "mergedIntoId": null
+          }
+        ]
+      },
+      "expected": {
+        "places": null,
+        "sellers": null
+      }
+    },
+    {
+      "name": "self reference",
+      "input": {
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "records": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Name 1",
+            "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000001"
+          }
+        ]
+      },
+      "expected": {
+        "places": "abcdef00-1234-4567-89ab-000000000001",
+        "sellers": "abcdef00-1234-4567-89ab-000000000001"
+      }
+    },
+    {
+      "name": "oldest in a cycle",
+      "input": {
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "records": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Name 1",
+            "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000002"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Name 2",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000001"
+          }
+        ]
+      },
+      "expected": {
+        "places": "abcdef00-1234-4567-89ab-000000000002",
+        "sellers": "abcdef00-1234-4567-89ab-000000000002"
+      }
+    },
+    {
+      "name": "tie by id within the cycle only",
+      "input": {
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "records": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Name 1",
+            "createdAt": "2026-10-27T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000003"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "Name 3",
+            "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000002"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Name 2",
+            "createdAt": "2026-10-31T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000003"
+          }
+        ]
+      },
+      "expected": {
+        "places": "abcdef00-1234-4567-89ab-000000000002",
+        "sellers": "abcdef00-1234-4567-89ab-000000000002"
+      }
+    }
+  ]
+}
