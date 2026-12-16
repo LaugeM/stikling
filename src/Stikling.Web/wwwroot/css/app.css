@@ -120,6 +120,18 @@
         --pa-column: 100vw;
     }
 
+    /* A Help topic or search is its list of topics and the questions at a reading width, like Settings. From 96rem
+       it adds a reading pane beside the questions and takes the whole width. */
+    :root:has(.help-reader) {
+        --pa-column: 61.5rem;
+    }
+
+    @media (min-width: 96rem) {
+        :root:has(.help-reader) {
+            --pa-column: 100vw;
+        }
+    }
+
     /* Settings is its list of sections and one section at a reading width, so it isn't left to one side of a wide column */
     :root:has(.settings-layout) {
         --pa-column: 61.5rem;

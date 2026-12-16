@@ -249,7 +249,7 @@ public static class HelpBook
                         new HelpText("BackUpA4", Markup: true),
                         new HelpText("BackUpA5", Markup: true),
                         new HelpText("BackUpA6", Markup: true)
-                    ], Essential: true, Related: ["move-new-phone"]),
+                    ], Essential: true, Related: ["move-new-phone"], Opens: [new HelpOpen("backup", "OpenBackup")]),
                 new HelpEntry("get-photos-out-app", "GetPhotosOutApp", "backups", [new HelpText("GetPhotosOutAppA1", Markup: true)], Related: ["get-plants-into-spreadsheet"]),
                 new HelpEntry("get-plants-into-spreadsheet", "GetPlantsIntoSpreadsheet", "backups",
                     [
@@ -310,7 +310,7 @@ public static class HelpBook
                         new HelpText("LookAtTheseFirstA1", Markup: true),
                         new HelpText("LookAtTheseFirstA2", Markup: true)
                     ]),
-                new HelpEntry("your-year", "YourYear", "the-round", [new HelpText("YourYearA1", Markup: true)]),
+                new HelpEntry("your-year", "YourYear", "the-round", [new HelpText("YourYearA1", Markup: true)], Opens: [new HelpOpen("year", "OpenYourYear")]),
                 new HelpEntry("go-round-room", "GoRoundRoom", "the-round",
                     [
                         new HelpText("GoRoundRoomA1", Markup: true),
@@ -326,7 +326,7 @@ public static class HelpBook
                         new HelpText("CanLookAtJustOnePlantA1", Markup: true),
                         new HelpText("CanLookAtJustOnePlantA2", Markup: true)
                     ]),
-                new HelpEntry("water-lot-plants-at-once", "WaterLotPlantsAtOnce", "watering-on-the-day", [new HelpText("WaterLotPlantsAtOnceA1", Markup: true)]),
+                new HelpEntry("water-lot-plants-at-once", "WaterLotPlantsAtOnce", "watering-on-the-day", [new HelpText("WaterLotPlantsAtOnceA1", Markup: true)], Opens: [new HelpOpen("water", "OpenWater")]),
                 new HelpEntry("dont-have-moisture-meter", "DonTHaveMoistureMeter", "watering-on-the-day", [new HelpText("DonTHaveMoistureMeterA1", Markup: true)]),
                 new HelpEntry("check-pot-by-weight", "CheckPotByWeight", "watering-on-the-day", [new HelpText("CheckPotByWeightA1", Markup: true)]),
                 new HelpEntry("lost-track-watering", "LostTrackWatering", "watering-on-the-day",
@@ -339,7 +339,7 @@ public static class HelpBook
                     [
                         new HelpText("HappensWhenMAwayA1", Markup: true),
                         new HelpText("HappensWhenMAwayA2", Markup: true)
-                    ], Guides: [GuideBook.Wick], Related: ["week-ahead"]),
+                    ], Guides: [GuideBook.Wick], Related: ["week-ahead"], Opens: [new HelpOpen("away", "OpenAway")]),
                 new HelpEntry("quiet-time", "QuietTime", "while-away", [new HelpText("QuietTimeA1", Markup: true)]),
                 new HelpEntry("week-ahead", "WeekAhead", "while-away",
                     [
@@ -409,7 +409,7 @@ public static class HelpBook
                         new HelpText("AppRemindMeFeedOrA1", Markup: true),
                         new HelpText("AppRemindMeFeedOrA2", Markup: true),
                         new HelpText("AppRemindMeFeedOrA3")
-                    ], Related: ["watering-reminder-work"]),
+                    ], Related: ["watering-reminder-work"], Opens: [new HelpOpen("care-intervals", "OpenCareIntervals")]),
                 new HelpEntry("watering-reminder-work", "WateringReminderWork", "reminders",
                     [
                         new HelpText("WateringReminderWorkA1", Markup: true),
@@ -500,7 +500,7 @@ public static class HelpBook
                     [
                         new HelpText("RemovedByMistakeA1", Markup: true)
                     ], Related: ["delete-plant", "tidy-up"]),
-                new HelpEntry("tidy-up", "TidyUp", "pots-status-and-tidy-up", [new HelpText("TidyUpA1", Markup: true)], Related: ["stocktake", "recently-removed"]),
+                new HelpEntry("tidy-up", "TidyUp", "pots-status-and-tidy-up", [new HelpText("TidyUpA1", Markup: true)], Related: ["stocktake", "recently-removed"], Opens: [new HelpOpen("settings/tidy-up", "OpenTidyUp")]),
                 new HelpEntry("stocktake", "Stocktake", "pots-status-and-tidy-up",
                     [
                         new HelpText("StocktakeA1", Markup: true),
@@ -514,7 +514,7 @@ public static class HelpBook
                         new HelpText("PrintLabelsA1", Markup: true),
                         new HelpText("PrintLabelsA2", Markup: true),
                         new HelpText("PrintLabelsA3")
-                    ], Related: ["label-qr"]),
+                    ], Related: ["label-qr"], Opens: [new HelpOpen("labels", "OpenLabels")]),
                 new HelpEntry("label-qr", "LabelQr", "printing-and-labels",
                     [
                         new HelpText("LabelQrA1", Markup: true),
@@ -526,7 +526,7 @@ public static class HelpBook
         new HelpTopic("rooms", "TopicRoomsLightMaps", "LeadRooms", HelpBand.Everyday,
             [new HelpGroup("rooms-and-spots", "GroupRoomsAndSpots"), new HelpGroup("the-map", "GroupTheMap"), new HelpGroup("light-and-readings", "GroupLightAndReadings")],
             [
-                new HelpEntry("rooms-spots-work", "RoomsSpotsWork", "rooms-and-spots", [new HelpText("RoomsSpotsWorkA1")]),
+                new HelpEntry("rooms-spots-work", "RoomsSpotsWork", "rooms-and-spots", [new HelpText("RoomsSpotsWorkA1")], Opens: [new HelpOpen("rooms", "OpenRooms")]),
                 new HelpEntry("room-page", "RoomPage", "rooms-and-spots", [new HelpText("RoomPageA1", Markup: true)]),
                 new HelpEntry("home-map", "HomeMap", "the-map",
                     [
@@ -534,7 +534,7 @@ public static class HelpBook
                         new HelpText("HomeMapA2", Markup: true),
                         new HelpText("HomeMapA3", Markup: true),
                         new HelpText("HomeMapA4", Markup: true)
-                    ], Related: ["map-colours"]),
+                    ], Related: ["map-colours"], Opens: [new HelpOpen("map", "OpenMap")]),
                 new HelpEntry("map-colours", "MapColours", "the-map",
                     [
                         new HelpText("MapColoursA1", Markup: true),
@@ -600,7 +600,7 @@ public static class HelpBook
                     ]),
                 new HelpEntry("growth", "TrackGrowth", "comparing-photos", [new HelpText("TrackGrowthA1", Markup: true), new HelpText("TrackGrowthA2", Markup: true)]),
                 new HelpEntry("change-photo-at-top-or", "ChangePhotoAtTopOr", "comparing-photos", [new HelpText("ChangePhotoAtTopOrA1", Markup: true)]),
-                new HelpEntry("shelf-photos", "WhatShelfPhoto", "shelves", [new HelpText("WhatShelfPhotoA1", Markup: true)]),
+                new HelpEntry("shelf-photos", "WhatShelfPhoto", "shelves", [new HelpText("WhatShelfPhotoA1", Markup: true)], Opens: [new HelpOpen("shelf", "OpenShelf")]),
                 new HelpEntry("mark-plants-in-shelf-photo", "MarkPlantsInShelfPhoto", "shelves", [new HelpText("MarkPlantsInShelfPhotoA1", Markup: true)]),
                 new HelpEntry("shelf-photo-plant-gone", "ShelfPhotoPlantGone", "shelves", [new HelpText("ShelfPhotoPlantGoneA1")]),
             ]),
@@ -676,7 +676,7 @@ public static class HelpBook
                         new HelpText("OnResultsPageA2"),
                         new HelpText("OnResultsPageA3"),
                         new HelpText("OnResultsPageA4")
-                    ], Guides: [GuideBook.Cutting]),
+                    ], Guides: [GuideBook.Cutting], Opens: [new HelpOpen("propagations/results", "OpenResults")]),
                 new HelpEntry("failed-differed", "FailedDiffered", "results", [new HelpText("FailedDifferedA1")]),
                 new HelpEntry("ready-by", "ReadyBy", "results", [new HelpText("ReadyByA1", Markup: true)], Guides: [GuideBook.Cutting], Related: ["stages-mean"]),
                 new HelpEntry("pot-up", "PotUp", "results",
@@ -694,7 +694,7 @@ public static class HelpBook
         new HelpTopic("pests", "TopicPestsProblems", "LeadPests", HelpBand.PropagationAndPests,
             [new HelpGroup("cases", "GroupCases"), new HelpGroup("problems", "GroupProblems"), new HelpGroup("treatment", "GroupTreatment")],
             [
-                new HelpEntry("pest-case", "PestCase", "cases", [new HelpText("PestCaseA1", Markup: true)], Guides: [GuideBook.CheckingForPests]),
+                new HelpEntry("pest-case", "PestCase", "cases", [new HelpText("PestCaseA1", Markup: true)], Guides: [GuideBook.CheckingForPests], Opens: [new HelpOpen("pests", "OpenPests")]),
                 new HelpEntry("change-case-plants", "ChangeCasePlants", "cases", [new HelpText("ChangeCasePlantsA1", Markup: true)]),
                 new HelpEntry("pest-case-photos", "PestCasePhotos", "cases", [new HelpText("PestCasePhotosA1")]),
                 new HelpEntry("where-pests-when-have-nothing", "WherePestsWhenHaveNothing", "cases", [new HelpText("WherePestsWhenHaveNothingA1", Markup: true)]),
@@ -723,12 +723,12 @@ public static class HelpBook
         new HelpTopic("supplies", "TopicSupplies", "LeadSupplies", HelpBand.PropagationAndPests,
             [new HelpGroup("pots", "GroupPots"), new HelpGroup("mixes-and-feeds", "GroupMixesAndFeeds"), new HelpGroup("stock-and-recipes", "GroupStockAndRecipes")],
             [
-                new HelpEntry("nursery-pots-outer-pots", "NurseryPotsOuterPots", "pots", [new HelpText("NurseryPotsOuterPotsA1")]),
+                new HelpEntry("nursery-pots-outer-pots", "NurseryPotsOuterPots", "pots", [new HelpText("NurseryPotsOuterPotsA1")], Opens: [new HelpOpen("pots", "OpenPots")]),
                 new HelpEntry("pot-fit", "PotFit", "pots", [new HelpText("PotFitA1")]),
                 new HelpEntry("measure-pot", "MeasurePot", "pots", [new HelpText("MeasurePotA1", Markup: true)]),
                 new HelpEntry("tell-similar-pots-apart", "TellSimilarPotsApart", "pots", [new HelpText("TellSimilarPotsApartA1", Markup: true)]),
                 new HelpEntry("have-fill-pots-soil-mixes", "HaveFillPotsSoilMixes", "pots", [new HelpText("HaveFillPotsSoilMixesA1")], Guides: [GuideBook.Mixing]),
-                new HelpEntry("with-soil-mix", "WithSoilMix", "mixes-and-feeds", [new HelpText("WithSoilMixA1")], Guides: [GuideBook.Mixing]),
+                new HelpEntry("with-soil-mix", "WithSoilMix", "mixes-and-feeds", [new HelpText("WithSoilMixA1")], Guides: [GuideBook.Mixing], Opens: [new HelpOpen("soil-mixes", "OpenSoilMixes")]),
                 new HelpEntry("soil-batch", "SoilBatch", "mixes-and-feeds", [new HelpText("SoilBatchA1")], Guides: [GuideBook.Mixing]),
                 new HelpEntry("mixed-can", "MixedCan", "mixes-and-feeds", [new HelpText("MixedCanA1")]),
                 new HelpEntry("difference-between-product-feed", "DifferenceBetweenProductFeed", "mixes-and-feeds", [new HelpText("DifferenceBetweenProductFeedA1")]),
@@ -758,7 +758,7 @@ public static class HelpBook
                         new HelpText("NameUnderPlantSBotanicalA1", Markup: true)
                     ], Related: ["genus-species-cultivar"]),
                 new HelpEntry("where-family-and-native-come-from", "WhereFamilyAndNativeComeFrom", "botanical-names", [new HelpText("WhereFamilyAndNativeComeFromA1")]),
-                new HelpEntry("browse-dictionary", "BrowseDictionary", "botanical-names", [new HelpText("BrowseDictionaryA1", Markup: true)]),
+                new HelpEntry("browse-dictionary", "BrowseDictionary", "botanical-names", [new HelpText("BrowseDictionaryA1", Markup: true)], Opens: [new HelpOpen("dictionary", "OpenDictionary")]),
                 new HelpEntry("species-facts", "SpeciesFacts", "botanical-names", [new HelpText("SpeciesFactsA1")]),
                 new HelpEntry("yours-part", "YoursPart", "your-own-names", [new HelpText("YoursPartA1")]),
                 new HelpEntry("name-note", "NameNote", "your-own-names", [new HelpText("NameNoteA1")], Related: ["name-check"]),
@@ -767,13 +767,13 @@ public static class HelpBook
         new HelpTopic("buying", "TopicBuying", "LeadBuying", HelpBand.More,
             [new HelpGroup("wishlist", "GroupWishlist"), new HelpGroup("orders", "GroupOrders"), new HelpGroup("sellers-and-money", "GroupSellersAndMoney")],
             [
-                new HelpEntry("wishlist", "KeepListPlantsWant", "wishlist", [new HelpText("KeepListPlantsWantA1", Markup: true)], Related: ["happens-when-get-plant-from", "money"]),
+                new HelpEntry("wishlist", "KeepListPlantsWant", "wishlist", [new HelpText("KeepListPlantsWantA1", Markup: true)], Related: ["happens-when-get-plant-from", "money"], Opens: [new HelpOpen("wishlist", "OpenWishlist")]),
                 new HelpEntry("happens-when-get-plant-from", "HappensWhenGetPlantFrom", "wishlist", [new HelpText("HappensWhenGetPlantFromA1", Markup: true)], Related: ["wishlist"]),
                 new HelpEntry("check-wishlist-while-m-out", "CheckWishlistWhileMOut", "wishlist", [new HelpText("CheckWishlistWhileMOutA1", Markup: true)]),
-                new HelpEntry("orders", "KeepTrackPlantsOrdered", "orders", [new HelpText("KeepTrackPlantsOrderedA1", Markup: true)], Related: ["happens-when-unpack-order", "money"]),
+                new HelpEntry("orders", "KeepTrackPlantsOrdered", "orders", [new HelpText("KeepTrackPlantsOrderedA1", Markup: true)], Related: ["happens-when-unpack-order", "money"], Opens: [new HelpOpen("orders", "OpenOrders")]),
                 new HelpEntry("happens-when-unpack-order", "HappensWhenUnpackOrder", "orders", [new HelpText("HappensWhenUnpackOrderA1", Markup: true)], Related: ["orders"]),
                 new HelpEntry("sellers", "WhereKeepTrackWherePlants", "sellers-and-money", [new HelpText("WhereKeepTrackWherePlantsA1", Markup: true)]),
-                new HelpEntry("money", "SeeWhatSpent", "sellers-and-money", [new HelpText("SeeWhatSpentA1", Markup: true)], Related: ["orders", "wishlist"]),
+                new HelpEntry("money", "SeeWhatSpent", "sellers-and-money", [new HelpText("SeeWhatSpentA1", Markup: true)], Related: ["orders", "wishlist"], Opens: [new HelpOpen("money", "OpenMoney")]),
             ]),
         new HelpTopic("sharing", "TopicSharing", "LeadSharing", HelpBand.More,
             [new HelpGroup("sharing-a-collection", "GroupSharingACollection"), new HelpGroup("swaps-and-promises", "GroupSwapsAndPromises"), new HelpGroup("sharing-a-plant", "GroupSharingAPlant"), new HelpGroup("your-public-page", "GroupYourPublicPage")],
@@ -803,7 +803,7 @@ public static class HelpBook
                     [
                         new HelpFilled("WhoSeePlantsA1", "WhoSeePlantsA1Variant", "WhoSeePlantsA1Variant2", Markup: true)
                     ], Related: ["who-sees-name", "can-i-show-my-whole-collection", "share-collection"]),
-                new HelpEntry("swap", "MarkSwap", "swaps-and-promises", [new HelpText("MarkSwapA1", Markup: true)], Related: ["swap-list", "promises"]),
+                new HelpEntry("swap", "MarkSwap", "swaps-and-promises", [new HelpText("MarkSwapA1", Markup: true)], Related: ["swap-list", "promises"], Opens: [new HelpOpen("swap", "OpenSwap")]),
                 new HelpEntry("swap-list", "AvailableForSwapPage", "swaps-and-promises", [new HelpText("AvailableForSwapPageA1")], Related: ["swap"]),
                 new HelpEntry("promises", "ReserveCuttingFor", "swaps-and-promises",
                     [
@@ -837,7 +837,7 @@ public static class HelpBook
                         new HelpText("CanIShowMyWholeCollectionA3"),
                         new HelpText("CanIShowMyWholeCollectionA4"),
                         new HelpText("CanIShowMyWholeCollectionA5")
-                    ], Related: ["who-see-plants", "keep-plant-off-my-public-page", "public-page-for-part"]),
+                    ], Related: ["who-see-plants", "keep-plant-off-my-public-page", "public-page-for-part"], Opens: [new HelpOpen("settings/public-page", "OpenPublicPage")]),
                 new HelpEntry("keep-plant-off-my-public-page", "KeepPlantOffMyPublicPage", "your-public-page",
                     [
                         new HelpText("KeepPlantOffMyPublicPageA1"),

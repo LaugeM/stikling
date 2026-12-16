@@ -1,0 +1,33 @@
+@* The search box at the top of Help, with a button that empties it. Escape empties it too. The line under it says
+   how many answers match, read out by a screen reader once typing pauses. *@
+
+<div class="help-search" role="search">
+    <svg class="help-search-icon" viewBox="0 0 24 24" aria-hidden="true">@Icons.Search</svg>
+    <input type="search" class="form-control" placeholder="@Strings.Help.SearchPlaceholder" aria-label="@Strings.Help.SearchLabel"
+           autocomplete="off" enterkeyhint="search" value="@Value" @oninput="Typed" @onkeydown="Key" />
+    @if (Value.Length > 0)
+    {
+        <button type="button" class="help-search-clear" aria-label="@Strings.Help.SearchClear" title="@Strings.Help.SearchClear" @onclick="Clear">
+            <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Close</svg>
+        </button>
+    }
+</div>
+<div class="help-count" role="status">@Status</div>
+
+@code {
+    [Parameter]
+    public string Value { get; set; } = "";
+
+    [Parameter]
+    public EventCallback<string> ValueChanged { get; set; }
+
+    /// <summary>The line under the box, empty while nothing is searched.</summary>
+    [Parameter]
+    public string? Status { get; set; }
+
+    private Task Typed(ChangeEventArgs e) => ValueChanged.InvokeAsync(e.Value?.ToString() ?? "");
+
+    private Task Clear() => ValueChanged.InvokeAsync("");
+
+    private Task Key(KeyboardEventArgs e) => e.Key == "Escape" && Value.Length > 0 ? Clear() : Task.CompletedTask;
+}

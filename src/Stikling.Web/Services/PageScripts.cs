@@ -33,4 +33,11 @@ public sealed class PageScripts(IJSRuntime js) : JsModule(js, "./js/page.js")
     /// <summary>Scrolls to an element and fills it for a moment, for a result opened from Search.</summary>
     public async Task ShowFoundAsync(string id) =>
         await (await Module).InvokeVoidAsync("showFound", id);
+
+    /// <summary>
+    /// Puts an id after the # of the address without moving there, so the address names the question on screen and
+    /// Back and a reload still find it. Blazor would scroll to it, and does not see this change.
+    /// </summary>
+    public async Task ReplaceFragmentAsync(string id) =>
+        await (await Module).InvokeVoidAsync("replaceFragment", id);
 }

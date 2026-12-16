@@ -42,6 +42,10 @@ class HelpAsMarkdown(unittest.TestCase):
         text = markdown("<h2>Watering</h2><details><summary>How often?</summary><p>When it is dry.</p></details>")
         self.assertEqual("### Watering\n\n**How often?**\n\nWhen it is dry.\n", text)
 
+    def test_a_heading_inside_a_topic_is_one_level_down(self):
+        text = markdown("<h2>Care</h2><h3>Reminders</h3><details><summary>How?</summary><p>Like this.</p></details>")
+        self.assertEqual("### Care\n\n#### Reminders\n\n**How?**\n\nLike this.\n", text)
+
     def test_the_title_and_topic_links_are_left_out(self):
         text = markdown('<h1>Help</h1><p class="help-intro">Intro</p><nav><a href="#a">A</a></nav><p>Kept</p>')
         self.assertEqual("Kept\n", text)

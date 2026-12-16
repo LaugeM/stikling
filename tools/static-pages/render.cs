@@ -67,7 +67,8 @@ foreach (var language in ready)
 
     var folder = Path.Combine(args[0], language.Code);
     Directory.CreateDirectory(folder);
-    await Render<Help>(folder, "help.html");
+    // Every answer at once, which the app shows a topic at a time
+    await Render<Help>(folder, "help.html", new() { [nameof(Help.Complete)] = true });
     await Render<Privacy>(folder, "privacy.html");
     await Render<Deletion>(folder, "deletion.html");
     await Render<FrontPage>(folder, "front.html");

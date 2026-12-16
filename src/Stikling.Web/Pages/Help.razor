@@ -3,229 +3,403 @@
 @layout WideLayout
 @* Short answers to what people ask, in the topics of Stikling.Core/Help/HelpBook.cs with the text of
    Resources/Help.resx and Calendar.resx through HelpTexts. A feature that is added or changed should have its
-   answer added or changed in the same pull request. The deploy renders it to plain HTML for search engines and
-   llms.txt (tools/static-pages/render.cs) without a browser, so the search here is Blazor over HelpSearch and
-   never JavaScript: the box filters what is on the page, and help?q= arrives already filtered from Search.
-   docs/dev/help-page.md has the rest. *@
-@implements IAsyncDisposable
+   answer added or changed in the same pull request. The page has three states: the hub at /help with the answers
+   to read first and the topics, one topic at /help/{topic}, and a search (?q=), which HelpSearch answers. The deploy
+   renders it to plain HTML for search engines and llms.txt with Complete set (tools/static-pages/render.cs), which
+   shows every answer once and nothing that needs the app. docs/dev/help-page.md has the rest. *@
+@implements IDisposable
 @using Stikling.Core.Help
+@using Stikling.Web.Components.Help
 @inject PageScripts Scripts
 @inject AccountService Account
+@inject NavigationManager Navigation
 
-<PageTitle>@(topic is null ? Strings.Help.PageTitle : topic.Title)</PageTitle>
+<PageTitle>@(topic is null || Complete ? Strings.Help.PageTitle : topic.Title)</PageTitle>
 
-<BackLink TopLevel="true" />
-<h1>@(topic is null ? Strings.Help.Title : topic.Title)</h1>
-
-<div class="help-layout">
-
-<p class="help-intro">
-    @(topic is null ? Strings.Help.Intro : topic.Lead)
-</p>
-
-@* Only after the first render, since the box needs Blazor and the plain HTML copy has none *@
-@if (searchReady)
+<CascadingValue Value="context">
+@if (Complete)
 {
-    <div class="help-search">
-        <input type="search" class="form-control" placeholder="@Strings.Help.SearchPlaceholder" aria-label="@Strings.Help.SearchLabel"
-               autocomplete="off" value="@searching" @oninput="OnSearch" />
-        @if (Searching)
+    <div class="help-page help-complete">
+        <h1>@Strings.Help.Title</h1>
+        <p class="help-intro">@Strings.Help.Intro</p>
+
+        <nav class="help-toc" aria-label="@Strings.Help.TopicsNav">
+            @foreach (var nav in topics)
+            {
+                <a class="chip" href="help#@nav.Id">@nav.Title</a>
+            }
+        </nav>
+
+        @foreach (var shown in topics)
         {
-            <div class="help-count" role="status">@F(Found == 1 ? Strings.Shared.SearchAnswer_One : Strings.Shared.SearchAnswer_Other, Found)</div>
-        }
-        @if (Searching && Found == 0)
-        {
-            <div class="help-no-match">
-                @NoMatchParts[0]<button type="button" class="btn btn-link p-0 align-baseline" @onclick="ClearSearch">@Strings.Help.ClearSearch</button>@NoMatchParts[1]
-            </div>
+            <section class="help-section" id="@shown.Id">
+                <h2>@shown.Title</h2>
+                <p class="help-lead">@shown.Lead</p>
+                @foreach (var group in shown.Groups)
+                {
+                    <h3 class="help-group-title">@group.Title</h3>
+                    <div class="help-block">
+                        @foreach (var entry in group.Entries)
+                        {
+                            <HelpQuestion Entry="@entry" />
+                        }
+                    </div>
+                }
+            </section>
         }
     </div>
 }
-
-<p class="help-guides"><GuideLink Text="@Strings.Help.GuidesLink" /></p>
-
-<nav class="help-toc" aria-label="@Strings.Help.TopicsNav">
-    @foreach (var nav in topics)
-    {
-        var count = CountOf(nav.Id);
-        <a class="chip @(Searching && count == 0 ? "empty" : null)" href="@TopicHref(nav.Id)"
-           aria-disabled="@(Searching && count == 0 ? "true" : null)">@ChipLabel(nav)</a>
-    }
-</nav>
-
-@foreach (var shown in ShownTopics())
+else
 {
-    <section class="help-section" id="@shown.Id">
-        @if (ShowsHeading(shown))
-        {
-            <h2>@shown.Title</h2>
-            <p class="help-lead">@shown.Lead</p>
-        }
-        @foreach (var group in shown.Groups)
-        {
-            var entries = ShownEntries(group);
-            @if (entries.Count > 0)
+    <div class="help-page @(Reading ? "help-reader" : "help-hub page-full")">
+        <div class="help-head">
+            @if (topic is null)
             {
-                <h3 class="help-group">@group.Title</h3>
-                @foreach (var entry in entries)
+                <BackLink TopLevel="true" />
+            }
+            else
+            {
+                <a class="back-link" href="@context.HubHref">@Strings.Help.AllTopics</a>
+            }
+            <h1>@(topic?.Title ?? Strings.Help.Title)</h1>
+            <p class="help-intro">@(topic?.Lead ?? Strings.Help.Intro)</p>
+            <HelpSearchBox Value="@searching" ValueChanged="OnSearch" Status="@status" />
+        </div>
+
+        @if (Reading)
+        {
+            <HelpTopicNav Topics="@topics" Current="@topic?.Id" />
+
+            <div class="help-list">
+                @if (Searching)
                 {
-                    <details class="help-item" id="@entry.Id" open="@(opened == entry.Id)">
-                        <summary>@Marked(entry.Question, HighlightsOf(entry.Id))</summary>
-                        @foreach (var part in entry.Parts)
-                        {
-                            @if (part is HelpParagraph { Markup: true } markup)
-                            {
-                                <p>@((MarkupString)markup.Text)</p>
-                            }
-                            else if (part is HelpParagraph plain)
-                            {
-                                <p>@plain.Text</p>
-                            }
-                            else if (part is HelpGuideLink link)
-                            {
-                                <p><GuideLink Text="@link.Text" /></p>
-                            }
-                        }
-                        @foreach (var guide in GuidesOf(entry.Id))
-                        {
-                            <p><GuideLink Guide="@guide" /></p>
-                        }
-                        @if (searchReady)
-                        {
-                            <p class="help-write">
-                                <button type="button" class="btn btn-link p-0 align-baseline" @onclick="() => OpenWriteToMe(entry.Question)">@Strings.Help.WriteToMeLink</button>
-                            </p>
-                        }
-                    </details>
+                    <HelpSearchResults Results="@results" Query="@searching" EntryOf="@EntryOf" Opened="@opened" Selected="@selected"
+                                       ShowAll="@showAll" OnShowMore="() => showAll = true" OnClear="() => OnSearch(string.Empty)" />
                 }
+                else
+                {
+                    @foreach (var group in topic!.Groups)
+                    {
+                        <section class="help-group" aria-labelledby="help-group-@group.Id">
+                            <h2 class="section-label" id="help-group-@group.Id">@group.Title</h2>
+                            <div class="help-block">
+                                @foreach (var entry in group.Entries)
+                                {
+                                    <HelpQuestion @key="entry.Id" Entry="@entry" Open="@opened.Contains(entry.Id)" Selected="@(entry.Id == selected)" />
+                                }
+                            </div>
+                        </section>
+                    }
+                }
+            </div>
+
+            @* The answer of the selected question, beside the list from 96rem. Below that the questions fold open instead,
+               so the pane is hidden there. A new question gets a new pane, which starts at its top. *@
+            @if (Pane is { } shownEntry)
+            {
+                <article class="help-pane" @key="shownEntry.Id" aria-labelledby="help-pane-title">
+                    @if (Crumb(shownEntry.Id) is { } crumb)
+                    {
+                        <p class="help-crumb">@crumb</p>
+                    }
+                    <h2 class="help-pane-title" id="help-pane-title">@shownEntry.Question</h2>
+                    <div class="help-pane-answer">
+                        <HelpAnswer Entry="@shownEntry" />
+                    </div>
+                </article>
             }
         }
-    </section>
-}
+        else
+        {
+            <section class="help-start" aria-labelledby="help-start-heading">
+                <h2 class="section-label" id="help-start-heading">@Strings.Help.StartHere</h2>
+                <div class="help-block">
+                    @foreach (var entry in HelpTexts.Essential(Account.IsAvailable))
+                    {
+                        <HelpQuestion @key="entry.Id" Entry="@entry" Open="@opened.Contains(entry.Id)" />
+                    }
+                </div>
+            </section>
 
-@* Only after the first render, like the box, since the sheet needs JavaScript and the plain HTML copy has none *@
-@if (searchReady)
-{
-    <p class="help-write-me">
-        @Strings.Help.WriteToMeParagraph
-        <button type="button" class="btn btn-link p-0 align-baseline" @onclick="() => OpenWriteToMe(null)">@Strings.Help.WriteToMeButton</button>
-    </p>
-}
+            @foreach (var band in topics.GroupBy(t => t.Band).OrderBy(b => b.Key))
+            {
+                <section class="help-band" aria-labelledby="help-band-@band.Key">
+                    <h2 class="section-label" id="help-band-@band.Key">@BandTitle(band.Key)</h2>
+                    <div class="settings-rows help-topics">
+                        @foreach (var row in band)
+                        {
+                            <SettingsRow Href="@context.TopicHref(row.Id)" Title="@row.Title" Detail="@row.Lead" Icon="@HelpTopicIcons.Of(row.Id)" />
+                        }
+                    </div>
+                </section>
+            }
 
-</div>
+            <div class="help-aside">
+                <section class="help-popular" aria-labelledby="help-guides-heading">
+                    <h2 class="section-label" id="help-guides-heading">@Strings.Help.GuidesHeading</h2>
+                    <div class="help-guides">
+                        @foreach (var guide in PopularGuides)
+                        {
+                            <GuideLink Guide="@guide" From="help" />
+                        }
+                        <GuideLink Text="@GuideLinks.Text("LinkAll")" />
+                    </div>
+                </section>
 
-@if (searchReady)
-{
+                <p class="help-write-me">
+                    @Strings.Help.WriteToMeParagraph
+                    <button type="button" class="btn btn-link p-0 align-baseline" @onclick="() => OpenWriteToMe(null)">@Strings.Help.WriteToMeButton</button>
+                </p>
+            </div>
+        }
+    </div>
+
     <WriteToMeSheet Question="@writeQuestion" @bind-Open="writeOpen" />
 }
+</CascadingValue>
 
 @code {
-    /// <summary>The topic the address names, like /help/rooms, or nothing for every topic at once.</summary>
+    /// <summary>The topic the address names, like /help/rooms, or nothing for the hub.</summary>
     [Parameter]
     public string? Topic { get; set; }
+
+    /// <summary>
+    /// Every answer of every topic at once, with links on the page between them and nothing that needs the app.
+    /// The deploy renders the page this way for search engines and llms-full.txt, without a browser.
+    /// </summary>
+    [Parameter]
+    public bool Complete { get; set; }
 
     /// <summary>A search to start on, from the Search page or a link.</summary>
     [SupplyParameterFromQuery(Name = "q")]
     public string? Query { get; set; }
 
-    /// <summary>Where Help was opened from, kept in the topic links so Back still goes there after a jump.</summary>
+    /// <summary>Where Help was opened from, kept in the links between topics so Back still goes there.</summary>
     [SupplyParameterFromQuery(Name = "from")]
     public string? From { get; set; }
+
+    [CascadingParameter]
+    private MemberAccess Access { get; set; } = MemberAccess.Full(Guid.Empty);
+
+    // A few guides most people want sooner or later, on the hub
+    private static readonly string[] PopularGuides = [GuideBook.Cutting, GuideBook.SemiHydro, GuideBook.CheckingForPests, GuideBook.Mixing];
+
+    private const int QueryDelay = 300;
+    private const int StatusDelay = 500;
 
     private IReadOnlyList<HelpTopicText> topics = [];
     private HelpTopicText? topic;
     private HelpSearchResult results = HelpSearchResult.Empty;
     private IReadOnlyList<HelpSearchTopic>? searchTopics;
-    private readonly Dictionary<string, HelpSearchHit> hits = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, int> counts = new(StringComparer.Ordinal);
+    private readonly HashSet<string> opened = new(StringComparer.Ordinal);
+    private string? selected;
     private string searching = "";
-    private string? appliedQuery;
-    private string? opened;
-    private bool searchReady;
-    private bool disposed;
+    private string? status;
+    private bool showAll;
     private bool writeOpen;
     private string? writeQuestion;
+    private HelpContext context = null!;
 
-    private static string[] NoMatchParts => Strings.Help.NoMatch.Split("{0}", 2);
+    // The address the page last set itself up for, and the one the box last wrote ?q= into
+    private string? lastUri;
+    private string? pushedUri;
+    private bool scrollToFragment;
+    private string? scrollTo;
+    private CancellationTokenSource? queryWait;
+    private CancellationTokenSource? statusWait;
 
     private bool Searching => !string.IsNullOrWhiteSpace(searching);
 
-    /// <summary>How many answers the search found, which the line under the box says.</summary>
-    private int Found => results.Count;
+    /// <summary>A topic or a search, which read as a list beside a reading pane, rather than the hub.</summary>
+    private bool Reading => topic is not null || Searching;
 
     private IReadOnlyList<HelpSearchTopic> SearchTopics => searchTopics ??= HelpTexts.SearchTopics(Account.IsAvailable);
 
-    /// <summary>The topics the page shows: the one the address names, or every one while a search runs.</summary>
-    private IReadOnlyList<HelpTopicText> ShownTopics()
-    {
-        if (Searching || topic is null)
-            return topics;
-        return [topic];
-    }
+    private HelpEntryText? EntryOf(string id) => HelpTexts.Entry(id, Account.IsAvailable);
 
-    // A topic the heading of the page already names doesn't say it again
-    private bool ShowsHeading(HelpTopicText shown) => topic is null || shown.Id != topic.Id;
-
-    private IReadOnlyList<HelpEntryText> ShownEntries(HelpGroupText group)
-    {
-        if (!Searching)
-            return group.Entries;
-        return [.. group.Entries.Where(entry => hits.ContainsKey(entry.Id))];
-    }
-
-    private int CountOf(string topicId) => counts.GetValueOrDefault(topicId);
-
-    // The name of a topic, with how many of its answers matched while a search runs
-    private string ChipLabel(HelpTopicText nav) => Searching ? $"{nav.Title} · {CountOf(nav.Id)}" : nav.Title;
-
-    private IReadOnlyList<TextRange> HighlightsOf(string entryId) =>
-        hits.TryGetValue(entryId, out var hit) ? hit.QuestionHighlights : Array.Empty<TextRange>();
-
-    // The guides an answer points at, which stand under it as a quiet link each
-    private static IReadOnlyList<string> GuidesOf(string entryId) => HelpBook.FindEntry(entryId)?.Guides ?? Array.Empty<string>();
-
-    private string TopicHref(string id) => BackLink.Known(From) is null ? $"help#{id}" : $"help?from={From}#{id}";
+    private HelpEntryText? Pane => selected is null ? null : EntryOf(selected);
 
     protected override void OnParametersSet()
     {
         topics = HelpTexts.Topics(Account.IsAvailable);
-        topic = HelpTexts.Topic(Topic, Account.IsAvailable);
-
-        // The search from the Search page, or from a link, is the one the box starts with, and leaving the
-        // page lets the same search apply again when it comes back
-        if (Query != appliedQuery)
+        if (Complete)
         {
-            appliedQuery = Query;
-            searching = Query ?? "";
+            topic = null;
+            context = Context();
+            return;
         }
-        Apply();
+
+        // Only a move to another address sets the page up again. The box's own update of ?q= changes nothing,
+        // since what is typed may already be ahead of it.
+        var uri = Navigation.Uri;
+        if (uri != lastUri && uri != pushedUri)
+            SetUp(uri);
+        lastUri = uri;
+        if (uri == pushedUri)
+            pushedUri = null;
+        context = Context();
     }
 
+    private void SetUp(string uri)
+    {
+        CancelWaits();
+        topic = HelpTexts.Topic(Topic, Account.IsAvailable);
+        searching = Query ?? "";
+        opened.Clear();
+        selected = null;
+        showAll = false;
+
+        // An address from before the topics had pages of their own (help#rooms, help#flowering), or a question of
+        // another topic, goes to the topic's own address and keeps ?from=. A question named after the # opens and
+        // is brought into view, before a search in the same address.
+        if (HelpTexts.Resolve(FragmentOf(uri), Account.IsAvailable) is { } target)
+        {
+            if (target.Topic.Id != topic?.Id)
+            {
+                topic = target.Topic;
+                searching = "";
+                // Set up for the new address already, so a navigation event that arrives while moving there
+                // doesn't set the page up and move it again
+                var moved = $"help/{target.Topic.Id}{FromQuery}{(target.Entry is null ? "" : "#" + target.Entry.Id)}";
+                lastUri = Navigation.ToAbsoluteUri(moved).ToString();
+                Navigation.NavigateTo(moved, replace: true);
+            }
+            if (target.Entry is { } entry)
+            {
+                searching = "";
+                opened.Add(entry.Id);
+                selected = entry.Id;
+                scrollToFragment = true;
+            }
+        }
+
+        Apply();
+        status = StatusText();
+    }
+
+    private string FromQuery => BackLink.Known(From) is null ? "" : $"?from={Uri.EscapeDataString(From!)}";
+
+    private static string FragmentOf(string uri)
+    {
+        var hash = uri.IndexOf('#');
+        return hash < 0 ? "" : Uri.UnescapeDataString(uri[(hash + 1)..]);
+    }
+
+    private HelpContext Context() => new(
+        Interactive: !Complete,
+        Access: Access,
+        From: From,
+        TopicId: Searching ? null : topic?.Id,
+        Toggle: EventCallback.Factory.Create<string>(this, ToggleAsync),
+        Show: EventCallback.Factory.Create<string>(this, ShowAsync),
+        WriteToMe: EventCallback.Factory.Create<string?>(this, OpenWriteToMe));
+
+    // Runs the search, and keeps a question selected for the reading pane: the best answer while searching, the
+    // first question of the topic otherwise, unless the one selected is still in the list
     private void Apply()
     {
-        results = HelpSearch.Search(searching, SearchTopics);
-        hits.Clear();
-        counts.Clear();
-        foreach (var hit in results.Strong.Concat(results.Weak))
+        results = Searching ? HelpSearch.Search(searching, SearchTopics) : HelpSearchResult.Empty;
+
+        if (Searching)
         {
-            hits[hit.EntryId] = hit;
-            counts[hit.TopicId] = counts.GetValueOrDefault(hit.TopicId) + 1;
+            var found = results.Strong.Concat(results.Weak).Select(hit => hit.EntryId).ToList();
+            if (selected is null || !found.Contains(selected))
+                selected = found.FirstOrDefault();
         }
-
-        // The best match opens by itself, so a search lands on an answer rather than a row of questions
-        opened = results.Strong.FirstOrDefault()?.EntryId ?? results.Weak.FirstOrDefault()?.EntryId;
+        else if (topic is not null)
+        {
+            var entries = topic.Groups.SelectMany(g => g.Entries).Select(e => e.Id).ToList();
+            if (selected is null || !entries.Contains(selected))
+                selected = entries.FirstOrDefault();
+        }
+        else
+        {
+            selected = null;
+        }
     }
 
-    private void OnSearch(ChangeEventArgs e)
+    private void OnSearch(string value)
     {
-        searching = e.Value?.ToString() ?? "";
+        searching = value;
+        showAll = false;
         Apply();
+        context = Context();
+
+        // The address follows the box once typing pauses, so Back and a reload find the same search, and the
+        // count is read out a moment later, not at every letter
+        CancelWaits();
+        if (!Searching)
+        {
+            status = null;
+            WriteQuery();
+            return;
+        }
+        queryWait = new CancellationTokenSource();
+        statusWait = new CancellationTokenSource();
+        _ = AfterAsync(QueryDelay, queryWait.Token, WriteQuery);
+        _ = AfterAsync(StatusDelay, statusWait.Token, () => status = StatusText());
     }
 
-    private void ClearSearch()
+    private async Task AfterAsync(int delay, CancellationToken token, Action action)
     {
-        searching = "";
-        Apply();
+        try
+        {
+            await Task.Delay(delay, token);
+        }
+        catch (TaskCanceledException)
+        {
+            return;
+        }
+        await InvokeAsync(() =>
+        {
+            if (token.IsCancellationRequested)
+                return;
+            action();
+            StateHasChanged();
+        });
+    }
+
+    private void WriteQuery()
+    {
+        var uri = Navigation.GetUriWithQueryParameter("q", Searching ? searching : null);
+        var hash = uri.IndexOf('#');
+        if (hash >= 0)
+            uri = uri[..hash];
+        if (uri == Navigation.Uri)
+            return;
+        pushedUri = uri;
+        Navigation.NavigateTo(uri, replace: true);
+    }
+
+    private void CancelWaits()
+    {
+        queryWait?.Cancel();
+        statusWait?.Cancel();
+        queryWait = statusWait = null;
+    }
+
+    private string? StatusText() => !Searching
+        ? null
+        : results.Count == 0 && results.Topics.Count == 0
+            ? F(Strings.Help.SearchNothing, searching.Trim())
+            : Plural.Of(results.Count, Strings.Shared.SearchAnswer_One, Strings.Shared.SearchAnswer_Other);
+
+    // A question folds open or shut, and becomes the one in the reading pane. In a topic the address names it.
+    private async Task ToggleAsync(string id)
+    {
+        if (!opened.Remove(id))
+            opened.Add(id);
+        selected = id;
+        if (topic is not null && !Searching)
+            await Scripts.ReplaceFragmentAsync(id);
+    }
+
+    private async Task ShowAsync(string id)
+    {
+        opened.Add(id);
+        selected = id;
+        scrollTo = id;
+        await Scripts.ReplaceFragmentAsync(id);
     }
 
     private void OpenWriteToMe(string? question)
@@ -234,36 +408,41 @@
         writeOpen = true;
     }
 
-    // The text with the words that matched in bold
-    private static RenderFragment Marked(string text, IReadOnlyList<TextRange> ranges) => builder =>
+    // The topic and heading a question stands under, for the line over it in the reading pane
+    private string? Crumb(string entryId)
     {
-        var at = 0;
-        foreach (var range in ranges)
-        {
-            builder.AddContent(0, text[at..range.Start]);
-            builder.OpenElement(1, "strong");
-            builder.AddContent(2, text.Substring(range.Start, range.Length));
-            builder.CloseElement();
-            at = range.Start + range.Length;
-        }
-        builder.AddContent(3, text[at..]);
+        foreach (var shown in topics)
+            foreach (var group in shown.Groups)
+                if (group.Entries.Any(e => e.Id == entryId))
+                    return $"{shown.Title} · {group.Title}";
+        return null;
+    }
+
+    private static string BandTitle(HelpBand band) => band switch
+    {
+        HelpBand.StartAndData => Strings.Help.BandStartAndData,
+        HelpBand.Everyday => Strings.Help.BandEveryday,
+        HelpBand.PropagationAndPests => Strings.Help.BandPropagationAndPests,
+        _ => Strings.Help.BandMore
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender)
+        if (Complete)
             return;
 
-        await Scripts.ScrollToFragmentAsync();
-        if (disposed)
-            return;
-        searchReady = true;
-        StateHasChanged();
+        // Blazor scrolls to the top after moving to a page, so a question named in the address needs a push to show
+        if (scrollToFragment)
+        {
+            scrollToFragment = false;
+            await Scripts.ScrollToFragmentAsync();
+        }
+        if (scrollTo is { } id)
+        {
+            scrollTo = null;
+            await Scripts.ScrollToIdAsync(id);
+        }
     }
 
-    public ValueTask DisposeAsync()
-    {
-        disposed = true;
-        return ValueTask.CompletedTask;
-    }
+    public void Dispose() => CancelWaits();
 }

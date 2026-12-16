@@ -12,10 +12,6 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="SectionGettingStarted" xml:space="preserve">
-    <value>Getting started</value>
-    <comment>Heading of a section on the Help page.</comment>
-  </data>
   <data name="StiklingForQ" xml:space="preserve">
     <value>What is Stikling for?</value>
     <comment>Question in the "Getting started" part of the Help page.</comment>
@@ -159,10 +155,6 @@
   <data name="OtherLanguageA1" xml:space="preserve">
     <value>Stikling is in English and Danish. It follows the language your browser is set to, and you can pick one in Settings under Language. When you're signed in, the choice follows you to your other devices.</value>
     <comment>Answer to "Can I use Stikling in another language?" on the Help page.</comment>
-  </data>
-  <data name="SectionYourDataBackups" xml:space="preserve">
-    <value>Your data and backups</value>
-    <comment>Heading of a section on the Help page.</comment>
   </data>
   <data name="WhereDataKeptQ" xml:space="preserve">
     <value>Where is my data kept?</value>
@@ -363,10 +355,6 @@
   <data name="WhoSeePlantsA1" xml:space="preserve">
     <value>{0} There are no ads and no tracking. The &lt;a href="privacy"&gt;privacy page&lt;/a&gt; has the details.</value>
     <comment>Answer to "Who can see my plants?" on the Help page. Keep the HTML tags where they are. {0} is filled in by the page.</comment>
-  </data>
-  <data name="SectionPlants" xml:space="preserve">
-    <value>Plants</value>
-    <comment>Heading of a section on the Help page.</comment>
   </data>
   <data name="AddLotPlantsAtOnceQ" xml:space="preserve">
     <value>Can I add a lot of plants at once?</value>
@@ -700,14 +688,6 @@
     <value>Tap &lt;em&gt;Unpack&lt;/em&gt; on the order and tick what came. For each one, choose whether it is a plant or a cutting and how it arrived, and say which room they go in. Each one is added with the seller, the price and the day it arrived. What didn't come can be marked &lt;em&gt;Didn't come&lt;/em&gt;, or left on the way until it does. The order says it has arrived once everything is unpacked or marked. Shipping stays on the order and isn't added to the price of the plants. Deleting an order keeps the plants that were made from it.</value>
     <comment>Answer to "What happens when I unpack an order?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
-  <data name="SectionRoomsLightMaps" xml:space="preserve">
-    <value>Rooms, light and maps</value>
-    <comment>Heading of a section on the Help page.</comment>
-  </data>
-  <data name="SectionPropagations" xml:space="preserve">
-    <value>Propagations</value>
-    <comment>Heading of a section on the Help page.</comment>
-  </data>
   <data name="StartOneQ" xml:space="preserve">
     <value>How do I start one?</value>
     <comment>Question in the "Propagations" part of the Help page.</comment>
@@ -879,10 +859,6 @@
   <data name="ShouldLetCutEndDryA1" xml:space="preserve">
     <value>Advice differs, so Stikling lets your own cuttings answer it. Under &lt;em&gt;Rooting aids&lt;/em&gt; when you start or edit a propagation, tick &lt;em&gt;Let the cut end dry first&lt;/em&gt; and say for how long, in hours or days. Once you have dried some, the results page compares the batches that were not dried with the ones dried for under a day and for a day or more, with how many made it and how long they took to root.</value>
     <comment>Answer to "Should I let the cut end dry first?" on the Help page. Keep the HTML tags where they are.</comment>
-  </data>
-  <data name="SectionToday" xml:space="preserve">
-    <value>Today</value>
-    <comment>Heading of a section on the Help page.</comment>
   </data>
   <data name="ShowsUpOnTodayQ" xml:space="preserve">
     <value>What shows up on Today?</value>
@@ -1099,10 +1075,6 @@
     <value>No. A notification never asks you to water. It can ask you to check the soil of a plant, the way Today does, but whether to water is for you to decide.</value>
     <comment>Answer to "Will it tell me to water?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
-  <data name="SectionPhotosHistory" xml:space="preserve">
-    <value>Photos and history</value>
-    <comment>Heading of a section on the Help page.</comment>
-  </data>
   <data name="OnPlantSPageQ" xml:space="preserve">
     <value>What is on a plant's page?</value>
     <comment>Question in the "Photos and history" part of the Help page.</comment>
@@ -1307,10 +1279,6 @@
     <value>Yes, with your keyboard's microphone key. On Android it is on the keyboard itself, or behind a long press on the comma or the space bar, and on an iPhone it is next to the space bar. It works in every field in the app, and the app never hears the recording.</value>
     <comment>Answer to "Can I speak a note instead of typing it?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
-  <data name="SectionPestsProblems" xml:space="preserve">
-    <value>Pests and problems</value>
-    <comment>Heading of a section on the Help page.</comment>
-  </data>
   <data name="PestCaseQ" xml:space="preserve">
     <value>What is a pest case?</value>
     <comment>Question in the "Pests and problems" part of the Help page.</comment>
@@ -1430,10 +1398,6 @@
   <data name="StickyTrapCountsA1" xml:space="preserve">
     <value>Count what is on a yellow or blue sticky trap now and then, and the app works out how many were caught since last time. The chart of the catch per week shows whether the treatment is working. Thrips, fungus gnats and whitefly fly into traps, so their cases offer the trap straight away, and a case works the same without one. Other pests rarely end up on one, but if you have a trap up anyway, tap &lt;em&gt;Count a sticky trap&lt;/em&gt; on the case.</value>
     <comment>Answer to "What are sticky trap counts?" on the Help page. Keep the HTML tags where they are.</comment>
-  </data>
-  <data name="SectionPotsMixesFertilisers" xml:space="preserve">
-    <value>Pots, mixes and fertilisers</value>
-    <comment>Heading of a section on the Help page.</comment>
   </data>
   <data name="HaveFillPotsSoilMixesQ" xml:space="preserve">
     <value>Do I have to fill in pots, soil mixes and products?</value>
@@ -1576,7 +1540,7 @@
     <comment>Heading of the Help page.</comment>
   </data>
   <data name="Intro" xml:space="preserve">
-    <value>Short answers to the questions that come up most. Tap a question to open it.</value>
+    <value>Short answers to the questions that come up most, by topic.</value>
     <comment>Intro under the heading of the Help page.</comment>
   </data>
   <data name="SearchPlaceholder" xml:space="preserve">
@@ -1590,14 +1554,6 @@
   <data name="TopicsNav" xml:space="preserve">
     <value>Topics</value>
     <comment>Name of the list of topics on the Help page, read out by a screen reader.</comment>
-  </data>
-  <data name="NoMatch" xml:space="preserve">
-    <value>No answers match that. Try another word, or {0}.</value>
-    <comment>Shown when the search finds nothing. {0} is the button that clears the search, so keep it where it fits the sentence.</comment>
-  </data>
-  <data name="ClearSearch" xml:space="preserve">
-    <value>clear the search</value>
-    <comment>Button in the sentence shown when the search finds nothing. It clears the search.</comment>
   </data>
   <data name="CollectionNumberQ" xml:space="preserve">
     <value>What is a collection number?</value>
@@ -2057,10 +2013,6 @@
     <value>Yes. Guides has short how-tos for taking a cutting, moving a plant to semi-hydro, watering through a wick and mixing soil, and for checking for pests and treating the common ones, with photos to tell them apart. They work without a connection, and each says where it comes from. Where growers do something in different ways, a guide shows the common ways side by side and doesn't pick a best one. Most open from the place they are about, like a cutting, a plant that is moving to LECA or PON, a self-watering pot, Soil mixes or a pest case, and you can also find them on the More page and in Search. There is also a guide for each of nine plant groups (aroids, begonias, bromeliads and air plants, cacti and succulents, carnivorous plants, ferns, hoyas, orchids and prayer plants) on what is special about looking after them. It opens from a plant's page, or from the genus in the dictionary.</value>
     <comment>Answer to "Are there how-to guides in the app?" on the Help page.</comment>
   </data>
-  <data name="GuidesLink" xml:space="preserve">
-    <value>Guides: how to take a cutting, move to semi-hydro and more</value>
-    <comment>Link at the top of the Help page that opens the list of guides.</comment>
-  </data>
   <data name="CompareWithFriendQ" xml:space="preserve">
     <value>How do I compare lists with a friend?</value>
     <comment>Question on the Help page.</comment>
@@ -2423,6 +2375,142 @@
   <data name="WriteToMeLink" xml:space="preserve">
     <value>Didn't answer it? Write to me</value>
     <comment>Link added at the end of every answer on the Help page. It opens the Write to me sheet with that question filled in.</comment>
+  </data>
+  <data name="BandStartAndData" xml:space="preserve">
+    <value>Getting started and your data</value>
+    <comment>Heading over the Help topics about starting out and where the data is kept.</comment>
+  </data>
+  <data name="BandEveryday" xml:space="preserve">
+    <value>Day to day</value>
+    <comment>Heading over the Help topics about Today, care, plants, rooms and history.</comment>
+  </data>
+  <data name="BandPropagationAndPests" xml:space="preserve">
+    <value>Propagations, pests and supplies</value>
+    <comment>Heading over the Help topics about propagations, pests and supplies.</comment>
+  </data>
+  <data name="BandMore" xml:space="preserve">
+    <value>Names, buying and sharing</value>
+    <comment>Heading over the Help topics about names, buying plants and sharing them.</comment>
+  </data>
+  <data name="StartHere" xml:space="preserve">
+    <value>Start here</value>
+    <comment>Heading over the few answers worth reading first, at the top of the Help page.</comment>
+  </data>
+  <data name="AllTopics" xml:space="preserve">
+    <value>All topics</value>
+    <comment>Back link from one Help topic to the list of all topics.</comment>
+  </data>
+  <data name="GuidesHeading" xml:space="preserve">
+    <value>Guides</value>
+    <comment>Heading over the links to guides on the Help page, and over the guides a search found.</comment>
+  </data>
+  <data name="SearchClear" xml:space="preserve">
+    <value>Clear search</value>
+    <comment>Button that empties the search box on the Help page. Also read out on the small x in the box.</comment>
+  </data>
+  <data name="SearchNothing" xml:space="preserve">
+    <value>No answers match "{0}".</value>
+    <comment>Shown when a Help search finds nothing. {0} is what was typed.</comment>
+  </data>
+  <data name="BrowseTopics" xml:space="preserve">
+    <value>Browse the topics</value>
+    <comment>Button under a Help search that found nothing, which goes back to the list of topics.</comment>
+  </data>
+  <data name="AlsoMentioned_One" xml:space="preserve">
+    <value>Also mentioned in {0} other answer</value>
+    <comment>Folded list under the Help search results, of answers that only mention the word in passing. {0} is 1.</comment>
+  </data>
+  <data name="AlsoMentioned_Other" xml:space="preserve">
+    <value>Also mentioned in {0} other answers</value>
+    <comment>Folded list under the Help search results, of answers that only mention the word in passing. {0} is how many.</comment>
+  </data>
+  <data name="ShowMore" xml:space="preserve">
+    <value>Show more answers</value>
+    <comment>Button under the first answers a Help search found, which shows the rest.</comment>
+  </data>
+  <data name="RelatedQuestions" xml:space="preserve">
+    <value>Related questions</value>
+    <comment>Small heading over links to other Help questions about the same thing, under an answer.</comment>
+  </data>
+  <data name="OpenBackup" xml:space="preserve">
+    <value>Open Backup and storage</value>
+    <comment>Button under a Help answer that opens the page it is about.</comment>
+  </data>
+  <data name="OpenRooms" xml:space="preserve">
+    <value>Open Rooms</value>
+    <comment>Button under a Help answer that opens the page it is about.</comment>
+  </data>
+  <data name="OpenMap" xml:space="preserve">
+    <value>Open Map of the home</value>
+    <comment>Button under a Help answer that opens the page it is about.</comment>
+  </data>
+  <data name="OpenShelf" xml:space="preserve">
+    <value>Open Shelf photos</value>
+    <comment>Button under a Help answer that opens the page it is about.</comment>
+  </data>
+  <data name="OpenWishlist" xml:space="preserve">
+    <value>Open Wishlist</value>
+    <comment>Button under a Help answer that opens the page it is about.</comment>
+  </data>
+  <data name="OpenSwap" xml:space="preserve">
+    <value>Open the swap list</value>
+    <comment>Button under a Help answer that opens the page of plants available for swap.</comment>
+  </data>
+  <data name="OpenPots" xml:space="preserve">
+    <value>Open Pots</value>
+    <comment>Button under a Help answer that opens the page it is about.</comment>
+  </data>
+  <data name="OpenSoilMixes" xml:space="preserve">
+    <value>Open Soil mixes</value>
+    <comment>Button under a Help answer that opens the page it is about.</comment>
+  </data>
+  <data name="OpenPests" xml:space="preserve">
+    <value>Open Pests and problems</value>
+    <comment>Button under a Help answer that opens the page it is about.</comment>
+  </data>
+  <data name="OpenDictionary" xml:space="preserve">
+    <value>Open the Plant dictionary</value>
+    <comment>Button under a Help answer that opens the page it is about.</comment>
+  </data>
+  <data name="OpenLabels" xml:space="preserve">
+    <value>Open Labels</value>
+    <comment>Button under a Help answer that opens the page it is about.</comment>
+  </data>
+  <data name="OpenAway" xml:space="preserve">
+    <value>Open "Away and quiet time"</value>
+    <comment>Button under a Help answer that opens the page it is about. The page name is in quotes since the sentence reads wrong without them.</comment>
+  </data>
+  <data name="OpenWater" xml:space="preserve">
+    <value>Open "Water plants"</value>
+    <comment>Button under a Help answer that opens the page it is about. The page name is in quotes since the sentence reads wrong without them.</comment>
+  </data>
+  <data name="OpenOrders" xml:space="preserve">
+    <value>Open Orders</value>
+    <comment>Button under a Help answer that opens the page it is about.</comment>
+  </data>
+  <data name="OpenMoney" xml:space="preserve">
+    <value>Open Money</value>
+    <comment>Button under a Help answer that opens the page it is about.</comment>
+  </data>
+  <data name="OpenCareIntervals" xml:space="preserve">
+    <value>Open Care intervals</value>
+    <comment>Button under a Help answer that opens the page it is about.</comment>
+  </data>
+  <data name="OpenTidyUp" xml:space="preserve">
+    <value>Open "Tidy up"</value>
+    <comment>Button under a Help answer that opens the page it is about. The page name is in quotes since the sentence reads wrong without them.</comment>
+  </data>
+  <data name="OpenPublicPage" xml:space="preserve">
+    <value>Open Public page</value>
+    <comment>Button under a Help answer that opens the page it is about.</comment>
+  </data>
+  <data name="OpenResults" xml:space="preserve">
+    <value>Open Propagation results</value>
+    <comment>Button under a Help answer that opens the page it is about.</comment>
+  </data>
+  <data name="OpenYourYear" xml:space="preserve">
+    <value>Open "Your year"</value>
+    <comment>Button under a Help answer that opens the page it is about. The page name is in quotes since the sentence reads wrong without them.</comment>
   </data>
   <data name="GoRoundRoomA3" xml:space="preserve">
     <value>If your browser lets it, the app keeps the screen on while you go round, so the phone doesn't lock between plants. The same goes for Water plants, the photo round on Today, the plant-sitter sheet and mixing a batch. You can turn it off with &lt;em&gt;Keep the screen on during a round&lt;/em&gt; in Settings.</value>

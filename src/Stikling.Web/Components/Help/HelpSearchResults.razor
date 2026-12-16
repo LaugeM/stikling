@@ -1,0 +1,115 @@
+@* What a search of Help found, best first: the topics it names, the answers that are about it, a folded list of the
+   answers that only mention it, and the guides. With nothing found it offers a way on instead. *@
+@using Stikling.Core.Search
+
+@if (Results.IsEmpty && Guides.Count == 0)
+{
+    <div class="help-empty">
+        <p>@F(Strings.Help.SearchNothing, Query.Trim())</p>
+        <div class="help-empty-actions">
+            <button type="button" class="btn btn-outline-primary" @onclick="OnClear">@Strings.Help.SearchClear</button>
+            <a class="btn btn-outline-primary" href="@Context.HubHref">@Strings.Help.BrowseTopics</a>
+            <button type="button" class="btn btn-link" @onclick="() => Context.WriteToMe.InvokeAsync(null)">@Strings.Help.WriteToMeButton</button>
+        </div>
+    </div>
+}
+else
+{
+    @if (Results.Topics.Count > 0)
+    {
+        <div class="settings-rows help-topic-hits">
+            @foreach (var hit in Results.Topics)
+            {
+                <SettingsRow Href="@Context.TopicHref(hit.Id)" Title="@hit.Title" Detail="@hit.Lead" Icon="@HelpTopicIcons.Of(hit.Id)" />
+            }
+        </div>
+    }
+
+    @if (Strong.Count > 0)
+    {
+        <div class="help-block help-results">
+            @foreach (var hit in Strong)
+            {
+                @if (EntryOf(hit.EntryId) is { } entry)
+                {
+                    <HelpQuestion @key="hit.EntryId" Entry="@entry" Open="@Opened.Contains(hit.EntryId)" Selected="@(hit.EntryId == Selected)"
+                                  Highlights="@hit.QuestionHighlights" Crumb="@Crumb(hit)"
+                                  Snippet="@hit.Snippet" SnippetHighlights="@hit.SnippetHighlights" />
+                }
+            }
+        </div>
+        @if (Results.Strong.Count > Strong.Count)
+        {
+            <button type="button" class="btn btn-outline-primary help-more" @onclick="OnShowMore">@Strings.Help.ShowMore</button>
+        }
+    }
+
+    @if (Results.Weak.Count > 0)
+    {
+        <details class="help-weak" open="@(Strong.Count == 0)">
+            <summary>@Plural.Of(Results.Weak.Count, Strings.Help.AlsoMentioned_One, Strings.Help.AlsoMentioned_Other)</summary>
+            <div class="help-block">
+                @foreach (var hit in Results.Weak)
+                {
+                    @if (EntryOf(hit.EntryId) is { } entry)
+                    {
+                        <HelpQuestion @key="hit.EntryId" Entry="@entry" Open="@Opened.Contains(hit.EntryId)" Selected="@(hit.EntryId == Selected)"
+                                      Highlights="@hit.QuestionHighlights" Crumb="@Crumb(hit)" />
+                    }
+                }
+            </div>
+        </details>
+    }
+
+    @if (Guides.Count > 0)
+    {
+        <section class="help-found-guides" aria-labelledby="help-found-guides">
+            <h2 class="section-label" id="help-found-guides">@Strings.Help.GuidesHeading</h2>
+            <div class="help-guides">
+                @foreach (var guide in Guides)
+                {
+                    <GuideLink Guide="@guide.Id" From="help" />
+                }
+            </div>
+        </section>
+    }
+}
+
+@code {
+    /// <summary>The first answers shown, before Show more.</summary>
+    public const int FirstShown = 12;
+
+    [Parameter, EditorRequired]
+    public HelpSearchResult Results { get; set; } = HelpSearchResult.Empty;
+
+    [Parameter, EditorRequired]
+    public string Query { get; set; } = "";
+
+    /// <summary>Finds the text of a question by its id.</summary>
+    [Parameter, EditorRequired]
+    public Func<string, HelpEntryText?> EntryOf { get; set; } = _ => null;
+
+    [Parameter]
+    public IReadOnlySet<string> Opened { get; set; } = new HashSet<string>();
+
+    [Parameter]
+    public string? Selected { get; set; }
+
+    [Parameter]
+    public bool ShowAll { get; set; }
+
+    [Parameter]
+    public EventCallback OnShowMore { get; set; }
+
+    [Parameter]
+    public EventCallback OnClear { get; set; }
+
+    [CascadingParameter]
+    public HelpContext Context { get; set; } = null!;
+
+    private IReadOnlyList<HelpSearchHit> Strong => ShowAll ? Results.Strong : [.. Results.Strong.Take(FirstShown)];
+
+    private IReadOnlyList<Stikling.Core.Guides.Guide> Guides => GuideLinks.Matching(Query);
+
+    private static string Crumb(HelpSearchHit hit) => $"{hit.TopicTitle} · {hit.GroupTitle}";
+}

@@ -12,9 +12,6 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="SectionGettingStarted" xml:space="preserve">
-    <value>Kom i gang</value>
-  </data>
   <data name="StiklingForQ" xml:space="preserve">
     <value>Hvad kan jeg bruge Stikling til?</value>
   </data>
@@ -122,9 +119,6 @@
   </data>
   <data name="OtherLanguageA1" xml:space="preserve">
     <value>Stikling findes på engelsk og dansk. Appen følger det sprog din browser er sat til, og du kan vælge et andet under Sprog i Indstillinger. Når du er logget ind, følger dit valg med til dine andre enheder.</value>
-  </data>
-  <data name="SectionYourDataBackups" xml:space="preserve">
-    <value>Dine data og sikkerhedskopier</value>
   </data>
   <data name="WhereDataKeptQ" xml:space="preserve">
     <value>Hvor bliver mine data gemt?</value>
@@ -275,9 +269,6 @@
   </data>
   <data name="WhoSeePlantsA1" xml:space="preserve">
     <value>{0} Der er ingen reklamer og ingen sporing. Du kan læse mere på &lt;a href="privacy"&gt;siden om privatliv&lt;/a&gt;.</value>
-  </data>
-  <data name="SectionPlants" xml:space="preserve">
-    <value>Planter</value>
   </data>
   <data name="AddLotPlantsAtOnceQ" xml:space="preserve">
     <value>Kan jeg tilføje mange planter på én gang?</value>
@@ -528,12 +519,6 @@
   <data name="HappensWhenUnpackOrderA1" xml:space="preserve">
     <value>Tryk på &lt;em&gt;Pak ud&lt;/em&gt; på bestillingen, og sæt flueben ved det der kom. For hver ting vælger du om det er en plante eller en stikling og hvordan den kom, og hvilket rum de skal stå i. Hver ting bliver lagt ind med sælgeren, prisen og den dag den kom. Det der ikke kom, kan markeres &lt;em&gt;Kom ikke&lt;/em&gt;, eller blive stående som undervejs, til det kommer. Bestillingen står som ankommet, når alt er pakket ud eller markeret. Fragten bliver på bestillingen og lægges ikke oven i prisen på planterne. Sletter du en bestilling, bliver de planter, der er lavet ud fra den.</value>
   </data>
-  <data name="SectionRoomsLightMaps" xml:space="preserve">
-    <value>Rum, lys og kort</value>
-  </data>
-  <data name="SectionPropagations" xml:space="preserve">
-    <value>Stiklinger</value>
-  </data>
   <data name="StartOneQ" xml:space="preserve">
     <value>Hvordan starter jeg en stikling?</value>
   </data>
@@ -662,9 +647,6 @@
   </data>
   <data name="ShouldLetCutEndDryA1" xml:space="preserve">
     <value>Rådene er forskellige, så Stikling lader dine egne stiklinger svare. Under &lt;em&gt;Rodhjælp&lt;/em&gt;, når du starter eller redigerer en stikling, sætter du hak ved &lt;em&gt;Lad snitfladen tørre først&lt;/em&gt; og skriver hvor længe, i timer eller dage. Når du har tørret nogle, sammenligner resultatsiden de batches der ikke blev tørret, med dem der blev tørret under en dag og en dag eller mere, og viser hvor mange der klarede sig, og hvor lang tid de var om at slå rødder.</value>
-  </data>
-  <data name="SectionToday" xml:space="preserve">
-    <value>I dag</value>
   </data>
   <data name="ShowsUpOnTodayQ" xml:space="preserve">
     <value>Hvad viser "I dag"?</value>
@@ -828,9 +810,6 @@
   <data name="WillTellMeWaterA1" xml:space="preserve">
     <value>Nej. En notifikation beder dig aldrig om at vande. Den kan bede dig tjekke jorden på en plante, ligesom I dag gør, men om du skal vande, bestemmer du selv.</value>
   </data>
-  <data name="SectionPhotosHistory" xml:space="preserve">
-    <value>Billeder og historik</value>
-  </data>
   <data name="OnPlantSPageQ" xml:space="preserve">
     <value>Hvad er der på en plantes side?</value>
   </data>
@@ -984,9 +963,6 @@
   <data name="SpeakNoteInsteadTypingA1" xml:space="preserve">
     <value>Ja, med mikrofonknappen på dit tastatur. På Android sidder den på selve tastaturet eller kommer frem med et langt tryk på kommaet eller mellemrumstasten, og på en iPhone sidder den ved siden af mellemrumstasten. Den virker i alle felter i appen, og appen hører aldrig optagelsen.</value>
   </data>
-  <data name="SectionPestsProblems" xml:space="preserve">
-    <value>Skadedyr og problemer</value>
-  </data>
   <data name="PestCaseQ" xml:space="preserve">
     <value>Hvad er en skadedyrssag?</value>
   </data>
@@ -1076,9 +1052,6 @@
   </data>
   <data name="StickyTrapCountsA1" xml:space="preserve">
     <value>Tæl en gang imellem hvad der sidder på en gul eller blå limfælde, så regner appen ud hvor mange der er fanget siden sidst. Grafen over fangsten pr. uge viser om behandlingen virker. Trips, sørgemyg og hvide fluer flyver ind i fælder, så deres sager tilbyder fælden med det samme, og en sag virker på samme måde uden en. Andre skadedyr ender sjældent på en, men har du alligevel en fælde oppe, kan du trykke på &lt;em&gt;Tæl en limfælde&lt;/em&gt; i sagen.</value>
-  </data>
-  <data name="SectionPotsMixesFertilisers" xml:space="preserve">
-    <value>Potter, blandinger og gødninger</value>
   </data>
   <data name="HaveFillPotsSoilMixesQ" xml:space="preserve">
     <value>Skal jeg udfylde potter, jordblandinger og produkter?</value>
@@ -1186,7 +1159,7 @@
     <value>Hjælp</value>
   </data>
   <data name="Intro" xml:space="preserve">
-    <value>Korte svar på det man oftest spørger om. Tryk på et spørgsmål for at åbne det.</value>
+    <value>Korte svar på det man oftest spørger om, ordnet efter emne.</value>
   </data>
   <data name="SearchPlaceholder" xml:space="preserve">
     <value>Søg i svarene</value>
@@ -1196,12 +1169,6 @@
   </data>
   <data name="TopicsNav" xml:space="preserve">
     <value>Emner</value>
-  </data>
-  <data name="NoMatch" xml:space="preserve">
-    <value>Ingen svar passer. Prøv med et andet ord, eller {0}.</value>
-  </data>
-  <data name="ClearSearch" xml:space="preserve">
-    <value>ryd søgningen</value>
   </data>
   <data name="CollectionNumberQ" xml:space="preserve">
     <value>Hvad er et samlingsnummer?</value>
@@ -1563,9 +1530,6 @@
   <data name="GuidesA1" xml:space="preserve">
     <value>Ja. Guider har korte vejledninger i at tage en stikling, flytte en plante til semi-hydro, vande med væge og blande jord, og i at tjekke for skadedyr og behandle de almindelige, med billeder så du kan kende dem fra hinanden. De virker uden forbindelse, og hver siger hvor den kommer fra. Hvor gartnere gør noget på forskellige måder, viser en guide de almindelige måder side om side og peger ikke på en bedste. De fleste åbner fra det sted de handler om, som en stikling, en plante der er på vej over i LECA eller PON, en selvvandende potte, Jordblandinger eller en sag om skadedyr, og du finder dem også på Mere og i søgningen. Der er også en guide til hver af ni plantegrupper (aroider, begonier, bromelier og luftplanter, kaktusser og sukkulenter, kødædende planter, bregner, hoyaer, orkidéer og bedeplanter) om det der er særligt ved at passe dem. Den åbner fra en plantes side eller fra slægten i planteordbogen.</value>
   </data>
-  <data name="GuidesLink" xml:space="preserve">
-    <value>Guider: sådan tager du en stikling, flytter til semi-hydro og mere</value>
-  </data>
   <data name="CompareWithFriendQ" xml:space="preserve">
     <value>Hvordan sammenligner jeg lister med en ven?</value>
   </data>
@@ -1839,6 +1803,108 @@
   <data name="WriteToMeLink" xml:space="preserve">
     <value>Fik du ikke svar? Skriv til mig</value>
   </data>
+  <data name="BandStartAndData" xml:space="preserve">
+    <value>Kom i gang og dine data</value>
+  </data>
+  <data name="BandEveryday" xml:space="preserve">
+    <value>Til hverdag</value>
+  </data>
+  <data name="BandPropagationAndPests" xml:space="preserve">
+    <value>Stiklinger, skadedyr og udstyr</value>
+  </data>
+  <data name="BandMore" xml:space="preserve">
+    <value>Navne, køb og deling</value>
+  </data>
+  <data name="StartHere" xml:space="preserve">
+    <value>Start her</value>
+  </data>
+  <data name="AllTopics" xml:space="preserve">
+    <value>Alle emner</value>
+  </data>
+  <data name="GuidesHeading" xml:space="preserve">
+    <value>Guider</value>
+  </data>
+  <data name="SearchClear" xml:space="preserve">
+    <value>Ryd søgning</value>
+  </data>
+  <data name="SearchNothing" xml:space="preserve">
+    <value>Ingen svar passer til "{0}".</value>
+  </data>
+  <data name="BrowseTopics" xml:space="preserve">
+    <value>Se alle emner</value>
+  </data>
+  <data name="AlsoMentioned_One" xml:space="preserve">
+    <value>Også nævnt i {0} andet svar</value>
+  </data>
+  <data name="AlsoMentioned_Other" xml:space="preserve">
+    <value>Også nævnt i {0} andre svar</value>
+  </data>
+  <data name="ShowMore" xml:space="preserve">
+    <value>Vis flere svar</value>
+  </data>
+  <data name="RelatedQuestions" xml:space="preserve">
+    <value>Læs også</value>
+  </data>
+  <data name="OpenBackup" xml:space="preserve">
+    <value>Åbn Sikkerhedskopi og lager</value>
+  </data>
+  <data name="OpenRooms" xml:space="preserve">
+    <value>Åbn Rum</value>
+  </data>
+  <data name="OpenMap" xml:space="preserve">
+    <value>Åbn Kort over hjemmet</value>
+  </data>
+  <data name="OpenShelf" xml:space="preserve">
+    <value>Åbn Hyldebilleder</value>
+  </data>
+  <data name="OpenWishlist" xml:space="preserve">
+    <value>Åbn Ønskeliste</value>
+  </data>
+  <data name="OpenSwap" xml:space="preserve">
+    <value>Åbn byttelisten</value>
+  </data>
+  <data name="OpenPots" xml:space="preserve">
+    <value>Åbn Potter</value>
+  </data>
+  <data name="OpenSoilMixes" xml:space="preserve">
+    <value>Åbn Jordblandinger</value>
+  </data>
+  <data name="OpenPests" xml:space="preserve">
+    <value>Åbn Skadedyr og problemer</value>
+  </data>
+  <data name="OpenDictionary" xml:space="preserve">
+    <value>Åbn Planteordbog</value>
+  </data>
+  <data name="OpenLabels" xml:space="preserve">
+    <value>Åbn Etiketter</value>
+  </data>
+  <data name="OpenAway" xml:space="preserve">
+    <value>Åbn "Ude og pause"</value>
+  </data>
+  <data name="OpenWater" xml:space="preserve">
+    <value>Åbn "Vand planter"</value>
+  </data>
+  <data name="OpenOrders" xml:space="preserve">
+    <value>Åbn Bestillinger</value>
+  </data>
+  <data name="OpenMoney" xml:space="preserve">
+    <value>Åbn Økonomi</value>
+  </data>
+  <data name="OpenCareIntervals" xml:space="preserve">
+    <value>Åbn Plejeintervaller</value>
+  </data>
+  <data name="OpenTidyUp" xml:space="preserve">
+    <value>Åbn "Ryd op"</value>
+  </data>
+  <data name="OpenPublicPage" xml:space="preserve">
+    <value>Åbn Offentlig side</value>
+  </data>
+  <data name="OpenResults" xml:space="preserve">
+    <value>Åbn Resultater for stiklinger</value>
+  </data>
+  <data name="OpenYourYear" xml:space="preserve">
+    <value>Åbn "Dit år"</value>
+  </data>
   <data name="GoRoundRoomA3" xml:space="preserve">
     <value>Hvis din browser tillader det, holder appen skærmen tændt mens du går runden, så telefonen ikke låser mellem planterne. Det gælder også Vand planter, billedrunden i I dag, plantesitterarket og når du blander en batch. Du kan slå det fra med &lt;em&gt;Hold skærmen tændt under en runde&lt;/em&gt; i Indstillinger.</value>
   </data>
@@ -1945,7 +2011,7 @@
     <value>Bagefter samler resultatet de planter du ikke kunne finde, dem hvis etiket er væk, og dem uden billede, hver med en knap der hedder &lt;em&gt;Markér som væk&lt;/em&gt;. På hver plantes egen side står der hvornår den sidst blev set. Påmindelsen på "I dag" kan du slå til og fra i Indstillinger under "I dag".</value>
   </data>
   <data name="LeadStart" xml:space="preserve">
-    <value>Hvad appen er til, hvor du starter, og hvordan du får den over på telefon og computer.</value>
+    <value>Hvad appen er til, hvor du starter, og hvordan du får den på telefon og computer.</value>
   </data>
   <data name="GroupFirstSteps" xml:space="preserve">
     <value>De første skridt</value>
@@ -1957,19 +2023,19 @@
     <value>På telefon og computer</value>
   </data>
   <data name="LeadData" xml:space="preserve">
-    <value>Hvor dine planter ligger, hvordan du tager sikkerhedskopi, og hvad en konto tilføjer.</value>
+    <value>Hvor dine planter bliver gemt, hvordan du tager en sikkerhedskopi, og hvad en konto giver dig.</value>
   </data>
   <data name="GroupWhereItLives" xml:space="preserve">
-    <value>Hvor dine planter ligger</value>
+    <value>Hvor dine planter bliver gemt</value>
   </data>
   <data name="GroupBackups" xml:space="preserve">
-    <value>Sikkerhedskopier og flytning</value>
+    <value>Sikkerhedskopier og flytning af data</value>
   </data>
   <data name="GroupYourAccount" xml:space="preserve">
     <value>Din konto</value>
   </data>
   <data name="LeadToday" xml:space="preserve">
-    <value>Hvad der venter i dag, hvordan runden virker, og hvad appen gør, mens du er væk.</value>
+    <value>Hvad der venter i dag, hvordan runden virker, og hvad appen gør mens du er væk.</value>
   </data>
   <data name="GroupTheRound" xml:space="preserve">
     <value>Runden</value>
@@ -1990,10 +2056,10 @@
     <value>Pleje</value>
   </data>
   <data name="LeadCare" xml:space="preserve">
-    <value>At skrive ned hvad du gør, de påmindelser du kan sætte, og hvad en plante kan lide.</value>
+    <value>Sådan skriver du ned hvad du gør, hvilke påmindelser du kan sætte, og hvad en plante kan lide.</value>
   </data>
   <data name="GroupLoggingCare" xml:space="preserve">
-    <value>At skrive pleje ned</value>
+    <value>Plejeloggen</value>
   </data>
   <data name="GroupReminders" xml:space="preserve">
     <value>Påmindelser</value>
@@ -2005,13 +2071,13 @@
     <value>Hvad en plante kan lide</value>
   </data>
   <data name="LeadPlants" xml:space="preserve">
-    <value>At tilføje planter, finde en i en lang liste, og printe en etiket eller en historie.</value>
+    <value>Sådan tilføjer du planter, finder en i en lang liste og printer en etiket eller en historie.</value>
   </data>
   <data name="GroupAddingAndImporting" xml:space="preserve">
-    <value>At tilføje planter og importere</value>
+    <value>Nye planter og import</value>
   </data>
   <data name="GroupFindingAndSorting" xml:space="preserve">
-    <value>At finde og sortere</value>
+    <value>Søgning og sortering</value>
   </data>
   <data name="GroupPotsStatusAndTidyUp" xml:space="preserve">
     <value>Potter, status og oprydning</value>
@@ -2020,7 +2086,7 @@
     <value>Print og etiketter</value>
   </data>
   <data name="LeadRooms" xml:space="preserve">
-    <value>Rum og pladser, kortet over dit hjem, og lyset og målingerne for hvert sted.</value>
+    <value>Rum og pladser, kortet over dit hjem og lyset og målingerne for hvert sted.</value>
   </data>
   <data name="GroupRoomsAndSpots" xml:space="preserve">
     <value>Rum og pladser</value>
@@ -2038,19 +2104,19 @@
     <value>Billeder og historik</value>
   </data>
   <data name="GroupAddingPhotos" xml:space="preserve">
-    <value>At tilføje billeder og filer</value>
+    <value>Nye billeder og filer</value>
   </data>
   <data name="GroupComparingPhotos" xml:space="preserve">
-    <value>At sammenligne billeder</value>
+    <value>Sammenligning af billeder</value>
   </data>
   <data name="GroupShelves" xml:space="preserve">
-    <value>Reoler</value>
+    <value>Hyldebilleder</value>
   </data>
   <data name="LeadPropagations" xml:space="preserve">
-    <value>At starte en stikling, hvad den kan slå rødder i, frø og krydsninger, og hvad der kom ud af det.</value>
+    <value>En ny stikling, hvad den kan slå rødder i, frø og krydsninger og hvad der kom ud af det.</value>
   </data>
   <data name="GroupStarting" xml:space="preserve">
-    <value>At starte en stikling</value>
+    <value>En ny stikling</value>
   </data>
   <data name="GroupMediums" xml:space="preserve">
     <value>Vækstmedier og rødder</value>
@@ -2089,19 +2155,19 @@
     <value>Navne</value>
   </data>
   <data name="LeadNames" xml:space="preserve">
-    <value>Slægt, art og kultivar, ordbogen, og de navne du selv giver en plante.</value>
+    <value>Slægt, art og kultivar, ordbogen og de navne du selv giver en plante.</value>
   </data>
   <data name="GroupBotanicalNames" xml:space="preserve">
     <value>Slægt, art og kultivar</value>
   </data>
   <data name="GroupYourOwnNames" xml:space="preserve">
-    <value>De navne du giver</value>
+    <value>Dine egne navne</value>
   </data>
   <data name="TopicBuying" xml:space="preserve">
     <value>Køb af planter</value>
   </data>
   <data name="LeadBuying" xml:space="preserve">
-    <value>Ønskelisten, de planter du har bestilt, og hvad du har brugt.</value>
+    <value>Ønskelisten, de planter du har bestilt, og hvad de har kostet.</value>
   </data>
   <data name="GroupWishlist" xml:space="preserve">
     <value>Ønskelisten</value>
@@ -2110,22 +2176,22 @@
     <value>Bestillinger</value>
   </data>
   <data name="GroupSellersAndMoney" xml:space="preserve">
-    <value>Sælgere og penge</value>
+    <value>Sælgere og økonomi</value>
   </data>
   <data name="TopicSharing" xml:space="preserve">
-    <value>Del planter</value>
+    <value>At dele planter</value>
   </data>
   <data name="LeadSharing" xml:space="preserve">
-    <value>En samling med andre i, byt og løfter, og din offentlige side.</value>
+    <value>En samling du deler med andre, bytte og løfter og din offentlige side.</value>
   </data>
   <data name="GroupSharingACollection" xml:space="preserve">
-    <value>En samling med andre</value>
+    <value>En delt samling</value>
   </data>
   <data name="GroupSwapsAndPromises" xml:space="preserve">
-    <value>Byt og løfter</value>
+    <value>Bytte og løfter</value>
   </data>
   <data name="GroupSharingAPlant" xml:space="preserve">
-    <value>At dele en plante</value>
+    <value>Når du deler en plante</value>
   </data>
   <data name="GroupYourPublicPage" xml:space="preserve">
     <value>Din offentlige side</value>

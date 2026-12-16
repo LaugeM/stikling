@@ -73,3 +73,9 @@ export function showFound(id) {
     };
     look();
 }
+
+// Puts an id after the # of the address without scrolling, for the Help question on screen. Blazor's own
+// navigation would scroll the question to the top, which moves the list under the reader's pointer.
+export function replaceFragment(id) {
+    history.replaceState(history.state, "", `${location.pathname}${location.search}#${encodeURIComponent(id)}`);
+}

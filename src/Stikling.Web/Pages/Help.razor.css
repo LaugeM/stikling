@@ -1,26 +1,380 @@
+/* Help: the hub of topics, one topic, and a search. On a phone everything is one column and a question folds open
+   where it stands. From 64rem a topic and a search get the topics as a list down the left, and from 96rem the
+   answer moves into a reading pane beside the questions. The markup keeps the phone order throughout. */
+
 .help-intro {
     color: var(--pa-muted);
 }
 
-.help-search {
-    margin-bottom: 1rem;
+/* The search box, with a magnifier inside on the left and a clear button on the right */
+.help-page ::deep .help-search {
+    position: relative;
+    max-width: 44rem;
 }
 
-/* At least 44px tall, so the field is easy to hit on a phone */
-.help-search .form-control {
+.help-page ::deep .help-search .form-control {
+    min-height: 2.75rem;
+    padding-inline: 2.5rem 2.75rem;
+}
+
+/* The browser's own clear button would sit beside ours */
+.help-page ::deep .help-search .form-control::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.help-page ::deep .help-search-icon {
+    position: absolute;
+    top: 50%;
+    left: 0.8rem;
+    width: 1.1rem;
+    height: 1.1rem;
+    margin-top: -0.55rem;
+    color: var(--pa-muted);
+    pointer-events: none;
+}
+
+.help-page ::deep .help-search-clear {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0.6rem;
+    background: none;
+    color: var(--pa-muted);
+}
+
+.help-page ::deep .help-search-clear:hover {
+    color: var(--pa-text);
+}
+
+.help-page ::deep .help-search-clear:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 0.2rem rgba(var(--bs-primary-rgb), 0.25);
+}
+
+.help-page ::deep .help-search-clear svg {
+    width: 1.1rem;
+    height: 1.1rem;
+}
+
+.help-page ::deep :is(.help-search-icon, .help-search-clear svg) {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* While searching, the line under the box says how many answers match. It keeps its height either way. */
+.help-page ::deep .help-count {
+    min-height: 1.5rem;
+    margin: 0.4rem 0 1rem;
+    font-size: 0.875rem;
+    color: var(--pa-muted);
+}
+
+/* Questions close up into one block divided by hairlines, like Settings rows */
+.help-page ::deep .help-block {
+    overflow: hidden;
+    background: var(--pa-surface);
+    border: 1px solid var(--pa-border);
+    border-radius: 0.75rem;
+}
+
+.help-page ::deep .help-item + .help-item {
+    border-top: 1px solid var(--pa-border);
+}
+
+.help-page ::deep .help-item {
+    /* Clears the sticky header when one answer is jumped to */
+    scroll-margin-top: calc(var(--pa-header-height) + 1rem);
+}
+
+.help-page ::deep .help-item summary {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+    padding: 0.8rem 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+    transition: background-color 0.15s ease-out;
+}
+
+.help-page ::deep .help-item summary::-webkit-details-marker {
+    display: none;
+}
+
+.help-page ::deep .help-item summary:hover {
+    background: var(--pa-bg);
+}
+
+/* A stroked chevron on the right that turns over when the question is open */
+.help-page ::deep .help-item summary::after {
+    content: "";
+    flex-shrink: 0;
+    width: 1rem;
+    height: 1rem;
+    margin-left: auto;
+    background: var(--pa-muted);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+    transition: transform 0.15s ease-out;
+}
+
+.help-page ::deep .help-item[open] summary::after {
+    transform: rotate(180deg);
+}
+
+/* Inside a block that clips its corners the focus ring is drawn inset */
+.help-page ::deep .help-item summary:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 0.2rem rgba(var(--bs-primary-rgb), 0.25);
+}
+
+/* A search result: the question, a quiet line with its topic and heading, and a piece of the answer */
+.help-page ::deep .help-question {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+}
+
+.help-page ::deep .help-crumb {
+    font-size: 0.8125rem;
+    font-weight: 400;
+    color: var(--pa-muted);
+}
+
+.help-page ::deep .help-snippet {
+    font-size: 0.875rem;
+    font-weight: 400;
+    color: var(--pa-muted);
+    overflow-wrap: anywhere;
+}
+
+.help-page ::deep mark {
+    padding: 0 0.1em;
+    border-radius: 0.2rem;
+    background: var(--pa-green-soft);
+    color: var(--pa-green-dark);
+    font-weight: 600;
+}
+
+/* The answer under its question */
+.help-page ::deep .help-item-body {
+    padding: 0 1rem 1rem;
+}
+
+.help-page ::deep :is(.help-item-body, .help-pane-answer) > p {
+    margin: 0 0 0.75rem;
+}
+
+.help-page ::deep .help-opens {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 1rem 0 0.75rem;
+}
+
+.help-page ::deep .help-open {
+    display: inline-flex;
+    align-items: center;
     min-height: 2.75rem;
 }
 
-.help-no-match {
-    margin-top: 0.75rem;
+.help-page ::deep .help-guides {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+    margin: 1rem 0;
+}
+
+.help-page ::deep .help-related {
+    margin-top: 1rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--pa-border);
+}
+
+.help-page ::deep .help-related-heading {
+    margin: 0 0 0.25rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
     color: var(--pa-muted);
 }
 
-/* While searching, the line under the box says how many answers match */
-.help-count {
-    margin-top: 0.75rem;
+.help-page ::deep .help-related ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* Each related question a 44px tap target */
+.help-page ::deep .help-related a {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    text-decoration: none;
+}
+
+.help-page ::deep .help-related a:hover {
+    text-decoration: underline;
+}
+
+.help-page ::deep .help-write {
+    margin: 0.75rem 0 0;
+    font-size: 0.875rem;
+}
+
+.help-page ::deep .help-write .btn-link {
+    min-height: 2.75rem;
+}
+
+/* The hub */
+
+.help-start,
+.help-band,
+.help-aside {
+    margin-bottom: 1.75rem;
+}
+
+.help-start {
+    max-width: 48rem;
+}
+
+/* On a phone the topics of a band close up into one block of rows like Settings */
+.help-page ::deep .help-topics {
+    margin: 0;
+}
+
+.help-popular .help-guides {
+    margin: 0;
+}
+
+.help-write-me {
+    margin: 1.5rem 0 0;
     color: var(--pa-muted);
 }
+
+.help-write-me .btn-link {
+    min-height: 2.75rem;
+}
+
+/* A topic */
+
+.help-group {
+    margin-bottom: 1.75rem;
+}
+
+.help-group .section-label,
+.help-start .section-label,
+.help-band .section-label,
+.help-popular .section-label {
+    margin-bottom: 0.6rem;
+}
+
+/* A search */
+
+.help-page ::deep .help-topic-hits {
+    margin-bottom: 1rem;
+}
+
+.help-page ::deep .help-results + .help-more {
+    margin-top: 0.75rem;
+}
+
+.help-page ::deep .help-weak {
+    margin-top: 1.25rem;
+}
+
+.help-page ::deep .help-weak > summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.75rem;
+    font-size: 0.9rem;
+    color: var(--pa-muted);
+    cursor: pointer;
+    list-style: none;
+}
+
+.help-page ::deep .help-weak > summary::-webkit-details-marker {
+    display: none;
+}
+
+.help-page ::deep .help-weak > summary::before {
+    content: "";
+    width: 0.9rem;
+    height: 0.9rem;
+    background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 6 6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 6 6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat;
+    transition: transform 0.15s ease-out;
+}
+
+.help-page ::deep .help-weak[open] > summary::before {
+    transform: rotate(90deg);
+}
+
+.help-page ::deep .help-weak > summary:hover {
+    color: var(--pa-text);
+}
+
+.help-page ::deep .help-weak > summary:focus-visible {
+    outline: 2px solid var(--pa-green);
+    outline-offset: 2px;
+    border-radius: 0.4rem;
+}
+
+.help-page ::deep .help-weak > .help-block {
+    margin-top: 0.4rem;
+}
+
+.help-page ::deep .help-found-guides {
+    margin-top: 1.75rem;
+}
+
+.help-page ::deep .help-empty {
+    padding: 1.25rem;
+    border: 1px solid var(--pa-border);
+    border-radius: 0.75rem;
+    background: var(--pa-surface);
+}
+
+.help-page ::deep .help-empty p {
+    margin-bottom: 0.75rem;
+}
+
+.help-page ::deep .help-empty-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.help-page ::deep .help-empty-actions .btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+}
+
+/* The pane and the list down the left only show on a wide screen */
+.help-pane,
+.help-page ::deep .help-nav {
+    display: none;
+}
+
+/* The plain HTML copy: chips at the top jump to each topic, which has its title and line, then its headings */
 
 .help-toc {
     display: flex;
@@ -36,201 +390,241 @@
     text-decoration: none;
 }
 
-/* While searching, a topic with no match left is greyed out */
-.help-toc .chip.empty {
-    color: var(--pa-muted);
-    opacity: 0.55;
-}
-
 .help-toc .chip:hover,
 .help-toc .chip:focus-visible {
     border-color: var(--pa-green);
     color: var(--pa-green-dark);
 }
 
-.help-section,
-.help-item {
-    /* Clears the sticky header when a topic or one answer is jumped to */
-    scroll-margin-top: calc(4.5rem + env(safe-area-inset-top));
-}
-
 .help-section {
-    margin-bottom: 1.75rem;
-}
-
-/* While searching, the questions left in a topic line up in the order help.js gives them, with
-   the question matches first, so the section becomes a column */
-.help-section.help-searching {
-    display: flex;
-    flex-direction: column;
-}
-
-.help-section[hidden] {
-    display: none;
+    margin-bottom: 2.5rem;
+    scroll-margin-top: calc(var(--pa-header-height) + 1rem);
 }
 
 .help-section h2 {
+    font-family: var(--pa-font-display);
+    font-size: 1.375rem;
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+}
+
+.help-lead {
+    color: var(--pa-muted);
+    margin-bottom: 1rem;
+}
+
+.help-group-title {
+    margin: 1.25rem 0 0.6rem;
     font-size: 0.85rem;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.03em;
     color: var(--pa-muted);
-    margin-bottom: 0.5rem;
 }
 
-/* The questions in a topic close up into one block divided by hairlines */
-.help-item {
-    background: var(--pa-surface);
-    border: 1px solid var(--pa-border);
-    border-top: 0;
-}
-
-.help-item:first-of-type {
-    border-top: 1px solid var(--pa-border);
-    border-radius: 0.75rem 0.75rem 0 0;
-}
-
-.help-item:last-of-type {
-    border-radius: 0 0 0.75rem 0.75rem;
-}
-
-.help-item:only-of-type {
-    border-radius: 0.75rem;
-}
-
-/* While searching, the questions left in a topic close up into one block the same way */
-.help-searching .help-item {
-    border-top: 0;
-    border-radius: 0;
-}
-
-.help-searching .help-item.help-first {
-    border-top: 1px solid var(--pa-border);
-    border-top-left-radius: 0.75rem;
-    border-top-right-radius: 0.75rem;
-}
-
-.help-searching .help-item.help-last {
-    border-bottom-left-radius: 0.75rem;
-    border-bottom-right-radius: 0.75rem;
-}
-
-.help-item summary {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    padding: 0.8rem 1rem;
-    font-weight: 600;
-    cursor: pointer;
-    list-style: none;
-}
-
-.help-item summary::-webkit-details-marker {
-    display: none;
-}
-
-.help-item summary::after {
-    content: "";
-    flex-shrink: 0;
-    width: 1rem;
-    height: 1rem;
-    margin-left: auto;
-    background: var(--pa-muted);
-    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
-    transition: transform 0.15s ease-out;
-}
-
-.help-item[open] summary::after {
-    transform: rotate(180deg);
-}
-
-.help-item summary:focus-visible {
-    outline: none;
-    border-radius: inherit;
-    box-shadow: inset 0 0 0 0.2rem rgba(var(--bs-primary-rgb), 0.25);
-}
-
-.help-item p {
-    margin: 0 1rem 0.75rem;
-}
-
-.help-write-me {
-    margin-top: 1.5rem;
-    color: var(--pa-muted);
-}
-
-/* The link under each answer is added by help.js, so it doesn't carry this page's scope attribute */
-.help-item ::deep .help-write {
-    margin: 0 1rem 1rem;
-    font-size: 0.875rem;
-}
-
-.help-item p:last-child {
-    margin-bottom: 1rem;
+.help-complete {
+    max-width: 48rem;
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .help-item summary::after {
+    .help-page ::deep .help-item summary,
+    .help-page ::deep .help-item summary::after,
+    .help-page ::deep .help-weak > summary::before,
+    .help-page ::deep .help-nav-link {
         transition: none;
     }
 }
 
-/* On a wide screen the topics are a list down the left that stays while the answers scroll. The
-   markup keeps the phone order, so the list is placed in the first column across the rows of the rest. */
 @media (min-width: 64rem) {
-    .help-layout {
+    /* The hub uses the whole width: the topics of each band as a block, two bands across */
+    .help-hub {
         display: grid;
-        grid-template-columns: 14rem minmax(0, 44rem);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0 1.5rem;
+        align-items: start;
+    }
+
+    .help-hub > .help-head,
+    .help-hub > .help-start,
+    .help-hub > .help-aside {
+        grid-column: 1 / -1;
+    }
+
+    .help-head {
+        max-width: 48rem;
+    }
+
+    /* A topic or a search: the topics down the left like Settings, the questions at a reading width beside them */
+    .help-reader {
+        display: grid;
+        grid-template-columns: 15rem minmax(0, 44rem);
+        grid-template-rows: auto 1fr;
         column-gap: 2.5rem;
         align-items: start;
     }
 
-    .help-layout > * {
+    .help-reader > .help-head {
         grid-column: 2;
+        grid-row: 1;
+    }
+
+    .help-reader ::deep .help-nav {
+        grid-column: 1;
+        grid-row: 1 / span 2;
+        position: sticky;
+        top: 1.5rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.15rem;
+    }
+
+    .help-reader > .help-list {
+        grid-column: 2;
+        grid-row: 2;
         min-width: 0;
     }
 
-    .help-layout > .help-toc {
-        grid-column: 1;
-        grid-row: 1 / span 20;
-        position: sticky;
-        top: 1.5rem;
-        flex-direction: column;
-        flex-wrap: nowrap;
-        gap: 0.15rem;
-        margin-bottom: 0;
-    }
-
-    .help-toc[hidden] {
-        display: none;
-    }
-
-    .help-toc .chip {
+    .help-page ::deep .help-nav-link {
+        display: flex;
+        align-items: center;
         min-height: 2.75rem;
         padding: 0 0.75rem;
-        border: 0;
         border-radius: 0.6rem;
-        background: none;
         font-size: 1rem;
         font-weight: 500;
         color: var(--pa-muted);
+        text-decoration: none;
         transition: background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
-    .help-toc .chip:hover {
+    .help-page ::deep .help-nav-link:hover {
         background: var(--pa-bg);
         color: var(--pa-text);
     }
 
-    .help-toc .chip:focus-visible {
+    .help-page ::deep .help-nav-link:focus-visible {
         outline: 2px solid var(--pa-green);
         outline-offset: -2px;
     }
 
-    .help-toc .chip.current {
+    .help-page ::deep .help-nav-link[aria-current="page"] {
         background: var(--pa-green-soft);
         color: var(--pa-green-dark);
         font-weight: 600;
+    }
+}
+
+@media (min-width: 96rem) {
+    /* The hub: the answers to read first beside the guides, then all four bands across */
+    .help-hub {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        column-gap: 1.75rem;
+    }
+
+    .help-hub > .help-start {
+        grid-column: 1 / span 2;
+        grid-row: 2;
+        max-width: none;
+    }
+
+    .help-hub > .help-aside {
+        grid-column: 3 / span 2;
+        grid-row: 2;
+        padding-top: 0.2rem;
+    }
+
+    /* A topic or a search reads like Plants with a plant open: the topics, a column of questions that stays in
+       place and scrolls on its own, and the open answer filling the rest */
+    .help-reader {
+        grid-template-columns: 15rem 24rem minmax(0, 1fr);
+        column-gap: 2rem;
+    }
+
+    .help-reader > .help-head {
+        grid-column: 2 / -1;
+    }
+
+    .help-reader > .help-list {
+        position: sticky;
+        top: 1.5rem;
+        max-height: calc(100dvh - 3rem);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        /* Room for the focus ring and the scrollbar */
+        padding: 0.2rem 0.5rem 1.5rem 0.2rem;
+        margin: -0.2rem 0 0 -0.2rem;
+        scrollbar-width: thin;
+    }
+
+    /* In the list a question is only its title. Its answer is in the pane. */
+    .help-reader ::deep .help-item-body,
+    .help-reader ::deep .help-item summary::after,
+    .help-reader ::deep .help-snippet {
+        display: none;
+    }
+
+    .help-reader ::deep .help-item summary {
+        padding: 0.7rem 0.9rem;
+        font-size: 0.9375rem;
+    }
+
+    .help-reader ::deep .help-item.is-selected > summary {
+        background: var(--pa-green-soft);
+        color: var(--pa-green-dark);
+        box-shadow: inset 3px 0 0 var(--pa-green);
+    }
+
+    .help-reader ::deep .help-item.is-selected > summary:focus-visible {
+        box-shadow: inset 3px 0 0 var(--pa-green), inset 0 0 0 0.2rem rgba(var(--bs-primary-rgb), 0.25);
+    }
+
+    .help-reader ::deep .help-item.is-selected mark {
+        background: none;
+        color: inherit;
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+
+    .help-reader ::deep .help-empty-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .help-reader > .help-pane {
+        grid-column: 3;
+        grid-row: 2;
+        position: sticky;
+        top: 1.5rem;
+        display: block;
+        max-height: calc(100dvh - 3rem);
+        overflow-y: auto;
+        padding: 1.75rem 2rem 2rem;
+        background: var(--pa-surface);
+        border: 1px solid var(--pa-border);
+        border-radius: 0.75rem;
+    }
+
+    /* The answer keeps a reading width inside however wide the pane is */
+    .help-pane > * {
+        max-width: 46rem;
+    }
+
+    .help-pane .help-crumb {
+        margin-bottom: 0.4rem;
+    }
+
+    .help-pane-title {
+        font-family: var(--pa-font-display);
+        font-size: 1.5rem;
+        font-weight: 600;
+        line-height: 1.2;
+        letter-spacing: -0.01em;
+        text-wrap: balance;
+        margin-bottom: 1rem;
+    }
+
+    .help-pane-answer {
+        font-size: 1.0625rem;
+        line-height: 1.6;
     }
 }
