@@ -1,0 +1,23 @@
+CREATE TABLE raw_record (
+    owner_key TEXT NOT NULL,
+    space_id TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    record_id TEXT NOT NULL,
+    body TEXT NOT NULL,
+    PRIMARY KEY (owner_key, space_id, kind, record_id)
+);
+
+selectRaw:
+SELECT body
+FROM raw_record
+WHERE owner_key = ? AND space_id = ? AND kind = ? AND record_id = ?;
+
+selectKind:
+SELECT record_id, body
+FROM raw_record
+WHERE owner_key = ? AND space_id = ? AND kind = ?
+ORDER BY record_id;
+
+putRaw:
+INSERT OR REPLACE INTO raw_record(owner_key, space_id, kind, record_id, body)
+VALUES (?, ?, ?, ?, ?);

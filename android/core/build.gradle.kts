@@ -1,10 +1,19 @@
 plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.serialization)
+    alias(libs.plugins.sqldelight)
 }
 
 kotlin {
     jvmToolchain(21)
+}
+
+sqldelight {
+    databases {
+        create("RecordDatabase") {
+            packageName.set("app.stikling.core.storage.db")
+        }
+    }
 }
 
 tasks.test {
@@ -15,6 +24,8 @@ tasks.test {
 dependencies {
     api(libs.kotlinx.datetime)
     implementation(libs.kotlinx.coroutines)
-    implementation(libs.kotlinx.serialization)
+    api(libs.kotlinx.serialization)
+    api(libs.sqldelight.runtime)
     testImplementation(kotlin("test"))
+    testImplementation(libs.sqldelight.sqlite.driver)
 }
