@@ -58,7 +58,7 @@ public static class ExportEndpoints
             await WriteZipAsync(http.Response.Body, person, body.Account, db, photos, fileStorage, now, http.RequestAborted);
             return Results.Empty;
         })
-        .RequireAuthorization()
+        .RequireAuthorization(ClerkAuthentication.SignedInPolicy)
         // At most a few written at once, for everyone together, since each reads a whole collection from storage
         .RequireRateLimiting(RequestLimits.ExportPolicy);
 
