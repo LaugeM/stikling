@@ -33,7 +33,7 @@
     <div class="help-guides">
         @foreach (var guide in guides)
         {
-            <GuideLink Guide="@guide" From="@(Context.Interactive ? "help" : null)" />
+            <p class="help-guide-item"><GuideLink Guide="@guide" From="@(Context.Interactive ? "help" : null)" /></p>
         }
     </div>
 }
@@ -95,10 +95,17 @@
             .Select(target => (target!.Value.Topic.Id, target.Value.Entry!))
     ];
 
-    private bool Allowed(AppPage page) => page.Needs switch
+    private bool Allowed(AppPage page)
     {
-        AccessLevel.Edit => Context.Access.CanEdit,
-        AccessLevel.Log => Context.Access.CanLog,
-        _ => true
-    };
+        if (!Account.IsAvailable && page.Href is "account" or "settings/public-page"
+            or "settings?section=account" or "settings?section=notifications" or "settings?section=calendar")
+            return false;
+
+        return page.Needs switch
+        {
+            AccessLevel.Edit => Context.Access.CanEdit,
+            AccessLevel.Log => Context.Access.CanLog,
+            _ => true
+        };
+    }
 }

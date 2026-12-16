@@ -93,6 +93,13 @@
     --pa-column-inset: max(var(--pa-gutter), calc((100% - var(--pa-nav-side) - var(--pa-column)) / 2 + var(--pa-gutter)));
 }
 
+/* Help's search box draws its own clear button, so hide Chromium's native cancel icon */
+.help-search .form-control::-webkit-search-cancel-button {
+    display: none;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
 /* A computer, or a tablet held sideways. The one width where the layout itself changes. */
 @media (min-width: 64rem) {
     :root {

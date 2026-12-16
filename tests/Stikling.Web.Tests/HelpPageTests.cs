@@ -111,7 +111,7 @@ public class HelpPageTests : BunitContext, IAsyncLifetime
         Assert.Equal("help/rooms", current.GetAttribute("href"));
         Assert.Equal(topic.Title, current.TextContent);
 
-        Assert.NotNull(page.Find("details#rooms-spots-work"));
+        Assert.NotNull(page.Find("#rooms-spots-work details.help-item"));
     }
 
     [Fact]
@@ -120,9 +120,13 @@ public class HelpPageTests : BunitContext, IAsyncLifetime
         var entry = HelpTexts.Entry("rooms-spots-work", true)!;
         var page = RenderHelp("help/rooms", "rooms");
 
-        page.Find("details#rooms-spots-work summary").Click();
+        // Phone disclosures carry no aria-current; the wide picker carries selection semantics separately
+        Assert.Null(page.Find("#rooms-spots-work summary").GetAttribute("aria-current"));
+        Assert.Equal("true", page.Find("#rooms-spots-work button.help-pick").GetAttribute("aria-current"));
 
-        var details = page.Find("details#rooms-spots-work");
+        page.Find("#rooms-spots-work summary").Click();
+
+        var details = page.Find("#rooms-spots-work details.help-item");
         Assert.NotNull(details.GetAttribute("open"));
 
         var open = details.QuerySelector("a.help-open[href='rooms']");
@@ -130,21 +134,29 @@ public class HelpPageTests : BunitContext, IAsyncLifetime
         Assert.Equal(HelpText("OpenRooms"), open.TextContent.Trim());
 
         Assert.Equal(entry.Question, page.Find(".help-pane h2").TextContent);
+
+        // Clicking the wide picker again keeps the answer selected in the pane
+        page.Find("#rooms-spots-work button.help-pick").Click();
+        Assert.Equal(entry.Question, page.Find(".help-pane h2").TextContent);
+
+        // Closing the disclosure on phone/medium clears the fragment
+        page.Find("#rooms-spots-work summary").Click();
+        Assert.Null(page.Find("#rooms-spots-work details.help-item").GetAttribute("open"));
     }
 
     [Fact]
     public void A_page_the_reader_cannot_use_is_not_offered_in_an_answer()
     {
         var viewerPage = RenderHelp("help/supplies", "supplies", Viewer);
-        viewerPage.Find("details#nursery-pots-outer-pots summary").Click();
+        viewerPage.Find("#nursery-pots-outer-pots summary").Click();
 
         // Pots needs an editor, and a viewer is not one
-        Assert.Empty(viewerPage.FindAll("details#nursery-pots-outer-pots a.help-open[href='pots']"));
+        Assert.Empty(viewerPage.FindAll("#nursery-pots-outer-pots a.help-open[href='pots']"));
 
         var fullPage = RenderHelp("help/supplies", "supplies");
-        fullPage.Find("details#nursery-pots-outer-pots summary").Click();
+        fullPage.Find("#nursery-pots-outer-pots summary").Click();
 
-        Assert.NotNull(fullPage.Find("details#nursery-pots-outer-pots a.help-open[href='pots']"));
+        Assert.NotNull(fullPage.Find("#nursery-pots-outer-pots a.help-open[href='pots']"));
     }
 
     [Fact]
@@ -235,7 +247,19 @@ public class HelpPageTests : BunitContext, IAsyncLifetime
         Assert.EndsWith(expected, Nav.Uri);
 
         if (target.Entry is { } entry)
-            Assert.NotNull(page.Find($"details#{entry.Id}").GetAttribute("open"));
+            Assert.NotNull(page.Find($"#{entry.Id} details.help-item").GetAttribute("open"));
+    }
+
+    [Fact]
+    public void Searching_resets_the_reading_pane_to_the_best_visible_match()
+    {
+        var page = RenderHelp("help/rooms", "rooms");
+        page.Find("#home-map button.help-pick").Click();
+        Assert.Equal(HelpTexts.Entry("home-map", true)!.Question, page.Find(".help-pane h2").TextContent);
+
+        page.Find("input[type=search]").Input("backup");
+        var top = HelpSearch.Search("backup", HelpTexts.SearchTopics(true)).Strong[0];
+        Assert.Equal(top.Question, page.Find(".help-pane h2").TextContent);
     }
 
     [Fact]

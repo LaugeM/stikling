@@ -5,8 +5,9 @@ export function scrollToFragment() {
     const target = id ? document.getElementById(id) : null;
     if (!target)
         return;
-    if (target instanceof HTMLDetailsElement)
-        target.open = true;
+    const details = target instanceof HTMLDetailsElement ? target : target.querySelector("details");
+    if (details)
+        details.open = true;
     target.scrollIntoView({ behavior: "instant" });
 }
 
@@ -74,8 +75,24 @@ export function showFound(id) {
     look();
 }
 
-// Puts an id after the # of the address without scrolling, for the Help question on screen. Blazor's own
-// navigation would scroll the question to the top, which moves the list under the reader's pointer.
+// Puts an id after the # of the address without scrolling, or clears it when id is empty.
 export function replaceFragment(id) {
-    history.replaceState(history.state, "", `${location.pathname}${location.search}#${encodeURIComponent(id)}`);
+    const hash = id ? `#${encodeURIComponent(id)}` : "";
+    history.replaceState(history.state, "", `${location.pathname}${location.search}${hash}`);
+}
+
+// Moves focus after jumping to a related Help question: into the reading pane heading on wide screens,
+// or to the opened question summary on phone and medium screens.
+export function focusHelpTarget(id) {
+    const paneTitle = document.getElementById("help-pane-title");
+    if (paneTitle && paneTitle.offsetParent !== null) {
+        paneTitle.focus();
+        return;
+    }
+    const target = document.getElementById(id);
+    if (!target)
+        return;
+    target.scrollIntoView({ behavior: window.stiklingTheme.reducedMotion() ? "auto" : "smooth", block: "start" });
+    const focusable = target.querySelector("summary") ?? target;
+    focusable.focus?.({ preventScroll: true });
 }

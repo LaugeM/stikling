@@ -12,15 +12,19 @@ namespace Stikling.Web.Components.Help;
 /// <param name="Access">What the reader may do in the open collection, so a button never opens a page they can't use.</param>
 /// <param name="From">Where Help was opened from, kept in the links between topics so Back still goes there.</param>
 /// <param name="TopicId">The topic on screen, or null on the hub and the plain HTML page, where every link is a jump on the page.</param>
-/// <param name="Toggle">Opens or closes a question, and on a wide screen shows it in the reading pane.</param>
-/// <param name="Show">Opens a question and brings it into view, for a link to another question of the topic on screen.</param>
+/// <param name="HasPane">True on topic and search views, where wide screens show the selected answer in a pane beside the list.</param>
+/// <param name="Toggle">Opens or closes a question on phone and medium screens.</param>
+/// <param name="Select">Selects a question into the wide reading pane without folding it shut.</param>
+/// <param name="Show">Opens a question and brings it into view with focus, for a link to another question of the topic on screen.</param>
 /// <param name="WriteToMe">Opens the Write to me sheet with the question filled in, or empty.</param>
 public sealed record HelpContext(
     bool Interactive,
+    bool HasPane,
     MemberAccess Access,
     string? From,
     string? TopicId,
     EventCallback<string> Toggle,
+    EventCallback<string> Select,
     EventCallback<string> Show,
     EventCallback<string?> WriteToMe)
 {

@@ -35,9 +35,12 @@ public sealed class PageScripts(IJSRuntime js) : JsModule(js, "./js/page.js")
         await (await Module).InvokeVoidAsync("showFound", id);
 
     /// <summary>
-    /// Puts an id after the # of the address without moving there, so the address names the question on screen and
-    /// Back and a reload still find it. Blazor would scroll to it, and does not see this change.
+    /// Puts an id after the # of the address without moving there, or clears it when empty.
     /// </summary>
     public async Task ReplaceFragmentAsync(string id) =>
         await (await Module).InvokeVoidAsync("replaceFragment", id);
+
+    /// <summary>Moves focus to the reading pane or opened Help question after following a related link.</summary>
+    public async Task FocusHelpTargetAsync(string id) =>
+        await (await Module).InvokeVoidAsync("focusHelpTarget", id);
 }

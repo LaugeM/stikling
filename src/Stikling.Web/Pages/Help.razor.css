@@ -87,13 +87,20 @@
     border-radius: 0.75rem;
 }
 
-.help-page ::deep .help-item + .help-item {
+.help-page ::deep .help-item + .help-item,
+.help-page ::deep .help-entry + .help-entry {
     border-top: 1px solid var(--pa-border);
 }
 
-.help-page ::deep .help-item {
+.help-page ::deep .help-item,
+.help-page ::deep .help-entry {
     /* Clears the sticky header when one answer is jumped to */
     scroll-margin-top: calc(var(--pa-header-height) + 1rem);
+}
+
+/* The wide-screen selector button stays hidden until 96rem, so phone and medium use native <details> */
+.help-page ::deep .help-pick {
+    display: none;
 }
 
 .help-page ::deep .help-item summary {
@@ -194,8 +201,12 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 1rem;
+    gap: 0.75rem;
     margin: 1rem 0;
+}
+
+.help-page ::deep .help-guide-item {
+    margin: 0;
 }
 
 .help-page ::deep .help-related {
@@ -429,6 +440,7 @@
 @media (prefers-reduced-motion: reduce) {
     .help-page ::deep .help-item summary,
     .help-page ::deep .help-item summary::after,
+    .help-page ::deep .help-pick,
     .help-page ::deep .help-weak > summary::before,
     .help-page ::deep .help-nav-link {
         transition: none;
@@ -556,29 +568,47 @@
         scrollbar-width: thin;
     }
 
-    /* In the list a question is only its title. Its answer is in the pane. */
-    .help-reader ::deep .help-item-body,
-    .help-reader ::deep .help-item summary::after,
-    .help-reader ::deep .help-snippet {
+    /* In the wide list each entry shows only its selection button; the full answer lives in the reading pane. */
+    .help-reader ::deep .help-entry > .help-item {
         display: none;
     }
 
-    .help-reader ::deep .help-item summary {
+    .help-reader ::deep .help-entry > .help-pick {
+        display: flex;
+        align-items: center;
+        width: 100%;
+        min-height: 2.75rem;
         padding: 0.7rem 0.9rem;
+        border: 0;
+        background: none;
+        color: var(--pa-text);
         font-size: 0.9375rem;
+        font-weight: 600;
+        text-align: left;
+        cursor: pointer;
+        transition: background-color 0.15s ease-out;
     }
 
-    .help-reader ::deep .help-item.is-selected > summary {
+    .help-reader ::deep .help-entry > .help-pick:hover {
+        background: var(--pa-bg);
+    }
+
+    .help-reader ::deep .help-entry > .help-pick:focus-visible {
+        outline: none;
+        box-shadow: inset 0 0 0 0.2rem rgba(var(--bs-primary-rgb), 0.25);
+    }
+
+    .help-reader ::deep .help-entry.is-selected > .help-pick {
         background: var(--pa-green-soft);
         color: var(--pa-green-dark);
         box-shadow: inset 3px 0 0 var(--pa-green);
     }
 
-    .help-reader ::deep .help-item.is-selected > summary:focus-visible {
+    .help-reader ::deep .help-entry.is-selected > .help-pick:focus-visible {
         box-shadow: inset 3px 0 0 var(--pa-green), inset 0 0 0 0.2rem rgba(var(--bs-primary-rgb), 0.25);
     }
 
-    .help-reader ::deep .help-item.is-selected mark {
+    .help-reader ::deep .help-entry.is-selected mark {
         background: none;
         color: inherit;
         text-decoration: underline;
@@ -621,6 +651,16 @@
         letter-spacing: -0.01em;
         text-wrap: balance;
         margin-bottom: 1rem;
+    }
+
+    .help-pane-title:focus {
+        outline: none;
+    }
+
+    .help-pane-title:focus-visible {
+        outline: 2px solid var(--pa-green);
+        outline-offset: 2px;
+        border-radius: 0.3rem;
     }
 
     .help-pane-answer {

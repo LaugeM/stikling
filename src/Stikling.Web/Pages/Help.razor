@@ -102,7 +102,7 @@ else
                     {
                         <p class="help-crumb">@crumb</p>
                     }
-                    <h2 class="help-pane-title" id="help-pane-title">@shownEntry.Question</h2>
+                    <h2 class="help-pane-title" id="help-pane-title" tabindex="-1">@shownEntry.Question</h2>
                     <div class="help-pane-answer">
                         <HelpAnswer Entry="@shownEntry" />
                     </div>
@@ -287,24 +287,30 @@ else
 
     private HelpContext Context() => new(
         Interactive: !Complete,
+        HasPane: Reading,
         Access: Access,
         From: From,
         TopicId: Searching ? null : topic?.Id,
         Toggle: EventCallback.Factory.Create<string>(this, ToggleAsync),
+        Select: EventCallback.Factory.Create<string>(this, SelectAsync),
         Show: EventCallback.Factory.Create<string>(this, ShowAsync),
         WriteToMe: EventCallback.Factory.Create<string?>(this, OpenWriteToMe));
 
-    // Runs the search, and keeps a question selected for the reading pane: the best answer while searching, the
-    // first question of the topic otherwise, unless the one selected is still in the list
-    private void Apply()
+    // Runs the search, and keeps a question selected for the reading pane: the best visible answer while searching,
+    // the first question of the topic otherwise, unless the one selected is still visible in the list
+    private void Apply(bool resetSearchSelection = false)
     {
         results = Searching ? HelpSearch.Search(searching, SearchTopics) : HelpSearchResult.Empty;
 
         if (Searching)
         {
-            var found = results.Strong.Concat(results.Weak).Select(hit => hit.EntryId).ToList();
-            if (selected is null || !found.Contains(selected))
-                selected = found.FirstOrDefault();
+            var visibleStrong = (showAll ? results.Strong : results.Strong.Take(HelpSearchResults.FirstShown))
+                .Select(hit => hit.EntryId).ToList();
+            var visible = visibleStrong.Count > 0
+                ? visibleStrong
+                : results.Weak.Select(hit => hit.EntryId).ToList();
+            if (resetSearchSelection || selected is null || !visible.Contains(selected))
+                selected = visible.FirstOrDefault();
         }
         else if (topic is not null)
         {
@@ -322,7 +328,7 @@ else
     {
         searching = value;
         showAll = false;
-        Apply();
+        Apply(resetSearchSelection: true);
         context = Context();
 
         // The address follows the box once typing pauses, so Back and a reload find the same search, and the
@@ -380,16 +386,30 @@ else
 
     private string? StatusText() => !Searching
         ? null
-        : results.Count == 0 && results.Topics.Count == 0
+        : results.Count == 0 && results.Topics.Count == 0 && GuideLinks.Matching(searching).Count == 0
             ? F(Strings.Help.SearchNothing, searching.Trim())
             : Plural.Of(results.Count, Strings.Shared.SearchAnswer_One, Strings.Shared.SearchAnswer_Other);
 
-    // A question folds open or shut, and becomes the one in the reading pane. In a topic the address names it.
+    // Phone and medium screens fold a question open or shut, clearing the address fragment when shut
     private async Task ToggleAsync(string id)
     {
-        if (!opened.Remove(id))
-            opened.Add(id);
+        if (opened.Remove(id))
+        {
+            if (topic is not null && !Searching && selected == id)
+                await Scripts.ReplaceFragmentAsync("");
+            return;
+        }
+        opened.Add(id);
         selected = id;
+        if (topic is not null && !Searching)
+            await Scripts.ReplaceFragmentAsync(id);
+    }
+
+    // Wide screens pick a question into the reading pane without folding it shut on a second click
+    private async Task SelectAsync(string id)
+    {
+        selected = id;
+        opened.Add(id);
         if (topic is not null && !Searching)
             await Scripts.ReplaceFragmentAsync(id);
     }
@@ -440,7 +460,7 @@ else
         if (scrollTo is { } id)
         {
             scrollTo = null;
-            await Scripts.ScrollToIdAsync(id);
+            await Scripts.FocusHelpTargetAsync(id);
         }
     }
 
