@@ -1,0 +1,553 @@
+{
+  "description": "Merging a backup of sellers into the local collection.",
+  "cases": [
+    {
+      "name": "nothing to restore",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "existing": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Fresh",
+            "kind": "Shop",
+            "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "extra": "kept"
+          }
+        ],
+        "incoming": []
+      },
+      "expected": {
+        "toSave": [],
+        "counts": {
+          "added": 0,
+          "updated": 0,
+          "broughtBack": 0,
+          "skipped": 0
+        },
+        "restoredIds": []
+      }
+    },
+    {
+      "name": "newer backup deletion",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "existing": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Old",
+            "kind": "Shop",
+            "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-27T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "extra": "kept"
+          }
+        ],
+        "incoming": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Removed",
+            "kind": "Shop",
+            "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "extra": "kept"
+          }
+        ]
+      },
+      "expected": {
+        "toSave": [
+          {
+            "name": "Removed",
+            "kind": "Shop",
+            "notes": null,
+            "mergedIntoId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "extra": "kept"
+          }
+        ],
+        "counts": {
+          "added": 0,
+          "updated": 1,
+          "broughtBack": 0,
+          "skipped": 0
+        },
+        "restoredIds": []
+      }
+    },
+    {
+      "name": "older backup deletion",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "existing": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Fresh",
+            "kind": "Shop",
+            "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "extra": "kept"
+          }
+        ],
+        "incoming": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Removed",
+            "kind": "Shop",
+            "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "extra": "kept"
+          }
+        ]
+      },
+      "expected": {
+        "toSave": [],
+        "counts": {
+          "added": 0,
+          "updated": 0,
+          "broughtBack": 0,
+          "skipped": 1
+        },
+        "restoredIds": []
+      }
+    },
+    {
+      "name": "equal time keeps local",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "existing": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Fresh",
+            "kind": "Shop",
+            "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "extra": "kept"
+          }
+        ],
+        "incoming": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Z",
+            "kind": "Shop",
+            "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "extra": "kept"
+          }
+        ]
+      },
+      "expected": {
+        "toSave": [],
+        "counts": {
+          "added": 0,
+          "updated": 0,
+          "broughtBack": 0,
+          "skipped": 1
+        },
+        "restoredIds": []
+      }
+    },
+    {
+      "name": "deleted since backup",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "existing": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Removed",
+            "kind": "Shop",
+            "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "extra": "kept"
+          }
+        ],
+        "incoming": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Old",
+            "kind": "Shop",
+            "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-27T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "extra": "kept"
+          }
+        ]
+      },
+      "expected": {
+        "toSave": [
+          {
+            "name": "Old",
+            "kind": "Shop",
+            "notes": null,
+            "mergedIntoId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "extra": "kept"
+          }
+        ],
+        "counts": {
+          "added": 0,
+          "updated": 0,
+          "broughtBack": 1,
+          "skipped": 0
+        },
+        "restoredIds": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ]
+      }
+    },
+    {
+      "name": "restore at deletion time",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "existing": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Gone",
+            "kind": "Shop",
+            "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "extra": "kept"
+          }
+        ],
+        "incoming": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Old",
+            "kind": "Shop",
+            "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-27T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "extra": "kept"
+          }
+        ]
+      },
+      "expected": {
+        "toSave": [
+          {
+            "name": "Old",
+            "kind": "Shop",
+            "notes": null,
+            "mergedIntoId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234568+00:00",
+            "deletedAt": null,
+            "extra": "kept"
+          }
+        ],
+        "counts": {
+          "added": 0,
+          "updated": 0,
+          "broughtBack": 1,
+          "skipped": 0
+        },
+        "restoredIds": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ]
+      }
+    },
+    {
+      "name": "clock behind deletion",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "existing": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Gone",
+            "kind": "Shop",
+            "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T13:00:00.1234567+00:00",
+            "deletedAt": "2026-11-01T13:00:00.1234567+00:00",
+            "extra": "kept"
+          }
+        ],
+        "incoming": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Old",
+            "kind": "Shop",
+            "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-27T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "extra": "kept"
+          }
+        ]
+      },
+      "expected": {
+        "toSave": [
+          {
+            "name": "Old",
+            "kind": "Shop",
+            "notes": null,
+            "mergedIntoId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T13:00:00.1234568+00:00",
+            "deletedAt": null,
+            "extra": "kept"
+          }
+        ],
+        "counts": {
+          "added": 0,
+          "updated": 0,
+          "broughtBack": 1,
+          "skipped": 0
+        },
+        "restoredIds": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ]
+      }
+    },
+    {
+      "name": "later incoming timestamp survives restore",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "existing": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Removed",
+            "kind": "Shop",
+            "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "extra": "kept"
+          }
+        ],
+        "incoming": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Ahead",
+            "kind": "Shop",
+            "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T13:00:00.1234567+00:00",
+            "deletedAt": null,
+            "extra": "kept"
+          }
+        ]
+      },
+      "expected": {
+        "toSave": [
+          {
+            "name": "Ahead",
+            "kind": "Shop",
+            "notes": null,
+            "mergedIntoId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T13:00:00.1234567+00:00",
+            "deletedAt": null,
+            "extra": "kept"
+          }
+        ],
+        "counts": {
+          "added": 0,
+          "updated": 0,
+          "broughtBack": 1,
+          "skipped": 0
+        },
+        "restoredIds": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ]
+      }
+    },
+    {
+      "name": "duplicate ids take newest then first on ties",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "existing": [],
+        "incoming": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Old",
+            "kind": "Shop",
+            "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-27T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "extra": "kept"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Fresh",
+            "kind": "Shop",
+            "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "extra": "kept"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Tie",
+            "kind": "Shop",
+            "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "extra": "kept"
+          }
+        ]
+      },
+      "expected": {
+        "toSave": [
+          {
+            "name": "Fresh",
+            "kind": "Shop",
+            "notes": null,
+            "mergedIntoId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "extra": "kept"
+          }
+        ],
+        "counts": {
+          "added": 1,
+          "updated": 0,
+          "broughtBack": 0,
+          "skipped": 0
+        },
+        "restoredIds": []
+      }
+    },
+    {
+      "name": "mixed changes and duplicate ids",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "existing": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Removed",
+            "kind": "Shop",
+            "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "extra": "kept"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Old",
+            "kind": "Shop",
+            "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-29T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "extra": "kept"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "Local",
+            "kind": "Shop",
+            "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "extra": "kept"
+          }
+        ],
+        "incoming": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Old",
+            "kind": "Shop",
+            "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-27T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "extra": "kept"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Added",
+            "kind": "Shop",
+            "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "extra": "kept"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Changed",
+            "kind": "Shop",
+            "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "extra": "kept"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "Older",
+            "kind": "Shop",
+            "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "extra": "kept"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Fresh",
+            "kind": "Shop",
+            "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "extra": "kept"
+          }
+        ]
+      },
+      "expected": {
+        "toSave": [
+          {
+            "name": "Fresh",
+            "kind": "Shop",
+            "notes": null,
+            "mergedIntoId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "extra": "kept"
+          },
+          {
+            "name": "Added",
+            "kind": "Shop",
+            "notes": null,
+            "mergedIntoId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "extra": "kept"
+          },
+          {
+            "name": "Changed",
+            "kind": "Shop",
+            "notes": null,
+            "mergedIntoId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "extra": "kept"
+          }
+        ],
+        "counts": {
+          "added": 1,
+          "updated": 1,
+          "broughtBack": 1,
+          "skipped": 1
+        },
+        "restoredIds": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ]
+      }
+    }
+  ]
+}

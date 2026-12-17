@@ -6,6 +6,8 @@ param apiCertificateIssued = true
 param shareDomain = 'share.stikling.app'
 param shareCertificateIssued = true
 param clerkAuthority = 'https://clerk.stikling.app'
+// The "Stikling for Android" OAuth application in Clerk. A client id is no secret: the app carries it too
+param clerkAndroidClientId = 'TcYGbFJsvYa9VLEW'
 param githubRepository = 'LaugeM@46719124/stikling@1377567106'
 param apiImage = 'ghcr.io/laugem/stikling-api:main'
 param apiMinReplicas = 0

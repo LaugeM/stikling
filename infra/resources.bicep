@@ -11,6 +11,7 @@ param apiCertificateIssued bool
 param shareDomain string
 param shareCertificateIssued bool
 param clerkAuthority string
+param clerkAndroidClientId string = ''
 param githubRepository string
 param apiImage string
 param apiMinReplicas int
@@ -348,6 +349,11 @@ var apiEnv = [
   {
     name: 'Clerk__Authority'
     value: clerkAuthority
+  }
+  {
+    // The Android app's sign-in. Its access tokens are only taken when they were issued to this client
+    name: 'Clerk__AndroidClientId'
+    value: clerkAndroidClientId
   }
   {
     name: 'AppOrigins__0'
