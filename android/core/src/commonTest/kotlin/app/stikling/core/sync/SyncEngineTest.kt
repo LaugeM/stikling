@@ -1,6 +1,8 @@
 package app.stikling.core.sync
 
+import app.stikling.core.backup.BackupFile
 import app.stikling.core.backup.BackupMerge
+import app.stikling.core.backup.BackupRestore
 import app.stikling.core.goldenVectors
 import app.stikling.core.storage.JsonEdit
 import app.stikling.core.storage.JsonStep
@@ -13,6 +15,9 @@ import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.ServerCopy
 import app.stikling.core.storage.storedUpdatedAt
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
@@ -515,7 +520,7 @@ class SyncEngineTest {
     fun creatorComesFromTheEnvelopeOnlyForHelperKinds() = runTest {
         for (kind in HelperSync.kinds) {
             val mine = record(kind = kind, extra = ""","kind":"Note","createdBy":"wrong"""")
-            server.changes += mine.wire().copy(createdBy = person)
+            server.changes += mine.wire().copy(createdBy = person.uppercase())
             server.changes += record(2, kind = kind, extra = ""","createdBy":"wrong"""").wire()
         }
         server.changes += record().wire()
@@ -592,6 +597,136 @@ class SyncEngineTest {
         val gone = Membership(old.id, "Old", CollectionRole.Viewer, gone = true)
         assertEquals(CollectionDirectory(person, listOf(helper, viewer, gone), "Sam"), phone.directory(person))
         assertNull(phone.directory("other"))
+    }
+
+    @Test
+    fun restoreWaitsForARunningSync() = runTest {
+        val engine = engine()
+        val pulling = CompletableDeferred<Unit>()
+        val resume = CompletableDeferred<Unit>()
+        server.onPull = {
+            pulling.complete(Unit)
+            resume.await()
+            PullResponse(emptyList(), 0, false)
+        }
+        val sync = async { engine.syncAll() }
+        pulling.await()
+        val plant = record()
+        val file = BackupFile(exportedAt = now, lists = mapOf("plants" to listOf(plant.data)))
+        val restore = async(start = CoroutineStart.UNDISPATCHED) {
+            engine.exclusive { BackupRestore.restore(phone, file, home, personal, now, zone) }
+        }
+        assertFalse(restore.isCompleted)
+        assertNull(phone.find(plant.key))
+
+        resume.complete(Unit)
+        assertEquals(0, sync.await().collections.getValue(home.id).sent)
+        assertEquals(1, restore.await().counts.added)
+        assertEquals(plant.data, phone.find(plant.key)?.data)
+        assertEquals(plant.key, phone.marks.keys.single())
+    }
+
+    @Test
+    fun aServerCopyReplacesAnUnreadableLocalUpdateDate() = runTest {
+        val valid = record()
+        val broken = valid.edit(listOf(JsonEdit.Set(listOf(JsonStep.Field("updatedAt")), JsonPrimitive("bad"))))
+        phone.saveLocal(listOf(broken))
+        server.changes += valid.wire()
+
+        assertEquals(SyncResult(1, 0, 0), sync())
+        assertEquals(valid.json, phone.find(valid.key)?.json)
+        assertTrue(phone.marks.isEmpty())
+    }
+
+    @Test
+    fun noCollectionsLeavesTheStoredDirectoryAloneAndSyncsSettings() = runTest {
+        val previous = CollectionDirectory(person, server.me.collections, "Sam")
+        phone.saveDirectory(previous)
+        phone.saveLocal(listOf(record(kind = "settings", space = personal)))
+        server.me = Me(person, emptyList())
+
+        val run = engine().syncAll()
+
+        assertEquals(previous, phone.directory(person))
+        assertEquals(listOf("me", "get settings", "put settings"), server.calls)
+        assertEquals(1, run.settings.sent)
+        assertTrue(run.collections.isEmpty())
+        assertTrue(run.failed.isEmpty())
+    }
+
+    @Test
+    fun aFailedCollectionDoesNotStopTheNextOne() = runTest {
+        server.me = Me(person, listOf("home", "office", "garden").map { Membership(it, it, CollectionRole.Editor) })
+        var attempt = 0
+        server.onPull = {
+            when (++attempt) {
+                1 -> throw SyncHttpException(403)
+                2 -> error("Connection lost")
+                else -> PullResponse(emptyList(), 0, false)
+            }
+        }
+
+        val run = engine().syncAll()
+
+        assertEquals(mapOf("home" to 403, "office" to 0), run.failed)
+        assertEquals(mapOf("garden" to SyncResult(0, 0, 0)), run.collections)
+    }
+
+    @Test
+    fun unauthorizedStopsTheRunAndCancellationPropagates() = runTest {
+        server.me = Me(person, listOf("home", "office").map { Membership(it, it, CollectionRole.Editor) })
+        server.onPull = { throw SyncHttpException(401) }
+        val run = engine().syncAll()
+        assertEquals(mapOf(home.id to 401), run.failed)
+        assertTrue(run.collections.isEmpty())
+        assertEquals(listOf("me", "get settings", "pull home 0"), server.calls)
+
+        server.onPull = { throw CancellationException("Cancelled") }
+        assertFailsWith<CancellationException> { engine().syncAll() }
+    }
+
+    @Test
+    fun failuresOfMeAndSettingsPropagateBeforeAnyCollectionRuns() = runTest {
+        val unavailable = object : SyncServer by server {
+            override suspend fun getMe(): Me = throw SyncHttpException(503)
+        }
+        assertFailsWith<SyncHttpException> { SyncEngine(phone, unavailable, zone) { now }.syncAll() }
+        phone.saveLocal(listOf(record(kind = "settings", space = personal)))
+        server.put = { throw SyncHttpException(503) }
+        assertFailsWith<SyncHttpException> { engine().syncAll() }
+        assertEquals(listOf("me", "get settings", "put settings"), server.calls)
+    }
+
+    @Test
+    fun anUnreadablePendingRecordIsRefusedAndKeepsItsMark() = runTest {
+        val broken = record().key
+        val valid = record(2)
+        phone.marks[broken] = "keep"
+        phone.saveLocal(listOf(valid))
+        val store = object : RecordStore by phone {
+            override suspend fun pending(space: RecordSpace, kinds: Set<String>, max: Int, after: RecordKey?) =
+                phone.pending(space, kinds, max, after).map {
+                    if (it.key == broken) it.copy(unreadable = true) else it
+                }
+        }
+
+        val result = SyncEngine(store, server, zone) { now }.syncAll()
+
+        assertEquals(SyncResult(0, 1, 1), result.collections[home.id])
+        assertEquals(listOf(valid.wire()), server.batches.single())
+        assertEquals(mapOf(broken to "keep"), phone.marks)
+    }
+
+    @Test
+    fun aRecordBeyondTheWireDepthLimitStaysPendingAndTheRestOfTheBatchTravels() = runTest {
+        val nested = "[".repeat(65) + "0" + "]".repeat(65)
+        val deep = record(extra = ""","nested":$nested""")
+        val valid = record(2)
+        phone.saveLocal(listOf(deep, valid))
+
+        assertEquals(SyncResult(0, 1, 1), sync())
+        assertEquals(listOf(valid.wire()), server.batches.single())
+        assertEquals(deep.key, phone.marks.keys.single())
     }
 
     @Test

@@ -73,6 +73,12 @@ class BackupFileTest {
     }
 
     @Test
+    fun aLeadingUtf8ByteOrderMarkIsIgnored() {
+        val written = file(mapOf("plants" to listOf(plant()))).json()
+        assertEquals(written, BackupFile.read("\uFEFF" + written, zone).json())
+    }
+
+    @Test
     fun aNewerVersionIsRefused() {
         val text = """{"version":2,"app":"Stikling","exportedAt":"2026-11-22T12:00:00.0000000+00:00"}"""
         assertFailsWith<BackupTooNewException> { BackupFile.read(text, zone) }

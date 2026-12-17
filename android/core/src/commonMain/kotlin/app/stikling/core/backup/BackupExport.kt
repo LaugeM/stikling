@@ -1,5 +1,6 @@
 package app.stikling.core.backup
 
+import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import kotlin.time.Instant
@@ -21,6 +22,9 @@ object BackupExport {
         person: RecordSpace,
         exportedAt: Instant,
     ): BackupFile {
+        require(collection.owner == RecordOwner.Collection)
+        require(person.owner == RecordOwner.Person)
+
         val lists = LinkedHashMap<String, List<JsonObject>>()
         for (list in BackupLists.all) {
             lists[list.property] = store.list(list.space(collection, person), list.kind.name).map { it.data }

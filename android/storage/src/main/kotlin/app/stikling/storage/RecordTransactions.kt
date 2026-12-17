@@ -12,7 +12,10 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+
+private val directoryJson = Json { ignoreUnknownKeys = true }
 
 internal interface RecordReader {
 
@@ -81,8 +84,14 @@ internal class RecordTransactions(
         override fun state(space: RecordSpace) =
             queries.selectState(space.owner.storedKey, space.id, ::SyncState).executeAsOneOrNull()
 
-        override fun readDirectory(personId: String): CollectionDirectory? =
-            queries.selectDirectory(personId).executeAsOneOrNull()?.let { Json.decodeFromString(it) }
+        override fun readDirectory(personId: String): CollectionDirectory? {
+            val body = queries.selectDirectory(personId).executeAsOneOrNull() ?: return null
+            return try {
+                directoryJson.decodeFromString<CollectionDirectory>(body)
+            } catch (_: SerializationException) {
+                null
+            }
+        }
 
         override fun many(space: RecordSpace, kind: String, ids: Collection<String>): List<RawRecord> =
             ids.distinct().chunked(500).flatMap { batch ->
@@ -117,7 +126,11 @@ internal class RecordTransactions(
 
         private fun row(space: RecordSpace, kind: String, recordId: String, mark: String, body: String?): PendingChange {
             val key = RecordKey(space, kind, recordId)
-            return PendingChange(key, mark, body?.let { checked(key, it) })
+            return try {
+                PendingChange(key, mark, body?.let { checked(key, it) })
+            } catch (_: IllegalArgumentException) {
+                PendingChange(key, mark, null, unreadable = true)
+            }
         }
 
         private fun checked(key: RecordKey, json: String): RawRecord =

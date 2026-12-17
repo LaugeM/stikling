@@ -51,7 +51,13 @@ interface RecordStore {
 
 data class ServerCopy(val record: RawRecord, val expectedUpdatedAt: String?)
 
-data class PendingChange(val key: RecordKey, val mark: String, val record: RawRecord?)
+data class PendingChange(
+    val key: RecordKey,
+    val mark: String,
+    val record: RawRecord?,
+    /** A missing record can be cleared. An unreadable one must stay pending. */
+    val unreadable: Boolean = false,
+)
 
 /** The stored updatedAt text a ServerCopy is compared with: null when the record or the field is missing or JSON null. */
 fun storedUpdatedAt(record: RawRecord?): String? {

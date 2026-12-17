@@ -17,7 +17,8 @@ import kotlinx.serialization.json.put
 
 private const val EMPTY_ID = "00000000-0000-0000-0000-000000000000"
 
-private val EARLIEST: Instant = Instant.parse("0001-01-01T00:00:00Z")
+internal const val EARLIEST_TEXT = "0001-01-01T00:00:00+00:00"
+internal val EARLIEST = Instant.parse(EARLIEST_TEXT)
 
 /** Raised when the file was made by a newer version of the app, whose lists this one may not read. */
 class BackupTooNewException(message: String) : Exception(message)
@@ -76,7 +77,7 @@ class BackupFile(
          */
         fun read(text: String, zone: TimeZone): BackupFile {
             val parsed = try {
-                wireJson.parseToJsonElement(text)
+                wireJson.parseToJsonElement(text.removePrefix("\uFEFF"))
             } catch (_: IllegalArgumentException) {
                 throw BackupFormatException("The file is not valid JSON.")
             }

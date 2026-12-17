@@ -9,6 +9,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 
@@ -17,6 +18,39 @@ class RecordTransactionsTest {
 
     private fun record(id: String, extra: String = "") =
         RawRecord.read(space, "plants", """{"id":"$id"$extra}""")
+
+    @Test
+    fun aDirectoryIgnoresNewFieldsAndAnUnreadableOneIsTreatedAsMissing() = runBlocking {
+        JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).use { driver ->
+            RecordDatabase.Schema.create(driver)
+            val database = RecordDatabase(driver)
+            val store = SqlRecordStore(database, Dispatchers.IO)
+            val membership = """{"id":"home","name":"Home","role":"Editor","extra":1}"""
+            val queries = database.rawRecordsQueries
+            queries.putDirectory("me", """{"personId":"me","collections":[$membership],"future":true}""")
+            assertEquals("home", store.directory("me")?.collections?.single()?.id)
+            queries.putDirectory("me", "{")
+            assertNull(store.directory("me"))
+        }
+    }
+
+    @Test
+    fun aMalformedPendingBodyIsDistinctFromAMissingRecordAndDoesNotBlockLaterRows() = runBlocking {
+        JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).use { driver ->
+            RecordDatabase.Schema.create(driver)
+            val database = RecordDatabase(driver)
+            val store = SqlRecordStore(database, Dispatchers.IO)
+            val broken = record("550e8400-e29b-41d4-a716-446655440000")
+            val valid = record("550e8400-e29b-41d4-a716-446655440001")
+            store.saveLocal(listOf(broken, valid))
+            database.rawRecordsQueries.putRaw("collection", space.id, "plants", broken.key.id, "{")
+
+            val pending = store.pending(space, setOf("plants"), 10, null)
+            assertEquals(broken.key, pending.first().key)
+            assertTrue(pending.first().unreadable)
+            assertEquals(valid.json, pending.last().record?.json)
+        }
+    }
 
     @Test
     fun aFailurePartwayThroughAWriteKeepsNoneOfItsRecordsOrMarks() = runBlocking {
