@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.stikling",
+      "sha256_cert_fingerprints": [
+        "F5:6E:25:B8:D0:CA:ED:A8:97:87:B5:E4:20:5A:5B:29:8C:6D:BC:A6:A0:BD:8B:32:7B:E9:5B:E1:34:4B:4D:9F"
+      ]
+    }
+  }
+]

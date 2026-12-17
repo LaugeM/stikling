@@ -1,0 +1,180 @@
+{
+  "description": "What the device keeps after pulling one server record with no pending edits.",
+  "cases": [
+    {
+      "name": "same deletion preserves the full copy",
+      "input": {
+        "kind": "plants",
+        "incoming": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+        },
+        "current": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "nickname": "Fern"
+        }
+      },
+      "expected": {
+        "received": 0,
+        "kept": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "nickname": "Fern"
+        }
+      }
+    },
+    {
+      "name": "same instants in another offset",
+      "input": {
+        "kind": "plants",
+        "incoming": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T13:00:00.1234567+01:00",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+        },
+        "current": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "nickname": "Fern"
+        }
+      },
+      "expected": {
+        "received": 0,
+        "kept": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "nickname": "Fern"
+        }
+      }
+    },
+    {
+      "name": "later update of the same deletion",
+      "input": {
+        "kind": "plants",
+        "incoming": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234568+00:00",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+        },
+        "current": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "nickname": "Fern"
+        }
+      },
+      "expected": {
+        "received": 1,
+        "kept": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234568+00:00",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+        }
+      }
+    },
+    {
+      "name": "different deletion at the same update",
+      "input": {
+        "kind": "plants",
+        "incoming": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+        },
+        "current": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": "2026-11-01T12:00:00.1234566+00:00",
+          "nickname": "Fern"
+        }
+      },
+      "expected": {
+        "received": 1,
+        "kept": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+        }
+      }
+    },
+    {
+      "name": "live copies still break ties",
+      "input": {
+        "kind": "plants",
+        "incoming": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "nickname": "Zebra"
+        },
+        "current": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "nickname": "Fern"
+        }
+      },
+      "expected": {
+        "received": 1,
+        "kept": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "nickname": "Zebra"
+        }
+      }
+    },
+    {
+      "name": "deletion over a live record",
+      "input": {
+        "kind": "plants",
+        "incoming": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+        },
+        "current": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234566+00:00",
+          "nickname": "Fern"
+        }
+      },
+      "expected": {
+        "received": 1,
+        "kept": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+        }
+      }
+    },
+    {
+      "name": "newer live record restores a deletion",
+      "input": {
+        "kind": "plants",
+        "incoming": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234568+00:00",
+          "nickname": "Fern"
+        },
+        "current": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "nickname": "Fern"
+        }
+      },
+      "expected": {
+        "received": 1,
+        "kept": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234568+00:00",
+          "nickname": "Fern"
+        }
+      }
+    }
+  ]
+}

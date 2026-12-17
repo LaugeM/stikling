@@ -1,0 +1,388 @@
+{
+  "description": "Daylight and the start of the current rest window, if any.",
+  "cases": [
+    {
+      "name": "unspecified",
+      "input": {
+        "today": "2026-03-20",
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "growingSeason": null
+        },
+        "hemisphere": "Northern",
+        "timeline": []
+      },
+      "expected": {
+        "daysShortening": false,
+        "brighterHalf": false,
+        "windowStart": null
+      }
+    },
+    {
+      "name": "no rest",
+      "input": {
+        "today": "2026-03-21",
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "growingSeason": "NoRest"
+        },
+        "hemisphere": "Northern",
+        "timeline": []
+      },
+      "expected": {
+        "daysShortening": false,
+        "brighterHalf": true,
+        "windowStart": null
+      }
+    },
+    {
+      "name": "before northern winter rest",
+      "input": {
+        "today": "2026-10-31",
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "growingSeason": "Summer"
+        },
+        "hemisphere": "Northern",
+        "timeline": []
+      },
+      "expected": {
+        "daysShortening": true,
+        "brighterHalf": false,
+        "windowStart": null
+      }
+    },
+    {
+      "name": "northern winter rest begins",
+      "input": {
+        "today": "2026-11-01",
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "growingSeason": "Summer"
+        },
+        "hemisphere": "Northern",
+        "timeline": []
+      },
+      "expected": {
+        "daysShortening": true,
+        "brighterHalf": false,
+        "windowStart": "2026-11-01"
+      }
+    },
+    {
+      "name": "last day across new year",
+      "input": {
+        "today": "2027-01-29",
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "growingSeason": "Summer"
+        },
+        "hemisphere": "Northern",
+        "timeline": []
+      },
+      "expected": {
+        "daysShortening": false,
+        "brighterHalf": false,
+        "windowStart": "2026-11-01"
+      }
+    },
+    {
+      "name": "ninety days elapsed",
+      "input": {
+        "today": "2027-01-30",
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "growingSeason": "Summer"
+        },
+        "hemisphere": "Northern",
+        "timeline": []
+      },
+      "expected": {
+        "daysShortening": false,
+        "brighterHalf": false,
+        "windowStart": null
+      }
+    },
+    {
+      "name": "northern summer rest begins",
+      "input": {
+        "today": "2026-06-01",
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "growingSeason": "Winter"
+        },
+        "hemisphere": "Northern",
+        "timeline": []
+      },
+      "expected": {
+        "daysShortening": false,
+        "brighterHalf": true,
+        "windowStart": "2026-06-01"
+      }
+    },
+    {
+      "name": "southern winter rest begins",
+      "input": {
+        "today": "2026-05-01",
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "growingSeason": "Summer"
+        },
+        "hemisphere": "Southern",
+        "timeline": []
+      },
+      "expected": {
+        "daysShortening": true,
+        "brighterHalf": false,
+        "windowStart": "2026-05-01"
+      }
+    },
+    {
+      "name": "southern summer rest begins",
+      "input": {
+        "today": "2026-12-01",
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "growingSeason": "Winter"
+        },
+        "hemisphere": "Southern",
+        "timeline": []
+      },
+      "expected": {
+        "daysShortening": false,
+        "brighterHalf": true,
+        "windowStart": "2026-12-01"
+      }
+    },
+    {
+      "name": "southern daylight on 06-20",
+      "input": {
+        "today": "2026-06-20",
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "growingSeason": "NoRest"
+        },
+        "hemisphere": "Southern",
+        "timeline": []
+      },
+      "expected": {
+        "daysShortening": true,
+        "brighterHalf": false,
+        "windowStart": null
+      }
+    },
+    {
+      "name": "southern daylight on 06-21",
+      "input": {
+        "today": "2026-06-21",
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "growingSeason": "NoRest"
+        },
+        "hemisphere": "Southern",
+        "timeline": []
+      },
+      "expected": {
+        "daysShortening": false,
+        "brighterHalf": false,
+        "windowStart": null
+      }
+    },
+    {
+      "name": "southern daylight on 09-20",
+      "input": {
+        "today": "2026-09-20",
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "growingSeason": "NoRest"
+        },
+        "hemisphere": "Southern",
+        "timeline": []
+      },
+      "expected": {
+        "daysShortening": false,
+        "brighterHalf": false,
+        "windowStart": null
+      }
+    },
+    {
+      "name": "southern daylight on 09-21",
+      "input": {
+        "today": "2026-09-21",
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "growingSeason": "NoRest"
+        },
+        "hemisphere": "Southern",
+        "timeline": []
+      },
+      "expected": {
+        "daysShortening": false,
+        "brighterHalf": true,
+        "windowStart": null
+      }
+    },
+    {
+      "name": "southern daylight on 12-20",
+      "input": {
+        "today": "2026-12-20",
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "growingSeason": "NoRest"
+        },
+        "hemisphere": "Southern",
+        "timeline": []
+      },
+      "expected": {
+        "daysShortening": false,
+        "brighterHalf": true,
+        "windowStart": null
+      }
+    },
+    {
+      "name": "southern daylight on 12-21",
+      "input": {
+        "today": "2026-12-21",
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "growingSeason": "NoRest"
+        },
+        "hemisphere": "Southern",
+        "timeline": []
+      },
+      "expected": {
+        "daysShortening": true,
+        "brighterHalf": true,
+        "windowStart": null
+      }
+    },
+    {
+      "name": "day before learned window",
+      "input": {
+        "today": "2026-10-05",
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "growingSeason": "Summer"
+        },
+        "hemisphere": "Northern",
+        "timeline": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "kind": "Change",
+            "text": "Went dormant",
+            "occurredAt": "2025-10-20T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "kind": "Change",
+            "text": "Woke up from dormancy",
+            "occurredAt": "2025-12-20T12:00:00.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "daysShortening": true,
+        "brighterHalf": false,
+        "windowStart": null
+      }
+    },
+    {
+      "name": "learned two weeks early",
+      "input": {
+        "today": "2026-10-06",
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "growingSeason": "Summer"
+        },
+        "hemisphere": "Northern",
+        "timeline": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "kind": "Change",
+            "text": "Woke up from dormancy",
+            "occurredAt": "2025-12-20T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "kind": "Change",
+            "text": "Went dormant",
+            "occurredAt": "2025-10-20T12:00:00.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "daysShortening": true,
+        "brighterHalf": false,
+        "windowStart": "2026-10-06"
+      }
+    },
+    {
+      "name": "unfinished dormancy ignored",
+      "input": {
+        "today": "2026-10-06",
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "growingSeason": "Summer"
+        },
+        "hemisphere": "Northern",
+        "timeline": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "kind": "Change",
+            "text": "Went dormant",
+            "occurredAt": "2025-10-20T12:00:00.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "daysShortening": true,
+        "brighterHalf": false,
+        "windowStart": null
+      }
+    },
+    {
+      "name": "too early to learn",
+      "input": {
+        "today": "2026-10-06",
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "growingSeason": "Summer"
+        },
+        "hemisphere": "Northern",
+        "timeline": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "kind": "Change",
+            "text": "Went dormant",
+            "occurredAt": "2025-08-20T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "subjectType": "Plant",
+            "kind": "Change",
+            "text": "Woke up from dormancy",
+            "occurredAt": "2025-12-20T12:00:00.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "daysShortening": true,
+        "brighterHalf": false,
+        "windowStart": null
+      }
+    }
+  ]
+}

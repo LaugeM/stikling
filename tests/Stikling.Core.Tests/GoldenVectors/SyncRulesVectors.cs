@@ -1,0 +1,162 @@
+using System.Text.Json;
+using Stikling.Core.People;
+using Stikling.Core.Sync;
+
+namespace Stikling.Core.Tests.GoldenVectors;
+
+public partial class GoldenVectors
+{
+    [Fact]
+    public void SyncLimitsAndFields()
+    {
+        Check("sync-rules.json", "Limits, fields kept on deletion and kinds that support merging.", [
+            new Case("shared rules", new { }, new
+            {
+                maxAheadSeconds = (long)SyncRules.MaxAhead.TotalSeconds,
+                SyncRules.MaxRecordLength, SyncRules.KeptWhenDeleted, SyncRules.MergeableKinds
+            })
+        ]);
+    }
+
+    [Fact]
+    public void Replaces()
+    {
+        static RecordStamp Stamp(string json)
+        {
+            Assert.True(RecordStamp.TryRead(JsonElement.Parse(json), out var stamp));
+            return stamp;
+        }
+
+        static Case Compare(string name, string incoming, string current) =>
+            new(name, new { incoming, current }, SyncRules.Replaces(Stamp(incoming), incoming, Stamp(current), current));
+
+        string Record(string fields, DateTimeOffset? at = null) =>
+            $$"""{"id":"{{Id(1)}}","updatedAt":"{{at ?? Now:O}}",{{fields}}}""";
+
+        var a = Record("\"name\":\"A\"");
+        var z = Record("\"name\":\"Z\"");
+        var deleted = Record($"\"deletedAt\":\"{Now:O}\"");
+        Check("replaces.json", "Whether the incoming version replaces the current one.", [
+            Compare("newer by one tick", Record("\"name\":\"A\"", Now.AddTicks(1)), z),
+            Compare("older by one tick", Record("\"name\":\"Z\"", Now.AddTicks(-1)), a),
+            Compare("newer deletion", deleted, Record("\"name\":\"A\"", Now.AddDays(-1))),
+            Compare("deletion has no special priority at a tie", deleted, a),
+            Compare("identical", a, a),
+            Compare("last name wins", z, a),
+            Compare("first name loses", a, z),
+            Compare("equal instants with different offsets still compare the JSON",
+                Record("\"name\":\"A\"", Now.ToOffset(TimeSpan.FromHours(2))), a),
+            Compare("spacing and key order", $$"""{ "name": "A", "updatedAt": "{{Now:O}}", "id": "{{Id(1)}}" }""", a),
+            Compare("reordered keys cannot win a tie", a, $$"""{ "name": "A", "updatedAt": "{{Now:O}}", "id": "{{Id(1)}}" }"""),
+            Compare("nested keys and escapes inside an array",
+                Record(""" "items":[{ "z":2, "a":"\u00e6" }]"""), Record(""" "items":[{"a":"æ","z":2}]""")),
+            Compare("nested key order decides the winner",
+                Record(""" "data":{"z":0,"a":2}"""), Record(""" "data":{"z":9,"a":1}""")),
+            Compare("last duplicate key counts", Record("\"name\":\"Z\",\"name\":\"A\""), a),
+            Compare("second value wins when a key repeats", Record("\"name\":\"A\",\"name\":\"Z\""), a),
+            Compare("array order matters", Record(""" "items":[2,1]"""), Record(""" "items":[1,2]""")),
+            Compare("numbers compare as JSON text", Record(""" "n":9"""), Record(""" "n":10""")),
+            Compare("escaped non-ASCII sorts before lowercase", Record("\"name\":\"ø\""), Record("\"name\":\"z\""))
+        ]);
+    }
+
+    [Fact]
+    public void Problem()
+    {
+        Case Validate(string name, object? value)
+        {
+            var data = Json(value);
+            return new(name, new { now = Now, data = data.GetRawText() }, SyncRules.Problem(data, Now));
+        }
+
+        var id = Id(1);
+        var updatedAt = Now;
+        var limit = Now + SyncRules.MaxAhead;
+        var size = SyncRules.MaxRecordLength - Json(new { id, updatedAt, notes = "" }).GetRawText().Length;
+        Check("problem.json", "The server's reason for refusing a record, or null if valid.", [
+            Validate("current", new { id, updatedAt, deletedAt = (string?)null }),
+            Validate("no lower time limit", new { id, updatedAt = Now.AddYears(-10) }),
+            Validate("at MaxAhead", new { id, updatedAt = limit }),
+            Validate("one tick past MaxAhead", new { id, updatedAt = limit.AddTicks(1) }),
+            Validate("offset at MaxAhead", new { id, updatedAt = limit.ToOffset(TimeSpan.FromHours(3)) }),
+            Validate("future deletion with a current update", new { id, updatedAt, deletedAt = limit.AddDays(1) }),
+            Validate("null record", null),
+            Validate("array", Array.Empty<int>()),
+            Validate("missing id", new { updatedAt }),
+            Validate("empty id", new { id = Guid.Empty, updatedAt }),
+            Validate("invalid id", new { id = "unknown", updatedAt }),
+            Validate("wrong key case", new Dictionary<string, object> { ["ID"] = id, ["updatedAt"] = updatedAt }),
+            Validate("missing update", new { id }),
+            Validate("invalid update", new { id, updatedAt = "2026-02-29T12:00:00Z" }),
+            Validate("numeric update", new { id, updatedAt = 123 }),
+            Validate("invalid deletion", new { id, updatedAt, deletedAt = "yesterday" }),
+            Validate("at the size limit", new { id, updatedAt, notes = new string('x', size) }),
+            Validate("one character over", new { id, updatedAt, notes = new string('x', size + 1) })
+        ]);
+    }
+
+    [Fact]
+    public void Stored()
+    {
+        var id = Id(1);
+        var createdAt = Now.AddYears(-1);
+        var updatedAt = Now;
+        var deletedAt = Now;
+        var mergedIntoId = Id(2);
+        var full = new { id, createdAt, updatedAt, deletedAt, name = "Fern", notes = "Yellow leaves", extra = 1 };
+        var merged = new { id, createdAt, updatedAt, deletedAt, mergedIntoId, name = "Old name" };
+
+        static Case Store(string name, string kind, object record)
+        {
+            var data = Json(record);
+            return new(name, new { kind, data }, JsonElement.Parse(SyncRules.AsStored(kind, data)));
+        }
+
+        Check("as-stored.json", "The record the server keeps after a push.", [
+            Store("live record", "plants", new { id, updatedAt, name = "Fern" }),
+            Store("deleted record", "plants", full),
+            Store("creation absent", "photos", new { id, updatedAt, deletedAt, notes = "Old" }),
+            Store("creation null", "plants", new { id, createdAt = (string?)null, updatedAt, deletedAt, notes = "Old" }),
+            Store("deleted place", "places", full),
+            Store("null merge target", "sellers", new { id, updatedAt, deletedAt, mergedIntoId = (Guid?)null, name = "Old" }),
+            Store("merged place", "places", merged),
+            Store("merged seller", "sellers", merged),
+            Store("unrelated kind with a merge target", "plants", merged),
+            Store("kind is case sensitive", "Places", merged),
+            Store("non-null target is not validated here", "places", new { id, updatedAt, deletedAt, mergedIntoId = 42 })
+        ]);
+    }
+
+    [Fact]
+    public async Task ReturningDeletion()
+    {
+        var id = Id(1);
+        var collection = Id(2);
+        const string kind = "plants";
+        var current = Json(new { id, updatedAt = Now, deletedAt = Now, nickname = "Fern" });
+        var stripped = JsonElement.Parse(SyncRules.AsStored(kind, current));
+        var live = Json(new { id, updatedAt = Now, nickname = "Fern" });
+
+        async Task<Case> Pull(string name, JsonElement incoming, JsonElement local)
+        {
+            var store = new FakeSyncStore { State = new SyncState(collection, 0, string.Join(",", SyncKinds.All)) };
+            store.Records[(kind, id)] = local;
+            var server = new FakeSyncServer { Now = Now };
+            server.Add(collection, kind, incoming);
+            var result = await new SyncService(store, server).SyncAsync(collection, MemberAccess.Full(Id(3)));
+            return new(name, new { kind, incoming, current = local },
+                new { result.Received, kept = store.Records[(kind, id)] });
+        }
+
+        Check("returning-deletion.json", "What the device keeps after pulling one server record with no pending edits.", [
+            await Pull("same deletion preserves the full copy", stripped, current),
+            await Pull("same instants in another offset", Json(new { id, updatedAt = Now.ToOffset(TimeSpan.FromHours(1)), deletedAt = Now }), current),
+            await Pull("later update of the same deletion", Json(new { id, updatedAt = Now.AddTicks(1), deletedAt = Now }), current),
+            await Pull("different deletion at the same update", Json(new { id, updatedAt = Now, deletedAt = Now }),
+                Json(new { id, updatedAt = Now, deletedAt = Now.AddTicks(-1), nickname = "Fern" })),
+            await Pull("live copies still break ties", Json(new { id, updatedAt = Now, nickname = "Zebra" }), live),
+            await Pull("deletion over a live record", stripped, Json(new { id, updatedAt = Now.AddTicks(-1), nickname = "Fern" })),
+            await Pull("newer live record restores a deletion", Json(new { id, updatedAt = Now.AddTicks(1), nickname = "Fern" }), current)
+        ]);
+    }
+}
