@@ -2,6 +2,7 @@ package app.stikling.core.backup
 
 import app.stikling.core.sync.RecordStamp
 import app.stikling.core.sync.wireJson
+import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -19,6 +20,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 class BackupGoldenVectorsTest {
+    private val zone = TimeZone.UTC
     // The .NET fixture reads each input as a Seller and writes its two optional fields.
     private val defaults = mapOf("notes" to JsonNull, "mergedIntoId" to JsonNull)
 
@@ -46,7 +48,7 @@ class BackupGoldenVectorsTest {
                 input.sellers("existing"),
                 input.sellers("incoming"),
                 Instant.parse(input.getValue("now").jsonPrimitive.content),
-                stampOf = { requireNotNull(RecordStamp.read(it)) },
+                stampOf = { requireNotNull(RecordStamp.read(it, zone)) },
                 withUpdatedAt = ::restamp,
             )
             val actual = buildJsonObject {

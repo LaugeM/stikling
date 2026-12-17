@@ -10,8 +10,10 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
 
 class BackupMergeTest {
+    private val zone = TimeZone.UTC
     private val first = "a0000000-0000-0000-0000-000000000001"
     private val second = "b0000000-0000-0000-0000-000000000002"
     private val now = Instant.parse("2026-11-01T12:00:00.1234567Z")
@@ -43,7 +45,7 @@ class BackupMergeTest {
         val local = live(name = "A")
         val backup = live(name = "Z")
         fun raw(name: String) = """{"id":"$first","updatedAt":"$now","name":"$name"}"""
-        assertTrue(SyncRules.replaces(raw(backup.name), raw(local.name)))
+        assertTrue(SyncRules.replaces(raw(backup.name), raw(local.name), zone))
         val merged = merge(listOf(local), listOf(backup))
         assertEquals(emptyList(), merged.toSave)
         assertEquals(MergeCounts(0, 0, 0, 1), merged.counts)
