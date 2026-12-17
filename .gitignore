@@ -492,3 +492,11 @@ $RECYCLE.BIN/
 # Agent and session files: settings, agents, worktrees and design critiques. They stay on the machine that made them.
 .claude/
 .impeccable/critique/
+
+# Android
+/android/.gradle/
+/android/.kotlin/
+/android/**/build/
+/android/local.properties
+/android/**/*.jks
+/android/**/*.keystore
