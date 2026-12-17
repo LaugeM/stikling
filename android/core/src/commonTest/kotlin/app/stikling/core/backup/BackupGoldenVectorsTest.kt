@@ -1,5 +1,6 @@
 package app.stikling.core.backup
 
+import app.stikling.core.goldenVectors
 import app.stikling.core.sync.RecordStamp
 import app.stikling.core.sync.wireJson
 import kotlinx.datetime.TimeZone
@@ -13,7 +14,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
-import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -36,9 +36,7 @@ class BackupGoldenVectorsTest {
 
     @Test
     fun mergeSellers() {
-        val location = System.getenv("STIKLING_GOLDEN_VECTORS")
-        val dir = if (location != null) File(location) else File("../../tests/golden-vectors")
-        val root = wireJson.parseToJsonElement(dir.resolve("backup-merge.json").readText()).jsonObject
+        val root = wireJson.parseToJsonElement(goldenVectors("backup-merge")).jsonObject
         val rows = root.getValue("cases").jsonArray
         assertTrue(rows.isNotEmpty())
         for (row in rows) {

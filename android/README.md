@@ -16,6 +16,14 @@ From this directory run the following command. In PowerShell, use `.\gradlew.bat
 
 The wrapper downloads Gradle on the first run. The APK is at `app/build/outputs/apk/debug/app-debug.apk`. Only the debug variant is enabled. Android creates a local debug key on the first build.
 
+`:core` can also build for JavaScript, so its rules can later run in the web app. The target is off by default, and the Android build never needs Node or npm. To run the core tests on JavaScript too, put Node 24 on the PATH and run:
+
+```sh
+./gradlew :core:allTests -Pstikling.js=true
+```
+
+The tests read the golden vectors in `../tests/golden-vectors`, or the folder in `STIKLING_GOLDEN_VECTORS`. The npm lock file for the test tools is `kotlin-js-store/package-lock.json`.
+
 ## Run
 
 Start an emulator or connect a phone with USB debugging enabled. Use Android 8.0 (API 26) or later. Run `./gradlew :app:installDebug` and open Stikling from the launcher. The app follows the device language and light or dark theme.

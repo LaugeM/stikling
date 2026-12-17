@@ -1,5 +1,6 @@
 package app.stikling.core.sync
 
+import app.stikling.core.goldenVectors
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -9,21 +10,18 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
-import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
-/** Run the shared Stikling.Core fixtures from tests/golden-vectors or STIKLING_GOLDEN_VECTORS. */
+/** Run the shared Stikling.Core fixtures in tests/golden-vectors. */
 class SyncGoldenVectorsTest {
     private val zone = TimeZone.UTC
     private fun JsonObject.text(name: String): String = requireNotNull(getValue(name).string)
 
     private fun cases(file: String, check: (String, JsonObject, JsonElement) -> Unit) {
-        val location = System.getenv("STIKLING_GOLDEN_VECTORS")
-        val dir = if (location != null) File(location) else File("../../tests/golden-vectors")
-        val root = wireJson.parseToJsonElement(dir.resolve("$file.json").readText()).jsonObject
+        val root = wireJson.parseToJsonElement(goldenVectors(file)).jsonObject
         val rows = root.getValue("cases").jsonArray
         assertTrue(rows.isNotEmpty(), file)
         for (row in rows) {
