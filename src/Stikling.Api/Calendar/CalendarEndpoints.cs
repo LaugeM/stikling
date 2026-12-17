@@ -19,7 +19,7 @@ public static class CalendarEndpoints
 {
     public static IEndpointRouteBuilder MapCalendar(this IEndpointRouteBuilder app)
     {
-        var me = app.MapGroup("/me/calendar").RequireAuthorization().WithJsonBodyLimit(JsonBodyLimits.Small);
+        var me = app.MapGroup("/me/calendar").RequireAuthorization(ClerkAuthentication.SignedInPolicy).WithJsonBodyLimit(JsonBodyLimits.Small);
 
         me.MapGet("", async (CurrentPerson current, StiklingDbContext db) =>
         {
