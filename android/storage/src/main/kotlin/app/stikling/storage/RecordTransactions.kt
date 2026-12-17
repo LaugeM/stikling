@@ -1,0 +1,126 @@
+package app.stikling.storage
+
+import app.stikling.core.storage.PendingChange
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordKey
+import app.stikling.core.storage.RecordOwner
+import app.stikling.core.storage.RecordSpace
+import app.stikling.storage.db.RecordDatabase
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+
+internal interface RecordReader {
+
+    fun find(key: RecordKey): RawRecord?
+
+    /** Returns the requested space and kind only, including tombstones, in id order. */
+    fun list(space: RecordSpace, kind: String): List<RawRecord>
+
+    /** The change-list entries of the space and kinds, in key order, each with the record now. */
+    fun pending(space: RecordSpace, kinds: Set<String>, max: Int, after: RecordKey?): List<PendingChange>
+}
+
+internal interface RecordWriter : RecordReader {
+
+    /** Replace one raw snapshot without stamping it or filtering its data. */
+    fun put(record: RawRecord)
+
+    fun putMark(key: RecordKey, mark: String)
+
+    fun deleteMark(key: RecordKey)
+
+    fun deleteMarkIfMark(key: RecordKey, mark: String)
+}
+
+/**
+ * Synchronous record transactions for a caller-owned database and dispatcher. The receiver is
+ * valid only inside the call. A write is one all-or-nothing transaction: reads see its earlier
+ * writes, and if the action throws, none of its writes may commit. Writes must be serializable
+ * with respect to one another, including reads used to decide what to write.
+ */
+internal class RecordTransactions(
+    private val database: RecordDatabase,
+    private val dispatcher: CoroutineDispatcher,
+) {
+
+    private val access = Mutex()
+
+    suspend fun <T> read(action: RecordReader.() -> T): T = access.withLock {
+        withContext(dispatcher) {
+            database.transactionWithResult { Reader(database).action() }
+        }
+    }
+
+    suspend fun <T> write(action: RecordWriter.() -> T): T = access.withLock {
+        withContext(dispatcher) {
+            database.transactionWithResult { Writer(database).action() }
+        }
+    }
+
+    private open class Reader(database: RecordDatabase) : RecordReader {
+
+        protected val queries = database.rawRecordsQueries
+
+        override fun find(key: RecordKey): RawRecord? =
+            queries.selectRaw(key.space.owner.storedKey, key.space.id, key.kind, key.id)
+                .executeAsOneOrNull()?.let { checked(key, it) }
+
+        override fun list(space: RecordSpace, kind: String): List<RawRecord> =
+            queries.selectKind(space.owner.storedKey, space.id, kind).executeAsList().map {
+                checked(RecordKey(space, kind, it.record_id), it.body)
+            }
+
+        override fun pending(space: RecordSpace, kinds: Set<String>, max: Int, after: RecordKey?): List<PendingChange> {
+            if (max <= 0 || kinds.isEmpty()) return emptyList()
+            val owner = space.owner.storedKey
+            val rows = if (after == null) {
+                queries.pendingChanges(owner, space.id, kinds.toList(), max.toLong()) { kind, recordId, mark, body ->
+                    row(space, kind, recordId, mark, body)
+                }
+            } else {
+                queries.pendingChangesAfter(owner, space.id, kinds.toList(), after.kind, after.id, max.toLong()) { kind, recordId, mark, body ->
+                    row(space, kind, recordId, mark, body)
+                }
+            }
+            return rows.executeAsList()
+        }
+
+        private fun row(space: RecordSpace, kind: String, recordId: String, mark: String, body: String?): PendingChange {
+            val key = RecordKey(space, kind, recordId)
+            return PendingChange(key, mark, body?.let { checked(key, it) })
+        }
+
+        private fun checked(key: RecordKey, json: String): RawRecord =
+            RawRecord.read(key.space, key.kind, json).also {
+                check(it.key == key) { "A stored record does not match its key." }
+            }
+    }
+
+    private class Writer(database: RecordDatabase) : Reader(database), RecordWriter {
+
+        override fun put(record: RawRecord) {
+            val (space, kind, id) = record.key
+            queries.putRaw(space.owner.storedKey, space.id, kind, id, record.json)
+        }
+
+        override fun putMark(key: RecordKey, mark: String) {
+            queries.putMark(key.space.owner.storedKey, key.space.id, key.kind, key.id, mark)
+        }
+
+        override fun deleteMark(key: RecordKey) {
+            queries.deleteMark(key.space.owner.storedKey, key.space.id, key.kind, key.id)
+        }
+
+        override fun deleteMarkIfMark(key: RecordKey, mark: String) {
+            queries.deleteMarkIfMark(key.space.owner.storedKey, key.space.id, key.kind, key.id, mark)
+        }
+    }
+}
+
+private val RecordOwner.storedKey
+    get() = when (this) {
+        RecordOwner.Collection -> "collection"
+        RecordOwner.Person -> "person"
+    }
