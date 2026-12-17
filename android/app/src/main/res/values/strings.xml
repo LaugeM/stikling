@@ -7,6 +7,8 @@
 
     <string name="today_title">Start with a plant</string>
     <string name="today_text">Stikling keeps track of your plants and the cuttings you grow from them, with notes and photos as they go.\n\nEverything stays on this device. There is no account to make.</string>
+    <string name="today_failed">Today couldn\'t be read. What you have saved is still on this device.</string>
+    <string name="today_days_unit">days</string>
     <string name="plants_title">No plants yet</string>
     <string name="plants_text">A name is enough to start your collection. The rest can wait.</string>
     <string name="propagate_title">No propagations yet</string>
@@ -18,4 +20,223 @@
     <string name="system_colours">System colours (Material You)</string>
     <string name="system_colours_detail">Use the colours from your Android theme. Stikling keeps its typeface and alert colours.</string>
     <string name="system_colours_unavailable">System colours require Android 12 or later.</string>
+
+    <!-- Today. The wording is the web app's, from its .resx files. -->
+    <string name="today_language">en</string>
+    <string name="today_format_long_day">EEEE d MMMM</string>
+    <string name="today_format_short_day">EEE d MMM</string>
+    <string name="today_format_day_month">d MMMM</string>
+    <string name="today_format_day">EEE d MMM</string>
+    <string name="today_format_date">d MMM yyyy</string>
+    <string name="today_format_month">LLLL</string>
+    <string name="today_format_photo_month">LLLL</string>
+    <plurals name="today_plants">
+        <item quantity="one">%1$s plant</item>
+        <item quantity="other">%1$s plants</item>
+    </plurals>
+    <plurals name="today_propagations_going">
+        <item quantity="one">%1$s propagation going</item>
+        <item quantity="other">%1$s propagations going</item>
+    </plurals>
+    <string name="today_potted_up">%1$s of %2$s potted up this month</string>
+    <string name="today_youre_away">You\'re away</string>
+    <string name="today_quiet_time">Quiet time</string>
+    <plurals name="today_days_to_go">
+        <item quantity="one">%1$s day to go</item>
+        <item quantity="other">%1$s days to go</item>
+    </plurals>
+    <string name="today_away_back">back</string>
+    <string name="today_away_until">until</string>
+    <string name="today_nothing_asks_away">Nothing here asks for anything until you\'re back.</string>
+    <string name="today_nothing_asks_quiet">Nothing here asks for anything until %1$s.</string>
+    <string name="today_bar_label">%1$s to %2$s, today is day %3$s of %4$s</string>
+    <string name="today_welcome_back">Welcome back</string>
+    <plurals name="today_back_away">
+        <item quantity="one">%1$s day away.</item>
+        <item quantity="other">%1$s days away.</item>
+    </plurals>
+    <plurals name="today_back_quiet">
+        <item quantity="one">%1$s day of quiet time.</item>
+        <item quantity="other">%1$s days of quiet time.</item>
+    </plurals>
+    <string name="today_back_lead">These first, in this order. The rest of Today comes back once you\'re through.</string>
+    <string name="today_back_case">case open since %1$s</string>
+    <plurals name="today_back_in_water">
+        <item quantity="one">In water · %1$s day since you looked</item>
+        <item quantity="other">In water · %1$s days since you looked</item>
+    </plurals>
+    <string name="today_back_pace">Usually every %1$s · it\'s been %2$s</string>
+    <string name="today_back_flagged">Flagged: %1$s · %2$s</string>
+    <plurals name="today_days">
+        <item quantity="one">%1$s day</item>
+        <item quantity="other">%1$s days</item>
+    </plurals>
+    <string name="today_round">Today\'s round</string>
+    <plurals name="today_round_propagations">
+        <item quantity="one">%1$s propagation</item>
+        <item quantity="other">%1$s propagations</item>
+    </plurals>
+    <string name="today_round_due">%1$s due for water</string>
+    <string name="today_ready_to_resolve">Ready to resolve</string>
+    <plurals name="today_clean_for">
+        <item quantity="one">Clean for %1$s week</item>
+        <item quantity="other">Clean for %1$s weeks</item>
+    </plurals>
+    <string name="today_plan_done">Plan done</string>
+    <string name="today_step">Step %1$s of %2$s</string>
+    <string name="today_plan_round">Round %1$s</string>
+    <string name="today_needs_attention">Needs attention</string>
+    <string name="today_look_again">Look again</string>
+    <string name="today_orders_on_the_way">Orders on the way</string>
+    <string name="today_order_arriving">Order from %1$s arriving</string>
+    <string name="today_order_expected">Order from %1$s, expected %2$s</string>
+    <string name="today_quarantine_up">Quarantine is up</string>
+    <string name="today_quarantine_meta">Time to check it and let it out · in quarantine %1$s</string>
+    <string name="today_semi_hydro">Moving to semi-hydro</string>
+    <string name="today_nothing_new">Nothing new for %1$s</string>
+    <plurals name="today_weeks">
+        <item quantity="one">%1$s week</item>
+        <item quantity="other">%1$s weeks</item>
+    </plurals>
+    <string name="today_gone_dormant">Gone dormant?</string>
+    <string name="today_rests_winter">Usually rests in winter</string>
+    <string name="today_rests_summer">Usually rests in summer</string>
+    <string name="today_bring_in">Bring in before the frost</string>
+    <string name="today_bring_in_text">The first frost usually comes around %1$s. These plants are outdoors.</string>
+    <string name="today_bring_in_lowest">takes down to %1$s</string>
+    <string name="today_put_out">Put out again</string>
+    <string name="today_put_out_text">The last frost has usually passed by now. These plants were outdoors last summer.</string>
+    <string name="today_winter_light">Short days ahead. These like bright light and have no grow light.</string>
+    <string name="today_winter_advice">Move them closer to a window, or add a grow light on their room\'s page.</string>
+    <string name="today_sun_never_sets">The sun doesn\'t set today.</string>
+    <string name="today_sun_never_rises">The sun doesn\'t rise today.</string>
+    <string name="today_daylight_same">Daylight %1$s today, about the same as a week ago.</string>
+    <plurals name="today_daylight_minutes">
+        <item quantity="one">%1$s minute</item>
+        <item quantity="other">%1$s minutes</item>
+    </plurals>
+    <string name="today_daylight_less">Daylight %1$s today, %2$s less than a week ago.</string>
+    <string name="today_daylight_more">Daylight %1$s today, %2$s more than a week ago.</string>
+    <string name="today_daylight_hours">%1$s h %2$s</string>
+    <string name="today_good_month_for">Good month for</string>
+    <string name="today_good_month_for_kind">%1$s: %2$s</string>
+    <string name="today_good_month_cuttings">Cuttings</string>
+    <string name="today_good_month_repotting">Repotting</string>
+    <string name="today_good_month_pruning">Pruning</string>
+    <string name="today_good_month_dividing">Dividing</string>
+    <string name="today_empty_outer_pot">Empty the outer pot</string>
+    <string name="today_water">Water</string>
+    <string name="today_row_reading">reading %1$s</string>
+    <string name="today_row_meter">check with the meter</string>
+    <string name="today_coming_up">Coming up</string>
+    <plurals name="today_next_round_plants">
+        <item quantity="one">Next round %1$s · %2$s plant to check</item>
+        <item quantity="other">Next round %1$s · %2$s plants to check</item>
+    </plurals>
+    <plurals name="today_next_round_props">
+        <item quantity="one">Next round %1$s · %2$s propagation to look at</item>
+        <item quantity="other">Next round %1$s · %2$s propagations to look at</item>
+    </plurals>
+    <string name="today_tomorrow">tomorrow</string>
+    <string name="today_care">Care</string>
+    <string name="today_card_last">last %1$s</string>
+    <string name="today_card_first_time">first time</string>
+    <string name="today_card_due_today">due today</string>
+    <string name="today_card_due_tomorrow">due tomorrow</string>
+    <string name="today_card_due_in">due in %1$s days</string>
+    <string name="today_change_water">Change the water</string>
+    <string name="today_water_changed">Changed %1$s</string>
+    <string name="today_water_not_changed">Water not changed yet</string>
+    <plurals name="today_photos_to_take">
+        <item quantity="one">%1$s photo to take</item>
+        <item quantity="other">%1$s photos to take</item>
+    </plurals>
+    <string name="today_photos_for">For %1$s</string>
+    <string name="today_stocktake">Stocktake</string>
+    <plurals name="today_stocktake_all">
+        <item quantity="one">1 plant to check</item>
+        <item quantity="other">%1$s plants to check</item>
+    </plurals>
+    <string name="today_stocktake_remaining">%1$s of %2$s left to check</string>
+    <string name="today_worth_a_look">Worth a look</string>
+    <string name="today_no_propagations">No propagations on the go. Open a plant and tap Propagate to start one.</string>
+    <string name="today_nothing_else">Nothing else waiting. The ones you put off come back by themselves.</string>
+    <string name="today_nothing_waiting">Nothing waiting. Every propagation has been looked at in the last week.</string>
+    <string name="today_last_seen">last seen %1$s</string>
+    <string name="today_no_notes">no notes yet</string>
+    <string name="today_due_no_treatment">no treatment yet</string>
+    <string name="today_check_due_today">check due today</string>
+    <string name="today_due_today">due today</string>
+    <plurals name="today_check_overdue">
+        <item quantity="one">check %1$s day overdue</item>
+        <item quantity="other">check %1$s days overdue</item>
+    </plurals>
+    <plurals name="today_due_overdue">
+        <item quantity="one">%1$s day overdue</item>
+        <item quantity="other">%1$s days overdue</item>
+    </plurals>
+    <string name="today_check_due_tomorrow">next check tomorrow</string>
+    <string name="today_due_tomorrow">next tomorrow</string>
+    <string name="today_check_due_in">next check in %1$s days</string>
+    <string name="today_due_in">next in %1$s days</string>
+    <string name="today_wait_until">The label says to wait until %1$s</string>
+    <string name="today_pest_spider_mites">Spider mites</string>
+    <string name="today_pest_thrips">Thrips</string>
+    <string name="today_pest_fungus_gnats">Fungus gnats</string>
+    <string name="today_pest_mealybugs">Mealybugs</string>
+    <string name="today_pest_scale">Scale</string>
+    <string name="today_pest_aphids">Aphids</string>
+    <string name="today_pest_whitefly">Whitefly</string>
+    <string name="today_pest_other">Other</string>
+    <string name="today_scope_all_plants">All plants</string>
+    <string name="today_scope_a_room">A room</string>
+    <string name="today_stage_sown">Sown</string>
+    <string name="today_stage_germinating">Germinating</string>
+    <string name="today_stage_sprouted">Sprouted</string>
+    <string name="today_stage_started">Started</string>
+    <string name="today_stage_rooting">Rooting</string>
+    <string name="today_stage_rooted">Rooted</string>
+    <string name="today_stage_done">Done</string>
+    <string name="today_stage_failed">Failed</string>
+    <string name="today_type_cutting">Cutting</string>
+    <string name="today_type_corm">Corm</string>
+    <string name="today_type_offset">Offset / pup</string>
+    <string name="today_type_seed">Seed</string>
+    <string name="today_type_division">Division</string>
+    <string name="today_type_air_layer">Air layer</string>
+    <string name="today_type_leaf">Leaf</string>
+    <string name="today_type_other">Other</string>
+    <string name="today_medium_soil">Soil</string>
+    <string name="today_medium_orchid_bark">Orchid bark</string>
+    <string name="today_medium_leca">LECA</string>
+    <string name="today_medium_pon">PON</string>
+    <string name="today_medium_perlite">Perlite</string>
+    <string name="today_medium_sphagnum">Sphagnum moss</string>
+    <string name="today_medium_water">Water</string>
+    <string name="today_medium_corm_riser">Corm riser</string>
+    <string name="today_medium_other">Other</string>
+    <string name="today_days_ago_today">today</string>
+    <string name="today_days_ago_yesterday">yesterday</string>
+    <string name="today_days_ago_many">%1$s days ago</string>
+    <string name="today_flag_from_day">from %1$s</string>
+    <string name="today_flag_from_month">from %1$s</string>
+    <string name="today_name_none">Unnamed plant</string>
+    <string name="today_name_unknown_plant">Name unknown</string>
+    <string name="today_list_of_cutting">Cutting of %1$s</string>
+    <string name="today_list_of_corm">Corm of %1$s</string>
+    <string name="today_list_of_offset">Offset of %1$s</string>
+    <string name="today_list_of_seed">Seeds of %1$s</string>
+    <string name="today_list_of_division">Division of %1$s</string>
+    <string name="today_list_of_air_layer">Air layer of %1$s</string>
+    <string name="today_list_of_leaf">Leaf cutting of %1$s</string>
+    <string name="today_list_of_other">Propagation of %1$s</string>
+    <string name="today_list_unnamed_cutting">Unnamed cutting</string>
+    <string name="today_list_unnamed_corm">Unnamed corm</string>
+    <string name="today_list_unnamed_offset">Unnamed offset</string>
+    <string name="today_list_unnamed_seed">Unnamed seeds</string>
+    <string name="today_list_unnamed_division">Unnamed division</string>
+    <string name="today_list_unnamed_air_layer">Unnamed air layer</string>
+    <string name="today_list_unnamed_leaf">Unnamed leaf cutting</string>
+    <string name="today_list_unnamed_other">Unnamed propagation</string>
+    <string name="today_temperature_celsius">%1$s °C</string>
 </resources>

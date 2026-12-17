@@ -1,0 +1,646 @@
+package app.stikling.today
+
+import android.content.res.Resources
+import app.stikling.R
+import app.stikling.core.care.AwayKind
+import app.stikling.core.care.AwaySpan
+import app.stikling.core.care.AwayTime
+import app.stikling.core.care.GrowingSeason
+import app.stikling.core.care.WateringForm
+import app.stikling.core.care.WateringMode
+import app.stikling.core.model.GrowingMedium
+import app.stikling.core.model.LooseDate
+import app.stikling.core.model.Pest
+import app.stikling.core.model.PestScope
+import app.stikling.core.model.Plant
+import app.stikling.core.model.Propagation
+import app.stikling.core.model.PropagationStage
+import app.stikling.core.model.PropagationType
+import app.stikling.core.model.Subject
+import app.stikling.core.today.BackReason
+import app.stikling.core.today.BackRow
+import app.stikling.core.today.DailyRound
+import app.stikling.core.today.DaylightToday
+import app.stikling.core.today.GoodMonthKind
+import app.stikling.core.today.IntervalGroup
+import app.stikling.core.today.IntervalItem
+import app.stikling.core.today.NextRoundCount
+import app.stikling.core.today.PestCaseView
+import app.stikling.core.today.PropagationCheck
+import app.stikling.core.today.TodayBoard
+import app.stikling.core.today.TodayData
+import app.stikling.core.today.TodaySections
+import app.stikling.core.today.WateringDue
+import java.math.RoundingMode
+import java.text.NumberFormat
+import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.floor
+import kotlin.time.DurationUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.daysUntil
+import kotlinx.datetime.plus
+
+/**
+ * Turns what `:core` worked out for one day into what the Today tab shows, with every text
+ * resolved. The wording and the order follow the web app's Today page. The phone can't change
+ * anything yet, so what only belongs to a button there is left out.
+ *
+ * [language] is "da" or "en", the same one the strings in [resources] are in.
+ */
+internal class TodayUiBuilder(private val resources: Resources, language: String) {
+    private val locale = if (language == "da") Locale.forLanguageTag("da-DK") else Locale.ENGLISH
+    private val names = SubjectNames(resources)
+    private val formatters = mutableMapOf<Int, DateTimeFormatter>()
+
+    /** The long date in the heading, like "Thursday 17 December". */
+    fun date(day: LocalDate) = format(day, R.string.today_format_long_day)
+
+    fun build(data: TodayData, sections: TodaySections): TodayUi {
+        val day = sections.day
+        val plants = data.plants.filterNot { it.isDeleted }
+        val propagations = data.propagations.filterNot { it.isDeleted }
+        if (plants.isEmpty() && propagations.isEmpty()) return TodayUi.FirstRun(date(day))
+
+        val active = propagations.count { it.isActive }
+        val month = TodayBoard.finishedThisMonth(propagations, day)
+        val counts = joined(
+            plantCount(plants.count { it.inCollection }),
+            plural(R.plurals.today_propagations_going, active),
+            month?.let { text(R.string.today_potted_up, it.pottedUp, it.total) },
+        )
+        val away = sections.awayNow
+        return TodayUi.Ready(
+            date = date(day),
+            counts = counts,
+            away = away?.let { away(it, day) },
+            back = back(data, sections),
+            todo = if (away == null) todo(data, sections) else emptyList(),
+            worthALook = if (away == null && !sections.holding) worthALook(sections, active) else null,
+        )
+    }
+
+    private fun away(span: AwaySpan, day: LocalDate): AwayUi {
+        val total = span.from.daysUntil(span.until)
+        val dayNumber = span.from.daysUntil(day) + 1
+        val toGo = day.daysUntil(span.until)
+        val isAway = span.kind == AwayKind.Away
+        val until = text(if (isAway) R.string.today_away_back else R.string.today_away_until) +
+            " " + format(span.until, R.string.today_format_short_day)
+        return AwayUi(
+            label = text(if (isAway) R.string.today_youre_away else R.string.today_quiet_time),
+            daysToGo = plural(R.plurals.today_days_to_go, toGo),
+            from = format(span.from, R.string.today_format_short_day),
+            until = until,
+            progress = ((dayNumber - 0.5) / total).toFloat().coerceIn(0f, 1f),
+            note = if (isAway) {
+                text(R.string.today_nothing_asks_away)
+            } else {
+                text(R.string.today_nothing_asks_quiet, date(span.until))
+            },
+            barDescription = text(
+                R.string.today_bar_label,
+                format(span.from, R.string.today_format_day_month),
+                format(span.until, R.string.today_format_day_month),
+                dayNumber,
+                total,
+            ),
+        )
+    }
+
+    private fun back(data: TodayData, sections: TodaySections): BackUi? {
+        if (!sections.holding) return null
+        val span = AwayTime.spans(data.stretches).lastOrNull { it.until == sections.backDay } ?: return null
+        val days = span.from.daysUntil(span.until)
+        val gone = plural(
+            if (span.kind == AwayKind.Away) R.plurals.today_back_away else R.plurals.today_back_quiet,
+            days,
+        )
+        return BackUi(
+            title = text(R.string.today_welcome_back),
+            lead = gone + " " + text(R.string.today_back_lead),
+            rows = sections.backRows.map { backRow(it, sections.day) },
+        )
+    }
+
+    private fun backRow(back: BackRow, day: LocalDate): RowUi {
+        var alert: String? = null
+        val meta = when (back.reason) {
+            BackReason.Pest -> {
+                alert = pest(back.pest!!)
+                text(R.string.today_back_case, format(back.caseStart!!, R.string.today_format_day_month))
+            }
+            BackReason.InWater -> plural(R.plurals.today_back_in_water, back.daysSinceLogged ?: 0)
+            BackReason.PastPace ->
+                text(R.string.today_back_pace, days(back.usualDays ?: 0), days(back.daysSince ?: 0))
+            BackReason.Flagged -> text(
+                R.string.today_back_flagged,
+                back.flagReason.orEmpty(),
+                daysAgo((back.flagSince ?: day).daysUntil(day)),
+            )
+        }
+        return row(
+            key = back.subject.id,
+            name = back.name,
+            italic = back.subject is Plant && names.isBotanical(back.subject),
+            alert = alert,
+            meta = meta,
+            thumb = thumb(back.subject, day),
+        )
+    }
+
+    private fun todo(data: TodayData, sections: TodaySections): List<SectionUi> {
+        val day = sections.day
+        val result = mutableListOf<SectionUi>()
+        fun add(key: String, heading: String, rows: List<RowUi>, lead: String? = null) {
+            if (rows.isNotEmpty()) result += SectionUi(key, heading, lead = lead, rows = rows)
+        }
+
+        sections.roundSuggestion?.let { suggested ->
+            val due = if (sections.wateringOn) DailyRound.dueIn(suggested.room.id, sections.waterNow, data.places) else 0
+            val meta = joined(
+                suggested.plants.takeIf { it > 0 }?.let(::plantCount),
+                suggested.propagations.takeIf { it > 0 }?.let { plural(R.plurals.today_round_propagations, it) },
+                due.takeIf { it > 0 }?.let { text(R.string.today_round_due, it) },
+            )
+            add(
+                "round", text(R.string.today_round),
+                listOf(row(suggested.room.id, suggested.room.name, Thumb(ThumbKind.Room), meta = meta)),
+            )
+        }
+
+        for (group in sections.duePests) {
+            add(
+                if (group.cases.first().isCheck) "pestChecks" else "pestTreatments",
+                group.heading,
+                group.cases.map { dueCase(it, day) },
+            )
+        }
+
+        add(
+            "ready", text(R.string.today_ready_to_resolve),
+            sections.readyNow.map {
+                pestRow(it, plural(R.plurals.today_clean_for, it.cleanTarget / 7))
+            },
+        )
+        add("planDone", text(R.string.today_plan_done), sections.planDoneNow.map { pestRow(it, scopeAndCount(it)) })
+
+        add(
+            "attention", text(R.string.today_needs_attention),
+            sections.flaggedNow.map { item ->
+                val since = item.from?.let(::flagFrom) ?: daysAgo(item.attention.since.daysUntil(day))
+                row(
+                    key = item.subject.id,
+                    name = item.name,
+                    italic = item.subject is Plant && names.isBotanical(item.subject),
+                    meta = joined(item.attention.reason, since),
+                    thumb = thumb(item.subject, day),
+                )
+            },
+        )
+
+        add(
+            "lookAgain", text(R.string.today_look_again),
+            sections.lookAgainNow.map { item ->
+                val lasted = item.problem.startedOn.daysUntil(item.problem.closedOn ?: day).coerceAtLeast(0)
+                plantRow(item.plant, day, key = item.problem.id, meta = days(lasted))
+            },
+        )
+
+        add(
+            "orders", text(R.string.today_orders_on_the_way),
+            sections.ordersArriving.map {
+                val name = text(
+                    if (it.isToday) R.string.today_order_arriving else R.string.today_order_expected,
+                    it.sellerName.orEmpty(),
+                    format(it.expectedOn, R.string.today_format_day),
+                )
+                row(it.orderId, name, Thumb(ThumbKind.Order))
+            },
+        )
+
+        add(
+            "quarantine", text(R.string.today_quarantine_up),
+            sections.quarantineNow.map {
+                val since = it.quarantinedSince!!.daysUntil(day).coerceAtLeast(0)
+                plantRow(it, day, meta = text(R.string.today_quarantine_meta, days(since)))
+            },
+        )
+
+        add(
+            "semiHydro", text(R.string.today_semi_hydro),
+            sections.transitionNow.map {
+                val weeks = it.transitionLastNews!!.daysUntil(day) / 7
+                plantRow(it, day, meta = text(R.string.today_nothing_new, plural(R.plurals.today_weeks, weeks)))
+            },
+        )
+
+        add(
+            "dormant", text(R.string.today_gone_dormant),
+            sections.restNow.map {
+                val rests = if (it.plant.growingSeason == GrowingSeason.Summer) {
+                    R.string.today_rests_winter
+                } else {
+                    R.string.today_rests_summer
+                }
+                plantRow(it.plant, day, meta = text(rests))
+            },
+        )
+
+        sections.firstFrost?.let { frost ->
+            add(
+                "bringIn", text(R.string.today_bring_in),
+                sections.bringInNow.map { plant ->
+                    val place = data.places.nameOf(plant.placeId)
+                    val meta = plant.lowestTemperature?.let {
+                        joined(place, text(R.string.today_bring_in_lowest, temperature(it)))
+                    } ?: place.orEmpty()
+                    plantRow(plant, day, meta = meta)
+                },
+                lead = text(R.string.today_bring_in_text, date(frost)),
+            )
+        }
+
+        if (sections.lastFrost != null) {
+            add(
+                "putOut", text(R.string.today_put_out),
+                sections.putOutNow.map { plantRow(it, day, meta = data.places.nameOf(it.placeId).orEmpty()) },
+                lead = text(R.string.today_put_out_text),
+            )
+        }
+
+        if (sections.winterLightSeason != null) {
+            add(
+                "winterLight", text(R.string.today_winter_light),
+                sections.winterLightNow.map { plantRow(it, day, thumb = Thumb(ThumbKind.Light)) },
+                lead = listOfNotNull(sections.daylight?.let(::daylight), text(R.string.today_winter_advice))
+                    .joinToString(" "),
+            )
+        }
+
+        if (sections.goodMonthsNow.isNotEmpty()) {
+            result += SectionUi(
+                "goodMonths", text(R.string.today_good_month_for),
+                lead = sections.goodMonthsNow.joinToString(SEPARATOR) {
+                    text(R.string.today_good_month_for_kind, goodMonth(it.kind), plantCount(it.plants))
+                },
+            )
+        }
+
+        add(
+            "outerPot", text(R.string.today_empty_outer_pot),
+            sections.outerPot.due.map { plantRow(it.plant, day) },
+        )
+
+        if (!sections.holding) {
+            water(sections)?.let { result += it }
+            care(sections)?.let { result += it }
+
+            add(
+                "changeWater", text(R.string.today_change_water),
+                sections.waterChanges.map {
+                    val meta = if (it.lastChanged == null) {
+                        text(R.string.today_water_not_changed)
+                    } else {
+                        text(R.string.today_water_changed, daysAgo(it.daysSince))
+                    }
+                    val name = names.propagation(it.propagation)
+                    row(
+                        key = it.propagation.id,
+                        name = name.text,
+                        italic = name.italic,
+                        meta = meta,
+                        thumb = thumb(it.propagation, day),
+                    )
+                },
+            )
+        }
+
+        if (sections.photoRoundShows) {
+            val month = format(day, R.string.today_format_photo_month)
+            add(
+                "photoRound", "",
+                listOf(
+                    row(
+                        "photoRound",
+                        plural(R.plurals.today_photos_to_take, sections.photosDue.size),
+                        Thumb(ThumbKind.Photo),
+                        meta = text(R.string.today_photos_for, month),
+                    ),
+                ),
+            )
+        }
+
+        if (!sections.holding && sections.stocktakeShows) {
+            val total = sections.stocktakeTotal
+            val meta = if (sections.stocktakeRemaining == total) {
+                plural(R.plurals.today_stocktake_all, total)
+            } else {
+                text(R.string.today_stocktake_remaining, sections.stocktakeRemaining, total)
+            }
+            add(
+                "stocktake", "",
+                listOf(row("stocktake", text(R.string.today_stocktake), Thumb(ThumbKind.Stocktake), meta = meta)),
+            )
+        }
+        return result
+    }
+
+    private fun water(sections: TodaySections): SectionUi? {
+        val day = sections.day
+        val foot = sections.nextRound?.let { nextRound(it, R.plurals.today_next_round_plants, day) }
+        if (sections.waterNow.isEmpty() && sections.waterComing.isEmpty() && foot == null) return null
+        return SectionUi(
+            "water", text(R.string.today_water),
+            rows = sections.waterNow.map { waterRow(it, day) },
+            comingHeading = text(R.string.today_coming_up).takeIf { sections.waterComing.isNotEmpty() },
+            coming = sections.waterComing.map { waterRow(it, day) },
+            foot = foot,
+        )
+    }
+
+    private fun waterRow(due: WateringDue, day: LocalDate): RowUi {
+        val guess = due.guess
+        val meta = if (guess.form == WateringForm.TopWatered && guess.mode == WateringMode.Meter) {
+            guess.latestReading?.let { text(R.string.today_row_reading, it.value) } ?: text(R.string.today_row_meter)
+        } else {
+            daysAgo(guess.daysSince ?: 0)
+        }
+        return plantRow(due.plant, day, meta = meta)
+    }
+
+    private fun care(sections: TodaySections): SectionUi? {
+        val day = sections.day
+        val lead = sections.careNextRound?.let { nextRound(it, R.plurals.today_next_round_plants, day) }
+        if (sections.careNow.isEmpty() && sections.careComing.isEmpty() && lead == null) return null
+        fun rows(groups: List<IntervalGroup>, coming: Boolean) = groups.flatMap { group ->
+            group.items.map { careRow(group, it, day, coming) }
+        }
+        return SectionUi(
+            "care", text(R.string.today_care),
+            lead = lead,
+            rows = rows(sections.careNow, coming = false),
+            comingHeading = text(R.string.today_coming_up).takeIf { sections.careComing.isNotEmpty() },
+            coming = rows(sections.careComing, coming = true),
+        )
+    }
+
+    private fun careRow(group: IntervalGroup, item: IntervalItem, day: LocalDate, coming: Boolean): RowUi {
+        val last = item.last?.let { text(R.string.today_card_last, daysAgo(it.daysUntil(day))) }
+            ?: text(R.string.today_card_first_time)
+        val due = if (!coming) {
+            null
+        } else {
+            val days = day.daysUntil(item.due)
+            when {
+                days <= 0 -> text(R.string.today_card_due_today)
+                days == 1 -> text(R.string.today_card_due_tomorrow)
+                else -> text(R.string.today_card_due_in, days)
+            }
+        }
+        return plantRow(item.plant, day, key = "${item.interval.id}:${item.plant.id}", meta = joined(group.label, due, last))
+    }
+
+    private fun worthALook(sections: TodaySections, active: Int): SectionUi {
+        val day = sections.day
+        val next = sections.nextRoundChecks?.let { nextRound(it, R.plurals.today_next_round_props, day) }
+        val empty = if (sections.checksNow.isEmpty() && next == null) {
+            text(
+                when {
+                    active == 0 -> R.string.today_no_propagations
+                    sections.checks.isNotEmpty() -> R.string.today_nothing_else
+                    else -> R.string.today_nothing_waiting
+                },
+            )
+        } else {
+            null
+        }
+        return SectionUi(
+            "worthALook", text(R.string.today_worth_a_look),
+            lead = next,
+            rows = sections.checksNow.map { checkRow(it, day) },
+            empty = empty,
+        )
+    }
+
+    private fun checkRow(check: PropagationCheck, day: LocalDate): RowUi {
+        val propagation = check.propagation
+        val name = names.propagation(propagation)
+        val seen = if (check.daysSince >= age(propagation, day)) {
+            text(R.string.today_no_notes)
+        } else {
+            text(R.string.today_last_seen, daysAgo(check.daysSince))
+        }
+        return row(
+            key = propagation.id,
+            name = name.text,
+            italic = name.italic,
+            badge = stage(propagation.stage, propagation.type),
+            meta = joined(type(propagation.type), medium(propagation.medium), seen),
+            thumb = Thumb(ThumbKind.Propagation, age(propagation, day)),
+        )
+    }
+
+    private fun dueCase(view: PestCaseView, day: LocalDate): RowUi {
+        val step = view.step
+        val meta = joined(
+            view.eatingWaitUntil?.takeIf { day < it }
+                ?.let { text(R.string.today_wait_until, format(it, R.string.today_format_date)) },
+            step?.takeIf { (view.case.planRepeatAfterDays ?: 0) >= 1 }
+                ?.let { text(R.string.today_plan_round, view.round) },
+            step?.let { text(R.string.today_step, view.stepNumber, view.stepCount) },
+            step?.what?.trim()?.ifEmpty { null },
+            scopeAndCount(view),
+        )
+        val untreated = !view.isCheck && view.last == null
+        val due = if (untreated && view.isDue && view.stepNumber <= 1) {
+            text(R.string.today_due_no_treatment)
+        } else {
+            due(view.daysUntilDue ?: 0, view.isCheck)
+        }
+        return pestRow(view, meta, alert = due)
+    }
+
+    private fun pestRow(view: PestCaseView, meta: String, alert: String? = null) =
+        row(view.case.id, pest(view.case.pest), Thumb(ThumbKind.Pest), meta = meta, alert = alert)
+
+    private fun due(days: Int, check: Boolean): String = when {
+        days == 0 -> text(if (check) R.string.today_check_due_today else R.string.today_due_today)
+        days < 0 -> plural(if (check) R.plurals.today_check_overdue else R.plurals.today_due_overdue, abs(days))
+        days == 1 -> text(if (check) R.string.today_check_due_tomorrow else R.string.today_due_tomorrow)
+        else -> text(if (check) R.string.today_check_due_in else R.string.today_due_in, days)
+    }
+
+    private fun scopeAndCount(view: PestCaseView): String {
+        val count = plantCount(view.plants.size)
+        val scope = when (view.case.scope) {
+            PestScope.Everywhere -> text(R.string.today_scope_all_plants)
+            PestScope.Room -> view.room ?: text(R.string.today_scope_a_room)
+            PestScope.PickedPlants -> return count
+        }
+        return joined(scope, count)
+    }
+
+    private fun nextRound(round: NextRoundCount, plurals: Int, day: LocalDate): String {
+        val name = if (round.day == day.plus(1, kotlinx.datetime.DateTimeUnit.DAY)) {
+            text(R.string.today_tomorrow)
+        } else {
+            java.time.DayOfWeek.of(round.day.dayOfWeek.ordinal + 1).getDisplayName(TextStyle.FULL, locale)
+        }
+        return resources.getQuantityString(plurals, round.count, name, round.count)
+    }
+
+    private fun daylight(daylight: DaylightToday): String {
+        if (daylight.midnightSun) return text(R.string.today_sun_never_sets)
+        if (daylight.polarNight) return text(R.string.today_sun_never_rises)
+        val total = floor(daylight.length.toDouble(DurationUnit.MINUTES) + 0.5).toInt()
+        val length = text(R.string.today_daylight_hours, total / 60, (total % 60).toString().padStart(2, '0'))
+        val change = daylight.minutesChange
+        if (change == 0) return text(R.string.today_daylight_same, length)
+        val minutes = plural(R.plurals.today_daylight_minutes, abs(change))
+        return text(if (change < 0) R.string.today_daylight_less else R.string.today_daylight_more, length, minutes)
+    }
+
+    private fun plantRow(
+        plant: Plant,
+        day: LocalDate,
+        key: String = plant.id,
+        meta: String = "",
+        thumb: Thumb = thumb(plant, day),
+    ): RowUi {
+        val name = names.plant(plant)
+        return row(key, name.text, thumb, italic = name.italic, meta = meta)
+    }
+
+    private fun row(
+        key: String,
+        name: String,
+        thumb: Thumb,
+        italic: Boolean = false,
+        badge: String? = null,
+        alert: String? = null,
+        meta: String = "",
+    ) = RowUi(
+        key = key,
+        name = name,
+        italicName = italic,
+        badge = badge,
+        alertMeta = alert,
+        meta = meta,
+        thumb = thumb,
+        description = listOfNotNull(name, badge, alert, meta.ifEmpty { null }).joinToString(", "),
+    )
+
+    private fun thumb(subject: Subject, day: LocalDate) = when (subject) {
+        is Plant -> Thumb(ThumbKind.Plant)
+        is Propagation -> Thumb(ThumbKind.Propagation, if (subject.isActive) age(subject, day) else null)
+    }
+
+    private fun age(propagation: Propagation, day: LocalDate) = propagation.startedOn.daysUntil(day).coerceAtLeast(0)
+
+    private fun plantCount(count: Int) = plural(R.plurals.today_plants, count)
+
+    private fun days(count: Int) = plural(R.plurals.today_days, count)
+
+    private fun daysAgo(days: Int) = when {
+        days <= 0 -> text(R.string.today_days_ago_today)
+        days == 1 -> text(R.string.today_days_ago_yesterday)
+        else -> text(R.string.today_days_ago_many, days)
+    }
+
+    private fun flagFrom(from: LooseDate) = if (from.text.trim().length > 7) {
+        text(R.string.today_flag_from_day, format(from.start, R.string.today_format_day))
+    } else {
+        text(R.string.today_flag_from_month, format(from.start, R.string.today_format_month))
+    }
+
+    private fun temperature(celsius: Double): String {
+        val number = NumberFormat.getNumberInstance(locale).apply {
+            maximumFractionDigits = 1
+            isGroupingUsed = false
+            roundingMode = RoundingMode.HALF_UP
+        }
+        return text(R.string.today_temperature_celsius, number.format(celsius))
+    }
+
+    private fun pest(pest: Pest) = text(
+        when (pest) {
+            Pest.SpiderMites -> R.string.today_pest_spider_mites
+            Pest.Thrips -> R.string.today_pest_thrips
+            Pest.FungusGnats -> R.string.today_pest_fungus_gnats
+            Pest.Mealybugs -> R.string.today_pest_mealybugs
+            Pest.Scale -> R.string.today_pest_scale
+            Pest.Aphids -> R.string.today_pest_aphids
+            Pest.Whitefly -> R.string.today_pest_whitefly
+            Pest.Other -> R.string.today_pest_other
+        },
+    )
+
+    private fun stage(stage: PropagationStage, type: PropagationType): String {
+        val seed = type == PropagationType.Seed
+        return text(
+            when (stage) {
+                PropagationStage.Started -> if (seed) R.string.today_stage_sown else R.string.today_stage_started
+                PropagationStage.Rooting -> if (seed) R.string.today_stage_germinating else R.string.today_stage_rooting
+                PropagationStage.Rooted -> if (seed) R.string.today_stage_sprouted else R.string.today_stage_rooted
+                PropagationStage.Done -> R.string.today_stage_done
+                PropagationStage.Failed -> R.string.today_stage_failed
+            },
+        )
+    }
+
+    private fun type(type: PropagationType) = text(
+        when (type) {
+            PropagationType.Cutting -> R.string.today_type_cutting
+            PropagationType.Corm -> R.string.today_type_corm
+            PropagationType.Offset -> R.string.today_type_offset
+            PropagationType.Seed -> R.string.today_type_seed
+            PropagationType.Division -> R.string.today_type_division
+            PropagationType.AirLayer -> R.string.today_type_air_layer
+            PropagationType.Leaf -> R.string.today_type_leaf
+            PropagationType.Other -> R.string.today_type_other
+        },
+    )
+
+    private fun medium(medium: GrowingMedium) = text(
+        when (medium) {
+            GrowingMedium.Soil -> R.string.today_medium_soil
+            GrowingMedium.OrchidBark -> R.string.today_medium_orchid_bark
+            GrowingMedium.Leca -> R.string.today_medium_leca
+            GrowingMedium.Pon -> R.string.today_medium_pon
+            GrowingMedium.Perlite -> R.string.today_medium_perlite
+            GrowingMedium.Sphagnum -> R.string.today_medium_sphagnum
+            GrowingMedium.Water -> R.string.today_medium_water
+            GrowingMedium.CormRiser -> R.string.today_medium_corm_riser
+            GrowingMedium.Other -> R.string.today_medium_other
+        },
+    )
+
+    private fun goodMonth(kind: GoodMonthKind) = text(
+        when (kind) {
+            GoodMonthKind.Cuttings -> R.string.today_good_month_cuttings
+            GoodMonthKind.Repotting -> R.string.today_good_month_repotting
+            GoodMonthKind.Pruning -> R.string.today_good_month_pruning
+            GoodMonthKind.Dividing -> R.string.today_good_month_dividing
+        },
+    ).replaceFirstChar { it.lowercase(locale) }
+
+    private fun format(day: LocalDate, pattern: Int): String {
+        val formatter = formatters.getOrPut(pattern) { DateTimeFormatter.ofPattern(resources.getString(pattern), locale) }
+        return formatter.format(java.time.LocalDate.of(day.year, day.month.ordinal + 1, day.day))
+    }
+
+    private fun text(id: Int) = resources.getString(id)
+
+    private fun text(id: Int, vararg args: Any) = resources.getString(id, *args)
+
+    private fun plural(id: Int, count: Int) = resources.getQuantityString(id, count, count)
+
+    private fun joined(vararg parts: String?) = parts.filterNot { it.isNullOrEmpty() }.joinToString(SEPARATOR)
+
+    private companion object {
+        const val SEPARATOR = " · "
+    }
+}

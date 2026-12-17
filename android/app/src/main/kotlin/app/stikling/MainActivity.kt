@@ -48,7 +48,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.viewmodel.compose.viewModel
+import app.stikling.today.TodayScreen
+import app.stikling.today.TodayUi
+import app.stikling.today.TodayViewModel
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -60,8 +67,12 @@ class MainActivity : ComponentActivity() {
         val appearance = DeviceAppearancePreferences(applicationContext)
         setContent {
             var systemColours by remember { mutableStateOf(appearance.systemColours) }
+            val today: TodayViewModel = viewModel(factory = TodayViewModel.Factory)
+            val todayState by today.state.collectAsStateWithLifecycle()
+            // Read the records again each time the app comes to the front, so Today is never a day old.
+            LifecycleEventEffect(Lifecycle.Event.ON_START) { today.refresh() }
             StiklingTheme(dynamicColor = systemColours) {
-                StiklingApp(systemColours, Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) { enabled ->
+                StiklingApp(todayState, systemColours, Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) { enabled ->
                     appearance.systemColours = enabled
                     systemColours = enabled
                 }
@@ -79,6 +90,7 @@ private enum class Tab(val label: Int, val icon: Int, val emptyTitle: Int? = nul
 
 @Composable
 private fun StiklingApp(
+    todayState: TodayUi,
     systemColours: Boolean,
     systemColoursAvailable: Boolean,
     onSystemColoursChanged: (Boolean) -> Unit,
@@ -125,6 +137,7 @@ private fun StiklingApp(
             HorizontalDivider()
             key(current) {
                 when {
+                    current == Tab.Today -> TodayScreen(todayState)
                     current != Tab.More -> EmptyPage(current)
                     settingsOpen -> AppearanceSettings(
                         systemColours,
@@ -176,7 +189,6 @@ private fun BottomNavigation(current: Tab, select: (Tab) -> Unit) {
 private fun EmptyPage(tab: Tab) {
     val title = requireNotNull(tab.emptyTitle)
     val text = requireNotNull(tab.emptyText)
-    val colors = MaterialTheme.colorScheme
     Column(
         Modifier.widthIn(max = 560.dp).fillMaxWidth()
             .verticalScroll(rememberScrollState()).padding(16.dp),
@@ -187,42 +199,11 @@ private fun EmptyPage(tab: Tab) {
             Modifier.semantics { heading() },
             style = MaterialTheme.typography.headlineLarge,
         )
-        Surface(
-            modifier = Modifier.drawWithCache {
-                val radius = CornerRadius(12.dp.toPx())
-                val stroke = Stroke(
-                    width = 2.dp.toPx(),
-                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx())),
-                )
-                onDrawWithContent {
-                    drawContent()
-                    drawRoundRect(colors.primary, cornerRadius = radius, style = stroke)
-                }
-            },
-            shape = MaterialTheme.shapes.medium,
-            color = colors.primaryContainer,
-        ) {
-            Column(
-                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 32.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                when (tab) {
-                    Tab.Today, Tab.Plants -> PlantDrawing()
-                    Tab.Propagate -> CuttingDrawing()
-                    Tab.More -> Unit
-                }
-                Text(
-                    stringResource(title),
-                    style = MaterialTheme.typography.titleLarge,
-                    textAlign = TextAlign.Center,
-                )
-                Text(
-                    stringResource(text),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = colors.onPrimaryContainer,
-                    textAlign = TextAlign.Center,
-                )
+        FirstRunCard(stringResource(title), stringResource(text)) {
+            when (tab) {
+                Tab.Today, Tab.Plants -> PlantDrawing()
+                Tab.Propagate -> CuttingDrawing()
+                Tab.More -> Unit
             }
         }
     }
