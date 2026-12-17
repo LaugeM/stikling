@@ -1,5 +1,7 @@
 package app.stikling.core.sync
 
+import app.stikling.core.goldenVectors
+import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
@@ -8,20 +10,18 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
-import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
-/** Run the shared Stikling.Core fixtures from tests/golden-vectors or STIKLING_GOLDEN_VECTORS. */
+/** Run the shared Stikling.Core fixtures in tests/golden-vectors. */
 class SyncGoldenVectorsTest {
+    private val zone = TimeZone.UTC
     private fun JsonObject.text(name: String): String = requireNotNull(getValue(name).string)
 
     private fun cases(file: String, check: (String, JsonObject, JsonElement) -> Unit) {
-        val location = System.getenv("STIKLING_GOLDEN_VECTORS")
-        val dir = if (location != null) File(location) else File("../../tests/golden-vectors")
-        val root = wireJson.parseToJsonElement(dir.resolve("$file.json").readText()).jsonObject
+        val root = wireJson.parseToJsonElement(goldenVectors(file)).jsonObject
         val rows = root.getValue("cases").jsonArray
         assertTrue(rows.isNotEmpty(), file)
         for (row in rows) {
@@ -41,19 +41,19 @@ class SyncGoldenVectorsTest {
 
     @Test
     fun replaces() = cases("replaces") { name, input, result ->
-        val win = SyncRules.replaces(input.text("incoming"), input.text("current"))
+        val win = SyncRules.replaces(input.text("incoming"), input.text("current"), zone)
         assertEquals(result.jsonPrimitive.boolean, win, name)
     }
 
     @Test
     fun problem() = cases("problem") { name, input, result ->
-        val reason = SyncRules.problem(input.text("data"), Instant.parse(input.text("now")))
+        val reason = SyncRules.problem(input.text("data"), Instant.parse(input.text("now")), zone)
         assertEquals(result.string, reason, name)
     }
 
     @Test
     fun asStored() = cases("as-stored") { name, input, result ->
-        val raw = SyncRules.asStored(input.text("kind"), input.getValue("data").toString())
+        val raw = SyncRules.asStored(input.text("kind"), input.getValue("data").toString(), zone)
         assertEquals(result, wireJson.parseToJsonElement(raw), name)
     }
 
@@ -61,7 +61,7 @@ class SyncGoldenVectorsTest {
     fun returningDeletion() = cases("returning-deletion") { name, input, result ->
         val incoming = input.getValue("incoming")
         val current = input.getValue("current")
-        val apply = SyncRules.shouldApplyPull(incoming.toString(), current.toString())
+        val apply = SyncRules.shouldApplyPull(incoming.toString(), current.toString(), zone)
         val expected = result.jsonObject
         assertEquals(expected.getValue("received").jsonPrimitive.int, if (apply) 1 else 0, name)
         assertEquals(expected.getValue("kept"), if (apply) incoming else current, name)

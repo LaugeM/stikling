@@ -2,9 +2,9 @@ package app.stikling.core.storage
 
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
@@ -27,7 +27,7 @@ class RawRecordStoreTest {
         RawRecord.read(space, kind, """{"id":"$id","future":{"keep":true}$extra}""")
 
     @Test
-    fun keepsCollectionsPeopleAndKindsSeparate() = runBlocking {
+    fun keepsCollectionsPeopleAndKindsSeparate() = runTest {
         val records = listOf(
             record(here),
             record(here, kind = "Plants"),
@@ -47,7 +47,7 @@ class RawRecordStoreTest {
     }
 
     @Test
-    fun tombstonesRemainReadableAndAreNotSilentlyFiltered() = runBlocking {
+    fun tombstonesRemainReadableAndAreNotSilentlyFiltered() = runTest {
         val deleted = record(here, id = secondId, extra = ""","deletedAt":"2026-03-16T18:24:09Z"""")
         val kept = record(here)
         store.putAll(listOf(deleted, kept))
@@ -57,7 +57,7 @@ class RawRecordStoreTest {
     }
 
     @Test
-    fun rollbackOnAnInvalidEditKeepsTheOriginalAndMakesNoWrite() = runBlocking {
+    fun rollbackOnAnInvalidEditKeepsTheOriginalAndMakesNoWrite() = runTest {
         val original = record(here)
         store.put(original)
         assertFailsWith<IllegalArgumentException> {
@@ -78,7 +78,7 @@ class RawRecordStoreTest {
     }
 
     @Test
-    fun putAllRollsBackWhenTheInputFailsPartwayThrough() = runBlocking {
+    fun putAllRollsBackWhenTheInputFailsPartwayThrough() = runTest {
         val before = record(here)
         store.put(before)
         val changed = record(here, extra = ""","nickname":"replacement"""")
@@ -94,7 +94,7 @@ class RawRecordStoreTest {
     }
 
     @Test
-    fun independentEditsBothUseTheLatestStoredSnapshot() = runBlocking {
+    fun independentEditsBothUseTheLatestStoredSnapshot() = runTest {
         val original = record(here)
         store.put(original)
         val first = async {
