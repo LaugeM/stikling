@@ -1,6 +1,6 @@
 # Stikling for Android
 
-The debug app opens on Today. Plants and Propagate have empty pages. More → Settings can use system colours on Android 12 and later. This choice stays on the device and is off by default. The app has no records, account or sync yet.
+The debug app opens on Today. Plants and Propagate have empty pages. Settings under More can use system colours on Android 12 and later. This choice stays on the device and is off by default. The app has no records, account or sync yet.
 
 ## Build
 

@@ -209,7 +209,7 @@ private fun EmptyPage(tab: Tab) {
                 Text(
                     stringResource(text),
                     style = MaterialTheme.typography.bodyLarge,
-                    color = colors.onBackground,
+                    color = colors.onPrimaryContainer,
                     textAlign = TextAlign.Center,
                 )
             }
