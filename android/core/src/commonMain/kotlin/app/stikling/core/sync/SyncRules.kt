@@ -1,11 +1,15 @@
 package app.stikling.core.sync
 
+import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
-/** Record decisions for one collection and one record kind, as in Stikling.Core.Sync. */
+/**
+ * Record decisions for one collection and one record kind, as in Stikling.Core.Sync.
+ * The time zone reads timestamps without an offset, as in [RecordStamp].
+ */
 object SyncRules {
     const val BATCH_SIZE = 500
     const val MAX_RECORD_LENGTH = 100_000
@@ -14,16 +18,16 @@ object SyncRules {
     val mergeableKinds = listOf("places", "sellers")
 
     /** Compare two versions of the same record, including tombstones. An exact tie keeps current. */
-    fun replaces(incoming: String, current: String): Boolean {
-        val candidate = version(incoming) ?: return false
-        val existing = version(current) ?: return false
+    fun replaces(incoming: String, current: String, zone: TimeZone): Boolean {
+        val candidate = version(incoming, zone) ?: return false
+        val existing = version(current, zone) ?: return false
         return candidate.replaces(existing)
     }
 
     /** Decide whether one pulled copy replaces the local one, after grouping by kind and id. */
-    fun shouldApplyPull(incoming: String, current: String?): Boolean {
-        val candidate = version(incoming) ?: return false
-        val existing = current?.let(::version) ?: return true
+    fun shouldApplyPull(incoming: String, current: String?, zone: TimeZone): Boolean {
+        val candidate = version(incoming, zone) ?: return false
+        val existing = current?.let { version(it, zone) } ?: return true
         val next = candidate.stamp
         val here = existing.stamp
         if (next.id != here.id) return false
@@ -36,8 +40,8 @@ object SyncRules {
     }
 
     /** The server's refusal text, not a localised UI message. */
-    fun problem(raw: String, now: Instant): String? {
-        val stamp = RecordStamp.read(raw) ?: return "A record needs to be an object with an id and an updatedAt."
+    fun problem(raw: String, now: Instant, zone: TimeZone): String? {
+        val stamp = RecordStamp.read(raw, zone) ?: return "A record needs to be an object with an id and an updatedAt."
         if (raw.elementText().length > MAX_RECORD_LENGTH) {
             return "A record can be at most $MAX_RECORD_LENGTH characters of JSON."
         }
@@ -48,8 +52,8 @@ object SyncRules {
     }
 
     /** The server projection only. Never replace a local copy with this when deleting it. */
-    fun asStored(kind: String, raw: String): String {
-        val record = version(raw) ?: return raw.elementText()
+    fun asStored(kind: String, raw: String, zone: TimeZone): String {
+        val record = version(raw, zone) ?: return raw.elementText()
         if (record.stamp.deletedAt == null ||
             (kind in mergeableKinds && record.data.hasValue("mergedIntoId"))
         ) {
@@ -65,9 +69,9 @@ object SyncRules {
 
     private fun String.elementText() = trim(' ', '\n', '\r', '\t')
 
-    private fun version(raw: String): Version? {
+    private fun version(raw: String, zone: TimeZone): Version? {
         val data = raw.recordObject() ?: return null
-        return Version(RecordStamp.read(data) ?: return null, data)
+        return Version(RecordStamp.read(data, zone) ?: return null, data)
     }
 
     private class Version(val stamp: RecordStamp, val data: JsonObject) {

@@ -33,16 +33,20 @@ private val dashedGuid = Regex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-
 
 internal fun guid(text: String?): String? = text?.takeIf(dashedGuid::matches)?.lowercase()
 
-/** The three fields used to compare versions. No local or server record is rewritten. */
+/**
+ * The three fields used to compare versions. No local or server record is rewritten.
+ * [zone] reads a date or an older timestamp without an offset, as DateTimeOffset does
+ * in the time zone of the machine that runs the rule.
+ */
 data class RecordStamp(val id: String, val updatedAt: Instant, val deletedAt: Instant?) {
     companion object {
-        fun read(raw: String): RecordStamp? = raw.recordObject()?.let(::read)
+        fun read(raw: String, zone: TimeZone): RecordStamp? = raw.recordObject()?.let { read(it, zone) }
 
-        internal fun read(data: JsonObject): RecordStamp? {
+        internal fun read(data: JsonObject, zone: TimeZone): RecordStamp? {
             val id = guid(data["id"].string) ?: return null
             if (id == "00000000-0000-0000-0000-000000000000") return null
-            val updated = timestamp(data["updatedAt"].string) ?: return null
-            val deleted = if (data.hasValue("deletedAt")) timestamp(data["deletedAt"].string) ?: return null else null
+            val updated = timestamp(data["updatedAt"].string, zone) ?: return null
+            val deleted = if (data.hasValue("deletedAt")) timestamp(data["deletedAt"].string, zone) ?: return null else null
             return RecordStamp(id, updated, deleted)
         }
     }
@@ -56,22 +60,22 @@ private val latest = Instant.parse("9999-12-31T23:59:59.9999999Z")
 
 // DateTimeOffset has 100 ns ticks. A restore can move forward by just one tick.
 // TryGetDateTimeOffset reads up to 16 fractional digits but truncates after the seventh.
-internal fun timestamp(value: String?): Instant? {
+internal fun timestamp(value: String?, zone: TimeZone): Instant? {
     val parts = dateTime.matchEntire(value ?: return null)?.groupValues ?: return null
     if (parts[1].startsWith("0000") || value.endsWith('.')) return null
     val time = parts[2].ifEmpty { "00:00" }
     val seconds = parts[3].ifEmpty { "00" }
     val fraction = parts[4].take(7).padEnd(7, '0')
-    val zone = parts[5]
+    val suffix = parts[5]
     return try {
         val local = LocalDateTime.parse(parts[1] + "T" + time + ":" + seconds + "." + fraction)
-        val instant = when (zone) {
+        val instant = when (suffix) {
             // Records from Stikling have an offset. Like DateTimeOffset, interpret a
-            // date or an older offset-less string in the local time zone.
-            "" -> local.toInstant(TimeZone.currentSystemDefault())
+            // date or an older offset-less string in the given local time zone.
+            "" -> local.toInstant(zone)
             "Z" -> local.toInstant(UtcOffset.ZERO)
             else -> {
-                val offset = UtcOffset.parse(if (zone.length == 3) zone + ":00" else zone)
+                val offset = UtcOffset.parse(if (suffix.length == 3) suffix + ":00" else suffix)
                 if (offset.totalSeconds !in -50_400..50_400) return null
                 local.toInstant(offset)
             }
