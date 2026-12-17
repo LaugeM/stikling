@@ -1,0 +1,80 @@
+CREATE TABLE raw_record (
+    owner_key TEXT NOT NULL,
+    space_id TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    record_id TEXT NOT NULL,
+    body TEXT NOT NULL,
+    PRIMARY KEY (owner_key, space_id, kind, record_id)
+);
+
+CREATE TABLE record_change (
+    owner_key TEXT NOT NULL,
+    space_id TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    record_id TEXT NOT NULL,
+    mark TEXT NOT NULL,
+    PRIMARY KEY (owner_key, space_id, kind, record_id)
+);
+
+selectRaw:
+SELECT body
+FROM raw_record
+WHERE owner_key = ? AND space_id = ? AND kind = ? AND record_id = ?;
+
+selectKind:
+SELECT record_id, body
+FROM raw_record
+WHERE owner_key = ? AND space_id = ? AND kind = ?
+ORDER BY record_id;
+
+putRaw:
+INSERT OR REPLACE INTO raw_record(owner_key, space_id, kind, record_id, body)
+VALUES (?, ?, ?, ?, ?);
+
+putMark:
+INSERT OR REPLACE INTO record_change(owner_key, space_id, kind, record_id, mark)
+VALUES (?, ?, ?, ?, ?);
+
+selectMark:
+SELECT mark
+FROM record_change
+WHERE owner_key = ? AND space_id = ? AND kind = ? AND record_id = ?;
+
+deleteMark:
+DELETE FROM record_change
+WHERE owner_key = ? AND space_id = ? AND kind = ? AND record_id = ?;
+
+deleteMarkIfMark:
+DELETE FROM record_change
+WHERE owner_key = ? AND space_id = ? AND kind = ? AND record_id = ? AND mark = ?;
+
+pendingChanges:
+SELECT record_change.kind AS change_kind, record_change.record_id AS change_record_id,
+       record_change.mark AS change_mark, raw_record.body AS body
+FROM record_change
+LEFT JOIN raw_record
+    ON raw_record.owner_key = record_change.owner_key
+    AND raw_record.space_id = record_change.space_id
+    AND raw_record.kind = record_change.kind
+    AND raw_record.record_id = record_change.record_id
+WHERE record_change.owner_key = :ownerKey
+  AND record_change.space_id = :spaceId
+  AND record_change.kind IN :kinds
+ORDER BY record_change.kind, record_change.record_id
+LIMIT :limit;
+
+pendingChangesAfter:
+SELECT record_change.kind AS change_kind, record_change.record_id AS change_record_id,
+       record_change.mark AS change_mark, raw_record.body AS body
+FROM record_change
+LEFT JOIN raw_record
+    ON raw_record.owner_key = record_change.owner_key
+    AND raw_record.space_id = record_change.space_id
+    AND raw_record.kind = record_change.kind
+    AND raw_record.record_id = record_change.record_id
+WHERE record_change.owner_key = :ownerKey
+  AND record_change.space_id = :spaceId
+  AND record_change.kind IN :kinds
+  AND (record_change.kind > :afterKind OR (record_change.kind = :afterKind AND record_change.record_id > :afterId))
+ORDER BY record_change.kind, record_change.record_id
+LIMIT :limit;

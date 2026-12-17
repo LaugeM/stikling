@@ -2,9 +2,8 @@ package app.stikling.storage
 
 import android.content.Context
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
-import app.stikling.core.storage.RawRecordStore
-import app.stikling.core.storage.SqlRecordTransactions
-import app.stikling.core.storage.db.RecordDatabase
+import app.stikling.core.storage.RecordStore
+import app.stikling.storage.db.RecordDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -14,12 +13,12 @@ import kotlinx.coroutines.withContext
 internal object AndroidRecordStorage {
     private const val DATABASE_NAME = "stikling-records.db"
     private val lock = Mutex()
-    private var opened: RawRecordStore? = null
+    private var opened: RecordStore? = null
 
-    suspend fun open(context: Context): RawRecordStore = lock.withLock {
+    suspend fun open(context: Context): RecordStore = lock.withLock {
         opened ?: withContext(Dispatchers.IO) {
             val driver = AndroidSqliteDriver(RecordDatabase.Schema, context.applicationContext, DATABASE_NAME)
-            RawRecordStore(SqlRecordTransactions(RecordDatabase(driver), Dispatchers.IO)).also { opened = it }
+            SqlRecordStore(RecordDatabase(driver), Dispatchers.IO).also { opened = it }
         }
     }
 }
