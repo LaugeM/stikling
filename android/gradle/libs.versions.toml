@@ -1,4 +1,5 @@
 [versions]
+appauth = "0.11.1"
 ktor = "3.6.3"
 agp = "9.5.3"
 kotlin = "2.5.0"
@@ -13,7 +14,9 @@ sqldelight = "2.4.0"
 
 [libraries]
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
+ktor-client-android = { module = "io.ktor:ktor-client-android", version.ref = "ktor" }
 ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
+appauth = { module = "net.openid:appauth", version.ref = "appauth" }
 activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "compose" }
 compose-material3 = { module = "androidx.compose.material3:material3" }

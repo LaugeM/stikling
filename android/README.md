@@ -1,6 +1,6 @@
 # Stikling for Android
 
-The debug app opens on Today. Plants and Propagate have empty pages. Settings under More can use system colours on Android 12 and later. This choice stays on the device and is off by default. The app has no records, account or sync yet.
+The debug app opens on Today. Plants and Propagate have empty pages. Settings under More can use system colours on Android 12 and later. This choice stays on the device and is off by default. More has an Account section for signing in to a Stikling account and out again. The app has no records yet and doesn't sync.
 
 ## Build
 
@@ -34,6 +34,7 @@ Start an emulator or connect a phone with USB debugging enabled. Use Android 8.0
 - `:core` syncs personal settings and collection records through a Ktor client supplied by the app.
 - `:storage` stores the records in SQLite through SQLDelight on the phone. It is a plain JVM module.
 - `:storage-contract` holds the in-memory `RecordStore` and the contract tests every `RecordStore` passes.
+- `:app` signs in through Clerk with AppAuth in `account/`. [Signing in](../docs/dev/sign-in.md#the-android-app) has how it works and how to sign in on a debug build.
 - `:app` holds the Compose screens, theme and Android resources. English strings live in `res/values/strings.xml` and Danish in `res/values-da/strings.xml` under `app/src/main`.
 - [The version catalog](gradle/libs.versions.toml) lists the plugins and libraries. Use open source dependencies from Google Maven or Maven Central.
 

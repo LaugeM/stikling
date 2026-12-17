@@ -21,11 +21,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.stikling.account.Account
+import app.stikling.account.AccountSession
 
 @Composable
-internal fun MorePage(onOpenSettings: () -> Unit) {
+internal fun MorePage(account: AccountSession, onOpenSettings: () -> Unit) {
     SettingsPage {
         SettingsTitle(R.string.more)
+        Account(account)
         ListItem(modifier = Modifier.clickable(role = Role.Button, onClick = onOpenSettings)) {
             Text(stringResource(R.string.settings))
         }

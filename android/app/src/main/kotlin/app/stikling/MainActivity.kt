@@ -29,6 +29,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -48,16 +49,20 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.stikling.account.AccountSession
+import app.stikling.account.Accounts
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val appearance = DeviceAppearancePreferences(applicationContext)
+        val account = Accounts.session(applicationContext)
         setContent {
+            LaunchedEffect(account) { account.load() }
             var systemColours by remember { mutableStateOf(appearance.systemColours) }
             StiklingTheme(dynamicColor = systemColours) {
-                StiklingApp(systemColours, Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) { enabled ->
+                StiklingApp(account, systemColours, Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) { enabled ->
                     appearance.systemColours = enabled
                     systemColours = enabled
                 }
@@ -75,6 +80,7 @@ private enum class Tab(val label: Int, val icon: Int, val emptyTitle: Int? = nul
 
 @Composable
 private fun StiklingApp(
+    account: AccountSession,
     systemColours: Boolean,
     systemColoursAvailable: Boolean,
     onSystemColoursChanged: (Boolean) -> Unit,
@@ -128,7 +134,7 @@ private fun StiklingApp(
                         onSystemColoursChanged,
                         onBack = { settingsOpen = false },
                     )
-                    else -> MorePage(onOpenSettings = { settingsOpen = true })
+                    else -> MorePage(account, onOpenSettings = { settingsOpen = true })
                 }
             }
         }
