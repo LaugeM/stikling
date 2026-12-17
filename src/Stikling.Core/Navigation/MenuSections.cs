@@ -96,6 +96,7 @@ public static class MenuSections
         ["tags"] = MenuSection.Settings,
         ["account"] = MenuSection.Settings,
         ["sign-in"] = MenuSection.Settings,
+        ["auth"] = MenuSection.Settings,
         ["join"] = MenuSection.Settings,
         ["backup"] = MenuSection.Settings,
         ["deletion"] = MenuSection.Settings,
