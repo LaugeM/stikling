@@ -1,0 +1,115 @@
+package app.stikling.core.storage
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
+enum class RecordOwner { Collection, Person }
+
+/** An opaque, stable collection or person identifier supplied by the caller. */
+data class RecordSpace(val owner: RecordOwner, val id: String) {
+    init {
+        require(id.isNotBlank()) { "A record space needs an id." }
+    }
+}
+
+/** Kind is the case-sensitive wire name, including kinds this app doesn't recognise. */
+data class RecordKey(val space: RecordSpace, val kind: String, val id: String) {
+    init {
+        require(kind.isNotBlank()) { "A record key needs a kind." }
+        require(recordId(id) == id) { "A record key needs a canonical, nonempty id." }
+    }
+}
+
+private val UUID = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+private const val EMPTY_ID = "00000000-0000-0000-0000-000000000000"
+
+private fun recordId(value: String): String? =
+    value.lowercase().takeIf { it != EMPTY_ID && UUID.matches(it) }
+
+/**
+ * A raw snapshot, not a decoded model. Unedited JSON is kept verbatim. Reading [data] gives
+ * a detached view, and an edit copies the touched path instead of reflecting a typed model
+ * back into JSON. This keeps fields the current client doesn't understand.
+ */
+class RawRecord private constructor(val key: RecordKey, val json: String) {
+    val data: JsonObject get() = Json.parseToJsonElement(json) as JsonObject
+
+    fun edit(edits: List<JsonEdit>): RawRecord {
+        if (edits.isEmpty()) return this
+
+        val before = data
+        val after = edits.fold(before) { root, edit ->
+            require(edit.path.isNotEmpty() && edit.path.size <= 64 && edit.path.first() is JsonStep.Field) {
+                "An edit needs a path from a record field and may have up to 64 segments."
+            }
+            require((edit.path.first() as JsonStep.Field).name != "id") { "An edit cannot change the record id." }
+            editAt(root, edit, 0) as JsonObject
+        }
+
+        return if (before == after) this else read(key.space, key.kind, after.toString())
+    }
+
+    companion object {
+        fun read(space: RecordSpace, kind: String, json: String): RawRecord {
+            val data = Json.parseToJsonElement(json)
+            require(data is JsonObject) { "A record must be a JSON object." }
+            val id = (data["id"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.let(::recordId)
+            require(id != null) { "A record needs a nonempty GUID id." }
+            return RawRecord(RecordKey(space, kind, id), json)
+        }
+    }
+}
+
+/** A literal object member or a zero-based array index. Dots and slashes in names stay literal. */
+sealed interface JsonStep {
+    data class Field(val name: String) : JsonStep
+    data class Element(val index: Int) : JsonStep
+}
+
+sealed interface JsonEdit {
+    val path: List<JsonStep>
+
+    /** Explicitly sets a field or existing array entry. A JSON null remains a present value. */
+    data class Set(override val path: List<JsonStep>, val value: JsonElement) : JsonEdit
+
+    /** Removes a field or array entry. Removing a missing leaf field is a no-op. */
+    data class Remove(override val path: List<JsonStep>) : JsonEdit
+}
+
+private fun editAt(node: JsonElement, edit: JsonEdit, depth: Int): JsonElement {
+    val last = depth == edit.path.lastIndex
+    return when (val part = edit.path[depth]) {
+        is JsonStep.Field -> {
+            require(node is JsonObject) { "Expected an object at edit segment ${depth + 1}." }
+            val next = node[part.name]
+            val fields = node.toMutableMap()
+            if (last) {
+                when (edit) {
+                    is JsonEdit.Set -> fields[part.name] = edit.value
+                    is JsonEdit.Remove -> fields.remove(part.name)
+                }
+            } else {
+                require(next != null) { "Missing parent field at edit segment ${depth + 1}." }
+                fields[part.name] = editAt(next, edit, depth + 1)
+            }
+            JsonObject(fields)
+        }
+        is JsonStep.Element -> {
+            require(node is JsonArray) { "Expected an array at edit segment ${depth + 1}." }
+            require(part.index in node.indices) { "Array index out of bounds at edit segment ${depth + 1}." }
+            val values = node.toMutableList()
+            if (last) {
+                when (edit) {
+                    is JsonEdit.Set -> values[part.index] = edit.value
+                    is JsonEdit.Remove -> values.removeAt(part.index)
+                }
+            } else {
+                values[part.index] = editAt(values[part.index], edit, depth + 1)
+            }
+            JsonArray(values)
+        }
+    }
+}
