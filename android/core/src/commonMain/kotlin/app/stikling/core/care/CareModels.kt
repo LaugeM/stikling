@@ -1,6 +1,9 @@
 package app.stikling.core.care
 
+import app.stikling.core.model.*
 import kotlinx.datetime.LocalDate
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
 import kotlin.time.Instant
 
 enum class Hemisphere { Northern, Southern }
@@ -40,7 +43,8 @@ enum class TimelineKind { Created, Note, Photo, Change, Propagated }
  * Days a plant was looked after without anything being logged. The watering reminder leaves out
  * every gap between waterings that crosses the stretch.
  */
-data class NotLoggedStretch(val from: LocalDate, val to: LocalDate) {
+@Serializable
+data class NotLoggedStretch(val from: LocalDate = MIN_DAY, val to: LocalDate = MIN_DAY) {
     /**
      * True when the days from [start] to [end] cross the stretch. A gap that ends on [from] or
      * starts on [to] only touches it, so it counts.
@@ -58,10 +62,11 @@ data class NotLoggedStretch(val from: LocalDate, val to: LocalDate) {
  * A stretch of days set aside, either away from home or as a break from the app. While one is
  * on, Today stops asking for anything.
  */
+@Serializable
 data class AwayStretch(
     val id: String,
-    val from: LocalDate,
-    val until: LocalDate,
+    val from: LocalDate = MIN_DAY,
+    val until: LocalDate = MIN_DAY,
     val kind: AwayKind = AwayKind.Away,
     val deletedAt: Instant? = null,
 ) {
@@ -72,27 +77,40 @@ data class AwayStretch(
 }
 
 /** One entry in a plant's care log: watered, fertilised, repotted and so on. */
+@Serializable
 data class CareLog(
     val id: String,
-    val plantId: String,
-    val occurredOn: LocalDate,
-    val kind: CareKind,
+    val plantId: String = EMPTY_ID,
+    val occurredOn: LocalDate = MIN_DAY,
+    val kind: CareKind = CareKind.Watered,
     val moisture: Int? = null,
-    val createdAt: Instant,
+    val createdAt: Instant = MIN_INSTANT,
     val deletedAt: Instant? = null,
+    val updatedAt: Instant = MIN_INSTANT,
+    val ownKindId: String? = null,
+    val products: List<JsonObject> = emptyList(),
+    val outerPotEmptiedAt: Instant? = null,
 ) {
     val isDeleted: Boolean get() = deletedAt != null
 }
 
 /** One event in the history of a plant or propagation. */
+@Serializable
 data class TimelineEntry(
     val id: String,
-    val subjectId: String,
-    val subjectType: SubjectType,
-    val kind: TimelineKind,
+    val subjectId: String = EMPTY_ID,
+    val subjectType: SubjectType = SubjectType.Plant,
+    val kind: TimelineKind = TimelineKind.Created,
     val text: String? = null,
-    val occurredAt: Instant,
+    val occurredAt: Instant = MIN_INSTANT,
     val deletedAt: Instant? = null,
+    val createdAt: Instant = MIN_INSTANT,
+    @Serializable(with = EventReader::class)
+    val event: TimelineEvent? = null,
+    val photoIds: List<String> = emptyList(),
+    val lines: List<HistoryLine>? = null,
+    val comesBackOn: LocalDate? = null,
+    val cameBackDoneOn: LocalDate? = null,
 ) {
     val isDeleted: Boolean get() = deletedAt != null
 }

@@ -31,6 +31,7 @@ Start an emulator or connect a phone with USB debugging enabled. Use Android 8.0
 ## Code
 
 - `:core` holds rules and unit tests in Kotlin Multiplatform, with the code in `commonMain` and a `jvm()` target that `:app` uses. It defines the `RecordStore` interface and holds no storage code. Keep it free of Android and JVM APIs.
+- `:core` syncs personal settings and collection records through a Ktor client supplied by the app.
 - `:storage` stores the records in SQLite through SQLDelight on the phone. It is a plain JVM module.
 - `:storage-contract` holds the in-memory `RecordStore` and the contract tests every `RecordStore` passes.
 - `:app` holds the Compose screens, theme and Android resources. English strings live in `res/values/strings.xml` and Danish in `res/values-da/strings.xml` under `app/src/main`.

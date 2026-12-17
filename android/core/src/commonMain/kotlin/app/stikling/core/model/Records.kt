@@ -1,0 +1,117 @@
+/** Read-only projections. Edit raw records with JsonEdit so unknown fields survive. */
+package app.stikling.core.model
+
+import app.stikling.core.sync.guid
+import app.stikling.core.sync.hasValue
+import app.stikling.core.sync.string
+import app.stikling.core.sync.timestamp
+import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.serialization.*
+import kotlinx.serialization.descriptors.*
+import kotlinx.serialization.encoding.*
+import kotlinx.serialization.json.*
+
+internal const val EMPTY_ID = "00000000-0000-0000-0000-000000000000"
+internal val MIN_DAY = LocalDate(1, 1, 1)
+internal val MIN_INSTANT = Instant.parse("0001-01-01T00:00:00Z")
+const val SETTINGS_ID = "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+
+@OptIn(ExperimentalSerializationApi::class)
+private val records = Json {
+    ignoreUnknownKeys = true
+    decodeEnumsCaseInsensitive = true
+}
+
+/** Decode only live records, except for the links left by a merge. */
+internal class RecordReader(private val zone: TimeZone) {
+    inline fun <reified T> decode(fields: JsonObject, keepMerges: Boolean = false): T? {
+        if (fields.hasValue("deletedAt") && !(keepMerges && fields.hasValue("mergedIntoId"))) return null
+        return records.decodeFromJsonElement<T>(normalize(fields))
+    }
+
+    // Guid fields compare by value. Older timestamps can lack an offset or have more than seven decimals.
+    private fun normalize(fields: JsonObject): JsonObject {
+        fun id(value: JsonElement) = guid(value.string)?.let { JsonPrimitive(it) } ?: value
+        return JsonObject(fields.mapValues { (key, value) ->
+            when {
+                key == "id" || key.endsWith("Id") -> id(value)
+                (key.endsWith("Ids") || key == "roundOrder") && value is JsonArray -> JsonArray(value.map(::id))
+                key == "planSteps" && value is JsonArray ->
+                    JsonArray(value.map { if (it is JsonObject) normalize(it) else it })
+                key.endsWith("At") && value.string != null ->
+                    timestamp(value.string, zone)?.let { JsonPrimitive(it.toString()) } ?: value
+                else -> value
+            }
+        })
+    }
+}
+
+// Only fields using TolerantNullableEnumConverter in Core accept unknown values.
+internal abstract class NullableEnumReader<T : Enum<T>>(private val values: List<T>) : KSerializer<T?> {
+    override val descriptor = PrimitiveSerialDescriptor("OptionalEnum", PrimitiveKind.STRING).nullable
+    override fun deserialize(decoder: Decoder): T? {
+        val token = (decoder as JsonDecoder).decodeJsonElement() as? JsonPrimitive ?: return null
+        if (!token.isString) return null
+        val name = token.content.trim()
+        return values.firstOrNull { it.name == name } ?: name.toIntOrNull()?.let { values.getOrNull(it) }
+    }
+    override fun serialize(encoder: Encoder, value: T?) = error("Read only")
+}
+
+internal object EventReader : NullableEnumReader<TimelineEvent>(TimelineEvent.entries)
+internal object QualifierReader : NullableEnumReader<NameQualifier>(NameQualifier.entries)
+internal object AnswerReader : NullableEnumReader<StocktakeAnswer>(StocktakeAnswer.entries)
+
+@Serializable
+data class HistoryLine(val key: String = "", val args: List<HistoryArg> = emptyList())
+
+@Serializable
+data class HistoryArg(val text: String? = null)
+
+@Serializable
+data class Attention(val reason: String? = null, val since: LocalDate = MIN_DAY)
+
+@Serializable
+data class AttentionLater(val flagSince: LocalDate = MIN_DAY, val from: LooseDate? = null)
+
+@Serializable(with = LooseDateReader::class)
+data class LooseDate(val text: String) {
+    val start: LocalDate = text.trim().let { value ->
+        LocalDate.parse(when (value.length) {
+            4 -> "$value-01-01"
+            7 -> "$value-01"
+            else -> value
+        })
+    }
+}
+
+internal object LooseDateReader : KSerializer<LooseDate> {
+    override val descriptor = PrimitiveSerialDescriptor("LooseDate", PrimitiveKind.STRING)
+    override fun deserialize(decoder: Decoder) = LooseDate(decoder.decodeString())
+    override fun serialize(encoder: Encoder, value: LooseDate) = error("Read only")
+}
+
+sealed interface Subject {
+    val id: String
+    val nickname: String?
+    val genus: String?
+    val species: String?
+    val cultivar: String?
+    val nameQualifier: NameQualifier?
+    val nameNote: String?
+    val placeId: String?
+    val dormantSince: LocalDate?
+    val attention: Attention?
+    val attentionLater: AttentionLater?
+    val isDormant get() = dormantSince != null
+}
+
+interface Mergeable {
+    val id: String
+    val createdAt: Instant
+    val deletedAt: Instant?
+    val mergedIntoId: String?
+    val name: String
+}

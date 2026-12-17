@@ -19,11 +19,15 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
+            api(libs.ktor.client.core)
+            implementation(libs.kotlinx.coroutines)
             api(libs.kotlinx.datetime)
             api(libs.kotlinx.serialization)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
+            implementation(libs.kotlinx.coroutines.test)
+            implementation(libs.ktor.client.mock)
         }
     }
 }

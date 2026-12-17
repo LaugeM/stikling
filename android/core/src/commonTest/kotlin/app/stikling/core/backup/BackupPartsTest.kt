@@ -1,0 +1,193 @@
+package app.stikling.core.backup
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+
+class BackupPartsTest {
+    private val at = "2026-11-22T12:00:00.0000000+00:00"
+
+    private val monstera = "a0000000-0000-0000-0000-000000000001"
+    private val alocasia = "a0000000-0000-0000-0000-000000000002"
+    private val fern = "a0000000-0000-0000-0000-000000000003"
+    private val cutting = "b0000000-0000-0000-0000-000000000001"
+    private val pot = "c0000000-0000-0000-0000-000000000001"
+    private val order = "d0000000-0000-0000-0000-000000000001"
+
+    private fun photoId(number: Int) = "e0000000-0000-0000-0000-00000000000$number"
+    private fun fileId(number: Int) = "f0000000-0000-0000-0000-00000000000$number"
+
+    private fun record(id: String, deleted: Boolean = false) = buildJsonObject {
+        put("id", id)
+        put("updatedAt", at)
+        if (deleted) put("deletedAt", at)
+    }
+
+    private fun photo(
+        id: String,
+        subject: String,
+        subjectId: String,
+        deleted: Boolean = false,
+        width: Int = 100,
+        height: Int = 100,
+    ) = buildJsonObject {
+        put("id", id)
+        put("updatedAt", at)
+        put("subjectType", subject)
+        put("subjectId", subjectId)
+        put("width", width)
+        put("height", height)
+        if (deleted) put("deletedAt", at)
+    }
+
+    private fun attachment(id: String, subject: String, subjectId: String, size: Long, deleted: Boolean = false) =
+        buildJsonObject {
+            put("id", id)
+            put("updatedAt", at)
+            put("subjectType", subject)
+            put("subjectId", subjectId)
+            put("size", size)
+            if (deleted) put("deletedAt", at)
+        }
+
+    private fun file(
+        plants: List<JsonObject> = emptyList(),
+        propagations: List<JsonObject> = emptyList(),
+        photos: List<JsonObject> = emptyList(),
+        files: List<JsonObject> = emptyList(),
+    ) = BackupFile(
+        exportedAt = Instant.parse("2026-11-22T12:00:00Z"),
+        lists = buildMap {
+            put("plants", plants)
+            put("propagations", propagations)
+            put("photos", photos)
+            put("files", files)
+        },
+    )
+
+    @Test
+    fun aCollectionThatFitsIsOnePartWithEverything() {
+        val backup = file(
+            plants = listOf(record(monstera)),
+            propagations = listOf(record(cutting)),
+            photos = listOf(photo(photoId(1), "Plant", monstera)),
+        )
+
+        val plan = BackupParts.plan(backup)
+
+        val part = plan.parts.single()
+        assertEquals(1, plan.count)
+        assertTrue(part.plantIds.contains(monstera))
+        assertTrue(part.propagationIds.contains(cutting))
+        assertEquals(setOf(photoId(1)), part.photoIds)
+        assertEquals(1, plan.partOf(monstera))
+        assertEquals(1, plan.partOf(cutting))
+    }
+
+    @Test
+    fun aLargeCollectionIsSplitAndAPhotoStaysWithItsRecord() {
+        val backup = file(
+            plants = listOf(record(monstera), record(alocasia), record(fern)),
+            propagations = listOf(record(cutting)),
+            photos = listOf(
+                photo(photoId(1), "Plant", monstera),
+                photo(photoId(2), "Plant", monstera),
+                photo(photoId(3), "Plant", alocasia),
+                photo(photoId(4), "Plant", fern),
+                photo(photoId(5), "Propagation", cutting),
+                photo(photoId(6), "Pot", pot),
+                photo(photoId(9), "Plant", fern, deleted = true),
+            ),
+        )
+
+        // Each photo counts as 100, and a part takes 250
+        val plan = BackupParts.plan(backup, maxBytes = 250, sizeOf = { 100 })
+
+        assertTrue(plan.count > 1)
+        // Each plant and cutting is in exactly one part
+        for (id in listOf(monstera, alocasia, fern, cutting)) {
+            assertEquals(1, plan.parts.count { id in it.plantIds || id in it.propagationIds })
+        }
+        // Each live photo is in exactly one part, and it is the part its record is in
+        for ((number, id) in listOf(1 to monstera, 2 to monstera, 3 to alocasia, 4 to fern, 5 to cutting)) {
+            assertEquals(1, plan.parts.count { photoId(number) in it.photoIds })
+            assertTrue(plan.parts.single { id in it.plantIds || id in it.propagationIds }.photoIds.contains(photoId(number)))
+        }
+        // A photo of a pot has no record to travel with, and a deleted photo isn't saved again
+        assertEquals(1, plan.parts.count { photoId(6) in it.photoIds })
+        assertFalse(plan.parts.any { photoId(9) in it.photoIds })
+        assertEquals((1..plan.count).toList(), plan.parts.map { it.number })
+    }
+
+    @Test
+    fun aRecordLargerThanTheLimitGetsAPartOfItsOwn() {
+        val backup = file(
+            plants = listOf(record(monstera), record(alocasia)),
+            photos = listOf(
+                photo(photoId(1), "Plant", monstera),
+                photo(photoId(2), "Plant", alocasia),
+            ),
+        )
+
+        val plan = BackupParts.plan(backup, maxBytes = 10, sizeOf = { 1000 })
+
+        assertEquals(2, plan.count)
+    }
+
+    @Test
+    fun anEmptyCollectionHasOneEmptyPart() {
+        val plan = BackupParts.plan(file())
+
+        assertEquals(1, plan.count)
+        assertTrue(plan.parts.single().photoIds.isEmpty())
+        assertNull(plan.partOf(monstera))
+    }
+
+    @Test
+    fun aFileGoesWithWhatItBelongsToAndThemAloneOtherwise() {
+        val backup = file(
+            plants = listOf(record(monstera)),
+            files = listOf(
+                attachment(fileId(1), "Plant", monstera, 500),
+                attachment(fileId(2), "Order", order, 200),
+                attachment(fileId(3), "Order", order, 200),
+                attachment(fileId(4), "Order", order, 900, deleted = true),
+            ),
+        )
+
+        val plan = BackupParts.plan(backup, maxBytes = 800)
+
+        // The plant's file travels with the plant, and an order's files are kept together
+        assertEquals(2, plan.count)
+        assertEquals(setOf(fileId(1)), plan.parts[0].fileIds)
+        assertEquals(setOf(fileId(2), fileId(3)), plan.parts[1].fileIds)
+        assertFalse(plan.parts.any { fileId(4) in it.fileIds })
+    }
+
+    @Test
+    fun partFilesAreNamedWithTheirNumberAndSmallBeforeTheDate() {
+        val day = LocalDate.parse("2026-11-22")
+
+        assertEquals("stikling-backup-2026-11-22-part-1-of-3.zip", BackupParts.fileName("stikling-backup", day, 1, 3))
+        assertEquals("stikling-backup-2026-11-22.zip", BackupParts.fileName("stikling-backup", day, 1, 1))
+        assertEquals(
+            "stikling-backup-small-2026-11-22.zip",
+            BackupParts.fileName("stikling-backup", day, 1, 1, small = true),
+        )
+    }
+
+    @Test
+    fun aPhotoIsGuessedAtFromItsPixelsAndNeverBelowTheThumbnail() {
+        assertEquals(300L * 300 / 3 + 40_000, BackupParts.estimatedBytes(photo(photoId(1), "Plant", monstera, width = 300, height = 300)))
+        assertEquals(40_000, BackupParts.estimatedBytes(photo(photoId(2), "Plant", monstera, width = 0, height = 0)))
+        assertEquals(40_000, BackupParts.estimatedBytes(photo(photoId(3), "Plant", monstera, width = -5, height = -5)))
+        assertEquals(300_000_000L, BackupParts.MaxPartBytes)
+    }
+}

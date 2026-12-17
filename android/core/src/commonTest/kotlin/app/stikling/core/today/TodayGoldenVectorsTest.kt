@@ -1,0 +1,93 @@
+package app.stikling.core.today
+
+import app.stikling.core.goldenVectors
+import app.stikling.core.storage.*
+import app.stikling.core.sync.CollectionDirectory
+import app.stikling.core.sync.SyncState
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.*
+import kotlin.test.*
+import kotlin.time.Instant
+
+internal class TodayStore(private val collection: JsonObject) : RecordStore {
+    val space = RecordSpace(RecordOwner.Collection, "collection")
+    val person = RecordSpace(RecordOwner.Person, "person")
+    val reads = mutableSetOf<String>()
+
+    override suspend fun list(space: RecordSpace, kind: String): List<RawRecord> {
+        assertTrue(reads.add(kind), "Read $kind twice")
+        assertEquals(if (kind == "settings") person else this.space, space)
+        val rows = collection[kind] ?: return emptyList()
+        return (if (kind == "settings") listOf(rows) else rows.jsonArray)
+            .map { RawRecord.read(space, kind, it.toString()) }.sortedBy { it.key.id }
+    }
+
+    override suspend fun find(key: RecordKey): Nothing = error("Unexpected find")
+    override suspend fun edit(key: RecordKey, edits: List<JsonEdit>): Nothing = error("Unexpected edit")
+    override suspend fun saveLocal(records: List<RawRecord>): Nothing = error("Unexpected save")
+    override suspend fun saveFromServer(copies: List<ServerCopy>): Nothing = error("Unexpected save")
+    override suspend fun pending(space: RecordSpace, kinds: Set<String>, max: Int, after: RecordKey?): Nothing =
+        error("Unexpected pending")
+    override suspend fun markSent(sent: List<PendingChange>): Nothing = error("Unexpected markSent")
+    override suspend fun findMany(space: RecordSpace, kind: String, ids: Collection<String>): Nothing =
+        error("Unexpected findMany")
+    override suspend fun queueAll(space: RecordSpace): Nothing = error("Unexpected queueAll")
+    override suspend fun syncState(space: RecordSpace): Nothing = error("Unexpected syncState")
+    override suspend fun saveSyncState(space: RecordSpace, state: SyncState): Nothing = error("Unexpected saveSyncState")
+    override suspend fun directory(personId: String): Nothing = error("Unexpected directory")
+    override suspend fun saveDirectory(directory: CollectionDirectory): Nothing = error("Unexpected saveDirectory")
+}
+
+class TodayGoldenVectorsTest {
+    private val zone = TimeZone.UTC
+
+    private suspend fun cases(file: String, result: (TodayData, Instant, Int) -> JsonObject) {
+        val cases = Json.parseToJsonElement(goldenVectors(file)).jsonObject.getValue("cases").jsonArray
+        assertTrue(cases.isNotEmpty())
+        for (case in cases.map { it.jsonObject }) {
+            val input = case.getValue("input").jsonObject
+            val now = Instant.parse(input.getValue("now").jsonPrimitive.content)
+            val days = input["days"]?.jsonPrimitive?.int ?: 1
+            val store = TodayStore(input.getValue("collection").jsonObject)
+            val data = TodayLoader(store, store.person).load(store.space, now.day(zone), zone, days)
+            assertEquals(case.getValue("expected"), result(data, now, days), case.getValue("name").toString())
+        }
+    }
+
+    @Test
+    fun sections() = runTest {
+        cases("today") { data, now, _ ->
+            val s = TodaySections.forDay(data, now.day(zone), zone, now)
+            buildJsonObject {
+                put("day", s.day.toString())
+                put("away", s.away)
+                put("holding", s.holding)
+                put("dueCount", s.dueCount)
+                putJsonArray("flagged") { s.flaggedNow.forEach { add(it.subject.id) } }
+                putJsonArray("quarantine") { s.quarantineNow.forEach { add(it.id) } }
+                putJsonArray("transition") { s.transitionNow.forEach { add(it.id) } }
+                putJsonArray("rest") { s.restNow.forEach { add(it.plant.id) } }
+                putJsonArray("waterNow") { s.waterNow.forEach { add(it.plant.id) } }
+                putJsonArray("waterComing") { s.waterComing.forEach { add(it.plant.id) } }
+                putJsonArray("photos") { s.photosDue.forEach { add(it.subject.id) } }
+            }
+        }
+    }
+
+    @Test
+    fun notices() = runTest {
+        cases("today-notice") { data, now, days ->
+            buildJsonObject {
+                for (language in listOf("en", "da")) putJsonArray(language) {
+                    TodayNotice.days(data, now, zone, days, language).forEach {
+                        addJsonObject {
+                            put("day", it.day.toString())
+                            put("text", it.text)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

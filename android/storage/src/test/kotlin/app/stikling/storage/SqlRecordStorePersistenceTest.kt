@@ -5,6 +5,10 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
+import app.stikling.core.sync.CollectionDirectory
+import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.Membership
+import app.stikling.core.sync.SyncState
 import app.stikling.storage.db.RecordDatabase
 import java.nio.file.Files
 import kotlin.test.Test
@@ -37,12 +41,16 @@ class SqlRecordStorePersistenceTest {
         val unknown = record(collection, "futureKind")
         val all = listOf(normal, gone, personal, unknown)
         val marks = mutableMapOf<RecordKey, String>()
+        val state = SyncState(12, "plants,settings")
+        val directory = CollectionDirectory(person.id, listOf(Membership(collection.id, "Home", CollectionRole.Editor)))
         try {
             run {
                 val driver = JdbcSqliteDriver(url)
                 try {
                     RecordDatabase.Schema.create(driver)
                     val store = SqlRecordStore(RecordDatabase(driver), Dispatchers.IO)
+                    store.saveSyncState(collection, state)
+                    store.saveDirectory(directory)
                     // saveLocal takes one space per call.
                     all.groupBy { it.key.space }.values.forEach { store.saveLocal(it) }
                     for (expect in all) {
@@ -58,6 +66,8 @@ class SqlRecordStorePersistenceTest {
                 try {
                     // No schema creation: the file alone must bring the tables back.
                     val store = SqlRecordStore(RecordDatabase(driver), Dispatchers.IO)
+                    assertEquals(state, store.syncState(collection))
+                    assertEquals(directory, store.directory(person.id))
                     for (expect in all) {
                         assertEquals(expect.json, store.find(expect.key)?.json)
                     }
