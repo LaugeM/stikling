@@ -24,3 +24,11 @@ dependencies {
     testImplementation(kotlin("test"))
     testImplementation(libs.sqldelight.sqlite.driver)
 }
+
+val goldenVectors = providers.environmentVariable("STIKLING_GOLDEN_VECTORS")
+    .orElse(rootDir.resolve("../tests/golden-vectors").canonicalPath)
+
+tasks.named<Test>("test") {
+    inputs.dir(goldenVectors).withPropertyName("goldenVectors")
+    environment("STIKLING_GOLDEN_VECTORS", goldenVectors.get())
+}

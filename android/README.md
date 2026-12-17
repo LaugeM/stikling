@@ -32,8 +32,9 @@ Start an emulator or connect a phone with USB debugging enabled. Use Android 8.0
 
 - `:core` holds rules and unit tests in Kotlin Multiplatform, with the code in `commonMain` and a `jvm()` target that `:app` uses. It defines the `RecordStore` interface and holds no storage code. Keep it free of Android and JVM APIs.
 - `:core` syncs personal settings and collection records through a Ktor client supplied by the app.
-- `:storage` stores the records in SQLite through SQLDelight on the phone. It is a plain JVM module.
-- `:storage-contract` holds the in-memory `RecordStore` and the contract tests every `RecordStore` passes.
+- `:core` defines `MediaStore` for photo images and attached files, with the lists of what may not have reached the server yet. Which photos still need a thumbnail is worked out from the photo records, so there is no list for that.
+- `:storage` stores the records in SQLite through SQLDelight on the phone. It is a plain JVM module. `FileMediaStore` keeps images, files and the upload lists as files under a directory the app passes in, each written to `tmp` and moved into place. `BackupZipWriter` and `BackupZipReader` write and read the backup ZIPs the web app writes and reads, in parts when the images are too large for one. They always hold the full size images.
+- `:storage-contract` holds the in-memory `RecordStore` and `MediaStore` and the contract tests every implementation passes.
 - `:app` holds the Compose screens, theme and Android resources. English strings live in `res/values/strings.xml` and Danish in `res/values-da/strings.xml` under `app/src/main`.
 - [The version catalog](gradle/libs.versions.toml) lists the plugins and libraries. Use open source dependencies from Google Maven or Maven Central.
 
