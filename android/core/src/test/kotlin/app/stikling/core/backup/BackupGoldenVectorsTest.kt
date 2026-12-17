@@ -12,7 +12,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
-import org.junit.Assume.assumeTrue
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -37,7 +36,6 @@ class BackupGoldenVectorsTest {
     fun mergeSellers() {
         val location = System.getenv("STIKLING_GOLDEN_VECTORS")
         val dir = if (location != null) File(location) else File("../../tests/golden-vectors")
-        if (location == null) assumeTrue("Shared golden vectors not present in this checkout", dir.isDirectory)
         val root = wireJson.parseToJsonElement(dir.resolve("backup-merge.json").readText()).jsonObject
         val rows = root.getValue("cases").jsonArray
         assertTrue(rows.isNotEmpty())
