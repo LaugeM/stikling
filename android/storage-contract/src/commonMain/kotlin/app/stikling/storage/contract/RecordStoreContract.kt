@@ -9,6 +9,10 @@ import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.ServerCopy
+import app.stikling.core.sync.CollectionDirectory
+import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.Membership
+import app.stikling.core.sync.SyncState
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.runTest
@@ -52,6 +56,78 @@ abstract class RecordStoreContract {
 
     private fun set(field: String, value: String) =
         JsonEdit.Set(listOf(JsonStep.Field(field)), JsonPrimitive(value))
+
+    @Test
+    fun droppingAnOldMarkKeepsANewerEditAndNeverDeletesARecord() = runTest {
+        val store = newStore()
+        val a = record(collection)
+        val b = record(collection, id = secondId)
+        store.saveLocal(listOf(a, b))
+        val before = store.pending(collection, setOf("plants"), 10, null)
+        store.edit(a.key, listOf(set("nickname", "Fern")))
+        store.dropPending(before)
+        val pending = store.pending(collection, setOf("plants"), 10, null).single()
+        assertEquals(a.key, pending.key)
+        assertNotEquals(before.first().mark, pending.mark)
+        assertEquals(b.json, store.find(b.key)?.json)
+    }
+
+    @Test
+    fun queueAllGivesFreshMarksToEveryRecordInOneSpace() = runTest {
+        val store = newStore()
+        val a = record(collection)
+        val b = record(collection, "files", extra = ""","deletedAt":"2026-03-16T18:24:09Z"""")
+        val c = record(person)
+        val kinds = setOf("plants", "files")
+        store.saveAll(listOf(a, c))
+        store.saveFromServer(listOf(ServerCopy(b, null)))
+        val old = store.pending(collection, kinds, 10, null)
+        val personal = store.pending(person, kinds, 10, null).single().mark
+        store.queueAll(collection)
+        store.markSent(old)
+        val queued = store.pending(collection, kinds, 10, null)
+        assertEquals(setOf(a.key, b.key), queued.map { it.key }.toSet())
+        assertEquals(2, queued.map { it.mark }.distinct().size)
+        assertEquals(personal, store.pending(person, kinds, 10, null).single().mark)
+        store.queueAll(collection)
+        assertTrue(store.pending(collection, kinds, 10, null).none { next -> queued.any { it.mark == next.mark } })
+    }
+
+    @Test
+    fun manyReturnsOnlyTheRequestedIdsOfOneKindAndSpace() = runTest {
+        val store = newStore()
+        val a = record(collection)
+        val b = record(collection, id = secondId)
+        store.saveAll(listOf(a, b, record(person), record(collection, "files")))
+        assertEquals(a.json, store.findMany(collection, "plants", listOf(firstId, firstId, thirdId)).single().json)
+        assertTrue(store.findMany(collection, "plants", emptyList()).isEmpty())
+    }
+
+    @Test
+    fun cursorsAndKnownKindsBelongToOneSpace() = runTest {
+        val store = newStore()
+        assertNull(store.syncState(collection))
+        store.saveSyncState(collection, SyncState(1, "plants"))
+        store.saveSyncState(person, SyncState(0, "settings"))
+        store.saveSyncState(collection, SyncState(Long.MAX_VALUE, "plants,files"))
+        assertNull(store.syncState(otherCollection))
+        assertEquals(SyncState(Long.MAX_VALUE, "plants,files"), store.syncState(collection))
+        assertEquals(SyncState(0, "settings"), store.syncState(person))
+    }
+
+    @Test
+    fun theDirectoryBelongsToOnePersonAndDoesNotSyncAsARecord() = runTest {
+        val store = newStore()
+        val home = Membership(firstId, "Home", CollectionRole.Editor, true, true, "A")
+        val gone = Membership(secondId, "Other", CollectionRole.Helper, gone = true)
+        val directory = CollectionDirectory(person.id, listOf(home, gone), "A")
+        store.saveDirectory(directory)
+        assertEquals(directory, store.directory(person.id))
+        assertNull(store.directory(secondId))
+        assertTrue(store.pending(person, setOf("settings"), 1, null).isEmpty())
+        store.saveDirectory(directory.copy(collections = listOf(home)))
+        assertEquals(listOf(home), store.directory(person.id)?.collections)
+    }
 
     @Test
     fun findAndListReturnStoredRecordsVerbatim() = runTest {

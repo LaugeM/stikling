@@ -1,0 +1,195 @@
+package app.stikling.core.sync
+
+import app.stikling.core.storage.PendingChange
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordKey
+import app.stikling.core.storage.RecordOwner as SpaceOwner
+import app.stikling.core.storage.RecordSpace
+import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.ServerCopy
+import app.stikling.core.storage.storedUpdatedAt
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlin.time.Instant
+
+data class SyncRun(val syncedAt: Instant, val settings: SyncResult, val collections: Map<String, SyncResult>)
+
+class SyncEngine(
+    private val store: RecordStore,
+    private val server: SyncServer,
+    private val zone: TimeZone,
+    private val now: () -> Instant,
+) {
+    private val running = Mutex()
+
+    /** Refresh access first. A missing membership leaves the local collection and its edits alone. */
+    suspend fun syncAll(): SyncRun = running.withLock {
+        val me = server.getMe()
+        val previous = store.directory(me.personId)?.collections.orEmpty().associateBy { it.id }
+        val active = me.collections.map { member ->
+            val owner = member.ownerName ?: me.name?.takeIf { member.isOwner } ?: previous[member.id]?.ownerName
+            member.copy(ownerName = owner, gone = false)
+        }
+        val ids = active.map { it.id }.toSet()
+        val gone = previous.values.filterNot { it.id in ids }.map {
+            it.copy(gone = true, role = CollectionRole.Viewer, managesPeople = false, isOwner = false)
+        }
+        store.saveDirectory(CollectionDirectory(me.personId, active + gone, me.name))
+
+        val settings = syncSettings(me.personId)
+        val results = active.associate { it.id to syncCollection(it.id, me.personId, it.role) }
+        SyncRun(now(), settings, results)
+    }
+
+    internal suspend fun syncCollection(collectionId: String, personId: String, role: CollectionRole): SyncResult {
+        val space = RecordSpace(SpaceOwner.Collection, collectionId)
+        var state = prepare(space)
+        var received = 0
+        for (round in 0 until MAX_ROUNDS) {
+            currentCoroutineContext().ensureActive()
+            val page = server.pull(collectionId, state.cursor)
+            if (page.startOver) {
+                state = startOver(space)
+                continue
+            }
+            received += save(space, page.records.filter { SyncKinds.isCollection(it.kind) })
+            state = state.copy(cursor = page.next)
+            store.saveSyncState(space, state)
+            if (!page.more) break
+        }
+        return send(space, personId, role, received)
+    }
+
+    internal suspend fun syncSettings(personId: String): SyncResult {
+        val space = RecordSpace(SpaceOwner.Person, personId)
+        prepare(space)
+        val received = server.getSettings()?.let { saveSettings(space, it) } ?: 0
+        return send(space, personId, CollectionRole.Viewer, received)
+    }
+
+    private suspend fun prepare(space: RecordSpace): SyncState {
+        val state = store.syncState(space) ?: return startOver(space)
+        if (state.kinds == knownKinds) return state
+        // New kinds need a full pull, but nothing here needs sending again.
+        return SyncState(0, knownKinds).also { store.saveSyncState(space, it) }
+    }
+
+    private suspend fun startOver(space: RecordSpace): SyncState {
+        store.queueAll(space)
+        return SyncState(0, knownKinds).also { store.saveSyncState(space, it) }
+    }
+
+    private suspend fun send(
+        space: RecordSpace,
+        personId: String,
+        role: CollectionRole,
+        received: Int,
+    ): SyncResult {
+        val personal = space.owner == SpaceOwner.Person
+        val kinds = if (personal) setOf(SyncKinds.SETTINGS) else SyncKinds.collection.toSet()
+        var after: RecordKey? = null
+        var sent = 0
+        var newer = 0
+        var refused = 0
+        var dropped = 0
+        for (round in 0 until MAX_ROUNDS) {
+            currentCoroutineContext().ensureActive()
+            val batch = store.pending(space, kinds, SyncRules.BATCH_SIZE, after)
+            if (batch.isEmpty()) break
+            // Strict key order walks past refusals and edits made again while sending.
+            after = batch.last().key
+            val done = mutableListOf<PendingChange>()
+            val denied = mutableListOf<PendingChange>()
+            val outgoing = mutableListOf<Pair<PendingChange, SyncRecord>>()
+            for (change in batch) {
+                val record = change.record
+                when {
+                    record == null -> done += change
+                    personal -> {
+                        val kept = server.putSettings(record.json)
+                        if (kept == null) refused++ else {
+                            newer += saveSettings(space, kept)
+                            sent++
+                            done += change
+                        }
+                    }
+                    else -> {
+                        val upload = forPush(change.key.kind, record.json, personId, role)
+                        if (upload == null) denied += change else outgoing += change to upload
+                    }
+                }
+            }
+
+            if (outgoing.isNotEmpty()) {
+                val response = server.push(space.id, outgoing.map { it.second })
+                val reasons = response.refused.distinctBy { it.index }.associate { it.index to it.reason }
+                outgoing.forEachIndexed { index, (change, _) ->
+                    val reason = reasons[index]
+                    when {
+                        reason == null -> {
+                            done += change
+                            sent++
+                        }
+                        HelperSync.isHelperReason(reason) -> denied += change
+                        else -> refused++
+                    }
+                }
+                newer += save(space, response.newer.filter { SyncKinds.isCollection(it.kind) })
+            }
+            if (done.isNotEmpty()) store.markSent(done)
+            if (denied.isNotEmpty()) {
+                dropped += denied.size
+                store.dropPending(denied)
+            }
+            if (batch.size < SyncRules.BATCH_SIZE) break
+        }
+        return SyncResult(received + newer, sent, refused, dropped)
+    }
+
+    private suspend fun saveSettings(space: RecordSpace, data: String) =
+        save(space, listOf(SyncRecord(SyncKinds.SETTINGS, data)))
+
+    private suspend fun save(space: RecordSpace, records: List<SyncRecord>): Int {
+        var received = 0
+        for ((kind, group) in records.groupBy { it.kind }) {
+            val winners = mutableMapOf<String, String>()
+            for (record in group) {
+                val json = record.withCreatedBy()
+                val id = RecordStamp.read(json, zone)?.id ?: continue
+                val best = winners[id]
+                if (best == null || SyncRules.replaces(json, best, zone)) winners[id] = json
+            }
+
+            val here = store.findMany(space, kind, winners.keys).associateBy { it.key.id }
+            val copies = winners.mapNotNull { (id, json) ->
+                val local = here[id]
+                if (!SyncRules.shouldApplyPull(json, local?.json, zone)) return@mapNotNull null
+                val expected = local?.takeIf { RecordStamp.read(it.json, zone) != null }
+                ServerCopy(RawRecord.read(space, kind, json), storedUpdatedAt(expected))
+            }
+            // SyncService counts the winners even if a concurrent edit prevents a write.
+            if (copies.isNotEmpty()) store.saveFromServer(copies)
+            received += copies.size
+        }
+        return received
+    }
+
+    private fun SyncRecord.withCreatedBy(): String {
+        if (kind !in HelperSync.kinds) return data
+        val fields = data.recordObject() ?: return data
+        return JsonObject(fields + ("createdBy" to JsonPrimitive(createdBy))).toString()
+    }
+
+    companion object {
+        internal const val MAX_ROUNDS = 100
+        private val knownKinds = SyncKinds.all.joinToString(",")
+
+        internal fun forPush(kind: String, json: String, personId: String, role: CollectionRole): SyncRecord? =
+            if (HelperSync.maySend(kind, json, personId, role)) SyncRecord(kind, json) else null
+    }
+}

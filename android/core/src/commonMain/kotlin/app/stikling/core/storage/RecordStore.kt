@@ -1,5 +1,7 @@
 package app.stikling.core.storage
 
+import app.stikling.core.sync.CollectionDirectory
+import app.stikling.core.sync.SyncState
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -12,6 +14,8 @@ import kotlinx.serialization.json.JsonPrimitive
  */
 interface RecordStore {
     suspend fun find(key: RecordKey): RawRecord?
+
+    suspend fun findMany(space: RecordSpace, kind: String, ids: Collection<String>): List<RawRecord>
 
     /** The given space and kind only, tombstones included, in id order. */
     suspend fun list(space: RecordSpace, kind: String): List<RawRecord>
@@ -31,6 +35,18 @@ interface RecordStore {
 
     /** Take sent entries off the list, unless their mark changed because the record changed again. */
     suspend fun markSent(sent: List<PendingChange>)
+
+    /** The same mark check applies when a role no longer permits these changes. */
+    suspend fun dropPending(dropped: List<PendingChange>) = markSent(dropped)
+
+    /** Give every record in this space a fresh change mark, including tombstones. */
+    suspend fun queueAll(space: RecordSpace)
+
+    suspend fun syncState(space: RecordSpace): SyncState?
+    suspend fun saveSyncState(space: RecordSpace, state: SyncState)
+
+    suspend fun directory(personId: String): CollectionDirectory?
+    suspend fun saveDirectory(directory: CollectionDirectory)
 }
 
 data class ServerCopy(val record: RawRecord, val expectedUpdatedAt: String?)

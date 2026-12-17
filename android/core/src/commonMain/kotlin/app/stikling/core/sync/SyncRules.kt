@@ -4,6 +4,8 @@ import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.Instant
 
 /**
@@ -16,6 +18,13 @@ object SyncRules {
     val maxAhead = 1.days
     val keptWhenDeleted = listOf("id", "createdAt", "updatedAt", "deletedAt")
     val mergeableKinds = listOf("places", "sellers")
+
+    /** A local edit advances one tick through small clock skew. A badly wrong clock can be corrected. */
+    fun nextUpdatedAt(previous: Instant, now: Instant): Instant {
+        val clock = Instant.fromEpochSeconds(now.epochSeconds, now.nanosecondsOfSecond / 100 * 100)
+        if (clock > previous || previous - clock > 5.minutes) return clock
+        return previous + 100.nanoseconds
+    }
 
     /** Compare two versions of the same record, including tombstones. An exact tie keeps current. */
     fun replaces(incoming: String, current: String, zone: TimeZone): Boolean {

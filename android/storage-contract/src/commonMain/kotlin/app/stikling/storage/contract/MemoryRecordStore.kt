@@ -8,6 +8,8 @@ import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.ServerCopy
 import app.stikling.core.storage.storedUpdatedAt
+import app.stikling.core.sync.CollectionDirectory
+import app.stikling.core.sync.SyncState
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -22,6 +24,31 @@ class MemoryRecordStore : RecordStore {
     private val mutex = Mutex()
     private var records = emptyMap<RecordKey, RawRecord>()
     private var marks = emptyMap<RecordKey, String>()
+
+    private val states = mutableMapOf<RecordSpace, SyncState>()
+    private val directories = mutableMapOf<String, CollectionDirectory>()
+
+    override suspend fun syncState(space: RecordSpace) = mutex.withLock { states[space] }
+
+    override suspend fun saveSyncState(space: RecordSpace, state: SyncState) = mutex.withLock {
+        states[space] = state
+    }
+
+    override suspend fun directory(personId: String) = mutex.withLock {
+        directories[personId]?.let { it.copy(collections = it.collections.toList()) }
+    }
+
+    override suspend fun saveDirectory(directory: CollectionDirectory) = mutex.withLock {
+        directories[directory.personId] = directory.copy(collections = directory.collections.toList())
+    }
+
+    override suspend fun queueAll(space: RecordSpace) = mutex.withLock {
+        marks = marks + records.keys.filter { it.space == space }.associateWith { newMark() }
+    }
+
+    override suspend fun findMany(space: RecordSpace, kind: String, ids: Collection<String>) = mutex.withLock {
+        ids.distinct().mapNotNull { records[RecordKey(space, kind, it)] }
+    }
 
     override suspend fun find(key: RecordKey): RawRecord? = mutex.withLock { records[key] }
 

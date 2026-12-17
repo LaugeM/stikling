@@ -8,6 +8,8 @@ import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.ServerCopy
 import app.stikling.core.storage.storedUpdatedAt
+import app.stikling.core.sync.CollectionDirectory
+import app.stikling.core.sync.SyncState
 import app.stikling.storage.db.RecordDatabase
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CoroutineDispatcher
@@ -22,6 +24,21 @@ class SqlRecordStore(
 ) : RecordStore {
 
     private val transactions = RecordTransactions(database, dispatcher)
+
+    override suspend fun syncState(space: RecordSpace) = transactions.read { state(space) }
+
+    override suspend fun saveSyncState(space: RecordSpace, state: SyncState) = transactions.write {
+        putState(space, state)
+    }
+
+    override suspend fun directory(personId: String) = transactions.read { readDirectory(personId) }
+
+    override suspend fun saveDirectory(directory: CollectionDirectory) = transactions.write { putDirectory(directory) }
+
+    override suspend fun queueAll(space: RecordSpace) = transactions.write { queueSpace(space) }
+
+    override suspend fun findMany(space: RecordSpace, kind: String, ids: Collection<String>) =
+        transactions.read { many(space, kind, ids) }
 
     override suspend fun find(key: RecordKey): RawRecord? = transactions.read { find(key) }
 
