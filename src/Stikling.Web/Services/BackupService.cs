@@ -36,9 +36,9 @@ public sealed record PhotoFolderSummary(int Added, int Skipped);
 /// </summary>
 public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentService attachments, SyncRunner sync, DeviceFiles files, BackupFolder folder, CollectionsService collections, TimeProvider time)
 {
-    internal const string DataFile = "data.json";
+    internal const string DataFile = BackupZip.DataFile;
 
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = false };
+    private static JsonSerializerOptions Json => BackupZip.Json;
 
     /// <summary>Raised after a restore, so what the layout shows (like the count of open pest cases) can look again.</summary>
     public event Action? Restored;
@@ -97,8 +97,7 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
             using var buffer = new MemoryStream();
             using (var zip = new ZipArchive(buffer, ZipArchiveMode.Create, leaveOpen: true))
             {
-                await using (var entry = zip.CreateEntry(DataFile, CompressionLevel.SmallestSize).Open())
-                    await JsonSerializer.SerializeAsync(entry, data, Json);
+                await BackupZip.WriteDataAsync(zip, data);
 
                 var partPhotoIds = new List<Guid>();
                 foreach (var photo in data.Photos.Where(p => !p.IsDeleted && part.PhotoIds.Contains(p.Id)))
@@ -463,29 +462,15 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
     }
 
     /// <summary>Adds the image and returns its path in the ZIP, or null when it isn't on this device.</summary>
-    private async Task<string?> AddPhotoAsync(ZipArchive zip, Guid id, bool thumbnail)
-    {
-        if (await photos.GetBytesAsync(id, thumbnail) is not { } bytes)
-            return null;
-
-        // WebP and JPEG data is already compressed; packing it again only costs time
-        var extension = (PhotoRules.FormatOf(bytes) ?? ImageFormat.Jpeg).Extension;
-        var path = PhotoPath(id, thumbnail, extension);
-        await using var entry = zip.CreateEntry(path, CompressionLevel.NoCompression).Open();
-        await entry.WriteAsync(bytes);
-        return path;
-    }
+    private async Task<string?> AddPhotoAsync(ZipArchive zip, Guid id, bool thumbnail) =>
+        await photos.GetBytesAsync(id, thumbnail) is { } bytes ? await BackupZip.AddPhotoAsync(zip, id, thumbnail, bytes) : null;
 
     /// <summary>Adds the file and returns true, or false when its bytes aren't on this device.</summary>
     private async Task<bool> AddFileAsync(ZipArchive zip, Guid id)
     {
         if (await attachments.GetBytesAsync(id) is not { } bytes)
             return false;
-
-        // PDFs and images are already compressed
-        var extension = (FileRules.FormatOf(bytes) ?? ImageFormat.Jpeg).Extension;
-        await using var entry = zip.CreateEntry(FilePath(id, extension), CompressionLevel.NoCompression).Open();
-        await entry.WriteAsync(bytes);
+        await BackupZip.AddFileAsync(zip, id, bytes);
         return true;
     }
 
@@ -494,7 +479,7 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
         ?? await ReadEntryAsync(zip, FilePath(id, ImageFormat.WebP.Extension), FileMaxBytes)
         ?? await ReadEntryAsync(zip, FilePath(id, ImageFormat.Jpeg.Extension), FileMaxBytes);
 
-    private static string FilePath(Guid id, string extension) => $"files/{id}.{extension}";
+    private static string FilePath(Guid id, string extension) => BackupZip.FilePath(id, extension);
 
     private static async Task<byte[]?> ReadEntryAsync(ZipArchive zip, string path, long maxBytes)
     {
@@ -526,6 +511,5 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
         await ReadEntryAsync(zip, PhotoPath(id, thumbnail, ImageFormat.WebP.Extension), PhotoMaxBytes)
         ?? await ReadEntryAsync(zip, PhotoPath(id, thumbnail, ImageFormat.Jpeg.Extension), PhotoMaxBytes);
 
-    private static string PhotoPath(Guid id, bool thumbnail, string extension) =>
-        thumbnail ? $"photos/{id}-small.{extension}" : $"photos/{id}.{extension}";
+    private static string PhotoPath(Guid id, bool thumbnail, string extension) => BackupZip.PhotoPath(id, thumbnail, extension);
 }

@@ -37,11 +37,7 @@ public partial class GoldenVectors
     {
         Assert.NotEmpty(cases);
         Assert.Distinct(cases.Select(c => c.Name));
-        var root = new DirectoryInfo(AppContext.BaseDirectory);
-        while (root is not null && !File.Exists(Path.Combine(root.FullName, "Stikling.slnx")))
-            root = root.Parent;
-        Assert.NotNull(root);
-        var directory = Path.Combine(root.FullName, "tests", "golden-vectors");
+        var directory = GoldenVectorsDirectory();
         var path = Path.Combine(directory, file);
         var bytes = JsonSerializer.SerializeToUtf8Bytes(new { description, cases }, Format);
         byte[] expected = [.. bytes, (byte)'\n'];
@@ -55,5 +51,16 @@ public partial class GoldenVectors
         Assert.True(File.Exists(path) && File.ReadAllBytes(path).AsSpan().SequenceEqual(expected),
             $"tests/golden-vectors/{file} is missing or stale. Regenerate with " +
             "dotnet test tests/Stikling.Core.Tests --filter FullyQualifiedName~GoldenVectors --environment UPDATE_GOLDEN_VECTORS=1");
+    }
+
+    private static string GoldenVectorsDirectory()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root is not null && !File.Exists(Path.Combine(root.FullName, "Stikling.slnx")))
+            root = root.Parent;
+        Assert.NotNull(root);
+        var directory = Path.Combine(root.FullName, "tests", "golden-vectors");
+        Directory.CreateDirectory(directory);
+        return directory;
     }
 }

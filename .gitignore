@@ -485,6 +485,7 @@ $RECYCLE.BIN/
 # app's backup code. This keeps those folders in the repository.
 !src/Stikling.Core/Backup/
 !android/core/src/*/kotlin/app/stikling/core/backup/
+!android/storage/src/*/kotlin/app/stikling/storage/backup/
 
 # Screenshots captured for design reviews
 .impeccable/review/
