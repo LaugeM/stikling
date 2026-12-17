@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
+using Stikling.Api.Auth;
 using Stikling.Api.Data;
 using Stikling.Api.People;
 
@@ -8,7 +9,7 @@ namespace Stikling.Api.Collections;
 /// <summary>
 /// The policies for endpoints under <c>/collections/{collectionId}</c>. They check the caller's
 /// membership of that collection on every request, so a viewer can't change anything even with a
-/// modified app.
+/// modified app. They take the web app's session tokens and the Android app's access tokens.
 /// </summary>
 public static class CollectionPolicies
 {
@@ -25,11 +26,11 @@ public static class CollectionPolicies
     {
         services.AddScoped<IAuthorizationHandler, CollectionAccessHandler>();
         services.AddAuthorizationBuilder()
-            .AddPolicy(View, policy => policy.RequireAuthenticatedUser().AddRequirements(new CollectionAccessRequirement(CollectionRight.View)))
-            .AddPolicy(Help, policy => policy.RequireAuthenticatedUser().AddRequirements(new CollectionAccessRequirement(CollectionRight.Help)))
-            .AddPolicy(Edit, policy => policy.RequireAuthenticatedUser().AddRequirements(new CollectionAccessRequirement(CollectionRight.Edit)))
-            .AddPolicy(Manage, policy => policy.RequireAuthenticatedUser().AddRequirements(new CollectionAccessRequirement(CollectionRight.Manage)))
-            .AddPolicy(Own, policy => policy.RequireAuthenticatedUser().AddRequirements(new CollectionAccessRequirement(CollectionRight.Own)));
+            .AddPolicy(View, policy => policy.AddAuthenticationSchemes(ClerkAuthentication.AppSchemes).RequireAuthenticatedUser().AddRequirements(new CollectionAccessRequirement(CollectionRight.View)))
+            .AddPolicy(Help, policy => policy.AddAuthenticationSchemes(ClerkAuthentication.AppSchemes).RequireAuthenticatedUser().AddRequirements(new CollectionAccessRequirement(CollectionRight.Help)))
+            .AddPolicy(Edit, policy => policy.AddAuthenticationSchemes(ClerkAuthentication.AppSchemes).RequireAuthenticatedUser().AddRequirements(new CollectionAccessRequirement(CollectionRight.Edit)))
+            .AddPolicy(Manage, policy => policy.AddAuthenticationSchemes(ClerkAuthentication.AppSchemes).RequireAuthenticatedUser().AddRequirements(new CollectionAccessRequirement(CollectionRight.Manage)))
+            .AddPolicy(Own, policy => policy.AddAuthenticationSchemes(ClerkAuthentication.AppSchemes).RequireAuthenticatedUser().AddRequirements(new CollectionAccessRequirement(CollectionRight.Own)));
         return services;
     }
 

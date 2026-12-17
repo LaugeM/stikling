@@ -15,7 +15,7 @@ public static class SettingsEndpoints
     /// </summary>
     public static IEndpointRouteBuilder MapSettings(this IEndpointRouteBuilder app)
     {
-        var settings = app.MapGroup("/me/settings").RequireAuthorization().WithJsonBodyLimit(JsonBodyLimits.Record);
+        var settings = app.MapGroup("/me/settings").RequireAuthorization(ClerkAuthentication.SignedInPolicy).WithJsonBodyLimit(JsonBodyLimits.Record);
 
         settings.MapGet("", async (CurrentPerson current, StiklingDbContext db) =>
         {
