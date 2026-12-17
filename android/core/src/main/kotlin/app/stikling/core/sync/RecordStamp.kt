@@ -1,0 +1,83 @@
+package app.stikling.core.sync
+
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.UtcOffset
+import kotlinx.datetime.toInstant
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlin.time.Instant
+
+// System.Text.Json parses at most 64 nested objects/arrays by default.
+@OptIn(ExperimentalSerializationApi::class)
+internal val wireJson = Json { maxNestingDepth = 64 }
+
+internal fun String.recordObject(): JsonObject? =
+    try {
+        wireJson.parseToJsonElement(this) as? JsonObject
+    } catch (_: IllegalArgumentException) {
+        null
+    }
+
+internal val JsonElement?.string: String?
+    get() = (this as? JsonPrimitive)?.takeIf { it.isString }?.content
+
+internal fun JsonObject.hasValue(key: String) = this[key]?.let { it !== JsonNull } == true
+
+// Dashed lowercase GUIDs sort in Guid.CompareTo order, with unsigned components.
+private val dashedGuid = Regex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
+
+internal fun guid(text: String?): String? = text?.takeIf(dashedGuid::matches)?.lowercase()
+
+/** The three fields used to compare versions. No local or server record is rewritten. */
+data class RecordStamp(val id: String, val updatedAt: Instant, val deletedAt: Instant?) {
+    companion object {
+        fun read(raw: String): RecordStamp? = raw.recordObject()?.let(::read)
+
+        internal fun read(data: JsonObject): RecordStamp? {
+            val id = guid(data["id"].string) ?: return null
+            if (id == "00000000-0000-0000-0000-000000000000") return null
+            val updated = timestamp(data["updatedAt"].string) ?: return null
+            val deleted = if (data.hasValue("deletedAt")) timestamp(data["deletedAt"].string) ?: return null else null
+            return RecordStamp(id, updated, deleted)
+        }
+    }
+}
+
+private val dateTime = Regex(
+    """([0-9]{4}-[0-9]{2}-[0-9]{2})(?:T([0-9]{2}:[0-9]{2})(?::([0-9]{2})(?:\.([0-9]{0,16}))?)?(Z|[+-][0-9]{2}(?::[0-9]{2})?)?)?""",
+)
+private val earliest = Instant.parse("0001-01-01T00:00:00Z")
+private val latest = Instant.parse("9999-12-31T23:59:59.9999999Z")
+
+// DateTimeOffset has 100 ns ticks. A restore can move forward by just one tick.
+// TryGetDateTimeOffset reads up to 16 fractional digits but truncates after the seventh.
+internal fun timestamp(value: String?): Instant? {
+    val parts = dateTime.matchEntire(value ?: return null)?.groupValues ?: return null
+    if (parts[1].startsWith("0000") || value.endsWith('.')) return null
+    val time = parts[2].ifEmpty { "00:00" }
+    val seconds = parts[3].ifEmpty { "00" }
+    val fraction = parts[4].take(7).padEnd(7, '0')
+    val zone = parts[5]
+    return try {
+        val local = LocalDateTime.parse(parts[1] + "T" + time + ":" + seconds + "." + fraction)
+        val instant = when (zone) {
+            // Records from Stikling have an offset. Like DateTimeOffset, interpret a
+            // date or an older offset-less string in the local time zone.
+            "" -> local.toInstant(TimeZone.currentSystemDefault())
+            "Z" -> local.toInstant(UtcOffset.ZERO)
+            else -> {
+                val offset = UtcOffset.parse(if (zone.length == 3) zone + ":00" else zone)
+                if (offset.totalSeconds !in -50_400..50_400) return null
+                local.toInstant(offset)
+            }
+        }
+        instant.takeIf { it in earliest..latest }
+    } catch (_: IllegalArgumentException) {
+        null
+    }
+}
