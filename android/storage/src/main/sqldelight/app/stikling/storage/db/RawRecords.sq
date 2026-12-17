@@ -16,6 +16,40 @@ CREATE TABLE record_change (
     PRIMARY KEY (owner_key, space_id, kind, record_id)
 );
 
+CREATE TABLE sync_state (
+    owner_key TEXT NOT NULL,
+    space_id TEXT NOT NULL,
+    last_change INTEGER NOT NULL,
+    kinds TEXT NOT NULL,
+    PRIMARY KEY (owner_key, space_id)
+);
+
+CREATE TABLE collection_directory (
+    person_id TEXT NOT NULL PRIMARY KEY,
+    body TEXT NOT NULL
+);
+
+selectDirectory:
+SELECT body FROM collection_directory WHERE person_id = ?;
+
+putDirectory:
+INSERT OR REPLACE INTO collection_directory(person_id, body) VALUES (?, ?);
+
+selectState:
+SELECT last_change, kinds FROM sync_state WHERE owner_key = ? AND space_id = ?;
+
+putState:
+INSERT OR REPLACE INTO sync_state(owner_key, space_id, last_change, kinds) VALUES (?, ?, ?, ?);
+
+queueAll:
+INSERT OR REPLACE INTO record_change(owner_key, space_id, kind, record_id, mark)
+SELECT owner_key, space_id, kind, record_id, hex(randomblob(16))
+FROM raw_record WHERE owner_key = ? AND space_id = ?;
+
+selectMany:
+SELECT record_id, body FROM raw_record
+WHERE owner_key = :ownerKey AND space_id = :spaceId AND kind = :kind AND record_id IN :ids;
+
 selectRaw:
 SELECT body
 FROM raw_record

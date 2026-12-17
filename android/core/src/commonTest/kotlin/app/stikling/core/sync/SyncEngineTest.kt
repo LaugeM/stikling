@@ -1,0 +1,604 @@
+package app.stikling.core.sync
+
+import app.stikling.core.backup.BackupMerge
+import app.stikling.core.goldenVectors
+import app.stikling.core.storage.JsonEdit
+import app.stikling.core.storage.JsonStep
+import app.stikling.core.storage.PendingChange
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordKey
+import app.stikling.core.storage.RecordOwner as SpaceOwner
+import app.stikling.core.storage.RecordSpace
+import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.ServerCopy
+import app.stikling.core.storage.storedUpdatedAt
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.nanoseconds
+import kotlin.time.Instant
+
+private const val person = "abcdef00-1234-4567-89ab-000000000002"
+private val home = RecordSpace(SpaceOwner.Collection, "home")
+private val personal = RecordSpace(SpaceOwner.Person, person)
+private val now = Instant.parse("2026-12-01T10:00:00Z")
+private val zone = TimeZone.UTC
+private val synced = SyncState(0, SyncKinds.all.joinToString(","))
+
+private class Device : RecordStore {
+    val records = mutableMapOf<RecordKey, RawRecord>()
+    val marks = mutableMapOf<RecordKey, String>()
+    val states = mutableMapOf<RecordSpace, SyncState>()
+    val directories = mutableMapOf<String, CollectionDirectory>()
+    private var mark = 0
+    var beforeSave: suspend () -> Unit = {}
+    var beforeClear: suspend () -> Unit = {}
+
+    override suspend fun find(key: RecordKey) = records[key]
+    override suspend fun list(space: RecordSpace, kind: String) =
+        records.values.filter { it.key.space == space && it.key.kind == kind }.sortedBy { it.key.id }
+
+    override suspend fun findMany(space: RecordSpace, kind: String, ids: Collection<String>) =
+        ids.mapNotNull { find(RecordKey(space, kind, it)) }
+
+    override suspend fun edit(key: RecordKey, edits: List<JsonEdit>) =
+        find(key)?.edit(edits)?.also { saveLocal(listOf(it)) }
+
+    override suspend fun saveLocal(records: List<RawRecord>) {
+        for (record in records) {
+            this.records[record.key] = record
+            marks[record.key] = (++mark).toString()
+        }
+    }
+
+    override suspend fun saveFromServer(copies: List<ServerCopy>): Set<RecordKey> {
+        beforeSave()
+        return copies.mapNotNull { copy ->
+            val key = copy.record.key
+            if (storedUpdatedAt(find(key)) != copy.expectedUpdatedAt) return@mapNotNull null
+            records[key] = copy.record
+            marks.remove(key)
+            key
+        }.toSet()
+    }
+
+    override suspend fun pending(space: RecordSpace, kinds: Set<String>, max: Int, after: RecordKey?) =
+        marks.keys.filter { it.space == space && it.kind in kinds && (after == null || it.path > after.path) }
+            .sortedBy { it.path }.take(max).map { PendingChange(it, marks.getValue(it), records[it]) }
+
+    private val RecordKey.path get() = "$kind/$id"
+
+    override suspend fun markSent(sent: List<PendingChange>) {
+        beforeClear()
+        for (entry in sent) if (marks[entry.key] == entry.mark) marks.remove(entry.key)
+    }
+
+    override suspend fun queueAll(space: RecordSpace) {
+        records.keys.filter { it.space == space }.forEach { marks[it] = (++mark).toString() }
+    }
+
+    override suspend fun syncState(space: RecordSpace) = states[space]
+    override suspend fun saveSyncState(space: RecordSpace, state: SyncState) { states[space] = state }
+    override suspend fun directory(personId: String) = directories[personId]
+    override suspend fun saveDirectory(directory: CollectionDirectory) { directories[directory.personId] = directory }
+}
+
+private class Server : SyncServer {
+    var me = Me(person, listOf(Membership(home.id, "Home", CollectionRole.Editor)))
+    var settings: String? = null
+    var put: (String) -> String? = { settings = it; it }
+    val calls = mutableListOf<String>()
+    val batches = mutableListOf<List<SyncRecord>>()
+    val changes = mutableListOf<SyncRecord>()
+    var pageSize = SyncRules.BATCH_SIZE
+    var onPull: suspend (Long) -> PullResponse = { after ->
+        val records = changes.drop(after.toInt()).take(pageSize)
+        val next = after + records.size
+        PullResponse(records, next, more = next < changes.size, startOver = after > changes.size)
+    }
+    var onPush: suspend (List<SyncRecord>) -> PushResponse = { batch ->
+        changes += batch.map { it.copy(data = SyncRules.asStored(it.kind, it.data, zone), createdBy = person) }
+        PushResponse(emptyList(), emptyList())
+    }
+
+    override suspend fun getMe(): Me {
+        calls += "me"
+        return me
+    }
+
+    override suspend fun pull(collectionId: String, after: Long): PullResponse {
+        calls += "pull $collectionId $after"
+        return onPull(after)
+    }
+
+    override suspend fun push(collectionId: String, records: List<SyncRecord>): PushResponse {
+        calls += "push $collectionId"
+        batches += records
+        return onPush(records)
+    }
+
+    override suspend fun getSettings(): String? {
+        calls += "get settings"
+        return settings
+    }
+
+    override suspend fun putSettings(settings: String): String? {
+        calls += "put settings"
+        return put(settings)
+    }
+}
+
+class SyncEngineTest {
+    private val server = Server()
+    private val phone = Device()
+    private val other = Device()
+
+    private fun engine(device: Device = phone) = SyncEngine(device, server, zone) { now }
+
+    private suspend fun sync(device: Device = phone, role: CollectionRole = CollectionRole.Editor) =
+        engine(device).syncCollection(home.id, person, role)
+
+    private fun record(
+        n: Int = 1,
+        day: Int = 1,
+        name: String = "Fern",
+        kind: String = "plants",
+        space: RecordSpace = home,
+        extra: String = "",
+    ): RawRecord {
+        val id = "550e8400-e29b-41d4-a716-${n.toString().padStart(12, '0')}"
+        val date = "2026-11-0${day}T12:00:00Z"
+        return RawRecord.read(space, kind, """{"id":"$id","updatedAt":"$date","name":"$name"$extra}""")
+    }
+
+    private fun RawRecord.wire() = SyncRecord(key.kind, json)
+
+    private fun cases(name: String) = wireJson.parseToJsonElement(goldenVectors(name)).jsonObject
+        .getValue("cases").jsonArray.map { it.jsonObject }
+
+    @Test
+    fun returningDeletionVectorsPullOnceAndKeepTheWinningCopy() = runTest {
+        val vectors = cases("returning-deletion")
+        assertTrue(vectors.isNotEmpty())
+        for (row in vectors) {
+            val name = row["name"].string
+            val input = row.getValue("input").jsonObject
+            val expected = row.getValue("expected").jsonObject
+            val kind = input.getValue("kind").jsonPrimitive.content
+            val current = RawRecord.read(home, kind, input.getValue("current").toString())
+            val device = Device()
+            device.states[home] = synced
+            device.records[current.key] = current
+            server.changes.clear()
+            server.changes += SyncRecord(kind, input.getValue("incoming").toString())
+            assertEquals(expected.getValue("received").jsonPrimitive.int, sync(device).received, name)
+            assertEquals(expected["kept"], device.find(current.key)?.data, name)
+            assertTrue(device.marks.isEmpty(), name)
+        }
+        assertEquals(vectors.size, server.calls.size)
+    }
+
+    @Test
+    fun everyRoleVectorChecksPermissionAndWhatLeavesTheDevice() = runTest {
+        val vectors = cases("may-send")
+        assertTrue(vectors.isNotEmpty())
+        for (row in vectors) {
+            val input = row.getValue("input").jsonObject
+            val kind = input.getValue("kind").jsonPrimitive.content
+            val data = input.getValue("data")
+            val who = input.getValue("personId").jsonPrimitive.content
+            for (role in CollectionRole.entries) {
+                val name = "${row["name"]} $role"
+                val expected = row.getValue("expected").jsonObject.getValue(role.name).jsonPrimitive.boolean
+                val upload = SyncEngine.forPush(kind, data.toString(), who, role)
+                assertEquals(if (expected) SyncRecord(kind, data.toString()) else null, upload, name)
+                val device = Device()
+                server.changes.clear()
+                server.batches.clear()
+                server.settings = null
+                when {
+                    data !is JsonObject -> assertFailsWith<IllegalArgumentException>(name) {
+                        RawRecord.read(home, kind, data.toString())
+                    }
+                    kind == SyncKinds.SETTINGS -> {
+                        device.saveLocal(listOf(RawRecord.read(personal, kind, data.toString())))
+                        server.me = Me(who, listOf(Membership(home.id, "Home", role)))
+                        assertEquals(1, engine(device).syncAll().settings.sent, name)
+                        assertEquals(data.toString(), server.settings, name)
+                        assertTrue(server.batches.isEmpty(), name)
+                    }
+                    else -> {
+                        val record = RawRecord.read(home, kind, data.toString())
+                        device.saveLocal(listOf(record))
+                        val result = engine(device).syncCollection(home.id, who, role)
+                        val known = SyncKinds.isCollection(kind)
+                        assertEquals(if (known && expected) 1 else 0, result.sent, name)
+                        assertEquals(if (known && !expected) 1 else 0, result.dropped, name)
+                        assertEquals(!known, record.key in device.marks, name)
+                        assertEquals(known && expected, server.batches.isNotEmpty(), name)
+                        assertEquals(data, device.find(record.key)?.data, name)
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun firstSyncMergesExistingRecordsThenOnlyChangesTravel() = runTest {
+        val a = record()
+        val b = record(2)
+        phone.records[a.key] = a
+        other.records[b.key] = b
+        assertEquals(SyncResult(0, 1, 0), sync())
+        assertEquals(SyncResult(1, 1, 0), sync(other))
+        assertEquals(SyncResult(1, 0, 0), sync())
+        assertEquals(b.json, phone.find(b.key)?.json)
+        assertEquals(a.json, other.find(a.key)?.json)
+        assertEquals(SyncResult(0, 0, 0), sync())
+        val edited = record(day = 2)
+        other.saveLocal(listOf(edited))
+        assertEquals(1, sync(other).sent)
+        assertEquals(1, sync().received)
+        assertEquals(edited.json, phone.find(a.key)?.json)
+        assertTrue(phone.marks.isEmpty())
+    }
+
+    @Test
+    fun localEditBeatsThePreviousCopyEvenWhenTheClockIsFiveMinutesBehind() = runTest {
+        val previous = now + 5.minutes
+        val next = SyncRules.nextUpdatedAt(previous, now)
+        assertEquals(previous + 100.nanoseconds, next)
+        assertEquals(now, SyncRules.nextUpdatedAt(now - 5.minutes, now))
+        val plant = record()
+        fun at(stamp: Instant) = plant.edit(listOf(JsonEdit.Set(listOf(JsonStep.Field("updatedAt")), JsonPrimitive(stamp.toString()))))
+        server.changes += at(previous).wire()
+        phone.saveLocal(listOf(at(next)))
+        assertEquals(SyncResult(0, 1, 0), sync())
+        assertEquals(at(next).wire(), server.batches.single().single())
+    }
+
+    @Test
+    fun aLocalEditCanCorrectATimestampTooFarInTheFuture() = runTest {
+        val future = now + 365.days
+        val corrected = SyncRules.nextUpdatedAt(future, now)
+        assertEquals(now, corrected)
+        val plant = record()
+        val path = listOf(JsonStep.Field("updatedAt"))
+        phone.saveLocal(listOf(plant.edit(listOf(JsonEdit.Set(path, JsonPrimitive(future.toString()))))))
+        server.onPush = { batch ->
+            val problem = SyncRules.problem(batch.single().data, now, zone)
+            PushResponse(emptyList(), listOfNotNull(problem?.let { RefusedRecord(0, it) }))
+        }
+        assertEquals(1, sync().refused)
+        phone.edit(plant.key, listOf(JsonEdit.Set(path, JsonPrimitive(corrected.toString()))))
+        assertEquals(SyncResult(0, 1, 0), sync())
+        assertTrue(phone.marks.isEmpty())
+    }
+
+    @Test
+    fun newerOfflineEditWinsAndOlderOneGivesWayWithoutAPush() = runTest {
+        val newer = record(day = 3)
+        val older = record(day = 1)
+        server.changes += record(day = 2).wire()
+        phone.saveLocal(listOf(newer))
+        other.saveLocal(listOf(older))
+        assertEquals(SyncResult(0, 1, 0), sync())
+        assertEquals(SyncResult(1, 0, 0), sync(other))
+        assertEquals(newer.json, other.find(older.key)?.json)
+        assertTrue(other.marks.isEmpty())
+    }
+
+    @Test
+    fun pushAppliesANewerServerCopyAndCountsItAsReceived() = runTest {
+        val winner = record(day = 2)
+        phone.saveLocal(listOf(record()))
+        server.onPush = { PushResponse(listOf(winner.wire()), emptyList()) }
+        assertEquals(SyncResult(1, 1, 0), sync())
+        assertEquals(winner.json, phone.find(winner.key)?.json)
+        assertTrue(phone.marks.isEmpty())
+    }
+
+    @Test
+    fun deletionSpreadsStrippedAndBackupBringsItBackOnBothDevices() = runTest {
+        val plant = record()
+        phone.saveLocal(listOf(plant))
+        sync()
+        sync(other)
+        val at = JsonPrimitive("2026-11-02T12:00:00Z")
+        val deleted = phone.edit(plant.key, listOf(
+            JsonEdit.Set(listOf(JsonStep.Field("deletedAt")), at),
+            JsonEdit.Set(listOf(JsonStep.Field("updatedAt")), at),
+        ))!!
+        sync()
+        assertEquals(0, sync().received)
+        assertEquals(deleted.json, phone.find(plant.key)?.json)
+        assertEquals(1, sync(other).received)
+        val stripped = other.find(plant.key)!!.data
+        assertEquals(at, stripped["deletedAt"])
+        assertFalse("name" in stripped)
+        val restored = BackupMerge.merge(
+            listOf(deleted), listOf(plant), now,
+            { RecordStamp.read(it.json, zone)!! },
+            { value, stamp -> value.edit(listOf(JsonEdit.Set(listOf(JsonStep.Field("updatedAt")), JsonPrimitive(stamp.toString())))) },
+        )
+        phone.saveLocal(restored.toSave)
+        assertEquals(1, sync().sent)
+        assertEquals(1, sync(other).received)
+        assertEquals(restored.toSave.single().json, other.find(plant.key)?.json)
+    }
+
+    @Test
+    fun tiesConvergeAndEquivalentJsonDoesNotReplaceTheLocalText() = runTest {
+        val a = record(name = "Aloe")
+        val z = record(name = "Zamioculcas")
+        phone.saveLocal(listOf(a))
+        other.saveLocal(listOf(z))
+        sync()
+        sync(other)
+        sync()
+        assertEquals(z.json, phone.find(a.key)?.json)
+        assertEquals(z.json, other.find(a.key)?.json)
+        assertTrue(phone.marks.isEmpty() && other.marks.isEmpty())
+        val alternate = """{"name":"\u005Aamioculcas", "updatedAt":"2026-11-01T12:00:00Z", "id":"${a.key.id}"}"""
+        server.changes += SyncRecord("plants", alternate)
+        assertEquals(0, sync().received)
+        assertEquals(z.json, phone.find(a.key)?.json)
+    }
+
+    @Test
+    fun unknownNestedFieldsAndDuplicateKeysSurviveAnUneditedRoundTrip() = runTest {
+        val extra = ""","steps":[{"unknown":1,"unknown":2}],"ingredients":[{"quantity":1.00,"future":[null]}]"""
+        val records = listOf("soilMixes", "treatmentPlans", "files").map { record(kind = it, extra = extra) }
+        phone.saveLocal(records)
+        assertEquals(3, sync().sent)
+        assertEquals(3, sync(other).received)
+        for (record in records) assertEquals(record.json, other.find(record.key)?.json)
+    }
+
+    @Test
+    fun concurrentEditSurvivesPullAndIsSentInstead() = runTest {
+        val original = record()
+        val latest = record(day = 3)
+        phone.records[original.key] = original
+        server.changes += record(day = 2).wire()
+        phone.beforeSave = { phone.saveLocal(listOf(latest)) }
+        assertEquals(SyncResult(1, 1, 0), sync())
+        assertEquals(latest.wire(), server.batches.single().single())
+        assertEquals(latest.json, phone.find(original.key)?.json)
+    }
+
+    @Test
+    fun concurrentEditSurvivesBothAcknowledgementAndDrop() = runTest {
+        for (role in listOf(CollectionRole.Viewer, CollectionRole.Editor)) {
+            val device = Device()
+            val latest = record(day = 2)
+            device.saveLocal(listOf(record()))
+            device.beforeClear = { device.saveLocal(listOf(latest)) }
+            sync(device, role)
+            assertEquals(latest.key, device.marks.keys.single())
+            assertEquals(latest.json, device.find(latest.key)?.json)
+        }
+    }
+
+    @Test
+    fun pullPagesAdvanceEvenPastUnknownAndBrokenRecords() = runTest {
+        server.pageSize = 2
+        server.changes += SyncRecord("plants", "{}")
+        server.changes += record(kind = "future").wire()
+        server.changes += (1..5).map { record(it).wire() }
+        assertEquals(5, sync().received)
+        assertEquals(listOf("pull home 0", "pull home 2", "pull home 4", "pull home 6"), server.calls)
+        assertEquals(5, phone.records.size)
+        assertEquals(synced.copy(cursor = 7), phone.states[home])
+    }
+
+    @Test
+    fun changedKindsRestartThePullWithoutQueueingLocalRecords() = runTest {
+        val local = record()
+        phone.records[local.key] = local
+        phone.states[home] = SyncState(1, "plants,settings")
+        server.changes += record(2).wire()
+        assertEquals(SyncResult(1, 0, 0), sync())
+        assertEquals(synced.copy(cursor = 1), phone.states[home])
+    }
+
+    @Test
+    fun serverRollbackQueuesEverythingAndRestartsAtZero() = runTest {
+        phone.saveLocal(listOf(record()))
+        sync()
+        sync()
+        server.changes.clear()
+        server.calls.clear()
+        assertEquals(SyncResult(0, 1, 0), sync())
+        assertEquals(listOf("pull home 1", "pull home 0", "push home"), server.calls)
+        assertEquals(listOf(record().wire()), server.batches.last())
+    }
+
+    @Test
+    fun endlessPullStopsAtTheRoundLimitAndPushStillRuns() = runTest {
+        server.onPull = { PullResponse(emptyList(), it + 1, true) }
+        phone.saveLocal(listOf(record()))
+        assertEquals(1, sync().sent)
+        assertEquals(100L, phone.states[home]?.cursor)
+        assertEquals(101, server.calls.size)
+    }
+
+    @Test
+    fun aFailedPageIsFetchedAgainFromTheLastSavedCursor() = runTest {
+        server.pageSize = 1
+        server.changes += listOf(record().wire(), record(2).wire())
+        phone.beforeSave = { if (phone.records.isNotEmpty()) error("Write failed") }
+        assertFailsWith<IllegalStateException> { sync() }
+        assertEquals(1L, phone.states[home]?.cursor)
+        phone.beforeSave = {}
+        assertEquals(SyncResult(1, 0, 0), sync())
+        assertEquals(listOf("pull home 0", "pull home 1", "pull home 1"), server.calls)
+    }
+
+    @Test
+    fun aCollectionDoesNotImportOrPushPersonalSettings() = runTest {
+        val settings = record(kind = "settings")
+        server.changes += settings.wire()
+        phone.saveLocal(listOf(settings))
+        assertEquals(SyncResult(0, 0, 0), sync())
+        assertEquals(settings.key, phone.marks.keys.single())
+        assertTrue(server.batches.isEmpty())
+        assertNull(server.settings)
+        assertEquals(SyncResult(0, 0, 0), sync(other))
+        assertTrue(other.records.isEmpty())
+    }
+
+    @Test
+    fun cancellationStopsPaging() = runTest {
+        server.onPull = {
+            currentCoroutineContext().cancel()
+            PullResponse(emptyList(), it + 1, true)
+        }
+        assertFailsWith<CancellationException> { coroutineScope { sync() } }
+        assertEquals(1, server.calls.size)
+    }
+
+    @Test
+    fun fullBatchOfRefusalsDoesNotStarveLaterChangesOrRetryUntilNextSync() = runTest {
+        val records = (1..SyncRules.BATCH_SIZE + 5).map { record(it) }
+        phone.saveLocal(records)
+        server.onPush = { batch ->
+            val refused = if (server.batches.size == 1) batch.indices.map { RefusedRecord(it, "late") } else emptyList()
+            PushResponse(emptyList(), refused)
+        }
+        assertEquals(SyncResult(0, 5, 500), sync())
+        assertEquals(listOf(500, 5), server.batches.map { it.size })
+        assertEquals(records.take(500).map { it.key }.toSet(), phone.marks.keys)
+        assertEquals(SyncResult(0, 500, 0), sync())
+        assertTrue(phone.marks.isEmpty())
+    }
+
+    @Test
+    fun helperRefusalsDropOnlyThoseEntriesWithTheFirstReasonForEachIndex() = runTest {
+        val logs = (1..4).map { record(it, kind = "careLogs", extra = ""","createdBy":"$person"""") }
+        val plant = record()
+        phone.saveLocal(logs + plant)
+        server.onPush = {
+            PushResponse(emptyList(), listOf(
+                RefusedRecord(0, "A helper can't change this kind of record."),
+                RefusedRecord(0, "late"),
+                RefusedRecord(1, "Only the person who added it can change it."),
+                RefusedRecord(2, "late"),
+            ))
+        }
+        assertEquals(SyncResult(0, 1, 1, 3), sync(role = CollectionRole.Helper))
+        assertEquals(logs.map { it.wire() }, server.batches.single())
+        assertEquals(logs[2].key, phone.marks.keys.single())
+        assertEquals(5, phone.records.size)
+    }
+
+    @Test
+    fun creatorComesFromTheEnvelopeOnlyForHelperKinds() = runTest {
+        for (kind in HelperSync.kinds) {
+            val mine = record(kind = kind, extra = ""","kind":"Note","createdBy":"wrong"""")
+            server.changes += mine.wire().copy(createdBy = person)
+            server.changes += record(2, kind = kind, extra = ""","createdBy":"wrong"""").wire()
+        }
+        server.changes += record().wire()
+        sync(role = CollectionRole.Helper)
+        assertFalse("createdBy" in phone.find(record().key)!!.data)
+        for (kind in HelperSync.kinds) {
+            val (mine, unknown) = phone.list(home, kind)
+            assertEquals(person, mine.data["createdBy"].string)
+            assertEquals(JsonNull, unknown.data["createdBy"])
+            phone.edit(mine.key, listOf(JsonEdit.Set(listOf(JsonStep.Field("updatedAt")), JsonPrimitive(now.toString()))))
+        }
+        assertEquals(4, sync(role = CollectionRole.Helper).sent)
+    }
+
+    @Test
+    fun missingRecordIsClearedWithoutSendingOrDropping() = runTest {
+        phone.marks[record().key] = "old"
+        assertEquals(SyncResult(0, 0, 0), sync())
+        assertTrue(phone.marks.isEmpty())
+    }
+
+    @Test
+    fun settingsMergeAcrossDevicesAndRefusedSettingsStayPending() = runTest {
+        val dark = record(kind = "settings", space = personal, name = "Dark")
+        val light = record(kind = "settings", space = personal, name = "Light", day = 2)
+        phone.records[dark.key] = dark
+        server.put = { null }
+        assertEquals(SyncResult(0, 0, 1), engine().syncSettings(person))
+        assertEquals(dark.key, phone.marks.keys.single())
+        server.put = { server.settings = it; it }
+        assertEquals(SyncResult(0, 1, 0), engine().syncSettings(person))
+        other.saveLocal(listOf(light))
+        assertEquals(SyncResult(0, 1, 0), engine(other).syncSettings(person))
+        assertEquals(SyncResult(1, 0, 0), engine().syncSettings(person))
+        assertEquals(light.json, phone.find(dark.key)?.json)
+        assertTrue(server.batches.isEmpty())
+    }
+
+    @Test
+    fun putSettingsAppliesTheVersionTheServerKept() = runTest {
+        val winner = record(kind = "settings", space = personal, day = 2)
+        phone.saveLocal(listOf(record(kind = "settings", space = personal)))
+        server.put = { winner.json }
+        assertEquals(SyncResult(1, 1, 0), engine().syncSettings(person))
+        assertEquals(winner.json, phone.find(winner.key)?.json)
+        assertTrue(phone.marks.isEmpty())
+    }
+
+    @Test
+    fun allSyncsSettingsOnceThenCollectionsInServerOrderAndKeepsMissingOnesOffline() = runTest {
+        val office = RecordSpace(SpaceOwner.Collection, "office")
+        val old = RecordSpace(SpaceOwner.Collection, "old")
+        val removed = Membership(old.id, "Old", CollectionRole.Editor, true, true)
+        val helper = Membership(office.id, "Office", CollectionRole.Helper)
+        val viewer = Membership(home.id, "Home", CollectionRole.Viewer)
+        phone.saveDirectory(CollectionDirectory(person, listOf(removed)))
+        phone.states[old] = synced.copy(cursor = 77)
+        server.me = Me(person, listOf(helper, viewer), "Sam")
+        phone.saveLocal(listOf(record(space = old)))
+        val marks = phone.marks.toMap()
+        phone.saveLocal(listOf(record(space = personal, kind = "settings")))
+        phone.saveLocal(listOf(record(space = office, kind = "photos", extra = ""","createdBy":"$person"""")))
+        phone.saveLocal(listOf(record()))
+        server.onPush = { PushResponse(emptyList(), emptyList()) }
+        val result = engine().syncAll()
+        assertEquals(now, result.syncedAt)
+        assertEquals(listOf("me", "get settings", "put settings", "pull office 0", "push office", "pull home 0"), server.calls)
+        assertEquals(SyncResult(0, 1, 0), result.settings)
+        assertEquals(SyncResult(0, 1, 0), result.collections[office.id])
+        assertEquals(SyncResult(0, 0, 0, 1), result.collections[home.id])
+        assertEquals(marks, phone.marks)
+        assertEquals(77L, phone.states[old]?.cursor)
+        assertEquals(record(space = old).json, phone.find(marks.keys.single())?.json)
+        val gone = Membership(old.id, "Old", CollectionRole.Viewer, gone = true)
+        assertEquals(CollectionDirectory(person, listOf(helper, viewer, gone), "Sam"), phone.directory(person))
+        assertNull(phone.directory("other"))
+    }
+
+    @Test
+    fun errorDuringPushKeepsChangesForNextTime() = runTest {
+        phone.saveLocal(listOf(record()))
+        server.onPush = { throw SyncHttpException(403) }
+        assertFailsWith<SyncHttpException> { sync() }
+        assertEquals(record().key, phone.marks.keys.single())
+    }
+}
