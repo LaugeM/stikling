@@ -174,4 +174,22 @@ class RawRecordTest {
         assertNull(before.data["field"])
         assertEquals("known", edited.data.getValue("field").jsonObject.getValue("new").jsonPrimitive.content)
     }
+
+    @Test
+    fun equalityUsesTheKeyAndExactJsonText() {
+        val json = """{"id":"$id","name":"Fern"}"""
+        val record = RawRecord.read(collection, "plants", json)
+        val equal = RawRecord.read(collection, "plants", json)
+        val differentJson = RawRecord.read(
+            collection, "plants", """{"id":"$id", "name":"Fern"}""",
+        )
+        val differentKey = RawRecord.read(collection, "propagations", json)
+
+        assertEquals(record, equal)
+        assertEquals(record.hashCode(), equal.hashCode())
+        assertEquals(record.data, differentJson.data)
+        assertNotEquals(record, differentJson)
+        assertNotEquals(record, differentKey)
+        assertEquals("RawRecord(key=${record.key})", record.toString())
+    }
 }

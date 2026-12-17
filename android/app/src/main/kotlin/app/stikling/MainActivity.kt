@@ -9,11 +9,14 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
@@ -82,20 +85,12 @@ private fun StiklingApp(
         if (settingsOpen) settingsOpen = false else current = Tab.Today
     }
     Scaffold(
-        bottomBar = {
-            BottomNavigation(current) {
-                settingsOpen = false
-                current = it
-            }
-        },
-    ) { insets ->
-        Column(
-            modifier = Modifier.fillMaxSize().padding(insets),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
+        topBar = {
             Surface {
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                    Modifier.fillMaxWidth()
+                        .windowInsetsPadding(WindowInsets.statusBars)
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -111,6 +106,18 @@ private fun StiklingApp(
                     )
                 }
             }
+        },
+        bottomBar = {
+            BottomNavigation(current) {
+                settingsOpen = false
+                current = it
+            }
+        },
+    ) { insets ->
+        Column(
+            modifier = Modifier.fillMaxSize().padding(insets),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             HorizontalDivider()
             key(current) {
                 when {
