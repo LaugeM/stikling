@@ -48,11 +48,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Open the record store early, off the main thread, so it is ready when a screen asks.
+        lifecycleScope.launch { (application as StiklingApplication).records.open() }
         val appearance = DeviceAppearancePreferences(applicationContext)
         setContent {
             var systemColours by remember { mutableStateOf(appearance.systemColours) }

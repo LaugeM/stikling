@@ -1,6 +1,6 @@
 # Stikling for Android
 
-The debug app opens on Today. Plants and Propagate have empty pages. Settings under More can use system colours on Android 12 and later. This choice stays on the device and is off by default. The app has no records, account or sync yet.
+The debug app opens on Today. Plants and Propagate have empty pages. Settings under More can use system colours on Android 12 and later. This choice stays on the device and is off by default. The app opens its record store on the phone when it starts, but no screen writes records yet, and there is no account or sync yet.
 
 ## Build
 
@@ -33,6 +33,8 @@ Start an emulator or connect a phone with USB debugging enabled. Use Android 8.0
 - `:core` holds rules and unit tests in Kotlin Multiplatform, with the code in `commonMain` and a `jvm()` target that `:app` uses. It defines the `RecordStore` interface and holds no storage code. Keep it free of Android and JVM APIs.
 - `:core` syncs personal settings and collection records through a Ktor client supplied by the app.
 - `:storage` stores the records in SQLite through SQLDelight on the phone. It is a plain JVM module.
+- The app keeps one record store for the process in `StiklingApplication`, and opens it off the main thread. Records made with no account live in the main collection, `MainSpaces` in `:core`, as on the web they live in the main database.
+- Phones keep the SQLite file, so every change to `RawRecords.sq` after version 1 needs a migration next to it: `1.sqm` takes a database from version 1 to 2, `2.sqm` from 2 to 3, and so on. Then run `./gradlew :storage:generateMainRecordDatabaseSchema` and commit the new `<version>.db` in `storage/src/main/sqldelight/databases`. `:storage:test` runs `verifySqlDelightMigration`, which fails when the migrations don't give the current schema.
 - `:storage-contract` holds the in-memory `RecordStore` and the contract tests every `RecordStore` passes.
 - `:app` holds the Compose screens, theme and Android resources. English strings live in `res/values/strings.xml` and Danish in `res/values-da/strings.xml` under `app/src/main`.
 - [The version catalog](gradle/libs.versions.toml) lists the plugins and libraries. Use open source dependencies from Google Maven or Maven Central.
