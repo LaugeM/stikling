@@ -23,7 +23,7 @@ public static class NotificationEndpoints
                 ? Results.Ok(new { publicKey = options.Value.VapidPublicKey })
                 : Results.NotFound());
 
-        var notifications = app.MapGroup("/me/notifications").RequireAuthorization().WithJsonBodyLimit(JsonBodyLimits.Medium);
+        var notifications = app.MapGroup("/me/notifications").RequireAuthorization(ClerkAuthentication.SignedInPolicy).WithJsonBodyLimit(JsonBodyLimits.Medium);
 
         // Without keys nothing could be sent, so there is nothing to save either
         notifications.AddEndpointFilter(async (context, next) =>

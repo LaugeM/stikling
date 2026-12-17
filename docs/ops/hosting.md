@@ -14,6 +14,8 @@ Nothing has a password. The API signs in to the database and storage as its own 
 
 Sign-in goes through Clerk's production instance on `clerk.stikling.app`, with Google, Facebook and Discord set up with our own credentials from Google Cloud, Meta for Developers and Discord's developer portal. The free Clerk plan allows three social sign-ins.
 
+The Android app signs in through the OAuth application "Stikling for Android" in the same instance, a public client with the redirect `https://stikling.app/auth/android-callback`. Its client id is `clerkAndroidClientId` in `infra/main.bicepparam`, which the API gets as `Clerk__AndroidClientId`. The API only takes the app's access tokens when they were issued to that client (see [api.md](../dev/api.md)), so a new OAuth application for the app means changing it there and deploying the Bicep.
+
 ## The cost stop
 
 A budget can only send emails, and when the Azure for Students credit runs out, the whole subscription is switched off. So `infra/cost-stop.bicep` stops the API when the month's budget is spent. The app keeps working on each device, and changes wait there until the API is back. At 02:00 UTC on the 1st of each month, a second Logic App starts the API again if it is stopped, which also undoes a stop made by hand. An API that is starting, updating or failed is left alone.
