@@ -1,0 +1,392 @@
+package app.stikling.storage.contract
+
+import app.stikling.core.storage.JsonEdit
+import app.stikling.core.storage.JsonStep
+import app.stikling.core.storage.PendingChange
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordKey
+import app.stikling.core.storage.RecordOwner
+import app.stikling.core.storage.RecordSpace
+import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.ServerCopy
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/**
+ * The tests every [RecordStore] passes. Each implementation has a test class that
+ * extends this one and supplies a fresh store per test.
+ */
+abstract class RecordStoreContract {
+
+    protected abstract fun newStore(): RecordStore
+
+    private val collection = RecordSpace(RecordOwner.Collection, "local")
+    private val otherCollection = RecordSpace(RecordOwner.Collection, "elsewhere")
+    private val person = RecordSpace(RecordOwner.Person, "local")
+
+    private val firstId = "550e8400-e29b-41d4-a716-446655440000"
+    private val secondId = "550e8400-e29b-41d4-a716-446655440001"
+    private val thirdId = "550e8400-e29b-41d4-a716-446655440002"
+
+    private fun record(
+        space: RecordSpace,
+        kind: String = "plants",
+        id: String = firstId,
+        extra: String = "",
+    ) = RawRecord.read(space, kind, """{"id":"$id","future":{"keep":true}$extra}""")
+
+    /** saveLocal takes one space per call, so a test saves its records space by space. */
+    private suspend fun RecordStore.saveAll(records: List<RawRecord>) {
+        records.groupBy { it.key.space }.values.forEach { saveLocal(it) }
+    }
+
+    private fun set(field: String, value: String) =
+        JsonEdit.Set(listOf(JsonStep.Field(field)), JsonPrimitive(value))
+
+    @Test
+    fun findAndListReturnStoredRecordsVerbatim() = runTest {
+        val store = newStore()
+        val big = RawRecord.read(
+            collection,
+            "plants",
+            """{"id":"$firstId","big":123456789012345678901234567890,"nested":{"unknown":[1,{"x":null}]}}""",
+        )
+        val tombstone = record(collection, id = secondId, extra = """, "deletedAt": "2026-03-16T18:24:09Z" """)
+        val upperCaseKind = record(collection, kind = "Plants")
+        val unknownKind = record(collection, kind = "futureKind")
+        val elsewhere = record(otherCollection)
+        val personal = record(person, kind = "settings")
+        store.saveAll(listOf(big, tombstone, upperCaseKind, unknownKind, elsewhere, personal))
+
+        assertEquals(big.json, store.find(big.key)?.json)
+        assertEquals(upperCaseKind.json, store.find(big.key.copy(kind = "Plants"))?.json)
+        assertNull(store.find(big.key.copy(kind = "Plant")))
+        assertEquals(listOf(big.key, tombstone.key), store.list(collection, "plants").map { it.key })
+        assertEquals(big.json, store.list(collection, "plants").first().json)
+        assertEquals(tombstone.json, store.list(collection, "plants").last().json)
+        assertEquals(listOf(upperCaseKind.key), store.list(collection, "Plants").map { it.key })
+        assertEquals(listOf(unknownKind.key), store.list(collection, "futureKind").map { it.key })
+        assertEquals(listOf(elsewhere.key), store.list(otherCollection, "plants").map { it.key })
+        assertEquals(listOf(personal.key), store.list(person, "settings").map { it.key })
+        assertNull(store.find(record(person).key))
+        assertEquals(emptyList(), store.list(person, "plants"))
+    }
+
+    @Test
+    fun editOfAMissingRecordReturnsNullAndAddsNoEntry() = runTest {
+        val store = newStore()
+        val key = record(collection).key
+        assertNull(store.edit(key, listOf(set("nickname", "Fern"))))
+        assertNull(store.find(key))
+        assertEquals(emptyList(), store.pending(collection, setOf("plants"), 10, null))
+    }
+
+    @Test
+    fun editThatChangesNothingWritesNothingAndKeepsTheMark() = runTest {
+        val store = newStore()
+        val original = record(collection)
+        store.saveLocal(listOf(original))
+        val before = store.pending(collection, setOf("plants"), 10, null).single()
+
+        val result = store.edit(original.key, listOf(JsonEdit.Remove(listOf(JsonStep.Field("absent")))))
+
+        assertEquals(original.json, result?.json)
+        assertEquals(original.json, store.find(original.key)?.json)
+        val after = store.pending(collection, setOf("plants"), 10, null).single()
+        assertEquals(before.mark, after.mark)
+    }
+
+    @Test
+    fun editThatThrowsKeepsTheRecordAndTheChangeList() = runTest {
+        val store = newStore()
+        val original = record(collection)
+        store.saveLocal(listOf(original))
+        val before = store.pending(collection, setOf("plants"), 10, null).single()
+
+        assertFailsWith<IllegalArgumentException> {
+            store.edit(
+                original.key,
+                listOf(
+                    set("nickname", "New"),
+                    JsonEdit.Set(listOf(JsonStep.Field("unknownParent"), JsonStep.Field("child")), JsonPrimitive("new")),
+                ),
+            )
+        }
+
+        assertEquals(original.json, store.find(original.key)?.json)
+        val after = store.pending(collection, setOf("plants"), 10, null).single()
+        assertEquals(before.mark, after.mark)
+    }
+
+    @Test
+    fun editStoresReturnsAndListsTheNewRecord() = runTest {
+        val store = newStore()
+        val original = record(collection)
+        store.saveLocal(listOf(original))
+        val oldMark = store.pending(collection, setOf("plants"), 10, null).single().mark
+
+        val changed = store.edit(original.key, listOf(set("nickname", "Fern")))
+
+        assertEquals("Fern", changed?.data?.get("nickname")?.jsonPrimitive?.content)
+        assertEquals(changed?.json, store.find(original.key)?.json)
+        val pending = store.pending(collection, setOf("plants"), 10, null).single()
+        assertEquals(changed?.key, pending.key)
+        assertEquals(changed?.json, pending.record?.json)
+        assertNotEquals(oldMark, pending.mark)
+    }
+
+    @Test
+    fun saveLocalPutsEveryRecordOnTheChangeListWithAFreshMark() = runTest {
+        val store = newStore()
+        val first = record(collection, id = firstId)
+        val second = record(collection, id = secondId)
+        store.saveLocal(listOf(first, second))
+
+        val pending = store.pending(collection, setOf("plants"), 10, null)
+        assertEquals(listOf(first.key, second.key), pending.map { it.key })
+        assertTrue(pending.all { it.mark.isNotBlank() })
+        assertEquals(first.json, pending[0].record?.json)
+
+        store.saveLocal(listOf(record(collection, id = firstId, extra = """, "nickname": "x" """)))
+        val again = store.pending(collection, setOf("plants"), 10, null)
+        assertEquals(2, again.size)
+        assertNotEquals(pending[0].mark, again.single { it.key == first.key }.mark)
+        assertEquals(pending[1].mark, again.single { it.key == second.key }.mark)
+    }
+
+    @Test
+    fun saveLocalAcrossTwoSpacesThrowsAndKeepsRecordsAndChangeList() = runTest {
+        val store = newStore()
+        val before = record(collection)
+        store.saveLocal(listOf(before))
+        val pendingBefore = store.pending(collection, setOf("plants"), 10, null).map { it.key to it.mark }
+
+        val extra = record(collection, id = secondId)
+        val personal = record(person)
+        assertFailsWith<IllegalArgumentException> { store.saveLocal(listOf(extra, personal)) }
+
+        assertEquals(before.json, store.find(before.key)?.json)
+        assertNull(store.find(extra.key))
+        assertNull(store.find(personal.key))
+        assertEquals(pendingBefore, store.pending(collection, setOf("plants"), 10, null).map { it.key to it.mark })
+        assertEquals(emptyList(), store.pending(person, setOf("plants"), 10, null))
+    }
+
+    @Test
+    fun saveFromServerWritesACopyWhoseExpectedTextMatchesAndTakesItOffTheList() = runTest {
+        val store = newStore()
+        val stored = record(collection, extra = """, "updatedAt": "2026-03-16T18:24:09Z" """)
+        store.saveLocal(listOf(stored))
+        assertEquals(1, store.pending(collection, setOf("plants"), 10, null).size)
+
+        val pulled = record(collection, extra = """, "updatedAt": "2026-03-17T09:00:00Z", "name": "new" """)
+        val written = store.saveFromServer(listOf(ServerCopy(pulled, "2026-03-16T18:24:09Z")))
+
+        assertEquals(setOf(stored.key), written)
+        assertEquals(pulled.json, store.find(stored.key)?.json)
+        assertEquals(emptyList(), store.pending(collection, setOf("plants"), 10, null))
+    }
+
+    @Test
+    fun saveFromServerSkipsACopyWhoseExpectedTextDiffers() = runTest {
+        val store = newStore()
+        val stored = record(collection, extra = """, "updatedAt": "2026-03-16T18:24:09Z" """)
+        store.saveLocal(listOf(stored))
+        val before = store.pending(collection, setOf("plants"), 10, null).single()
+
+        // The same instant spelled with milliseconds is still a different text.
+        val pulled = record(collection, extra = """, "updatedAt": "2026-03-17T09:00:00Z" """)
+        val written = store.saveFromServer(listOf(ServerCopy(pulled, "2026-03-16T18:24:09.000Z")))
+
+        assertEquals(emptySet(), written)
+        assertEquals(stored.json, store.find(stored.key)?.json)
+        val after = store.pending(collection, setOf("plants"), 10, null).single()
+        assertEquals(before.mark, after.mark)
+    }
+
+    @Test
+    fun saveFromServerWritesIntoAMissingRecordOnlyWhenExpectedIsNull() = runTest {
+        val store = newStore()
+        val pulled = record(collection, extra = """, "updatedAt": "2026-03-17T09:00:00Z" """)
+        assertEquals(setOf(pulled.key), store.saveFromServer(listOf(ServerCopy(pulled, null))))
+        assertEquals(pulled.json, store.find(pulled.key)?.json)
+        assertEquals(emptyList(), store.pending(collection, setOf("plants"), 10, null))
+
+        // A stored record is not missing, so a null expectation no longer matches it.
+        val other = record(collection, id = secondId, extra = """, "updatedAt": "2026-03-16T18:24:09Z" """)
+        store.saveLocal(listOf(other))
+        val replacement = record(collection, id = secondId, extra = """, "updatedAt": "2026-03-18T00:00:00Z" """)
+        assertEquals(emptySet(), store.saveFromServer(listOf(ServerCopy(replacement, null))))
+        assertEquals(other.json, store.find(other.key)?.json)
+        assertEquals(1, store.pending(collection, setOf("plants"), 10, null).size)
+    }
+
+    @Test
+    fun saveFromServerTreatsMissingNullAndNonStringUpdatedAtAsTheContractSays() = runTest {
+        val store = newStore()
+        val noField = record(collection, id = firstId)
+        val nullField = record(collection, id = secondId, extra = """, "updatedAt": null """)
+        val numberField = record(collection, id = thirdId, extra = """, "updatedAt": 1710000000 """)
+        store.saveLocal(listOf(noField, nullField, numberField))
+
+        // A missing field and a JSON null both count as null, so a null expectation writes them.
+        assertEquals(
+            setOf(noField.key, nullField.key),
+            store.saveFromServer(
+                listOf(
+                    ServerCopy(record(collection, id = firstId, extra = """, "updatedAt": "2026-03-17T09:00:00Z" """), null),
+                    ServerCopy(record(collection, id = secondId, extra = """, "updatedAt": "2026-03-17T09:00:00Z" """), null),
+                ),
+            ),
+        )
+
+        // A non-string updatedAt never matches, neither null nor its own text.
+        val replacement = record(collection, id = thirdId, extra = """, "updatedAt": "2026-03-17T09:00:00Z" """)
+        assertEquals(emptySet(), store.saveFromServer(listOf(ServerCopy(replacement, null))))
+        assertEquals(emptySet(), store.saveFromServer(listOf(ServerCopy(replacement, "1710000000"))))
+        assertEquals(numberField.json, store.find(numberField.key)?.json)
+    }
+
+    @Test
+    fun saveFromServerLetsALaterCopySeeAnEarlierWriteInTheSameCall() = runTest {
+        val store = newStore()
+        val first = record(collection, extra = """, "updatedAt": "2026-03-16T18:24:09Z" """)
+        val second = record(collection, extra = """, "updatedAt": "2026-03-17T09:00:00Z" """)
+
+        val written = store.saveFromServer(
+            listOf(
+                ServerCopy(first, null),
+                ServerCopy(second, "2026-03-16T18:24:09Z"),
+            ),
+        )
+
+        assertEquals(setOf(first.key), written)
+        assertEquals(second.json, store.find(first.key)?.json)
+    }
+
+    @Test
+    fun saveFromServerAcrossTwoSpacesThrowsAndWritesNothing() = runTest {
+        val store = newStore()
+        val before = record(collection)
+        store.saveLocal(listOf(before))
+        assertEquals(emptySet<RecordKey>(), store.saveFromServer(emptyList()))
+
+        assertFailsWith<IllegalArgumentException> {
+            store.saveFromServer(
+                listOf(
+                    ServerCopy(record(collection, id = secondId), null),
+                    ServerCopy(record(person), null),
+                ),
+            )
+        }
+
+        assertEquals(before.json, store.find(before.key)?.json)
+        assertNull(store.find(record(collection, id = secondId).key))
+        assertNull(store.find(record(person).key))
+        assertEquals(1, store.pending(collection, setOf("plants"), 10, null).size)
+    }
+
+    @Test
+    fun pendingReturnsOnlyTheAskedSpaceAndKindsInKeyOrderWithMaxAndAfter() = runTest {
+        val store = newStore()
+        val plantA = record(collection, kind = "plants", id = firstId)
+        val plantB = record(collection, kind = "plants", id = secondId)
+        val setting = record(collection, kind = "settings", id = firstId)
+        val elsewhere = record(otherCollection, kind = "plants", id = firstId)
+        val personal = record(person, kind = "plants", id = firstId)
+        store.saveAll(listOf(plantA, plantB, setting, elsewhere, personal))
+
+        // Only the asked space and kinds, ordered by kind then id, each with the record as it is now.
+        val all = store.pending(collection, setOf("plants", "settings"), 10, null)
+        assertEquals(listOf(plantA.key, plantB.key, setting.key), all.map { it.key })
+        assertEquals(plantA.json, all.single { it.key == plantA.key }.record?.json)
+        assertEquals(listOf(plantA.key, plantB.key), store.pending(collection, setOf("plants"), 10, null).map { it.key })
+        assertEquals(emptyList<PendingChange>(), store.pending(person, setOf("settings"), 10, null))
+
+        // max limits the entries, and a max of zero or less returns nothing.
+        assertEquals(listOf(plantA.key), store.pending(collection, setOf("plants", "settings"), 1, null).map { it.key })
+        assertEquals(emptyList<PendingChange>(), store.pending(collection, setOf("plants"), 0, null))
+        assertEquals(emptyList<PendingChange>(), store.pending(collection, setOf("plants"), -1, null))
+
+        // after is strictly after in kind/id order, and its kind may be one that is not returned.
+        assertEquals(listOf(plantB.key), store.pending(collection, setOf("plants"), 10, plantA.key).map { it.key })
+        assertEquals(emptyList<PendingChange>(), store.pending(collection, setOf("plants"), 10, plantB.key))
+        assertEquals(listOf(setting.key), store.pending(collection, setOf("settings"), 10, plantA.key).map { it.key })
+        assertEquals(emptyList<PendingChange>(), store.pending(collection, setOf("settings"), 10, setting.key))
+
+        // The record is the current one.
+        store.edit(plantA.key, listOf(set("nickname", "Fern")))
+        val edited = store.pending(collection, setOf("plants"), 10, null).single { it.key == plantA.key }
+        assertEquals("Fern", edited.record?.data?.get("nickname")?.jsonPrimitive?.content)
+
+        // An after key from another space is refused.
+        assertFailsWith<IllegalArgumentException> {
+            store.pending(collection, setOf("plants"), 10, elsewhere.key)
+        }
+    }
+
+    @Test
+    fun markSentRemovesEntriesWhoseMarkStillMatches() = runTest {
+        val store = newStore()
+        val original = record(collection)
+        store.saveLocal(listOf(original))
+        val sent = store.pending(collection, setOf("plants"), 10, null).single()
+
+        // The record changed again after it was read, so its mark no longer matches.
+        store.edit(original.key, listOf(set("nickname", "Fern")))
+        store.markSent(listOf(sent))
+        val still = store.pending(collection, setOf("plants"), 10, null)
+        assertEquals(1, still.size)
+        assertNotEquals(sent.mark, still[0].mark)
+
+        store.markSent(listOf(still[0]))
+        assertEquals(emptyList(), store.pending(collection, setOf("plants"), 10, null))
+
+        // A mark that does not match removes nothing.
+        val second = record(collection, id = secondId)
+        store.saveLocal(listOf(second))
+        val entry = store.pending(collection, setOf("plants"), 10, null).single { it.key == second.key }
+        store.markSent(listOf(entry.copy(mark = "some-other-mark")))
+        assertEquals(1, store.pending(collection, setOf("plants"), 10, null).count { it.key == second.key })
+
+        // Entries from two spaces in one call are refused and remove nothing.
+        val personal = record(person)
+        store.saveLocal(listOf(personal))
+        assertFailsWith<IllegalArgumentException> {
+            store.markSent(listOf(entry, store.pending(person, setOf("plants"), 10, null).single()))
+        }
+        assertEquals(1, store.pending(collection, setOf("plants"), 10, null).count { it.key == second.key })
+        assertEquals(1, store.pending(person, setOf("plants"), 10, null).size)
+    }
+
+    @Test
+    fun concurrentEditsOnTheSameRecordBothLand() = runTest {
+        val store = newStore()
+        val original = record(collection)
+        store.saveLocal(listOf(original))
+
+        val first = async { store.edit(original.key, listOf(set("nickname", "Fern"))) }
+        val second = async {
+            store.edit(
+                original.key,
+                listOf(JsonEdit.Set(listOf(JsonStep.Field("future"), JsonStep.Field("count")), JsonPrimitive(2))),
+            )
+        }
+
+        assertTrue(listOf(first, second).awaitAll().all { it != null })
+        val final = store.find(original.key)!!.data
+        assertEquals(JsonPrimitive("Fern"), final["nickname"])
+        assertEquals(JsonPrimitive(2), final["future"]?.jsonObject?.get("count"))
+        assertEquals(JsonPrimitive(true), final["future"]?.jsonObject?.get("keep"))
+    }
+}
