@@ -7,8 +7,12 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.UtcOffset
+import kotlinx.datetime.asTimeZone
 
 class SyncRulesTest {
+    private val zone = TimeZone.UTC
     private val id = "a0000000-0000-0000-0000-000000000001"
     private val other = "70000000-0000-0000-0000-000000000002"
     private val time = "2026-11-01T12:00:00.1234567Z"
@@ -20,10 +24,23 @@ class SyncRulesTest {
     @Test
     fun stampsKeepDotNetTicksAndNormaliseGuids() {
         val raw = record("2026-11-01T13:00:00.1234567999999999+01:00").replace(id, id.uppercase())
-        assertEquals(RecordStamp(id, now, null), RecordStamp.read(raw))
-        assertEquals(Instant.parse("2026-11-01T12:00:00Z"), timestamp("2026-11-01T13:00+01"))
-        assertTrue(SyncRules.replaces(record("2026-11-01T12:00:00.1234568Z", "0"), record(data = "9")))
-        assertFalse(SyncRules.replaces(record("2026-11-01T12:00:00.1234566Z", "9"), record(data = "0")))
+        assertEquals(RecordStamp(id, now, null), RecordStamp.read(raw, zone))
+        assertEquals(Instant.parse("2026-11-01T12:00:00Z"), timestamp("2026-11-01T13:00+01", zone))
+        assertTrue(SyncRules.replaces(record("2026-11-01T12:00:00.1234568Z", "0"), record(data = "9"), zone))
+        assertFalse(SyncRules.replaces(record("2026-11-01T12:00:00.1234566Z", "9"), record(data = "0"), zone))
+    }
+
+    @Test
+    fun readsATimeWithoutAnOffsetInTheGivenZone() {
+        val east = UtcOffset(hours = 2).asTimeZone()
+        assertEquals(Instant.parse("2026-11-01T12:00:00Z"), timestamp("2026-11-01T12:00:00", zone))
+        assertEquals(Instant.parse("2026-11-01T10:00:00Z"), timestamp("2026-11-01T12:00:00", east))
+        assertEquals(Instant.parse("2026-06-30T22:00:00Z"), timestamp("2026-07-01", east))
+        assertEquals(Instant.parse("2026-11-01T12:00:00Z"), timestamp("2026-11-01T12:00:00Z", east))
+        val later = record("2026-11-01T12:30:00")
+        val earlier = record("2026-11-01T12:00:00Z")
+        assertTrue(SyncRules.replaces(later, earlier, zone))
+        assertFalse(SyncRules.replaces(later, earlier, east))
     }
 
     @Test
@@ -32,33 +49,33 @@ class SyncRulesTest {
             "0000-01-01T00:00:00Z", "0001-01-01T00:00:00+01:00", "9999-12-31T23:59:59-01:00",
             "2026-11-01T12:00:00.", "2026-11-01T12:00:00+13:60", "2026-02-29", "2026-11-01T24:00:00Z", "2026-11-01T12:00:60Z", "2026-11-01T12:00+14:01",
             "2026-11-01T12:00:00.12345678901234567Z", "2026-11-01 12:00:00Z", "2026-11-01T12:00:00z",
-        )) assertNull(RecordStamp.read(record(invalid)), invalid)
+        )) assertNull(RecordStamp.read(record(invalid), zone), invalid)
         for (invalid in listOf(
             "{", "null", "[]", "{}", record().replace(id, id.replace("-", "")), record().replace(id, "{$id}"),
             record().replace(id, "00000000-0000-0000-0000-000000000000"), record().replace("updatedAt", "UpdatedAt"),
             record().replace(""""data":null""", """"deletedAt":42"""),
-        )) assertNull(RecordStamp.read(invalid), invalid)
-        assertNotNull(RecordStamp.read(record("2024-02-29T12:00:00+14:00")))
-        assertNotNull(RecordStamp.read(record("2026-11-01T12:00:00.Z")))
+        )) assertNull(RecordStamp.read(invalid, zone), invalid)
+        assertNotNull(RecordStamp.read(record("2024-02-29T12:00:00+14:00"), zone))
+        assertNotNull(RecordStamp.read(record("2026-11-01T12:00:00.Z"), zone))
     }
 
     @Test
     fun recordDepthIncludesTheRootObject() {
         fun nested(count: Int) = record(data = "[".repeat(count) + "0" + "]".repeat(count))
-        assertNotNull(RecordStamp.read(nested(63)))
-        assertNull(RecordStamp.read(nested(64)))
+        assertNotNull(RecordStamp.read(nested(63), zone))
+        assertNull(RecordStamp.read(nested(64), zone))
     }
 
     @Test
     fun tiesUseTheCanonicalJsonNotTheDecodedNumberOrTheRawOrder() {
         val first = record(data = """[{"b":"\u0065","a":0,"a":1},true,null]""")
         val second = record(data = """[ { "a" : 1, "b" : "e" }, true, null ]""")
-        assertFalse(SyncRules.replaces(first, second))
-        assertFalse(SyncRules.replaces(second, first))
-        assertTrue(SyncRules.replaces(record(data = "9"), record(data = "10")))
-        assertTrue(SyncRules.replaces(record(data = "[2,1]"), record(data = "[1,2]")))
-        assertTrue(SyncRules.replaces(record(data = "1.0"), record(data = "1")))
-        assertTrue(SyncRules.replaces(record("2026-11-01T13:00:00.1234567+01:00"), record()))
+        assertFalse(SyncRules.replaces(first, second, zone))
+        assertFalse(SyncRules.replaces(second, first, zone))
+        assertTrue(SyncRules.replaces(record(data = "9"), record(data = "10"), zone))
+        assertTrue(SyncRules.replaces(record(data = "[2,1]"), record(data = "[1,2]"), zone))
+        assertTrue(SyncRules.replaces(record(data = "1.0"), record(data = "1"), zone))
+        assertTrue(SyncRules.replaces(record("2026-11-01T13:00:00.1234567+01:00"), record(), zone))
     }
 
     @Test
@@ -73,21 +90,21 @@ class SyncRulesTest {
     @Test
     fun limitsCountUtf16UnitsAndAllowExactlyOneDayAhead() {
         assertEquals(500, SyncRules.BATCH_SIZE)
-        assertNull(SyncRules.problem(record("2026-11-02T12:00:00.1234567Z"), now))
+        assertNull(SyncRules.problem(record("2026-11-02T12:00:00.1234567Z"), now, zone))
         assertEquals(
             "The record was changed in the future. Check the date and time on the device.",
-            SyncRules.problem(record("2026-11-02T12:00:00.1234568Z"), now),
+            SyncRules.problem(record("2026-11-02T12:00:00.1234568Z"), now, zone),
         )
         val small = record(data = "\"🚲\"")
         val exact = small.replace("🚲", "🚲" + "x".repeat(100_000 - small.length))
-        assertNull(SyncRules.problem("\n $exact\t", now))
+        assertNull(SyncRules.problem("\n $exact\t", now, zone))
         assertEquals(
             "A record can be at most 100000 characters of JSON.",
-            SyncRules.problem(exact.replace("🚲", "🚲x"), now),
+            SyncRules.problem(exact.replace("🚲", "🚲x"), now, zone),
         )
         assertEquals(
             "A record needs to be an object with an id and an updatedAt.",
-            SyncRules.problem(exact.replace("updatedAt", "UpdatedAtX"), now),
+            SyncRules.problem(exact.replace("updatedAt", "UpdatedAtX"), now, zone),
         )
     }
 
@@ -96,31 +113,31 @@ class SyncRulesTest {
         val deleted = """{"id":"$id","createdAt":null,"updatedAt":"$time","deletedAt":"$time","name":"Fern","mergedIntoId":"$other"}"""
         val expected = """{"id":"$id","updatedAt":"$time","deletedAt":"$time"}"""
         for (kind in listOf("plants", "Places", "anything")) {
-            assertEquals(expected, SyncRules.asStored(kind, deleted))
+            assertEquals(expected, SyncRules.asStored(kind, deleted, zone))
         }
         for (kind in listOf("places", "sellers")) {
-            assertEquals(deleted, SyncRules.asStored(kind, deleted))
-            assertEquals(expected, SyncRules.asStored(kind, deleted.replace("\"$other\"", "null")))
+            assertEquals(deleted, SyncRules.asStored(kind, deleted, zone))
+            assertEquals(expected, SyncRules.asStored(kind, deleted.replace("\"$other\"", "null"), zone))
         }
         assertEquals(
             expected.replace("Z", "\\u002B00:00"),
-            SyncRules.asStored("plants", deleted.replace("Z", "+00:00")),
+            SyncRules.asStored("plants", deleted.replace("Z", "+00:00"), zone),
         )
         val live = record(data = """{ "future": "\u0061", "unknown": 2.00 }""")
-        assertEquals(live, SyncRules.asStored("plants", live))
+        assertEquals(live, SyncRules.asStored("plants", live, zone))
     }
 
     @Test
     fun pullPreservesLocalDetailsOnlyForTheSameDeletion() {
         val local = """{"id":"$id","updatedAt":"$time","deletedAt":"$time","nickname":"Fern"}"""
-        val remote = SyncRules.asStored("plants", local)
-        assertTrue(SyncRules.replaces(remote, local))
-        assertFalse(SyncRules.shouldApplyPull(remote, local))
-        assertFalse(SyncRules.shouldApplyPull(remote.replace(time, "2026-11-01T14:00:00.1234567+02:00"), local))
-        assertTrue(SyncRules.shouldApplyPull(remote.replace(time, "2026-11-01T12:00:00.1234568Z"), local))
-        assertTrue(SyncRules.shouldApplyPull(remote, null))
-        assertFalse(SyncRules.shouldApplyPull(remote, local.replace(id, other)))
-        assertFalse(SyncRules.shouldApplyPull("[]", null))
+        val remote = SyncRules.asStored("plants", local, zone)
+        assertTrue(SyncRules.replaces(remote, local, zone))
+        assertFalse(SyncRules.shouldApplyPull(remote, local, zone))
+        assertFalse(SyncRules.shouldApplyPull(remote.replace(time, "2026-11-01T14:00:00.1234567+02:00"), local, zone))
+        assertTrue(SyncRules.shouldApplyPull(remote.replace(time, "2026-11-01T12:00:00.1234568Z"), local, zone))
+        assertTrue(SyncRules.shouldApplyPull(remote, null, zone))
+        assertFalse(SyncRules.shouldApplyPull(remote, local.replace(id, other), zone))
+        assertFalse(SyncRules.shouldApplyPull("[]", null, zone))
     }
 
     @Test
