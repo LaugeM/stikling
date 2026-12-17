@@ -1,0 +1,113 @@
+package app.stikling.storage.contract
+
+import app.stikling.core.storage.JsonEdit
+import app.stikling.core.storage.PendingChange
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordKey
+import app.stikling.core.storage.RecordSpace
+import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.ServerCopy
+import app.stikling.core.storage.storedUpdatedAt
+import kotlin.uuid.Uuid
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+/**
+ * A [RecordStore] held in memory, for tests and for the web spike; it never persists anything.
+ * Each write works on copies of the maps and replaces them only when the whole call succeeded,
+ * so a failure keeps nothing.
+ */
+class MemoryRecordStore : RecordStore {
+
+    private val mutex = Mutex()
+    private var records = emptyMap<RecordKey, RawRecord>()
+    private var marks = emptyMap<RecordKey, String>()
+
+    override suspend fun find(key: RecordKey): RawRecord? = mutex.withLock { records[key] }
+
+    override suspend fun list(space: RecordSpace, kind: String): List<RawRecord> = mutex.withLock {
+        records.values
+            .filter { it.key.space == space && it.key.kind == kind }
+            .sortedBy { it.key.id }
+    }
+
+    override suspend fun edit(key: RecordKey, edits: List<JsonEdit>): RawRecord? = mutex.withLock {
+        val original = records[key] ?: return@withLock null
+        val changed = original.edit(edits)
+        if (changed !== original) {
+            records = records + (changed.key to changed)
+            marks = marks + (changed.key to newMark())
+        }
+        changed
+    }
+
+    override suspend fun saveLocal(records: List<RawRecord>) = mutex.withLock {
+        requireOneSpace(records.map { it.key.space })
+        var newRecords = this.records
+        var newMarks = marks
+        for (record in records) {
+            newRecords = newRecords + (record.key to record)
+            newMarks = newMarks + (record.key to newMark())
+        }
+        this.records = newRecords
+        marks = newMarks
+    }
+
+    override suspend fun saveFromServer(copies: List<ServerCopy>): Set<RecordKey> = mutex.withLock {
+        requireOneSpace(copies.map { it.record.key.space })
+        var newRecords = records
+        var newMarks = marks
+        val written = mutableSetOf<RecordKey>()
+        for (copy in copies) {
+            if (storedUpdatedAt(newRecords[copy.record.key]) == copy.expectedUpdatedAt) {
+                newRecords = newRecords + (copy.record.key to copy.record)
+                newMarks = newMarks - copy.record.key
+                written += copy.record.key
+            }
+        }
+        records = newRecords
+        marks = newMarks
+        written
+    }
+
+    override suspend fun pending(
+        space: RecordSpace,
+        kinds: Set<String>,
+        max: Int,
+        after: RecordKey?,
+    ): List<PendingChange> = mutex.withLock {
+        if (after != null) {
+            require(after.space == space) { "The after key must be in the pending space." }
+        }
+        if (max <= 0 || kinds.isEmpty()) return@withLock emptyList()
+        marks.entries
+            .asSequence()
+            .filter { it.key.space == space }
+            .filter { after == null || it.key.isAfter(after) }
+            .filter { it.key.kind in kinds }
+            .sortedWith(compareBy({ it.key.kind }, { it.key.id }))
+            .take(max)
+            .map { (key, mark) -> PendingChange(key, mark, records[key]) }
+            .toList()
+    }
+
+    override suspend fun markSent(sent: List<PendingChange>) = mutex.withLock {
+        requireOneSpace(sent.map { it.key.space })
+        var newMarks = marks
+        for (entry in sent) {
+            if (newMarks[entry.key] == entry.mark) newMarks = newMarks - entry.key
+        }
+        marks = newMarks
+    }
+
+    /** Strictly after `after` in the kind then id order that pending uses. */
+    private fun RecordKey.isAfter(after: RecordKey): Boolean =
+        kind.compareTo(after.kind) > 0 || (kind == after.kind && id.compareTo(after.id) > 0)
+
+    private fun requireOneSpace(spaces: List<RecordSpace>) {
+        val first = spaces.firstOrNull() ?: return
+        require(spaces.all { it == first }) { "One call works in a single record space." }
+    }
+
+    private fun newMark(): String = Uuid.random().toString()
+}
