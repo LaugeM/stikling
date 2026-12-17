@@ -1,0 +1,23 @@
+{
+  "description": "Limits, fields kept on deletion and kinds that support merging.",
+  "cases": [
+    {
+      "name": "shared rules",
+      "input": {},
+      "expected": {
+        "maxAheadSeconds": 86400,
+        "maxRecordLength": 100000,
+        "keptWhenDeleted": [
+          "id",
+          "createdAt",
+          "updatedAt",
+          "deletedAt"
+        ],
+        "mergeableKinds": [
+          "places",
+          "sellers"
+        ]
+      }
+    }
+  ]
+}
