@@ -1,6 +1,8 @@
 package app.stikling.storage.contract
 
 import app.stikling.core.backup.BackupExport
+import app.stikling.core.backup.BackupFile
+import app.stikling.core.backup.BackupFormatException
 import app.stikling.core.backup.BackupLists
 import app.stikling.core.backup.BackupRestore
 import app.stikling.core.backup.MergeCounts
@@ -10,6 +12,7 @@ import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
@@ -197,6 +200,68 @@ class BackupRoundTripTest {
         assertEquals(listOf(photoId, plantId), collected)
         val personal = target.pending(person, setOf("settings"), 10, null).map { it.key.id }
         assertEquals(listOf(settingId), personal)
+    }
+
+    @Test
+    fun unreadableLocalDatesDoNotStopRestoreOrHideAValidUpdate() = runTest {
+        val target = MemoryRecordStore()
+        val broken = record(collection, id = plantId, updatedAt = "bad")
+        val photo = record(collection, "photos", photoId, updatedAt = earlier, deletedAt = "bad")
+        val newer = record(collection, id = otherPlantId, updatedAt = later, deletedAt = "bad")
+        target.saveLocal(listOf(broken, photo, newer))
+        val plants = listOf(record(collection, id = plantId), record(collection, id = otherPlantId))
+        val repaired = record(collection, "photos", photoId)
+        val source = MemoryRecordStore()
+        source.saveLocal(plants + repaired)
+        val file = BackupExport.export(source, collection, person, now)
+
+        val result = BackupRestore.restore(target, file, collection, person, now, zone)
+
+        assertEquals(MergeCounts(0, 2, 0, 1), result.counts)
+        assertEquals(plants.first().data, target.find(broken.key)?.data)
+        assertEquals(repaired.data, target.find(photo.key)?.data)
+        assertEquals(newer.data, target.find(newer.key)?.data)
+    }
+
+    @Test
+    fun aBadDateInALaterListPreventsEveryWriteEvenForADirectlyConstructedFile() = runTest {
+        val target = MemoryRecordStore()
+        val plant = record(collection, id = plantId)
+        val settings = record(person, "settings", settingId, deletedAt = "bad")
+        val file = BackupFile(exportedAt = now, lists = mapOf(
+            "plants" to listOf(plant.data),
+            "settings" to listOf(settings.data),
+        ))
+
+        assertFailsWith<BackupFormatException> {
+            BackupRestore.restore(target, file, collection, person, now, zone)
+        }
+        assertNull(target.find(plant.key))
+        assertTrue(target.pending(collection, setOf("plants"), 10, null).isEmpty())
+    }
+
+    @Test
+    fun exportAndRestoreRequireBothSpacesToHaveTheRightOwner() = runTest {
+        val store = MemoryRecordStore()
+        val file = BackupFile.read("""{"plants":[{"id":"$plantId"}]}""", zone)
+        for ((plants, settings) in listOf(person to person, collection to collection)) {
+            assertFailsWith<IllegalArgumentException> { BackupExport.export(store, plants, settings, now) }
+            assertFailsWith<IllegalArgumentException> {
+                BackupRestore.restore(store, file, plants, settings, now, zone)
+            }
+        }
+    }
+
+    @Test
+    fun aMissingUpdateDateGetsTheMinimumTimestampOnTheChangeList() = runTest {
+        val target = MemoryRecordStore()
+        val file = BackupFile.read("""{"plants":[{"id":"$plantId","futureField":"kept"}]}""", zone)
+
+        BackupRestore.restore(target, file, collection, person, now, zone)
+
+        val plant = target.pending(collection, setOf("plants"), 10, null).single().record!!
+        assertEquals("0001-01-01T00:00:00+00:00", text(plant, "updatedAt"))
+        assertEquals("kept", text(plant, "futureField"))
     }
 
     @Test

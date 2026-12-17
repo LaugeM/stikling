@@ -8,6 +8,7 @@ import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.ServerCopy
 import app.stikling.core.storage.storedUpdatedAt
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
@@ -17,7 +18,13 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.time.Instant
 
-data class SyncRun(val syncedAt: Instant, val settings: SyncResult, val collections: Map<String, SyncResult>)
+data class SyncRun(
+    val syncedAt: Instant,
+    val settings: SyncResult,
+    val collections: Map<String, SyncResult>,
+    /** HTTP status by collection, or zero when there was no HTTP response. */
+    val failed: Map<String, Int> = emptyMap(),
+)
 
 class SyncEngine(
     private val store: RecordStore,
@@ -27,9 +34,16 @@ class SyncEngine(
 ) {
     private val running = Mutex()
 
+    /** Runs a restore or other work that must not overlap a sync. */
+    suspend fun <T> exclusive(block: suspend () -> T): T = running.withLock { block() }
+
     /** Refresh access first. A missing membership leaves the local collection and its edits alone. */
     suspend fun syncAll(): SyncRun = running.withLock {
         val me = server.getMe()
+        if (me.collections.isEmpty()) {
+            val settings = syncSettings(me.personId)
+            return@withLock SyncRun(now(), settings, emptyMap())
+        }
         val previous = store.directory(me.personId)?.collections.orEmpty().associateBy { it.id }
         val active = me.collections.map { member ->
             val owner = member.ownerName ?: me.name?.takeIf { member.isOwner } ?: previous[member.id]?.ownerName
@@ -42,8 +56,21 @@ class SyncEngine(
         store.saveDirectory(CollectionDirectory(me.personId, active + gone, me.name))
 
         val settings = syncSettings(me.personId)
-        val results = active.associate { it.id to syncCollection(it.id, me.personId, it.role) }
-        SyncRun(now(), settings, results)
+        val results = mutableMapOf<String, SyncResult>()
+        val failed = mutableMapOf<String, Int>()
+        for (member in active) {
+            try {
+                results[member.id] = syncCollection(member.id, me.personId, member.role)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: SyncHttpException) {
+                failed[member.id] = e.status
+                if (e.status == 401) break
+            } catch (_: Exception) {
+                failed[member.id] = 0
+            }
+        }
+        SyncRun(now(), settings, results, failed)
     }
 
     internal suspend fun syncCollection(collectionId: String, personId: String, role: CollectionRole): SyncResult {
@@ -109,7 +136,9 @@ class SyncEngine(
             for (change in batch) {
                 val record = change.record
                 when {
+                    change.unreadable -> refused++
                     record == null -> done += change
+                    record.json.recordObject() == null -> refused++
                     personal -> {
                         val kept = server.putSettings(record.json)
                         if (kept == null) refused++ else {
@@ -169,8 +198,7 @@ class SyncEngine(
             val copies = winners.mapNotNull { (id, json) ->
                 val local = here[id]
                 if (!SyncRules.shouldApplyPull(json, local?.json, zone)) return@mapNotNull null
-                val expected = local?.takeIf { RecordStamp.read(it.json, zone) != null }
-                ServerCopy(RawRecord.read(space, kind, json), storedUpdatedAt(expected))
+                ServerCopy(RawRecord.read(space, kind, json), storedUpdatedAt(local))
             }
             // SyncService counts the winners even if a concurrent edit prevents a write.
             if (copies.isNotEmpty()) store.saveFromServer(copies)
@@ -182,7 +210,7 @@ class SyncEngine(
     private fun SyncRecord.withCreatedBy(): String {
         if (kind !in HelperSync.kinds) return data
         val fields = data.recordObject() ?: return data
-        return JsonObject(fields + ("createdBy" to JsonPrimitive(createdBy))).toString()
+        return JsonObject(fields + ("createdBy" to JsonPrimitive(guid(createdBy)))).toString()
     }
 
     companion object {
