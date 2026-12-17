@@ -3,3 +3,6 @@
 *.resx merge=keep-both
 src/Stikling.Web/Pages/WhatsNew.razor merge=keep-both
 tests/golden-vectors/*.json text eol=lf
+
+# prepare-pages.py publishes llms.txt byte for byte with LF line endings.
+.github/scripts/llms.txt text eol=lf
