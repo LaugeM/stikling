@@ -14,4 +14,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Stikling"
-include(":app", ":core")
+include(":app", ":core", ":storage", ":storage-contract")

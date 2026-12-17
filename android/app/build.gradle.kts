@@ -44,6 +44,7 @@ androidComponents {
 
 dependencies {
     implementation(project(":core"))
+    implementation(project(":storage"))
     implementation(libs.kotlinx.coroutines)
     implementation(libs.sqldelight.android.driver)
     implementation(platform(libs.compose.bom))
