@@ -1,0 +1,83 @@
+package app.stikling
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+
+@Composable
+internal fun MorePage(onOpenSettings: () -> Unit) {
+    SettingsPage {
+        SettingsTitle(R.string.more)
+        ListItem(modifier = Modifier.clickable(role = Role.Button, onClick = onOpenSettings)) {
+            Text(stringResource(R.string.settings))
+        }
+    }
+}
+
+@Composable
+internal fun AppearanceSettings(
+    systemColours: Boolean,
+    available: Boolean,
+    onSystemColoursChanged: (Boolean) -> Unit,
+    onBack: () -> Unit,
+) {
+    val checked = available && systemColours
+    SettingsPage {
+        TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
+        SettingsTitle(R.string.settings)
+        Text(
+            stringResource(R.string.appearance),
+            modifier = Modifier.semantics { heading() },
+            style = MaterialTheme.typography.titleLarge,
+        )
+        ListItem(
+            modifier = Modifier.toggleable(
+                checked, enabled = available, role = Role.Switch, onValueChange = onSystemColoursChanged,
+            ),
+            supportingContent = {
+                Text(stringResource(if (available) R.string.system_colours_detail else R.string.system_colours_unavailable))
+            },
+            trailingContent = { Switch(checked = checked, onCheckedChange = null, enabled = available) },
+        ) {
+            Text(stringResource(R.string.system_colours))
+        }
+    }
+}
+
+@Composable
+private fun SettingsPage(content: @Composable () -> Unit) {
+    Column(
+        Modifier.widthIn(max = 560.dp).fillMaxWidth()
+            .verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        content()
+    }
+}
+
+@Composable
+private fun SettingsTitle(text: Int) {
+    Text(
+        stringResource(text),
+        modifier = Modifier.semantics { heading() },
+        style = MaterialTheme.typography.headlineLarge,
+    )
+}
