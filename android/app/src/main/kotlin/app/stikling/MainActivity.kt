@@ -1,5 +1,6 @@
 package app.stikling
 
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -28,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -48,25 +50,44 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val appearance = DeviceAppearancePreferences(applicationContext)
         setContent {
-            StiklingTheme { StiklingApp() }
+            var systemColours by remember { mutableStateOf(appearance.systemColours) }
+            StiklingTheme(dynamicColor = systemColours) {
+                StiklingApp(systemColours, Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) { enabled ->
+                    appearance.systemColours = enabled
+                    systemColours = enabled
+                }
+            }
         }
     }
 }
 
-private enum class Tab(val label: Int, val icon: Int, val title: Int, val text: Int) {
+private enum class Tab(val label: Int, val icon: Int, val emptyTitle: Int? = null, val emptyText: Int? = null) {
     Today(R.string.today, R.drawable.ic_today, R.string.today_title, R.string.today_text),
     Plants(R.string.plants, R.drawable.ic_plants, R.string.plants_title, R.string.plants_text),
     Propagate(R.string.propagate, R.drawable.ic_propagate, R.string.propagate_title, R.string.propagate_text),
-    More(R.string.more, R.drawable.ic_more, R.string.more_title, R.string.more_text),
+    More(R.string.more, R.drawable.ic_more),
 }
 
 @Composable
-private fun StiklingApp() {
+private fun StiklingApp(
+    systemColours: Boolean,
+    systemColoursAvailable: Boolean,
+    onSystemColoursChanged: (Boolean) -> Unit,
+) {
     var current by rememberSaveable { mutableStateOf(Tab.Today) }
-    BackHandler(enabled = current != Tab.Today) { current = Tab.Today }
+    var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = current != Tab.Today) {
+        if (settingsOpen) settingsOpen = false else current = Tab.Today
+    }
     Scaffold(
-        bottomBar = { BottomNavigation(current) { current = it } },
+        bottomBar = {
+            BottomNavigation(current) {
+                settingsOpen = false
+                current = it
+            }
+        },
     ) { insets ->
         Column(
             modifier = Modifier.fillMaxSize().padding(insets),
@@ -91,7 +112,18 @@ private fun StiklingApp() {
                 }
             }
             HorizontalDivider()
-            key(current) { EmptyPage(current) }
+            key(current) {
+                when {
+                    current != Tab.More -> EmptyPage(current)
+                    settingsOpen -> AppearanceSettings(
+                        systemColours,
+                        systemColoursAvailable,
+                        onSystemColoursChanged,
+                        onBack = { settingsOpen = false },
+                    )
+                    else -> MorePage(onOpenSettings = { settingsOpen = true })
+                }
+            }
         }
     }
 }
@@ -131,6 +163,8 @@ private fun BottomNavigation(current: Tab, select: (Tab) -> Unit) {
 
 @Composable
 private fun EmptyPage(tab: Tab) {
+    val title = requireNotNull(tab.emptyTitle)
+    val text = requireNotNull(tab.emptyText)
     val colors = MaterialTheme.colorScheme
     Column(
         Modifier.widthIn(max = 560.dp).fillMaxWidth()
@@ -144,7 +178,6 @@ private fun EmptyPage(tab: Tab) {
         )
         Surface(
             modifier = Modifier.drawWithCache {
-                val border = if (tab == Tab.More) colors.outlineVariant else colors.primary
                 val radius = CornerRadius(12.dp.toPx())
                 val stroke = Stroke(
                     width = 2.dp.toPx(),
@@ -152,11 +185,11 @@ private fun EmptyPage(tab: Tab) {
                 )
                 onDrawWithContent {
                     drawContent()
-                    drawRoundRect(border, cornerRadius = radius, style = stroke)
+                    drawRoundRect(colors.primary, cornerRadius = radius, style = stroke)
                 }
             },
             shape = MaterialTheme.shapes.medium,
-            color = if (tab == Tab.More) colors.surface else colors.primaryContainer,
+            color = colors.primaryContainer,
         ) {
             Column(
                 Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 32.dp),
@@ -166,17 +199,17 @@ private fun EmptyPage(tab: Tab) {
                 when (tab) {
                     Tab.Today, Tab.Plants -> PlantDrawing()
                     Tab.Propagate -> CuttingDrawing()
-                    Tab.More -> Icon(painterResource(tab.icon), contentDescription = null)
+                    Tab.More -> Unit
                 }
                 Text(
-                    stringResource(tab.title),
+                    stringResource(title),
                     style = MaterialTheme.typography.titleLarge,
                     textAlign = TextAlign.Center,
                 )
                 Text(
-                    stringResource(tab.text),
+                    stringResource(text),
                     style = MaterialTheme.typography.bodyLarge,
-                    color = if (tab == Tab.More) colors.onSurfaceVariant else colors.onBackground,
+                    color = colors.onPrimaryContainer,
                     textAlign = TextAlign.Center,
                 )
             }
