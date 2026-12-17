@@ -40,6 +40,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     /// <summary>The address /mcp is set up with in the tests, which an access token's audience has to name.</summary>
     public const string McpResource = "http://localhost/mcp";
 
+    /// <summary>The client id of the Android app's OAuth application in the tests.</summary>
+    public const string AndroidClientId = "test-android-client";
+
     /// <summary>Clerk user ids on the connector's allow list.</summary>
     public const string McpPilot = "user_mcp_pilot_1";
 
@@ -122,8 +125,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             services.AddSingleton<ITrefleSource>(Trefle);
             services.RemoveAll<IPlantIdentifier>();
             services.AddSingleton<IPlantIdentifier>(Identifier);
-            // Both of Clerk's schemes: the app's session tokens and the access tokens for /mcp
-            foreach (var scheme in new[] { JwtBearerDefaults.AuthenticationScheme, ClerkAuthentication.McpScheme })
+            // Clerk's three schemes: the web app's session tokens, the Android app's access tokens and the ones for /mcp
+            foreach (var scheme in new[] { JwtBearerDefaults.AuthenticationScheme, ClerkAuthentication.AppScheme, ClerkAuthentication.McpScheme })
             {
                 services.PostConfigure<JwtBearerOptions>(scheme, jwt =>
                 {
@@ -144,6 +147,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         ["ConnectionStrings:Photos"] = _storage.GetConnectionString(),
         ["Photos:MaxBytesPerCollection"] = PhotoLimit.ToString(),
         ["Clerk:Authority"] = Issuer,
+        ["Clerk:AndroidClientId"] = AndroidClientId,
         ["AppOrigins:0"] = AppOrigin,
         ["Share:BaseUrl"] = ShareBaseUrl,
         ["Share:SitemapCacheMinutes"] = "0",
@@ -209,6 +213,34 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         var claims = new Dictionary<string, object> { ["sub"] = clerkUserId };
         if (scope is not null)
             claims["scope"] = scope;
+
+        var now = DateTime.UtcNow;
+        return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
+        {
+            Issuer = Issuer,
+            Audience = audience,
+            TokenType = type,
+            Claims = claims,
+            IssuedAt = now.AddMinutes(-1),
+            NotBefore = now.AddMinutes(-1),
+            Expires = now.AddMinutes(5),
+            SigningCredentials = new SigningCredentials(SigningKey, SecurityAlgorithms.RsaSha256),
+        });
+    }
+
+    /// <summary>
+    /// An OAuth access token like the ones Clerk issues to the Android app: typ at+jwt, the app's audience
+    /// and its client id, and no azp. A null client id leaves the claim out.
+    /// </summary>
+    public string AppTokenFor(
+        string clerkUserId,
+        string? clientId = AndroidClientId,
+        string audience = ClerkAuthentication.AppAudience,
+        string type = "at+jwt")
+    {
+        var claims = new Dictionary<string, object> { ["sub"] = clerkUserId, ["scope"] = "openid profile email offline_access" };
+        if (clientId is not null)
+            claims["client_id"] = clientId;
 
         var now = DateTime.UtcNow;
         return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor

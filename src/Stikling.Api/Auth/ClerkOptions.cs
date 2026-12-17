@@ -13,6 +13,12 @@ public class ClerkOptions
     /// </summary>
     [Required, Url]
     public string Authority { get; set; } = "";
+
+    /// <summary>
+    /// The client id of the Android app's OAuth application in Clerk. <see cref="ClerkAuthentication.AppScheme"/>
+    /// only takes an access token issued to it. Empty, the scheme takes no token at all.
+    /// </summary>
+    public string AndroidClientId { get; set; } = "";
 }
 
 /// <summary>

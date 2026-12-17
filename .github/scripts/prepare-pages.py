@@ -451,6 +451,20 @@ class Markdown(HTMLParser):
         return re.sub(r"\n{3,}", "\n\n", text).strip() + "\n"
 
 
+# The only hidden files and folders the site may have. deploy.yml uploads every hidden one, for the Android app's
+# App Link in /.well-known/assetlinks.json, so anything else that starts with a dot would be published too.
+HIDDEN = {".nojekyll", ".well-known"}
+
+
+def check_hidden(root):
+    """Stops the build when the App Link file is missing or the site has another hidden file or folder."""
+    if not (root / ".well-known" / "assetlinks.json").is_file():
+        sys.exit("The site has no .well-known/assetlinks.json, which the Android app's App Link needs")
+    stray = sorted(path.relative_to(root).as_posix() for path in root.rglob(".*") if path.relative_to(root).as_posix() not in HIDDEN)
+    if stray:
+        sys.exit(f"These hidden files would be published with the site: {', '.join(stray)}")
+
+
 def main(argv):
     global root, template, languages, codes, texts, guides, CLERK, API
 
@@ -547,6 +561,8 @@ def main(argv):
 
     # Stop Jekyll from hiding folders that start with an underscore (_framework)
     (root / ".nojekyll").touch()
+
+    check_hidden(root)
 
     print(f"Prepared {root} for base path {base_path}")
 
