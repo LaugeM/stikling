@@ -1,0 +1,866 @@
+{
+  "description": "Selected sections and the total due from TodayService.LoadAsync and TodaySections.For.",
+  "cases": [
+    {
+      "name": "empty collection",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+            "wateringReminder": true,
+            "photoReminder": false
+          },
+          "plants": [],
+          "careLogs": [],
+          "awayStretches": [],
+          "putOffs": []
+        }
+      },
+      "expected": {
+        "day": "2026-11-01",
+        "away": false,
+        "holding": false,
+        "dueCount": 0,
+        "flagged": [],
+        "quarantine": [],
+        "transition": [],
+        "rest": [],
+        "waterNow": [],
+        "waterComing": [],
+        "photos": []
+      }
+    },
+    {
+      "name": "soil check",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+            "wateringReminder": true,
+            "photoReminder": false
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern"
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000104",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-10-25",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-25T11:04:00.1234567+00:00",
+              "updatedAt": "2026-10-25T11:04:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000105",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-10-18",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-18T11:05:00.1234567+00:00",
+              "updatedAt": "2026-10-18T11:05:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000106",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-10-11",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-11T11:06:00.1234567+00:00",
+              "updatedAt": "2026-10-11T11:06:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000107",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-10-04",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-04T11:07:00.1234567+00:00",
+              "updatedAt": "2026-10-04T11:07:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "awayStretches": [],
+          "putOffs": []
+        }
+      },
+      "expected": {
+        "day": "2026-11-01",
+        "away": false,
+        "holding": false,
+        "dueCount": 1,
+        "flagged": [],
+        "quarantine": [],
+        "transition": [],
+        "rest": [],
+        "waterNow": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ],
+        "waterComing": [],
+        "photos": []
+      }
+    },
+    {
+      "name": "reminder off",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+            "wateringReminder": false,
+            "photoReminder": false
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern"
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000104",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-10-25",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-25T11:04:00.1234567+00:00",
+              "updatedAt": "2026-10-25T11:04:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000105",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-10-18",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-18T11:05:00.1234567+00:00",
+              "updatedAt": "2026-10-18T11:05:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000106",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-10-11",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-11T11:06:00.1234567+00:00",
+              "updatedAt": "2026-10-11T11:06:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000107",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-10-04",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-04T11:07:00.1234567+00:00",
+              "updatedAt": "2026-10-04T11:07:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "awayStretches": [],
+          "putOffs": []
+        }
+      },
+      "expected": {
+        "day": "2026-11-01",
+        "away": false,
+        "holding": false,
+        "dueCount": 0,
+        "flagged": [],
+        "quarantine": [],
+        "transition": [],
+        "rest": [],
+        "waterNow": [],
+        "waterComing": [],
+        "photos": []
+      }
+    },
+    {
+      "name": "reservoir due",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+            "wateringReminder": true,
+            "photoReminder": false
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern",
+              "waterInOuterPot": true
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000104",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-10-25",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-25T11:04:00.1234567+00:00",
+              "updatedAt": "2026-10-25T11:04:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000105",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-10-18",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-18T11:05:00.1234567+00:00",
+              "updatedAt": "2026-10-18T11:05:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000106",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-10-11",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-11T11:06:00.1234567+00:00",
+              "updatedAt": "2026-10-11T11:06:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000107",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-10-04",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-04T11:07:00.1234567+00:00",
+              "updatedAt": "2026-10-04T11:07:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "awayStretches": [],
+          "putOffs": []
+        }
+      },
+      "expected": {
+        "day": "2026-11-01",
+        "away": false,
+        "holding": false,
+        "dueCount": 1,
+        "flagged": [],
+        "quarantine": [],
+        "transition": [],
+        "rest": [],
+        "waterNow": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ],
+        "waterComing": [],
+        "photos": []
+      }
+    },
+    {
+      "name": "overdue and coming up",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+            "wateringReminder": true,
+            "photoReminder": false
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Fig"
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000104",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-10-24",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-24T11:04:00.1234567+00:00",
+              "updatedAt": "2026-10-24T11:04:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000105",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-10-17",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-17T11:05:00.1234567+00:00",
+              "updatedAt": "2026-10-17T11:05:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000106",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-10-10",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-10T11:06:00.1234567+00:00",
+              "updatedAt": "2026-10-10T11:06:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000107",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-10-03",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-03T11:07:00.1234567+00:00",
+              "updatedAt": "2026-10-03T11:07:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000108",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "occurredOn": "2026-10-27",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-27T11:08:00.1234567+00:00",
+              "updatedAt": "2026-10-27T11:08:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000109",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "occurredOn": "2026-10-20",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-20T11:09:00.1234567+00:00",
+              "updatedAt": "2026-10-20T11:09:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000110",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "occurredOn": "2026-10-13",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-13T11:10:00.1234567+00:00",
+              "updatedAt": "2026-10-13T11:10:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000111",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "occurredOn": "2026-10-06",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-06T11:11:00.1234567+00:00",
+              "updatedAt": "2026-10-06T11:11:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "awayStretches": [],
+          "putOffs": []
+        }
+      },
+      "expected": {
+        "day": "2026-11-01",
+        "away": false,
+        "holding": false,
+        "dueCount": 1,
+        "flagged": [],
+        "quarantine": [],
+        "transition": [],
+        "rest": [],
+        "waterNow": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ],
+        "waterComing": [
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "photos": []
+      }
+    },
+    {
+      "name": "quarantine ends tomorrow",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+            "wateringReminder": true,
+            "photoReminder": false
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Bregne",
+              "attention": {
+                "reason": "Yellow leaves",
+                "since": "2026-10-31"
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Fig",
+              "quarantinedSince": "2026-10-19"
+            }
+          ],
+          "careLogs": [],
+          "awayStretches": [],
+          "putOffs": []
+        }
+      },
+      "expected": {
+        "day": "2026-11-01",
+        "away": false,
+        "holding": false,
+        "dueCount": 1,
+        "flagged": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ],
+        "quarantine": [],
+        "transition": [],
+        "rest": [],
+        "waterNow": [],
+        "waterComing": [],
+        "photos": []
+      }
+    },
+    {
+      "name": "put off for two days",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+            "wateringReminder": true,
+            "photoReminder": false
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Bregne",
+              "attention": {
+                "reason": "Yellow leaves",
+                "since": "2026-10-31"
+              }
+            }
+          ],
+          "careLogs": [],
+          "awayStretches": [],
+          "putOffs": [
+            {
+              "id": "13229741-dc0a-51cd-bdfd-3e61329bf12f",
+              "key": "attention:abcdef00-1234-4567-89ab-000000000001:2026-10-31",
+              "until": "2026-11-03"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "day": "2026-11-01",
+        "away": false,
+        "holding": false,
+        "dueCount": 0,
+        "flagged": [],
+        "quarantine": [],
+        "transition": [],
+        "rest": [],
+        "waterNow": [],
+        "waterComing": [],
+        "photos": []
+      }
+    },
+    {
+      "name": "away and back",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+            "wateringReminder": true,
+            "photoReminder": false
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Bregne",
+              "attention": {
+                "reason": "Yellow leaves",
+                "since": "2026-10-31"
+              }
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000104",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-10-25",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-25T11:04:00.1234567+00:00",
+              "updatedAt": "2026-10-25T11:04:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000105",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-10-18",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-18T11:05:00.1234567+00:00",
+              "updatedAt": "2026-10-18T11:05:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000106",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-10-11",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-11T11:06:00.1234567+00:00",
+              "updatedAt": "2026-10-11T11:06:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000107",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-10-04",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-04T11:07:00.1234567+00:00",
+              "updatedAt": "2026-10-04T11:07:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "awayStretches": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000009",
+              "from": "2026-11-01",
+              "until": "2026-11-03",
+              "kind": "Away"
+            }
+          ],
+          "putOffs": []
+        }
+      },
+      "expected": {
+        "day": "2026-11-01",
+        "away": true,
+        "holding": false,
+        "dueCount": 0,
+        "flagged": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ],
+        "quarantine": [],
+        "transition": [],
+        "rest": [],
+        "waterNow": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ],
+        "waterComing": [],
+        "photos": []
+      }
+    },
+    {
+      "name": "two flags",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+            "wateringReminder": true,
+            "photoReminder": false
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Bregne",
+              "attention": {
+                "reason": "Yellow leaves",
+                "since": "2026-10-31"
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Fig",
+              "attention": {
+                "reason": "Yellow leaves",
+                "since": "2026-10-31"
+              }
+            }
+          ],
+          "careLogs": [],
+          "awayStretches": [],
+          "putOffs": []
+        }
+      },
+      "expected": {
+        "day": "2026-11-01",
+        "away": false,
+        "holding": false,
+        "dueCount": 2,
+        "flagged": [
+          "abcdef00-1234-4567-89ab-000000000001",
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "quarantine": [],
+        "transition": [],
+        "rest": [],
+        "waterNow": [],
+        "waterComing": [],
+        "photos": []
+      }
+    },
+    {
+      "name": "deleted and given away",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+            "wateringReminder": true,
+            "photoReminder": true
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern",
+              "attention": {
+                "reason": "Yellow leaves",
+                "since": "2026-10-31"
+              },
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Fig",
+              "attention": {
+                "reason": "Yellow leaves",
+                "since": "2026-10-31"
+              },
+              "status": "GivenAway"
+            }
+          ],
+          "careLogs": [],
+          "awayStretches": [],
+          "putOffs": []
+        }
+      },
+      "expected": {
+        "day": "2026-11-01",
+        "away": false,
+        "holding": false,
+        "dueCount": 0,
+        "flagged": [],
+        "quarantine": [],
+        "transition": [],
+        "rest": [],
+        "waterNow": [],
+        "waterComing": [],
+        "photos": []
+      }
+    },
+    {
+      "name": "five parts",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+            "wateringReminder": true,
+            "photoReminder": false
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern",
+              "attention": {
+                "reason": "Yellow leaves",
+                "since": "2026-10-31"
+              },
+              "quarantinedSince": "2026-10-18",
+              "transitionSince": "2026-09-20",
+              "growingSeason": "Summer"
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000104",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-10-25",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-25T11:04:00.1234567+00:00",
+              "updatedAt": "2026-10-25T11:04:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000105",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-10-18",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-18T11:05:00.1234567+00:00",
+              "updatedAt": "2026-10-18T11:05:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000106",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-10-11",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-11T11:06:00.1234567+00:00",
+              "updatedAt": "2026-10-11T11:06:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000107",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-10-04",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-04T11:07:00.1234567+00:00",
+              "updatedAt": "2026-10-04T11:07:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "awayStretches": [],
+          "putOffs": []
+        }
+      },
+      "expected": {
+        "day": "2026-11-01",
+        "away": false,
+        "holding": false,
+        "dueCount": 5,
+        "flagged": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ],
+        "quarantine": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ],
+        "transition": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ],
+        "rest": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ],
+        "waterNow": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ],
+        "waterComing": [],
+        "photos": []
+      }
+    },
+    {
+      "name": "six parts",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+            "wateringReminder": true,
+            "photoReminder": true
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern",
+              "attention": {
+                "reason": "Yellow leaves",
+                "since": "2026-10-31"
+              },
+              "quarantinedSince": "2026-10-18",
+              "transitionSince": "2026-09-20",
+              "growingSeason": "Summer"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Fig"
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000104",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-10-25",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-25T11:04:00.1234567+00:00",
+              "updatedAt": "2026-10-25T11:04:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000105",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-10-18",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-18T11:05:00.1234567+00:00",
+              "updatedAt": "2026-10-18T11:05:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000106",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-10-11",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-11T11:06:00.1234567+00:00",
+              "updatedAt": "2026-10-11T11:06:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000107",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-10-04",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-04T11:07:00.1234567+00:00",
+              "updatedAt": "2026-10-04T11:07:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "awayStretches": [],
+          "putOffs": []
+        }
+      },
+      "expected": {
+        "day": "2026-11-01",
+        "away": false,
+        "holding": false,
+        "dueCount": 6,
+        "flagged": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ],
+        "quarantine": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ],
+        "transition": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ],
+        "rest": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ],
+        "waterNow": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ],
+        "waterComing": [],
+        "photos": [
+          "abcdef00-1234-4567-89ab-000000000001",
+          "abcdef00-1234-4567-89ab-000000000002"
+        ]
+      }
+    }
+  ]
+}

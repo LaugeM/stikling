@@ -14,6 +14,8 @@ Nothing has a password. The API signs in to the database and storage as its own 
 
 Sign-in goes through Clerk's production instance on `clerk.stikling.app`, with Google, Facebook and Discord set up with our own credentials from Google Cloud, Meta for Developers and Discord's developer portal. The free Clerk plan allows three social sign-ins.
 
+The Android app signs in through the OAuth application "Stikling for Android" in the same instance, a public client with the redirect `https://stikling.app/auth/android-callback`. Its client id is `clerkAndroidClientId` in `infra/main.bicepparam`, which the API gets as `Clerk__AndroidClientId`. The API only takes the app's access tokens when they were issued to that client (see [api.md](../dev/api.md)), so a new OAuth application for the app means changing it there and deploying the Bicep.
+
 ## The cost stop
 
 A budget can only send emails, and when the Azure for Students credit runs out, the whole subscription is switched off. So `infra/cost-stop.bicep` stops the API when the month's budget is spent. The app keeps working on each device, and changes wait there until the API is back. At 02:00 UTC on the 1st of each month, a second Logic App starts the API again if it is stopped, which also undoes a stop made by hand. An API that is starting, updating or failed is left alone.
@@ -41,6 +43,8 @@ Every action in the workflow is pinned to the commit of a release, and Dependabo
 ## Security headers
 
 GitHub Pages can't send headers, so the app's Content Security Policy is a meta tag that `.github/scripts/prepare-pages.py` adds to every page at deploy. It allows the app's own files and the outside services it talks to: Clerk and the API (taken from `appsettings.Production.json`), Cloudflare Turnstile for Clerk's bot check, Google's sign-in and Photos picker, and Pl@ntNet. Images may also come from the API (photos of a plant someone sent) and from the share host, `share.stikling.app` (a friend's covers on Compare); `ContentSecurityPolicyTests` checks both are in `img-src`. Inline scripts are allowed by their hash, worked out at deploy. Locally there is no policy, since the dev server adds scripts of its own.
+
+The Android app's App Link (`https://stikling.app/auth/android-callback`, where its sign-in comes back) is verified through `/.well-known/assetlinks.json`, which names the package `app.stikling` and the SHA-256 fingerprint of the app-signing key. The Pages upload leaves out hidden files and folders unless `include-hidden-files` is on, which it is in `deploy.yml`, so `prepare-pages.py` stops the build when the file is missing or anything else hidden is in the site. A new app-signing key needs its fingerprint added there before the app signed with it is released.
 
 A feature that loads a script, a frame or an image from a new place, or calls a new service from the browser, has to add it there. Otherwise it works locally and is blocked on stikling.app. To check, publish, run the two steps from the workflow, serve `release/wwwroot` and look for "Content Security Policy" in the console.
 

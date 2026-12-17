@@ -1,0 +1,47 @@
+# Golden vectors for Android
+
+The Android tests read these examples to check that Kotlin gives the same answers as Stikling.Core. The JSON files are committed so an Android build can run the tests without .NET.
+
+## Regenerate
+
+When a covered rule changes, run this from the repository root.
+
+```sh
+dotnet test tests/Stikling.Core.Tests --filter FullyQualifiedName~GoldenVectors --environment UPDATE_GOLDEN_VECTORS=1
+```
+
+Review the changed cases and commit the JSON with the rule change. To add a case, edit the [xUnit tests](../Stikling.Core.Tests/GoldenVectors). Each test builds one file. Without `UPDATE_GOLDEN_VECTORS=1`, it compares the bytes with the committed copy. The usual `dotnet test Stikling.slnx` runs these checks in CI.
+
+## Read a case
+
+Each file has a `description` and an array of `cases`. Each case has a unique `name` within the file, the `input` to give the rule and the `expected` result from Core. Compare JSON values, preserving array order and treating a missing property and a JSON null as distinct. The files use UTF-8 without a BOM, two spaces per level and LF line endings.
+
+Records use the device's camelCase fields. Many examples include only the fields needed for the rule. Use the model defaults for omitted fields, for example an active plant with its watering reminder enabled. Some validation and permission cases deliberately have missing or invalid fields.
+
+GUIDs are lowercase with hyphens. Enum values use their string names. Calendar days use `yyyy-MM-dd`. Timestamps include an offset and seven fractional digits. Keep 100 ns precision, since restoring a record can advance its timestamp by a single tick. The clock uses UTC. Formatting uses the invariant culture, with the UI language selected separately for notices.
+
+## Sync
+
+In `replaces.json` and `problem.json` the record fields are **strings containing JSON**. Read the strings exactly as supplied. Parsing and reserializing them can lose duplicate keys, change escapes or alter the length. All other record inputs are JSON objects except where the case tests a different type.
+
+| File | What to check |
+| --- | --- |
+| `sync-rules.json` | Read the constants with no input. The time limit is in seconds and the length limit counts UTF-16 code units. The two lists give the fields kept on deletion and the kinds that can merge. |
+| `replaces.json` | Read both stamps and pass the original `incoming` and `current` strings to the equivalent of `SyncRules.Replaces`. True means the incoming version wins. Ties include nested objects, arrays, escapes and repeated keys. |
+| `problem.json` | Check `data` at `now` with `SyncRules.Problem`. The result is the exact refusal text or null. The two long strings exercise the size limit and one character beyond it. |
+| `as-stored.json` | Apply `SyncRules.AsStored` to `kind` and `data`. Compare the server's stored record, including any fields left on a merged place or seller. |
+| `returning-deletion.json` | Start with `current` on a synced device with no pending edits. Pull `incoming` once. Compare the number of records applied (`received`) and the local record (`kept`). This covers the private `SyncService.IsOwnDeletionComingBack` check. |
+| `may-send.json` | Call `HelperSync.MaySend` for `personId` and each role in the result, with both management and ownership flags false. This checks the method in isolation. Sync sends personal settings separately. |
+| `merge-targets.json` | Treat `records` as places and then as sellers. Look up `id` with each collection's `Find`. Compare the resolved ids or null, including chains and cycles. |
+
+## Restore and care
+
+| File | What to check |
+| --- | --- |
+| `backup-merge.json` | Merge the backup's `incoming` sellers into `existing` at `now` with `BackupMerge.Merge`. Compare records to save, counts and restored ids. The extra field tests preservation of unknown data. |
+| `watering-guess.json` | Call `WateringGuess.Of` with the supplied plant, care logs, watering form, light, hemisphere, day, season factor and away stretches. The timeline is empty. Compare the whole guess. |
+| `growing-seasons.json` | Check `Seasons.DaysShortening`, `Seasons.InBrighterHalf` and `RestSeason.WindowStart` for the supplied day and hemisphere. Read dormancy periods from the plant and timeline with `DormantPeriods.Of`. |
+| `today.json` | Load the collection with `TodayService.LoadAsync` for one day. Compare the day, flags, total due and ordered subject ids from `TodaySections.For` before any display filtering. |
+| `today-notice.json` | Load the collection for `days` starting on the day of `now`. Compare `TodayNotice.Days` in English (`en`) and Danish (`da`). Quiet days are absent. A soil check can appear, but the notice never asks anyone to water. |
+
+Both Today files use a single settings record and arrays of records for each populated store. Treat unlisted stores as empty. Each day is calculated from the same collection, with no actions taken between days.
