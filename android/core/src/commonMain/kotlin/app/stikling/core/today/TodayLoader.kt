@@ -1,0 +1,81 @@
+package app.stikling.core.today
+
+import app.stikling.core.care.*
+import app.stikling.core.model.*
+import app.stikling.core.storage.*
+import app.stikling.core.sync.RecordKind
+import app.stikling.core.sync.RecordKinds
+import kotlinx.datetime.*
+
+class TodayLoader(private val store: RecordStore, private val person: RecordSpace) {
+    init {
+        require(person.owner == RecordOwner.Person)
+    }
+
+    suspend fun load(space: RecordSpace, today: LocalDate, zone: TimeZone, days: Int = 1): TodayData {
+        require(space.owner == RecordOwner.Collection)
+        val kinds = RecordKinds
+        val reader = RecordReader(zone)
+        val settings = store.list(person, kinds.settings.name).firstOrNull { it.key.id == SETTINGS_ID }
+            ?.let { reader.decode<UserSettings>(it.data) } ?: UserSettings()
+        val timeline = reader.read<TimelineEntry>(space, kinds.timeline)
+        val latest = timeline.sortedWith(newestFirst).distinctBy { it.subjectId }.associateBy { it.subjectId }
+        val before = today.atStartOfDayIn(zone)
+        val activity = timeline.filter {
+            it.occurredAt < before && (it.subjectType == SubjectType.Plant || it.subjectType == SubjectType.Propagation) &&
+                (it.kind != TimelineKind.Change || it.isVisit)
+        }.groupBy { it.subjectId }.mapValues { (_, entries) -> entries.maxOf { it.occurredAt } }
+        val changes = timeline.filter {
+            it.kind == TimelineKind.Change && it.subjectType == SubjectType.Plant && !it.isVisit
+        }
+        val stretches = reader.read<AwayStretch>(space, kinds.awayStretches)
+        val backTimelines = (0 until maxOf(days, 1)).mapNotNull { AwayTime.backDay(stretches, today.plusDays(it)) }
+            .distinct().associateWith { back ->
+                val since = back.atStartOfDayIn(zone)
+                (changes + timeline.filter { it.occurredAt >= since } + latest.values).distinctBy { it.id }
+            }
+        val photos = reader.read<Photo>(space, kinds.photos).filterNot { it.isReference }
+            .groupBy { it.subjectId }.mapValues { (_, group) -> group.maxBy { it.takenAt } }
+        return TodayData(
+            plants = reader.read(space, kinds.plants),
+            propagations = reader.read(space, kinds.propagations),
+            settings = settings,
+            putOffs = PutOffs(reader.read(space, kinds.putOffs), today),
+            latest = latest,
+            propagationCareLogs = reader.read(space, kinds.propagationCareLogs),
+            problems = reader.read(space, kinds.problems),
+            problemUpdates = reader.read(space, kinds.problemUpdates),
+            places = Places(reader.read(space, kinds.places, keepMerges = true)),
+            careIntervals = reader.read(space, kinds.careIntervals),
+            careLogs = reader.read(space, kinds.careLogs),
+            ownCareKinds = reader.read<OwnCareKind>(space, kinds.ownCareKinds).sortedBy { it.name.sortName("en") },
+            feeds = reader.read(space, kinds.feeds),
+            newestPhotos = photos,
+            stretches = stretches,
+            lastActivity = activity,
+            comingBack = timeline.filter {
+                it.kind == TimelineKind.Note && it.comesBackOn != null && it.cameBackDoneOn == null
+            },
+            plantChanges = changes,
+            lights = reader.read(space, kinds.growLights),
+            potsById = reader.read<Pot>(space, kinds.pots).associateBy { it.id },
+            pestCases = reader.read(space, kinds.pestCases),
+            pestTreatments = reader.read(space, kinds.pestTreatments),
+            orders = orderViews(
+                reader.read(space, kinds.orders), reader.read(space, kinds.orderItems),
+                reader.read(space, kinds.sellers, keepMerges = true),
+            ),
+            stocktakeEntries = reader.read(space, kinds.stocktakeEntries),
+            backTimelines = backTimelines,
+        )
+    }
+
+    private suspend inline fun <reified T> RecordReader.read(
+        space: RecordSpace, kind: RecordKind, keepMerges: Boolean = false,
+    ): List<T> = store.list(space, kind.name).mapNotNull { raw ->
+        decode<T>(raw.data, keepMerges)
+    }
+}
+
+private val TimelineEntry.isVisit get() = event == TimelineEvent.LookedOver || event == TimelineEvent.Measured
+internal val newestFirst = compareByDescending<TimelineEntry> { it.occurredAt }.thenByDescending { it.createdAt }
