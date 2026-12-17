@@ -1,0 +1,336 @@
+package app.stikling.core.sync
+
+import app.stikling.core.media.MediaStore
+import app.stikling.core.media.MediaUpload
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordSpace
+import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.RecordOwner as SpaceOwner
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.datetime.TimeZone
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
+
+/**
+ * @property uploaded Photos whose images reached the server.
+ * @property downloaded Thumbnails fetched, so the screen can show them.
+ * @property collectionFull True when uploads stopped because the collection has no space left.
+ */
+data class PhotoSyncResult(val uploaded: Int, val downloaded: Int, val collectionFull: Boolean)
+
+/**
+ * @property uploaded Files whose bytes reached the server.
+ * @property collectionFull True when uploads stopped because the collection has no space left.
+ */
+data class FileSyncResult(val uploaded: Int, val collectionFull: Boolean)
+
+data class MediaSyncResult(val photos: PhotoSyncResult, val files: FileSyncResult) {
+    val collectionFull: Boolean get() = photos.collectionFull || files.collectionFull
+}
+
+/**
+ * Moves photo images and attached files between this device and the server, after the records
+ * have synced, as PhotoSyncService and FileSyncService in Core/Sync do. Every device keeps all
+ * the thumbnails, so lists look complete offline. A full size image or a file only goes up from
+ * the device it was added on, and is fetched by other devices when it's opened.
+ */
+class MediaSync(
+    private val records: RecordStore,
+    private val media: MediaStore,
+    private val server: MediaServer,
+    private val zone: TimeZone,
+    private val now: () -> Instant,
+) {
+    private data class Fetch(val collectionId: String, val id: String, val size: PhotoSize?)
+
+    private val mutex = Mutex()
+    private val fetching = mutableMapOf<Fetch, CompletableDeferred<Boolean?>>()
+
+    /** Photos, then files, after the records. */
+    suspend fun sync(collectionId: String, personId: String, role: CollectionRole): MediaSyncResult {
+        val photos = syncPhotos(collectionId, personId, role)
+        return MediaSyncResult(photos, syncFiles(collectionId, role))
+    }
+
+    /** An editor sends every photo's images, a helper only those of the photos they added, and a viewer none. They all fetch. */
+    suspend fun syncPhotos(collectionId: String, personId: String, role: CollectionRole): PhotoSyncResult {
+        val space = space(collectionId)
+        val (uploaded, full) =
+            if (role == CollectionRole.Viewer) 0 to false else uploadPhotos(space, personId, role)
+        return PhotoSyncResult(uploaded, downloadThumbnails(space), full)
+    }
+
+    /** Only an editor adds files, so only an editor sends them. There is no list of files to fetch. */
+    suspend fun syncFiles(collectionId: String, role: CollectionRole): FileSyncResult {
+        if (role != CollectionRole.Editor) return FileSyncResult(0, false)
+
+        val space = space(collectionId)
+        var uploaded = 0
+        var after: String? = null
+        while (true) {
+            currentCoroutineContext().ensureActive()
+            val batch = media.fileUploads(space, after, FileRules.BATCH_SIZE)
+            if (batch.isEmpty()) break
+            after = batch.last().id
+
+            val found = find(space, SyncKinds.FILES, batch)
+            val orphans = orphans(batch, found)
+            if (orphans.isNotEmpty()) media.unlistFileUploads(space, orphans)
+
+            // A file already there only comes off the list.
+            val ours = batch.map { it.id }.filter { it in found }
+            val stored = if (ours.isEmpty()) emptySet() else server.storedFiles(collectionId, ours).toSet()
+            val done = ours.filterTo(mutableListOf()) { it in stored }
+            for (id in ours) {
+                if (id in stored) continue
+                val bytes = media.file(space, id)
+                val outcome =
+                    if (bytes == null) UploadOutcome.NotHere else server.uploadFile(collectionId, id, bytes)
+                if (outcome == UploadOutcome.Full) {
+                    media.unlistFileUploads(space, done)
+                    return FileSyncResult(uploaded, true)
+                }
+
+                // Not there yet stays on the list until its record has reached the server. Everything
+                // else is final: sent, gone from this device, deleted, or never going to be taken.
+                if (outcome != UploadOutcome.NotYet) done += id
+                if (outcome == UploadOutcome.Uploaded) uploaded++
+            }
+
+            media.unlistFileUploads(space, done)
+            if (batch.size < FileRules.BATCH_SIZE) break
+        }
+        return FileSyncResult(uploaded, false)
+    }
+
+    /** One image on demand, e.g. the full size when a photo is opened. False when the server doesn't have it or the photo is gone here. Never throws for HTTP or network trouble. */
+    suspend fun fetchPhoto(collectionId: String, photoId: String, size: PhotoSize): Boolean =
+        once(Fetch(collectionId, photoId, size)) {
+            val space = space(collectionId)
+            if (!isLive(space, SyncKinds.PHOTOS, photoId)) return@once false
+            val bytes = server.downloadPhoto(collectionId, photoId, size) ?: return@once false
+            keepPhoto(space, photoId, size, bytes)
+        }
+
+    /** The bytes of a file added on another device, when it is opened. Answers and fails as [fetchPhoto] does. */
+    suspend fun fetchFile(collectionId: String, fileId: String): Boolean =
+        once(Fetch(collectionId, fileId, null)) {
+            val space = space(collectionId)
+            if (!isLive(space, SyncKinds.FILES, fileId)) return@once false
+            val bytes = server.downloadFile(collectionId, fileId) ?: return@once false
+            keepFile(space, fileId, bytes)
+        }
+
+    /** After records were saved from the server: frees the images of photos and the bytes of files that arrived deleted. */
+    suspend fun forgetDeleted(space: RecordSpace, saved: List<RawRecord>) {
+        for (record in saved) {
+            if (!record.data.hasValue("deletedAt")) continue
+            when (record.key.kind) {
+                SyncKinds.PHOTOS -> media.removePhoto(space, record.key.id)
+                SyncKinds.FILES -> media.removeFile(space, record.key.id)
+            }
+        }
+    }
+
+    /** The start-up sweep: frees the images of photos deleted before [cutoff] and the bytes of every deleted file. Records stay. */
+    suspend fun freeDeleted(space: RecordSpace, cutoff: Instant) {
+        for (photo in records.list(space, SyncKinds.PHOTOS)) {
+            val deleted = timestamp(photo.data["deletedAt"].string, zone) ?: continue
+            if (deleted < cutoff) media.removePhoto(space, photo.key.id)
+        }
+        for (file in records.list(space, SyncKinds.FILES)) {
+            if (file.data.hasValue("deletedAt")) media.removeFile(space, file.key.id)
+        }
+    }
+
+    /** Sync starts over with the collection: everything here goes on the upload lists. */
+    suspend fun queueAll(space: RecordSpace) = media.queueAll(space)
+
+    /** How many photos reached the server, and true when uploads stopped because the collection is full. */
+    private suspend fun uploadPhotos(
+        space: RecordSpace,
+        personId: String,
+        role: CollectionRole,
+    ): Pair<Int, Boolean> {
+        var uploaded = 0
+        val person = guid(personId)
+        var after: String? = null
+        while (true) {
+            currentCoroutineContext().ensureActive()
+            val batch = media.photoUploads(space, after, PhotoRules.BATCH_SIZE)
+            if (batch.isEmpty()) break
+            after = batch.last().id
+
+            val found = find(space, SyncKinds.PHOTOS, batch)
+            val orphans = orphans(batch, found)
+            if (orphans.isNotEmpty()) media.unlistPhotoUploads(space, orphans)
+
+            // A helper only sends the images of what they added. The server would turn the rest away,
+            // so those come off the list. One without a record yet is still being added, so it stays.
+            var ours = batch.map { it.id }.filter { it in found }
+            val done = mutableListOf<String>()
+            if (role != CollectionRole.Editor) {
+                val (mine, others) = ours.partition {
+                    person != null && guid(found.getValue(it).data["createdBy"].string) == person
+                }
+                ours = mine
+                done += others
+            }
+
+            // A photo whose images are already there only comes off the list.
+            val stored =
+                if (ours.isEmpty()) emptyMap()
+                else server.storedPhotos(space.id, ours).associateBy { it.id }
+            for (id in ours) {
+                val there = stored[id]
+                var keep = false
+                var sent = false
+
+                // The thumbnail first, since that's what the other devices fetch straight away.
+                for (size in listOf(PhotoSize.Thumbnail, PhotoSize.Full)) {
+                    val isThere = if (size == PhotoSize.Thumbnail) there?.thumbnail else there?.full
+                    if (isThere == true) continue
+
+                    val bytes = media.photo(space, id, size)
+                    val outcome =
+                        if (bytes == null) UploadOutcome.NotHere
+                        else server.uploadPhoto(space.id, id, size, bytes)
+                    if (outcome == UploadOutcome.Full) {
+                        media.unlistPhotoUploads(space, done)
+                        return uploaded to true
+                    }
+                    if (outcome == UploadOutcome.Gone || outcome == UploadOutcome.Forbidden) break
+                    if (outcome == UploadOutcome.NotYet) {
+                        keep = true
+                        // The server takes the record before the images, so while it doesn't have the
+                        // thumbnail yet there's no point trying the full size too.
+                        if (size == PhotoSize.Thumbnail) break
+                    } else if (outcome == UploadOutcome.Uploaded) {
+                        sent = true
+                    }
+                }
+
+                if (!keep) done += id
+                if (sent) uploaded++
+            }
+
+            media.unlistPhotoUploads(space, done)
+            if (batch.size < PhotoRules.BATCH_SIZE) break
+        }
+        return uploaded to false
+    }
+
+    // One not on the server yet is asked for again next sync, when the device it was taken on may
+    // have sent it. A few are fetched at a time, since a newly signed in device has them all to get.
+    private suspend fun downloadThumbnails(space: RecordSpace): Int {
+        val here = media.photosWithThumbnail(space)
+        val wanted = records.list(space, SyncKinds.PHOTOS)
+            .filter { !it.data.hasValue("deletedAt") && it.key.id !in here }
+            .map { it.key.id }
+            .sorted()
+
+        var downloaded = 0
+        for (batch in wanted.chunked(PhotoRules.BATCH_SIZE)) {
+            currentCoroutineContext().ensureActive()
+            val there = server.storedPhotos(space.id, batch).filter { it.thumbnail }
+            for (group in there.chunked(DOWNLOADS_AT_ONCE)) {
+                downloaded += coroutineScope {
+                    group.map { photo ->
+                        async {
+                            val bytes = server.downloadPhoto(space.id, photo.id, PhotoSize.Thumbnail)
+                            bytes != null && keepPhoto(space, photo.id, PhotoSize.Thumbnail, bytes)
+                        }
+                    }.awaitAll().count { it }
+                }
+            }
+        }
+        return downloaded
+    }
+
+    private fun space(collectionId: String) = RecordSpace(SpaceOwner.Collection, collectionId)
+
+    private suspend fun find(space: RecordSpace, kind: String, batch: List<MediaUpload>): Map<String, RawRecord> =
+        records.findMany(space, kind, batch.map { it.id }).associateBy { it.key.id }
+
+    // Images and files are listed before their record is saved, so one without a record is only
+    // an orphan once it has waited a while.
+    private fun orphans(batch: List<MediaUpload>, found: Map<String, RawRecord>): List<String> {
+        val cutoff = now() - ORPHAN_AFTER
+        return batch.filter { it.id !in found && it.queuedAt < cutoff }.map { it.id }
+    }
+
+    private suspend fun isLive(space: RecordSpace, kind: String, id: String): Boolean {
+        val record = records.findMany(space, kind, listOf(id)).singleOrNull() ?: return false
+        return !record.data.hasValue("deletedAt")
+    }
+
+    // What was fetched is kept only while its record is there and not deleted, since it may have
+    // been deleted while the bytes were on their way. After the write the record is read again. A
+    // photo deleted in that moment keeps its images, since one deleted here keeps them for Put back,
+    // and freeDeleted frees them later. Only a photo whose record is gone loses them at once.
+    private suspend fun keepPhoto(space: RecordSpace, id: String, size: PhotoSize, bytes: ByteArray): Boolean {
+        if (!isLive(space, SyncKinds.PHOTOS, id)) return false
+        return withContext(NonCancellable) {
+            media.putFetchedPhoto(space, id, size, bytes)
+            val record = records.findMany(space, SyncKinds.PHOTOS, listOf(id)).singleOrNull()
+            if (record == null) media.removePhoto(space, id)
+            record != null && !record.data.hasValue("deletedAt")
+        }
+    }
+
+    private suspend fun keepFile(space: RecordSpace, id: String, bytes: ByteArray): Boolean {
+        if (!isLive(space, SyncKinds.FILES, id)) return false
+        return withContext(NonCancellable) {
+            media.putFetchedFile(space, id, bytes)
+            isLive(space, SyncKinds.FILES, id).also { if (!it) media.removeFile(space, id) }
+        }
+    }
+
+    // Asked for twice at once, it is fetched once. When the first caller is cancelled there is
+    // no answer, and one of the others fetches it instead.
+    private suspend fun once(fetch: Fetch, block: suspend () -> Boolean): Boolean {
+        while (true) {
+            var first = false
+            val running = mutex.withLock {
+                fetching.getOrPut(fetch) {
+                    first = true
+                    CompletableDeferred()
+                }
+            }
+            if (!first) return running.await() ?: continue
+
+            var result: Boolean? = null
+            try {
+                result = try {
+                    block()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    false
+                }
+                return result
+            } finally {
+                withContext(NonCancellable) { mutex.withLock { fetching.remove(fetch) } }
+                running.complete(result)
+            }
+        }
+    }
+
+    private companion object {
+        /** How many thumbnails are fetched at the same time. */
+        const val DOWNLOADS_AT_ONCE = 6
+
+        /** How long an upload may wait for its record, as ORPHAN_AFTER in db.js. */
+        val ORPHAN_AFTER = 15.minutes
+    }
+}
