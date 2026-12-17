@@ -3,6 +3,14 @@
 
 <head>
     <meta charset="utf-8" />
+    <!-- Keep the Android sign-in query out of referrers and remove it before Blazor starts. -->
+    <meta name="referrer" content="no-referrer" />
+    <script>
+        if (/^\/auth\/android-callback\/?$/i.test(location.pathname)) {
+            history.replaceState(history.state, "", location.pathname);
+        }
+        document.querySelector('meta[name="referrer"]').content = "strict-origin-when-cross-origin";
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#2f7d4f" />
     <meta name="description" content="A free tracker for your houseplant collection and cuttings, with photos and notes for each one. Works offline, needs no account and has no fixed watering schedules." />
