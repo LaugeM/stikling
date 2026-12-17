@@ -44,7 +44,7 @@ public static class MeEndpoints
 
             return new MeResponse(person.Id, person.Name, collections);
         })
-        .RequireAuthorization();
+        .RequireAuthorization(ClerkAuthentication.SignedInPolicy);
 
         // The name other people in a shared collection see
         app.MapPut("/me/name", async (NameRequest request, CurrentPerson current, StiklingDbContext db) =>
@@ -62,7 +62,7 @@ public static class MeEndpoints
             await db.People.Where(p => p.Id == person.Id).ExecuteUpdateAsync(set => set.SetProperty(p => p.Name, name));
             return Results.NoContent();
         })
-        .RequireAuthorization()
+        .RequireAuthorization(ClerkAuthentication.SignedInPolicy)
         .WithJsonBodyLimit(JsonBodyLimits.Small);
 
         app.MapDelete("/me", async (CurrentPerson current, StiklingDbContext db, PhotoStorage photos, TimeProvider clock) =>
@@ -70,7 +70,7 @@ public static class MeEndpoints
             await DeleteAccountAsync(current, db, photos, clock);
             return Results.NoContent();
         })
-        .RequireAuthorization();
+        .RequireAuthorization(ClerkAuthentication.SignedInPolicy);
 
         return app;
     }

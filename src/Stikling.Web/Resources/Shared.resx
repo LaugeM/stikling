@@ -1124,6 +1124,12 @@ Maybe</value>
     <value>The names suggested while you type come with the app, so they work offline. They cover the aroids, prayer plants, begonias, carnivorous plants and the genera of most other common houseplants in full. From big genera like Ficus and Euphorbia they have the species with an everyday name. Everyday names come in English, and in Danish on a device set to Danish, along with lists of cultivars, trade names and everyday names kept by hand.</value>
     <comment>Explains where the plant name suggestions come from. A list of sources follows.</comment>
   </data>
+  <data name="AndroidSignInTitle" xml:space="preserve">
+    <value>Sign in to Stikling for Android</value>
+  </data>
+  <data name="AndroidSignInText" xml:space="preserve">
+    <value>This sign-in is for the Stikling Android app. You need to have the app installed to finish signing in.</value>
+  </data>
   <data name="NotFoundPageTitle" xml:space="preserve">
     <value>Not found · Stikling</value>
     <comment>Title of the browser tab on the page shown for an address that matches nothing.</comment>

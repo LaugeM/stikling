@@ -24,6 +24,9 @@ param shareCertificateIssued bool = false
 @description('The Frontend API URL of the Clerk production instance.')
 param clerkAuthority string
 
+@description('The client id of the Android app\'s OAuth application in Clerk. The API only takes the app\'s access tokens when they were issued to it. Empty takes none.')
+param clerkAndroidClientId string = ''
+
 @description('The repository whose main branch deploys the API, as GitHub names it in the sign-in token: owner@ownerId/name@repositoryId. The ids keep a new repository with the same name from signing in.')
 param githubRepository string
 
@@ -83,6 +86,7 @@ module resources 'resources.bicep' = {
     shareDomain: shareDomain
     shareCertificateIssued: shareCertificateIssued
     clerkAuthority: clerkAuthority
+    clerkAndroidClientId: clerkAndroidClientId
     githubRepository: githubRepository
     apiImage: apiImage
     apiMinReplicas: apiMinReplicas
