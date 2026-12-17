@@ -1,0 +1,116 @@
+package app.stikling.core.today
+
+import app.stikling.core.care.*
+import app.stikling.core.model.*
+import kotlinx.datetime.*
+
+data class RoundCard(
+    val subject: Subject, val name: String, val heading: String?, val form: WateringForm?,
+    val guess: WateringGuess?, val dueNow: Boolean, val dormant: Boolean,
+)
+data class RoundReading(val id: String, val value: Int)
+data class RoundDay(val reading: RoundReading?, val wateredId: String?, val lookedOverId: String?, val photo: Boolean) {
+    val any get() = reading != null || wateredId != null || lookedOverId != null || photo
+}
+data class RoundSummary(val watered: Int, val lookedOver: Int, val readings: Int, val photos: Int, val skipped: Int)
+
+object GoingRound {
+    internal fun <T : Subject> ordered(items: List<T>, scope: Place, places: Places, language: String) =
+        items.map { item -> item to places.find(item.placeId)?.takeIf { it.id != scope.id }?.name }
+            .sortedWith(compareBy({ it.second != null }, { it.second?.sortName(language) }, { it.first.sortName(language) }))
+            .map { it.first to it.second.takeIf { scope.roomId == null } }
+
+    private fun card(
+        subject: Subject, name: String, heading: String?, data: TodayData, day: LocalDate, round: WateringRound,
+    ): RoundCard {
+        val plant = subject as? Plant
+        val guess = if (plant != null && data.settings.wateringReminder && plant.wateringReminder)
+            round.guessFor(plant).takeIf { it.mode != WateringMode.Learning && it.checkOn != null } else null
+        val due = guess?.checkOn != null && guess.checkOn <= day &&
+            !data.putOffs.isPutOff(PutOffs.water(subject.id, guess.lastWatered), day)
+        return RoundCard(subject, name, heading, plant?.let { WateringForms.of(it, data.potsById) }, guess, due, subject.isDormant)
+    }
+
+    fun forPlace(
+        placeId: String, data: TodayData, day: LocalDate, zone: TimeZone, language: String = "en",
+    ): List<RoundCard> {
+        val scope = data.places.find(placeId) ?: return emptyList()
+        val round = WateringRound(data, day, zone)
+        fun cards(items: List<Subject>) =
+            ordered(items.filter { data.places.isIn(it.placeId, scope.id) }, scope, data.places, language)
+                .map { (subject, heading) -> card(subject, subject.displayName(language, true), heading, data, day, round) }
+        val all = cards(data.activePlants) + cards(data.activeCuttings)
+        val order = data.places.roomOf(scope.id)?.roundOrder.orEmpty()
+        if (order.isEmpty()) return all
+        val positions = order.distinct().withIndex().associate { it.value to it.index }
+        val result = all.filter { it.subject.id in positions }.sortedBy { positions[it.subject.id] }.toMutableList()
+        for (item in all.filterNot { it.subject.id in positions }) {
+            val at = item.subject.placeId
+            val last = if (at == null) -1 else result.indexOfLast { it.subject.placeId == at }
+            result.add(if (last < 0) result.size else last + 1, item)
+        }
+        return result
+    }
+
+    fun startingAt(cards: List<RoundCard>, spotId: String, places: Places): List<RoundCard> {
+        val spot = places.find(spotId)?.takeIf { it.roomId != null } ?: return cards
+        fun onSpot(card: RoundCard) = places.find(card.subject.placeId)?.id == spot.id
+        val first = cards.indexOfFirst(::onSpot)
+        if (first < 0) return cards
+        return cards.filter(::onSpot) + cards.drop(first).filterNot(::onSpot) + cards.take(first)
+    }
+
+    fun forDue(data: TodayData, day: LocalDate, zone: TimeZone, language: String = "en") =
+        inRoomOrder(WateringRound(data, day, zone).due(language).filter { it.dueNow }, data.places, language)
+
+    fun forNext(data: TodayData, day: LocalDate, zone: TimeZone, language: String = "en"): List<RoundCard> {
+        val next = RoundSchedule.next(data.settings.roundDays, day)
+        return inRoomOrder(WateringRound(data, day, zone).due(language).filter {
+            it.gathered && !it.dueNow && it.showOn == next
+        }, data.places, language)
+    }
+
+    private fun inRoomOrder(due: List<WateringDue>, places: Places, language: String) =
+        due.map {
+            val room = places.roomOf(it.plant.placeId)
+            val spot = places.find(it.plant.placeId)?.takeIf { p -> p.roomId != null && p.id != room?.id }
+            Triple(it, room, spot)
+        }.sortedWith(compareBy(
+            { it.second == null }, { it.second?.name?.sortName(language) }, { it.third != null },
+            { it.third?.name?.sortName(language) }, { it.first.plant.sortName(language) },
+        )).map { (row, _, _) ->
+            RoundCard(row.plant, row.plant.displayName(language), places.nameOf(row.plant.placeId),
+                row.guess.form, row.guess, true, row.plant.isDormant)
+        }
+
+    fun forBack(rows: List<BackRow>, data: TodayData, day: LocalDate, zone: TimeZone): List<RoundCard> {
+        val round = WateringRound(data, day, zone)
+        return rows.map { card(it.subject, it.name, data.places.nameOf(it.subject.placeId), data, day, round) }
+    }
+
+    fun days(
+        cards: List<RoundCard>, logs: List<CareLog>, timeline: List<TimelineEntry>, day: LocalDate, zone: TimeZone,
+    ): List<RoundDay> {
+        val care = logs.filter { !it.isDeleted && it.occurredOn == day }.groupBy { it.plantId }
+        val timelineToday = timeline.filter { !it.isDeleted && it.occurredAt.day(zone) == day }.groupBy { it.subjectId }
+        return cards.map { card ->
+            val mine = care[card.subject.id].orEmpty().sortedBy { it.createdAt }
+            val entries = timelineToday[card.subject.id].orEmpty()
+            val reading = mine.lastOrNull { it.kind == CareKind.MoistureReading && it.moisture != null }
+            RoundDay(
+                reading?.let { RoundReading(it.id, it.moisture!!) },
+                card.form?.let { form -> mine.lastOrNull { it.kind == WateringForms.doneKind(form) }?.id },
+                entries.sortedBy { it.createdAt }.lastOrNull { it.event == TimelineEvent.LookedOver }?.id,
+                entries.any { it.kind == TimelineKind.Photo || it.kind == TimelineKind.Note && it.photoIds.isNotEmpty() },
+            )
+        }
+    }
+
+    fun startAt(cards: List<RoundCard>, days: List<RoundDay>) =
+        cards.indices.firstOrNull { days.getOrNull(it)?.any != true } ?: cards.size
+
+    fun summarise(days: List<RoundDay>) = RoundSummary(
+        days.count { it.wateredId != null }, days.count { it.lookedOverId != null && it.wateredId == null },
+        days.count { it.reading != null }, days.count { it.photo }, days.count { !it.any },
+    )
+}

@@ -1,6 +1,7 @@
 package app.stikling.core.sync
 
 import kotlinx.serialization.DeserializationStrategy
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.encoding.CompositeDecoder
@@ -9,6 +10,7 @@ import kotlinx.serialization.encoding.decodeStructure
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 
+@Serializable
 enum class CollectionRole { Viewer, Helper, Editor }
 
 /** Device preflight for a pending change. The server still checks permissions on every upload. */

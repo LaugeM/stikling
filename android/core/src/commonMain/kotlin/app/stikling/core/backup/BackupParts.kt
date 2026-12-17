@@ -1,0 +1,194 @@
+package app.stikling.core.backup
+
+import app.stikling.core.sync.guid
+import app.stikling.core.sync.hasValue
+import app.stikling.core.sync.string
+import kotlinx.datetime.LocalDate
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
+private const val PLANT = "Plant"
+private const val PROPAGATION = "Propagation"
+
+/** What one ZIP file of a backup holds besides data.json, which every part has whole. */
+data class BackupPart(
+    /** From 1. */
+    val number: Int,
+    val plantIds: Set<String>,
+    val propagationIds: Set<String>,
+    val photoIds: Set<String>,
+    val fileIds: Set<String>,
+)
+
+/** How a backup is split into ZIP files. A collection that fits has one part. */
+data class BackupPlan(val parts: List<BackupPart>) {
+    val count: Int get() = parts.size
+
+    /** The number of the part that holds the plant or propagation, or null when none does. */
+    fun partOf(recordId: String): Int? =
+        parts.firstOrNull { recordId in it.plantIds || recordId in it.propagationIds }?.number
+}
+
+/**
+ * Splits a backup into parts when its images would be too much to build in one go.
+ *
+ * Each part is a whole backup of its own: it has all of data.json, and the images of the plants and
+ * cuttings it holds, so a photo is always in the same part as the record it belongs to.
+ */
+object BackupParts {
+    /**
+     * The most image data in one part, 300 MB. The ZIP is built in memory, which can grow to twice
+     * its size while it fills and is then copied again, so the peak on a phone is several times the
+     * part. A larger collection is saved as several files instead of running out of memory.
+     */
+    const val MaxPartBytes: Long = 300_000_000
+
+    /**
+     * A guess at how big a photo's two images are, from its pixels, since the real size is only
+     * known by reading it. It leans high, so a part ends up under the limit.
+     */
+    fun estimatedBytes(photo: JsonObject): Long =
+        maxOf(number(photo, "width"), 0).toLong() * maxOf(number(photo, "height"), 0).toLong() / 3 + 40_000
+
+    /**
+     * Walks the plants in the order the file holds them, then the cuttings, then whatever else has
+     * images (pots, wishes, places, attached files of orders), and starts a new part when the next
+     * record's images would pass [maxBytes]. A record's images are never divided, so one that is
+     * larger than the limit has a part to itself.
+     */
+    fun plan(
+        file: BackupFile,
+        maxBytes: Long = MaxPartBytes,
+        sizeOf: (JsonObject) -> Long = { estimatedBytes(it) },
+    ): BackupPlan {
+        val photos = file.records(BackupLists.photos).filter { !it.isDeleted }
+        val files = file.records(BackupLists.files).filter { !it.isDeleted }
+        val usedPhotos = mutableSetOf<String>()
+        val usedFiles = mutableSetOf<String>()
+
+        fun take(photoSubject: String, fileSubject: String, id: String): PartItem {
+            val item = PartItem()
+            for (photo in photos) {
+                if (subjectOf(photo, PLANT) != photoSubject || recordId(photo, "subjectId") != id) continue
+                val photoId = recordId(photo, null) ?: continue
+                item.photos += photoId
+                item.bytes += sizeOf(photo)
+                usedPhotos += photoId
+            }
+            for (file in files) {
+                if (subjectOf(file, PLANT) != fileSubject || recordId(file, "subjectId") != id) continue
+                val fileId = recordId(file, null) ?: continue
+                item.files += fileId
+                item.bytes += maxOf(number(file, "size"), 0).toLong()
+                usedFiles += fileId
+            }
+            return item
+        }
+
+        val items = mutableListOf<PartItem>()
+        for (plant in file.records(BackupLists.plants).filter { !it.isDeleted }) {
+            val id = recordId(plant, null) ?: continue
+            val item = take(PLANT, PLANT, id)
+            item.plants += id
+            items += item
+        }
+        for (cutting in file.records(BackupLists.propagations).filter { !it.isDeleted }) {
+            val id = recordId(cutting, null) ?: continue
+            val item = take(PROPAGATION, PROPAGATION, id)
+            item.propagations += id
+            items += item
+        }
+
+        // Photos of anything else, kept together by what they belong to
+        for (group in groups(photos, usedPhotos)) {
+            val item = PartItem()
+            for (photo in group) {
+                val photoId = recordId(photo, null) ?: continue
+                item.photos += photoId
+                item.bytes += sizeOf(photo)
+                usedPhotos += photoId
+            }
+            items += item
+        }
+        for (group in groups(files, usedFiles)) {
+            val item = PartItem()
+            for (file in group) {
+                val fileId = recordId(file, null) ?: continue
+                item.files += fileId
+                item.bytes += maxOf(number(file, "size"), 0).toLong()
+                usedFiles += fileId
+            }
+            items += item
+        }
+
+        val parts = mutableListOf<BackupPart>()
+        var current = PartItem()
+        fun close() {
+            parts += current.toPart(parts.size + 1)
+            current = PartItem()
+        }
+
+        for (item in items) {
+            if (!current.isEmpty && current.bytes + item.bytes > maxBytes) close()
+            current.add(item)
+        }
+        close()
+        return BackupPlan(parts)
+    }
+
+    /** "stikling-backup-2026-11-22-part-1-of-3.zip", or without the part for a backup of one file. */
+    fun fileName(prefix: String, day: LocalDate, part: Int, of: Int, small: Boolean = false): String {
+        val name = "$prefix${if (small) "-small" else ""}-$day"
+        return if (of > 1) "$name-part-$part-of-$of.zip" else "$name.zip"
+    }
+
+    /** The records left over, one group per subject, in the order their subjects first appear. */
+    private fun groups(records: List<JsonObject>, used: Set<String>): List<List<JsonObject>> {
+        val grouped = LinkedHashMap<Pair<String, String>, MutableList<JsonObject>>()
+        for (record in records) {
+            val id = recordId(record, null) ?: continue
+            if (id in used) continue
+            val key = subjectOf(record, PLANT) to (recordId(record, "subjectId") ?: "")
+            grouped.getOrPut(key) { mutableListOf() } += record
+        }
+        return grouped.values.toList()
+    }
+}
+
+/** One record's images and files while the parts are worked out, and how much they come to. */
+private class PartItem {
+    val plants = mutableListOf<String>()
+    val propagations = mutableListOf<String>()
+    val photos = mutableListOf<String>()
+    val files = mutableListOf<String>()
+    var bytes = 0L
+
+    val isEmpty: Boolean
+        get() = plants.isEmpty() && propagations.isEmpty() && photos.isEmpty() && files.isEmpty()
+
+    fun add(other: PartItem) {
+        plants += other.plants
+        propagations += other.propagations
+        photos += other.photos
+        files += other.files
+        bytes += other.bytes
+    }
+
+    fun toPart(number: Int) = BackupPart(number, plants.toSet(), propagations.toSet(), photos.toSet(), files.toSet())
+}
+
+/** A photo or file with deletedAt set stays in the file, but its bytes aren't saved again. */
+private val JsonObject.isDeleted: Boolean get() = hasValue("deletedAt")
+
+/** The record's own id, or the id of what it belongs to, in the form a key holds it. */
+private fun recordId(record: JsonObject, field: String?): String? =
+    guid(record[field ?: "id"].string)
+
+/**
+ * What a photo or file belongs to. A record without one is a plant, which is what an empty enum
+ * of that kind reads as.
+ */
+private fun subjectOf(record: JsonObject, missing: String): String = record["subjectType"].string ?: missing
+
+private fun number(record: JsonObject, name: String): Int =
+    (record[name] as? JsonPrimitive)?.takeIf { !it.isString }?.content?.toIntOrNull() ?: 0

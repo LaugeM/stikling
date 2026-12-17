@@ -5,13 +5,25 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
+import app.stikling.core.sync.CollectionDirectory
+import app.stikling.core.sync.SyncState
 import app.stikling.storage.db.RecordDatabase
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+
+private val directoryJson = Json { ignoreUnknownKeys = true }
 
 internal interface RecordReader {
+
+    fun state(space: RecordSpace): SyncState?
+
+    fun readDirectory(personId: String): CollectionDirectory?
+
+    fun many(space: RecordSpace, kind: String, ids: Collection<String>): List<RawRecord>
 
     fun find(key: RecordKey): RawRecord?
 
@@ -26,6 +38,12 @@ internal interface RecordWriter : RecordReader {
 
     /** Replace one raw snapshot without stamping it or filtering its data. */
     fun put(record: RawRecord)
+
+    fun putState(space: RecordSpace, state: SyncState)
+
+    fun putDirectory(directory: CollectionDirectory)
+
+    fun queueSpace(space: RecordSpace)
 
     fun putMark(key: RecordKey, mark: String)
 
@@ -63,6 +81,25 @@ internal class RecordTransactions(
 
         protected val queries = database.rawRecordsQueries
 
+        override fun state(space: RecordSpace) =
+            queries.selectState(space.owner.storedKey, space.id, ::SyncState).executeAsOneOrNull()
+
+        override fun readDirectory(personId: String): CollectionDirectory? {
+            val body = queries.selectDirectory(personId).executeAsOneOrNull() ?: return null
+            return try {
+                directoryJson.decodeFromString<CollectionDirectory>(body)
+            } catch (_: SerializationException) {
+                null
+            }
+        }
+
+        override fun many(space: RecordSpace, kind: String, ids: Collection<String>): List<RawRecord> =
+            ids.distinct().chunked(500).flatMap { batch ->
+                queries.selectMany(space.owner.storedKey, space.id, kind, batch).executeAsList().map {
+                    checked(RecordKey(space, kind, it.record_id), it.body)
+                }
+            }
+
         override fun find(key: RecordKey): RawRecord? =
             queries.selectRaw(key.space.owner.storedKey, key.space.id, key.kind, key.id)
                 .executeAsOneOrNull()?.let { checked(key, it) }
@@ -89,7 +126,11 @@ internal class RecordTransactions(
 
         private fun row(space: RecordSpace, kind: String, recordId: String, mark: String, body: String?): PendingChange {
             val key = RecordKey(space, kind, recordId)
-            return PendingChange(key, mark, body?.let { checked(key, it) })
+            return try {
+                PendingChange(key, mark, body?.let { checked(key, it) })
+            } catch (_: IllegalArgumentException) {
+                PendingChange(key, mark, null, unreadable = true)
+            }
         }
 
         private fun checked(key: RecordKey, json: String): RawRecord =
@@ -99,6 +140,18 @@ internal class RecordTransactions(
     }
 
     private class Writer(database: RecordDatabase) : Reader(database), RecordWriter {
+
+        override fun putState(space: RecordSpace, state: SyncState) {
+            queries.putState(space.owner.storedKey, space.id, state.cursor, state.kinds)
+        }
+
+        override fun putDirectory(directory: CollectionDirectory) {
+            queries.putDirectory(directory.personId, Json.encodeToString(directory))
+        }
+
+        override fun queueSpace(space: RecordSpace) {
+            queries.queueAll(space.owner.storedKey, space.id)
+        }
 
         override fun put(record: RawRecord) {
             val (space, kind, id) = record.key

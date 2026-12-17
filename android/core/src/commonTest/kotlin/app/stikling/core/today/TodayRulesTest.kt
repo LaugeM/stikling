@@ -1,0 +1,404 @@
+package app.stikling.core.today
+
+import app.stikling.core.care.*
+import app.stikling.core.model.*
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.*
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.*
+import kotlin.test.*
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Instant
+
+class TodayRulesTest {
+    private val now = Instant.parse("2026-04-20T12:00:00Z")
+    private val zone = TimeZone.UTC
+    private val today = now.day(zone)
+    private fun day(offset: Int) = today.plusDays(offset)
+    private val fern = Plant("a", nickname = "Fern")
+    private val fig = Plant("b", nickname = "Fig")
+    private val cutting = Propagation("c", startedOn = day(-30))
+    private fun weekly(plant: Plant, ago: Int = 7) =
+        (0..8).map { CareLog("${plant.id}$it", plant.id, day(-ago - it * 7)) }
+    private fun sections(data: TodayData, offset: Int = 0, language: String = "en") =
+        TodaySections.forDay(data, day(offset), zone, now, language)
+
+    @Test
+    fun quarantineStartsOnTheLastDayAndRemainsOverdue() {
+        val data = TodayData(plants = listOf(fern.copy(quarantinedSince = day(-9))))
+        val days = TodayNotice.days(data, now, zone)
+        assertEquals(25, days.size)
+        assertEquals(day(5), days.first().day)
+        assertTrue(days.all { it.text == "Quarantine is up for Fern" })
+        assertTrue(sections(data, 4).quarantineNow.isEmpty())
+    }
+
+    @Test
+    fun quarantineUsesEachLengthAndOnlyPlantsStillHere() {
+        val old = fig.copy(quarantinedSince = day(-5), quarantineDays = 3)
+        val due = fern.copy(quarantinedSince = day(-14))
+        val data = TodayData(plants = listOf(
+            due, old, Plant("none"), due.copy(id = "d", deletedAt = now), old.copy(id = "e", livesElsewhere = true),
+            old.copy(id = "f", status = PlantStatus.Sold), old.copy(id = "g", pottedWithPlantId = "a"),
+        ))
+        assertEquals(listOf(old, due), sections(data).quarantineNow)
+    }
+
+    @Test
+    fun blankDaysAndOneOrSeveralFlags() {
+        val flag = Attention("Dry", today)
+        assertTrue(TodayNotice.days(TodayData(plants = listOf(fern)), now, zone).isEmpty())
+        val data = TodayData(plants = listOf(fern.copy(attention = flag)))
+        assertEquals("Fern needs attention", TodayNotice.text(sections(data)))
+        val both = data.copy(plants = data.plants + fig.copy(attention = flag))
+        assertEquals("2 need attention", TodayNotice.text(sections(both)))
+        assertNull(TodayNotice.join(emptyList()))
+        assertEquals("a · b · c · d", TodayNotice.join(listOf("a", "b", "c", "d")))
+        assertEquals("a · b · c · d · e", TodayNotice.join(listOf("a", "b", "c", "d", "e")))
+        assertEquals("a · b · c · d · and 2 more", TodayNotice.join(listOf("a", "b", "c", "d", "e", "f")))
+    }
+
+    @Test
+    fun deferredFlagsAndTimeAwayHaveNoNoticeUntilTheyEnd() {
+        val flag = Attention("Dry", today)
+        val later = PutOff("p", PutOffs.flag(fern.id, flag), day(2))
+        val data = TodayData(plants = listOf(fern.copy(attention = flag)), putOffs = PutOffs(listOf(later), today))
+        val days = TodayNotice.days(data, now, zone)
+        assertEquals(28, days.size)
+        assertEquals(day(2), days.first().day)
+        val away = data.copy(putOffs = PutOffs(), stretches = listOf(AwayStretch("trip", day(1), day(4))))
+        assertEquals(listOf(today, day(4), day(5)), TodayNotice.days(away, now, zone, 6).map { it.day })
+        assertEquals(0, sections(away, 1).dueCount)
+        assertTrue(sections(away, 4).holding)
+        assertFalse(sections(away, 7).holding)
+    }
+
+    @Test
+    fun onlyTopWateredPlantsGiveSoilChecks() {
+        val data = TodayData(
+            plants = listOf(fern, fig), careLogs = weekly(fern) + weekly(fig, 8),
+            settings = UserSettings(wateringReminder = true),
+        )
+        assertEquals("Check the soil of 2 plants", TodayNotice.text(sections(data)))
+        val reservoir = fig.copy(outerPotId = "pot")
+        val mixed = data.copy(plants = listOf(fern, reservoir), potsById = mapOf("pot" to Pot("pot", PotWatering.Wick)))
+        assertEquals("Check the soil of Fern", TodayNotice.text(sections(mixed)))
+        assertNull(TodayNotice.text(sections(mixed.copy(plants = listOf(reservoir)))))
+        val busy = data.copy(plants = listOf(fern.copy(attention = Attention("Dry", today), quarantinedSince = day(-14)), fig))
+        assertEquals(4, sections(busy).dueCount)
+        assertEquals(2, sections(busy).waterNow.size)
+    }
+
+    @Test
+    fun finishedThisMonthCountsUnitsAndSkipsOlderOrDeletedBatches() {
+        val first = cutting.copy(finishedOn = day(-3), pottedUpCount = 2, failedCount = 1)
+        val other = cutting.copy(finishedOn = day(-10), pottedUpCount = 1)
+        val past = first.copy(finishedOn = day(-40))
+        assertEquals(MonthResult(3, 4), TodayBoard.finishedThisMonth(listOf(first, other, past, other.copy(deletedAt = now)), today))
+        assertNull(TodayBoard.finishedThisMonth(listOf(cutting, past), today))
+    }
+
+    @Test
+    fun propagationChecksUseTheLatestOfStartNoteAndCareAndShowLongestWaitFirst() {
+        val nine = cutting.copy(id = "nine", startedOn = day(-9))
+        val data = TodayData(
+            propagations = listOf(
+                nine, cutting, cutting.copy(id = "new", startedOn = day(-2)),
+                cutting.copy(id = "done", stage = PropagationStage.Done), cutting.copy(id = "deleted", deletedAt = now),
+                cutting.copy(id = "asleep", dormantSince = today), cutting.copy(id = "lost", stage = PropagationStage.Failed),
+            ),
+            latest = mapOf("c" to TimelineEntry("note", "c", occurredAt = now - 11.days)),
+            propagationCareLogs = listOf(PropagationCareLog("water", "c", day(-10))),
+        )
+        assertEquals(listOf(10, 9), sections(data).checks.map { it.daysSince })
+        val recent = data.copy(latest = mapOf("c" to TimelineEntry("note", "c", occurredAt = now - 3.days)))
+        assertEquals(nine, sections(recent).checks.single().propagation)
+        val watered = data.copy(propagationCareLogs = listOf(PropagationCareLog("water", "c", day(-1))))
+        assertEquals(nine, sections(watered).checks.single().propagation)
+    }
+
+    @Test
+    fun localMidnightSetsTheWeekAndRecentActivityCutoffs() {
+        val east = FixedOffsetTimeZone(UtcOffset(hours = 2))
+        val note = TimelineEntry("note", "c", occurredAt = Instant.parse("2026-04-12T22:30:00Z"))
+        val data = TodayData(propagations = listOf(cutting), latest = mapOf("c" to note))
+        assertEquals(7, TodaySections.forDay(data, today, east).checks.single().daysSince)
+        assertEquals(Instant.parse("2026-03-20T22:00:00Z"), TodayBoard.latelySince(today, east))
+        assertEquals(now, shifted(now, today, east))
+        assertEquals(now + 3.days, shifted(now, day(3), east))
+    }
+
+    @Test
+    fun activityFiltersBeforeLimitingAndIncludesTheBoundary() {
+        val since = TodayBoard.latelySince(today, zone)
+        val note = TimelineEntry("1", "a", kind = TimelineKind.Note, occurredAt = since)
+        val recent = note.copy(id = "2", occurredAt = now)
+        val rows = listOf(
+            note, recent, recent.copy(id = "3", subjectId = "gone"), recent.copy(id = "4", deletedAt = now),
+            recent.copy(id = "5", event = TimelineEvent.LookedOver), recent.copy(id = "6", event = TimelineEvent.MovedHouse),
+            recent.copy(id = "7", photoIds = listOf("ref")), note.copy(id = "8", occurredAt = since - 1.days),
+        )
+        assertEquals(listOf(recent, note), TodayBoard.recentActivity(rows, setOf("a"), since, 2, setOf("ref")))
+        assertEquals(listOf(recent), TodayBoard.recentActivity(rows, setOf("a"), since, 1))
+        assertTrue(TodayBoard.recentActivity(rows, setOf("a"), now + 1.days).isEmpty())
+        assertNull(TodayBoard.daysSinceBackup(null, today))
+        assertEquals(0, TodayBoard.daysSinceBackup(day(1), today))
+        assertEquals(5, TodayBoard.daysSinceBackup(day(-5), today))
+    }
+
+    @Test
+    fun indexGroupsByPlantAndIsRebuiltForAChangedSnapshot() {
+        val logs = weekly(fern) + weekly(fig)
+        val changes = listOf(TimelineEntry("1", "a"), TimelineEntry("2", "b"))
+        val data = TodayData(careLogs = logs, plantChanges = changes)
+        assertSame(data.index, data.index)
+        assertEquals(weekly(fern), data.index.careLogsByPlant["a"])
+        assertEquals(listOf(changes.last()), data.index.plantChangesBySubject["b"])
+        assertTrue(data.index.careLogsByPlant["none"].orEmpty().isEmpty())
+        val copy = data.copy(careLogs = logs + CareLog("new", "a", today))
+        assertNotSame(copy.index, data.index)
+        assertEquals(10, copy.index.careLogsByPlant.getValue("a").size)
+        assertEquals(9, data.index.careLogsByPlant.getValue("a").size)
+    }
+
+    @Test
+    fun monthlyCacheGivesTheSameThirtyDaysAsIndependentCalls() {
+        val data = TodayData(plants = listOf(fern, fig), careLogs = weekly(fern) + weekly(fig, 10),
+            settings = UserSettings(wateringReminder = true))
+        val expected = (0..29).mapNotNull { i -> TodayNotice.text(sections(data, i))?.let { NoticeDay(day(i), it) } }
+        assertTrue(expected.isNotEmpty())
+        assertEquals(expected, TodayNotice.days(data, now, zone))
+    }
+
+    @Test
+    fun goodMonthsAreOptionalOnTheFirstAndDoNotCountAsDue() {
+        val data = TodayData(plants = listOf(fern.copy(goodMonths = mapOf("Repotting" to listOf(5, 5), "New" to listOf(5)))))
+        val first = day(11)
+        assertEquals(1, first.day)
+        assertTrue(sections(data, 11).goodMonthsNow.isEmpty())
+        val enabled = data.copy(settings = UserSettings(goodMonthsLine = true, easyDay = first))
+        val raw = sections(enabled, 11)
+        assertTrue(raw.isEasyDay)
+        assertEquals(listOf(GoodMonthCount(GoodMonthKind.Repotting, 1)), raw.goodMonthsNow)
+        assertTrue(sections(enabled, 12).goodMonthsNow.isEmpty())
+        assertEquals(sections(data, 11).dueCount, raw.dueCount)
+    }
+
+    @Test
+    fun wateringAndCareShareOneCountAtTheNextRound() {
+        val data = TodayData(
+            plants = listOf(fern, fig), careLogs = weekly(fern, 5),
+            settings = UserSettings(wateringReminder = true, roundDays = listOf(Weekday.Wednesday)),
+            careIntervals = listOf(CareInterval("interval", startsOn = day(-12))),
+            propagations = listOf(cutting.copy(startedOn = day(-5))),
+        )
+        val board = sections(data)
+        assertEquals(NextRoundCount(day(2), 2), board.nextRound)
+        assertNull(board.careNextRound)
+        assertEquals(NextRoundCount(day(2), 1), board.nextRoundChecks)
+        assertTrue(board.waterComing.isEmpty())
+        val week = WeekAhead.forDay(data.copy(stretches = listOf(AwayStretch("trip", day(2), day(4)))), today, zone)
+        assertEquals(listOf(day(2), day(3), day(4)), week.map { it.day })
+        assertEquals(3, week.last().count)
+    }
+
+    @Test
+    fun careFollowsOwnKindAndUsesTranslatedLabelAndFeed() {
+        val interval = CareInterval("one", feedId = "feed", startsOn = day(-14))
+        val data = TodayData(
+            plants = listOf(fern, fig.copy(dormantSince = today)),
+            feeds = listOf(Feed("feed", " Mix ")),
+            careIntervals = listOf(interval, interval.copy(id = "two", every = 3)),
+        )
+        assertEquals("Fertilise with Mix: Fern", TodayNotice.text(sections(data)))
+        assertEquals("Gød med Mix: Fern", TodayNotice.text(sections(data, language = "da")))
+        val own = data.copy(careIntervals = listOf(interval.copy(ownKindId = "own")),
+            ownCareKinds = listOf(OwnCareKind("own", "Dust")))
+        assertEquals("Dust: 2 plants", TodayNotice.text(sections(own)))
+        assertTrue(sections(own.copy(ownCareKinds = listOf(OwnCareKind("own", "Mist", CareKind.Watered)))).careItems.isEmpty())
+    }
+
+    @Test
+    fun pestPlansUseCompletedStepsAndMonitoringNeedsARecentCheck() {
+        val plan = PestCase("p", startedOn = day(-30), planStartedOn = day(-30),
+            planSteps = listOf(PlanStep("one"), PlanStep("two", 4)))
+        val first = PestTreatment("t", caseId = "p", occurredOn = day(-5), planStepId = "one")
+        val watch = PestCase("m", startedOn = day(-28), status = PestCaseStatus.Monitoring)
+        val check = PestTreatment("c", caseId = "m", occurredOn = day(-6), kind = PestTreatmentKind.Checked)
+        val data = TodayData(pestCases = listOf(plan, watch), pestTreatments = listOf(first, check))
+        assertEquals("two", sections(data).dueTreatments.single().step?.id)
+        assertEquals(watch, sections(data).readyNow.single().case)
+        assertEquals(watch, sections(data, 1).dueChecks.single().case)
+        val done = data.copy(pestTreatments = data.pestTreatments + first.copy(id = "s", planStepId = "two", skipped = true))
+        assertEquals(day(-1), sections(done).planDoneNow.single().planDoneOn)
+        val repeat = done.copy(pestCases = listOf(plan.copy(planRepeatAfterDays = 5)))
+        assertEquals(2, sections(repeat).dueTreatments.single().round)
+        val moved = repeat.copy(putOffs = PutOffs(listOf(PutOff("move", "step:p:one:2", day(1)))))
+        assertTrue(sections(moved).dueTreatments.isEmpty())
+    }
+
+    @Test
+    fun newerProblemUpdatesCanClearTheReminderAndReopeningCanResetIt() {
+        val problem = Problem("p", "a", day(-10), day(-5))
+        val data = TodayData(plants = listOf(fern), problems = listOf(problem))
+        assertEquals("Look again at Fern", TodayNotice.text(sections(data)))
+        val updated = data.copy(problemUpdates = listOf(ProblemUpdate("u", "p", day(-4))))
+        assertTrue(sections(updated).lookAgainNow.isEmpty())
+        val reopened = updated.copy(problems = listOf(problem.copy(reopenedOn = day(-1), lookAgainOn = today)))
+        assertEquals(today, sections(reopened).lookAgainNow.single().since)
+    }
+
+    @Test
+    fun roundsUseOldestRoomAndRespectSpotOrderAndReadingUpdates() {
+        val room = Place(id(30), "Room", roundOrder = listOf("b", "a"))
+        val spot = Place(id(31), "Window", roomId = id(30))
+        val data = TodayData(
+            places = Places(listOf(room, spot, Place(id(32), "Other"))),
+            plants = listOf(fern.copy(placeId = id(31)), fig.copy(placeId = id(30))),
+            propagations = listOf(cutting.copy(placeId = id(32), waterChangeDays = 3)),
+            settings = UserSettings(dailyRound = true),
+            careLogs = listOf(CareLog("read", "a", today, CareKind.MoistureReading, 3, updatedAt = now),
+                CareLog("old", "a", today, CareKind.MoistureReading, 7)),
+            lastActivity = mapOf("c" to now - 1.days),
+        )
+        assertEquals(room, sections(data).roundSuggestion?.room)
+        assertEquals(30, sections(data).waterChanges.single().daysSince)
+        val cards = GoingRound.forPlace(id(30), data, today, zone)
+        assertEquals(listOf("b", "a"), cards.map { it.subject.id })
+        assertEquals("a", GoingRound.startingAt(cards, id(31), data.places).first().subject.id)
+        val days = GoingRound.days(cards, data.careLogs, emptyList(), today, zone)
+        assertEquals(RoundSummary(0, 0, 1, 0, 1), GoingRound.summarise(days))
+        val pass = WateringPass(data, today, "en").rows(listOf(id(30))).single()
+        assertTrue(pass.rows.single { it.plant.id == "a" }.dry)
+    }
+
+    @Test
+    fun outerPotUsesRealMinutesAndOnlyTheLatestWatering() {
+        val log = CareLog("water", "a", today, createdAt = Instant.parse("2026-04-20T11:30:00Z"))
+        val data = TodayData(plants = listOf(fern.copy(outerPotId = "pot")), careLogs = listOf(log))
+        val at = Instant.parse("2026-04-20T12:30:00Z")
+        assertEquals(at, sections(data).outerPot.nextDueAt)
+        assertEquals("water", OuterPotReminders.find(data, at, zone).due.single().careLogId)
+        val emptied = data.copy(careLogs = listOf(log, log.copy(id = "new", createdAt = now, outerPotEmptiedAt = now)))
+        assertNull(sections(emptied).outerPot.nextDueAt)
+    }
+
+    @Test
+    fun frostUsesLastYearsMovesAndWinterLightIgnoresLitAndOutdoorPlants() {
+        val outside = Place(id(33), "Patio", outdoors = true)
+        val inside = Place(id(34), "Room")
+        val bright = fern.copy(placeId = id(34), likesLight = LightLevel.DirectSun)
+        val move = TimelineEntry("m", "a", kind = TimelineKind.Change, text = "Moved from Patio to Room", occurredAt = now - 120.days)
+        val data = TodayData(
+            plants = listOf(bright, fig.copy(placeId = id(33), likesLight = LightLevel.DirectSun)),
+            places = Places(listOf(outside, inside)), plantChanges = listOf(move),
+            settings = UserSettings(lastFrost = "04-19", firstFrost = "04-27", latitude = 56.0),
+        )
+        assertEquals(bright, sections(data).putOutNow.single())
+        assertEquals("b", sections(data).bringInNow.single().id)
+        val lines = listOf(HistoryLine("MovedFromTo", listOf(HistoryArg("Patio"), HistoryArg("Room"))))
+        assertEquals(bright, sections(data.copy(plantChanges = listOf(move.copy(text = null, lines = lines)))).putOutNow.single())
+        assertEquals(bright, sections(data, -120).winterLightNow.single())
+        val lit = data.copy(lights = listOf(GrowLight("lamp", placeId = id(34))))
+        assertTrue(sections(lit, -120).winterLightNow.isEmpty())
+        assertTrue(Daylight.today(LocalDate(2026, 6, 21), 90.0).midnightSun)
+    }
+
+    @Test
+    fun ordersFollowMergedAndRenamedSellers() {
+        val id = "070536fd-e028-55b3-8f42-12810da93554"
+        assertEquals(id, sellerId("Fern Shop"))
+        val sellers = listOf(Seller(id, "Former", mergedIntoId = id(35), deletedAt = now), Seller(id(35), "New"))
+        val orders = orderViews(listOf(Order("order", sellerName = " Fern   Shop ", expectedOn = today)),
+            listOf(OrderItem("i", "order")), sellers)
+        val board = sections(TodayData(orders = orders))
+        assertEquals(OrderArriving("order", "New", today, true), board.ordersArriving.single())
+        assertEquals(0, board.dueCount)
+    }
+
+    private fun id(n: Int) = "abcdef00-1234-4567-89ab-" + n.toString().padStart(12, '0')
+
+    @Test
+    fun loaderReadsEveryKindAndKeepsDistinctTimelineViews() = runTest {
+        val plant = id(1)
+        val store = TodayStore(Json.parseToJsonElement("""
+            {
+              "settings":{"id":"$SETTINGS_ID","photoReminder":true,"stocktakeReminder":true},
+              "plants":[{"id":"$plant","nickname":"Fern","extra":42,"acquiredOn":"2026-03","nameQualifier":"Future"},
+                        {"id":"${id(2)}","deletedAt":"$now","status":"Future"}],
+              "awayStretches":[{"id":"${id(3)}","from":"2026-04-17","until":"2026-04-20"}],
+              "timeline":[
+                {"id":"${id(4)}","subjectId":"$plant","kind":"Change","event":"Future","occurredAt":"2026-04-16T00:00:00Z"},
+                {"id":"${id(5)}","subjectId":"$plant","kind":"Change","event":"Measured","occurredAt":"2026-04-19T23:59:59.9999999Z"},
+                {"id":"${id(6)}","subjectId":"$plant","kind":"Change","event":"LookedOver","occurredAt":"2026-04-20T00:00:00Z"},
+                {"id":"${id(7)}","subjectId":"$plant","kind":"Note","comesBackOn":"2026-04-25","occurredAt":"$now","createdAt":"$now"},
+                {"id":"${id(8)}","subjectId":"$plant","kind":"Note","comesBackOn":"2026-04-25","cameBackDoneOn":"2026-04-20","occurredAt":"$now"},
+                {"id":"${id(9)}","subjectId":"$plant","kind":"Note","occurredAt":"2026-04-21T00:00:00Z","deletedAt":"$now"}
+              ],
+              "photos":[{"id":"${id(10)}","subjectId":"$plant","isReference":true,"takenAt":"$now"},
+                        {"id":"${id(11)}","subjectId":"$plant","takenAt":"2026-03-20T12:00:00Z"}],
+              "stocktakeEntries":[{"id":"${id(12)}","plantId":"$plant","answer":"NewAnswer","on":"2026-04-20"}],
+              "places":[{"id":"${id(13)}","name":"Old","mergedIntoId":"${id(14)}","deletedAt":"$now"},
+                        {"id":"${id(14)}","name":"New"}]
+            }
+        """).jsonObject)
+        val data = TodayLoader(store, store.person).load(store.space, today, zone, 3)
+        assertEquals(23, store.reads.size)
+        assertTrue(data.plants.single().wateringReminder)
+        assertFalse(data.settings.wateringReminder)
+        assertEquals(LocalDate(2026, 3, 1), data.plants.single().acquiredOn?.start)
+        assertNull(data.plants.single().nameQualifier)
+        assertNull(data.stocktakeEntries.single().answer)
+        assertEquals("New", data.places.nameOf(id(13)))
+        assertEquals(id(7), data.latest[plant]?.id)
+        assertEquals(Instant.parse("2026-04-19T23:59:59.9999999Z"), data.lastActivity[plant])
+        assertEquals(id(7), data.comingBack.single().id)
+        assertEquals(id(4), data.plantChanges.single().id)
+        assertEquals(listOf(4, 6, 7, 8).map(::id), data.backTimelines.getValue(today).map { it.id })
+        assertEquals(id(11), data.newestPhotos[plant]?.id)
+        assertEquals(plant, sections(data).photosDue.single().subject.id)
+    }
+
+    @Test
+    fun ordinaryEnumsRejectUnknownValues() = runTest {
+        val store = TodayStore(Json.parseToJsonElement("""{"plants":[{"id":"${id(1)}","status":"Future"}]}""").jsonObject)
+        assertFailsWith<SerializationException> { TodayLoader(store, store.person).load(store.space, today, zone) }
+    }
+
+    @Test
+    fun stocktakeOnlyCountsRecentKnownAnswersAndSkipsMissingPlants() {
+        val date = LocalDate(2026, 3, 1)
+        val data = TodayData(plants = listOf(fern, fig), settings = UserSettings(stocktakeReminder = true),
+            stocktakeEntries = listOf(StocktakeEntry("first", "a", date.plusDays(-30), StocktakeAnswer.LabelLost),
+                StocktakeEntry("second", "b", date.plusDays(-31), StocktakeAnswer.Here),
+                StocktakeEntry("future", "b", date.plusDays(1), StocktakeAnswer.Here)))
+        val board = TodaySections.forDay(data, date, zone)
+        assertEquals(1, board.stocktakeRemaining)
+        assertTrue(board.stocktakeShows)
+        assertEquals(1, board.dueCount)
+        assertFalse(sections(data).stocktakeShows)
+    }
+
+    @Test
+    fun accentsAndDanishLettersFollowTheSelectedLanguage() {
+        val data = TodayData(plants = listOf("Zulu", "Æble", "Ørn", "Ål", "Én").map {
+            Plant(it, nickname = it, attention = Attention("dry", today))
+        })
+        assertEquals(listOf("Én", "Zulu", "Æble", "Ørn", "Ål"), sections(data, language = "da").flaggedNow.map { it.name })
+        assertEquals("Zulu", sections(data).flaggedNow.last().name)
+    }
+
+    @Test
+    fun olderTimestampsUseTheGivenZoneAndIdsCompareByValue() {
+        val reader = RecordReader(FixedOffsetTimeZone(UtcOffset(hours = 2)))
+        val fields = buildJsonObject {
+            put("id", id(1).uppercase())
+            put("subjectId", id(2).uppercase())
+            put("occurredAt", "2026-04-20T13:00:00.123456789")
+        }
+        val entry = assertNotNull(reader.decode<TimelineEntry>(fields))
+        assertEquals(id(1), entry.id)
+        assertEquals(id(2), entry.subjectId)
+        assertEquals(Instant.parse("2026-04-20T11:00:00.1234567Z"), entry.occurredAt)
+    }
+}
