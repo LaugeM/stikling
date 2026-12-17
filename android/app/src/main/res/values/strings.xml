@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">Stikling</string>
+    <string name="today">Today</string>
+    <string name="plants">Plants</string>
+    <string name="propagate">Propagate</string>
+    <string name="more">More</string>
+
+    <string name="today_title">Start with a plant</string>
+    <string name="today_text">Stikling keeps track of your plants and the cuttings you grow from them, with notes and photos as they go.\n\nEverything stays on this device. There is no account to make.</string>
+    <string name="plants_title">No plants yet</string>
+    <string name="plants_text">A name is enough to start your collection. The rest can wait.</string>
+    <string name="propagate_title">No propagations yet</string>
+    <string name="propagate_text">A propagation is a new plant grown from one you have, like a cutting in water or a few seeds.</string>
+    <string name="more_title">No tools here yet</string>
+    <string name="more_text">This is where you’ll find settings and tools for your collection.</string>
+</resources>
