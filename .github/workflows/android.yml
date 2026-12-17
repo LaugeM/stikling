@@ -30,4 +30,4 @@ jobs:
           java-version: '21'
       - name: Test, lint and build the debug APK
         working-directory: android
-        run: ./gradlew :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+        run: ./gradlew :core:jvmTest :app:testDebugUnitTest :app:lintDebug :app:assembleDebug

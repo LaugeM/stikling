@@ -11,7 +11,7 @@ For a command line build, set `JAVA_HOME` to the JDK and `ANDROID_HOME` to the S
 From this directory run the following command. In PowerShell, use `.\gradlew.bat` in place of `./gradlew`.
 
 ```sh
-./gradlew :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+./gradlew :core:jvmTest :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
 The wrapper downloads Gradle on the first run. The APK is at `app/build/outputs/apk/debug/app-debug.apk`. Only the debug variant is enabled. Android creates a local debug key on the first build.
@@ -22,7 +22,7 @@ Start an emulator or connect a phone with USB debugging enabled. Use Android 8.0
 
 ## Code
 
-- `:core` holds rules and unit tests in Kotlin. Keep it free of Android APIs.
+- `:core` holds rules and unit tests in Kotlin Multiplatform, with the code in `commonMain` and a `jvm()` target that `:app` uses. Keep it free of Android and JVM APIs.
 - `:app` holds the Compose screens, theme and Android resources. English strings live in `res/values/strings.xml` and Danish in `res/values-da/strings.xml` under `app/src/main`.
 - [The version catalog](gradle/libs.versions.toml) lists the plugins and libraries. Use open source dependencies from Google Maven or Maven Central.
 
