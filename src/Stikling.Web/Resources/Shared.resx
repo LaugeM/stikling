@@ -1126,9 +1126,11 @@ Maybe</value>
   </data>
   <data name="AndroidSignInTitle" xml:space="preserve">
     <value>Sign in to Stikling for Android</value>
+    <comment>Title and heading of the page that opens when someone signs in to the Stikling Android app in a browser on a phone where the app isn't installed.</comment>
   </data>
   <data name="AndroidSignInText" xml:space="preserve">
     <value>This sign-in is for the Stikling Android app. You need to have the app installed to finish signing in.</value>
+    <comment>Text on the page that opens when someone signs in to the Stikling Android app in a browser on a phone where the app isn't installed.</comment>
   </data>
   <data name="NotFoundPageTitle" xml:space="preserve">
     <value>Not found · Stikling</value>

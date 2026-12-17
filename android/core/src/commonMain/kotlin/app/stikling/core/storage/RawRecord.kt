@@ -37,6 +37,13 @@ private fun recordId(value: String): String? =
 class RawRecord private constructor(val key: RecordKey, val json: String) {
     val data: JsonObject get() = Json.parseToJsonElement(json) as JsonObject
 
+    override fun equals(other: Any?): Boolean =
+        this === other || other is RawRecord && key == other.key && json == other.json
+
+    override fun hashCode(): Int = 31 * key.hashCode() + json.hashCode()
+
+    override fun toString(): String = "RawRecord(key=$key)"
+
     fun edit(edits: List<JsonEdit>): RawRecord {
         if (edits.isEmpty()) return this
 
