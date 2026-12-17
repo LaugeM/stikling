@@ -11,6 +11,11 @@
     <string name="plants_text">Et navn er nok til at starte samlingen. Resten kan vente.</string>
     <string name="propagate_title">Ingen stiklinger endnu</string>
     <string name="propagate_text">Her samler du det du er ved at gøre til nye planter, fx en stikling i vand eller nogle frø.</string>
-    <string name="more_title">Ingen værktøjer endnu</string>
-    <string name="more_text">Her kommer indstillinger og værktøjer til din samling.</string>
+
+    <string name="settings">Indstillinger</string>
+    <string name="appearance">Udseende</string>
+    <string name="back">Tilbage</string>
+    <string name="system_colours">Systemfarver (Material You)</string>
+    <string name="system_colours_detail">Brug farverne fra dit Android-tema. Stikling beholder sin skrifttype og sine advarselsfarver.</string>
+    <string name="system_colours_unavailable">Systemfarver kræver Android 12 eller nyere.</string>
 </resources>

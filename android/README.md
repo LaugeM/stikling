@@ -1,6 +1,6 @@
 # Stikling for Android
 
-The debug app opens on Today. Plants, Propagate and More have empty pages. It has no records, account or sync yet.
+The debug app opens on Today. Plants and Propagate have empty pages. Settings under More can use system colours on Android 12 and later. This choice stays on the device and is off by default. The app has no records, account or sync yet.
 
 ## Build
 
@@ -11,7 +11,7 @@ For a command line build, set `JAVA_HOME` to the JDK and `ANDROID_HOME` to the S
 From this directory run the following command. In PowerShell, use `.\gradlew.bat` in place of `./gradlew`.
 
 ```sh
-./gradlew :core:test :app:lintDebug :app:assembleDebug
+./gradlew :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
 The wrapper downloads Gradle on the first run. The APK is at `app/build/outputs/apk/debug/app-debug.apk`. Only the debug variant is enabled. Android creates a local debug key on the first build.
