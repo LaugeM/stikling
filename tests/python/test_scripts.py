@@ -192,6 +192,7 @@ class WhatsNewMerge(unittest.TestCase):
 
 
 INDEX_TEMPLATE = ROOT / "src" / "Stikling.Web" / "wwwroot" / "index.html"
+ASSET_LINKS = ROOT / "src" / "Stikling.Web" / "wwwroot" / ".well-known" / "assetlinks.json"
 
 LANGUAGES = [
     {"code": "en", "name": "English"},
@@ -219,6 +220,8 @@ class PreparePages(unittest.TestCase):
         cls.root = pathlib.Path(tmp.name) / "wwwroot"
         cls.root.mkdir()
         shutil.copyfile(INDEX_TEMPLATE, cls.root / "index.html")
+        (cls.root / ".well-known").mkdir()
+        shutil.copyfile(ASSET_LINKS, cls.root / ".well-known" / "assetlinks.json")
         (cls.root / "appsettings.Production.json").write_text(json.dumps({
             "Clerk": {"FrontendApi": "https://clerk.example.com"},
             "Api": {"Address": "https://api.example.com/v1/"},
@@ -508,6 +511,46 @@ class PreparePages(unittest.TestCase):
         self.assertIn("https://stikling.app/privacy#error-reports", full)
         self.assertNotIn("settings?section", full)
         self.assertNotIn("](https://stikling.app/shelf)", full)
+
+
+class HiddenFiles(unittest.TestCase):
+    """deploy.yml uploads every hidden file, so prepare-pages.py only lets the ones the site needs through."""
+
+    def site(self, *names):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = pathlib.Path(tmp.name)
+        for name in names:
+            (root / name).parent.mkdir(parents=True, exist_ok=True)
+            (root / name).write_text("x", encoding="utf-8")
+        return root
+
+    def test_the_app_link_file_and_nojekyll_pass(self):
+        pages.check_hidden(self.site(".well-known/assetlinks.json", ".nojekyll", "index.html"))
+
+    def test_a_missing_app_link_file_stops_the_build(self):
+        with self.assertRaises(SystemExit):
+            pages.check_hidden(self.site(".nojekyll", "index.html"))
+
+    def test_any_other_hidden_file_or_folder_stops_the_build(self):
+        for stray in (".env", "lib/.gitignore", ".git/config", ".well-known/.secret"):
+            with self.subTest(stray=stray), self.assertRaises(SystemExit):
+                pages.check_hidden(self.site(".well-known/assetlinks.json", stray))
+
+
+class AssetLinks(unittest.TestCase):
+    """The Android app's App Link: stikling.app vouches for the app signed with the app-signing key."""
+
+    def test_it_names_the_app_and_one_sha256_fingerprint(self):
+        statements = json.loads(ASSET_LINKS.read_text(encoding="utf-8"))
+        statement = statements[0]
+        self.assertEqual(1, len(statements))
+        self.assertEqual(["delegate_permission/common.handle_all_urls"], statement["relation"])
+        self.assertEqual("android_app", statement["target"]["namespace"])
+        self.assertEqual("app.stikling", statement["target"]["package_name"])
+        fingerprints = statement["target"]["sha256_cert_fingerprints"]
+        self.assertEqual(1, len(fingerprints))
+        self.assertRegex(fingerprints[0], r"^(?:[0-9A-F]{2}:){31}[0-9A-F]{2}$")
 
 
 class IndexNowKey(unittest.TestCase):

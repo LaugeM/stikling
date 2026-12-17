@@ -1,0 +1,218 @@
+{
+  "description": "The record the server keeps after a push.",
+  "cases": [
+    {
+      "name": "live record",
+      "input": {
+        "kind": "plants",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "name": "Fern"
+        }
+      },
+      "expected": {
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+        "name": "Fern"
+      }
+    },
+    {
+      "name": "deleted record",
+      "input": {
+        "kind": "plants",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "name": "Fern",
+          "notes": "Yellow leaves",
+          "extra": 1
+        }
+      },
+      "expected": {
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+        "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+        "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+      }
+    },
+    {
+      "name": "creation absent",
+      "input": {
+        "kind": "photos",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "notes": "Old"
+        }
+      },
+      "expected": {
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+        "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+      }
+    },
+    {
+      "name": "creation null",
+      "input": {
+        "kind": "plants",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "createdAt": null,
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "notes": "Old"
+        }
+      },
+      "expected": {
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+        "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+      }
+    },
+    {
+      "name": "deleted place",
+      "input": {
+        "kind": "places",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "name": "Fern",
+          "notes": "Yellow leaves",
+          "extra": 1
+        }
+      },
+      "expected": {
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+        "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+        "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+      }
+    },
+    {
+      "name": "null merge target",
+      "input": {
+        "kind": "sellers",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "mergedIntoId": null,
+          "name": "Old"
+        }
+      },
+      "expected": {
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+        "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+      }
+    },
+    {
+      "name": "merged place",
+      "input": {
+        "kind": "places",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "mergedIntoId": "abcdef00-1234-4567-89ab-000000000002",
+          "name": "Old name"
+        }
+      },
+      "expected": {
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+        "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+        "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+        "mergedIntoId": "abcdef00-1234-4567-89ab-000000000002",
+        "name": "Old name"
+      }
+    },
+    {
+      "name": "merged seller",
+      "input": {
+        "kind": "sellers",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "mergedIntoId": "abcdef00-1234-4567-89ab-000000000002",
+          "name": "Old name"
+        }
+      },
+      "expected": {
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+        "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+        "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+        "mergedIntoId": "abcdef00-1234-4567-89ab-000000000002",
+        "name": "Old name"
+      }
+    },
+    {
+      "name": "unrelated kind with a merge target",
+      "input": {
+        "kind": "plants",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "mergedIntoId": "abcdef00-1234-4567-89ab-000000000002",
+          "name": "Old name"
+        }
+      },
+      "expected": {
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+        "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+        "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+      }
+    },
+    {
+      "name": "kind is case sensitive",
+      "input": {
+        "kind": "Places",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "mergedIntoId": "abcdef00-1234-4567-89ab-000000000002",
+          "name": "Old name"
+        }
+      },
+      "expected": {
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "createdAt": "2025-11-01T12:00:00.1234567+00:00",
+        "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+        "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+      }
+    },
+    {
+      "name": "non-null target is not validated here",
+      "input": {
+        "kind": "places",
+        "data": {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+          "mergedIntoId": 42
+        }
+      },
+      "expected": {
+        "id": "abcdef00-1234-4567-89ab-000000000001",
+        "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+        "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+        "mergedIntoId": 42
+      }
+    }
+  ]
+}
