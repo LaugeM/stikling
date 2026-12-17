@@ -1,0 +1,125 @@
+package app.stikling.core.care
+
+import kotlinx.datetime.LocalDate
+import kotlin.time.Instant
+
+enum class Hemisphere { Northern, Southern }
+
+/** Summer means it grows in summer and rests in winter. Winter is the other way round. */
+enum class GrowingSeason { Summer, Winter, NoRest }
+
+/** How a plant gets its water, which decides how the reminder reads the log. */
+enum class WateringForm { TopWatered, Reservoir, InWater }
+
+/** How the app has come to its guess for a plant. */
+enum class WateringMode { Learning, Interval, Meter }
+
+/** Something done to a plant. */
+enum class CareKind {
+    Watered,
+    Fertilised,
+    ToppedUp,
+    Flushed,
+    Repotted,
+    Pruned,
+    Rotated,
+    LeavesCleaned,
+    Harvested,
+    MoistureReading,
+}
+
+/** Why a stretch of days is set aside: away from home, or a break from the app. */
+enum class AwayKind { Away, Quiet }
+
+/** What a timeline entry or photo belongs to. */
+enum class SubjectType { Plant, Propagation, Pot, Wish, Place }
+
+enum class TimelineKind { Created, Note, Photo, Change, Propagated }
+
+/**
+ * Days a plant was looked after without anything being logged. The watering reminder leaves out
+ * every gap between waterings that crosses the stretch.
+ */
+data class NotLoggedStretch(val from: LocalDate, val to: LocalDate) {
+    /**
+     * True when the days from [start] to [end] cross the stretch. A gap that ends on [from] or
+     * starts on [to] only touches it, so it counts.
+     */
+    fun crosses(start: LocalDate, end: LocalDate): Boolean = start < to && end > from
+
+    companion object {
+        /** True when any of the plant's stretches crosses the days from [start] to [end]. */
+        fun anyCrosses(plant: PlantCareSubject, start: LocalDate, end: LocalDate): Boolean =
+            plant.notLogged.any { it.crosses(start, end) }
+    }
+}
+
+/**
+ * A stretch of days set aside, either away from home or as a break from the app. While one is
+ * on, Today stops asking for anything.
+ */
+data class AwayStretch(
+    val id: String,
+    val from: LocalDate,
+    val until: LocalDate,
+    val kind: AwayKind = AwayKind.Away,
+    val deletedAt: Instant? = null,
+) {
+    val isDeleted: Boolean get() = deletedAt != null
+
+    /** True on the days from [from] up to, but not including, [until]. */
+    fun isOn(day: LocalDate): Boolean = from <= day && day < until
+}
+
+/** One entry in a plant's care log: watered, fertilised, repotted and so on. */
+data class CareLog(
+    val id: String,
+    val plantId: String,
+    val occurredOn: LocalDate,
+    val kind: CareKind,
+    val moisture: Int? = null,
+    val createdAt: Instant,
+    val deletedAt: Instant? = null,
+) {
+    val isDeleted: Boolean get() = deletedAt != null
+}
+
+/** One event in the history of a plant or propagation. */
+data class TimelineEntry(
+    val id: String,
+    val subjectId: String,
+    val subjectType: SubjectType,
+    val kind: TimelineKind,
+    val text: String? = null,
+    val occurredAt: Instant,
+    val deletedAt: Instant? = null,
+) {
+    val isDeleted: Boolean get() = deletedAt != null
+}
+
+/** What the care rules need to know about a plant. */
+data class PlantCareSubject(
+    val id: String,
+    val growingSeason: GrowingSeason? = null,
+    val dormantSince: LocalDate? = null,
+    val waterAt: Int? = null,
+    val wateringSince: LocalDate? = null,
+    val notLogged: List<NotLoggedStretch> = emptyList(),
+    val inCollection: Boolean = true,
+    val deletedAt: Instant? = null,
+    val displayName: String = "",
+) {
+    val isDormant: Boolean get() = dormantSince != null
+    val isDeleted: Boolean get() = deletedAt != null
+
+    companion object {
+        /** The top of the dry part of a 1 to 10 meter. */
+        const val DEFAULT_WATER_AT = 3
+    }
+}
+
+/** The newest moisture meter reading and when it was taken. */
+data class MoistureReading(val value: Int, val on: LocalDate, val daysAgo: Int)
+
+/** [days] after this date, the way DateOnly.AddDays counts. */
+internal fun LocalDate.plusDays(days: Int): LocalDate = LocalDate.fromEpochDays(toEpochDays() + days)
