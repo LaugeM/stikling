@@ -1,6 +1,7 @@
 package app.stikling.storage
 
 import android.content.Context
+import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import app.stikling.core.storage.RecordStore
 import app.stikling.storage.db.RecordDatabase
@@ -9,16 +10,38 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-/** The record store owned by the Android app process. */
-internal object AndroidRecordStorage {
-    private const val DATABASE_NAME = "stikling-records.db"
+/**
+ * The record store of one SQLite file. The app keeps one of these for the process in
+ * [app.stikling.StiklingApplication], so there is one driver per process. The file is opened,
+ * and created or migrated, off the main thread on the first call to [open].
+ */
+internal class AndroidRecordStorage(
+    context: Context,
+    private val name: String = DATABASE_NAME,
+) {
+    private val context = context.applicationContext
     private val lock = Mutex()
+    private var driver: AndroidSqliteDriver? = null
     private var opened: RecordStore? = null
 
-    suspend fun open(context: Context): RecordStore = lock.withLock {
+    suspend fun open(): RecordStore = lock.withLock {
         opened ?: withContext(Dispatchers.IO) {
-            val driver = AndroidSqliteDriver(RecordDatabase.Schema, context.applicationContext, DATABASE_NAME)
+            val driver = AndroidSqliteDriver(RecordDatabase.Schema, context, name)
+            // The driver opens the file lazily. Open it here, so a create or migration runs off the main thread.
+            driver.executeQuery(null, "PRAGMA user_version", { QueryResult.Value(it.next().value) }, 0)
+            this@AndroidRecordStorage.driver = driver
             SqlRecordStore(RecordDatabase(driver), Dispatchers.IO).also { opened = it }
         }
+    }
+
+    /** For tests only: the app keeps its store open for the life of the process. */
+    suspend fun close() = lock.withLock {
+        withContext(Dispatchers.IO) { driver?.close() }
+        driver = null
+        opened = null
+    }
+
+    companion object {
+        const val DATABASE_NAME = "stikling-records.db"
     }
 }
