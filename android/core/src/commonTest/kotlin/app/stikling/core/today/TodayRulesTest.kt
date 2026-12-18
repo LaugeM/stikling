@@ -401,4 +401,25 @@ class TodayRulesTest {
         assertEquals(id(2), entry.subjectId)
         assertEquals(Instant.parse("2026-04-20T11:00:00.1234567Z"), entry.occurredAt)
     }
+
+    @Test
+    fun problemSignsReadLikeCore() {
+        val problem = Problem("p", signs = listOf("YellowLeaves", "Nonsense", " Drooping ", "spots", "3", "Spots,Drooping", "RootRot"))
+        assertEquals(
+            listOf(ProblemSign.YellowLeaves, ProblemSign.Drooping, ProblemSign.Spots, ProblemSign.Spots, ProblemSign.RootRot),
+            problem.knownSigns,
+        )
+        assertEquals("Yellow leaves, drooping, spots on leaves, spots on leaves, root rot",
+            ProblemText.signs(problem.knownSigns, "en"))
+        assertEquals("Gule blade, hængende", ProblemText.signs(listOf(ProblemSign.YellowLeaves, ProblemSign.Drooping), "da-DK"))
+        assertEquals("", ProblemText.signs(emptyList(), "en"))
+    }
+
+    @Test
+    fun problemDaysLastedStopAtTheClosingDayAndNeverGoBelowZero() {
+        val open = Problem("p", startedOn = day(-10))
+        assertEquals(10, ProblemText.daysLasted(open, today))
+        assertEquals(6, ProblemText.daysLasted(open.copy(closedOn = day(-4)), today))
+        assertEquals(0, ProblemText.daysLasted(open.copy(startedOn = day(3)), today))
+    }
 }

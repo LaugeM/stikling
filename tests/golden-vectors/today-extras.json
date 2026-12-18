@@ -1,0 +1,2104 @@
+{
+  "description": "Problem signs and days lasted, read from each collection.",
+  "cases": [
+    {
+      "name": "empty collection",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+          },
+          "problems": []
+        }
+      },
+      "expected": {
+        "problems": []
+      }
+    },
+    {
+      "name": "known signs",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+          },
+          "problems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "YellowLeaves",
+                "Drooping",
+                "RootRot"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Other"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "BrownTips",
+                "Spots",
+                "LeafDrop",
+                "MushyStem",
+                "Sunburn",
+                "Leggy",
+                "Edema"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "PaleLeaves",
+                "PaleNewGrowth",
+                "LostVariegation",
+                "Speckled",
+                "Sticky",
+                "Curled"
+              ],
+              "startedOn": "2026-10-22"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "problems": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "signs": {
+              "en": "Yellow leaves, drooping, root rot",
+              "da": "Gule blade, hængende, rodråd"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "signs": {
+              "en": "Something else",
+              "da": "Noget andet"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "signs": {
+              "en": "Brown or crispy tips, spots on leaves, dropping leaves, mushy stem, sunburn, leggy or pale, bumps under the leaves",
+              "da": "Brune eller sprøde spidser, pletter på bladene, taber blade, blød stilk, solskoldning, ranglet eller bleg, buler under bladene"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "signs": {
+              "en": "Pale leaves, new growth small and pale, lost its variegation, tiny speckles, sticky leaves, curled or twisted",
+              "da": "Bleg blade, nye skud små og blege, er holdt op med at være broget, små prikker, klistrede blade, krøllede eller snoede blade"
+            },
+            "daysLasted": 10
+          }
+        ]
+      }
+    },
+    {
+      "name": "empty, unknown and repeated",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+          },
+          "problems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Nonsense"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Edema",
+                "FromANewerVersion",
+                "LostVariegation"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Spots",
+                "Spots",
+                "Spots"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "RootRot",
+                "YellowLeaves"
+              ],
+              "startedOn": "2026-10-22"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "problems": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "signs": {
+              "en": "Bumps under the leaves, lost its variegation",
+              "da": "Buler under bladene, er holdt op med at være broget"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "signs": {
+              "en": "Spots on leaves, spots on leaves, spots on leaves",
+              "da": "Pletter på bladene, pletter på bladene, pletter på bladene"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "signs": {
+              "en": "Root rot, yellow leaves",
+              "da": "Rodråd, gule blade"
+            },
+            "daysLasted": 10
+          }
+        ]
+      }
+    },
+    {
+      "name": "deleted problem is skipped",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+          },
+          "problems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Spots"
+              ],
+              "startedOn": "2026-10-22",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Sticky"
+              ],
+              "startedOn": "2026-10-22"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "problems": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "signs": {
+              "en": "Sticky leaves",
+              "da": "Klistrede blade"
+            },
+            "daysLasted": 10
+          }
+        ]
+      }
+    },
+    {
+      "name": "open and closed",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+          },
+          "problems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Spots"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Spots"
+              ],
+              "startedOn": "2026-10-22",
+              "closedOn": "2026-10-28"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Spots"
+              ],
+              "startedOn": "2026-10-29",
+              "closedOn": "2026-10-29"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Spots"
+              ],
+              "startedOn": "2026-10-29",
+              "closedOn": "2026-10-24"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Spots"
+              ],
+              "startedOn": "2026-11-05"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Spots"
+              ],
+              "startedOn": "2026-11-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Spots"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000008",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Spots"
+              ],
+              "closedOn": "2026-10-30"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "problems": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "signs": {
+              "en": "Spots on leaves",
+              "da": "Pletter på bladene"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "signs": {
+              "en": "Spots on leaves",
+              "da": "Pletter på bladene"
+            },
+            "daysLasted": 6
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "signs": {
+              "en": "Spots on leaves",
+              "da": "Pletter på bladene"
+            },
+            "daysLasted": 0
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "signs": {
+              "en": "Spots on leaves",
+              "da": "Pletter på bladene"
+            },
+            "daysLasted": 0
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "signs": {
+              "en": "Spots on leaves",
+              "da": "Pletter på bladene"
+            },
+            "daysLasted": 0
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "signs": {
+              "en": "Spots on leaves",
+              "da": "Pletter på bladene"
+            },
+            "daysLasted": 0
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "signs": {
+              "en": "Spots on leaves",
+              "da": "Pletter på bladene"
+            },
+            "daysLasted": 739920
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "signs": {
+              "en": "Spots on leaves",
+              "da": "Pletter på bladene"
+            },
+            "daysLasted": 739918
+          }
+        ]
+      }
+    },
+    {
+      "name": "spellings 1",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+          },
+          "problems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Spots"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "spots"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "SPOTS"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                " Spots"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Spots "
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "\tSpots\n"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "\u00A0Spots"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000008",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "\u2003Spots\u2003"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000009",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "\u0085Spots"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "\u001CSpots"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Spots\u001C"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "​Spots"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000013",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "\uFEFFSpots"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000014",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Spots\u0000"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000015",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Sp ots"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000016",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Sṕots"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000017",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Spots�"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000018",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "3"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000019",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "03"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                " 3 "
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "+3"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "-1"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000023",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "-3"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000024",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "-16"
+              ],
+              "startedOn": "2026-10-22"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "problems": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "signs": {
+              "en": "Spots on leaves",
+              "da": "Pletter på bladene"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "signs": {
+              "en": "Spots on leaves",
+              "da": "Pletter på bladene"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "signs": {
+              "en": "Spots on leaves",
+              "da": "Pletter på bladene"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "signs": {
+              "en": "Spots on leaves",
+              "da": "Pletter på bladene"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "signs": {
+              "en": "Spots on leaves",
+              "da": "Pletter på bladene"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "signs": {
+              "en": "Spots on leaves",
+              "da": "Pletter på bladene"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "signs": {
+              "en": "Spots on leaves",
+              "da": "Pletter på bladene"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000013",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000014",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000015",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000016",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000017",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000018",
+            "signs": {
+              "en": "Spots on leaves",
+              "da": "Pletter på bladene"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000019",
+            "signs": {
+              "en": "Spots on leaves",
+              "da": "Pletter på bladene"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000020",
+            "signs": {
+              "en": "Spots on leaves",
+              "da": "Pletter på bladene"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000021",
+            "signs": {
+              "en": "Spots on leaves",
+              "da": "Pletter på bladene"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          }
+        ]
+      }
+    },
+    {
+      "name": "spellings 2",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+          },
+          "problems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "16"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "17"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "+16"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "+00016"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "0016"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "017"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "00000000000000000000003"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000008",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "+0"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000009",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "-0"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "-00"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "0"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "00"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000013",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "1e1"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000014",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "3.0"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000015",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "0x3"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000016",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "٣"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000017",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "３"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000018",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "１６"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000019",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "1 6"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "1\t6"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "+ 3"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "- 1"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000023",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "+-3"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000024",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "--3"
+              ],
+              "startedOn": "2026-10-22"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "problems": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "signs": {
+              "en": "Something else",
+              "da": "Noget andet"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "signs": {
+              "en": "Something else",
+              "da": "Noget andet"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "signs": {
+              "en": "Something else",
+              "da": "Noget andet"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "signs": {
+              "en": "Something else",
+              "da": "Noget andet"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "signs": {
+              "en": "Spots on leaves",
+              "da": "Pletter på bladene"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "signs": {
+              "en": "Yellow leaves",
+              "da": "Gule blade"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "signs": {
+              "en": "Yellow leaves",
+              "da": "Gule blade"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "signs": {
+              "en": "Yellow leaves",
+              "da": "Gule blade"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "signs": {
+              "en": "Yellow leaves",
+              "da": "Gule blade"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "signs": {
+              "en": "Yellow leaves",
+              "da": "Gule blade"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000013",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000014",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000015",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000016",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000017",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000018",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000019",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000020",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000021",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          }
+        ]
+      }
+    },
+    {
+      "name": "spellings 3",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+          },
+          "problems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "3\u0000"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "\u00003"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "3 \u0000"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "1\u0000\u0000"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "16\u0000"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "3\n"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "\n3"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000008",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "3\u2003"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000009",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "\u20033"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "\u001C3"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "3\u001C"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "​3"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000013",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "3\u00A0"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000014",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "\u00A03"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000015",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                ""
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000016",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "  "
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000017",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "\u0000"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000018",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Spots,Drooping"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000019",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "YellowLeaves,BrownTips"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Spots , Drooping"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Spots ,\tDrooping"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Spots,,Drooping"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000023",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Spots,"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000024",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                ",Spots"
+              ],
+              "startedOn": "2026-10-22"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "problems": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "signs": {
+              "en": "Spots on leaves",
+              "da": "Pletter på bladene"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "signs": {
+              "en": "Spots on leaves",
+              "da": "Pletter på bladene"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "signs": {
+              "en": "Brown or crispy tips",
+              "da": "Brune eller sprøde spidser"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "signs": {
+              "en": "Something else",
+              "da": "Noget andet"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "signs": {
+              "en": "Spots on leaves",
+              "da": "Pletter på bladene"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "signs": {
+              "en": "Spots on leaves",
+              "da": "Pletter på bladene"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "signs": {
+              "en": "Spots on leaves",
+              "da": "Pletter på bladene"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000013",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000014",
+            "signs": {
+              "en": "Spots on leaves",
+              "da": "Pletter på bladene"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000015",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000016",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000017",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000018",
+            "signs": {
+              "en": "Spots on leaves",
+              "da": "Pletter på bladene"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000019",
+            "signs": {
+              "en": "Brown or crispy tips",
+              "da": "Brune eller sprøde spidser"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000020",
+            "signs": {
+              "en": "Spots on leaves",
+              "da": "Pletter på bladene"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000021",
+            "signs": {
+              "en": "Spots on leaves",
+              "da": "Pletter på bladene"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          }
+        ]
+      }
+    },
+    {
+      "name": "spellings 4",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+          },
+          "problems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Spots,Nope"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "1,Spots"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Spots,1"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "3,3"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "1,0"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Spots, ,Drooping"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Spots , "
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000008",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Drooping,Sticky"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000009",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "LeafDrop,Sticky"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Leggy,Edema"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Edema,Leggy,Spots"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Other,Curled"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000013",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Other,Other"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000014",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Spots,Spots"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000015",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "YellowLeaves,YellowLeaves"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000016",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Curled,Sticky,Speckled"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000017",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "PaleNewGrowth,LostVariegation"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000018",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "LostVariegation,PaleNewGrowth"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000019",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "RootRot,LeafDrop"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Sunburn,Edema"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Leggy,Sunburn,MushyStem"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Spots,LeafDrop,Other"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000023",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "spots,Spots"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000024",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Spots,spots"
+              ],
+              "startedOn": "2026-10-22"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "problems": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "signs": {
+              "en": "Sticky leaves",
+              "da": "Klistrede blade"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "signs": {
+              "en": "Sticky leaves",
+              "da": "Klistrede blade"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "signs": {
+              "en": "Bumps under the leaves",
+              "da": "Buler under bladene"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "signs": {
+              "en": "New growth small and pale",
+              "da": "Nye skud små og blege"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000013",
+            "signs": {
+              "en": "Something else",
+              "da": "Noget andet"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000014",
+            "signs": {
+              "en": "Spots on leaves",
+              "da": "Pletter på bladene"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000015",
+            "signs": {
+              "en": "Yellow leaves",
+              "da": "Gule blade"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000016",
+            "signs": {
+              "en": "Curled or twisted",
+              "da": "Krøllede eller snoede blade"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000017",
+            "signs": {
+              "en": "Curled or twisted",
+              "da": "Krøllede eller snoede blade"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000018",
+            "signs": {
+              "en": "Curled or twisted",
+              "da": "Krøllede eller snoede blade"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000019",
+            "signs": {
+              "en": "Root rot",
+              "da": "Rodråd"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000020",
+            "signs": {
+              "en": "Curled or twisted",
+              "da": "Krøllede eller snoede blade"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000021",
+            "signs": {
+              "en": "Curled or twisted",
+              "da": "Krøllede eller snoede blade"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          }
+        ]
+      }
+    },
+    {
+      "name": "spellings 5",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+          },
+          "problems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Spots,\u00A0Drooping"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Spots\u2003,Drooping"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Spots,\u001CDrooping"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Spots,Drooping\u0085"
+              ],
+              "startedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "signs": [
+                "Spots,Drooping,"
+              ],
+              "startedOn": "2026-10-22"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "problems": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "signs": {
+              "en": "Spots on leaves",
+              "da": "Pletter på bladene"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "signs": {
+              "en": "Spots on leaves",
+              "da": "Pletter på bladene"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "signs": {
+              "en": "Spots on leaves",
+              "da": "Pletter på bladene"
+            },
+            "daysLasted": 10
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "signs": {
+              "en": "",
+              "da": ""
+            },
+            "daysLasted": 10
+          }
+        ]
+      }
+    }
+  ]
+}

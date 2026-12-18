@@ -90,4 +90,25 @@ class TodayGoldenVectorsTest {
             }
         }
     }
+
+    @Test
+    fun extras() = runTest {
+        cases("today-extras") { data, now, _ ->
+            val day = now.day(zone)
+            buildJsonObject {
+                putJsonArray("problems") {
+                    data.problems.forEach { problem ->
+                        addJsonObject {
+                            put("id", problem.id)
+                            putJsonObject("signs") {
+                                for (language in listOf("en", "da"))
+                                    put(language, ProblemText.signs(problem.knownSigns, language))
+                            }
+                            put("daysLasted", ProblemText.daysLasted(problem, day))
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
