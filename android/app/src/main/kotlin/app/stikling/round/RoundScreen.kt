@@ -253,6 +253,8 @@ private fun Card(state: RoundUi.Going, actions: RoundActions) {
                     ) { Answer(label, card.watered) }
                 }
                 OutlinedButton(
+                    // Green text, as the web's outline buttons: the Material default here is a muted grey
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
                     onClick = actions::lookedOver,
                     enabled = !state.busy,
                     shape = Control,
@@ -365,6 +367,8 @@ private fun Done(state: RoundUi.Done, actions: RoundActions, onClose: () -> Unit
         }
         state.goThroughSkipped?.let {
             OutlinedButton(
+                // Green text, as the web's outline buttons: the Material default here is a muted grey
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
                 onClick = actions::goThroughSkipped,
                 shape = Control,
                 border = BorderStroke(1.dp, colors.primary),
