@@ -5,29 +5,42 @@ import io.ktor.client.plugins.expectSuccess
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsBytes
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
+import kotlinx.coroutines.delay
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.add
 import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
+import kotlinx.serialization.json.putJsonArray
+import kotlin.random.Random
 
 class SyncHttpException(val status: Int) : Exception("The API answered $status.")
 
-/** The caller owns the client and supplies a fresh access token for each request. */
+/**
+ * The caller owns the client and supplies a fresh access token for each request. [pause] and
+ * [jitter] are for the waits after a 429 on a photo or file call.
+ */
 class HttpSyncServer(
     private val client: HttpClient,
     baseUrl: String,
+    private val pause: suspend (milliseconds: Long) -> Unit = { delay(it) },
+    private val jitter: () -> Long = { Random.nextLong(0, 1000) },
     private val accessToken: suspend () -> String?,
-) : SyncServer {
+) : SyncServer, MediaServer {
     private val base = baseUrl.trimEnd('/')
 
     override suspend fun getMe(): Me {
@@ -78,25 +91,138 @@ class HttpSyncServer(
         request(HttpMethod.Put, "me/settings", settings, HttpStatusCode.BadRequest)
             ?.also { require(wireJson.parseToJsonElement(it) is JsonObject) }
 
+    override suspend fun storedPhotos(collectionId: String, ids: List<String>): List<StoredPhoto> =
+        stored(collectionId, "photos", ids).map {
+            val photo = it.jsonObject
+            StoredPhoto(
+                requireNotNull(guid(photo["id"].string)),
+                photo.getValue("full").jsonPrimitive.boolean,
+                photo.getValue("thumbnail").jsonPrimitive.boolean,
+            )
+        }
+
+    override suspend fun uploadPhoto(
+        collectionId: String,
+        photoId: String,
+        size: PhotoSize,
+        bytes: ByteArray,
+    ): UploadOutcome {
+        val type = PhotoRules.formatOf(bytes)?.contentType ?: "image/jpeg"
+        return outcome(put(photoPath(collectionId, photoId, size), bytes, type).status.value)
+    }
+
+    override suspend fun downloadPhoto(collectionId: String, photoId: String, size: PhotoSize): ByteArray? =
+        download(photoPath(collectionId, photoId, size))
+
+    override suspend fun storedFiles(collectionId: String, ids: List<String>): List<String> =
+        stored(collectionId, "files", ids).map { requireNotNull(guid(it.string)) }
+
+    override suspend fun uploadFile(collectionId: String, fileId: String, bytes: ByteArray): UploadOutcome {
+        val type = FileRules.formatOf(bytes)?.contentType ?: "application/octet-stream"
+        val status = put(filePath(collectionId, fileId), bytes, type).status.value
+        // The files endpoint also answers 400 to bytes it will never take.
+        return if (status == 400) UploadOutcome.Refused else outcome(status)
+    }
+
+    override suspend fun downloadFile(collectionId: String, fileId: String): ByteArray? =
+        download(filePath(collectionId, fileId))
+
+    override suspend fun photoUsage(collectionId: String): PhotoUsage {
+        val usage = mediaRequest(HttpMethod.Get, "collections/$collectionId/photos/usage").successText().json()
+        return PhotoUsage(
+            usage.getValue("usedBytes").jsonPrimitive.long,
+            usage.getValue("limitBytes").jsonPrimitive.long,
+        )
+    }
+
+    private fun photoPath(collectionId: String, photoId: String, size: PhotoSize) =
+        "collections/$collectionId/photos/$photoId/${size.pathName()}"
+
+    private fun filePath(collectionId: String, fileId: String) = "collections/$collectionId/files/$fileId"
+
+    private suspend fun stored(collectionId: String, list: String, ids: List<String>) = mediaRequest(
+        HttpMethod.Post,
+        "collections/$collectionId/$list/stored",
+        buildJsonObject { putJsonArray("ids") { ids.forEach { add(it) } } }.toString(),
+        ContentType.Application.Json,
+    ).successText().json().getValue(list).jsonArray
+
+    private suspend fun put(path: String, bytes: ByteArray, type: String) =
+        mediaRequest(HttpMethod.Put, path, bytes, ContentType.parse(type))
+
+    private fun outcome(status: Int): UploadOutcome = when (status) {
+        in 200..299 -> UploadOutcome.Uploaded
+        404 -> UploadOutcome.NotYet
+        410 -> UploadOutcome.Gone
+        403 -> UploadOutcome.Forbidden
+        507 -> UploadOutcome.Full
+        413, 415 -> UploadOutcome.Refused
+        else -> throw SyncHttpException(status)
+    }
+
+    private suspend fun download(path: String): ByteArray? {
+        val response = mediaRequest(HttpMethod.Get, path)
+        return when (response.status) {
+            HttpStatusCode.OK -> response.bodyAsBytes()
+            HttpStatusCode.NotFound -> null
+            else -> throw SyncHttpException(response.status.value)
+        }
+    }
+
     private suspend fun request(
         verb: HttpMethod,
         path: String,
         body: String? = null,
         nullableStatus: HttpStatusCode? = null,
     ): String? {
+        val response = send(verb, path, body, ContentType.Application.Json)
+        if (response.status == nullableStatus) return null
+        return response.successText()
+    }
+
+    // A first sync with a lot of photos can go past what the server takes from one account at
+    // once. It answers 429, and the call is made again after a pause, as StiklingApi does.
+    private suspend fun mediaRequest(
+        verb: HttpMethod,
+        path: String,
+        body: Any? = null,
+        type: ContentType? = null,
+    ): HttpResponse {
+        var response = send(verb, path, body, type)
+        var tries = 1
+        while (response.status == HttpStatusCode.TooManyRequests && tries <= TOO_MANY_RETRIES) {
+            pause(waitFor(tries, response.headers[HttpHeaders.RetryAfter]))
+            response = send(verb, path, body, type)
+            tries++
+        }
+        return response
+    }
+
+    // The server's Retry-After when it sent one, else a wait that doubles each try. Both are
+    // capped, with a little jitter so devices don't all try again at the same moment.
+    private fun waitFor(tries: Int, retryAfter: String?): Long {
+        val seconds = retryAfter?.toLongOrNull()?.takeIf { it > 0 }
+        val wait = seconds?.let { it.coerceAtMost(TOO_MANY_MAX_WAIT / 1000) * 1000 }
+            ?: (TOO_MANY_WAIT shl (tries - 1))
+        return wait.coerceAtMost(TOO_MANY_MAX_WAIT) + jitter()
+    }
+
+    private suspend fun send(verb: HttpMethod, path: String, body: Any?, type: ContentType?): HttpResponse {
         val token = accessToken() ?: throw SyncHttpException(401)
-        val response = client.request("$base/$path") {
+        return client.request("$base/$path") {
             method = verb
             expectSuccess = false
             bearerAuth(token)
             if (body != null) {
-                contentType(ContentType.Application.Json)
+                type?.let { contentType(it) }
                 setBody(body)
             }
         }
-        if (response.status == nullableStatus) return null
-        if (!response.status.isSuccess()) throw SyncHttpException(response.status.value)
-        return response.bodyAsText().trim()
+    }
+
+    private suspend fun HttpResponse.successText(): String {
+        if (!status.isSuccess()) throw SyncHttpException(status.value)
+        return bodyAsText().trim()
     }
 
     private fun String.json() = wireJson.parseToJsonElement(this).jsonObject
@@ -110,6 +236,12 @@ class HttpSyncServer(
             val creator = record["createdBy"].string?.let { requireNotNull(guid(it)) }
             SyncRecord(requireNotNull(record["kind"].string), raw[index].field("data"), creator)
         }
+    }
+
+    private companion object {
+        const val TOO_MANY_RETRIES = 6
+        const val TOO_MANY_WAIT = 10_000L
+        const val TOO_MANY_MAX_WAIT = 60_000L
     }
 }
 
