@@ -16,8 +16,7 @@ class TodayLoader(private val store: RecordStore, private val person: RecordSpac
         require(space.owner == RecordOwner.Collection)
         val kinds = RecordKinds
         val reader = RecordReader(zone)
-        val settings = store.list(person, kinds.settings.name).firstOrNull { it.key.id == SETTINGS_ID }
-            ?.let { reader.decode<UserSettings>(it.data) } ?: UserSettings()
+        val settings = settings(store, person, zone)
         val timeline = reader.read<TimelineEntry>(space, kinds.timeline)
         val latest = timeline.sortedWith(newestFirst).distinctBy { it.subjectId }.associateBy { it.subjectId }
         val before = today.atStartOfDayIn(zone)
@@ -68,6 +67,13 @@ class TodayLoader(private val store: RecordStore, private val person: RecordSpac
             stocktakeEntries = reader.read(space, kinds.stocktakeEntries),
             backTimelines = backTimelines,
         )
+    }
+
+    companion object {
+        /** The person's settings, or the defaults when none are saved or they are deleted. */
+        suspend fun settings(store: RecordStore, person: RecordSpace, zone: TimeZone): UserSettings =
+            store.list(person, RecordKinds.settings.name).firstOrNull { it.key.id == SETTINGS_ID }
+                ?.let { RecordReader(zone).decode<UserSettings>(it.data) } ?: UserSettings()
     }
 
     private suspend inline fun <reified T> RecordReader.read(

@@ -1,5 +1,6 @@
 package app.stikling
 
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -30,7 +31,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -48,26 +51,76 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.viewmodel.compose.viewModel
+import app.stikling.reminders.ReminderNotification
+import app.stikling.today.TodayScreen
+import app.stikling.today.TodayUi
+import app.stikling.today.TodayViewModel
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    // Counts taps on the daily notification, so each one brings Today to the front.
+    private val openToday = mutableIntStateOf(0)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         // Open the record store early, off the main thread, so it is ready when a screen asks.
         lifecycleScope.launch { (application as StiklingApplication).records.open() }
+        // Only the first start: a recreated activity keeps the tab the person was on.
+        if (savedInstanceState == null && opensToday(intent)) openToday.intValue++
         val appearance = DeviceAppearancePreferences(applicationContext)
         setContent {
             var systemColours by remember { mutableStateOf(appearance.systemColours) }
+            val today: TodayViewModel = viewModel(factory = TodayViewModel.Factory)
+            val todayState by today.state.collectAsStateWithLifecycle()
+            val notifications: NotificationSettingsViewModel = viewModel()
+            val notificationState by notifications.state.collectAsStateWithLifecycle()
+            var allowed by remember { mutableStateOf(notificationsAllowed(applicationContext)) }
+            // Read the records again each time the app comes to the front, so Today is never a day old.
+            LifecycleEventEffect(Lifecycle.Event.ON_START) { today.refresh() }
+            // Notifications may have been allowed or blocked in Android's settings in the meantime.
+            LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+                allowed = notificationsAllowed(applicationContext)
+                notifications.refresh()
+            }
             StiklingTheme(dynamicColor = systemColours) {
-                StiklingApp(systemColours, Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) { enabled ->
-                    appearance.systemColours = enabled
-                    systemColours = enabled
+                StiklingApp(
+                    todayState, systemColours, Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
+                    onSystemColoursChanged = { enabled ->
+                        appearance.systemColours = enabled
+                        systemColours = enabled
+                    },
+                    openToday = openToday.intValue,
+                ) {
+                    notificationState?.let { state ->
+                        NotificationSettings(
+                            state, allowed,
+                            onTurnOn = notifications::turnOn,
+                            onTurnOff = notifications::turnOff,
+                            onTime = notifications::setTime,
+                            onDays = notifications::setDays,
+                            onWeekdays = notifications::setWeekdays,
+                            onAllowedChanged = { allowed = notificationsAllowed(applicationContext) },
+                        )
+                    }
                 }
             }
         }
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (opensToday(intent)) openToday.intValue++
+    }
+
+    private fun opensToday(intent: Intent?) =
+        intent?.getBooleanExtra(ReminderNotification.EXTRA_OPEN_TODAY, false) == true
 }
 
 private enum class Tab(val label: Int, val icon: Int, val emptyTitle: Int? = null, val emptyText: Int? = null) {
@@ -79,12 +132,21 @@ private enum class Tab(val label: Int, val icon: Int, val emptyTitle: Int? = nul
 
 @Composable
 private fun StiklingApp(
+    todayState: TodayUi,
     systemColours: Boolean,
     systemColoursAvailable: Boolean,
     onSystemColoursChanged: (Boolean) -> Unit,
+    openToday: Int = 0,
+    notificationSettings: @Composable () -> Unit = {},
 ) {
     var current by rememberSaveable { mutableStateOf(Tab.Today) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(openToday) {
+        if (openToday > 0) {
+            settingsOpen = false
+            current = Tab.Today
+        }
+    }
     BackHandler(enabled = current != Tab.Today) {
         if (settingsOpen) settingsOpen = false else current = Tab.Today
     }
@@ -125,12 +187,14 @@ private fun StiklingApp(
             HorizontalDivider()
             key(current) {
                 when {
+                    current == Tab.Today -> TodayScreen(todayState)
                     current != Tab.More -> EmptyPage(current)
                     settingsOpen -> AppearanceSettings(
                         systemColours,
                         systemColoursAvailable,
                         onSystemColoursChanged,
                         onBack = { settingsOpen = false },
+                        notifications = notificationSettings,
                     )
                     else -> MorePage(onOpenSettings = { settingsOpen = true })
                 }
@@ -176,7 +240,6 @@ private fun BottomNavigation(current: Tab, select: (Tab) -> Unit) {
 private fun EmptyPage(tab: Tab) {
     val title = requireNotNull(tab.emptyTitle)
     val text = requireNotNull(tab.emptyText)
-    val colors = MaterialTheme.colorScheme
     Column(
         Modifier.widthIn(max = 560.dp).fillMaxWidth()
             .verticalScroll(rememberScrollState()).padding(16.dp),
@@ -187,42 +250,11 @@ private fun EmptyPage(tab: Tab) {
             Modifier.semantics { heading() },
             style = MaterialTheme.typography.headlineLarge,
         )
-        Surface(
-            modifier = Modifier.drawWithCache {
-                val radius = CornerRadius(12.dp.toPx())
-                val stroke = Stroke(
-                    width = 2.dp.toPx(),
-                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx())),
-                )
-                onDrawWithContent {
-                    drawContent()
-                    drawRoundRect(colors.primary, cornerRadius = radius, style = stroke)
-                }
-            },
-            shape = MaterialTheme.shapes.medium,
-            color = colors.primaryContainer,
-        ) {
-            Column(
-                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 32.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                when (tab) {
-                    Tab.Today, Tab.Plants -> PlantDrawing()
-                    Tab.Propagate -> CuttingDrawing()
-                    Tab.More -> Unit
-                }
-                Text(
-                    stringResource(title),
-                    style = MaterialTheme.typography.titleLarge,
-                    textAlign = TextAlign.Center,
-                )
-                Text(
-                    stringResource(text),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = colors.onPrimaryContainer,
-                    textAlign = TextAlign.Center,
-                )
+        FirstRunCard(stringResource(title), stringResource(text)) {
+            when (tab) {
+                Tab.Today, Tab.Plants -> PlantDrawing()
+                Tab.Propagate -> CuttingDrawing()
+                Tab.More -> Unit
             }
         }
     }
