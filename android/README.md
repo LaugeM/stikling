@@ -1,6 +1,6 @@
 # Stikling for Android
 
-The debug app opens on Today, which shows what needs doing from the records on the phone. From Today you can go the watering round, which logs Watered, meter readings and Looked over as the web app does and keeps the screen on while it is open. Plants and Propagate have empty pages. Settings under More can use system colours on Android 12 and later. This choice stays on the device and is off by default. Settings also turns on the daily notification. Whether it is on stays on the device. Its time and days are in the person's settings record, as on the web, and the text is worked out on the phone when the time comes, with no account or network. There is no account or sync yet.
+The debug app opens on Today, which shows what needs doing from the records on the phone. From Today you can go the watering round, which logs Watered, meter readings and Looked over as the web app does and keeps the screen on while it is open. Plants and Propagate have empty pages. Settings under More can use system colours on Android 12 and later. This choice stays on the device and is off by default. Settings also turns on the daily notification. Whether it is on stays on the device. Its time and days are in the person's settings record, as on the web, and the text is worked out on the phone when the time comes, with no account or network. More has an Account section for signing in to a Stikling account and out again. The app doesn't sync yet.
 
 ## Build
 
@@ -61,6 +61,7 @@ To clear it again, run `adb shell am force-stop app.stikling` and then `adb shel
 - The app keeps one record store for the process in `StiklingApplication`, and opens it off the main thread. Records made with no account live in the main collection, `MainSpaces` in `:core`, as on the web they live in the main database.
 - Phones keep the SQLite file, so every change to `RawRecords.sq` after version 1 needs a migration next to it: `1.sqm` takes a database from version 1 to 2, `2.sqm` from 2 to 3, and so on. Then run `./gradlew :storage:generateMainRecordDatabaseSchema` and commit the new `<version>.db` in `storage/src/main/sqldelight/databases`. `:storage:test` runs `verifySqlDelightMigration`, which fails when the migrations don't give the current schema.
 - `:storage-contract` holds the in-memory `RecordStore` and `MediaStore` and the contract tests every implementation passes.
+- `:app` signs in through Clerk with AppAuth in `account/`. [Signing in](../docs/dev/sign-in.md#the-android-app) has how it works and how to sign in on a debug build.
 - `:live-sync` holds the live sync test and no app code.
 - `:app` holds the Compose screens, theme and Android resources. English strings live in `res/values/strings.xml` and Danish in `res/values-da/strings.xml` under `app/src/main`.
 - [The version catalog](gradle/libs.versions.toml) lists the plugins and libraries. Use open source dependencies from Google Maven or Maven Central.
