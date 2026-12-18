@@ -38,6 +38,7 @@ internal fun AppearanceSettings(
     available: Boolean,
     onSystemColoursChanged: (Boolean) -> Unit,
     onBack: () -> Unit,
+    notifications: @Composable () -> Unit = {},
 ) {
     val checked = available && systemColours
     SettingsPage {
@@ -59,6 +60,7 @@ internal fun AppearanceSettings(
         ) {
             Text(stringResource(R.string.system_colours))
         }
+        notifications()
     }
 }
 

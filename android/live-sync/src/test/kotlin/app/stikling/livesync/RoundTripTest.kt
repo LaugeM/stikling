@@ -1,0 +1,110 @@
+package app.stikling.livesync
+
+import app.stikling.core.storage.RecordKey
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.jsonPrimitive
+
+class RoundTripTest : LiveTest() {
+    @Test
+    fun `records of several kinds reach a second device as they were written`() = runBlocking<Unit> {
+        val person = person()
+        val first = device(person)
+        val space = collectionSpace(person.ownCollection())
+        val plantId = newId()
+        val written: Map<RecordKey, String> = listOf(
+            "plants" to plant(plantId, "Big Monstera"),
+            "propagations" to propagation(newId(), plantId),
+            "places" to room(newId()),
+            "careLogs" to careLog(newId(), plantId, person.personId()),
+            "timeline" to note(newId(), plantId, person.personId()),
+        ).associate { (kind, json) -> first.create(space, kind, json) to json }
+
+        val sent = first.sync().collections.getValue(space.id)
+        val second = device(person)
+        val received = second.sync().collections.getValue(space.id)
+
+        assertEquals(written.size, sent.sent)
+        assertEquals(written.size, received.received)
+        for ((key, json) in written) {
+            assertEquals(json, second.json(key), key.kind)
+            assertEquals(json, first.json(key), key.kind)
+        }
+        assertEquals(emptyList(), first.pendingIds(space))
+        assertEquals(emptyList(), second.pendingIds(space))
+    }
+
+    @Test
+    fun `a record the app has no screen for keeps its exact text`() = runBlocking<Unit> {
+        val person = person()
+        val first = device(person)
+        val space = collectionSpace(person.ownCollection())
+        // Unknown fields at both levels, keys out of order, numbers that a Double would change,
+        // escapes that JSON needs, and letters outside ASCII.
+        val order = """{"updatedAt":"${minute(0)}","zFromANewerVersion":{"b":[1,2.50,{"y":null,"x":"nested"}],""" +
+            """"a":1.50},"id":"${newId()}","createdAt":"${minute(0)}","deletedAt":null,"sellerName":"Æblehaven",""" +
+            """"orderedOn":"2026-12-01","shipping":1.50,"big":123456789012345678901234567890,"tiny":1E-7,""" +
+            """"minus":-0.0,"notes":"Linje et\nLinje to\t\"citat\" \\ <&> 'ø' ✓ 日本"}"""
+        val key = first.create(space, "orders", order)
+
+        first.sync()
+        val second = device(person)
+        second.sync()
+
+        assertEquals(order, second.json(key))
+        assertEquals(order, first.json(key))
+        assertContains(person.serverPage(space.id), """{"kind":"orders","data":$order,"createdBy":""")
+    }
+
+    // The API keeps the text it was sent, but writes it out again on a pull with System.Text.Json
+    // (RecordEndpoints), so spacing, needless escapes and emoji come back in another form.
+    private fun otherForms(id: String) =
+        """{"id":"$id","createdAt":"${minute(0)}","updatedAt":"${minute(0)}", "escaped":"a\u00e9 \/ \u0041","emoji":"🌱"}"""
+
+    @Test
+    fun `a record written in other JSON forms arrives with the same values`() = runBlocking<Unit> {
+        val person = person()
+        val first = device(person)
+        val space = collectionSpace(person.ownCollection())
+        val order = otherForms(newId())
+        val key = first.create(space, "orders", order)
+
+        first.sync()
+        val second = device(person)
+        second.sync()
+        first.sync()
+
+        assertEquals(parse(order), second.fields(key))
+        assertNotEquals(order, second.json(key))
+        // The device that wrote it doesn't take the server's rewritten copy of the same version.
+        assertEquals(order, first.json(key))
+    }
+
+    @Test
+    fun `settings go to a second device and an edit there comes back`() = runBlocking<Unit> {
+        val person = person()
+        val first = device(person)
+        val space = personSpace(person.personId())
+        val settings = """{"id":"5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51","createdAt":"${minute(0)}",""" +
+            """"updatedAt":"${minute(0)}","deletedAt":null,"theme":"System","language":"da","photoReminder":true,""" +
+            """"fromANewerVersion":"a\u00e9 🌱"}"""
+        val key = first.create(space, "settings", settings)
+        first.sync()
+
+        val second = device(person)
+        second.sync()
+        assertEquals(settings, second.json(key))
+
+        val edited = second.edit(key, "theme" to "Dark", "updatedAt" to minute(10))
+        second.sync()
+        first.sync()
+
+        assertEquals("Dark", first.fields(key)["theme"]?.jsonPrimitive?.content)
+        assertEquals(parse(edited), first.fields(key))
+        assertEquals(emptyList(), first.pendingIds(space))
+        assertEquals(emptyList(), second.pendingIds(space))
+    }
+}
