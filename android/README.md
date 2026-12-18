@@ -1,6 +1,6 @@
 # Stikling for Android
 
-The debug app opens on Today, which shows what needs doing from the records on the phone, read only. Plants and Propagate have empty pages. Settings under More can use system colours on Android 12 and later. This choice stays on the device and is off by default. No screen writes records yet, and there is no account or sync yet.
+The debug app opens on Today, which shows what needs doing from the records on the phone, read only. Plants and Propagate have empty pages. Settings under More can use system colours on Android 12 and later. This choice stays on the device and is off by default. Settings also turns on the daily notification. Whether it is on stays on the device. Its time and days are in the person's settings record, as on the web, and the text is worked out on the phone when the time comes, with no account or network. The notification settings are the only records a screen writes yet, and there is no account or sync yet.
 
 ## Build
 
