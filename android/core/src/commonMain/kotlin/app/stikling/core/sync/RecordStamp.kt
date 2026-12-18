@@ -3,6 +3,9 @@ package app.stikling.core.sync
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.UtcOffset
+import kotlinx.datetime.asTimeZone
+import kotlinx.datetime.number
+import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.toInstant
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
@@ -40,6 +43,25 @@ internal fun guid(text: String?): String? = text?.takeIf(dashedGuid::matches)?.l
  */
 data class RecordStamp(val id: String, val updatedAt: Instant, val deletedAt: Instant?) {
     companion object {
+        /**
+         * The text a timestamp is written as: seven fractional digits and the offset, as the web app
+         * writes one. Timestamps count in ticks of 100 ns, as DateTimeOffset does, so anything finer is
+         * dropped rather than written as a fraction the format has no room for. With an [offset] the
+         * clock reads as it does there, like a time from `GetLocalNow()`.
+         */
+        fun text(at: Instant, offset: UtcOffset = UtcOffset.ZERO): String {
+            val ticks = Instant.fromEpochSeconds(at.epochSeconds, at.nanosecondsOfSecond / 100 * 100)
+            val local = ticks.toLocalDateTime(offset.asTimeZone())
+            fun two(value: Int) = value.toString().padStart(2, '0')
+            val fraction = (ticks.nanosecondsOfSecond / 100).toString().padStart(7, '0')
+            val shift = offset.totalSeconds
+            val sign = if (shift < 0) '-' else '+'
+            val minutes = kotlin.math.abs(shift) / 60
+            return "${local.year.toString().padStart(4, '0')}-${two(local.month.number)}-${two(local.day)}" +
+                "T${two(local.hour)}:${two(local.minute)}:${two(local.second)}.$fraction" +
+                "$sign${two(minutes / 60)}:${two(minutes % 60)}"
+        }
+
         fun read(raw: String, zone: TimeZone): RecordStamp? = raw.recordObject()?.let { read(it, zone) }
 
         internal fun read(data: JsonObject, zone: TimeZone): RecordStamp? {
