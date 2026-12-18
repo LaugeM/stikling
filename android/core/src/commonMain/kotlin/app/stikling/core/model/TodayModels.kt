@@ -14,6 +14,9 @@ enum class PropagationType { Cutting, Corm, Offset, Seed, Division, AirLayer, Le
 enum class PropagationCareKind { Watered, ChangedWater, MoistureReading }
 enum class PropagationStage { Started, Rooting, Rooted, Done, Failed }
 enum class Weekday { Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday }
+
+/** Which days the daily notification comes on. */
+enum class NotifyDays { EveryDay, RoundDays, Picked }
 enum class NameQualifier { Cf, Aff, Sp, Unknown }
 enum class TimelineEvent { PottedUp, Failed, LookedOver, GaveAway, Arrived, Flowering, Problem, Identified, NewLeaf, Pest, Measured, MovedHouse }
 enum class PotWatering { Wick, Submerged }
@@ -176,6 +179,11 @@ data class UserSettings(
     val emptyOuterPotMinutes: Int? = null,
     /** Null reads as off, like a collection from before the setting. */
     val promisesOnToday: Boolean? = null,
+    /** The time of day of the daily notification, as the web writes a TimeOnly ("08:00:00"). Null until turned on somewhere. */
+    val notifyAt: String? = null,
+    val notifyOn: NotifyDays = NotifyDays.EveryDay,
+    /** The weekdays picked when [notifyOn] is [NotifyDays.Picked]. Null or empty means none. */
+    val notifyWeekdays: List<Weekday>? = null,
     val createdAt: Instant = MIN_INSTANT,
     val updatedAt: Instant = MIN_INSTANT,
     val deletedAt: Instant? = null,

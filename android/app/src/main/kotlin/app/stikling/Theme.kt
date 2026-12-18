@@ -89,6 +89,12 @@ private val Bricolage = FontFamily(
     bricolage(FontWeight.ExtraBold, width = 88f),
 )
 
+/** Bricolage at 80% width, for day counts, so three digits still fit a tile. */
+internal val BricolageNarrow = FontFamily(bricolage(FontWeight.Bold, width = 80f))
+
+/** Bricolage for names, card headings and other text read at a glance. */
+internal val BricolageFamily = Bricolage
+
 private val PottingBenchTypography = Typography(
     headlineLarge = TextStyle(
         fontFamily = Bricolage, fontWeight = FontWeight.Bold,
@@ -97,6 +103,10 @@ private val PottingBenchTypography = Typography(
     titleLarge = TextStyle(
         fontFamily = Bricolage, fontWeight = FontWeight.Bold,
         fontSize = 22.sp, lineHeight = 28.sp,
+    ),
+    titleMedium = TextStyle(
+        fontFamily = Bricolage, fontWeight = FontWeight.SemiBold,
+        fontSize = 17.sp, lineHeight = 22.sp,
     ),
     labelMedium = TextStyle(
         fontFamily = Bricolage, fontSize = 12.sp, lineHeight = 16.sp,
