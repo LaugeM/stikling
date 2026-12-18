@@ -25,7 +25,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 private val bytes = byteArrayOf(1)
@@ -147,7 +146,9 @@ class SyncEngineMediaTest {
             val run = engine(failing(error)).syncAll()
             val result = run.collections.getValue(COLLECTION)
             assertEquals(1, result.sent)
-            assertNull(result.media)
+            // The photos failed; the files had nothing to send, so their result stands
+            assertEquals(true, result.media?.photos?.failed)
+            assertEquals(false, result.media?.files?.failed)
             assertTrue(run.failed.isEmpty())
         }
     }
