@@ -1,6 +1,6 @@
 package app.stikling.core.today
 
-// From Stikling.Core/Resources/Care, Plants and Propagations (.resx and .da.resx).
+// From Stikling.Core/Resources/Care, Pests, Plants and Propagations (.resx and .da.resx).
 internal object TodayStrings {
     private val texts = mapOf(
         "TreatmentDue" to ("Treatment due" to "Tid til behandling"),
@@ -65,6 +65,23 @@ internal object TodayStrings {
         "ListUnnamedSeed" to ("Unnamed seeds" to "Frø uden navn"),
         "Propagations.NameUnknown" to ("Name unknown" to "Navn ukendt"),
         "UnnamedPropagation" to ("Unnamed propagation" to "Stikling uden navn"),
+        "SignYellowLeaves" to ("Yellow leaves" to "Gule blade"),
+        "SignBrownTips" to ("Brown or crispy tips" to "Brune eller sprøde spidser"),
+        "SignDrooping" to ("Drooping" to "Hængende"),
+        "SignSpots" to ("Spots on leaves" to "Pletter på bladene"),
+        "SignLeafDrop" to ("Dropping leaves" to "Taber blade"),
+        "SignRootRot" to ("Root rot" to "Rodråd"),
+        "SignMushyStem" to ("Mushy stem" to "Blød stilk"),
+        "SignSunburn" to ("Sunburn" to "Solskoldning"),
+        "SignLeggy" to ("Leggy or pale" to "Ranglet eller bleg"),
+        "SignEdema" to ("Bumps under the leaves" to "Buler under bladene"),
+        "SignPaleLeaves" to ("Pale leaves" to "Bleg blade"),
+        "SignPaleNewGrowth" to ("New growth small and pale" to "Nye skud små og blege"),
+        "SignLostVariegation" to ("Lost its variegation" to "Er holdt op med at være broget"),
+        "SignSpeckled" to ("Tiny speckles" to "Små prikker"),
+        "SignSticky" to ("Sticky leaves" to "Klistrede blade"),
+        "SignCurled" to ("Curled or twisted" to "Krøllede eller snoede blade"),
+        "SignOther" to ("Something else" to "Noget andet"),
     )
 
     private val placeholder = Regex("""\{([01])\}""")

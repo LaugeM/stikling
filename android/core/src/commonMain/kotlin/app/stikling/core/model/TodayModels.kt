@@ -59,6 +59,8 @@ data class Plant(
     val wateringFeedId: String? = null,
     val wateringFeedEvery: Int? = null,
     val tags: List<String> = emptyList(),
+    /** Marks like "High up" or "Heavy" for a helper. A list from another version can hold nulls. */
+    val needsAHand: List<String?> = emptyList(),
     val quarantinedSince: LocalDate? = null,
     val quarantineDays: Int? = null,
     val transitionSince: LocalDate? = null,
@@ -272,11 +274,62 @@ data class Problem(
     val closedOn: LocalDate? = null,
     val reopenedOn: LocalDate? = null,
     val reopenedAt: Instant? = null,
+    /** The names of [ProblemSign] values, kept as text so a sign from a newer version survives. */
+    val signs: List<String> = emptyList(),
     val createdAt: Instant = MIN_INSTANT,
     val updatedAt: Instant = MIN_INSTANT,
     val deletedAt: Instant? = null,
 ) {
     val isDeleted get() = deletedAt != null
+
+    /** The signs this version knows, in the order they were stored. Others are skipped. */
+    val knownSigns: List<ProblemSign> get() = signs.mapNotNull { ProblemSign.parse(it) }
+}
+
+/** What someone sees wrong on a plant. The order is the order they are offered in. */
+enum class ProblemSign {
+    YellowLeaves, BrownTips, Drooping, Spots, LeafDrop, RootRot, MushyStem, Sunburn, Leggy, Edema,
+    PaleLeaves, PaleNewGrowth, LostVariegation, Speckled, Sticky, Curled, Other;
+
+    companion object {
+        /**
+         * What `Enum.TryParse<ProblemSign>` followed by `Enum.IsDefined` accepts in Core: a name (case
+         * sensitive), a whole number, or several names joined by commas, which combine their numbers bit by bit.
+         * Surrounding spaces are allowed.
+         */
+        internal fun parse(text: String): ProblemSign? {
+            val value = DotNetText.trimStart(text)
+            val first = value.firstOrNull() ?: return null
+            val number = if (first in '0'..'9' || first == '-' || first == '+') parseNumber(value) else parseNames(value)
+            return number?.let { entries.getOrNull(it) }
+        }
+
+        // Like int.Parse with a leading sign. Spaces and line breaks may follow, then only NULs.
+        private fun parseNumber(value: String): Int? {
+            var i = 0
+            val negative = value[0] == '-'
+            if (value[0] == '-' || value[0] == '+') i++
+            val start = i
+            while (i < value.length && value[i] in '0'..'9') i++
+            if (i == start) return null
+            val digits = value.substring(start, i).trimStart('0')
+            while (i < value.length && (value[i] == ' ' || value[i] in '\t'..'\r')) i++
+            if (value.substring(i).any { it != '\u0000' }) return null
+            // Only 0 to 16 can name a sign, so anything longer, or negative, is not one
+            if (digits.length > 2) return null
+            val number = digits.toIntOrNull() ?: 0
+            return if (negative && number != 0) null else number
+        }
+
+        private fun parseNames(value: String): Int? {
+            var number = 0
+            for (token in value.split(',')) {
+                val sign = entries.firstOrNull { it.name == DotNetText.trim(token) } ?: return null
+                number = number or sign.ordinal
+            }
+            return number
+        }
+    }
 }
 
 @Serializable
