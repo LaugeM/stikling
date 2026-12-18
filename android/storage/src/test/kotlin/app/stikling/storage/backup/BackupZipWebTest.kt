@@ -1,0 +1,97 @@
+package app.stikling.storage.backup
+
+import app.stikling.core.sync.PhotoSize
+import java.io.File
+import java.util.zip.ZipEntry
+import kotlin.io.encoding.Base64
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.time.Instant
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+
+/** The backup the web app's code wrote, tests/golden-vectors/backup-web.zip. */
+class BackupZipWebTest : TempFolders() {
+
+    private val vectors = File(checkNotNull(System.getenv("STIKLING_GOLDEN_VECTORS")) { "Run the tests through Gradle." })
+    private val webZip = File(vectors, "backup-web.zip")
+    private val expected: JsonObject = Json.parseToJsonElement(File(vectors, "backup-zip.json").readText())
+        .jsonObject.getValue("cases").jsonArray.single().jsonObject.getValue("expected").jsonObject
+
+    private val expectedData = Json.parseToJsonElement(expected.getValue("data").jsonPrimitive.content)
+
+    private fun bytes(of: JsonObject, name: String): ByteArray = Base64.decode(of.getValue(name).jsonPrimitive.content)
+
+    @Test
+    fun readsWhatTheWebWrote() {
+        val file = BackupZipReader.read(webZip, zone)
+
+        assertEquals(expectedData, Json.parseToJsonElement(file.json()))
+        val plant = (Json.parseToJsonElement(file.json()).jsonObject.getValue("plants") as JsonArray).first().jsonObject
+        assertNotNull(plant["future"])
+    }
+
+    @Test
+    fun restoresWhatTheWebWrote() = runTest {
+        val device = Device()
+
+        val result = restore(webZip, device)
+
+        val photos = expected.getValue("photos").jsonObject
+        for ((id, images) in photos) {
+            assertContentEquals(bytes(images.jsonObject, "full"), device.media.photo(collection, id, PhotoSize.Full))
+            assertContentEquals(
+                bytes(images.jsonObject, "thumbnail"),
+                device.media.photo(collection, id, PhotoSize.Thumbnail),
+            )
+        }
+        val files = expected.getValue("files").jsonObject
+        for (id in files.keys) assertContentEquals(bytes(files, id), device.media.file(collection, id))
+
+        val stored = device.store.list(collection, "photos").map { it.key.id }
+        for (element in expected.getValue("deletedPhotos").jsonArray) {
+            val id = element.jsonPrimitive.content
+            assertEquals(true, id in stored)
+            assertNull(device.media.photo(collection, id, PhotoSize.Full))
+            assertNull(device.media.photo(collection, id, PhotoSize.Thumbnail))
+        }
+
+        assertEquals(photos.keys.sorted(), device.uploadedPhotos())
+        assertEquals(files.keys.sorted(), device.uploadedFiles())
+        assertEquals(photos.size, result.photos)
+        assertEquals(files.size, result.files)
+    }
+
+    @Test
+    fun writesWhatTheWebWrites() = runTest {
+        val device = Device()
+        restore(webZip, device)
+        val into = folder()
+
+        val exported = Instant.parse(expectedData.jsonObject.getValue("exportedAt").jsonPrimitive.content)
+        val result = export(device, into, exported = exported)
+
+        val written = File(into, result.fileNames.single())
+        val names = expected.getValue("entries").jsonArray.map { it.jsonPrimitive.content }
+        assertEquals(names, entryNames(written))
+        assertEquals(ZipEntry.DEFLATED, entryMethod(written, "data.json"))
+        for (name in names.drop(1)) {
+            assertEquals(ZipEntry.STORED, entryMethod(written, name), name)
+            assertContentEquals(entryBytes(webZip, name), entryBytes(written, name), name)
+        }
+        // The web also writes the counts of what the file holds, which nothing reads back
+        assertEquals(
+            JsonObject(expectedData.jsonObject - "counts"),
+            Json.parseToJsonElement(entryBytes(written, "data.json").decodeToString()),
+        )
+        assertEquals(true, result.complete)
+    }
+}

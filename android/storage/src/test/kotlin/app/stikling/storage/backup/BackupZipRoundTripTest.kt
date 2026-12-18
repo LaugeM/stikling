@@ -1,0 +1,235 @@
+package app.stikling.storage.backup
+
+import app.stikling.core.sync.PhotoSize
+import app.stikling.storage.FileMediaStore
+import java.io.File
+import java.util.zip.ZipFile
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+
+class BackupZipRoundTripTest : TempFolders() {
+
+    private suspend fun seeded(): Device {
+        val device = Device()
+        device.save("plants", uuid(1)) {
+            put("nickname", "Monstera")
+            put("future", buildJsonObject { put("keep", 1.5) })
+        }
+        device.plant(2, deletedAt = LATER, updatedAt = LATER)
+        device.save("propagations", uuid(3)) { put("nickname", "Cutting") }
+        device.photo(4, plant = 1)
+        device.photo(5, plant = 1, deletedAt = LATER, updatedAt = LATER)
+        device.save("photos", uuid(6)) {
+            put("subjectType", "Propagation")
+            put("subjectId", uuid(3))
+        }
+        device.file(7, plant = 1)
+        device.save("careLogs", uuid(8)) { put("plantId", uuid(1)) }
+        device.save("timeline", uuid(9)) { put("subjectId", uuid(1)) }
+        device.save("settings", uuid(10)) { put("theme", "Dark") }
+        device.images(4)
+        device.images(5)
+        device.media.putPhoto(collection, uuid(6), jpeg("full 6"), jpeg("small 6"), queue = false)
+        device.media.putFile(collection, uuid(7), pdf("receipt"))
+        return device
+    }
+
+    private suspend fun roundTrip(destination: Device) {
+        val source = seeded()
+        val into = folder()
+        val result = export(source, into)
+        val zip = File(into, "stikling-backup-2026-12-01.zip")
+
+        assertEquals(listOf(zip.name), result.fileNames)
+        assertEquals(true, result.complete)
+        restore(zip, destination)
+
+        assertSameRecords(source.store, destination.store)
+        for (number in listOf(4, 6)) assertSameImages(source.media, destination.media, uuid(number))
+        assertNull(destination.media.photo(collection, uuid(5), PhotoSize.Full))
+        assertContentEquals(source.media.file(collection, uuid(7)), destination.media.file(collection, uuid(7)))
+    }
+
+    @Test
+    fun everythingComesBack() = runTest { roundTrip(Device()) }
+
+    @Test
+    fun everythingComesBackIntoFiles() = runTest {
+        roundTrip(Device(media = FileMediaStore(folder().toPath(), Dispatchers.IO) { restoredAt }))
+    }
+
+    @Test
+    fun aLargeBackupIsSeveralWholeBackups() = runTest {
+        val source = Device()
+        for (number in 1..3) {
+            source.plant(number)
+            source.photo(number + 10, plant = number)
+            source.images(number + 10)
+        }
+        val into = folder()
+
+        val result = export(source, into, maxPartBytes = 50_000)
+
+        assertEquals((1..3).map { "stikling-backup-2026-12-01-part-$it-of-3.zip" }, result.fileNames)
+        val parts = result.fileNames.map { File(into, it) }
+        val data = entryBytes(parts.first(), "data.json")
+        for ((index, part) in parts.withIndex()) {
+            val photo = uuid(index + 11)
+            assertContentEquals(data, entryBytes(part, "data.json"))
+            assertEquals(listOf("data.json", "photos/$photo.webp", "photos/$photo-small.webp"), entryNames(part))
+        }
+
+        val destination = Device()
+        for (part in parts) assertEquals(1, restore(part, destination).photos)
+        assertSameRecords(source.store, destination.store)
+        for (number in 11..13) assertSameImages(source.media, destination.media, uuid(number))
+    }
+
+    @Test
+    fun whatWasDeletedHereSinceComesBack() = runTest {
+        val device = Device()
+        device.plant(1)
+        device.photo(2, plant = 1)
+        device.photo(3, plant = 1)
+        device.images(2)
+        device.images(3)
+        // Deleted when the backup was made
+        device.file(4, plant = 1, deletedAt = LATER, updatedAt = LATER)
+        val into = folder()
+        export(device, into)
+
+        device.plant(1, deletedAt = LATER, updatedAt = LATER)
+        device.photo(2, plant = 1, deletedAt = LATER, updatedAt = LATER)
+        device.photo(3, plant = 1, deletedAt = LATER, updatedAt = LATER)
+        device.media.removePhoto(collection, uuid(3))
+        // Alive here with its bytes, and older than the delete the backup has
+        device.file(4, plant = 1)
+        device.media.putFile(collection, uuid(4), pdf("old"))
+
+        val result = restore(File(into, "stikling-backup-2026-12-01.zip"), device)
+
+        assertEquals(3, result.counts.broughtBack)
+        assertEquals(1, result.photos)
+        assertEquals(listOf(uuid(2), uuid(3)), device.uploadedPhotos())
+        assertContentEquals(webp("full 3"), device.media.photo(collection, uuid(3), PhotoSize.Full))
+        assertNull(device.media.file(collection, uuid(4)))
+        assertEquals(emptyList(), device.uploadedFiles())
+    }
+
+    @Test
+    fun aFileBroughtBackWithItsBytesHereIsSentAgain() = runTest {
+        val device = Device()
+        device.plant(1)
+        device.file(2, plant = 1)
+        device.media.putFile(collection, uuid(2), pdf("kept"))
+        device.media.unlistFileUploads(collection, device.media.fileUploads(collection, null, 100))
+        val into = folder()
+        export(device, into)
+        // Deleted here since, with its bytes still kept
+        device.file(2, plant = 1, deletedAt = LATER, updatedAt = LATER)
+        device.media.putFetchedFile(collection, uuid(2), pdf("kept"))
+
+        val result = restore(File(into, "stikling-backup-2026-12-01.zip"), device)
+
+        assertEquals(0, result.files)
+        assertEquals(listOf(uuid(2)), device.uploadedFiles())
+        assertContentEquals(pdf("kept"), device.media.file(collection, uuid(2)))
+    }
+
+    @Test
+    fun aMissingThumbnailComesBackBesideAFullImageHere() = runTest {
+        val source = Device()
+        source.plant(1)
+        source.photo(2, plant = 1)
+        source.images(2)
+        val into = folder()
+        export(source, into)
+        val device = Device()
+        device.plant(1)
+        device.photo(2, plant = 1)
+        device.media.putFetchedPhoto(collection, uuid(2), PhotoSize.Full, webp("full here"))
+
+        val result = restore(File(into, "stikling-backup-2026-12-01.zip"), device)
+
+        assertEquals(0, result.photos)
+        assertContentEquals(webp("full here"), device.media.photo(collection, uuid(2), PhotoSize.Full))
+        assertContentEquals(webp("small 2"), device.media.photo(collection, uuid(2), PhotoSize.Thumbnail))
+        assertEquals(emptyList(), device.uploadedPhotos())
+    }
+
+    @Test
+    fun bytesThatArentHereAreAskedForAndCounted() = runTest {
+        val source = Device()
+        source.plant(1)
+        for (number in 2..4) source.photo(number, plant = 1)
+        source.file(5, plant = 1)
+        source.file(6, plant = 1)
+        source.images(2)
+        source.media.putFetchedPhoto(collection, uuid(3), PhotoSize.Thumbnail, webp("small 3"))
+        source.media.putFile(collection, uuid(5), pdf("here"))
+        val photosAsked = mutableListOf<String>()
+        val filesAsked = mutableListOf<String>()
+        val into = folder()
+
+        val result = export(
+            source,
+            into,
+            fetchFullPhoto = { photosAsked += it },
+            fetchFile = { filesAsked += it },
+        )
+
+        assertEquals(listOf(uuid(3), uuid(4)), photosAsked)
+        assertEquals(listOf(uuid(6)), filesAsked)
+        assertEquals(2, result.missingPhotos)
+        assertEquals(1, result.missingFiles)
+        assertEquals(false, result.complete)
+        assertEquals(
+            listOf(
+                "data.json",
+                "photos/${uuid(2)}.webp",
+                "photos/${uuid(2)}-small.webp",
+                "photos/${uuid(3)}-small.webp",
+                "files/${uuid(5)}.pdf",
+            ),
+            entryNames(File(into, result.fileNames.single())),
+        )
+    }
+
+    @Test
+    fun bytesThatCanBeFetchedGoIn() = runTest {
+        val source = Device()
+        source.plant(1)
+        source.photo(2, plant = 1)
+        source.file(3, plant = 1)
+        source.media.putFetchedPhoto(collection, uuid(2), PhotoSize.Thumbnail, webp("small"))
+
+        val result = export(
+            source,
+            folder(),
+            fetchFullPhoto = { source.media.putFetchedPhoto(collection, it, PhotoSize.Full, webp("full")) },
+            fetchFile = { source.media.putFetchedFile(collection, it, pdf("fetched")) },
+        )
+
+        assertEquals(true, result.complete)
+    }
+
+    @Test
+    fun anExportThatFailsLeavesNoReadableFile() = runTest {
+        val source = Device()
+        source.plant(1)
+        source.file(2, plant = 1)
+        val into = folder()
+
+        runCatching { export(source, into, fetchFile = { error("No network") }) }
+            .let { assertEquals("No network", it.exceptionOrNull()?.message) }
+
+        val written = File(into, "stikling-backup-2026-12-01.zip")
+        assertEquals(true, runCatching { ZipFile(written).close() }.isFailure)
+    }
+}
