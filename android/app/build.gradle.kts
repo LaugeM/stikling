@@ -17,6 +17,8 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.1"
+        // AppAuth's own redirect activity is replaced in the manifest by the App Link filter.
+        manifestPlaceholders["appAuthRedirectScheme"] = "app.stikling.unused"
     }
 
     buildFeatures {
@@ -46,6 +48,8 @@ dependencies {
     implementation(project(":core"))
     implementation(project(":storage"))
     implementation(libs.kotlinx.coroutines)
+    implementation(libs.appauth)
+    implementation(libs.ktor.client.android)
     implementation(libs.sqldelight.android.driver)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
@@ -58,5 +62,6 @@ dependencies {
     testImplementation(libs.compose.ui.test.junit4)
     testImplementation(project(":storage-contract"))
     testImplementation(libs.junit4)
+    testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)
 }

@@ -30,8 +30,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -51,6 +51,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.stikling.account.AccountSession
+import app.stikling.account.Accounts
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -74,7 +76,9 @@ class MainActivity : ComponentActivity() {
         // Only the first start: a recreated activity keeps the tab the person was on.
         if (savedInstanceState == null && opensToday(intent)) openToday.intValue++
         val appearance = DeviceAppearancePreferences(applicationContext)
+        val account = Accounts.session(applicationContext)
         setContent {
+            LaunchedEffect(account) { account.load() }
             var systemColours by remember { mutableStateOf(appearance.systemColours) }
             val today: TodayViewModel = viewModel(factory = TodayViewModel.Factory)
             val todayState by today.state.collectAsStateWithLifecycle()
@@ -90,7 +94,7 @@ class MainActivity : ComponentActivity() {
             }
             StiklingTheme(dynamicColor = systemColours) {
                 StiklingApp(
-                    todayState, systemColours, Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
+                    account, todayState, systemColours, Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
                     onSystemColoursChanged = { enabled ->
                         appearance.systemColours = enabled
                         systemColours = enabled
@@ -132,6 +136,7 @@ private enum class Tab(val label: Int, val icon: Int, val emptyTitle: Int? = nul
 
 @Composable
 private fun StiklingApp(
+    account: AccountSession,
     todayState: TodayUi,
     systemColours: Boolean,
     systemColoursAvailable: Boolean,
@@ -196,7 +201,7 @@ private fun StiklingApp(
                         onBack = { settingsOpen = false },
                         notifications = notificationSettings,
                     )
-                    else -> MorePage(onOpenSettings = { settingsOpen = true })
+                    else -> MorePage(account, onOpenSettings = { settingsOpen = true })
                 }
             }
         }
