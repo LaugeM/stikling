@@ -129,6 +129,15 @@ class TodayGoldenVectorsTest {
                         }
                     }
                 }
+                putJsonArray("propagations") {
+                    data.propagations.forEach {
+                        addJsonObject {
+                            put("id", it.id)
+                            put("startedCount", it.startedCount)
+                            put("remainingCount", it.remainingCount)
+                        }
+                    }
+                }
                 putJsonArray("promised") {
                     PromiseRules.rootedReservations(data, "en").forEach { item ->
                         addJsonObject {

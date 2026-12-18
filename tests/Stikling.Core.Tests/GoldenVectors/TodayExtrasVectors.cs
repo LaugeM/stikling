@@ -388,6 +388,17 @@ public partial class GoldenVectors
             Promised(15, 7, "Lou", "Sold"), Promised(16, 8, "Bo", of: "Plant"), Promised(17, 8, "Mia", "OwedBack"),
             Promised(18, 9, "Ned"), Promised(19, 10, "Oda")
         };
+        yield return ("cuttings started and what is left", Extras(propagations: [
+            Json(new { id = Id(1) }),
+            Batch(2, "Fresh", "Started", initial: 6),
+            Batch(3, "Some potted up", initial: 6, potted: 2, failed: 1),
+            Batch(4, "Some given away", initial: 6, given: 2),
+            Batch(5, "Split off", initial: 8, split: 3),
+            Batch(6, "All of it", initial: 8, potted: 1, failed: 2, given: 1, split: 3, stage: "Done"),
+            Batch(7, "More than there was", initial: 2, potted: 2, failed: 2, split: 1, stage: "Failed"),
+            Batch(8, "Deleted", initial: 4, deleted: true),
+            Json(new { id = Id(9), initialCount = 0 }),
+            Json(new { id = Id(10), initialCount = 12, splitOffCount = 12 })]));
         yield return ("promised cuttings that have rooted", Extras(propagations: batches, promises: promised, promisesOnToday: true));
         yield return ("promised cuttings with the line off", Extras(propagations: batches, promises: promised, promisesOnToday: false));
         yield return ("promised cuttings with the setting missing", Extras(propagations: batches, promises: promised));
@@ -475,6 +486,8 @@ public partial class GoldenVectors
                     titles = new { en = matchTexts[m.Plant.Id]["en"].Titles, da = matchTexts[m.Plant.Id]["da"].Titles },
                     lines = new { en = matchTexts[m.Plant.Id]["en"].Lines, da = matchTexts[m.Plant.Id]["da"].Lines }
                 }),
+                propagations = (collection.Propagations ?? []).Select(Read<Propagation>).Where(p => !p.IsDeleted)
+                    .Select(p => new { id = p.Id, startedCount = p.StartedCount, remainingCount = p.RemainingCount }),
                 promised = reservations.Select(r => new
                 {
                     propagation = r.Propagation.Id,
@@ -483,6 +496,6 @@ public partial class GoldenVectors
                 })
             }));
         }
-        Check("today-extras.json", "Problem signs and days lasted, the needs-a-hand line, the pollen offered to plants in flower and the rooted cuttings promised to someone, read from each collection.", cases);
+        Check("today-extras.json", "Problem signs and days lasted, the needs-a-hand line, the pollen offered to plants in flower and the rooted cuttings promised to someone, how many cuttings were started and are left, read from each collection.", cases);
     }
 }

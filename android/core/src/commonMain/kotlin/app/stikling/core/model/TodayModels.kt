@@ -124,6 +124,9 @@ data class Propagation(
 
     /** Units still in the propagation: not potted up, given away, split off or failed. */
     val remainingCount get() = initialCount - pottedUpCount - failedCount - givenAwayCount - splitOffCount
+
+    /** The units that were this batch's own: the start count without the ones split off into batches of their own. */
+    val startedCount get() = initialCount - splitOffCount
 }
 
 @Serializable

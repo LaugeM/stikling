@@ -1,5 +1,5 @@
 {
-  "description": "Problem signs and days lasted, the needs-a-hand line, the pollen offered to plants in flower and the rooted cuttings promised to someone, read from each collection.",
+  "description": "Problem signs and days lasted, the needs-a-hand line, the pollen offered to plants in flower and the rooted cuttings promised to someone, how many cuttings were started and are left, read from each collection.",
   "cases": [
     {
       "name": "empty collection",
@@ -17,6 +17,7 @@
         "problems": [],
         "hands": [],
         "flowerMatches": [],
+        "propagations": [],
         "promised": []
       }
     },
@@ -115,6 +116,7 @@
         ],
         "hands": [],
         "flowerMatches": [],
+        "propagations": [],
         "promised": []
       }
     },
@@ -219,6 +221,7 @@
         ],
         "hands": [],
         "flowerMatches": [],
+        "propagations": [],
         "promised": []
       }
     },
@@ -265,6 +268,7 @@
         ],
         "hands": [],
         "flowerMatches": [],
+        "propagations": [],
         "promised": []
       }
     },
@@ -416,6 +420,7 @@
         ],
         "hands": [],
         "flowerMatches": [],
+        "propagations": [],
         "promised": []
       }
     },
@@ -476,6 +481,7 @@
           }
         ],
         "flowerMatches": [],
+        "propagations": [],
         "promised": []
       }
     },
@@ -550,6 +556,7 @@
           }
         ],
         "flowerMatches": [],
+        "propagations": [],
         "promised": []
       }
     },
@@ -676,6 +683,7 @@
           }
         ],
         "flowerMatches": [],
+        "propagations": [],
         "promised": []
       }
     },
@@ -805,6 +813,7 @@
           }
         ],
         "flowerMatches": [],
+        "propagations": [],
         "promised": []
       }
     },
@@ -942,6 +951,7 @@
           }
         ],
         "flowerMatches": [],
+        "propagations": [],
         "promised": []
       }
     },
@@ -1017,6 +1027,7 @@
           }
         ],
         "flowerMatches": [],
+        "propagations": [],
         "promised": []
       }
     },
@@ -1285,6 +1296,7 @@
           }
         ],
         "flowerMatches": [],
+        "propagations": [],
         "promised": []
       }
     },
@@ -1406,6 +1418,7 @@
           }
         ],
         "flowerMatches": [],
+        "propagations": [],
         "promised": []
       }
     },
@@ -1667,6 +1680,7 @@
           }
         ],
         "flowerMatches": [],
+        "propagations": [],
         "promised": []
       }
     },
@@ -1942,6 +1956,7 @@
             }
           }
         ],
+        "propagations": [],
         "promised": []
       }
     },
@@ -2213,6 +2228,7 @@
             }
           }
         ],
+        "propagations": [],
         "promised": []
       }
     },
@@ -2723,6 +2739,7 @@
             }
           }
         ],
+        "propagations": [],
         "promised": []
       }
     },
@@ -2981,6 +2998,7 @@
             }
           }
         ],
+        "propagations": [],
         "promised": []
       }
     },
@@ -3292,6 +3310,7 @@
             }
           }
         ],
+        "propagations": [],
         "promised": []
       }
     },
@@ -3492,6 +3511,7 @@
             }
           }
         ],
+        "propagations": [],
         "promised": []
       }
     },
@@ -3687,6 +3707,7 @@
             }
           }
         ],
+        "propagations": [],
         "promised": []
       }
     },
@@ -4081,6 +4102,158 @@
             }
           }
         ],
+        "propagations": [],
+        "promised": []
+      }
+    },
+    {
+      "name": "cuttings started and what is left",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+          },
+          "plants": [],
+          "problems": [],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "stage": "Started",
+              "initialCount": 6,
+              "pottedUpCount": 0,
+              "failedCount": 0,
+              "givenAwayCount": 0,
+              "splitOffCount": 0,
+              "nickname": "Fresh"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "stage": "Rooted",
+              "initialCount": 6,
+              "pottedUpCount": 2,
+              "failedCount": 1,
+              "givenAwayCount": 0,
+              "splitOffCount": 0,
+              "nickname": "Some potted up"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "stage": "Rooted",
+              "initialCount": 6,
+              "pottedUpCount": 0,
+              "failedCount": 0,
+              "givenAwayCount": 2,
+              "splitOffCount": 0,
+              "nickname": "Some given away"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "stage": "Rooted",
+              "initialCount": 8,
+              "pottedUpCount": 0,
+              "failedCount": 0,
+              "givenAwayCount": 0,
+              "splitOffCount": 3,
+              "nickname": "Split off"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "stage": "Done",
+              "initialCount": 8,
+              "pottedUpCount": 1,
+              "failedCount": 2,
+              "givenAwayCount": 1,
+              "splitOffCount": 3,
+              "nickname": "All of it"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000007",
+              "stage": "Failed",
+              "initialCount": 2,
+              "pottedUpCount": 2,
+              "failedCount": 2,
+              "givenAwayCount": 0,
+              "splitOffCount": 1,
+              "nickname": "More than there was"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000008",
+              "stage": "Rooted",
+              "initialCount": 4,
+              "pottedUpCount": 0,
+              "failedCount": 0,
+              "givenAwayCount": 0,
+              "splitOffCount": 0,
+              "nickname": "Deleted",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000009",
+              "initialCount": 0
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "initialCount": 12,
+              "splitOffCount": 12
+            }
+          ]
+        }
+      },
+      "expected": {
+        "problems": [],
+        "hands": [],
+        "flowerMatches": [],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "startedCount": 1,
+            "remainingCount": 1
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "startedCount": 6,
+            "remainingCount": 6
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "startedCount": 6,
+            "remainingCount": 3
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "startedCount": 6,
+            "remainingCount": 4
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "startedCount": 5,
+            "remainingCount": 5
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "startedCount": 5,
+            "remainingCount": 1
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "startedCount": 1,
+            "remainingCount": -3
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "startedCount": 0,
+            "remainingCount": 0
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "startedCount": 0,
+            "remainingCount": 0
+          }
+        ],
         "promised": []
       }
     },
@@ -4348,6 +4521,53 @@
         "problems": [],
         "hands": [],
         "flowerMatches": [],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "startedCount": 5,
+            "remainingCount": 5
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "startedCount": 3,
+            "remainingCount": 0
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "startedCount": 5,
+            "remainingCount": 5
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "startedCount": 5,
+            "remainingCount": 5
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "startedCount": 5,
+            "remainingCount": 5
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "startedCount": 3,
+            "remainingCount": 2
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "startedCount": 5,
+            "remainingCount": 5
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "startedCount": 3,
+            "remainingCount": 0
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "startedCount": 5,
+            "remainingCount": 5
+          }
+        ],
         "promised": [
           {
             "propagation": "abcdef00-1234-4567-89ab-000000000004",
@@ -4636,6 +4856,53 @@
         "problems": [],
         "hands": [],
         "flowerMatches": [],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "startedCount": 5,
+            "remainingCount": 5
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "startedCount": 3,
+            "remainingCount": 0
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "startedCount": 5,
+            "remainingCount": 5
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "startedCount": 5,
+            "remainingCount": 5
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "startedCount": 5,
+            "remainingCount": 5
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "startedCount": 3,
+            "remainingCount": 2
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "startedCount": 5,
+            "remainingCount": 5
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "startedCount": 3,
+            "remainingCount": 0
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "startedCount": 5,
+            "remainingCount": 5
+          }
+        ],
         "promised": []
       }
     },
@@ -4902,6 +5169,53 @@
         "problems": [],
         "hands": [],
         "flowerMatches": [],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "startedCount": 5,
+            "remainingCount": 5
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "startedCount": 3,
+            "remainingCount": 0
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "startedCount": 5,
+            "remainingCount": 5
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "startedCount": 5,
+            "remainingCount": 5
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "startedCount": 5,
+            "remainingCount": 5
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "startedCount": 3,
+            "remainingCount": 2
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "startedCount": 5,
+            "remainingCount": 5
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "startedCount": 3,
+            "remainingCount": 0
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "startedCount": 5,
+            "remainingCount": 5
+          }
+        ],
         "promised": []
       }
     },
@@ -5115,6 +5429,28 @@
         "problems": [],
         "hands": [],
         "flowerMatches": [],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "startedCount": 5,
+            "remainingCount": 5
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "startedCount": 5,
+            "remainingCount": 5
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "startedCount": 5,
+            "remainingCount": 5
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "startedCount": 5,
+            "remainingCount": 5
+          }
+        ],
         "promised": [
           {
             "propagation": "abcdef00-1234-4567-89ab-000000000004",
@@ -5583,6 +5919,7 @@
         ],
         "hands": [],
         "flowerMatches": [],
+        "propagations": [],
         "promised": []
       }
     },
@@ -5988,6 +6325,7 @@
         ],
         "hands": [],
         "flowerMatches": [],
+        "propagations": [],
         "promised": []
       }
     },
@@ -6393,6 +6731,7 @@
         ],
         "hands": [],
         "flowerMatches": [],
+        "propagations": [],
         "promised": []
       }
     },
@@ -6798,6 +7137,7 @@
         ],
         "hands": [],
         "flowerMatches": [],
+        "propagations": [],
         "promised": []
       }
     },
@@ -6899,6 +7239,7 @@
         ],
         "hands": [],
         "flowerMatches": [],
+        "propagations": [],
         "promised": []
       }
     }
