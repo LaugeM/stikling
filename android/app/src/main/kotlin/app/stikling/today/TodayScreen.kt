@@ -1,0 +1,418 @@
+package app.stikling.today
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import app.stikling.BricolageFamily
+import app.stikling.BricolageNarrow
+import app.stikling.FirstRunCard
+import app.stikling.R
+
+/** Rows separate by 10dp and sections by 28dp, as on the web (0.6rem and 1.75rem). */
+private val RowGap = 10.dp
+private val SectionGap = 28.dp
+private val PageWidth = 600.dp
+
+/** The Label style: small, upper case, muted. Section headings never compete with their rows. */
+@Composable
+private fun labelStyle() = TextStyle(
+    fontSize = 13.5.sp,
+    lineHeight = 18.sp,
+    fontWeight = FontWeight.SemiBold,
+    letterSpacing = 0.03.em,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+)
+
+@Composable
+private fun metaStyle() = MaterialTheme.typography.bodySmall.copy(
+    fontSize = 13.sp,
+    lineHeight = 18.sp,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+)
+
+/** The Today tab. It only lays out what [TodayUi] already worked out. */
+@Composable
+fun TodayScreen(state: TodayUi, modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        LazyColumn(
+            Modifier.widthIn(max = PageWidth).fillMaxWidth(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 32.dp),
+        ) {
+            when (state) {
+                TodayUi.Loading -> item(key = "heading") { Heading(date = null) }
+                is TodayUi.FirstRun -> {
+                    item(key = "heading") { Heading(state.date) }
+                    item(key = "first-run") {
+                        FirstRunCard(
+                            stringResource(R.string.today_title),
+                            stringResource(R.string.today_text),
+                            Modifier.padding(top = 16.dp),
+                        )
+                    }
+                }
+                is TodayUi.Failed -> {
+                    item(key = "heading") { Heading(state.date) }
+                    item(key = "failed") {
+                        Text(
+                            stringResource(R.string.today_failed),
+                            Modifier.padding(top = 16.dp),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+                is TodayUi.Ready -> ready(state)
+            }
+        }
+    }
+}
+
+private fun LazyListScope.ready(state: TodayUi.Ready) {
+    item(key = "heading") { Heading(state.date) }
+    item(key = "counts") {
+        Text(state.counts, Modifier.padding(top = 4.dp, bottom = 20.dp), style = metaStyle())
+    }
+    state.away?.let { away -> item(key = "away") { AwayBlock(away) } }
+    state.back?.let { back -> item(key = "back") { BackPanel(back) } }
+    for (section in state.todo) section(section)
+    state.worthALook?.let { section(it) }
+}
+
+@Composable
+private fun Heading(date: String?) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+        Text(
+            stringResource(R.string.today),
+            Modifier.weight(1f).semantics { heading() },
+            style = MaterialTheme.typography.headlineLarge,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        if (date != null) {
+            Text(
+                date,
+                Modifier.padding(start = 12.dp, bottom = 4.dp),
+                style = metaStyle().copy(fontSize = 14.sp),
+            )
+        }
+    }
+}
+
+private fun LazyListScope.section(section: SectionUi) {
+    item(key = "${section.key}:head") {
+        Column(Modifier.padding(bottom = 8.dp)) {
+            // The photo round and the stocktake are one row each with no heading of their own.
+            if (section.heading.isNotBlank()) {
+                Text(
+                    section.heading.uppercase(),
+                    Modifier.semantics { heading() },
+                    style = labelStyle(),
+                )
+            }
+            section.lead?.let { Text(it, Modifier.padding(top = 4.dp), style = metaStyle()) }
+        }
+    }
+    rows(section.key, section.rows)
+    if (section.rows.isEmpty() && section.empty != null) {
+        item(key = "${section.key}:empty") {
+            Text(
+                section.empty,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+    if (section.coming.isNotEmpty() && section.comingHeading != null) {
+        item(key = "${section.key}:coming") {
+            Text(
+                section.comingHeading.uppercase(),
+                Modifier.padding(top = 8.dp, bottom = 8.dp).semantics { heading() },
+                style = labelStyle().copy(fontSize = 12.sp),
+            )
+        }
+        rows("${section.key}:coming", section.coming)
+    }
+    section.foot?.let { foot ->
+        item(key = "${section.key}:foot") { Text(foot, Modifier.padding(top = 2.dp), style = metaStyle()) }
+    }
+    item(key = "${section.key}:gap") { Spacer(Modifier.height(SectionGap - RowGap)) }
+}
+
+private fun LazyListScope.rows(prefix: String, rows: List<RowUi>) {
+    items(rows, key = { "$prefix:${it.key}" }, contentType = { "row" }) { row ->
+        RowCard(row, Modifier.padding(bottom = RowGap))
+    }
+}
+
+/** The List Row: a tile, then the name and one meta line, on Surface with a hairline. */
+@Composable
+private fun RowCard(row: RowUi, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(12.dp)
+    Row(
+        modifier.fillMaxWidth()
+            .clip(shape)
+            .background(colors.surface)
+            .border(1.dp, colors.outlineVariant, shape)
+            .padding(11.dp)
+            .clearAndSetSemantics { contentDescription = row.description },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        ThumbTile(row.thumb, 56.dp)
+        RowText(row, Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun RowText(row: RowUi, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            row.name,
+            style = if (row.italicName) {
+                // Bricolage has no italic, so a botanical name is set in the system font.
+                MaterialTheme.typography.bodyLarge.copy(
+                    fontWeight = FontWeight.SemiBold, fontStyle = FontStyle.Italic, fontSize = 16.sp,
+                )
+            } else {
+                MaterialTheme.typography.titleMedium
+            },
+            color = colors.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        val meta = buildAnnotatedString {
+            row.alertMeta?.let {
+                withStyle(SpanStyle(color = colors.error, fontWeight = FontWeight.SemiBold)) { append(it) }
+                if (row.meta.isNotEmpty()) append(" · ")
+            }
+            append(row.meta)
+        }
+        if (row.badge != null || meta.isNotEmpty()) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                row.badge?.let { Badge(it) }
+                if (meta.isNotEmpty()) {
+                    Text(meta, style = metaStyle(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
+}
+
+/** A stage badge: Deep Moss on Leaf Tint. */
+@Composable
+private fun Badge(text: String) {
+    val colors = MaterialTheme.colorScheme
+    Text(
+        text,
+        Modifier.clip(RoundedCornerShape(6.dp)).background(colors.primaryContainer)
+            .padding(horizontal = 6.dp, vertical = 1.dp),
+        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+        color = colors.onPrimaryContainer,
+        maxLines = 1,
+    )
+}
+
+/**
+ * The tile at the start of a row: Clay for a plant, Alert for a pest, Leaf Tint and green for the
+ * rest. A propagation that is going shows its days instead of an icon.
+ */
+@Composable
+private fun ThumbTile(thumb: Thumb, size: Dp) {
+    val colors = MaterialTheme.colorScheme
+    val (background, tint) = when (thumb.kind) {
+        ThumbKind.Plant -> colors.tertiaryContainer to colors.tertiary
+        ThumbKind.Pest -> colors.errorContainer to colors.error
+        else -> colors.primaryContainer to colors.primary
+    }
+    Box(
+        Modifier.size(size).clip(RoundedCornerShape(10.dp)).background(background),
+        contentAlignment = Alignment.Center,
+    ) {
+        val days = thumb.days
+        if (thumb.kind == ThumbKind.Propagation && days != null) {
+            DayCount(days, small = size < 50.dp)
+        } else {
+            Icon(
+                painterResource(thumb.kind.icon),
+                contentDescription = null,
+                modifier = Modifier.size(size * 0.43f),
+                tint = tint,
+            )
+        }
+    }
+}
+
+/** The days a propagation has been going: the one number worth reading from arm's length. */
+@Composable
+private fun DayCount(days: Int, small: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            days.toString(),
+            style = TextStyle(
+                fontFamily = BricolageNarrow,
+                fontWeight = FontWeight.Bold,
+                fontSize = if (small) 18.sp else 22.sp,
+                lineHeight = if (small) 18.sp else 22.sp,
+                fontFeatureSettings = "tnum",
+            ),
+            color = colors.onPrimaryContainer,
+        )
+        Text(
+            stringResource(R.string.today_days_unit),
+            style = TextStyle(fontSize = 11.sp, lineHeight = 12.sp),
+            color = colors.onSurfaceVariant,
+        )
+    }
+}
+
+private val ThumbKind.icon
+    get() = when (this) {
+        ThumbKind.Plant, ThumbKind.Propagation -> R.drawable.ic_propagate
+        ThumbKind.Pest -> R.drawable.ic_pest
+        ThumbKind.Room -> R.drawable.ic_room
+        ThumbKind.Order -> R.drawable.ic_parcel
+        ThumbKind.Photo -> R.drawable.ic_camera
+        ThumbKind.Stocktake -> R.drawable.ic_checklist
+        ThumbKind.Light -> R.drawable.ic_sun
+    }
+
+/**
+ * Away on Today: a muted label, the days to go large in Deep Moss, a Leaf Tint track filled to
+ * today with an Ink marker, the ends under it, one sentence, and a hairline under the block.
+ */
+@Composable
+private fun AwayBlock(away: AwayUi) {
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().padding(bottom = SectionGap)) {
+        Text(away.label, style = metaStyle().copy(fontSize = 14.sp))
+        Text(
+            away.daysToGo,
+            Modifier.semantics { heading() },
+            style = MaterialTheme.typography.headlineLarge,
+            color = colors.onPrimaryContainer,
+        )
+        AwayBar(away, Modifier.padding(top = 14.dp, bottom = 6.dp))
+        Row(Modifier.fillMaxWidth()) {
+            Text(away.from, Modifier.weight(1f), style = metaStyle())
+            Text(away.until, style = metaStyle().copy(color = colors.onSurface, fontWeight = FontWeight.SemiBold))
+        }
+        Text(
+            away.note,
+            Modifier.padding(top = 14.dp, bottom = 16.dp),
+            style = MaterialTheme.typography.bodyLarge,
+            color = colors.onBackground,
+        )
+        HorizontalDivider(color = colors.outlineVariant)
+    }
+}
+
+@Composable
+private fun AwayBar(away: AwayUi, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val density = LocalDensity.current
+    var width by remember { mutableIntStateOf(0) }
+    val progress = away.progress.coerceIn(0f, 1f)
+    Box(
+        modifier.fillMaxWidth().height(18.dp)
+            .onSizeChanged { width = it.width }
+            .clearAndSetSemantics { contentDescription = away.barDescription },
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Box(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(50)).background(colors.primaryContainer)) {
+            Box(Modifier.fillMaxWidth(progress).height(10.dp).background(colors.primary))
+        }
+        val x = with(density) { (width * progress).toDp() } - 1.dp
+        Box(Modifier.offset(x = x).width(2.dp).height(18.dp).background(colors.onBackground))
+    }
+}
+
+/**
+ * The welcome back panel: a decision waiting, so a Potting Green edge on Surface. Numbered rows
+ * divided by hairlines, each with a small tile, the name and one meta line.
+ */
+@Composable
+private fun BackPanel(back: BackUi) {
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(12.dp)
+    Column(
+        Modifier.fillMaxWidth().padding(bottom = SectionGap)
+            .clip(shape).background(colors.surface).border(1.dp, colors.primary, shape)
+            .padding(16.dp),
+    ) {
+        Text(
+            back.title,
+            Modifier.semantics { heading() },
+            style = TextStyle(fontFamily = BricolageFamily, fontWeight = FontWeight.Bold, fontSize = 22.sp, lineHeight = 26.sp),
+            color = colors.onSurface,
+        )
+        Text(back.lead, Modifier.padding(top = 4.dp, bottom = 8.dp), style = metaStyle().copy(fontSize = 14.sp))
+        back.rows.forEachIndexed { index, row ->
+            if (index > 0) HorizontalDivider(color = colors.outlineVariant)
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 10.dp)
+                    .clearAndSetSemantics { contentDescription = row.description },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    (index + 1).toString(),
+                    Modifier.width(20.dp),
+                    style = TextStyle(fontFamily = BricolageFamily, fontWeight = FontWeight.Bold, fontSize = 17.sp),
+                    color = colors.onPrimaryContainer,
+                )
+                ThumbTile(row.thumb, 44.dp)
+                RowText(row, Modifier.weight(1f))
+            }
+        }
+    }
+}
