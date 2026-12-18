@@ -15,6 +15,7 @@ import app.stikling.today.TodayRecords
 import app.stikling.today.TodayRecords.put
 import java.util.TimeZone
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.Job
@@ -66,6 +67,9 @@ class DailyReminderTest {
         runBlocking { app.records.close() }
     }
 
+    /** Where the alarm goes for a notification due at [due], seen from the test's clock now. */
+    private fun wake(due: String) = DailyReminderScheduler.wakeAt(now, Instant.parse(due))
+
     private fun alarmTimes(): List<Instant> = alarms.scheduledAlarms.map { Instant.fromEpochMilliseconds(it.triggerAtMs) }
 
     private fun shown(): List<Notification> = notifications.allNotifications
@@ -95,7 +99,7 @@ class DailyReminderTest {
 
         assertEquals(LocalTime(8, 0), time)
         assertTrue(controller.isOn)
-        assertEquals(listOf(Instant.parse("2026-12-18T07:00:00Z")), alarmTimes())
+        assertEquals(listOf(wake("2026-12-18T07:00:00Z")), alarmTimes())
         assertTrue(alarms.scheduledAlarms.single().isAllowWhileIdle)
         assertEquals("08:00:00", settings()!!["notifyAt"]!!.jsonPrimitive.content)
     }
@@ -108,7 +112,7 @@ class DailyReminderTest {
         }
 
         assertEquals("19:30:00", settings()!!["notifyAt"]!!.jsonPrimitive.content)
-        assertEquals(listOf(Instant.parse("2026-12-17T18:30:00Z")), alarmTimes())
+        assertEquals(listOf(wake("2026-12-17T18:30:00Z")), alarmTimes())
     }
 
     @Test
@@ -119,7 +123,7 @@ class DailyReminderTest {
 
         assertTrue(shown().isEmpty())
         assertEquals(LocalDate(2026, 12, 18), preferences.handledOn)
-        assertEquals(listOf(Instant.parse("2026-12-19T07:00:00Z")), alarmTimes())
+        assertEquals(listOf(wake("2026-12-19T07:00:00Z")), alarmTimes())
     }
 
     @Test
@@ -144,7 +148,7 @@ class DailyReminderTest {
         assertTrue(open.savedIntent.getBooleanExtra(ReminderNotification.EXTRA_OPEN_TODAY, false))
         assertTrue(open.savedIntent.flags and Intent.FLAG_ACTIVITY_CLEAR_TOP != 0)
         assertEquals(LocalDate(2026, 12, 18), preferences.handledOn)
-        assertEquals(listOf(Instant.parse("2026-12-19T07:00:00Z")), alarmTimes())
+        assertEquals(listOf(wake("2026-12-19T07:00:00Z")), alarmTimes())
     }
 
     @Test
@@ -192,7 +196,7 @@ class DailyReminderTest {
 
         assertTrue(shown().isEmpty())
         assertEquals(LocalDate(2026, 12, 18), preferences.handledOn)
-        assertEquals(listOf(Instant.parse("2026-12-19T07:00:00Z")), alarmTimes())
+        assertEquals(listOf(wake("2026-12-19T07:00:00Z")), alarmTimes())
     }
 
     @Test
@@ -229,7 +233,7 @@ class DailyReminderTest {
 
         assertEquals(1, shown().size)
         assertEquals(LocalDate(2026, 12, 18), preferences.handledOn)
-        assertEquals(listOf(Instant.parse("2026-12-19T07:00:00Z")), alarmTimes())
+        assertEquals(listOf(wake("2026-12-19T07:00:00Z")), alarmTimes())
     }
 
     @Test
@@ -242,7 +246,7 @@ class DailyReminderTest {
         RescheduleReceiver().onReceive(app, Intent(Intent.ACTION_BOOT_COMPLETED))
         awaitReceivers()
 
-        assertEquals(listOf(Instant.parse("2026-12-18T07:00:00Z")), alarmTimes())
+        assertEquals(listOf(wake("2026-12-18T07:00:00Z")), alarmTimes())
     }
 
     @Test
@@ -272,13 +276,13 @@ class DailyReminderTest {
     @Test
     fun aTimeZoneChangeMovesTheAlarm() {
         runBlocking { controller.turnOn() }
-        assertEquals(listOf(Instant.parse("2026-12-18T07:00:00Z")), alarmTimes())
+        assertEquals(listOf(wake("2026-12-18T07:00:00Z")), alarmTimes())
 
         TimeZone.setDefault(TimeZone.getTimeZone("Europe/London"))
         RescheduleReceiver().onReceive(app, Intent(Intent.ACTION_TIMEZONE_CHANGED))
         awaitReceivers()
 
-        assertEquals(listOf(Instant.parse("2026-12-18T08:00:00Z")), alarmTimes())
+        assertEquals(listOf(wake("2026-12-18T08:00:00Z")), alarmTimes())
     }
 
     @Test
@@ -288,7 +292,7 @@ class DailyReminderTest {
             controller.setTime(LocalTime(6, 45))
         }
 
-        assertEquals(listOf(Instant.parse("2026-12-18T05:45:00Z")), alarmTimes())
+        assertEquals(listOf(wake("2026-12-18T05:45:00Z")), alarmTimes())
     }
 
     @Test
@@ -303,5 +307,28 @@ class DailyReminderTest {
         assertTrue(alarms.scheduledAlarms.isEmpty())
         assertEquals(LocalDate(2026, 12, 18), preferences.handledOn)
         assertNotNull(settings())
+    }
+
+    @Test
+    fun aTimeFarOffIsReachedInStepsSoTheLastAlarmIsClose() {
+        val due = Instant.parse("2026-12-19T07:00:00Z")
+        var at = due - 24.hours
+        var steps = 0
+        while (true) {
+            val wake = DailyReminderScheduler.wakeAt(at, due)
+            if (wake == due) break
+            assertTrue(wake > at)
+            // Even at the end of Android's window, which is 3/4 of the wait up to an hour, it is still 15 minutes early
+            val wait = wake - at
+            val latest = wake + minOf(wait * 3 / 4, 60.minutes)
+            assertTrue("$latest", latest <= due - 15.minutes)
+            at = latest
+            steps++
+        }
+        assertTrue(due - at <= 20.minutes)
+        assertTrue("$steps", steps in 1..8)
+        // On time, when it is already close
+        assertEquals(due, DailyReminderScheduler.wakeAt(due - 20.minutes, due))
+        assertEquals(due, DailyReminderScheduler.wakeAt(due + 5.minutes, due))
     }
 }
