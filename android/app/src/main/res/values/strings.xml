@@ -239,4 +239,23 @@
     <string name="today_list_unnamed_leaf">Unnamed leaf cutting</string>
     <string name="today_list_unnamed_other">Unnamed propagation</string>
     <string name="today_temperature_celsius">%1$s °C</string>
+
+    <!-- The daily notification. Its wording follows the web app's Settings.resx and Care.resx. -->
+    <string name="reminder_channel">Daily notification</string>
+    <string name="reminder_channel_detail">What Today asks for, once a day at the time you pick.</string>
+    <string name="reminder_title">Today in Stikling</string>
+    <string name="notifications">Notifications</string>
+    <string name="notify_daily">Daily notification</string>
+    <string name="notify_intro">One notification a day with what Today asks for, never a reminder to water. This phone works it out from what is saved on it, so it needs no account or connection. Each device is turned on by itself.</string>
+    <string name="notify_on_hint">The time and days are part of your settings, so every device that syncs them uses the same.</string>
+    <string name="notify_blocked">Notifications are turned off for Stikling in Android\'s settings. Allow them there to get the daily notification.</string>
+    <string name="notify_open_settings">Open Android settings</string>
+    <string name="notify_time">Time</string>
+    <string name="notify_days">Days</string>
+    <string name="notify_every_day">Every day</string>
+    <string name="notify_round_days">Round days</string>
+    <string name="notify_pick_days">Pick days</string>
+    <string name="notify_days_group">Days to get a notification</string>
+    <string name="notify_no_day_picked">With no day picked, nothing is sent.</string>
+    <string name="notify_your_round_days">Your round days: %1$s.</string>
 </resources>
