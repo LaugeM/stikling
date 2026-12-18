@@ -1,5 +1,5 @@
 {
-  "description": "Problem signs and days lasted, the needs-a-hand line, and the pollen offered to plants in flower, read from each collection.",
+  "description": "Problem signs and days lasted, the needs-a-hand line, the pollen offered to plants in flower and the rooted cuttings promised to someone, read from each collection.",
   "cases": [
     {
       "name": "empty collection",
@@ -16,7 +16,8 @@
       "expected": {
         "problems": [],
         "hands": [],
-        "flowerMatches": []
+        "flowerMatches": [],
+        "promised": []
       }
     },
     {
@@ -113,7 +114,8 @@
           }
         ],
         "hands": [],
-        "flowerMatches": []
+        "flowerMatches": [],
+        "promised": []
       }
     },
     {
@@ -216,7 +218,8 @@
           }
         ],
         "hands": [],
-        "flowerMatches": []
+        "flowerMatches": [],
+        "promised": []
       }
     },
     {
@@ -261,7 +264,8 @@
           }
         ],
         "hands": [],
-        "flowerMatches": []
+        "flowerMatches": [],
+        "promised": []
       }
     },
     {
@@ -411,7 +415,8 @@
           }
         ],
         "hands": [],
-        "flowerMatches": []
+        "flowerMatches": [],
+        "promised": []
       }
     },
     {
@@ -470,7 +475,8 @@
             "da": "high up"
           }
         ],
-        "flowerMatches": []
+        "flowerMatches": [],
+        "promised": []
       }
     },
     {
@@ -543,7 +549,8 @@
             "da": "under the stairs"
           }
         ],
-        "flowerMatches": []
+        "flowerMatches": [],
+        "promised": []
       }
     },
     {
@@ -668,7 +675,8 @@
             "da": "\u001C, ​, \uFEFF"
           }
         ],
-        "flowerMatches": []
+        "flowerMatches": [],
+        "promised": []
       }
     },
     {
@@ -796,7 +804,8 @@
             "da": "high ​ up"
           }
         ],
-        "flowerMatches": []
+        "flowerMatches": [],
+        "promised": []
       }
     },
     {
@@ -932,7 +941,8 @@
             "da": "low, high up"
           }
         ],
-        "flowerMatches": []
+        "flowerMatches": [],
+        "promised": []
       }
     },
     {
@@ -1006,7 +1016,8 @@
             "da": "high up"
           }
         ],
-        "flowerMatches": []
+        "flowerMatches": [],
+        "promised": []
       }
     },
     {
@@ -1273,7 +1284,8 @@
             "da": "ͅ"
           }
         ],
-        "flowerMatches": []
+        "flowerMatches": [],
+        "promised": []
       }
     },
     {
@@ -1393,7 +1405,8 @@
             "da": "ßſµŉǰẖ"
           }
         ],
-        "flowerMatches": []
+        "flowerMatches": [],
+        "promised": []
       }
     },
     {
@@ -1653,7 +1666,8 @@
             "da": null
           }
         ],
-        "flowerMatches": []
+        "flowerMatches": [],
+        "promised": []
       }
     },
     {
@@ -1927,7 +1941,8 @@
               ]
             }
           }
-        ]
+        ],
+        "promised": []
       }
     },
     {
@@ -2197,7 +2212,8 @@
               ]
             }
           }
-        ]
+        ],
+        "promised": []
       }
     },
     {
@@ -2706,7 +2722,8 @@
               ]
             }
           }
-        ]
+        ],
+        "promised": []
       }
     },
     {
@@ -2963,7 +2980,8 @@
               ]
             }
           }
-        ]
+        ],
+        "promised": []
       }
     },
     {
@@ -3273,7 +3291,8 @@
               ]
             }
           }
-        ]
+        ],
+        "promised": []
       }
     },
     {
@@ -3472,7 +3491,8 @@
               ]
             }
           }
-        ]
+        ],
+        "promised": []
       }
     },
     {
@@ -3666,7 +3686,8 @@
               ]
             }
           }
-        ]
+        ],
+        "promised": []
       }
     },
     {
@@ -4058,6 +4079,1104 @@
                 "Samlet for 2028 år siden"
               ]
             }
+          }
+        ],
+        "promised": []
+      }
+    },
+    {
+      "name": "promised cuttings that have rooted",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+            "promisesOnToday": true
+          },
+          "plants": [],
+          "problems": [],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "Rooted",
+              "initialCount": 5,
+              "pottedUpCount": 0,
+              "failedCount": 0,
+              "givenAwayCount": 0,
+              "splitOffCount": 0,
+              "nickname": "Pothos"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "stage": "Rooted",
+              "initialCount": 3,
+              "pottedUpCount": 0,
+              "failedCount": 0,
+              "givenAwayCount": 3,
+              "splitOffCount": 0,
+              "nickname": "Alpha"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "stage": "Started",
+              "initialCount": 5,
+              "pottedUpCount": 0,
+              "failedCount": 0,
+              "givenAwayCount": 0,
+              "splitOffCount": 0,
+              "nickname": "Fig"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "stage": "Rooted",
+              "initialCount": 5,
+              "pottedUpCount": 0,
+              "failedCount": 0,
+              "givenAwayCount": 0,
+              "splitOffCount": 0,
+              "nickname": "Monstera"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "stage": "Rooted",
+              "initialCount": 5,
+              "pottedUpCount": 0,
+              "failedCount": 0,
+              "givenAwayCount": 0,
+              "splitOffCount": 0,
+              "nickname": "Deleted",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "stage": "Done",
+              "initialCount": 5,
+              "pottedUpCount": 0,
+              "failedCount": 0,
+              "givenAwayCount": 0,
+              "splitOffCount": 0,
+              "nickname": "Finished"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000007",
+              "stage": "Rooted",
+              "initialCount": 4,
+              "pottedUpCount": 1,
+              "failedCount": 0,
+              "givenAwayCount": 0,
+              "splitOffCount": 1,
+              "nickname": "Zed"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000008",
+              "stage": "Rooted",
+              "initialCount": 5,
+              "pottedUpCount": 0,
+              "failedCount": 0,
+              "givenAwayCount": 0,
+              "splitOffCount": 0,
+              "nickname": "beta"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000009",
+              "stage": "Rooted",
+              "initialCount": 4,
+              "pottedUpCount": 1,
+              "failedCount": 1,
+              "givenAwayCount": 1,
+              "splitOffCount": 1,
+              "nickname": "Every one gone"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "stage": "Failed",
+              "initialCount": 5,
+              "pottedUpCount": 0,
+              "failedCount": 0,
+              "givenAwayCount": 0,
+              "splitOffCount": 0,
+              "nickname": "Failed"
+            }
+          ],
+          "promises": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "madeOn": "2026-10-22",
+              "to": "Anna",
+              "state": "Reserved"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "madeOn": "2026-10-27",
+              "to": " anna ",
+              "state": "Reserved"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "madeOn": "2026-10-24",
+              "to": "Ben",
+              "state": "Reserved"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "madeOn": "2026-10-29",
+              "to": "Cleo",
+              "state": "Asked"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "madeOn": "2026-10-30",
+              "to": "Dave",
+              "state": "HandedOver"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "madeOn": "2026-10-31",
+              "to": "Eve",
+              "state": "Reserved",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000007",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+              "madeOn": "2026-10-22",
+              "to": "Fay"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000008",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000003",
+              "madeOn": "2026-10-22",
+              "to": "Gus"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000009",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000004",
+              "madeOn": "2026-10-22",
+              "to": "  "
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000004",
+              "madeOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000005",
+              "madeOn": "2026-10-22",
+              "to": "Hal"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000006",
+              "madeOn": "2026-10-22",
+              "to": "Ida"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000013",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000007",
+              "madeOn": "2026-10-22",
+              "to": "Jo",
+              "state": "Whatever"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000014",
+              "of": "Somewhere",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000007",
+              "madeOn": "2026-10-22",
+              "to": "Kit"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000015",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000007",
+              "madeOn": "2026-10-22",
+              "to": "Lou",
+              "state": "Sold"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000016",
+              "of": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000008",
+              "madeOn": "2026-10-22",
+              "to": "Bo"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000017",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000008",
+              "madeOn": "2026-10-22",
+              "to": "Mia",
+              "state": "OwedBack"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000018",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000009",
+              "madeOn": "2026-10-22",
+              "to": "Ned"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000019",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000010",
+              "madeOn": "2026-10-22",
+              "to": "Oda"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "problems": [],
+        "hands": [],
+        "flowerMatches": [],
+        "promised": [
+          {
+            "propagation": "abcdef00-1234-4567-89ab-000000000004",
+            "promises": [
+              "abcdef00-1234-4567-89ab-000000000009",
+              "abcdef00-1234-4567-89ab-000000000010"
+            ],
+            "names": []
+          },
+          {
+            "propagation": "abcdef00-1234-4567-89ab-000000000001",
+            "promises": [
+              "abcdef00-1234-4567-89ab-000000000002",
+              "abcdef00-1234-4567-89ab-000000000003",
+              "abcdef00-1234-4567-89ab-000000000001"
+            ],
+            "names": [
+              "Anna",
+              "Ben"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "promised cuttings with the line off",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+            "promisesOnToday": false
+          },
+          "plants": [],
+          "problems": [],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "Rooted",
+              "initialCount": 5,
+              "pottedUpCount": 0,
+              "failedCount": 0,
+              "givenAwayCount": 0,
+              "splitOffCount": 0,
+              "nickname": "Pothos"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "stage": "Rooted",
+              "initialCount": 3,
+              "pottedUpCount": 0,
+              "failedCount": 0,
+              "givenAwayCount": 3,
+              "splitOffCount": 0,
+              "nickname": "Alpha"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "stage": "Started",
+              "initialCount": 5,
+              "pottedUpCount": 0,
+              "failedCount": 0,
+              "givenAwayCount": 0,
+              "splitOffCount": 0,
+              "nickname": "Fig"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "stage": "Rooted",
+              "initialCount": 5,
+              "pottedUpCount": 0,
+              "failedCount": 0,
+              "givenAwayCount": 0,
+              "splitOffCount": 0,
+              "nickname": "Monstera"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "stage": "Rooted",
+              "initialCount": 5,
+              "pottedUpCount": 0,
+              "failedCount": 0,
+              "givenAwayCount": 0,
+              "splitOffCount": 0,
+              "nickname": "Deleted",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "stage": "Done",
+              "initialCount": 5,
+              "pottedUpCount": 0,
+              "failedCount": 0,
+              "givenAwayCount": 0,
+              "splitOffCount": 0,
+              "nickname": "Finished"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000007",
+              "stage": "Rooted",
+              "initialCount": 4,
+              "pottedUpCount": 1,
+              "failedCount": 0,
+              "givenAwayCount": 0,
+              "splitOffCount": 1,
+              "nickname": "Zed"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000008",
+              "stage": "Rooted",
+              "initialCount": 5,
+              "pottedUpCount": 0,
+              "failedCount": 0,
+              "givenAwayCount": 0,
+              "splitOffCount": 0,
+              "nickname": "beta"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000009",
+              "stage": "Rooted",
+              "initialCount": 4,
+              "pottedUpCount": 1,
+              "failedCount": 1,
+              "givenAwayCount": 1,
+              "splitOffCount": 1,
+              "nickname": "Every one gone"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "stage": "Failed",
+              "initialCount": 5,
+              "pottedUpCount": 0,
+              "failedCount": 0,
+              "givenAwayCount": 0,
+              "splitOffCount": 0,
+              "nickname": "Failed"
+            }
+          ],
+          "promises": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "madeOn": "2026-10-22",
+              "to": "Anna",
+              "state": "Reserved"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "madeOn": "2026-10-27",
+              "to": " anna ",
+              "state": "Reserved"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "madeOn": "2026-10-24",
+              "to": "Ben",
+              "state": "Reserved"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "madeOn": "2026-10-29",
+              "to": "Cleo",
+              "state": "Asked"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "madeOn": "2026-10-30",
+              "to": "Dave",
+              "state": "HandedOver"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "madeOn": "2026-10-31",
+              "to": "Eve",
+              "state": "Reserved",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000007",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+              "madeOn": "2026-10-22",
+              "to": "Fay"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000008",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000003",
+              "madeOn": "2026-10-22",
+              "to": "Gus"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000009",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000004",
+              "madeOn": "2026-10-22",
+              "to": "  "
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000004",
+              "madeOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000005",
+              "madeOn": "2026-10-22",
+              "to": "Hal"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000006",
+              "madeOn": "2026-10-22",
+              "to": "Ida"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000013",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000007",
+              "madeOn": "2026-10-22",
+              "to": "Jo",
+              "state": "Whatever"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000014",
+              "of": "Somewhere",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000007",
+              "madeOn": "2026-10-22",
+              "to": "Kit"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000015",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000007",
+              "madeOn": "2026-10-22",
+              "to": "Lou",
+              "state": "Sold"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000016",
+              "of": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000008",
+              "madeOn": "2026-10-22",
+              "to": "Bo"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000017",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000008",
+              "madeOn": "2026-10-22",
+              "to": "Mia",
+              "state": "OwedBack"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000018",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000009",
+              "madeOn": "2026-10-22",
+              "to": "Ned"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000019",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000010",
+              "madeOn": "2026-10-22",
+              "to": "Oda"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "problems": [],
+        "hands": [],
+        "flowerMatches": [],
+        "promised": []
+      }
+    },
+    {
+      "name": "promised cuttings with the setting missing",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+          },
+          "plants": [],
+          "problems": [],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "Rooted",
+              "initialCount": 5,
+              "pottedUpCount": 0,
+              "failedCount": 0,
+              "givenAwayCount": 0,
+              "splitOffCount": 0,
+              "nickname": "Pothos"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "stage": "Rooted",
+              "initialCount": 3,
+              "pottedUpCount": 0,
+              "failedCount": 0,
+              "givenAwayCount": 3,
+              "splitOffCount": 0,
+              "nickname": "Alpha"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "stage": "Started",
+              "initialCount": 5,
+              "pottedUpCount": 0,
+              "failedCount": 0,
+              "givenAwayCount": 0,
+              "splitOffCount": 0,
+              "nickname": "Fig"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "stage": "Rooted",
+              "initialCount": 5,
+              "pottedUpCount": 0,
+              "failedCount": 0,
+              "givenAwayCount": 0,
+              "splitOffCount": 0,
+              "nickname": "Monstera"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "stage": "Rooted",
+              "initialCount": 5,
+              "pottedUpCount": 0,
+              "failedCount": 0,
+              "givenAwayCount": 0,
+              "splitOffCount": 0,
+              "nickname": "Deleted",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "stage": "Done",
+              "initialCount": 5,
+              "pottedUpCount": 0,
+              "failedCount": 0,
+              "givenAwayCount": 0,
+              "splitOffCount": 0,
+              "nickname": "Finished"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000007",
+              "stage": "Rooted",
+              "initialCount": 4,
+              "pottedUpCount": 1,
+              "failedCount": 0,
+              "givenAwayCount": 0,
+              "splitOffCount": 1,
+              "nickname": "Zed"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000008",
+              "stage": "Rooted",
+              "initialCount": 5,
+              "pottedUpCount": 0,
+              "failedCount": 0,
+              "givenAwayCount": 0,
+              "splitOffCount": 0,
+              "nickname": "beta"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000009",
+              "stage": "Rooted",
+              "initialCount": 4,
+              "pottedUpCount": 1,
+              "failedCount": 1,
+              "givenAwayCount": 1,
+              "splitOffCount": 1,
+              "nickname": "Every one gone"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "stage": "Failed",
+              "initialCount": 5,
+              "pottedUpCount": 0,
+              "failedCount": 0,
+              "givenAwayCount": 0,
+              "splitOffCount": 0,
+              "nickname": "Failed"
+            }
+          ],
+          "promises": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "madeOn": "2026-10-22",
+              "to": "Anna",
+              "state": "Reserved"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "madeOn": "2026-10-27",
+              "to": " anna ",
+              "state": "Reserved"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "madeOn": "2026-10-24",
+              "to": "Ben",
+              "state": "Reserved"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "madeOn": "2026-10-29",
+              "to": "Cleo",
+              "state": "Asked"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "madeOn": "2026-10-30",
+              "to": "Dave",
+              "state": "HandedOver"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "madeOn": "2026-10-31",
+              "to": "Eve",
+              "state": "Reserved",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000007",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+              "madeOn": "2026-10-22",
+              "to": "Fay"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000008",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000003",
+              "madeOn": "2026-10-22",
+              "to": "Gus"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000009",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000004",
+              "madeOn": "2026-10-22",
+              "to": "  "
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000004",
+              "madeOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000005",
+              "madeOn": "2026-10-22",
+              "to": "Hal"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000006",
+              "madeOn": "2026-10-22",
+              "to": "Ida"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000013",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000007",
+              "madeOn": "2026-10-22",
+              "to": "Jo",
+              "state": "Whatever"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000014",
+              "of": "Somewhere",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000007",
+              "madeOn": "2026-10-22",
+              "to": "Kit"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000015",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000007",
+              "madeOn": "2026-10-22",
+              "to": "Lou",
+              "state": "Sold"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000016",
+              "of": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000008",
+              "madeOn": "2026-10-22",
+              "to": "Bo"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000017",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000008",
+              "madeOn": "2026-10-22",
+              "to": "Mia",
+              "state": "OwedBack"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000018",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000009",
+              "madeOn": "2026-10-22",
+              "to": "Ned"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000019",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000010",
+              "madeOn": "2026-10-22",
+              "to": "Oda"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "problems": [],
+        "hands": [],
+        "flowerMatches": [],
+        "promised": []
+      }
+    },
+    {
+      "name": "who the cuttings are held for",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+            "promisesOnToday": true
+          },
+          "plants": [],
+          "problems": [],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "Rooted",
+              "initialCount": 5,
+              "pottedUpCount": 0,
+              "failedCount": 0,
+              "givenAwayCount": 0,
+              "splitOffCount": 0,
+              "nickname": "One"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "stage": "Rooted",
+              "initialCount": 5,
+              "pottedUpCount": 0,
+              "failedCount": 0,
+              "givenAwayCount": 0,
+              "splitOffCount": 0,
+              "nickname": "Two"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "stage": "Rooted",
+              "initialCount": 5,
+              "pottedUpCount": 0,
+              "failedCount": 0,
+              "givenAwayCount": 0,
+              "splitOffCount": 0,
+              "nickname": "Three"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "stage": "Rooted",
+              "initialCount": 5,
+              "pottedUpCount": 0,
+              "failedCount": 0,
+              "givenAwayCount": 0,
+              "splitOffCount": 0,
+              "nickname": "Four"
+            }
+          ],
+          "promises": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "madeOn": "2026-10-27",
+              "to": "Åse"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "madeOn": "2026-10-28",
+              "to": "åse"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "madeOn": "2026-10-23",
+              "to": "Ægir"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "madeOn": "2026-10-29",
+              "to": "ÆGIR"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "madeOn": "2026-10-30",
+              "to": "Straße"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "madeOn": "2026-10-31",
+              "to": "STRASSE"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000007",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+              "madeOn": "2026-10-28",
+              "to": "Same day b"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000008",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+              "madeOn": "2026-10-28",
+              "to": "Same day a"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000009",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+              "madeOn": "2026-10-26",
+              "to": "Earlier"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000003",
+              "madeOn": "2026-10-30",
+              "to": "\tTabbed\n"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000003",
+              "madeOn": "2026-10-31",
+              "to": "Tabbed"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000003",
+              "madeOn": "2026-10-31",
+              "to": "Open first",
+              "state": "Asked"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000013",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000003",
+              "madeOn": "2026-10-22",
+              "to": "A very long name that is kept whole however long it is",
+              "count": 3
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000014",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000004",
+              "madeOn": "2026-10-24",
+              "to": "Aegir"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000015",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000004",
+              "madeOn": "2026-10-25",
+              "to": "Ægir"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000016",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000004",
+              "madeOn": "2026-10-26",
+              "to": "Ægir"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000017",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000004",
+              "madeOn": "2026-10-27",
+              "to": "é"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000018",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000004",
+              "madeOn": "2026-10-28",
+              "to": "é"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000019",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000004",
+              "madeOn": "2026-10-29",
+              "to": "e"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000004",
+              "madeOn": "2026-10-30",
+              "to": "i"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "of": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000004",
+              "madeOn": "2026-10-31",
+              "to": "I"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "problems": [],
+        "hands": [],
+        "flowerMatches": [],
+        "promised": [
+          {
+            "propagation": "abcdef00-1234-4567-89ab-000000000004",
+            "promises": [
+              "abcdef00-1234-4567-89ab-000000000021",
+              "abcdef00-1234-4567-89ab-000000000020",
+              "abcdef00-1234-4567-89ab-000000000019",
+              "abcdef00-1234-4567-89ab-000000000018",
+              "abcdef00-1234-4567-89ab-000000000017",
+              "abcdef00-1234-4567-89ab-000000000016",
+              "abcdef00-1234-4567-89ab-000000000015",
+              "abcdef00-1234-4567-89ab-000000000014"
+            ],
+            "names": [
+              "Aegir",
+              "Ægir",
+              "é",
+              "e",
+              "i"
+            ]
+          },
+          {
+            "propagation": "abcdef00-1234-4567-89ab-000000000001",
+            "promises": [
+              "abcdef00-1234-4567-89ab-000000000006",
+              "abcdef00-1234-4567-89ab-000000000005",
+              "abcdef00-1234-4567-89ab-000000000004",
+              "abcdef00-1234-4567-89ab-000000000002",
+              "abcdef00-1234-4567-89ab-000000000001",
+              "abcdef00-1234-4567-89ab-000000000003"
+            ],
+            "names": [
+              "Ægir",
+              "Åse",
+              "Straße",
+              "STRASSE"
+            ]
+          },
+          {
+            "propagation": "abcdef00-1234-4567-89ab-000000000003",
+            "promises": [
+              "abcdef00-1234-4567-89ab-000000000011",
+              "abcdef00-1234-4567-89ab-000000000010",
+              "abcdef00-1234-4567-89ab-000000000013"
+            ],
+            "names": [
+              "A very long name that is kept whole however long it is",
+              "Tabbed"
+            ]
+          },
+          {
+            "propagation": "abcdef00-1234-4567-89ab-000000000002",
+            "promises": [
+              "abcdef00-1234-4567-89ab-000000000007",
+              "abcdef00-1234-4567-89ab-000000000008",
+              "abcdef00-1234-4567-89ab-000000000009"
+            ],
+            "names": [
+              "Earlier",
+              "Same day b",
+              "Same day a"
+            ]
           }
         ]
       }
@@ -4463,7 +5582,8 @@
           }
         ],
         "hands": [],
-        "flowerMatches": []
+        "flowerMatches": [],
+        "promised": []
       }
     },
     {
@@ -4867,7 +5987,8 @@
           }
         ],
         "hands": [],
-        "flowerMatches": []
+        "flowerMatches": [],
+        "promised": []
       }
     },
     {
@@ -5271,7 +6392,8 @@
           }
         ],
         "hands": [],
-        "flowerMatches": []
+        "flowerMatches": [],
+        "promised": []
       }
     },
     {
@@ -5675,7 +6797,8 @@
           }
         ],
         "hands": [],
-        "flowerMatches": []
+        "flowerMatches": [],
+        "promised": []
       }
     },
     {
@@ -5775,7 +6898,8 @@
           }
         ],
         "hands": [],
-        "flowerMatches": []
+        "flowerMatches": [],
+        "promised": []
       }
     }
   ]

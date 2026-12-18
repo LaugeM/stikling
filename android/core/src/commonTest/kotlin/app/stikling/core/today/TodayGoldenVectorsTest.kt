@@ -1,6 +1,7 @@
 package app.stikling.core.today
 
 import app.stikling.core.goldenVectors
+import app.stikling.core.model.PromiseOf
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionDirectory
 import app.stikling.core.sync.SyncState
@@ -124,6 +125,17 @@ class TodayGoldenVectorsTest {
                             putJsonObject("lines") {
                                 putJsonArray("en") { match.pollen.forEach { add(PollenText.line(it.pollen, day, "en")) } }
                                 putJsonArray("da") { da.pollen.forEach { add(PollenText.line(it.pollen, day, "da")) } }
+                            }
+                        }
+                    }
+                }
+                putJsonArray("promised") {
+                    PromiseRules.rootedReservations(data, "en").forEach { item ->
+                        addJsonObject {
+                            put("propagation", item.propagation.id)
+                            putJsonArray("promises") { item.promises.forEach { add(it.id) } }
+                            putJsonArray("names") {
+                                PromiseRules.reservedNames(item.promises, PromiseOf.Propagation, item.propagation.id).forEach { add(it) }
                             }
                         }
                     }

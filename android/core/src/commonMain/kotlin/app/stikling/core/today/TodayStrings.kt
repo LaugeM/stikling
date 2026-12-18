@@ -78,6 +78,11 @@ internal object TodayStrings {
         "ParentGone" to ("a plant you no longer have" to "en plante du ikke har mere"),
         // From Stikling.Web/Resources/Crosses (.resx and .da.resx), which only the web page uses
         "TodayPollenLine" to ("Pollen from {0}. {1}" to "Pollen fra {0}. {1}"),
+        // From Stikling.Web/Resources/Promises (.resx and .da.resx), which only the web page uses
+        "PromisesTodayHeading" to ("Rooted and reserved" to "Reserveret og har slået rødder"),
+        "PromisesTodayLine" to (
+            "Reserved for {0}, rooted, ready to hand over" to "Reserveret til {0}, har slået rødder og er klar til at blive afleveret"
+        ),
         "SignYellowLeaves" to ("Yellow leaves" to "Gule blade"),
         "SignBrownTips" to ("Brown or crispy tips" to "Brune eller sprøde spidser"),
         "SignDrooping" to ("Drooping" to "Hængende"),

@@ -26,6 +26,8 @@ enum class PestCaseStatus { Active, Monitoring, Resolved }
 enum class PestTreatmentKind { Treated, Checked, TrapCount }
 enum class FloweringStage { Buds, InFlower, Done }
 enum class PollenStorage { Freezer, Fridge, Room }
+enum class PromiseOf { Plant, Propagation, SeedLot, Pollen }
+enum class PromiseState { Asked, Reserved, HandedOver, Sold, OwedBack, Dropped }
 
 @Serializable
 data class Plant(
@@ -109,12 +111,19 @@ data class Propagation(
     val waterChangeDays: Int? = null,
     val pottedUpCount: Int = 0,
     val failedCount: Int = 0,
+    /** How many units the batch started with. */
+    val initialCount: Int = 1,
+    val givenAwayCount: Int = 0,
+    val splitOffCount: Int = 0,
     val createdAt: Instant = MIN_INSTANT,
     val updatedAt: Instant = MIN_INSTANT,
     val deletedAt: Instant? = null,
 ) : Subject {
     val isDeleted get() = deletedAt != null
     val isActive get() = stage != PropagationStage.Done && stage != PropagationStage.Failed
+
+    /** Units still in the propagation: not potted up, given away, split off or failed. */
+    val remainingCount get() = initialCount - pottedUpCount - failedCount - givenAwayCount - splitOffCount
 }
 
 @Serializable
@@ -161,6 +170,8 @@ data class UserSettings(
     val cleanWeeks: Int? = null,
     val latitude: Double? = null,
     val emptyOuterPotMinutes: Int? = null,
+    /** Null reads as off, like a collection from before the setting. */
+    val promisesOnToday: Boolean? = null,
     val createdAt: Instant = MIN_INSTANT,
     val updatedAt: Instant = MIN_INSTANT,
     val deletedAt: Instant? = null,
@@ -463,4 +474,32 @@ data class Cross(
     val deletedAt: Instant? = null,
 ) {
     val isDeleted get() = deletedAt != null
+}
+
+/**
+ * Something promised to someone. A promise with a kind or state from a newer version has none, and is left out of
+ * every list.
+ */
+@Serializable
+data class Promise(
+    val id: String,
+    @Serializable(with = PromiseOfReader::class)
+    val of: PromiseOf? = null,
+    val subjectId: String = EMPTY_ID,
+    val to: String? = null,
+    val count: Int? = null,
+    @Serializable(with = PromiseStateReader::class)
+    val state: PromiseState? = PromiseState.Reserved,
+    val madeOn: LocalDate = MIN_DAY,
+    val createdAt: Instant = MIN_INSTANT,
+    val updatedAt: Instant = MIN_INSTANT,
+    val deletedAt: Instant? = null,
+) {
+    val isDeleted get() = deletedAt != null
+
+    /** Asked, reserved or owed back: something still to happen. */
+    val isOpen get() = !isDeleted && (state == PromiseState.Asked || state == PromiseState.Reserved || state == PromiseState.OwedBack)
+
+    /** Held back for someone. */
+    val isReserved get() = !isDeleted && state == PromiseState.Reserved
 }

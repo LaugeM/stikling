@@ -73,6 +73,8 @@ class TodayLoader(private val store: RecordStore, private val person: RecordSpac
             floweringMarks = if (anyPollen) reader.read(space, kinds.floweringMarks) else emptyList(),
             pollen = pollen,
             crosses = if (anyPollen) reader.read(space, kinds.crosses) else emptyList(),
+            // Promises are only read when the line is on, so a collection without any pays nothing for it
+            promises = if (settings.promisesOnToday == true) reader.read(space, kinds.promises) else emptyList(),
         )
     }
 

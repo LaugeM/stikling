@@ -515,4 +515,30 @@ class TodayRulesTest {
         assertNull(FloweringNow.of(Flowerings.of(listOf(mark("h", FloweringStage.Buds, 400)), "h", today), today))
         assertNull(FloweringNow.of(emptyList(), today))
     }
+
+    private fun promise(id: String, subject: String, to: String?, ago: Int, state: PromiseState? = PromiseState.Reserved) =
+        Promise(id, PromiseOf.Propagation, subject, to, madeOn = day(-ago), state = state)
+
+    @Test
+    fun rootedBatchesShowWhoTheyAreReservedFor() {
+        val rooted = Propagation("r", nickname = "Pothos", stage = PropagationStage.Rooted, initialCount = 3)
+        val data = TodayData(
+            propagations = listOf(
+                rooted, Propagation("e", nickname = "Empty", stage = PropagationStage.Rooted, initialCount = 2, givenAwayCount = 2),
+                Propagation("s", nickname = "Started", initialCount = 2),
+            ),
+            promises = listOf(
+                promise("1", "r", " anna ", 5), promise("2", "r", "Ben", 9), promise("3", "r", "ANNA", 1),
+                promise("4", "r", "Cleo", 2, PromiseState.Asked), promise("5", "r", "  ", 3),
+                promise("6", "e", "Dan", 1), promise("7", "s", "Eve", 1),
+            ),
+        )
+        val item = PromiseRules.rootedReservations(data).single()
+        assertEquals("r", item.propagation.id)
+        assertEquals(listOf("3", "5", "1", "2"), item.promises.map { it.id })
+        assertEquals(listOf("Ben", "anna"), PromiseRules.reservedNames(item.promises, PromiseOf.Propagation, "r"))
+        assertEquals("Reserved for Ben, anna, rooted, ready to hand over", PromiseRules.todayLine(item, "en"))
+        assertEquals("Reserveret og har slået rødder", PromiseRules.heading("da"))
+        assertEquals(3, rooted.remainingCount)
+    }
 }
