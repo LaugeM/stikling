@@ -1,0 +1,154 @@
+package app.stikling.account
+
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import app.stikling.R
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.launch
+
+/**
+ * The sign-in and sign-out under way. It outlives the activity, so turning the phone doesn't
+ * drop a sign-in whose code is already spent.
+ */
+private object AccountActions {
+    private val scope = MainScope()
+
+    var busy by mutableStateOf(false)
+        private set
+    var failed by mutableStateOf(false)
+
+    fun finishSignIn(context: Context, session: AccountSession, result: Intent?) {
+        busy = true
+        failed = false
+        scope.launch {
+            try {
+                session.finishSignIn(result)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: SignInFailedException) {
+                failed = !e.cancelled
+                return@launch
+            } catch (_: Exception) {
+                failed = true
+                return@launch
+            } finally {
+                busy = false
+            }
+            // Without the name, the one from the sign-in stays.
+            session.updateName(runCatching { Accounts.api(context).getMe().name }.getOrNull())
+        }
+    }
+
+    fun signOut(session: AccountSession) {
+        scope.launch { session.signOut() }
+    }
+}
+
+/** The account under More, wired to the session. */
+@Composable
+internal fun Account(session: AccountSession) {
+    val context = LocalContext.current.applicationContext
+    val state by session.state.collectAsState()
+    val signInPage = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        AccountActions.finishSignIn(context, session, result.data)
+    }
+    AccountSection(
+        state = state,
+        busy = AccountActions.busy,
+        error = AccountActions.failed,
+        onSignIn = {
+            AccountActions.failed = false
+            try {
+                signInPage.launch(session.signInIntent())
+            } catch (_: ActivityNotFoundException) {
+                // No browser to show the sign-in page in.
+                AccountActions.failed = true
+            }
+        },
+        onSignOut = { AccountActions.signOut(session) },
+    )
+}
+
+@Composable
+internal fun AccountSection(
+    state: AccountState,
+    busy: Boolean,
+    error: Boolean,
+    onSignIn: () -> Unit,
+    onSignOut: () -> Unit,
+) {
+    var confirming by rememberSaveable { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+            stringResource(R.string.account),
+            modifier = Modifier.semantics { heading() },
+            style = MaterialTheme.typography.titleLarge,
+        )
+        when (state) {
+            AccountState.Loading -> Unit
+            AccountState.SignedOut -> {
+                Text(stringResource(R.string.account_signed_out), style = MaterialTheme.typography.bodyLarge)
+                if (error) {
+                    Text(
+                        stringResource(R.string.sign_in_failed),
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+                Button(onClick = onSignIn, enabled = !busy) { Text(stringResource(R.string.sign_in)) }
+            }
+            is AccountState.SignedIn -> {
+                val who = state.name ?: state.email
+                Text(
+                    if (who == null) stringResource(R.string.signed_in) else stringResource(R.string.signed_in_as, who),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                OutlinedButton(onClick = { confirming = true }) { Text(stringResource(R.string.sign_out)) }
+            }
+        }
+    }
+    if (confirming && state is AccountState.SignedIn) {
+        AlertDialog(
+            onDismissRequest = { confirming = false },
+            title = { Text(stringResource(R.string.sign_out_title)) },
+            text = { Text(stringResource(R.string.sign_out_text)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirming = false
+                    onSignOut()
+                }) { Text(stringResource(R.string.sign_out)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
+    }
+}
