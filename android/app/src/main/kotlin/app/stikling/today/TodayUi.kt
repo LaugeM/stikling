@@ -1,0 +1,119 @@
+package app.stikling.today
+
+import androidx.compose.runtime.Immutable
+
+/**
+ * What the Today tab shows, with every text already worked out. It is built once per load off
+ * the main thread, so the screen only lays it out and nothing is recomputed per row.
+ */
+@Immutable
+sealed interface TodayUi {
+    data object Loading : TodayUi
+
+    /** No plants and no propagations yet: the first-run state. */
+    data class FirstRun(val date: String) : TodayUi
+
+    /** The store could not be read. [detail] is for the log, never shown. */
+    data class Failed(val date: String, val detail: String) : TodayUi
+
+    data class Ready(
+        /** The long date, like "Thursday 17 December". */
+        val date: String,
+        /** "12 plants · 3 propagations going". */
+        val counts: String,
+        /** Set while a stretch of away or quiet time is on. Then [todo] is empty and [worthALook] null. */
+        val away: AwayUi?,
+        /** The welcome back panel on the day back, or null. */
+        val back: BackUi?,
+        /** What needs doing, in the web app's order. Empty when nothing does. */
+        val todo: List<SectionUi>,
+        /** Worth a look closes the to-do column whether or not anything is due. Null while away. */
+        val worthALook: SectionUi?,
+    ) : TodayUi
+}
+
+@Immutable
+data class AwayUi(
+    /** "You're away" or "Quiet time". */
+    val label: String,
+    /** "5 days to go". */
+    val daysToGo: String,
+    /** The first day, short. */
+    val from: String,
+    /** "Back 24 Dec" or "Until 24 Dec". */
+    val until: String,
+    /** 0 to 1: how far through the stretch today is. */
+    val progress: Float,
+    /** One sentence under the bar. */
+    val note: String,
+    /** The bar's label for a screen reader, with the dates and the day. */
+    val barDescription: String,
+)
+
+@Immutable
+data class BackUi(
+    /** "Welcome back". */
+    val title: String,
+    /** The lead line under it. */
+    val lead: String,
+    /** Numbered rows, from 1. */
+    val rows: List<RowUi>,
+)
+
+@Immutable
+data class SectionUi(
+    /** Stable key for the lazy list. */
+    val key: String,
+    val heading: String,
+    /** A quiet line under the heading, like the daylight line or the next-round line. */
+    val lead: String? = null,
+    val rows: List<RowUi> = emptyList(),
+    /** A "Coming up" subheading and its rows, under the rows due now. */
+    val comingHeading: String? = null,
+    val coming: List<RowUi> = emptyList(),
+    /** A quiet line after the rows, like "Next round on Saturday: 4 plants". */
+    val foot: String? = null,
+    /** Shown in place of rows when there are none, like "Nothing else to check today". */
+    val empty: String? = null,
+)
+
+@Immutable
+data class RowUi(
+    /** Stable key within its section, usually the record id. */
+    val key: String,
+    val name: String,
+    /** True when [name] is a botanical name and is set in italic. */
+    val italicName: Boolean = false,
+    /** A short badge before the meta line, like a propagation's stage. */
+    val badge: String? = null,
+    /** The part of the meta line that is set in Alert, like "Due today" on a pest. */
+    val alertMeta: String? = null,
+    /** The rest of the meta line. One line, truncated. */
+    val meta: String = "",
+    val thumb: Thumb,
+    /** The text a screen reader reads for the whole row, one sentence. */
+    val description: String,
+)
+
+/** The tile at the start of a row. There are no photos on the phone yet, so it is always an icon or a count. */
+@Immutable
+data class Thumb(val kind: ThumbKind, val days: Int? = null)
+
+enum class ThumbKind {
+    /** A sprout in Clay on Clay Soft. */
+    Plant,
+    /** A propagation that is going: [Thumb.days] in Count type. A finished one: a glass in Potting Green. */
+    Propagation,
+    /** A bug in Alert on Alert Soft. */
+    Pest,
+    /** A house, for a room's round. */
+    Room,
+    /** A parcel, for an order on its way. */
+    Order,
+    /** A camera, for the photo round. */
+    Photo,
+    /** A clipboard, for the stocktake. */
+    Stocktake,
+    /** A sun, for winter light, putting out and bringing in. */
+    Light,
+}

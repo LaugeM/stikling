@@ -1,6 +1,6 @@
 # Stikling for Android
 
-The debug app opens on Today. Plants and Propagate have empty pages. Settings under More can use system colours on Android 12 and later. This choice stays on the device and is off by default. The app opens its record store on the phone when it starts, but no screen writes records yet, and there is no account or sync yet.
+The debug app opens on Today, which shows what needs doing from the records on the phone, read only. Plants and Propagate have empty pages. Settings under More can use system colours on Android 12 and later. This choice stays on the device and is off by default. Settings also turns on the daily notification. Whether it is on stays on the device. Its time and days are in the person's settings record, as on the web, and the text is worked out on the phone when the time comes, with no account or network. The notification settings are the only records a screen writes yet, and there is no account or sync yet.
 
 ## Build
 
@@ -27,6 +27,16 @@ The tests read the golden vectors in `../tests/golden-vectors`, or the folder in
 ## Run
 
 Start an emulator or connect a phone with USB debugging enabled. Use Android 8.0 (API 26) or later. Run `./gradlew :app:installDebug` and open Stikling from the launcher. The app follows the device language and light or dark theme.
+
+A debug build can load the records from a backup, so the screens have something to show. Take `data.json` out of a backup ZIP, copy it to the phone and start the import from a `sh` shell:
+
+```sh
+adb shell "run-as app.stikling mkdir -p files/debug-import"
+adb shell "run-as app.stikling sh -c 'cat > files/debug-import/data.json'" < data.json
+adb shell am start -n app.stikling/app.stikling.debug.DebugImportActivity
+```
+
+To clear it again, run `adb shell am force-stop app.stikling` and then `adb shell run-as app.stikling rm -r databases files/debug-import`. A backup holds a real collection, so don't commit a `data.json`.
 
 ## Code
 
