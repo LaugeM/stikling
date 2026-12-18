@@ -489,7 +489,9 @@ data class Cross(
 @Serializable
 data class SitterSheet(
     val id: String = SITTER_SHEET_ID,
-    val visits: VisitPattern = VisitPattern.TwiceAWeek,
+    /** Null when a newer version wrote a pattern this one doesn't know. Then no visits are shown. */
+    @Serializable(with = VisitsReader::class)
+    val visits: VisitPattern? = VisitPattern.TwiceAWeek,
     val createdAt: Instant = MIN_INSTANT,
     val updatedAt: Instant = MIN_INSTANT,
     val deletedAt: Instant? = null,

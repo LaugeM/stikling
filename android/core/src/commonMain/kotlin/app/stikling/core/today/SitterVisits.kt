@@ -34,6 +34,9 @@ object SitterVisits {
     /** The visits of the trip that is on [day]. Nothing unless someone is away, and not for quiet time. */
     fun forDay(data: TodayData, day: LocalDate): List<LocalDate> {
         val now = AwayTime.current(data.stretches, day)?.takeIf { it.kind == AwayKind.Away } ?: return emptyList()
-        return dates(data.sitterSheet.visits, now.trip.from, now.trip.until)
+        // The web reads the sheet only while away and fails on a pattern it doesn't know. The phone reads it on
+        // every load, so an unknown pattern shows no visits rather than stopping Today.
+        val pattern = data.sitterSheet.visits ?: return emptyList()
+        return dates(pattern, now.trip.from, now.trip.until)
     }
 }
