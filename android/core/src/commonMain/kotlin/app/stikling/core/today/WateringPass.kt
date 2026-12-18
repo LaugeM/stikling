@@ -53,21 +53,11 @@ class WateringPass(private val data: TodayData, private val day: LocalDate, priv
         val top = form == WateringForm.TopWatered
         val at = plant.waterAt ?: PlantCareSubject.DEFAULT_WATER_AT
         val feed = feeds[plant.wateringFeedId]?.takeIf {
-            done == null && it.products.isNotEmpty() && feedDue(logs, plant.wateringFeedEvery)
+            done == null && it.products.isNotEmpty() && FeedWithWatering.isDue(logs, day, plant.wateringFeedEvery)
         }
         val last = WateringGuess.waterings(plant.care(), logs).lastOrNull()
         val damp = top && done == null && data.putOffs.isPutOff(PutOffs.water(plant.id, last), day)
         return PassRow(plant, form, reading, at, done?.id, top && reading != null && reading.value <= at, damp, feed)
-    }
-
-    private fun feedDue(logs: List<CareLog>, every: Int?): Boolean {
-        val last = logs.filter {
-            it.kind == CareKind.Fertilised || it.kind == CareKind.ToppedUp && it.products.isNotEmpty()
-        }.maxOfOrNull { it.occurredOn } ?: return true
-        val since = logs.count {
-            (it.kind == CareKind.Watered || it.kind == CareKind.ToppedUp) && it.occurredOn > last
-        }
-        return since + (if (day > last) 1 else 0) >= maxOf(1, every ?: 1)
     }
 
     private fun cutting(p: Propagation): PassCutting {

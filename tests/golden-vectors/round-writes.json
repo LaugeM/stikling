@@ -1,0 +1,1854 @@
+{
+  "description": "The records the watering round writes, as stored, for each answer. input.stored holds what the rule reads. New records take their ids from input.newIds in the order they are written. expected holds every record written, in write order, with the whole stored record for an edit.",
+  "cases": [
+    {
+      "name": "water top watered no feed no person",
+      "input": {
+        "action": "water",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "Europe/Copenhagen",
+        "personId": null,
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000101"
+        ],
+        "stored": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern"
+            }
+          ]
+        },
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "form": "TopWatered"
+      },
+      "expected": {
+        "result": null,
+        "careLogs": [
+          {
+            "createdBy": null,
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredOn": "2026-12-18",
+            "kind": "Watered",
+            "moisture": null,
+            "products": [],
+            "feedId": null,
+            "feedName": null,
+            "waterLitres": null,
+            "ec": null,
+            "ph": null,
+            "ownKindId": null,
+            "ownKindName": null,
+            "reservoirLevel": null,
+            "harvestAmount": null,
+            "harvestUnit": null,
+            "notes": null,
+            "outerPotEmptiedAt": null,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "timeline": [],
+        "putOffs": []
+      }
+    },
+    {
+      "name": "water top watered with a person",
+      "input": {
+        "action": "water",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "Europe/Copenhagen",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000101"
+        ],
+        "stored": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern"
+            }
+          ]
+        },
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "form": "TopWatered"
+      },
+      "expected": {
+        "result": null,
+        "careLogs": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredOn": "2026-12-18",
+            "kind": "Watered",
+            "moisture": null,
+            "products": [],
+            "feedId": null,
+            "feedName": null,
+            "waterLitres": null,
+            "ec": null,
+            "ph": null,
+            "ownKindId": null,
+            "ownKindName": null,
+            "reservoirLevel": null,
+            "harvestAmount": null,
+            "harvestUnit": null,
+            "notes": null,
+            "outerPotEmptiedAt": null,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "timeline": [],
+        "putOffs": []
+      }
+    },
+    {
+      "name": "topped up reservoir",
+      "input": {
+        "action": "water",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "Europe/Copenhagen",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000101"
+        ],
+        "stored": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern"
+            }
+          ]
+        },
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "form": "Reservoir"
+      },
+      "expected": {
+        "result": null,
+        "careLogs": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredOn": "2026-12-18",
+            "kind": "ToppedUp",
+            "moisture": null,
+            "products": [],
+            "feedId": null,
+            "feedName": null,
+            "waterLitres": null,
+            "ec": null,
+            "ph": null,
+            "ownKindId": null,
+            "ownKindName": null,
+            "reservoirLevel": null,
+            "harvestAmount": null,
+            "harvestUnit": null,
+            "notes": null,
+            "outerPotEmptiedAt": null,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "timeline": [],
+        "putOffs": []
+      }
+    },
+    {
+      "name": "water with a feed due",
+      "input": {
+        "action": "water",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "Europe/Copenhagen",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000101",
+          "abcdef00-1234-4567-89ab-000000000102"
+        ],
+        "stored": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern",
+              "wateringFeedId": "abcdef00-1234-4567-89ab-000000000020"
+            }
+          ],
+          "feeds": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "name": "  Aroid feed ",
+              "createdAt": "2026-11-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-11-18T07:15:42.1234567+00:00",
+              "products": [
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000030",
+                  "name": "Old name",
+                  "amount": 2,
+                  "unit": "Millilitres",
+                  "per": 1,
+                  "perUnit": "Litres",
+                  "futureDose": {
+                    "a": 1
+                  }
+                },
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000031",
+                  "name": "Kept name",
+                  "amount": 1.5,
+                  "unit": "Grams",
+                  "per": 2,
+                  "perUnit": "Litres"
+                },
+                {
+                  "name": "Silica",
+                  "amount": 0.5
+                }
+              ]
+            }
+          ],
+          "products": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "name": " Hydro fertiliser ",
+              "createdAt": "2026-11-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-11-08T07:15:42.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "name": "Gone",
+              "createdAt": "2026-11-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-11-09T07:15:42.1234567+00:00",
+              "deletedAt": "2026-11-09T07:15:42.1234567+00:00"
+            }
+          ]
+        },
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "form": "TopWatered"
+      },
+      "expected": {
+        "result": null,
+        "careLogs": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredOn": "2026-12-18",
+            "kind": "Watered",
+            "moisture": null,
+            "products": [],
+            "feedId": null,
+            "feedName": null,
+            "waterLitres": null,
+            "ec": null,
+            "ph": null,
+            "ownKindId": null,
+            "ownKindName": null,
+            "reservoirLevel": null,
+            "harvestAmount": null,
+            "harvestUnit": null,
+            "notes": null,
+            "outerPotEmptiedAt": null,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredOn": "2026-12-18",
+            "kind": "Fertilised",
+            "moisture": null,
+            "products": [
+              {
+                "productId": "abcdef00-1234-4567-89ab-000000000030",
+                "name": "Hydro fertiliser",
+                "amount": 2,
+                "unit": "Millilitres",
+                "per": 1,
+                "perUnit": "Litres",
+                "futureDose": {
+                  "a": 1
+                }
+              },
+              {
+                "productId": "abcdef00-1234-4567-89ab-000000000031",
+                "name": "Kept name",
+                "amount": 1.5,
+                "unit": "Grams",
+                "per": 2,
+                "perUnit": "Litres"
+              },
+              {
+                "productId": null,
+                "name": "Silica",
+                "amount": 0.5,
+                "unit": "Millilitres",
+                "per": 1,
+                "perUnit": "Litres"
+              }
+            ],
+            "feedId": "abcdef00-1234-4567-89ab-000000000020",
+            "feedName": "Aroid feed",
+            "waterLitres": null,
+            "ec": null,
+            "ph": null,
+            "ownKindId": null,
+            "ownKindName": null,
+            "reservoirLevel": null,
+            "harvestAmount": null,
+            "harvestUnit": null,
+            "notes": null,
+            "outerPotEmptiedAt": null,
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "timeline": [],
+        "putOffs": []
+      }
+    },
+    {
+      "name": "topped up with a feed due",
+      "input": {
+        "action": "water",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "Europe/Copenhagen",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000101"
+        ],
+        "stored": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern",
+              "wateringFeedId": "abcdef00-1234-4567-89ab-000000000020"
+            }
+          ],
+          "feeds": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "name": "  Aroid feed ",
+              "createdAt": "2026-11-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-11-18T07:15:42.1234567+00:00",
+              "products": [
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000030",
+                  "name": "Old name",
+                  "amount": 2,
+                  "unit": "Millilitres",
+                  "per": 1,
+                  "perUnit": "Litres",
+                  "futureDose": {
+                    "a": 1
+                  }
+                },
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000031",
+                  "name": "Kept name",
+                  "amount": 1.5,
+                  "unit": "Grams",
+                  "per": 2,
+                  "perUnit": "Litres"
+                },
+                {
+                  "name": "Silica",
+                  "amount": 0.5
+                }
+              ]
+            }
+          ],
+          "products": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "name": " Hydro fertiliser ",
+              "createdAt": "2026-11-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-11-08T07:15:42.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "name": "Gone",
+              "createdAt": "2026-11-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-11-09T07:15:42.1234567+00:00",
+              "deletedAt": "2026-11-09T07:15:42.1234567+00:00"
+            }
+          ]
+        },
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "form": "Reservoir"
+      },
+      "expected": {
+        "result": null,
+        "careLogs": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredOn": "2026-12-18",
+            "kind": "ToppedUp",
+            "moisture": null,
+            "products": [
+              {
+                "productId": "abcdef00-1234-4567-89ab-000000000030",
+                "name": "Hydro fertiliser",
+                "amount": 2,
+                "unit": "Millilitres",
+                "per": 1,
+                "perUnit": "Litres",
+                "futureDose": {
+                  "a": 1
+                }
+              },
+              {
+                "productId": "abcdef00-1234-4567-89ab-000000000031",
+                "name": "Kept name",
+                "amount": 1.5,
+                "unit": "Grams",
+                "per": 2,
+                "perUnit": "Litres"
+              },
+              {
+                "productId": null,
+                "name": "Silica",
+                "amount": 0.5,
+                "unit": "Millilitres",
+                "per": 1,
+                "perUnit": "Litres"
+              }
+            ],
+            "feedId": "abcdef00-1234-4567-89ab-000000000020",
+            "feedName": "Aroid feed",
+            "waterLitres": null,
+            "ec": null,
+            "ph": null,
+            "ownKindId": null,
+            "ownKindName": null,
+            "reservoirLevel": null,
+            "harvestAmount": null,
+            "harvestUnit": null,
+            "notes": null,
+            "outerPotEmptiedAt": null,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "timeline": [],
+        "putOffs": []
+      }
+    },
+    {
+      "name": "water with a feed not yet due",
+      "input": {
+        "action": "water",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "Europe/Copenhagen",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000101"
+        ],
+        "stored": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern",
+              "wateringFeedId": "abcdef00-1234-4567-89ab-000000000020",
+              "wateringFeedEvery": 3
+            }
+          ],
+          "feeds": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "name": "  Aroid feed ",
+              "createdAt": "2026-11-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-11-18T07:15:42.1234567+00:00",
+              "products": [
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000030",
+                  "name": "Old name",
+                  "amount": 2,
+                  "unit": "Millilitres",
+                  "per": 1,
+                  "perUnit": "Litres",
+                  "futureDose": {
+                    "a": 1
+                  }
+                },
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000031",
+                  "name": "Kept name",
+                  "amount": 1.5,
+                  "unit": "Grams",
+                  "per": 2,
+                  "perUnit": "Litres"
+                },
+                {
+                  "name": "Silica",
+                  "amount": 0.5
+                }
+              ]
+            }
+          ],
+          "products": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "name": " Hydro fertiliser ",
+              "createdAt": "2026-11-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-11-08T07:15:42.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "name": "Gone",
+              "createdAt": "2026-11-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-11-09T07:15:42.1234567+00:00",
+              "deletedAt": "2026-11-09T07:15:42.1234567+00:00"
+            }
+          ],
+          "careLogs": [
+            {
+              "createdBy": null,
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-12-13",
+              "kind": "Fertilised",
+              "moisture": null,
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "reservoirLevel": null,
+              "harvestAmount": null,
+              "harvestUnit": null,
+              "notes": null,
+              "outerPotEmptiedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "createdAt": "2026-12-13T06:16:42.1234567+00:00",
+              "updatedAt": "2026-12-13T06:16:42.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "createdBy": null,
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-12-16",
+              "kind": "Watered",
+              "moisture": null,
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "reservoirLevel": null,
+              "harvestAmount": null,
+              "harvestUnit": null,
+              "notes": null,
+              "outerPotEmptiedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000202",
+              "createdAt": "2026-12-16T06:17:42.1234567+00:00",
+              "updatedAt": "2026-12-16T06:17:42.1234567+00:00",
+              "deletedAt": null
+            }
+          ]
+        },
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "form": "TopWatered"
+      },
+      "expected": {
+        "result": null,
+        "careLogs": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredOn": "2026-12-18",
+            "kind": "Watered",
+            "moisture": null,
+            "products": [],
+            "feedId": null,
+            "feedName": null,
+            "waterLitres": null,
+            "ec": null,
+            "ph": null,
+            "ownKindId": null,
+            "ownKindName": null,
+            "reservoirLevel": null,
+            "harvestAmount": null,
+            "harvestUnit": null,
+            "notes": null,
+            "outerPotEmptiedAt": null,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "timeline": [],
+        "putOffs": []
+      }
+    },
+    {
+      "name": "reading new",
+      "input": {
+        "action": "reading",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "Europe/Copenhagen",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000101"
+        ],
+        "stored": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern"
+            }
+          ]
+        },
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "value": 4
+      },
+      "expected": {
+        "result": null,
+        "careLogs": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredOn": "2026-12-18",
+            "kind": "MoistureReading",
+            "moisture": 4,
+            "products": [],
+            "feedId": null,
+            "feedName": null,
+            "waterLitres": null,
+            "ec": null,
+            "ph": null,
+            "ownKindId": null,
+            "ownKindName": null,
+            "reservoirLevel": null,
+            "harvestAmount": null,
+            "harvestUnit": null,
+            "notes": null,
+            "outerPotEmptiedAt": null,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "timeline": [],
+        "putOffs": []
+      }
+    },
+    {
+      "name": "reading replacing an earlier reading",
+      "input": {
+        "action": "reading",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "Europe/Copenhagen",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "stored": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern"
+            }
+          ],
+          "careLogs": [
+            {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-12-18",
+              "kind": "MoistureReading",
+              "moisture": 2,
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "reservoirLevel": null,
+              "harvestAmount": null,
+              "harvestUnit": null,
+              "notes": null,
+              "outerPotEmptiedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000203",
+              "createdAt": "2026-12-18T06:18:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+              "deletedAt": null,
+              "futureField": {
+                "a": 1
+              }
+            }
+          ]
+        },
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "value": 6,
+        "replacing": "abcdef00-1234-4567-89ab-000000000203"
+      },
+      "expected": {
+        "result": null,
+        "careLogs": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredOn": "2026-12-18",
+            "kind": "MoistureReading",
+            "moisture": 6,
+            "products": [],
+            "feedId": null,
+            "feedName": null,
+            "waterLitres": null,
+            "ec": null,
+            "ph": null,
+            "ownKindId": null,
+            "ownKindName": null,
+            "reservoirLevel": null,
+            "harvestAmount": null,
+            "harvestUnit": null,
+            "notes": null,
+            "outerPotEmptiedAt": null,
+            "id": "abcdef00-1234-4567-89ab-000000000203",
+            "createdAt": "2026-12-18T06:18:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:17:42.1234568+00:00",
+            "deletedAt": null,
+            "futureField": {
+              "a": 1
+            }
+          }
+        ],
+        "timeline": [],
+        "putOffs": []
+      }
+    },
+    {
+      "name": "reading replacing a reading with a clock far ahead",
+      "input": {
+        "action": "reading",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "Europe/Copenhagen",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "stored": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern"
+            }
+          ],
+          "careLogs": [
+            {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-12-18",
+              "kind": "MoistureReading",
+              "moisture": 2,
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "reservoirLevel": null,
+              "harvestAmount": null,
+              "harvestUnit": null,
+              "notes": null,
+              "outerPotEmptiedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000203",
+              "createdAt": "2026-12-18T06:18:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:25:42.1234567+00:00",
+              "deletedAt": null
+            }
+          ]
+        },
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "value": 6,
+        "replacing": "abcdef00-1234-4567-89ab-000000000203"
+      },
+      "expected": {
+        "result": null,
+        "careLogs": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredOn": "2026-12-18",
+            "kind": "MoistureReading",
+            "moisture": 6,
+            "products": [],
+            "feedId": null,
+            "feedName": null,
+            "waterLitres": null,
+            "ec": null,
+            "ph": null,
+            "ownKindId": null,
+            "ownKindName": null,
+            "reservoirLevel": null,
+            "harvestAmount": null,
+            "harvestUnit": null,
+            "notes": null,
+            "outerPotEmptiedAt": null,
+            "id": "abcdef00-1234-4567-89ab-000000000203",
+            "createdAt": "2026-12-18T06:18:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "timeline": [],
+        "putOffs": []
+      }
+    },
+    {
+      "name": "reading replacing a deleted reading",
+      "input": {
+        "action": "reading",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "Europe/Copenhagen",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000101"
+        ],
+        "stored": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern"
+            }
+          ],
+          "careLogs": [
+            {
+              "createdBy": null,
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-12-18",
+              "kind": "MoistureReading",
+              "moisture": 2,
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "reservoirLevel": null,
+              "harvestAmount": null,
+              "harvestUnit": null,
+              "notes": null,
+              "outerPotEmptiedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000203",
+              "createdAt": "2026-12-18T06:18:42.1234567+00:00",
+              "updatedAt": "2026-12-18T06:18:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:10:42.1234567+00:00"
+            }
+          ]
+        },
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "value": 6,
+        "replacing": "abcdef00-1234-4567-89ab-000000000203"
+      },
+      "expected": {
+        "result": null,
+        "careLogs": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredOn": "2026-12-18",
+            "kind": "MoistureReading",
+            "moisture": 6,
+            "products": [],
+            "feedId": null,
+            "feedName": null,
+            "waterLitres": null,
+            "ec": null,
+            "ph": null,
+            "ownKindId": null,
+            "ownKindName": null,
+            "reservoirLevel": null,
+            "harvestAmount": null,
+            "harvestUnit": null,
+            "notes": null,
+            "outerPotEmptiedAt": null,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "timeline": [],
+        "putOffs": []
+      }
+    },
+    {
+      "name": "reading replacing a watering",
+      "input": {
+        "action": "reading",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "Europe/Copenhagen",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000101"
+        ],
+        "stored": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern"
+            }
+          ],
+          "careLogs": [
+            {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-12-18",
+              "kind": "Watered",
+              "moisture": null,
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "reservoirLevel": null,
+              "harvestAmount": null,
+              "harvestUnit": null,
+              "notes": null,
+              "outerPotEmptiedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000204",
+              "createdAt": "2026-12-18T06:19:42.1234567+00:00",
+              "updatedAt": "2026-12-18T06:19:42.1234567+00:00",
+              "deletedAt": null,
+              "futureField": {
+                "a": 1
+              }
+            }
+          ]
+        },
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "value": 6,
+        "replacing": "abcdef00-1234-4567-89ab-000000000204"
+      },
+      "expected": {
+        "result": null,
+        "careLogs": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredOn": "2026-12-18",
+            "kind": "MoistureReading",
+            "moisture": 6,
+            "products": [],
+            "feedId": null,
+            "feedName": null,
+            "waterLitres": null,
+            "ec": null,
+            "ph": null,
+            "ownKindId": null,
+            "ownKindName": null,
+            "reservoirLevel": null,
+            "harvestAmount": null,
+            "harvestUnit": null,
+            "notes": null,
+            "outerPotEmptiedAt": null,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "timeline": [],
+        "putOffs": []
+      }
+    },
+    {
+      "name": "undo a watering",
+      "input": {
+        "action": "delete",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "Europe/Copenhagen",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "stored": {
+          "careLogs": [
+            {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-12-18",
+              "kind": "Watered",
+              "moisture": null,
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "reservoirLevel": null,
+              "harvestAmount": null,
+              "harvestUnit": null,
+              "notes": null,
+              "outerPotEmptiedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000204",
+              "createdAt": "2026-12-18T06:19:42.1234567+00:00",
+              "updatedAt": "2026-12-18T06:19:42.1234567+00:00",
+              "deletedAt": null,
+              "futureField": {
+                "a": 1
+              }
+            }
+          ]
+        },
+        "kind": "careLogs",
+        "id": "abcdef00-1234-4567-89ab-000000000204"
+      },
+      "expected": {
+        "result": null,
+        "careLogs": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredOn": "2026-12-18",
+            "kind": "Watered",
+            "moisture": null,
+            "products": [],
+            "feedId": null,
+            "feedName": null,
+            "waterLitres": null,
+            "ec": null,
+            "ph": null,
+            "ownKindId": null,
+            "ownKindName": null,
+            "reservoirLevel": null,
+            "harvestAmount": null,
+            "harvestUnit": null,
+            "notes": null,
+            "outerPotEmptiedAt": null,
+            "id": "abcdef00-1234-4567-89ab-000000000204",
+            "createdAt": "2026-12-18T06:19:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "futureField": {
+              "a": 1
+            }
+          }
+        ],
+        "timeline": [],
+        "putOffs": []
+      }
+    },
+    {
+      "name": "undo a deleted watering",
+      "input": {
+        "action": "delete",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "Europe/Copenhagen",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "stored": {
+          "careLogs": [
+            {
+              "createdBy": null,
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-12-18",
+              "kind": "Watered",
+              "moisture": null,
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "reservoirLevel": null,
+              "harvestAmount": null,
+              "harvestUnit": null,
+              "notes": null,
+              "outerPotEmptiedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000204",
+              "createdAt": "2026-12-18T06:19:42.1234567+00:00",
+              "updatedAt": "2026-12-18T06:19:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:10:42.1234567+00:00"
+            }
+          ]
+        },
+        "kind": "careLogs",
+        "id": "abcdef00-1234-4567-89ab-000000000204"
+      },
+      "expected": {
+        "result": null,
+        "careLogs": [],
+        "timeline": [],
+        "putOffs": []
+      }
+    },
+    {
+      "name": "looked over a plant",
+      "input": {
+        "action": "lookedOver",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "Europe/Copenhagen",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000101"
+        ],
+        "stored": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern"
+            }
+          ],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Cutting"
+            }
+          ]
+        },
+        "subjectType": "Plant",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000001"
+      },
+      "expected": {
+        "result": null,
+        "careLogs": [],
+        "timeline": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredAt": "2026-12-18T08:15:42.1234567+01:00",
+            "kind": "Change",
+            "text": "Looked over",
+            "lines": [
+              {
+                "key": "LookedOver",
+                "args": []
+              }
+            ],
+            "event": "LookedOver",
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "putOffs": []
+      }
+    },
+    {
+      "name": "looked over a propagation",
+      "input": {
+        "action": "lookedOver",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "Europe/Copenhagen",
+        "personId": null,
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000101"
+        ],
+        "stored": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern"
+            }
+          ],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Cutting"
+            }
+          ]
+        },
+        "subjectType": "Propagation",
+        "subjectId": "abcdef00-1234-4567-89ab-000000000002"
+      },
+      "expected": {
+        "result": null,
+        "careLogs": [],
+        "timeline": [
+          {
+            "createdBy": null,
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+            "occurredAt": "2026-12-18T08:15:42.1234567+01:00",
+            "kind": "Change",
+            "text": "Looked over",
+            "lines": [
+              {
+                "key": "LookedOver",
+                "args": []
+              }
+            ],
+            "event": "LookedOver",
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "putOffs": []
+      }
+    },
+    {
+      "name": "undo a looked over entry",
+      "input": {
+        "action": "delete",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "Europe/Copenhagen",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "stored": {
+          "timeline": [
+            {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-18T07:15:42.1234567+01:00",
+              "kind": "Change",
+              "text": "Looked over",
+              "lines": [
+                {
+                  "key": "LookedOver",
+                  "args": []
+                }
+              ],
+              "event": "LookedOver",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000250",
+              "createdAt": "2026-12-18T06:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T06:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureField": {
+                "a": 1
+              }
+            }
+          ]
+        },
+        "kind": "timeline",
+        "id": "abcdef00-1234-4567-89ab-000000000250"
+      },
+      "expected": {
+        "result": null,
+        "careLogs": [],
+        "timeline": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredAt": "2026-12-18T07:15:42.1234567+01:00",
+            "kind": "Change",
+            "text": "Looked over",
+            "lines": [
+              {
+                "key": "LookedOver",
+                "args": []
+              }
+            ],
+            "event": "LookedOver",
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000250",
+            "createdAt": "2026-12-18T06:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "futureField": {
+              "a": 1
+            }
+          }
+        ],
+        "putOffs": []
+      }
+    },
+    {
+      "name": "put off new",
+      "input": {
+        "action": "putOff",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "Europe/Copenhagen",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "stored": {},
+        "key": "water:abcdef00-1234-4567-89ab-000000000001:2026-12-06",
+        "until": "2026-12-20"
+      },
+      "expected": {
+        "result": null,
+        "careLogs": [],
+        "timeline": [],
+        "putOffs": [
+          {
+            "key": "water:abcdef00-1234-4567-89ab-000000000001:2026-12-06",
+            "until": "2026-12-20",
+            "id": "938db809-69f9-5522-8cd9-4a4d6c97d2ac",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "put off an existing one",
+      "input": {
+        "action": "putOff",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "Europe/Copenhagen",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "stored": {
+          "putOffs": [
+            {
+              "key": "water:abcdef00-1234-4567-89ab-000000000001:2026-12-06",
+              "until": "2026-12-17",
+              "id": "938db809-69f9-5522-8cd9-4a4d6c97d2ac",
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureField": {
+                "a": 1
+              }
+            }
+          ]
+        },
+        "key": "water:abcdef00-1234-4567-89ab-000000000001:2026-12-06",
+        "until": "2026-12-20"
+      },
+      "expected": {
+        "result": null,
+        "careLogs": [],
+        "timeline": [],
+        "putOffs": [
+          {
+            "key": "water:abcdef00-1234-4567-89ab-000000000001:2026-12-06",
+            "until": "2026-12-20",
+            "id": "938db809-69f9-5522-8cd9-4a4d6c97d2ac",
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "futureField": {
+              "a": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "put off a key with other letters",
+      "input": {
+        "action": "putOff",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "Europe/Copenhagen",
+        "personId": null,
+        "newIds": [],
+        "stored": {},
+        "key": "round:Åsa/Ø",
+        "until": "2026-12-20"
+      },
+      "expected": {
+        "result": null,
+        "careLogs": [],
+        "timeline": [],
+        "putOffs": [
+          {
+            "key": "round:Åsa/Ø",
+            "until": "2026-12-20",
+            "id": "0b0a02c5-3180-5285-b4a6-d9dcb12c6587",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "put off a long key",
+      "input": {
+        "action": "putOff",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "Europe/Copenhagen",
+        "personId": null,
+        "newIds": [],
+        "stored": {},
+        "key": "interval:abcdef00-1234-4567-89ab-000000000005:abcdef00-1234-4567-89ab-000000000001:2026-11-18",
+        "until": "2026-12-20"
+      },
+      "expected": {
+        "result": null,
+        "careLogs": [],
+        "timeline": [],
+        "putOffs": [
+          {
+            "key": "interval:abcdef00-1234-4567-89ab-000000000005:abcdef00-1234-4567-89ab-000000000001:2026-11-18",
+            "until": "2026-12-20",
+            "id": "6b2f0d29-97d9-55e2-ba1b-b169154cd676",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "not yet from the days between waterings",
+      "input": {
+        "action": "notYet",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "Europe/Copenhagen",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "stored": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern"
+            }
+          ],
+          "careLogs": [
+            {
+              "createdBy": null,
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-11-20",
+              "kind": "Watered",
+              "moisture": null,
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "reservoirLevel": null,
+              "harvestAmount": null,
+              "harvestUnit": null,
+              "notes": null,
+              "outerPotEmptiedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000200",
+              "createdAt": "2026-11-20T06:15:42.1234567+00:00",
+              "updatedAt": "2026-11-20T06:15:42.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "createdBy": null,
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-11-27",
+              "kind": "Watered",
+              "moisture": null,
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "reservoirLevel": null,
+              "harvestAmount": null,
+              "harvestUnit": null,
+              "notes": null,
+              "outerPotEmptiedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "createdAt": "2026-11-27T06:16:42.1234567+00:00",
+              "updatedAt": "2026-11-27T06:16:42.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "createdBy": null,
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-12-04",
+              "kind": "Watered",
+              "moisture": null,
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "reservoirLevel": null,
+              "harvestAmount": null,
+              "harvestUnit": null,
+              "notes": null,
+              "outerPotEmptiedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000202",
+              "createdAt": "2026-12-04T06:17:42.1234567+00:00",
+              "updatedAt": "2026-12-04T06:17:42.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "createdBy": null,
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-12-11",
+              "kind": "Watered",
+              "moisture": null,
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "reservoirLevel": null,
+              "harvestAmount": null,
+              "harvestUnit": null,
+              "notes": null,
+              "outerPotEmptiedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000203",
+              "createdAt": "2026-12-11T06:18:42.1234567+00:00",
+              "updatedAt": "2026-12-11T06:18:42.1234567+00:00",
+              "deletedAt": null
+            }
+          ]
+        },
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "form": "TopWatered",
+        "reading": null
+      },
+      "expected": {
+        "result": {
+          "key": "water:abcdef00-1234-4567-89ab-000000000001:2026-12-11",
+          "until": "2026-12-20"
+        },
+        "careLogs": [],
+        "timeline": [],
+        "putOffs": [
+          {
+            "key": "water:abcdef00-1234-4567-89ab-000000000001:2026-12-11",
+            "until": "2026-12-20",
+            "id": "93e03825-d1e1-5e64-9924-d37086a53fc8",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "not yet with a reading from the days between waterings",
+      "input": {
+        "action": "notYet",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "Europe/Copenhagen",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "stored": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern"
+            }
+          ],
+          "careLogs": [
+            {
+              "createdBy": null,
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-11-20",
+              "kind": "Watered",
+              "moisture": null,
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "reservoirLevel": null,
+              "harvestAmount": null,
+              "harvestUnit": null,
+              "notes": null,
+              "outerPotEmptiedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000200",
+              "createdAt": "2026-11-20T06:15:42.1234567+00:00",
+              "updatedAt": "2026-11-20T06:15:42.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "createdBy": null,
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-11-27",
+              "kind": "Watered",
+              "moisture": null,
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "reservoirLevel": null,
+              "harvestAmount": null,
+              "harvestUnit": null,
+              "notes": null,
+              "outerPotEmptiedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "createdAt": "2026-11-27T06:16:42.1234567+00:00",
+              "updatedAt": "2026-11-27T06:16:42.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "createdBy": null,
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-12-04",
+              "kind": "Watered",
+              "moisture": null,
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "reservoirLevel": null,
+              "harvestAmount": null,
+              "harvestUnit": null,
+              "notes": null,
+              "outerPotEmptiedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000202",
+              "createdAt": "2026-12-04T06:17:42.1234567+00:00",
+              "updatedAt": "2026-12-04T06:17:42.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "createdBy": null,
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-12-11",
+              "kind": "Watered",
+              "moisture": null,
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "reservoirLevel": null,
+              "harvestAmount": null,
+              "harvestUnit": null,
+              "notes": null,
+              "outerPotEmptiedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000203",
+              "createdAt": "2026-12-11T06:18:42.1234567+00:00",
+              "updatedAt": "2026-12-11T06:18:42.1234567+00:00",
+              "deletedAt": null
+            }
+          ]
+        },
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "form": "TopWatered",
+        "reading": 8
+      },
+      "expected": {
+        "result": {
+          "key": "water:abcdef00-1234-4567-89ab-000000000001:2026-12-11",
+          "until": "2026-12-20"
+        },
+        "careLogs": [],
+        "timeline": [],
+        "putOffs": [
+          {
+            "key": "water:abcdef00-1234-4567-89ab-000000000001:2026-12-11",
+            "until": "2026-12-20",
+            "id": "93e03825-d1e1-5e64-9924-d37086a53fc8",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "not yet for a meter plant with a reading",
+      "input": {
+        "action": "notYet",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "Europe/Copenhagen",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "stored": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern"
+            }
+          ],
+          "careLogs": [
+            {
+              "createdBy": null,
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-12-04",
+              "kind": "Watered",
+              "moisture": null,
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "reservoirLevel": null,
+              "harvestAmount": null,
+              "harvestUnit": null,
+              "notes": null,
+              "outerPotEmptiedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "createdAt": "2026-12-04T06:16:42.1234567+00:00",
+              "updatedAt": "2026-12-04T06:16:42.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "createdBy": null,
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-12-10",
+              "kind": "MoistureReading",
+              "moisture": 3,
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "reservoirLevel": null,
+              "harvestAmount": null,
+              "harvestUnit": null,
+              "notes": null,
+              "outerPotEmptiedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000202",
+              "createdAt": "2026-12-10T06:17:42.1234567+00:00",
+              "updatedAt": "2026-12-10T06:17:42.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "createdBy": null,
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-12-11",
+              "kind": "Watered",
+              "moisture": null,
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "reservoirLevel": null,
+              "harvestAmount": null,
+              "harvestUnit": null,
+              "notes": null,
+              "outerPotEmptiedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000203",
+              "createdAt": "2026-12-11T06:18:42.1234567+00:00",
+              "updatedAt": "2026-12-11T06:18:42.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "createdBy": null,
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-12-17",
+              "kind": "MoistureReading",
+              "moisture": 6,
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "reservoirLevel": null,
+              "harvestAmount": null,
+              "harvestUnit": null,
+              "notes": null,
+              "outerPotEmptiedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000204",
+              "createdAt": "2026-12-17T06:19:42.1234567+00:00",
+              "updatedAt": "2026-12-17T06:19:42.1234567+00:00",
+              "deletedAt": null
+            }
+          ]
+        },
+        "plantId": "abcdef00-1234-4567-89ab-000000000001",
+        "form": "TopWatered",
+        "reading": 6
+      },
+      "expected": {
+        "result": null,
+        "careLogs": [],
+        "timeline": [],
+        "putOffs": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,201 @@
+package app.stikling.round
+
+import app.stikling.storage.contract.MemoryRecordStore
+import app.stikling.today.TodayRecords
+import app.stikling.today.TodayRecords.id
+import app.stikling.today.TodayRecords.put
+import app.stikling.today.TodayRecords.wateringReminderOn
+import app.stikling.today.TodayRecords.weeklyWatering
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.TimeZone
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class RoundUiBuilderTest {
+    private val store = MemoryRecordStore()
+    private val clock = object : Clock {
+        override fun now(): Instant = TodayRecords.now
+    }
+    private var made = 0
+
+    private suspend fun seed() {
+        store.wateringReminderOn()
+        store.put("places", """{"id":"${id(50)}","name":"Kitchen"}""", """{"id":"${id(52)}","name":"Living"}""")
+        store.put("plants", """{"id":"${id(1)}","nickname":"Fern","genus":"nephrolepis","placeId":"${id(52)}"}""")
+        store.put("plants", """{"id":"${id(3)}","nickname":"Gamma","placeId":"${id(50)}"}""")
+        store.put("plants", """{"id":"${id(4)}","genus":"monstera","species":"deliciosa","placeId":"${id(52)}"}""")
+        store.weeklyWatering(plant = 1)
+        store.weeklyWatering(plant = 3)
+        store.weeklyWatering(plant = 4)
+    }
+
+    private suspend fun round(request: RoundRequest, language: String = "en"): Pair<RoundSession, RoundUiBuilder> {
+        val resources = RuntimeEnvironment.getApplication().resources
+        val session = RoundSession(store, request, clock, TimeZone.UTC, language, newId = { id(9000 + ++made) })
+        session.load()
+        return session to RoundUiBuilder(resources, language, request)
+    }
+
+    @Test
+    fun theFirstCardHasItsNameLinesAndHeading() = runBlocking {
+        seed()
+        val (session, builder) = round(RoundRequest.Due)
+
+        val going = builder.build(session.snapshot) as RoundUi.Going
+
+        assertEquals("Due for water", going.title)
+        assertEquals("1 of 3", going.position)
+        assertEquals(0, going.step)
+        assertEquals(3, going.total)
+        assertFalse(going.canGoBack)
+        assertEquals("Kitchen", going.heading)
+        assertFalse(going.busy)
+        assertNull(going.status)
+        val card = going.card
+        assertEquals(id(3), card.key)
+        assertEquals("Gamma", card.name)
+        assertFalse(card.italicName)
+        assertNull(card.species)
+        assertEquals(listOf("watered 20 days ago", "20 days ago"), card.lines)
+        assertEquals("Gamma, watered 20 days ago, 20 days ago", card.description)
+        assertTrue(card.showReadings)
+        assertEquals("Watered", card.waterLabel)
+        assertFalse(card.watered)
+        assertFalse(card.lookedOver)
+    }
+
+    @Test
+    fun aNicknameHasTheBotanicalNameUnderItAndAHeadingOnlyWhenItChanges() = runBlocking {
+        seed()
+        val (session, builder) = round(RoundRequest.Due)
+        session.skip()
+
+        val fern = builder.build(session.snapshot) as RoundUi.Going
+
+        // Living comes after the Kitchen, so its first card has the heading
+        assertEquals("Living", fern.heading)
+        assertEquals("Fern", fern.card.name)
+        assertEquals("Nephrolepis", fern.card.species)
+        assertFalse(fern.card.italicName)
+        assertTrue(fern.canGoBack)
+
+        session.skip()
+        val monstera = builder.build(session.snapshot) as RoundUi.Going
+
+        // Same room as the card before, no heading; named by its botanical name, in italic
+        assertNull(monstera.heading)
+        assertEquals("Monstera deliciosa", monstera.card.name)
+        assertTrue(monstera.card.italicName)
+        assertNull(monstera.card.species)
+    }
+
+    @Test
+    fun theEndShowsTheTilesAndWhatWasSkipped() = runBlocking {
+        seed()
+        val (session, builder) = round(RoundRequest.Due)
+
+        session.water()
+        session.reading(5)
+        session.skip()
+        session.skip()
+        val done = builder.build(session.snapshot) as RoundUi.Done
+
+        assertEquals("All done", done.title)
+        // A reading counts as logged, so only the Monstera was skipped
+        assertEquals(listOf(RoundTile(1, "Watered"), RoundTile(1, "Skipped")), done.tiles)
+        assertEquals("1 reading", done.meta)
+        assertEquals("Go through the 1 skipped", done.goThroughSkipped)
+
+        session.goThroughSkipped()
+        val again = builder.build(session.snapshot) as RoundUi.Going
+        assertEquals("1 of 1", again.position)
+        assertEquals("Monstera deliciosa", again.card.name)
+    }
+
+    @Test
+    fun aWateredCardIsMarkedAndHasTheReadingToday() = runBlocking {
+        seed()
+        val (session, builder) = round(RoundRequest.Due)
+
+        session.reading(4)
+        val card = (builder.build(session.snapshot) as RoundUi.Going).card
+        assertEquals(4, card.reading)
+        assertEquals(listOf("watered 20 days ago · reads 4", "20 days ago"), card.lines)
+
+        session.water()
+        session.back()
+        val watered = (builder.build(session.snapshot) as RoundUi.Going).card
+        // Watered today, so the due line is gone
+        assertTrue(watered.watered)
+        assertEquals(listOf("watered today · reads 4"), watered.lines)
+    }
+
+    @Test
+    fun aRoomRoundIsTitledWithTheRoomAndTheEmptyAndGoneMessagesAreTheWebs() = runBlocking {
+        seed()
+        val room = RoundRequest.Room(id(50))
+        val (session, builder) = round(room)
+        session.skip()
+        val done = builder.build(session.snapshot) as RoundUi.Done
+        assertEquals("Kitchen done", done.title)
+
+        store.put("places", """{"id":"${id(60)}","name":"Attic"}""")
+        val (attic, atticBuilder) = round(RoundRequest.Room(id(60)))
+        assertEquals(
+            RoundUi.Empty("Attic", "Nothing in Attic to go round yet. Plants and propagations you put here show up in its round."),
+            atticBuilder.build(attic.snapshot),
+        )
+
+        val (gone, goneBuilder) = round(RoundRequest.Room(id(99)))
+        assertEquals(
+            RoundUi.Empty("Going round", "This room isn't there any more."),
+            goneBuilder.build(gone.snapshot),
+        )
+        val (nothing, nothingBuilder) = round(RoundRequest.Next)
+        assertEquals(
+            RoundUi.Empty("Next round", "Nothing is waiting for the next round."),
+            nothingBuilder.build(nothing.snapshot),
+        )
+    }
+
+    @Test
+    fun theTextsAreDanishInDanish() = runBlocking {
+        seed()
+        RuntimeEnvironment.setQualifiers("da")
+        val (session, builder) = round(RoundRequest.Due, "da")
+
+        val going = builder.build(session.snapshot) as RoundUi.Going
+
+        assertEquals("Kan trænge til vand", going.title)
+        assertEquals("1 af 3", going.position)
+        assertEquals("Vandet", going.card.waterLabel)
+        assertEquals("vandet for 20 dage siden", going.card.lines[0])
+    }
+
+    @Test
+    fun theRoundStartsAtTheFirstCardWithNothingLogged() = runBlocking {
+        seed()
+        // A reading is a log, so a visit started again begins after it
+        store.put(
+            "careLogs",
+            """{"id":"${id(801)}","plantId":"${id(3)}","occurredOn":"${TodayRecords.today}","kind":"MoistureReading","moisture":6}""",
+        )
+        val (session, builder) = round(RoundRequest.Due)
+
+        val going = builder.build(session.snapshot) as RoundUi.Going
+
+        assertEquals("2 of 3", going.position)
+        assertEquals("Fern", going.card.name)
+    }
+}

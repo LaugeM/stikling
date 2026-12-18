@@ -1,0 +1,155 @@
+package app.stikling.round
+
+import android.content.res.Resources
+import app.stikling.R
+import app.stikling.core.care.CareKind
+import app.stikling.core.care.CareLog
+import app.stikling.core.care.WateringForm
+import app.stikling.core.model.Plant
+import app.stikling.core.model.Propagation
+import app.stikling.core.today.GoingRound
+import app.stikling.core.today.RoundCard
+import app.stikling.core.today.RoundDay
+import app.stikling.core.today.WateringForms
+import app.stikling.today.SubjectNames
+import app.stikling.today.TodayUiBuilder
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.daysUntil
+
+/**
+ * Turns what a [RoundSession] holds into what the round screen shows, with every text resolved. The wording
+ * follows the web app's round page. [language] is "da" or "en", the same one the strings in [resources] are in.
+ */
+internal class RoundUiBuilder(
+    private val resources: Resources,
+    language: String,
+    private val request: RoundRequest,
+) {
+    private val names = SubjectNames(resources)
+    private val today = TodayUiBuilder(resources, language)
+
+    fun build(snapshot: RoundSnapshot): RoundUi = when (snapshot.phase) {
+        RoundPhase.Loading -> RoundUi.Loading
+        RoundPhase.Failed -> RoundUi.Failed(title(snapshot), snapshot.failure.orEmpty())
+        RoundPhase.RoomGone -> RoundUi.Empty(text(R.string.round_going_round), text(R.string.round_room_gone))
+        RoundPhase.Empty -> RoundUi.Empty(title(snapshot), nothing(snapshot))
+        RoundPhase.Round -> if (snapshot.done) done(snapshot) else going(snapshot)
+    }
+
+    private fun title(snapshot: RoundSnapshot) = when (request) {
+        RoundRequest.Due -> text(R.string.round_title_due)
+        RoundRequest.Next -> text(R.string.round_title_next)
+        is RoundRequest.Room -> snapshot.roomName ?: text(R.string.round_going_round)
+    }
+
+    private fun nothing(snapshot: RoundSnapshot) = when (request) {
+        RoundRequest.Due -> text(R.string.round_nothing_due)
+        RoundRequest.Next -> text(R.string.round_nothing_next)
+        is RoundRequest.Room -> text(R.string.round_nothing_in_room, title(snapshot))
+    }
+
+    private fun done(snapshot: RoundSnapshot): RoundUi.Done {
+        val summary = GoingRound.summarise(snapshot.days)
+        val tiles = buildList {
+            if (summary.watered > 0) add(RoundTile(summary.watered, text(R.string.round_done_watered)))
+            if (summary.lookedOver > 0) add(RoundTile(summary.lookedOver, text(R.string.round_tile_looked_over)))
+            add(RoundTile(summary.skipped, text(R.string.round_tile_skipped)))
+        }
+        return RoundUi.Done(
+            title = if (request is RoundRequest.Room) text(R.string.round_room_done, title(snapshot)) else text(R.string.round_all_done),
+            tiles = tiles,
+            meta = summary.readings.takeIf { it > 0 }?.let { resources.getQuantityString(R.plurals.round_readings, it, it) },
+            goThroughSkipped = summary.skipped.takeIf { it > 0 }?.let { text(R.string.round_go_through_skipped, it) },
+        )
+    }
+
+    private fun going(snapshot: RoundSnapshot): RoundUi.Going {
+        val index = snapshot.queue[snapshot.pos]
+        val card = snapshot.cards[index]
+        // As the web: the card before in the round's order, not in the queue, so going through the skipped keeps it
+        val previous = snapshot.cards.getOrNull(index - 1)?.heading
+        return RoundUi.Going(
+            title = title(snapshot),
+            position = text(R.string.round_position, snapshot.pos + 1, snapshot.queue.size),
+            step = snapshot.pos,
+            total = snapshot.queue.size,
+            canGoBack = snapshot.pos > 0,
+            heading = card.heading?.takeIf { snapshot.pos == 0 || previous != it },
+            card = card(card, snapshot.days[index], snapshot.careLogs, snapshot.today),
+            busy = snapshot.busy,
+            status = snapshot.failure?.let { text(R.string.round_save_failed, it) },
+        )
+    }
+
+    private fun card(card: RoundCard, day: RoundDay, logs: List<CareLog>, today: LocalDate): RoundCardUi {
+        val subject = card.subject
+        val plant = subject as? Plant
+        val form = card.form
+        val name = card.name
+        val dueLine = card.guess?.takeIf { plant != null && card.dueNow && day.wateredId == null }
+            ?.let { this.today.waterMeta(it) }
+        val lines = listOfNotNull(meta(card, day, logs, today)?.takeIf { it.isNotEmpty() }, dueLine)
+        val dormantLabel = text(R.string.round_dormant).takeIf { card.dormant }
+        return RoundCardUi(
+            key = subject.id,
+            name = name,
+            italicName = plant != null && names.isBotanical(plant),
+            species = names.botanicalUnderNickname(subject),
+            isPropagation = subject is Propagation,
+            lines = lines,
+            dormant = card.dormant,
+            dormantLabel = dormantLabel,
+            showReadings = form == WateringForm.TopWatered,
+            reading = day.reading?.value,
+            waterLabel = form?.let(::doneLabel),
+            watered = day.wateredId != null,
+            lookedOver = day.lookedOverId != null,
+            description = (listOf(name) + lines + listOfNotNull(dormantLabel)).joinToString(", "),
+        )
+    }
+
+    // "watered 9 days ago · reads 4", or the newest reading when none is logged today
+    private fun meta(card: RoundCard, day: RoundDay, logs: List<CareLog>, today: LocalDate): String? {
+        val form = card.form ?: return null
+        val mine = logs.filter { !it.isDeleted && it.plantId == card.subject.id }
+            .sortedWith(compareByDescending<CareLog> { it.occurredOn }.thenByDescending { it.createdAt })
+        val kind = WateringForms.doneKind(form)
+        val (done, notYet) = when (form) {
+            WateringForm.TopWatered -> R.string.round_last_watered to R.string.round_not_watered
+            WateringForm.Reservoir -> R.string.round_last_refilled to R.string.round_not_refilled
+            WateringForm.InWater -> R.string.round_last_topped_up to R.string.round_not_topped_up
+        }
+        val parts = mutableListOf(
+            mine.firstOrNull { it.kind == kind }?.let { text(done, this.today.daysAgo(daysBetween(it.occurredOn, today))) }
+                ?: text(notYet),
+        )
+        val reading = day.reading
+        if (reading != null) {
+            parts += text(R.string.round_reads, reading.value)
+        } else {
+            mine.firstOrNull { it.kind == CareKind.MoistureReading && it.moisture != null }?.let {
+                parts += text(R.string.round_last_reading, it.moisture!!, this.today.daysAgo(daysBetween(it.occurredOn, today)))
+            }
+        }
+        return parts.joinToString(SEPARATOR)
+    }
+
+    // Floored at 0, so an entry dated today never reads as negative
+    private fun daysBetween(then: LocalDate, today: LocalDate) = then.daysUntil(today).coerceAtLeast(0)
+
+    private fun doneLabel(form: WateringForm) = text(
+        when (form) {
+            WateringForm.TopWatered -> R.string.round_done_watered
+            WateringForm.Reservoir -> R.string.round_done_refilled
+            WateringForm.InWater -> R.string.round_done_topped_up
+        },
+    )
+
+    private fun text(id: Int) = resources.getString(id)
+
+    private fun text(id: Int, vararg args: Any) = resources.getString(id, *args)
+
+    private companion object {
+        const val SEPARATOR = " · "
+    }
+}
