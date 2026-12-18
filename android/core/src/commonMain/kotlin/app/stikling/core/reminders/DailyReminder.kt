@@ -1,6 +1,6 @@
 package app.stikling.core.reminders
 
-import app.stikling.core.backup.stampText
+import app.stikling.core.sync.RecordStamp
 import app.stikling.core.care.plusDays
 import app.stikling.core.model.NotifyDays
 import app.stikling.core.model.SETTINGS_ID
@@ -180,7 +180,7 @@ class DailyReminders(
     // Edits only the named fields, so the rest of the record, fields this version doesn't know
     // included, stays as it is. A device that has never saved a setting gets a new record.
     private suspend fun write(now: Instant, vararg fields: Pair<String, JsonElement>) {
-        val stamp = JsonPrimitive(stampText(now))
+        val stamp = JsonPrimitive(RecordStamp.text(now))
         val edits = fields.map { (name, value) -> JsonEdit.Set(listOf(JsonStep.Field(name)), value) } +
             JsonEdit.Set(listOf(JsonStep.Field("updatedAt")), stamp)
         if (store.edit(key, edits) != null) return

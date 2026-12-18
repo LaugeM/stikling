@@ -249,6 +249,46 @@
     <string name="today_list_unnamed_leaf">Unnamed leaf cutting</string>
     <string name="today_list_unnamed_other">Unnamed propagation</string>
     <string name="today_temperature_celsius">%1$s °C</string>
+    <!-- The watering round -->
+    <string name="round_start">Start the round</string>
+    <string name="round_go_now">Go round now</string>
+    <string name="round_back_today">Today</string>
+    <string name="round_back_today_button">Back to Today</string>
+    <string name="round_failed">The round couldn\'t be read. What you have saved is still on this device.</string>
+    <string name="round_progress">Progress through the round</string>
+    <string name="round_meter_reading">Meter reading</string>
+    <string name="round_looked_over">Looked over</string>
+    <string name="round_skip">Skip</string>
+    <string name="round_title_due">Due for water</string>
+    <string name="round_title_next">Next round</string>
+    <string name="round_going_round">Going round</string>
+    <string name="round_position">%1$d of %2$d</string>
+    <string name="round_nothing_due">Nothing is due for water right now.</string>
+    <string name="round_nothing_next">Nothing is waiting for the next round.</string>
+    <string name="round_nothing_in_room">Nothing in %1$s to go round yet. Plants and propagations you put here show up in its round.</string>
+    <string name="round_room_gone">This room isn\'t there any more.</string>
+    <string name="round_all_done">All done</string>
+    <string name="round_room_done">%1$s done</string>
+    <string name="round_done_watered">Watered</string>
+    <string name="round_done_topped_up">Topped up</string>
+    <string name="round_done_refilled">Refilled</string>
+    <string name="round_tile_looked_over">Looked over</string>
+    <string name="round_tile_skipped">Skipped</string>
+    <plurals name="round_readings">
+        <item quantity="one">%1$d reading</item>
+        <item quantity="other">%1$d readings</item>
+    </plurals>
+    <string name="round_go_through_skipped">Go through the %1$s skipped</string>
+    <string name="round_save_failed">Couldn\'t save that: %1$s</string>
+    <string name="round_dormant">Dormant</string>
+    <string name="round_last_watered">watered %1$s</string>
+    <string name="round_last_refilled">refilled %1$s</string>
+    <string name="round_last_topped_up">topped up %1$s</string>
+    <string name="round_not_watered">not watered yet</string>
+    <string name="round_not_refilled">not refilled yet</string>
+    <string name="round_not_topped_up">not topped up yet</string>
+    <string name="round_reads">reads %1$s</string>
+    <string name="round_last_reading">last reading %1$s, %2$s</string>
 
     <!-- The daily notification. Its wording follows the web app's Settings.resx and Care.resx. -->
     <string name="reminder_channel">Daily notification</string>

@@ -40,6 +40,10 @@ internal class SubjectNames(private val resources: Resources) {
     fun isBotanical(subject: Subject): Boolean =
         subject.nickname.isNullOrBlank() && (!subject.genus.isNullOrBlank() || species(subject) != null)
 
+    /** The botanical name shown under a nickname, or null when there is no nickname or no botanical name. */
+    fun botanicalUnderNickname(subject: Subject): String? =
+        if (nickname(subject) == null) null else botanical(subject)
+
     private fun nickname(subject: Subject) =
         subject.nickname?.trim()?.takeIf { it.isNotEmpty() }?.let { Name(it, italic = false) }
 

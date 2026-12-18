@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
@@ -58,6 +59,9 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.stikling.round.RoundRequest
+import app.stikling.round.RoundScreen
+import app.stikling.round.RoundViewModel
 import app.stikling.reminders.ReminderNotification
 import app.stikling.today.TodayScreen
 import app.stikling.today.TodayUi
@@ -93,24 +97,39 @@ class MainActivity : ComponentActivity() {
                 notifications.refresh()
             }
             StiklingTheme(dynamicColor = systemColours) {
-                StiklingApp(
-                    account, todayState, systemColours, Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
-                    onSystemColoursChanged = { enabled ->
-                        appearance.systemColours = enabled
-                        systemColours = enabled
-                    },
-                    openToday = openToday.intValue,
-                ) {
-                    notificationState?.let { state ->
-                        NotificationSettings(
-                            state, allowed,
-                            onTurnOn = notifications::turnOn,
-                            onTurnOff = notifications::turnOff,
-                            onTime = notifications::setTime,
-                            onDays = notifications::setDays,
-                            onWeekdays = notifications::setWeekdays,
-                            onAllowedChanged = { allowed = notificationsAllowed(applicationContext) },
-                        )
+                // The open round, saved as text so it survives the activity being recreated. The number makes
+                // each start a fresh view model, so a round opened again reads the records again.
+                var round by rememberSaveable { mutableStateOf<String?>(null) }
+                val open = round?.substringAfter('|')?.let(RoundRequest::restore)
+                if (open != null) {
+                    RoundRoute(round!!, open) {
+                        round = null
+                        today.refresh()
+                    }
+                } else {
+                    StiklingApp(
+                        account,
+                        todayState,
+                        onStartRound = { round = "${System.nanoTime()}|${it.save()}" },
+                        systemColours = systemColours,
+                        systemColoursAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
+                        onSystemColoursChanged = { enabled ->
+                            appearance.systemColours = enabled
+                            systemColours = enabled
+                        },
+                        openToday = openToday.intValue,
+                    ) {
+                        notificationState?.let { state ->
+                            NotificationSettings(
+                                state, allowed,
+                                onTurnOn = notifications::turnOn,
+                                onTurnOff = notifications::turnOff,
+                                onTime = notifications::setTime,
+                                onDays = notifications::setDays,
+                                onWeekdays = notifications::setWeekdays,
+                                onAllowedChanged = { allowed = notificationsAllowed(applicationContext) },
+                            )
+                        }
                     }
                 }
             }
@@ -135,9 +154,19 @@ private enum class Tab(val label: Int, val icon: Int, val emptyTitle: Int? = nul
 }
 
 @Composable
+private fun RoundRoute(key: String, request: RoundRequest, onClose: () -> Unit) {
+    val round: RoundViewModel = viewModel(key = key, factory = RoundViewModel.factory(request))
+    val state by round.state.collectAsStateWithLifecycle()
+    Surface(Modifier.fillMaxSize()) {
+        RoundScreen(state, round, onClose, Modifier.windowInsetsPadding(WindowInsets.safeDrawing))
+    }
+}
+
+@Composable
 private fun StiklingApp(
     account: AccountSession,
     todayState: TodayUi,
+    onStartRound: (RoundRequest) -> Unit,
     systemColours: Boolean,
     systemColoursAvailable: Boolean,
     onSystemColoursChanged: (Boolean) -> Unit,
@@ -192,7 +221,7 @@ private fun StiklingApp(
             HorizontalDivider()
             key(current) {
                 when {
-                    current == Tab.Today -> TodayScreen(todayState)
+                    current == Tab.Today -> TodayScreen(todayState, onStartRound)
                     current != Tab.More -> EmptyPage(current)
                     settingsOpen -> AppearanceSettings(
                         systemColours,

@@ -80,6 +80,14 @@ class TodayLoader(private val store: RecordStore, private val person: RecordSpac
         )
     }
 
+    /** The live care logs, read as [load] reads them, for a screen that wrote some since. */
+    suspend fun careLogs(space: RecordSpace, zone: TimeZone): List<CareLog> =
+        RecordReader(zone).read(space, RecordKinds.careLogs)
+
+    /** The live history entries, read as [load] reads them, for a screen that wrote some since. */
+    suspend fun timeline(space: RecordSpace, zone: TimeZone): List<TimelineEntry> =
+        RecordReader(zone).read(space, RecordKinds.timeline)
+
     companion object {
         /** The person's settings, or the defaults when none are saved or they are deleted. */
         suspend fun settings(store: RecordStore, person: RecordSpace, zone: TimeZone): UserSettings =

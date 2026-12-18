@@ -68,7 +68,7 @@ object BackupRestore {
                 incoming = incoming,
                 now = now,
                 stampOf = { mergeStamp(it, zone) },
-                withUpdatedAt = { record, at -> withUpdatedAt(record, stampText(at)) },
+                withUpdatedAt = { record, at -> withUpdatedAt(record, RecordStamp.text(at)) },
             )
             if (merged.toSave.isNotEmpty()) store.saveLocal(merged.toSave)
             counts += merged.counts
