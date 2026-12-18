@@ -1,5 +1,5 @@
 {
-  "description": "Problem signs and days lasted, and the needs-a-hand line, read from each collection.",
+  "description": "Problem signs and days lasted, the needs-a-hand line, and the pollen offered to plants in flower, read from each collection.",
   "cases": [
     {
       "name": "empty collection",
@@ -15,7 +15,8 @@
       },
       "expected": {
         "problems": [],
-        "hands": []
+        "hands": [],
+        "flowerMatches": []
       }
     },
     {
@@ -111,7 +112,8 @@
             "daysLasted": 10
           }
         ],
-        "hands": []
+        "hands": [],
+        "flowerMatches": []
       }
     },
     {
@@ -213,7 +215,8 @@
             "daysLasted": 10
           }
         ],
-        "hands": []
+        "hands": [],
+        "flowerMatches": []
       }
     },
     {
@@ -257,7 +260,8 @@
             "daysLasted": 10
           }
         ],
-        "hands": []
+        "hands": [],
+        "flowerMatches": []
       }
     },
     {
@@ -406,7 +410,8 @@
             "daysLasted": 739918
           }
         ],
-        "hands": []
+        "hands": [],
+        "flowerMatches": []
       }
     },
     {
@@ -464,7 +469,8 @@
             "en": "high up",
             "da": "high up"
           }
-        ]
+        ],
+        "flowerMatches": []
       }
     },
     {
@@ -536,7 +542,8 @@
             "en": "under the stairs",
             "da": "under the stairs"
           }
-        ]
+        ],
+        "flowerMatches": []
       }
     },
     {
@@ -660,7 +667,8 @@
             "en": "\u001C, ​, \uFEFF",
             "da": "\u001C, ​, \uFEFF"
           }
-        ]
+        ],
+        "flowerMatches": []
       }
     },
     {
@@ -787,7 +795,8 @@
             "en": "high ​ up",
             "da": "high ​ up"
           }
-        ]
+        ],
+        "flowerMatches": []
       }
     },
     {
@@ -922,7 +931,8 @@
             "en": "low, high up",
             "da": "low, high up"
           }
-        ]
+        ],
+        "flowerMatches": []
       }
     },
     {
@@ -995,7 +1005,8 @@
             "en": "high up",
             "da": "high up"
           }
-        ]
+        ],
+        "flowerMatches": []
       }
     },
     {
@@ -1261,7 +1272,8 @@
             "en": "ͅ",
             "da": "ͅ"
           }
-        ]
+        ],
+        "flowerMatches": []
       }
     },
     {
@@ -1380,7 +1392,8 @@
             "en": "ßſµŉǰẖ",
             "da": "ßſµŉǰẖ"
           }
-        ]
+        ],
+        "flowerMatches": []
       }
     },
     {
@@ -1638,6 +1651,2413 @@
             "id": "abcdef00-1234-4567-89ab-000000000020",
             "en": null,
             "da": null
+          }
+        ],
+        "flowerMatches": []
+      }
+    },
+    {
+      "name": "pollen offered to flowering plants",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Alpha",
+              "genus": "Hoya"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Beta",
+              "genus": "hoya"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Gamma",
+              "genus": "Hoya"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "nickname": "Delta",
+              "genus": "Ficus"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "nickname": "Donor",
+              "genus": "Hoya"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "nickname": "Quiet",
+              "genus": "Hoya"
+            }
+          ],
+          "problems": [],
+          "floweringMarks": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "on": "2026-10-22",
+              "stage": "Buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "on": "2026-10-29",
+              "stage": "InFlower"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "plantId": "abcdef00-1234-4567-89ab-000000000003",
+              "on": "2026-10-12",
+              "stage": "Buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "plantId": "abcdef00-1234-4567-89ab-000000000003",
+              "on": "2026-10-17",
+              "stage": "InFlower"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "plantId": "abcdef00-1234-4567-89ab-000000000003",
+              "on": "2026-10-30",
+              "stage": "Done"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "plantId": "abcdef00-1234-4567-89ab-000000000004",
+              "on": "2026-10-27",
+              "stage": "Buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000007",
+              "plantId": "abcdef00-1234-4567-89ab-000000000005",
+              "on": "2026-10-31",
+              "stage": "InFlower"
+            }
+          ],
+          "pollen": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "fromName": "Typed donor",
+              "genus": "Hoya",
+              "collectedOn": "2026-10-12",
+              "keptIn": "Freezer"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "fromPlantId": "abcdef00-1234-4567-89ab-000000000005",
+              "collectedOn": "2026-09-22",
+              "keptIn": "Fridge"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "fromName": "Cellar",
+              "genus": " HOYA ",
+              "collectedOn": "2026-10-29",
+              "keptIn": "Room"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "fromName": "Spent",
+              "genus": "Hoya",
+              "collectedOn": "2026-10-02",
+              "usedUpOn": "2026-10-31"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "fromPlantId": "abcdef00-1234-4567-89ab-000000000001",
+              "genus": "Hoya",
+              "collectedOn": "2026-10-24"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "fromName": "Removed",
+              "genus": "Hoya",
+              "collectedOn": "2026-10-30",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "problems": [],
+        "hands": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "en": null,
+            "da": null
+          }
+        ],
+        "flowerMatches": [
+          {
+            "plant": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "Buds",
+            "since": "2026-10-22",
+            "pollen": [
+              "abcdef00-1234-4567-89ab-000000000003",
+              "abcdef00-1234-4567-89ab-000000000001",
+              "abcdef00-1234-4567-89ab-000000000002"
+            ],
+            "titles": {
+              "en": [
+                "Cellar",
+                "Typed donor",
+                "Donor"
+              ],
+              "da": [
+                "Cellar",
+                "Typed donor",
+                "Donor"
+              ]
+            },
+            "lines": {
+              "en": [
+                "Collected 3 days ago · room temperature",
+                "Collected 2 weeks ago · freezer",
+                "Collected 5 weeks ago · fridge"
+              ],
+              "da": [
+                "Samlet for 3 dage siden · stuetemperatur",
+                "Samlet for 2 uger siden · fryser",
+                "Samlet for 5 uger siden · køleskab"
+              ]
+            }
+          },
+          {
+            "plant": "abcdef00-1234-4567-89ab-000000000002",
+            "stage": "InFlower",
+            "since": "2026-10-29",
+            "pollen": [
+              "abcdef00-1234-4567-89ab-000000000003",
+              "abcdef00-1234-4567-89ab-000000000005",
+              "abcdef00-1234-4567-89ab-000000000001",
+              "abcdef00-1234-4567-89ab-000000000002"
+            ],
+            "titles": {
+              "en": [
+                "Cellar",
+                "Alpha",
+                "Typed donor",
+                "Donor"
+              ],
+              "da": [
+                "Cellar",
+                "Alpha",
+                "Typed donor",
+                "Donor"
+              ]
+            },
+            "lines": {
+              "en": [
+                "Collected 3 days ago · room temperature",
+                "Collected 8 days ago",
+                "Collected 2 weeks ago · freezer",
+                "Collected 5 weeks ago · fridge"
+              ],
+              "da": [
+                "Samlet for 3 dage siden · stuetemperatur",
+                "Samlet for 8 dage siden",
+                "Samlet for 2 uger siden · fryser",
+                "Samlet for 5 uger siden · køleskab"
+              ]
+            }
+          },
+          {
+            "plant": "abcdef00-1234-4567-89ab-000000000005",
+            "stage": "InFlower",
+            "since": "2026-10-31",
+            "pollen": [
+              "abcdef00-1234-4567-89ab-000000000003",
+              "abcdef00-1234-4567-89ab-000000000005",
+              "abcdef00-1234-4567-89ab-000000000001"
+            ],
+            "titles": {
+              "en": [
+                "Cellar",
+                "Alpha",
+                "Typed donor"
+              ],
+              "da": [
+                "Cellar",
+                "Alpha",
+                "Typed donor"
+              ]
+            },
+            "lines": {
+              "en": [
+                "Collected 3 days ago · room temperature",
+                "Collected 8 days ago",
+                "Collected 2 weeks ago · freezer"
+              ],
+              "da": [
+                "Samlet for 3 dage siden · stuetemperatur",
+                "Samlet for 8 dage siden",
+                "Samlet for 2 uger siden · fryser"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "names put the matches in order",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "beta",
+              "genus": "Hoya"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Alpha",
+              "genus": "Hoya"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "alpha",
+              "genus": "Hoya"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "nickname": "Zulu",
+              "genus": "Hoya"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "genus": "Hoya"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "nickname": "  Mid ",
+              "genus": "Hoya"
+            }
+          ],
+          "problems": [],
+          "floweringMarks": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "on": "2026-10-31",
+              "stage": "Buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "on": "2026-10-30",
+              "stage": "Buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "plantId": "abcdef00-1234-4567-89ab-000000000003",
+              "on": "2026-10-29",
+              "stage": "Buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "plantId": "abcdef00-1234-4567-89ab-000000000004",
+              "on": "2026-10-28",
+              "stage": "Buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "plantId": "abcdef00-1234-4567-89ab-000000000005",
+              "on": "2026-10-27",
+              "stage": "Buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "plantId": "abcdef00-1234-4567-89ab-000000000006",
+              "on": "2026-10-26",
+              "stage": "Buds"
+            }
+          ],
+          "pollen": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "fromName": "Someone",
+              "genus": "Hoya",
+              "collectedOn": "2026-10-27"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "problems": [],
+        "hands": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "en": null,
+            "da": null
+          }
+        ],
+        "flowerMatches": [
+          {
+            "plant": "abcdef00-1234-4567-89ab-000000000002",
+            "stage": "Buds",
+            "since": "2026-10-30",
+            "pollen": [
+              "abcdef00-1234-4567-89ab-000000000001"
+            ],
+            "titles": {
+              "en": [
+                "Someone"
+              ],
+              "da": [
+                "Someone"
+              ]
+            },
+            "lines": {
+              "en": [
+                "Collected 5 days ago"
+              ],
+              "da": [
+                "Samlet for 5 dage siden"
+              ]
+            }
+          },
+          {
+            "plant": "abcdef00-1234-4567-89ab-000000000003",
+            "stage": "Buds",
+            "since": "2026-10-29",
+            "pollen": [
+              "abcdef00-1234-4567-89ab-000000000001"
+            ],
+            "titles": {
+              "en": [
+                "Someone"
+              ],
+              "da": [
+                "Someone"
+              ]
+            },
+            "lines": {
+              "en": [
+                "Collected 5 days ago"
+              ],
+              "da": [
+                "Samlet for 5 dage siden"
+              ]
+            }
+          },
+          {
+            "plant": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "Buds",
+            "since": "2026-10-31",
+            "pollen": [
+              "abcdef00-1234-4567-89ab-000000000001"
+            ],
+            "titles": {
+              "en": [
+                "Someone"
+              ],
+              "da": [
+                "Someone"
+              ]
+            },
+            "lines": {
+              "en": [
+                "Collected 5 days ago"
+              ],
+              "da": [
+                "Samlet for 5 dage siden"
+              ]
+            }
+          },
+          {
+            "plant": "abcdef00-1234-4567-89ab-000000000005",
+            "stage": "Buds",
+            "since": "2026-10-27",
+            "pollen": [
+              "abcdef00-1234-4567-89ab-000000000001"
+            ],
+            "titles": {
+              "en": [
+                "Someone"
+              ],
+              "da": [
+                "Someone"
+              ]
+            },
+            "lines": {
+              "en": [
+                "Collected 5 days ago"
+              ],
+              "da": [
+                "Samlet for 5 dage siden"
+              ]
+            }
+          },
+          {
+            "plant": "abcdef00-1234-4567-89ab-000000000006",
+            "stage": "Buds",
+            "since": "2026-10-26",
+            "pollen": [
+              "abcdef00-1234-4567-89ab-000000000001"
+            ],
+            "titles": {
+              "en": [
+                "Someone"
+              ],
+              "da": [
+                "Someone"
+              ]
+            },
+            "lines": {
+              "en": [
+                "Collected 5 days ago"
+              ],
+              "da": [
+                "Samlet for 5 dage siden"
+              ]
+            }
+          },
+          {
+            "plant": "abcdef00-1234-4567-89ab-000000000004",
+            "stage": "Buds",
+            "since": "2026-10-28",
+            "pollen": [
+              "abcdef00-1234-4567-89ab-000000000001"
+            ],
+            "titles": {
+              "en": [
+                "Someone"
+              ],
+              "da": [
+                "Someone"
+              ]
+            },
+            "lines": {
+              "en": [
+                "Collected 5 days ago"
+              ],
+              "da": [
+                "Samlet for 5 dage siden"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "how a flowering is worked out",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Plant 01",
+              "genus": "Hoya"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Plant 02",
+              "genus": "Hoya"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Plant 03",
+              "genus": "Hoya"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "nickname": "Plant 04",
+              "genus": "Hoya"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "nickname": "Plant 05",
+              "genus": "Hoya"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "nickname": "Plant 06",
+              "genus": "Hoya"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000007",
+              "nickname": "Plant 07",
+              "genus": "Hoya"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000008",
+              "nickname": "Plant 08",
+              "genus": "Hoya"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000009",
+              "nickname": "Plant 09",
+              "genus": "Hoya"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "nickname": "Plant 10",
+              "genus": "Hoya"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "nickname": "Plant 11",
+              "genus": "Hoya"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "nickname": "Plant 12",
+              "genus": "Hoya"
+            }
+          ],
+          "problems": [],
+          "floweringMarks": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "on": "2026-07-03",
+              "stage": "Buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "on": "2026-07-04",
+              "stage": "InFlower"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "on": "2026-07-03",
+              "stage": "Buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "plantId": "abcdef00-1234-4567-89ab-000000000003",
+              "on": "2025-09-27",
+              "stage": "Buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "plantId": "abcdef00-1234-4567-89ab-000000000003",
+              "on": "2025-09-28",
+              "stage": "InFlower"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "plantId": "abcdef00-1234-4567-89ab-000000000004",
+              "on": "2025-10-31",
+              "stage": "Buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000007",
+              "plantId": "abcdef00-1234-4567-89ab-000000000004",
+              "on": "2026-10-22",
+              "stage": "Buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000008",
+              "plantId": "abcdef00-1234-4567-89ab-000000000005",
+              "on": "2026-10-02",
+              "stage": "Done"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000009",
+              "plantId": "abcdef00-1234-4567-89ab-000000000005",
+              "on": "2026-10-22",
+              "stage": "Buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "plantId": "abcdef00-1234-4567-89ab-000000000006",
+              "on": "2026-09-02",
+              "stage": "Buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "plantId": "abcdef00-1234-4567-89ab-000000000006",
+              "on": "2026-09-12",
+              "stage": "Buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "plantId": "abcdef00-1234-4567-89ab-000000000006",
+              "on": "2026-09-22",
+              "stage": "Buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000013",
+              "plantId": "abcdef00-1234-4567-89ab-000000000007",
+              "on": "2026-09-02",
+              "stage": "Buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000014",
+              "plantId": "abcdef00-1234-4567-89ab-000000000007",
+              "on": "2026-09-12",
+              "stage": "InFlower"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000015",
+              "plantId": "abcdef00-1234-4567-89ab-000000000007",
+              "on": "2026-09-22",
+              "stage": "Buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000016",
+              "plantId": "abcdef00-1234-4567-89ab-000000000008",
+              "on": "2026-10-23",
+              "stage": "InFlower",
+              "createdAt": "2026-11-01T12:02:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000017",
+              "plantId": "abcdef00-1234-4567-89ab-000000000008",
+              "on": "2026-10-23",
+              "stage": "Buds",
+              "createdAt": "2026-11-01T12:01:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000018",
+              "plantId": "abcdef00-1234-4567-89ab-000000000009",
+              "on": "2026-10-02",
+              "stage": "Buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000019",
+              "plantId": "abcdef00-1234-4567-89ab-000000000009",
+              "on": "2026-10-12",
+              "stage": "Done"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "plantId": "abcdef00-1234-4567-89ab-000000000009",
+              "on": "2026-10-12",
+              "stage": "Done",
+              "createdAt": "2026-11-01T12:05:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "plantId": "abcdef00-1234-4567-89ab-000000000010",
+              "on": "2026-10-22",
+              "stage": "Buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "plantId": "abcdef00-1234-4567-89ab-000000000010",
+              "on": "2026-10-27",
+              "stage": "Sparkling"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000023",
+              "plantId": "abcdef00-1234-4567-89ab-000000000010",
+              "on": "2026-10-28"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000024",
+              "plantId": "abcdef00-1234-4567-89ab-000000000011",
+              "on": "2026-10-22",
+              "stage": "Buds",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000025",
+              "plantId": "abcdef00-1234-4567-89ab-000000000011",
+              "on": "2026-10-31",
+              "stage": "Done",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000026",
+              "plantId": "abcdef00-1234-4567-89ab-000000000012",
+              "on": "2026-09",
+              "stage": "Buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000027",
+              "plantId": "abcdef00-1234-4567-89ab-000000000012",
+              "on": "2026-10",
+              "stage": "InFlower"
+            }
+          ],
+          "pollen": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "fromName": "Someone",
+              "genus": "Hoya",
+              "collectedOn": "2026-10-27"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "problems": [],
+        "hands": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000010",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "en": null,
+            "da": null
+          }
+        ],
+        "flowerMatches": [
+          {
+            "plant": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "InFlower",
+            "since": "2026-07-03",
+            "pollen": [
+              "abcdef00-1234-4567-89ab-000000000001"
+            ],
+            "titles": {
+              "en": [
+                "Someone"
+              ],
+              "da": [
+                "Someone"
+              ]
+            },
+            "lines": {
+              "en": [
+                "Collected 5 days ago"
+              ],
+              "da": [
+                "Samlet for 5 dage siden"
+              ]
+            }
+          },
+          {
+            "plant": "abcdef00-1234-4567-89ab-000000000004",
+            "stage": "Buds",
+            "since": "2025-10-31",
+            "pollen": [
+              "abcdef00-1234-4567-89ab-000000000001"
+            ],
+            "titles": {
+              "en": [
+                "Someone"
+              ],
+              "da": [
+                "Someone"
+              ]
+            },
+            "lines": {
+              "en": [
+                "Collected 5 days ago"
+              ],
+              "da": [
+                "Samlet for 5 dage siden"
+              ]
+            }
+          },
+          {
+            "plant": "abcdef00-1234-4567-89ab-000000000005",
+            "stage": "Buds",
+            "since": "2026-10-22",
+            "pollen": [
+              "abcdef00-1234-4567-89ab-000000000001"
+            ],
+            "titles": {
+              "en": [
+                "Someone"
+              ],
+              "da": [
+                "Someone"
+              ]
+            },
+            "lines": {
+              "en": [
+                "Collected 5 days ago"
+              ],
+              "da": [
+                "Samlet for 5 dage siden"
+              ]
+            }
+          },
+          {
+            "plant": "abcdef00-1234-4567-89ab-000000000006",
+            "stage": "Buds",
+            "since": "2026-09-02",
+            "pollen": [
+              "abcdef00-1234-4567-89ab-000000000001"
+            ],
+            "titles": {
+              "en": [
+                "Someone"
+              ],
+              "da": [
+                "Someone"
+              ]
+            },
+            "lines": {
+              "en": [
+                "Collected 5 days ago"
+              ],
+              "da": [
+                "Samlet for 5 dage siden"
+              ]
+            }
+          },
+          {
+            "plant": "abcdef00-1234-4567-89ab-000000000007",
+            "stage": "Buds",
+            "since": "2026-09-22",
+            "pollen": [
+              "abcdef00-1234-4567-89ab-000000000001"
+            ],
+            "titles": {
+              "en": [
+                "Someone"
+              ],
+              "da": [
+                "Someone"
+              ]
+            },
+            "lines": {
+              "en": [
+                "Collected 5 days ago"
+              ],
+              "da": [
+                "Samlet for 5 dage siden"
+              ]
+            }
+          },
+          {
+            "plant": "abcdef00-1234-4567-89ab-000000000008",
+            "stage": "InFlower",
+            "since": "2026-10-23",
+            "pollen": [
+              "abcdef00-1234-4567-89ab-000000000001"
+            ],
+            "titles": {
+              "en": [
+                "Someone"
+              ],
+              "da": [
+                "Someone"
+              ]
+            },
+            "lines": {
+              "en": [
+                "Collected 5 days ago"
+              ],
+              "da": [
+                "Samlet for 5 dage siden"
+              ]
+            }
+          },
+          {
+            "plant": "abcdef00-1234-4567-89ab-000000000010",
+            "stage": "Buds",
+            "since": "2026-10-22",
+            "pollen": [
+              "abcdef00-1234-4567-89ab-000000000001"
+            ],
+            "titles": {
+              "en": [
+                "Someone"
+              ],
+              "da": [
+                "Someone"
+              ]
+            },
+            "lines": {
+              "en": [
+                "Collected 5 days ago"
+              ],
+              "da": [
+                "Samlet for 5 dage siden"
+              ]
+            }
+          },
+          {
+            "plant": "abcdef00-1234-4567-89ab-000000000012",
+            "stage": "InFlower",
+            "since": "2026-09-01",
+            "pollen": [
+              "abcdef00-1234-4567-89ab-000000000001"
+            ],
+            "titles": {
+              "en": [
+                "Someone"
+              ],
+              "da": [
+                "Someone"
+              ]
+            },
+            "lines": {
+              "en": [
+                "Collected 5 days ago"
+              ],
+              "da": [
+                "Samlet for 5 dage siden"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "flowering days: loose dates and stages as stored",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Plant 01",
+              "genus": "Hoya"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Plant 02",
+              "genus": "Hoya"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Plant 03",
+              "genus": "Hoya"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "nickname": "Plant 04",
+              "genus": "Hoya"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "nickname": "Plant 05",
+              "genus": "Hoya"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "nickname": "Plant 06",
+              "genus": "Hoya"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000007",
+              "nickname": "Plant 07",
+              "genus": "Hoya"
+            }
+          ],
+          "problems": [],
+          "floweringMarks": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "on": "2026-11",
+              "stage": "InFlower"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "on": "2026",
+              "stage": "Buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "plantId": "abcdef00-1234-4567-89ab-000000000003",
+              "on": "2026-10-27",
+              "stage": "Buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "plantId": "abcdef00-1234-4567-89ab-000000000003",
+              "on": "2026-10-28",
+              "stage": "1"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "plantId": "abcdef00-1234-4567-89ab-000000000004",
+              "on": "2026-10-27",
+              "stage": "0"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "plantId": "abcdef00-1234-4567-89ab-000000000004",
+              "on": "2026-10-28",
+              "stage": " Buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000007",
+              "plantId": "abcdef00-1234-4567-89ab-000000000005",
+              "on": "2026-10-29",
+              "stage": "buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000008",
+              "plantId": "abcdef00-1234-4567-89ab-000000000006",
+              "on": "2026-10-29",
+              "stage": "InFlower,Buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000009",
+              "plantId": "abcdef00-1234-4567-89ab-000000000007",
+              "on": "2026-10-27",
+              "stage": "Buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "plantId": "abcdef00-1234-4567-89ab-000000000007",
+              "on": "2026-10-28",
+              "stage": "2"
+            }
+          ],
+          "pollen": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "fromName": "Someone",
+              "genus": "Hoya",
+              "collectedOn": "2026-10-27"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "problems": [],
+        "hands": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "en": null,
+            "da": null
+          }
+        ],
+        "flowerMatches": [
+          {
+            "plant": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "InFlower",
+            "since": "2026-11-01",
+            "pollen": [
+              "abcdef00-1234-4567-89ab-000000000001"
+            ],
+            "titles": {
+              "en": [
+                "Someone"
+              ],
+              "da": [
+                "Someone"
+              ]
+            },
+            "lines": {
+              "en": [
+                "Collected 5 days ago"
+              ],
+              "da": [
+                "Samlet for 5 dage siden"
+              ]
+            }
+          },
+          {
+            "plant": "abcdef00-1234-4567-89ab-000000000003",
+            "stage": "InFlower",
+            "since": "2026-10-27",
+            "pollen": [
+              "abcdef00-1234-4567-89ab-000000000001"
+            ],
+            "titles": {
+              "en": [
+                "Someone"
+              ],
+              "da": [
+                "Someone"
+              ]
+            },
+            "lines": {
+              "en": [
+                "Collected 5 days ago"
+              ],
+              "da": [
+                "Samlet for 5 dage siden"
+              ]
+            }
+          },
+          {
+            "plant": "abcdef00-1234-4567-89ab-000000000004",
+            "stage": "Buds",
+            "since": "2026-10-27",
+            "pollen": [
+              "abcdef00-1234-4567-89ab-000000000001"
+            ],
+            "titles": {
+              "en": [
+                "Someone"
+              ],
+              "da": [
+                "Someone"
+              ]
+            },
+            "lines": {
+              "en": [
+                "Collected 5 days ago"
+              ],
+              "da": [
+                "Samlet for 5 dage siden"
+              ]
+            }
+          },
+          {
+            "plant": "abcdef00-1234-4567-89ab-000000000006",
+            "stage": "InFlower",
+            "since": "2026-10-29",
+            "pollen": [
+              "abcdef00-1234-4567-89ab-000000000001"
+            ],
+            "titles": {
+              "en": [
+                "Someone"
+              ],
+              "da": [
+                "Someone"
+              ]
+            },
+            "lines": {
+              "en": [
+                "Collected 5 days ago"
+              ],
+              "da": [
+                "Samlet for 5 dage siden"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "crosses and put offs hide the card",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Plant 01",
+              "genus": "Hoya"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Plant 02",
+              "genus": "Hoya"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Plant 03",
+              "genus": "Hoya"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "nickname": "Plant 04",
+              "genus": "Hoya"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "nickname": "Plant 05",
+              "genus": "Hoya"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "nickname": "Plant 06",
+              "genus": "Hoya"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000007",
+              "nickname": "Plant 07",
+              "genus": "Hoya"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000008",
+              "nickname": "Plant 08",
+              "genus": "Hoya"
+            }
+          ],
+          "problems": [],
+          "floweringMarks": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "on": "2026-10-22",
+              "stage": "Buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "on": "2026-10-22",
+              "stage": "Buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "plantId": "abcdef00-1234-4567-89ab-000000000003",
+              "on": "2026-10-22",
+              "stage": "Buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "plantId": "abcdef00-1234-4567-89ab-000000000004",
+              "on": "2026-10-22",
+              "stage": "Buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "plantId": "abcdef00-1234-4567-89ab-000000000005",
+              "on": "2026-10-22",
+              "stage": "Buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "plantId": "abcdef00-1234-4567-89ab-000000000006",
+              "on": "2026-10-22",
+              "stage": "Buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000007",
+              "plantId": "abcdef00-1234-4567-89ab-000000000007",
+              "on": "2026-10-22",
+              "stage": "Buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000008",
+              "plantId": "abcdef00-1234-4567-89ab-000000000008",
+              "on": "2026-10-22",
+              "stage": "Buds"
+            }
+          ],
+          "pollen": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "fromName": "Someone",
+              "genus": "Hoya",
+              "collectedOn": "2026-10-27"
+            }
+          ],
+          "crosses": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "pollinatedOn": "2026-10-22",
+              "podParentPlantId": "abcdef00-1234-4567-89ab-000000000001"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "pollinatedOn": "2026-10-21",
+              "podParentPlantId": "abcdef00-1234-4567-89ab-000000000002"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "pollinatedOn": "2026-10-23",
+              "podParentPlantId": "abcdef00-1234-4567-89ab-000000000003"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "pollinatedOn": "2026-10-22",
+              "podParentPlantId": "abcdef00-1234-4567-89ab-000000000004",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "pollinatedOn": "2026-10-22"
+            }
+          ],
+          "putOffs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "key": "pollen:abcdef00-1234-4567-89ab-000000000005:2026-10-22",
+              "until": "2026-11-02"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "key": "pollen:abcdef00-1234-4567-89ab-000000000006:2026-10-22",
+              "until": "2026-11-01"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "key": "pollen:abcdef00-1234-4567-89ab-000000000007:2026-10-22",
+              "until": "2026-11-08",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "key": "pollen:abcdef00-1234-4567-89ab-000000000008:2026-10-23",
+              "until": "2026-11-08"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "key": "pollen:abcdef00-1234-4567-89ab-000000000004:2026-10-22",
+              "until": "2027-11-01"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "problems": [],
+        "hands": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "en": null,
+            "da": null
+          }
+        ],
+        "flowerMatches": [
+          {
+            "plant": "abcdef00-1234-4567-89ab-000000000002",
+            "stage": "Buds",
+            "since": "2026-10-22",
+            "pollen": [
+              "abcdef00-1234-4567-89ab-000000000001"
+            ],
+            "titles": {
+              "en": [
+                "Someone"
+              ],
+              "da": [
+                "Someone"
+              ]
+            },
+            "lines": {
+              "en": [
+                "Collected 5 days ago"
+              ],
+              "da": [
+                "Samlet for 5 dage siden"
+              ]
+            }
+          },
+          {
+            "plant": "abcdef00-1234-4567-89ab-000000000006",
+            "stage": "Buds",
+            "since": "2026-10-22",
+            "pollen": [
+              "abcdef00-1234-4567-89ab-000000000001"
+            ],
+            "titles": {
+              "en": [
+                "Someone"
+              ],
+              "da": [
+                "Someone"
+              ]
+            },
+            "lines": {
+              "en": [
+                "Collected 5 days ago"
+              ],
+              "da": [
+                "Samlet for 5 dage siden"
+              ]
+            }
+          },
+          {
+            "plant": "abcdef00-1234-4567-89ab-000000000007",
+            "stage": "Buds",
+            "since": "2026-10-22",
+            "pollen": [
+              "abcdef00-1234-4567-89ab-000000000001"
+            ],
+            "titles": {
+              "en": [
+                "Someone"
+              ],
+              "da": [
+                "Someone"
+              ]
+            },
+            "lines": {
+              "en": [
+                "Collected 5 days ago"
+              ],
+              "da": [
+                "Samlet for 5 dage siden"
+              ]
+            }
+          },
+          {
+            "plant": "abcdef00-1234-4567-89ab-000000000008",
+            "stage": "Buds",
+            "since": "2026-10-22",
+            "pollen": [
+              "abcdef00-1234-4567-89ab-000000000001"
+            ],
+            "titles": {
+              "en": [
+                "Someone"
+              ],
+              "da": [
+                "Someone"
+              ]
+            },
+            "lines": {
+              "en": [
+                "Collected 5 days ago"
+              ],
+              "da": [
+                "Samlet for 5 dage siden"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "plants that are not in the collection",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Here",
+              "genus": "Hoya"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Died",
+              "genus": "Hoya",
+              "status": "Died"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Elsewhere",
+              "genus": "Hoya",
+              "livesElsewhere": true
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "nickname": "Potted",
+              "genus": "Hoya",
+              "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000001"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "nickname": "No genus"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "nickname": "Blank genus",
+              "genus": "  "
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000007",
+              "nickname": "Deleted",
+              "genus": "Hoya",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000008",
+              "nickname": "Sold",
+              "genus": "Hoya",
+              "status": "Sold"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000009",
+              "nickname": "Given",
+              "genus": "Hoya",
+              "status": "GivenAway"
+            }
+          ],
+          "problems": [],
+          "floweringMarks": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "on": "2026-10-22",
+              "stage": "Buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "on": "2026-10-22",
+              "stage": "Buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "plantId": "abcdef00-1234-4567-89ab-000000000003",
+              "on": "2026-10-22",
+              "stage": "Buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "plantId": "abcdef00-1234-4567-89ab-000000000004",
+              "on": "2026-10-22",
+              "stage": "Buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "plantId": "abcdef00-1234-4567-89ab-000000000005",
+              "on": "2026-10-22",
+              "stage": "Buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "plantId": "abcdef00-1234-4567-89ab-000000000006",
+              "on": "2026-10-22",
+              "stage": "Buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000007",
+              "plantId": "abcdef00-1234-4567-89ab-000000000007",
+              "on": "2026-10-22",
+              "stage": "Buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000008",
+              "plantId": "abcdef00-1234-4567-89ab-000000000008",
+              "on": "2026-10-22",
+              "stage": "Buds"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000009",
+              "plantId": "abcdef00-1234-4567-89ab-000000000009",
+              "on": "2026-10-22",
+              "stage": "Buds"
+            }
+          ],
+          "pollen": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "fromName": "Someone",
+              "genus": "Hoya",
+              "collectedOn": "2026-10-27"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "problems": [],
+        "hands": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "en": null,
+            "da": null
+          }
+        ],
+        "flowerMatches": [
+          {
+            "plant": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "Buds",
+            "since": "2026-10-22",
+            "pollen": [
+              "abcdef00-1234-4567-89ab-000000000001"
+            ],
+            "titles": {
+              "en": [
+                "Someone"
+              ],
+              "da": [
+                "Someone"
+              ]
+            },
+            "lines": {
+              "en": [
+                "Collected 5 days ago"
+              ],
+              "da": [
+                "Samlet for 5 dage siden"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "who the pollen came from",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Flowering",
+              "genus": "Hoya"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "genus": "Hoya"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Gone",
+              "genus": "Hoya",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "nickname": "Late donor",
+              "genus": "Hoya",
+              "status": "Died"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "nickname": "Other genus donor"
+            }
+          ],
+          "problems": [],
+          "floweringMarks": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "on": "2026-10-30",
+              "stage": "InFlower"
+            }
+          ],
+          "pollen": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "fromPlantId": "abcdef00-1234-4567-89ab-000000000002",
+              "fromName": "Kept name",
+              "collectedOn": "2026-10-31"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "fromPlantId": "abcdef00-1234-4567-89ab-000000000003",
+              "genus": "Hoya",
+              "collectedOn": "2026-10-30"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "fromPlantId": "abcdef00-1234-4567-89ab-000000000003",
+              "fromName": "Kept beside id",
+              "genus": "Hoya",
+              "collectedOn": "2026-10-29"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "fromName": "   ",
+              "genus": "Hoya",
+              "collectedOn": "2026-10-28"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "fromName": "  Typed with space \t",
+              "genus": "Hoya",
+              "collectedOn": "2026-10-27"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "fromPlantId": "abcdef00-1234-4567-89ab-000000000004",
+              "collectedOn": "2026-10-26"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000007",
+              "fromPlantId": "abcdef00-1234-4567-89ab-000000000005",
+              "collectedOn": "2026-10-25"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000008",
+              "fromName": "No genus",
+              "collectedOn": "2026-10-24"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000009",
+              "fromName": "Empty genus",
+              "genus": "",
+              "collectedOn": "2026-10-23"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "fromPlantId": "abcdef00-1234-4567-89ab-000000000005",
+              "fromName": "Empty genus, plant has one",
+              "genus": "",
+              "collectedOn": "2026-10-22"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "genus": "Hoya",
+              "collectedOn": "2026-10-21"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "problems": [],
+        "hands": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "en": null,
+            "da": null
+          }
+        ],
+        "flowerMatches": [
+          {
+            "plant": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "InFlower",
+            "since": "2026-10-30",
+            "pollen": [
+              "abcdef00-1234-4567-89ab-000000000001",
+              "abcdef00-1234-4567-89ab-000000000002",
+              "abcdef00-1234-4567-89ab-000000000003",
+              "abcdef00-1234-4567-89ab-000000000004",
+              "abcdef00-1234-4567-89ab-000000000005",
+              "abcdef00-1234-4567-89ab-000000000006",
+              "abcdef00-1234-4567-89ab-000000000011"
+            ],
+            "titles": {
+              "en": [
+                "Hoya",
+                "a plant you no longer have",
+                "Kept beside id",
+                "a plant you no longer have",
+                "Typed with space",
+                "Late donor",
+                "a plant you no longer have"
+              ],
+              "da": [
+                "Hoya",
+                "en plante du ikke har mere",
+                "Kept beside id",
+                "en plante du ikke har mere",
+                "Typed with space",
+                "Late donor",
+                "en plante du ikke har mere"
+              ]
+            },
+            "lines": {
+              "en": [
+                "Collected 1 day ago",
+                "Collected 2 days ago",
+                "Collected 3 days ago",
+                "Collected 4 days ago",
+                "Collected 5 days ago",
+                "Collected 6 days ago",
+                "Collected 11 days ago"
+              ],
+              "da": [
+                "Samlet for 1 dag siden",
+                "Samlet for 2 dage siden",
+                "Samlet for 3 dage siden",
+                "Samlet for 4 dage siden",
+                "Samlet for 5 dage siden",
+                "Samlet for 6 dage siden",
+                "Samlet for 11 dage siden"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "how long ago pollen was collected",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Flowering",
+              "genus": "Hoya"
+            }
+          ],
+          "problems": [],
+          "floweringMarks": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "on": "2026-10-31",
+              "stage": "Buds"
+            }
+          ],
+          "pollen": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "fromName": "From 0 days",
+              "genus": "Hoya",
+              "collectedOn": "2026-11-01",
+              "keptIn": "Freezer"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "fromName": "From 1 days",
+              "genus": "Hoya",
+              "collectedOn": "2026-10-31",
+              "keptIn": "Fridge"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "fromName": "From 2 days",
+              "genus": "Hoya",
+              "collectedOn": "2026-10-30",
+              "keptIn": "Room"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "fromName": "From 13 days",
+              "genus": "Hoya",
+              "collectedOn": "2026-10-19",
+              "keptIn": "Cellar"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "fromName": "From 14 days",
+              "genus": "Hoya",
+              "collectedOn": "2026-10-18",
+              "keptIn": "Freezer"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "fromName": "From 15 days",
+              "genus": "Hoya",
+              "collectedOn": "2026-10-17",
+              "keptIn": "Fridge"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000007",
+              "fromName": "From 20 days",
+              "genus": "Hoya",
+              "collectedOn": "2026-10-12",
+              "keptIn": "Room"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000008",
+              "fromName": "From 21 days",
+              "genus": "Hoya",
+              "collectedOn": "2026-10-11",
+              "keptIn": "Cellar"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000009",
+              "fromName": "From 28 days",
+              "genus": "Hoya",
+              "collectedOn": "2026-10-04",
+              "keptIn": "Freezer"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "fromName": "From 41 days",
+              "genus": "Hoya",
+              "collectedOn": "2026-09-21",
+              "keptIn": "Fridge"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "fromName": "From 55 days",
+              "genus": "Hoya",
+              "collectedOn": "2026-09-07",
+              "keptIn": "Room"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "fromName": "From 59 days",
+              "genus": "Hoya",
+              "collectedOn": "2026-09-03",
+              "keptIn": "Cellar"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000013",
+              "fromName": "From 60 days",
+              "genus": "Hoya",
+              "collectedOn": "2026-09-02",
+              "keptIn": "Freezer"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000014",
+              "fromName": "From 61 days",
+              "genus": "Hoya",
+              "collectedOn": "2026-09-01",
+              "keptIn": "Fridge"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000015",
+              "fromName": "From 75 days",
+              "genus": "Hoya",
+              "collectedOn": "2026-08-18",
+              "keptIn": "Room"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000016",
+              "fromName": "From 90 days",
+              "genus": "Hoya",
+              "collectedOn": "2026-08-03",
+              "keptIn": "Cellar"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000017",
+              "fromName": "From 91 days",
+              "genus": "Hoya",
+              "collectedOn": "2026-08-02",
+              "keptIn": "Freezer"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000018",
+              "fromName": "From 100 days",
+              "genus": "Hoya",
+              "collectedOn": "2026-07-24",
+              "keptIn": "Fridge"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000019",
+              "fromName": "From 152 days",
+              "genus": "Hoya",
+              "collectedOn": "2026-06-02",
+              "keptIn": "Room"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "fromName": "From 365 days",
+              "genus": "Hoya",
+              "collectedOn": "2025-11-01",
+              "keptIn": "Cellar"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "fromName": "From 700 days",
+              "genus": "Hoya",
+              "collectedOn": "2024-12-01",
+              "keptIn": "Freezer"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "fromName": "From 729 days",
+              "genus": "Hoya",
+              "collectedOn": "2024-11-02",
+              "keptIn": "Fridge"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000023",
+              "fromName": "From 730 days",
+              "genus": "Hoya",
+              "collectedOn": "2024-11-01",
+              "keptIn": "Room"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000024",
+              "fromName": "From 731 days",
+              "genus": "Hoya",
+              "collectedOn": "2024-10-31",
+              "keptIn": "Cellar"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000025",
+              "fromName": "From 1000 days",
+              "genus": "Hoya",
+              "collectedOn": "2024-02-05",
+              "keptIn": "Freezer"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000026",
+              "fromName": "From 4000 days",
+              "genus": "Hoya",
+              "collectedOn": "2015-11-19",
+              "keptIn": "Fridge"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000027",
+              "fromName": "In the future",
+              "genus": "Hoya",
+              "collectedOn": "2026-11-04"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000028",
+              "fromName": "Without a day",
+              "genus": "Hoya"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "problems": [],
+        "hands": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "en": null,
+            "da": null
+          }
+        ],
+        "flowerMatches": [
+          {
+            "plant": "abcdef00-1234-4567-89ab-000000000001",
+            "stage": "Buds",
+            "since": "2026-10-31",
+            "pollen": [
+              "abcdef00-1234-4567-89ab-000000000027",
+              "abcdef00-1234-4567-89ab-000000000001",
+              "abcdef00-1234-4567-89ab-000000000002",
+              "abcdef00-1234-4567-89ab-000000000003",
+              "abcdef00-1234-4567-89ab-000000000004",
+              "abcdef00-1234-4567-89ab-000000000005",
+              "abcdef00-1234-4567-89ab-000000000006",
+              "abcdef00-1234-4567-89ab-000000000007",
+              "abcdef00-1234-4567-89ab-000000000008",
+              "abcdef00-1234-4567-89ab-000000000009",
+              "abcdef00-1234-4567-89ab-000000000010",
+              "abcdef00-1234-4567-89ab-000000000011",
+              "abcdef00-1234-4567-89ab-000000000012",
+              "abcdef00-1234-4567-89ab-000000000013",
+              "abcdef00-1234-4567-89ab-000000000014",
+              "abcdef00-1234-4567-89ab-000000000015",
+              "abcdef00-1234-4567-89ab-000000000016",
+              "abcdef00-1234-4567-89ab-000000000017",
+              "abcdef00-1234-4567-89ab-000000000018",
+              "abcdef00-1234-4567-89ab-000000000019",
+              "abcdef00-1234-4567-89ab-000000000020",
+              "abcdef00-1234-4567-89ab-000000000021",
+              "abcdef00-1234-4567-89ab-000000000022",
+              "abcdef00-1234-4567-89ab-000000000023",
+              "abcdef00-1234-4567-89ab-000000000024",
+              "abcdef00-1234-4567-89ab-000000000025",
+              "abcdef00-1234-4567-89ab-000000000026",
+              "abcdef00-1234-4567-89ab-000000000028"
+            ],
+            "titles": {
+              "en": [
+                "In the future",
+                "From 0 days",
+                "From 1 days",
+                "From 2 days",
+                "From 13 days",
+                "From 14 days",
+                "From 15 days",
+                "From 20 days",
+                "From 21 days",
+                "From 28 days",
+                "From 41 days",
+                "From 55 days",
+                "From 59 days",
+                "From 60 days",
+                "From 61 days",
+                "From 75 days",
+                "From 90 days",
+                "From 91 days",
+                "From 100 days",
+                "From 152 days",
+                "From 365 days",
+                "From 700 days",
+                "From 729 days",
+                "From 730 days",
+                "From 731 days",
+                "From 1000 days",
+                "From 4000 days",
+                "Without a day"
+              ],
+              "da": [
+                "In the future",
+                "From 0 days",
+                "From 1 days",
+                "From 2 days",
+                "From 13 days",
+                "From 14 days",
+                "From 15 days",
+                "From 20 days",
+                "From 21 days",
+                "From 28 days",
+                "From 41 days",
+                "From 55 days",
+                "From 59 days",
+                "From 60 days",
+                "From 61 days",
+                "From 75 days",
+                "From 90 days",
+                "From 91 days",
+                "From 100 days",
+                "From 152 days",
+                "From 365 days",
+                "From 700 days",
+                "From 729 days",
+                "From 730 days",
+                "From 731 days",
+                "From 1000 days",
+                "From 4000 days",
+                "Without a day"
+              ]
+            },
+            "lines": {
+              "en": [
+                "Collected today",
+                "Collected today · freezer",
+                "Collected 1 day ago · fridge",
+                "Collected 2 days ago · room temperature",
+                "Collected 13 days ago",
+                "Collected 14 days ago · freezer",
+                "Collected 2 weeks ago · fridge",
+                "Collected 2 weeks ago · room temperature",
+                "Collected 3 weeks ago",
+                "Collected 4 weeks ago · freezer",
+                "Collected 5 weeks ago · fridge",
+                "Collected 7 weeks ago · room temperature",
+                "Collected 8 weeks ago",
+                "Collected 2 months ago · freezer",
+                "Collected 2 months ago · fridge",
+                "Collected 2 months ago · room temperature",
+                "Collected 3 months ago",
+                "Collected 3 months ago · freezer",
+                "Collected 3 months ago · fridge",
+                "Collected 5 months ago · room temperature",
+                "Collected 12 months ago",
+                "Collected 23 months ago · freezer",
+                "Collected 2 years ago · fridge",
+                "Collected 2 years ago · room temperature",
+                "Collected 2 years ago",
+                "Collected 2 years ago · freezer",
+                "Collected 11 years ago · fridge",
+                "Collected 2028 years ago"
+              ],
+              "da": [
+                "Samlet i dag",
+                "Samlet i dag · fryser",
+                "Samlet for 1 dag siden · køleskab",
+                "Samlet for 2 dage siden · stuetemperatur",
+                "Samlet for 13 dage siden",
+                "Samlet for 14 dage siden · fryser",
+                "Samlet for 2 uger siden · køleskab",
+                "Samlet for 2 uger siden · stuetemperatur",
+                "Samlet for 3 uger siden",
+                "Samlet for 4 uger siden · fryser",
+                "Samlet for 5 uger siden · køleskab",
+                "Samlet for 7 uger siden · stuetemperatur",
+                "Samlet for 8 uger siden",
+                "Samlet for 2 måneder siden · fryser",
+                "Samlet for 2 måneder siden · køleskab",
+                "Samlet for 2 måneder siden · stuetemperatur",
+                "Samlet for 3 måneder siden",
+                "Samlet for 3 måneder siden · fryser",
+                "Samlet for 3 måneder siden · køleskab",
+                "Samlet for 5 måneder siden · stuetemperatur",
+                "Samlet for 12 måneder siden",
+                "Samlet for 23 måneder siden · fryser",
+                "Samlet for 2 år siden · køleskab",
+                "Samlet for 2 år siden · stuetemperatur",
+                "Samlet for 2 år siden",
+                "Samlet for 2 år siden · fryser",
+                "Samlet for 11 år siden · køleskab",
+                "Samlet for 2028 år siden"
+              ]
+            }
           }
         ]
       }
@@ -2042,7 +4462,8 @@
             "daysLasted": 10
           }
         ],
-        "hands": []
+        "hands": [],
+        "flowerMatches": []
       }
     },
     {
@@ -2445,7 +4866,8 @@
             "daysLasted": 10
           }
         ],
-        "hands": []
+        "hands": [],
+        "flowerMatches": []
       }
     },
     {
@@ -2848,7 +5270,8 @@
             "daysLasted": 10
           }
         ],
-        "hands": []
+        "hands": [],
+        "flowerMatches": []
       }
     },
     {
@@ -3251,7 +5674,8 @@
             "daysLasted": 10
           }
         ],
-        "hands": []
+        "hands": [],
+        "flowerMatches": []
       }
     },
     {
@@ -3350,7 +5774,8 @@
             "daysLasted": 10
           }
         ],
-        "hands": []
+        "hands": [],
+        "flowerMatches": []
       }
     }
   ]

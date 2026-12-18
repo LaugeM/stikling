@@ -1,17 +1,112 @@
 using System.Globalization;
 using System.Text.Json;
+using System.Text.Json.Serialization;
+using Stikling.Core.Crosses;
+using Stikling.Core.Flowering;
 using Stikling.Core.Models;
 using Stikling.Core.Plants;
 using Stikling.Core.Problems;
+using Stikling.Core.Today;
 
 namespace Stikling.Core.Tests.GoldenVectors;
 
 public partial class GoldenVectors
 {
-    private sealed record ExtrasCollection(JsonElement Settings, JsonElement[] Plants, JsonElement[] Problems);
+    // The stores added later are left out of the file when a case has none of them
+    private sealed record ExtrasCollection(JsonElement Settings, JsonElement[] Plants, JsonElement[] Problems)
+    {
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public JsonElement[]? FloweringMarks { get; init; }
 
-    private static ExtrasCollection Extras(JsonElement[]? problems = null, JsonElement[]? plants = null) =>
-        new(Json(new { id = UserSettings.SettingsId }), plants ?? [], problems ?? []);
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public JsonElement[]? Pollen { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public JsonElement[]? Crosses { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public JsonElement[]? PutOffs { get; init; }
+    }
+
+    private static ExtrasCollection Extras(JsonElement[]? problems = null, JsonElement[]? plants = null,
+        JsonElement[]? marks = null, JsonElement[]? pollen = null, JsonElement[]? crosses = null, JsonElement[]? putOffs = null) =>
+        new(Json(new { id = UserSettings.SettingsId }), plants ?? [], problems ?? [])
+        {
+            FloweringMarks = marks, Pollen = pollen, Crosses = crosses, PutOffs = putOffs
+        };
+
+    private static JsonElement Bloomer(int n, string? genus, string? nickname = null, string? status = null,
+        bool deleted = false, bool elsewhere = false, int? pottedWith = null)
+    {
+        var record = new Dictionary<string, object?> { ["id"] = Id(n) };
+        if (nickname is not null)
+            record["nickname"] = nickname;
+        if (genus is not null)
+            record["genus"] = genus;
+        if (status is not null)
+            record["status"] = status;
+        if (elsewhere)
+            record["livesElsewhere"] = true;
+        if (pottedWith is { } host)
+            record["pottedWithPlantId"] = Id(host);
+        if (deleted)
+            record["deletedAt"] = Now;
+        return Json(record);
+    }
+
+    // A mark for plant n. The day it is for is told as the text it is stored as
+    private static JsonElement Mark(int n, int plant, string? stage, string on, int? made = null, bool deleted = false)
+    {
+        var record = new Dictionary<string, object?> { ["id"] = Id(n), ["plantId"] = Id(plant), ["on"] = on };
+        if (stage is not null)
+            record["stage"] = stage;
+        if (made is { } minutes)
+            record["createdAt"] = Now.AddMinutes(minutes);
+        if (deleted)
+            record["deletedAt"] = Now;
+        return Json(record);
+    }
+
+    private static string Ago(int days) => Today.AddDays(-days).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    private static JsonElement PollenOf(int n, int? fromPlant, string? fromName, string? genus, int? collectedAgo,
+        string? keptIn = null, int? usedUpAgo = null, bool deleted = false)
+    {
+        var record = new Dictionary<string, object?> { ["id"] = Id(n) };
+        if (fromPlant is { } plant)
+            record["fromPlantId"] = Id(plant);
+        if (fromName is not null)
+            record["fromName"] = fromName;
+        if (genus is not null)
+            record["genus"] = genus;
+        if (collectedAgo is { } collected)
+            record["collectedOn"] = Today.AddDays(-collected);
+        if (keptIn is not null)
+            record["keptIn"] = keptIn;
+        if (usedUpAgo is { } used)
+            record["usedUpOn"] = Today.AddDays(-used);
+        if (deleted)
+            record["deletedAt"] = Now;
+        return Json(record);
+    }
+
+    private static JsonElement Crossed(int n, int? pod, int ago, bool deleted = false)
+    {
+        var record = new Dictionary<string, object?> { ["id"] = Id(n), ["pollinatedOn"] = Today.AddDays(-ago) };
+        if (pod is { } plant)
+            record["podParentPlantId"] = Id(plant);
+        if (deleted)
+            record["deletedAt"] = Now;
+        return Json(record);
+    }
+
+    private static JsonElement PutOffUntil(int n, string key, int daysAhead, bool deleted = false)
+    {
+        var record = new Dictionary<string, object?> { ["id"] = Id(n), ["key"] = key, ["until"] = Today.AddDays(daysAhead) };
+        if (deleted)
+            record["deletedAt"] = Now;
+        return Json(record);
+    }
 
     private static JsonElement Hands(int n, string?[]? marks, bool deleted = false)
     {
@@ -164,9 +259,96 @@ public partial class GoldenVectors
             Hands(7, ["\U00010400\U00010427"]),
             Hands(8, ["\u00df\u017f\u00b5\u0149\u01f0\u1e96"])]));
         yield return ("lower case by block", Extras(plants: [.. LetterBlocks.Select((b, i) => Hands(i + 1, [Letters(b.From, b.To)]))]));
+        yield return ("pollen offered to flowering plants", Extras(
+            plants: [Bloomer(1, "Hoya", "Alpha"), Bloomer(2, "hoya", "Beta"), Bloomer(3, "Hoya", "Gamma"), Bloomer(4, "Ficus", "Delta"),
+                Bloomer(5, "Hoya", "Donor"), Bloomer(6, "Hoya", "Quiet")],
+            marks: [Mark(1, 1, "Buds", Ago(10)), Mark(2, 2, "InFlower", Ago(3)), Mark(3, 3, "Buds", Ago(20)),
+                Mark(4, 3, "InFlower", Ago(15)), Mark(5, 3, "Done", Ago(2)), Mark(6, 4, "Buds", Ago(5)), Mark(7, 5, "InFlower", Ago(1))],
+            pollen: [PollenOf(1, null, "Typed donor", "Hoya", 20, "Freezer"), PollenOf(2, 5, null, null, 40, "Fridge"),
+                PollenOf(3, null, "Cellar", " HOYA ", 3, "Room"), PollenOf(4, null, "Spent", "Hoya", 30, usedUpAgo: 1),
+                PollenOf(5, 1, null, "Hoya", 8), PollenOf(6, null, "Removed", "Hoya", 2, deleted: true)]));
+        yield return ("names put the matches in order", Extras(
+            plants: [Bloomer(1, "Hoya", "beta"), Bloomer(2, "Hoya", "Alpha"), Bloomer(3, "Hoya", "alpha"), Bloomer(4, "Hoya", "Zulu"),
+                Bloomer(5, "Hoya"), Bloomer(6, "Hoya", "  Mid ")],
+            marks: [.. Enumerable.Range(1, 6).Select(n => Mark(n, n, "Buds", Ago(n)))],
+            pollen: [PollenOf(1, null, "Someone", "Hoya", 5)]));
+        yield return ("how a flowering is worked out", Extras(
+            plants: [.. Enumerable.Range(1, 12).Select(n => Bloomer(n, "Hoya", $"Plant {n:00}"))],
+            marks: [
+                Mark(1, 1, "Buds", Ago(121)), Mark(2, 1, "InFlower", Ago(120)),
+                Mark(3, 2, "Buds", Ago(121)),
+                Mark(4, 3, "Buds", Ago(400)), Mark(5, 3, "InFlower", Ago(399)),
+                Mark(6, 4, "Buds", Ago(366)), Mark(7, 4, "Buds", Ago(10)),
+                Mark(8, 5, "Done", Ago(30)), Mark(9, 5, "Buds", Ago(10)),
+                Mark(10, 6, "Buds", Ago(60)), Mark(11, 6, "Buds", Ago(50)), Mark(12, 6, "Buds", Ago(40)),
+                Mark(13, 7, "Buds", Ago(60)), Mark(14, 7, "InFlower", Ago(50)), Mark(15, 7, "Buds", Ago(40)),
+                Mark(16, 8, "InFlower", Ago(9), made: 2), Mark(17, 8, "Buds", Ago(9), made: 1),
+                Mark(18, 9, "Buds", Ago(30)), Mark(19, 9, "Done", Ago(20)), Mark(20, 9, "Done", Ago(20), made: 5),
+                Mark(21, 10, "Buds", Ago(10)), Mark(22, 10, "Sparkling", Ago(5)), Mark(23, 10, null, Ago(4)),
+                Mark(24, 11, "Buds", Ago(10), deleted: true), Mark(25, 11, "Done", Ago(1), deleted: true),
+                Mark(26, 12, "Buds", Today.AddMonths(-2).ToString("yyyy-MM", CultureInfo.InvariantCulture)),
+                Mark(27, 12, "InFlower", Today.AddMonths(-1).ToString("yyyy-MM", CultureInfo.InvariantCulture))],
+            pollen: [PollenOf(1, null, "Someone", "Hoya", 5)]));
+        yield return ("flowering days: loose dates and stages as stored", Extras(
+            plants: [.. Enumerable.Range(1, 7).Select(n => Bloomer(n, "Hoya", $"Plant {n:00}"))],
+            marks: [
+                Mark(1, 1, "InFlower", Today.ToString("yyyy-MM", CultureInfo.InvariantCulture)),
+                Mark(2, 2, "Buds", Today.ToString("yyyy", CultureInfo.InvariantCulture)),
+                Mark(3, 3, "Buds", Ago(5)), Mark(4, 3, "1", Ago(4)),
+                Mark(5, 4, "0", Ago(5)), Mark(6, 4, " Buds", Ago(4)),
+                Mark(7, 5, "buds", Ago(3)),
+                Mark(8, 6, "InFlower,Buds", Ago(3)),
+                Mark(9, 7, "Buds", Ago(5)), Mark(10, 7, "2", Ago(4))],
+            pollen: [PollenOf(1, null, "Someone", "Hoya", 5)]));
+        yield return ("crosses and put offs hide the card", Extras(
+            plants: [Bloomer(1, "Hoya", "Plant 01"), Bloomer(2, "Hoya", "Plant 02"), Bloomer(3, "Hoya", "Plant 03"),
+                Bloomer(4, "Hoya", "Plant 04"), Bloomer(5, "Hoya", "Plant 05"), Bloomer(6, "Hoya", "Plant 06"),
+                Bloomer(7, "Hoya", "Plant 07"), Bloomer(8, "Hoya", "Plant 08")],
+            marks: [.. Enumerable.Range(1, 8).Select(n => Mark(n, n, "Buds", Ago(10)))],
+            pollen: [PollenOf(1, null, "Someone", "Hoya", 5)],
+            crosses: [Crossed(1, 1, 10), Crossed(2, 2, 11), Crossed(3, 3, 9), Crossed(4, 4, 10, deleted: true), Crossed(5, null, 10)],
+            putOffs: [PutOffUntil(1, PutOffs.Pollen(Id(5), Today.AddDays(-10)), 1),
+                PutOffUntil(2, PutOffs.Pollen(Id(6), Today.AddDays(-10)), 0),
+                PutOffUntil(3, PutOffs.Pollen(Id(7), Today.AddDays(-10)), 7, deleted: true),
+                PutOffUntil(4, PutOffs.Pollen(Id(8), Today.AddDays(-9)), 7),
+                PutOffUntil(5, PutOffs.Pollen(Id(4), Today.AddDays(-10)), 365)]));
+        yield return ("plants that are not in the collection", Extras(
+            plants: [Bloomer(1, "Hoya", "Here"), Bloomer(2, "Hoya", "Died", status: "Died"), Bloomer(3, "Hoya", "Elsewhere", elsewhere: true),
+                Bloomer(4, "Hoya", "Potted", pottedWith: 1), Bloomer(5, null, "No genus"), Bloomer(6, "  ", "Blank genus"),
+                Bloomer(7, "Hoya", "Deleted", deleted: true), Bloomer(8, "Hoya", "Sold", status: "Sold"), Bloomer(9, "Hoya", "Given", status: "GivenAway")],
+            marks: [.. Enumerable.Range(1, 9).Select(n => Mark(n, n, "Buds", Ago(10)))],
+            pollen: [PollenOf(1, null, "Someone", "Hoya", 5)]));
+        yield return ("who the pollen came from", Extras(
+            plants: [Bloomer(1, "Hoya", "Flowering"), Bloomer(2, "Hoya"), Bloomer(3, "Hoya", "Gone", deleted: true),
+                Bloomer(4, "Hoya", "Late donor", status: "Died"), Bloomer(5, null, "Other genus donor")],
+            marks: [Mark(1, 1, "InFlower", Ago(2))],
+            pollen: [PollenOf(1, 2, "Kept name", null, 1), PollenOf(2, 3, null, "Hoya", 2), PollenOf(3, 3, "Kept beside id", "Hoya", 3),
+                PollenOf(4, null, "   ", "Hoya", 4), PollenOf(5, null, "  Typed with space \t", "Hoya", 5),
+                PollenOf(6, 4, null, null, 6), PollenOf(7, 5, null, null, 7), PollenOf(8, null, "No genus", null, 8),
+                PollenOf(9, null, "Empty genus", "", 9), PollenOf(10, 5, "Empty genus, plant has one", "", 10),
+                PollenOf(11, null, null, "Hoya", 11)]));
+        yield return ("how long ago pollen was collected", Extras(
+            plants: [Bloomer(1, "Hoya", "Flowering")],
+            marks: [Mark(1, 1, "Buds", Ago(1))],
+            pollen: [.. new[] { 0, 1, 2, 13, 14, 15, 20, 21, 28, 41, 55, 59, 60, 61, 75, 90, 91, 100, 152, 365, 700, 729, 730, 731, 1000, 4000 }
+                .Select((ago, i) => PollenOf(i + 1, null, $"From {ago} days", "Hoya", ago, (i % 4) switch { 0 => "Freezer", 1 => "Fridge", 2 => "Room", _ => "Cellar" })),
+                PollenOf(27, null, "In the future", "Hoya", -3), PollenOf(28, null, "Without a day", "Hoya", null)]));
         // Fifty or so at a time keeps each case readable
         foreach (var (chunk, texts) in SignTexts.Chunk(24).Select((texts, i) => (i + 1, texts)))
             yield return ($"spellings {chunk}", Extras([.. texts.Select((text, i) => Trouble(i + 1, [text]))]));
+    }
+
+    // As the page does: the pollen store resolves each parent, and the plants are the ones not deleted
+    private static IReadOnlyList<FlowerMatch> FlowerMatches(ExtrasCollection collection, IReadOnlyList<Plant> plants)
+    {
+        var byId = plants.ToDictionary(p => p.Id);
+        var pollen = (collection.Pollen ?? []).Select(Read<Pollen>).Where(p => !p.IsDeleted)
+            .OrderBy(p => p.IsUsedUp).ThenByDescending(p => p.CollectedOn)
+            .Select(p => new PollenView(p, ParentRef.Of(p.FromPlantId, p.FromName, byId))).ToList();
+        var marks = (collection.FloweringMarks ?? []).Select(Read<FloweringMark>).Where(m => !m.IsDeleted).ToList();
+        var crosses = (collection.Crosses ?? []).Select(Read<Cross>).Where(c => !c.IsDeleted).ToList();
+        var putOffs = PutOffs.From((collection.PutOffs ?? []).Select(Read<PutOff>), Today);
+        return PollenMatches.For(plants, marks, pollen, putOffs, Today, crosses);
     }
 
     [Fact]
@@ -180,6 +362,8 @@ public partial class GoldenVectors
             var ids = problems.Select(p => p.Id).ToList();
             var signs = ids.ToDictionary(id => id, id => new Dictionary<string, string>());
             var hands = plants.ToDictionary(p => p.Id, p => new Dictionary<string, string?>());
+            var matches = FlowerMatches(collection, plants);
+            var matchTexts = matches.ToDictionary(m => m.Plant.Id, m => new Dictionary<string, (string[] Titles, string[] Lines)>());
             foreach (var language in new[] { "en", "da" })
             {
                 CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(language);
@@ -188,6 +372,11 @@ public partial class GoldenVectors
                     signs[problem.Id][language] = ProblemText.Signs(problem.KnownSigns);
                 foreach (var plant in plants)
                     hands[plant.Id][language] = NeedsAHand.Line(plant);
+                var byId = plants.ToDictionary(p => p.Id);
+                foreach (var match in matches)
+                    matchTexts[match.Plant.Id][language] = (
+                        [.. match.Pollen.Select(p => ParentRef.Of(p.Pollen.FromPlantId, p.Pollen.FromName, byId).Name)],
+                        [.. match.Pollen.Select(p => PollenService.Line(p.Pollen, Today))]);
             }
             CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
             CultureInfo.CurrentUICulture = CultureInfo.InvariantCulture;
@@ -197,9 +386,18 @@ public partial class GoldenVectors
                 {
                     id = p.Id, signs = signs[p.Id], daysLasted = ProblemText.DaysLasted(p, Today)
                 }),
-                hands = plants.Select(p => new { id = p.Id, en = hands[p.Id]["en"], da = hands[p.Id]["da"] })
+                hands = plants.Select(p => new { id = p.Id, en = hands[p.Id]["en"], da = hands[p.Id]["da"] }),
+                flowerMatches = matches.Select(m => new
+                {
+                    plant = m.Plant.Id,
+                    stage = m.Stage,
+                    since = m.Since,
+                    pollen = m.Pollen.Select(p => p.Pollen.Id),
+                    titles = new { en = matchTexts[m.Plant.Id]["en"].Titles, da = matchTexts[m.Plant.Id]["da"].Titles },
+                    lines = new { en = matchTexts[m.Plant.Id]["en"].Lines, da = matchTexts[m.Plant.Id]["da"].Lines }
+                })
             }));
         }
-        Check("today-extras.json", "Problem signs and days lasted, and the needs-a-hand line, read from each collection.", cases);
+        Check("today-extras.json", "Problem signs and days lasted, the needs-a-hand line, and the pollen offered to plants in flower, read from each collection.", cases);
     }
 }

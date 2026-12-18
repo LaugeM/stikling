@@ -24,6 +24,8 @@ enum class Pest { SpiderMites, Thrips, FungusGnats, Mealybugs, Scale, Aphids, Wh
 enum class PestScope { Everywhere, Room, PickedPlants }
 enum class PestCaseStatus { Active, Monitoring, Resolved }
 enum class PestTreatmentKind { Treated, Checked, TrapCount }
+enum class FloweringStage { Buds, InFlower, Done }
+enum class PollenStorage { Freezer, Fridge, Room }
 
 @Serializable
 data class Plant(
@@ -292,43 +294,7 @@ enum class ProblemSign {
     PaleLeaves, PaleNewGrowth, LostVariegation, Speckled, Sticky, Curled, Other;
 
     companion object {
-        /**
-         * What `Enum.TryParse<ProblemSign>` followed by `Enum.IsDefined` accepts in Core: a name (case
-         * sensitive), a whole number, or several names joined by commas, which combine their numbers bit by bit.
-         * Surrounding spaces are allowed.
-         */
-        internal fun parse(text: String): ProblemSign? {
-            val value = DotNetText.trimStart(text)
-            val first = value.firstOrNull() ?: return null
-            val number = if (first in '0'..'9' || first == '-' || first == '+') parseNumber(value) else parseNames(value)
-            return number?.let { entries.getOrNull(it) }
-        }
-
-        // Like int.Parse with a leading sign. Spaces and line breaks may follow, then only NULs.
-        private fun parseNumber(value: String): Int? {
-            var i = 0
-            val negative = value[0] == '-'
-            if (value[0] == '-' || value[0] == '+') i++
-            val start = i
-            while (i < value.length && value[i] in '0'..'9') i++
-            if (i == start) return null
-            val digits = value.substring(start, i).trimStart('0')
-            while (i < value.length && (value[i] == ' ' || value[i] in '\t'..'\r')) i++
-            if (value.substring(i).any { it != '\u0000' }) return null
-            // Only 0 to 16 can name a sign, so anything longer, or negative, is not one
-            if (digits.length > 2) return null
-            val number = digits.toIntOrNull() ?: 0
-            return if (negative && number != 0) null else number
-        }
-
-        private fun parseNames(value: String): Int? {
-            var number = 0
-            for (token in value.split(',')) {
-                val sign = entries.firstOrNull { it.name == DotNetText.trim(token) } ?: return null
-                number = number or sign.ordinal
-            }
-            return number
-        }
+        internal fun parse(text: String): ProblemSign? = DotNetEnum.parse(text, entries)
     }
 }
 
@@ -451,3 +417,50 @@ data class PlanStep(
     val recipeId: String? = null,
     val notes: String? = null,
 )
+
+/** A plant reached a stage of flowering on a day. A mark with a stage from a newer version has none. */
+@Serializable
+data class FloweringMark(
+    val id: String,
+    val plantId: String = EMPTY_ID,
+    @Serializable(with = StageReader::class)
+    val stage: FloweringStage? = null,
+    val on: LooseDate = LooseDate("0001"),
+    val createdAt: Instant = MIN_INSTANT,
+    val updatedAt: Instant = MIN_INSTANT,
+    val deletedAt: Instant? = null,
+) {
+    val isDeleted get() = deletedAt != null
+}
+
+/** Pollen kept for a cross. */
+@Serializable
+data class Pollen(
+    val id: String,
+    val fromPlantId: String? = null,
+    val fromName: String? = null,
+    val genus: String? = null,
+    val collectedOn: LocalDate = MIN_DAY,
+    @Serializable(with = StorageReader::class)
+    val keptIn: PollenStorage? = null,
+    val usedUpOn: LocalDate? = null,
+    val createdAt: Instant = MIN_INSTANT,
+    val updatedAt: Instant = MIN_INSTANT,
+    val deletedAt: Instant? = null,
+) {
+    val isDeleted get() = deletedAt != null
+    val isUsedUp get() = usedUpOn != null
+}
+
+/** A pollination. Only what Today needs: the plant the pod grew on and the day. */
+@Serializable
+data class Cross(
+    val id: String,
+    val podParentPlantId: String? = null,
+    val pollinatedOn: LocalDate = MIN_DAY,
+    val createdAt: Instant = MIN_INSTANT,
+    val updatedAt: Instant = MIN_INSTANT,
+    val deletedAt: Instant? = null,
+) {
+    val isDeleted get() = deletedAt != null
+}

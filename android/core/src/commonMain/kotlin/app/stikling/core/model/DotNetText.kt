@@ -48,3 +48,44 @@ internal object DotNetText {
         }
     }
 }
+
+/** `Enum.TryParse` followed by `Enum.IsDefined` as Core reads an enum stored as text. */
+internal object DotNetEnum {
+    /**
+     * What Core accepts: a name (case sensitive), a whole number, or several names joined by commas, which
+     * combine their numbers bit by bit. Surrounding spaces are allowed. Only enums numbered from 0 in order
+     * are read this way, as every enum Core stores as text is.
+     */
+    fun <T : Enum<T>> parse(text: String, entries: List<T>): T? {
+        val value = DotNetText.trimStart(text)
+        val first = value.firstOrNull() ?: return null
+        val number = if (first in '0'..'9' || first == '-' || first == '+') parseNumber(value) else parseNames(value, entries)
+        return number?.let { entries.getOrNull(it) }
+    }
+
+    // Like int.Parse with a leading sign. Spaces and line breaks may follow, then only NULs.
+    private fun parseNumber(value: String): Int? {
+        var i = 0
+        val negative = value[0] == '-'
+        if (value[0] == '-' || value[0] == '+') i++
+        val start = i
+        while (i < value.length && value[i] in '0'..'9') i++
+        if (i == start) return null
+        val digits = value.substring(start, i).trimStart('0')
+        while (i < value.length && (value[i] == ' ' || value[i] in '\t'..'\r')) i++
+        if (value.substring(i).any { it != '\u0000' }) return null
+        // Only a small number can name a value, so anything longer, or negative, is not one
+        if (digits.length > 2) return null
+        val number = digits.toIntOrNull() ?: 0
+        return if (negative && number != 0) null else number
+    }
+
+    private fun <T : Enum<T>> parseNames(value: String, entries: List<T>): Int? {
+        var number = 0
+        for (token in value.split(',')) {
+            val entry = entries.firstOrNull { it.name == DotNetText.trim(token) } ?: return null
+            number = number or entry.ordinal
+        }
+        return number
+    }
+}
