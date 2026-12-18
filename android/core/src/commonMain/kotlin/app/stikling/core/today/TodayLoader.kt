@@ -70,6 +70,14 @@ class TodayLoader(private val store: RecordStore, private val person: RecordSpac
         )
     }
 
+    /** The live care logs, read as [load] reads them, for a screen that wrote some since. */
+    suspend fun careLogs(space: RecordSpace, zone: TimeZone): List<CareLog> =
+        RecordReader(zone).read(space, RecordKinds.careLogs)
+
+    /** The live history entries, read as [load] reads them, for a screen that wrote some since. */
+    suspend fun timeline(space: RecordSpace, zone: TimeZone): List<TimelineEntry> =
+        RecordReader(zone).read(space, RecordKinds.timeline)
+
     private suspend inline fun <reified T> RecordReader.read(
         space: RecordSpace, kind: RecordKind, keepMerges: Boolean = false,
     ): List<T> = store.list(space, kind.name).mapNotNull { raw ->

@@ -1,0 +1,320 @@
+package app.stikling.round
+
+import app.stikling.core.care.CareLog
+import app.stikling.core.care.TimelineEntry
+import app.stikling.core.model.Plant
+import app.stikling.core.storage.MainSpaces
+import app.stikling.core.storage.RecordKey
+import app.stikling.core.storage.RecordStore
+import app.stikling.core.sync.RecordKinds
+import app.stikling.core.today.GoingRound
+import app.stikling.core.today.PutOffs
+import app.stikling.core.today.RecordWrite
+import app.stikling.core.today.RoundCard
+import app.stikling.core.today.RoundDay
+import app.stikling.core.today.RoundWrites
+import app.stikling.core.today.TodayData
+import app.stikling.core.today.TodayLoader
+import app.stikling.core.today.WateringAnswers
+import app.stikling.core.today.WriteContext
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Clock
+import kotlin.uuid.Uuid
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
+
+internal enum class RoundPhase {
+    Loading,
+
+    /** The records could not be read. */
+    Failed,
+
+    /** The room of a room round is not there any more. */
+    RoomGone,
+
+    /** There are no cards to go round. */
+    Empty,
+
+    /** There are cards: the card at [RoundSnapshot.pos] shows, or the end when [RoundSnapshot.done]. */
+    Round,
+}
+
+/** Everything the round screen is built from, replaced as a whole after each change. */
+internal data class RoundSnapshot(
+    val phase: RoundPhase = RoundPhase.Loading,
+    val roomName: String? = null,
+    val cards: List<RoundCard> = emptyList(),
+    val days: List<RoundDay> = emptyList(),
+    /** Care logs of the plants on the cards, read again after every write. */
+    val careLogs: List<CareLog> = emptyList(),
+    /** Indexes into [cards], in the order they are shown. */
+    val queue: List<Int> = emptyList(),
+    val pos: Int = 0,
+    val busy: Boolean = false,
+    /** The type of what went wrong with the last answer, or with the load, never a message. */
+    val failure: String? = null,
+    val today: LocalDate = LocalDate(1, 1, 1),
+) {
+    val done get() = phase == RoundPhase.Round && pos >= queue.size
+    val index get() = if (phase == RoundPhase.Round) queue.getOrNull(pos) else null
+}
+
+/** A record the round meant to change is no longer stored. */
+internal class RecordGoneException : Exception()
+
+/**
+ * One visit to the round: loads the cards in the web's order, answers each tap by writing the same records the web
+ * writes, and keeps what the screen shows. It holds no Android and no texts, so it is tested with the in-memory store.
+ *
+ * Every answer runs on its own, and a tap while one runs is ignored. [changed] is called after every change of
+ * [snapshot], from whichever thread made it. [failed] gets the exception of a failed load or answer, for the log.
+ */
+internal class RoundSession(
+    private val store: RecordStore,
+    private val request: RoundRequest,
+    private val clock: Clock,
+    private val zone: TimeZone,
+    private val language: String,
+    private val newId: () -> String = { Uuid.random().toString() },
+    private val failed: (Exception) -> Unit = {},
+    private val changed: () -> Unit = {},
+) {
+    @Volatile
+    var snapshot = RoundSnapshot()
+        private set
+
+    private val space = MainSpaces.collection
+    private val loader = TodayLoader(store, MainSpaces.person)
+    private var data = TodayData()
+
+    // The reminder waits started by Looked over in this visit, by the entry's id, so taking one back can end its wait
+    private val lookedOverWaits = mutableMapOf<String, String>()
+    private var endHandled = false
+
+    private fun today() = clock.now().toLocalDateTime(zone).date
+
+    private fun update(change: (RoundSnapshot) -> RoundSnapshot) {
+        snapshot = change(snapshot)
+        changed()
+    }
+
+    /** Reads the records and builds the cards. Called once. */
+    suspend fun load() {
+        try {
+            withContext(Dispatchers.Default) {
+                val day = today()
+                val loaded = loader.load(space, day, zone)
+                data = loaded
+                val room = request as? RoundRequest.Room
+                if (room != null && loaded.places.find(room.placeId) == null) {
+                    update { it.copy(phase = RoundPhase.RoomGone, today = day) }
+                    return@withContext
+                }
+                val on = loaded.settings.wateringReminder
+                val cards = when (request) {
+                    RoundRequest.Due -> if (on) GoingRound.forDue(loaded, day, zone, language) else emptyList()
+                    RoundRequest.Next -> if (on) GoingRound.forNext(loaded, day, zone, language) else emptyList()
+                    is RoundRequest.Room -> GoingRound.forPlace(request.placeId, loaded, day, zone, language)
+                }
+                val days = GoingRound.days(cards, loaded.careLogs, readTimeline(cards), day, zone)
+                update {
+                    it.copy(
+                        phase = if (cards.isEmpty()) RoundPhase.Empty else RoundPhase.Round,
+                        roomName = room?.let { r -> loaded.places.nameOf(r.placeId) },
+                        cards = cards,
+                        days = days,
+                        careLogs = loaded.careLogs,
+                        queue = cards.indices.toList(),
+                        pos = GoingRound.startAt(cards, days),
+                        today = day,
+                    )
+                }
+                try {
+                    checkEnd()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    failed(e)
+                    update { it.copy(failure = e.javaClass.simpleName) }
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            failed(e)
+            update { it.copy(phase = RoundPhase.Failed, failure = e.javaClass.name) }
+        }
+    }
+
+    /** A meter reading for the card. Picking the reading already there does nothing, and it never moves on. */
+    suspend fun reading(value: Int) {
+        val (card, day) = current() ?: return
+        val plant = card.subject as? Plant ?: return
+        if (day.reading?.value == value) return
+        act {
+            val replacing = day.reading?.let { store.find(RecordKey(space, RecordKinds.careLogs.name, it.id)) }
+            write(listOf(RoundWrites.reading(plant.id, value, replacing, today(), context())))
+        }
+    }
+
+    /** Watered, Topped up or Refilled, and on to the next card. Tapped again, it is taken back. */
+    suspend fun water() {
+        val (card, day) = current() ?: return
+        val plant = card.subject as? Plant ?: return
+        val form = card.form ?: return
+        val watered = day.wateredId
+        if (watered != null) {
+            act { remove(RecordKey(space, RecordKinds.careLogs.name, watered)) }
+            return
+        }
+        act(step = 1) {
+            val products = store.list(space, RecordKinds.products.name)
+            // The feed is due or not by the care logs now, not by the ones read when the round began
+            val now = data.copy(careLogs = snapshot.careLogs)
+            write(RoundWrites.water(plant, form, today(), now, products, context()))
+        }
+    }
+
+    /**
+     * Looked over, and on to the next card. A plant that is due, not watered today and not read by a meter isn't
+     * ready yet, so its reminder waits instead of telling anyone to water. Tapped again, both are taken back.
+     */
+    suspend fun lookedOver() {
+        val (card, day) = current() ?: return
+        val looked = day.lookedOverId
+        if (looked != null) {
+            act {
+                remove(RecordKey(space, RecordKinds.timeline.name, looked))
+                // Taking it back also takes back the wait it started, so the plant is due on Today again
+                lookedOverWaits.remove(looked)?.let { putOff(it, today()) }
+            }
+            return
+        }
+        act(step = 1) {
+            val entry = RoundWrites.lookedOver(card.subject, context()) as RecordWrite.New
+            val writes = mutableListOf<RecordWrite>(entry)
+            val plant = card.subject as? Plant
+            val guess = card.guess
+            var wait: String? = null
+            if (plant != null && card.dueNow && guess != null && day.wateredId == null) {
+                WateringAnswers.notYet(plant, guess, day.reading?.value, today())?.let { (key, until) ->
+                    writes += RoundWrites.putOff(key, until, existingPutOff(key), context())
+                    wait = key
+                }
+            }
+            write(writes)
+            wait?.let { lookedOverWaits[entry.record.key.id] = it }
+        }
+    }
+
+    suspend fun skip() {
+        if (current() == null) return
+        act(refresh = false, step = 1) {}
+    }
+
+    suspend fun back() {
+        if (current() == null || snapshot.pos == 0) return
+        act(refresh = false, step = -1) {}
+    }
+
+    /** At the end: the cards with nothing logged today, from the start. */
+    suspend fun goThroughSkipped() {
+        val s = snapshot
+        if (!s.done || s.busy) return
+        update {
+            it.copy(
+                queue = it.cards.indices.filter { index -> !it.days[index].any },
+                pos = 0,
+                failure = null,
+            )
+        }
+    }
+
+    private fun current(): Pair<RoundCard, RoundDay>? {
+        val s = snapshot
+        if (s.busy) return null
+        val index = s.index ?: return null
+        return s.cards[index] to s.days[index]
+    }
+
+    /**
+     * Runs one answer alone: the write, then the day of each card worked out again from what is saved, then
+     * [step] cards on. A failure shows as the status and leaves the card where it is.
+     */
+    private suspend fun act(refresh: Boolean = true, step: Int = 0, block: suspend () -> Unit) {
+        if (snapshot.busy) return
+        update { it.copy(busy = true, failure = null) }
+        try {
+            withContext(Dispatchers.Default) {
+                block()
+                if (refresh) refreshDays()
+                if (step != 0) move(step)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            failed(e)
+            update { it.copy(failure = e.javaClass.simpleName) }
+        }
+        update { it.copy(busy = false) }
+    }
+
+    private suspend fun refreshDays() {
+        val s = snapshot
+        val ids = s.cards.map { it.subject.id }.toSet()
+        val logs = loader.careLogs(space, zone).filter { it.plantId in ids }
+        val entries = readTimeline(s.cards)
+        val day = today()
+        update { it.copy(careLogs = logs, days = GoingRound.days(it.cards, logs, entries, day, zone)) }
+    }
+
+    private suspend fun move(step: Int) {
+        update {
+            it.copy(pos = (it.pos + step).coerceIn(0, it.queue.size), failure = null)
+        }
+        checkEnd()
+    }
+
+    // Reaching the end of the daily round finishes it for the day. An empty round isn't an end.
+    private suspend fun checkEnd() {
+        val s = snapshot
+        if (!s.done || endHandled || s.queue.isEmpty()) return
+        endHandled = true
+        val room = request as? RoundRequest.Room ?: return
+        if (room.daily) putOff(PutOffs.DAILY_ROUND, today().plus(1, DateTimeUnit.DAY))
+    }
+
+    private suspend fun putOff(key: String, until: LocalDate) =
+        write(listOf(RoundWrites.putOff(key, until, existingPutOff(key), context())))
+
+    private suspend fun existingPutOff(key: String) =
+        store.find(RecordKey(space, RecordKinds.putOffs.name, PutOffs.id(key)))
+
+    private suspend fun remove(key: RecordKey) {
+        val stored = store.find(key) ?: throw RecordGoneException()
+        write(RoundWrites.delete(stored, clock.now()))
+    }
+
+    private suspend fun write(writes: List<RecordWrite>) {
+        val created = writes.filterIsInstance<RecordWrite.New>().map { it.record }
+        if (created.isNotEmpty()) store.saveLocal(created)
+        for (edit in writes.filterIsInstance<RecordWrite.Edit>()) {
+            store.edit(edit.key, edit.edits) ?: throw RecordGoneException()
+        }
+    }
+
+    private fun context() = WriteContext(space, clock.now(), zone, createdBy = null, newId = newId)
+
+    /** Today's entries on the history of the cards, as the web's `Entries.GetSinceAsync(StartOfToday)`. */
+    private suspend fun readTimeline(cards: List<RoundCard>): List<TimelineEntry> {
+        val ids = cards.map { it.subject.id }.toSet()
+        val start = today().atStartOfDayIn(zone)
+        return loader.timeline(space, zone).filter { it.subjectId in ids && it.occurredAt >= start }
+    }
+}

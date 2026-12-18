@@ -7,6 +7,7 @@ import app.stikling.core.care.AwaySpan
 import app.stikling.core.care.AwayTime
 import app.stikling.core.care.GrowingSeason
 import app.stikling.core.care.WateringForm
+import app.stikling.core.care.WateringGuess
 import app.stikling.core.care.WateringMode
 import app.stikling.core.model.GrowingMedium
 import app.stikling.core.model.LooseDate
@@ -31,6 +32,7 @@ import app.stikling.core.today.TodayBoard
 import app.stikling.core.today.TodayData
 import app.stikling.core.today.TodaySections
 import app.stikling.core.today.WateringDue
+import app.stikling.round.RoundRequest
 import java.math.RoundingMode
 import java.text.NumberFormat
 import java.time.format.DateTimeFormatter
@@ -167,7 +169,10 @@ internal class TodayUiBuilder(private val resources: Resources, language: String
             )
             add(
                 "round", text(R.string.today_round),
-                listOf(row(suggested.room.id, suggested.room.name, Thumb(ThumbKind.Room), meta = meta)),
+                listOf(
+                    row(suggested.room.id, suggested.room.name, Thumb(ThumbKind.Room), meta = meta)
+                        .copy(round = RoundRequest.Room(suggested.room.id, daily = true)),
+                ),
             )
         }
 
@@ -358,18 +363,25 @@ internal class TodayUiBuilder(private val resources: Resources, language: String
             comingHeading = text(R.string.today_coming_up).takeIf { sections.waterComing.isNotEmpty() },
             coming = sections.waterComing.map { waterRow(it, day) },
             foot = foot,
+            // As on the web: Start the round when plants are due, Go round now on the days between round days.
+            action = when {
+                sections.waterNow.isNotEmpty() -> SectionAction(text(R.string.round_start), RoundRequest.Due, primary = true)
+                foot != null -> SectionAction(text(R.string.round_go_now), RoundRequest.Next, primary = false)
+                else -> null
+            },
         )
     }
 
-    private fun waterRow(due: WateringDue, day: LocalDate): RowUi {
-        val guess = due.guess
-        val meta = if (guess.form == WateringForm.TopWatered && guess.mode == WateringMode.Meter) {
+    private fun waterRow(due: WateringDue, day: LocalDate): RowUi =
+        plantRow(due.plant, day, meta = waterMeta(due.guess))
+
+    /** The line under a plant due for water, on Today and on the round's card. */
+    fun waterMeta(guess: WateringGuess): String =
+        if (guess.form == WateringForm.TopWatered && guess.mode == WateringMode.Meter) {
             guess.latestReading?.let { text(R.string.today_row_reading, it.value) } ?: text(R.string.today_row_meter)
         } else {
             daysAgo(guess.daysSince ?: 0)
         }
-        return plantRow(due.plant, day, meta = meta)
-    }
 
     private fun care(sections: TodaySections): SectionUi? {
         val day = sections.day
@@ -544,7 +556,7 @@ internal class TodayUiBuilder(private val resources: Resources, language: String
 
     private fun days(count: Int) = plural(R.plurals.today_days, count)
 
-    private fun daysAgo(days: Int) = when {
+    fun daysAgo(days: Int) = when {
         days <= 0 -> text(R.string.today_days_ago_today)
         days == 1 -> text(R.string.today_days_ago_yesterday)
         else -> text(R.string.today_days_ago_many, days)

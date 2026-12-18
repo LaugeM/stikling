@@ -1,6 +1,7 @@
 package app.stikling.today
 
 import androidx.compose.runtime.Immutable
+import app.stikling.round.RoundRequest
 
 /**
  * What the Today tab shows, with every text already worked out. It is built once per load off
@@ -75,7 +76,13 @@ data class SectionUi(
     val foot: String? = null,
     /** Shown in place of rows when there are none, like "Nothing else to check today". */
     val empty: String? = null,
+    /** A button under the heading that starts a round, like "Start the round". */
+    val action: SectionAction? = null,
 )
+
+/** [primary] is the filled button for plants due now; the outlined one goes round early. */
+@Immutable
+data class SectionAction(val label: String, val round: RoundRequest, val primary: Boolean)
 
 @Immutable
 data class RowUi(
@@ -93,6 +100,8 @@ data class RowUi(
     val thumb: Thumb,
     /** The text a screen reader reads for the whole row, one sentence. */
     val description: String,
+    /** Set when tapping the row starts a round, like a room's daily round. */
+    val round: RoundRequest? = null,
 )
 
 /** The tile at the start of a row. There are no photos on the phone yet, so it is always an icon or a count. */

@@ -1,7 +1,9 @@
 package app.stikling.today
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -20,9 +23,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,9 +41,11 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -55,6 +62,7 @@ import app.stikling.BricolageFamily
 import app.stikling.BricolageNarrow
 import app.stikling.FirstRunCard
 import app.stikling.R
+import app.stikling.round.RoundRequest
 
 /** Rows separate by 10dp and sections by 28dp, as on the web (0.6rem and 1.75rem). */
 private val RowGap = 10.dp
@@ -80,7 +88,7 @@ private fun metaStyle() = MaterialTheme.typography.bodySmall.copy(
 
 /** The Today tab. It only lays out what [TodayUi] already worked out. */
 @Composable
-fun TodayScreen(state: TodayUi, modifier: Modifier = Modifier) {
+fun TodayScreen(state: TodayUi, onStartRound: (RoundRequest) -> Unit, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
             Modifier.widthIn(max = PageWidth).fillMaxWidth(),
@@ -109,21 +117,21 @@ fun TodayScreen(state: TodayUi, modifier: Modifier = Modifier) {
                         )
                     }
                 }
-                is TodayUi.Ready -> ready(state)
+                is TodayUi.Ready -> ready(state, onStartRound)
             }
         }
     }
 }
 
-private fun LazyListScope.ready(state: TodayUi.Ready) {
+private fun LazyListScope.ready(state: TodayUi.Ready, onStartRound: (RoundRequest) -> Unit) {
     item(key = "heading") { Heading(state.date) }
     item(key = "counts") {
         Text(state.counts, Modifier.padding(top = 4.dp, bottom = 20.dp), style = metaStyle())
     }
     state.away?.let { away -> item(key = "away") { AwayBlock(away) } }
     state.back?.let { back -> item(key = "back") { BackPanel(back) } }
-    for (section in state.todo) section(section)
-    state.worthALook?.let { section(it) }
+    for (section in state.todo) section(section, onStartRound)
+    state.worthALook?.let { section(it, onStartRound) }
 }
 
 @Composable
@@ -145,7 +153,7 @@ private fun Heading(date: String?) {
     }
 }
 
-private fun LazyListScope.section(section: SectionUi) {
+private fun LazyListScope.section(section: SectionUi, onStartRound: (RoundRequest) -> Unit) {
     item(key = "${section.key}:head") {
         Column(Modifier.padding(bottom = 8.dp)) {
             // The photo round and the stocktake are one row each with no heading of their own.
@@ -157,9 +165,10 @@ private fun LazyListScope.section(section: SectionUi) {
                 )
             }
             section.lead?.let { Text(it, Modifier.padding(top = 4.dp), style = metaStyle()) }
+            section.action?.let { RoundButton(it, onStartRound, Modifier.padding(top = 10.dp)) }
         }
     }
-    rows(section.key, section.rows)
+    rows(section.key, section.rows, onStartRound)
     if (section.rows.isEmpty() && section.empty != null) {
         item(key = "${section.key}:empty") {
             Text(
@@ -177,7 +186,7 @@ private fun LazyListScope.section(section: SectionUi) {
                 style = labelStyle().copy(fontSize = 12.sp),
             )
         }
-        rows("${section.key}:coming", section.coming)
+        rows("${section.key}:coming", section.coming, onStartRound)
     }
     section.foot?.let { foot ->
         item(key = "${section.key}:foot") { Text(foot, Modifier.padding(top = 2.dp), style = metaStyle()) }
@@ -185,15 +194,31 @@ private fun LazyListScope.section(section: SectionUi) {
     item(key = "${section.key}:gap") { Spacer(Modifier.height(SectionGap - RowGap)) }
 }
 
-private fun LazyListScope.rows(prefix: String, rows: List<RowUi>) {
+private fun LazyListScope.rows(prefix: String, rows: List<RowUi>, onStartRound: (RoundRequest) -> Unit) {
     items(rows, key = { "$prefix:${it.key}" }, contentType = { "row" }) { row ->
-        RowCard(row, Modifier.padding(bottom = RowGap))
+        RowCard(row, onStartRound, Modifier.padding(bottom = RowGap))
+    }
+}
+
+/** Start the round (filled, plants are due) or Go round now (outlined, early): full width, easy to hit. */
+@Composable
+private fun RoundButton(action: SectionAction, onStartRound: (RoundRequest) -> Unit, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(10.dp)
+    val text = @Composable { Text(action.label, style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp)) }
+    val size = modifier.fillMaxWidth().heightIn(min = 48.dp)
+    if (action.primary) {
+        Button(onClick = { onStartRound(action.round) }, size, shape = shape) { text() }
+    } else {
+        OutlinedButton(
+            onClick = { onStartRound(action.round) }, size, shape = shape,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
+        ) { text() }
     }
 }
 
 /** The List Row: a tile, then the name and one meta line, on Surface with a hairline. */
 @Composable
-private fun RowCard(row: RowUi, modifier: Modifier = Modifier) {
+private fun RowCard(row: RowUi, onStartRound: (RoundRequest) -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(12.dp)
     Row(
@@ -201,8 +226,12 @@ private fun RowCard(row: RowUi, modifier: Modifier = Modifier) {
             .clip(shape)
             .background(colors.surface)
             .border(1.dp, colors.outlineVariant, shape)
+            .then(row.round?.let { round -> Modifier.clickable(role = Role.Button) { onStartRound(round) } } ?: Modifier)
             .padding(11.dp)
-            .clearAndSetSemantics { contentDescription = row.description },
+            .clearAndSetSemantics {
+                contentDescription = row.description
+                row.round?.let { round -> onClick { onStartRound(round); true } }
+            },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

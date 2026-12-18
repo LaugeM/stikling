@@ -1,6 +1,6 @@
 # Stikling for Android
 
-The debug app opens on Today, which shows what needs doing from the records on the phone, read only. Plants and Propagate have empty pages. Settings under More can use system colours on Android 12 and later. This choice stays on the device and is off by default. No screen writes records yet, and there is no account or sync yet.
+The debug app opens on Today, which shows what needs doing from the records on the phone. From Today you can go the watering round, which logs Watered, meter readings and Looked over as the web app does and keeps the screen on while it is open. Plants and Propagate have empty pages. Settings under More can use system colours on Android 12 and later. This choice stays on the device and is off by default. There is no account or sync yet.
 
 ## Build
 
@@ -41,6 +41,7 @@ To clear it again, run `adb shell am force-stop app.stikling` and then `adb shel
 ## Code
 
 - `:core` holds rules and unit tests in Kotlin Multiplatform, with the code in `commonMain` and a `jvm()` target that `:app` uses. It defines the `RecordStore` interface and holds no storage code. Keep it free of Android and JVM APIs.
+- Screens that write build each new record or edit with `RoundWrites` in `:core`, which writes the same JSON as the web app (golden vectors in `round-writes.json`). An edit changes only the fields it names, so fields the app doesn't know survive.
 - `:core` syncs personal settings and collection records through a Ktor client supplied by the app.
 - `:storage` stores the records in SQLite through SQLDelight on the phone. It is a plain JVM module.
 - The app keeps one record store for the process in `StiklingApplication`, and opens it off the main thread. Records made with no account live in the main collection, `MainSpaces` in `:core`, as on the web they live in the main database.
