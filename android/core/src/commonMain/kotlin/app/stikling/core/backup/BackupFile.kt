@@ -55,7 +55,7 @@ class BackupFile(
     fun json(): String = buildJsonObject {
         put("version", version)
         put("app", app)
-        put("exportedAt", stampText(exportedAt))
+        put("exportedAt", RecordStamp.text(exportedAt))
         for (list in BackupLists.all) put(list.property, JsonArray(records(list)))
         for ((name, value) in unknown) put(name, value)
     }.toString()
@@ -167,16 +167,4 @@ internal fun backupStamp(record: JsonObject, zone: TimeZone): RecordStamp {
     }
 
     return RecordStamp(id, updatedAt, deletedAt)
-}
-
-/**
- * The text a timestamp is written as: seven fractional digits and the offset, as the web app
- * writes one. Timestamps count in ticks of 100 ns, as DateTimeOffset does, so anything finer is
- * dropped rather than written as a fraction the format has no room for.
- */
-internal fun stampText(at: Instant): String {
-    val ticks = Instant.fromEpochSeconds(at.epochSeconds, at.nanosecondsOfSecond / 100 * 100)
-    val seconds = ticks.toString().substringBefore('.').removeSuffix("Z")
-    val fraction = (ticks.nanosecondsOfSecond / 100).toString().padStart(7, '0')
-    return "$seconds.$fraction+00:00"
 }
