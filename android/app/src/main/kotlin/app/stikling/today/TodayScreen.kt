@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -211,6 +212,8 @@ private fun RoundButton(action: SectionAction, onStartRound: (RoundRequest) -> U
     } else {
         OutlinedButton(
             onClick = { onStartRound(action.round) }, size, shape = shape,
+            // Green text, as the web's outline buttons: the Material default here is a muted grey
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
         ) { text() }
     }
