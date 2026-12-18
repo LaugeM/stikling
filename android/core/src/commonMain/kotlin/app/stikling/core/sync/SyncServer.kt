@@ -41,4 +41,11 @@ data class Membership(
 data class CollectionDirectory(val personId: String, val collections: List<Membership>, val name: String? = null)
 
 data class SyncState(val cursor: Long, val kinds: String)
-data class SyncResult(val received: Int, val sent: Int, val refused: Int, val dropped: Int = 0)
+data class SyncResult(
+    val received: Int,
+    val sent: Int,
+    val refused: Int,
+    val dropped: Int = 0,
+    /** What moved of photo images and files, or null when they didn't sync. */
+    val media: MediaSyncResult? = null,
+)

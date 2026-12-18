@@ -30,6 +30,8 @@ class SyncEngine(
     private val store: RecordStore,
     private val server: SyncServer,
     private val zone: TimeZone,
+    /** Photo images and files, moved after a collection's records. Without it only records sync. */
+    private val media: MediaSync? = null,
     private val now: () -> Instant,
 ) {
     private val running = Mutex()
@@ -89,7 +91,27 @@ class SyncEngine(
             store.saveSyncState(space, state)
             if (!page.more) break
         }
-        return send(space, personId, role, received)
+        return withMedia(send(space, personId, role, received), collectionId, personId, role)
+    }
+
+    // The records are saved and sent by now, so trouble with images or files doesn't undo that.
+    private suspend fun withMedia(
+        result: SyncResult,
+        collectionId: String,
+        personId: String,
+        role: CollectionRole,
+    ): SyncResult {
+        val media = media ?: return result
+        return try {
+            result.copy(media = media.sync(collectionId, personId, role))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: SyncHttpException) {
+            if (e.status == 401) throw e
+            result
+        } catch (_: Exception) {
+            result
+        }
     }
 
     internal suspend fun syncSettings(personId: String): SyncResult {
@@ -108,6 +130,7 @@ class SyncEngine(
 
     private suspend fun startOver(space: RecordSpace): SyncState {
         store.queueAll(space)
+        if (space.owner == SpaceOwner.Collection) media?.queueAll(space)
         return SyncState(0, knownKinds).also { store.saveSyncState(space, it) }
     }
 
@@ -201,7 +224,12 @@ class SyncEngine(
                 ServerCopy(RawRecord.read(space, kind, json), storedUpdatedAt(local))
             }
             // SyncService counts the winners even if a concurrent edit prevents a write.
-            if (copies.isNotEmpty()) store.saveFromServer(copies)
+            if (copies.isNotEmpty()) {
+                val written = store.saveFromServer(copies)
+                if (kind == SyncKinds.PHOTOS || kind == SyncKinds.FILES) {
+                    media?.forgetDeleted(space, copies.map { it.record }.filter { it.key in written })
+                }
+            }
             received += copies.size
         }
         return received
