@@ -1,5 +1,5 @@
 {
-  "description": "Problem signs and days lasted, the needs-a-hand line, the pollen offered to plants in flower and the rooted cuttings promised to someone, how many cuttings were started and are left, the name of the plan on a pest case, the days a plant-sitter comes by, read from each collection.",
+  "description": "Problem signs and days lasted, the needs-a-hand line, the pollen offered to plants in flower and the rooted cuttings promised to someone, how many cuttings were started and are left, the name of the plan on a pest case, the days a plant-sitter comes by, the trip coming up and whether a backup is due, read from each collection.",
   "cases": [
     {
       "name": "empty collection",
@@ -17,6 +17,7 @@
         "problems": [],
         "hands": [],
         "flowerMatches": [],
+        "upcoming": null,
         "visits": [],
         "pestCases": [],
         "propagations": [],
@@ -118,6 +119,7 @@
         ],
         "hands": [],
         "flowerMatches": [],
+        "upcoming": null,
         "visits": [],
         "pestCases": [],
         "propagations": [],
@@ -225,6 +227,7 @@
         ],
         "hands": [],
         "flowerMatches": [],
+        "upcoming": null,
         "visits": [],
         "pestCases": [],
         "propagations": [],
@@ -274,6 +277,7 @@
         ],
         "hands": [],
         "flowerMatches": [],
+        "upcoming": null,
         "visits": [],
         "pestCases": [],
         "propagations": [],
@@ -428,6 +432,7 @@
         ],
         "hands": [],
         "flowerMatches": [],
+        "upcoming": null,
         "visits": [],
         "pestCases": [],
         "propagations": [],
@@ -491,6 +496,7 @@
           }
         ],
         "flowerMatches": [],
+        "upcoming": null,
         "visits": [],
         "pestCases": [],
         "propagations": [],
@@ -568,6 +574,7 @@
           }
         ],
         "flowerMatches": [],
+        "upcoming": null,
         "visits": [],
         "pestCases": [],
         "propagations": [],
@@ -697,6 +704,7 @@
           }
         ],
         "flowerMatches": [],
+        "upcoming": null,
         "visits": [],
         "pestCases": [],
         "propagations": [],
@@ -829,6 +837,7 @@
           }
         ],
         "flowerMatches": [],
+        "upcoming": null,
         "visits": [],
         "pestCases": [],
         "propagations": [],
@@ -969,6 +978,7 @@
           }
         ],
         "flowerMatches": [],
+        "upcoming": null,
         "visits": [],
         "pestCases": [],
         "propagations": [],
@@ -1047,6 +1057,7 @@
           }
         ],
         "flowerMatches": [],
+        "upcoming": null,
         "visits": [],
         "pestCases": [],
         "propagations": [],
@@ -1318,6 +1329,7 @@
           }
         ],
         "flowerMatches": [],
+        "upcoming": null,
         "visits": [],
         "pestCases": [],
         "propagations": [],
@@ -1442,6 +1454,7 @@
           }
         ],
         "flowerMatches": [],
+        "upcoming": null,
         "visits": [],
         "pestCases": [],
         "propagations": [],
@@ -1706,6 +1719,7 @@
           }
         ],
         "flowerMatches": [],
+        "upcoming": null,
         "visits": [],
         "pestCases": [],
         "propagations": [],
@@ -1984,6 +1998,7 @@
             }
           }
         ],
+        "upcoming": null,
         "visits": [],
         "pestCases": [],
         "propagations": [],
@@ -2258,6 +2273,7 @@
             }
           }
         ],
+        "upcoming": null,
         "visits": [],
         "pestCases": [],
         "propagations": [],
@@ -2771,6 +2787,7 @@
             }
           }
         ],
+        "upcoming": null,
         "visits": [],
         "pestCases": [],
         "propagations": [],
@@ -3032,6 +3049,7 @@
             }
           }
         ],
+        "upcoming": null,
         "visits": [],
         "pestCases": [],
         "propagations": [],
@@ -3346,6 +3364,7 @@
             }
           }
         ],
+        "upcoming": null,
         "visits": [],
         "pestCases": [],
         "propagations": [],
@@ -3549,6 +3568,7 @@
             }
           }
         ],
+        "upcoming": null,
         "visits": [],
         "pestCases": [],
         "propagations": [],
@@ -3747,6 +3767,7 @@
             }
           }
         ],
+        "upcoming": null,
         "visits": [],
         "pestCases": [],
         "propagations": [],
@@ -4144,10 +4165,1260 @@
             }
           }
         ],
+        "upcoming": null,
         "visits": [],
         "pestCases": [],
         "propagations": [],
         "promised": []
+      }
+    },
+    {
+      "name": "upcoming trip in three days",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+          },
+          "plants": [],
+          "problems": [],
+          "awayStretches": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "from": "2026-11-04",
+              "until": "2026-11-11"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "from": "2026-11-21",
+              "until": "2026-10-17"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "problems": [],
+        "hands": [],
+        "flowerMatches": [],
+        "upcoming": {
+          "from": "2026-11-04",
+          "until": "2026-11-11"
+        },
+        "visits": [],
+        "pestCases": [],
+        "propagations": [],
+        "promised": []
+      }
+    },
+    {
+      "name": "upcoming trip in seven days",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+          },
+          "plants": [],
+          "problems": [],
+          "awayStretches": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "from": "2026-11-08",
+              "until": "2026-11-11"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "problems": [],
+        "hands": [],
+        "flowerMatches": [],
+        "upcoming": {
+          "from": "2026-11-08",
+          "until": "2026-11-11"
+        },
+        "visits": [],
+        "pestCases": [],
+        "propagations": [],
+        "promised": []
+      }
+    },
+    {
+      "name": "no upcoming trip in eight days",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+          },
+          "plants": [],
+          "problems": [],
+          "awayStretches": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "from": "2026-11-09",
+              "until": "2026-11-13"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "problems": [],
+        "hands": [],
+        "flowerMatches": [],
+        "upcoming": null,
+        "visits": [],
+        "pestCases": [],
+        "propagations": [],
+        "promised": []
+      }
+    },
+    {
+      "name": "quiet time is not an upcoming trip",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+          },
+          "plants": [],
+          "problems": [],
+          "awayStretches": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "from": "2026-11-03",
+              "until": "2026-11-06",
+              "kind": "Quiet"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "problems": [],
+        "hands": [],
+        "flowerMatches": [],
+        "upcoming": null,
+        "visits": [],
+        "pestCases": [],
+        "propagations": [],
+        "promised": []
+      }
+    },
+    {
+      "name": "first of two upcoming trips",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+          },
+          "plants": [],
+          "problems": [],
+          "awayStretches": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "from": "2026-11-07",
+              "until": "2026-11-10"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "from": "2026-11-03",
+              "until": "2026-11-05"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "problems": [],
+        "hands": [],
+        "flowerMatches": [],
+        "upcoming": {
+          "from": "2026-11-03",
+          "until": "2026-11-05"
+        },
+        "visits": [],
+        "pestCases": [],
+        "propagations": [],
+        "promised": []
+      }
+    },
+    {
+      "name": "an upcoming trip is not mentioned while away",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+          },
+          "plants": [],
+          "problems": [],
+          "awayStretches": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "from": "2026-10-30",
+              "until": "2026-11-04"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "from": "2026-11-06",
+              "until": "2026-11-09"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "problems": [],
+        "hands": [],
+        "flowerMatches": [],
+        "upcoming": null,
+        "visits": [
+          "2026-11-02"
+        ],
+        "pestCases": [],
+        "propagations": [],
+        "promised": []
+      }
+    },
+    {
+      "name": "an upcoming trip is not mentioned in quiet time",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+          },
+          "plants": [],
+          "problems": [],
+          "awayStretches": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "from": "2026-10-30",
+              "until": "2026-11-04",
+              "kind": "Quiet"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "from": "2026-11-06",
+              "until": "2026-11-09"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "problems": [],
+        "hands": [],
+        "flowerMatches": [],
+        "upcoming": null,
+        "visits": [],
+        "pestCases": [],
+        "propagations": [],
+        "promised": []
+      }
+    },
+    {
+      "name": "upcoming trips that touch are one",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+          },
+          "plants": [],
+          "problems": [],
+          "awayStretches": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "from": "2026-11-03",
+              "until": "2026-11-06"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "from": "2026-11-06",
+              "until": "2026-11-10"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "problems": [],
+        "hands": [],
+        "flowerMatches": [],
+        "upcoming": {
+          "from": "2026-11-03",
+          "until": "2026-11-10"
+        },
+        "visits": [],
+        "pestCases": [],
+        "propagations": [],
+        "promised": []
+      }
+    },
+    {
+      "name": "upcoming trip that was deleted",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+          },
+          "plants": [],
+          "problems": [],
+          "awayStretches": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "from": "2026-11-03",
+              "until": "2026-11-06",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "problems": [],
+        "hands": [],
+        "flowerMatches": [],
+        "upcoming": null,
+        "visits": [],
+        "pestCases": [],
+        "propagations": [],
+        "promised": []
+      }
+    },
+    {
+      "name": "backup with nothing",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+          },
+          "plants": [],
+          "problems": []
+        },
+        "backupInputs": [
+          {
+            "lastBackup": null,
+            "signedIn": false
+          },
+          {
+            "lastBackup": null,
+            "signedIn": true
+          },
+          {
+            "lastBackup": "2026-11-01",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-10-31",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-10-03",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-10-02",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-10-01",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2025-09-27",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-11-02",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2027-02-09",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-10-02",
+            "signedIn": true
+          },
+          {
+            "lastBackup": "2026-08-03",
+            "signedIn": true
+          }
+        ]
+      },
+      "expected": {
+        "problems": [],
+        "hands": [],
+        "flowerMatches": [],
+        "upcoming": null,
+        "visits": [],
+        "pestCases": [],
+        "propagations": [],
+        "promised": [],
+        "backup": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ]
+      }
+    },
+    {
+      "name": "backup with only deleted records",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Gone",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "problems": [],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "Rooted",
+              "initialCount": 5,
+              "pottedUpCount": 0,
+              "failedCount": 0,
+              "givenAwayCount": 0,
+              "splitOffCount": 0,
+              "nickname": "Gone",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ]
+        },
+        "backupInputs": [
+          {
+            "lastBackup": null,
+            "signedIn": false
+          },
+          {
+            "lastBackup": null,
+            "signedIn": true
+          },
+          {
+            "lastBackup": "2026-11-01",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-10-31",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-10-03",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-10-02",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-10-01",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2025-09-27",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-11-02",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2027-02-09",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-10-02",
+            "signedIn": true
+          },
+          {
+            "lastBackup": "2026-08-03",
+            "signedIn": true
+          }
+        ]
+      },
+      "expected": {
+        "problems": [],
+        "hands": [],
+        "flowerMatches": [],
+        "upcoming": null,
+        "visits": [],
+        "pestCases": [],
+        "propagations": [],
+        "promised": [],
+        "backup": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ]
+      }
+    },
+    {
+      "name": "backup with only the example",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+          },
+          "plants": [
+            {
+              "id": "12144010-7f4f-46b1-a1d8-375e6e9f8b84"
+            },
+            {
+              "id": "7db60cf3-d06e-457c-a97c-ff19251aa1a5"
+            }
+          ],
+          "problems": [],
+          "propagations": [
+            {
+              "id": "3a2b6072-d59d-48ef-a2b8-9a0509697dd4"
+            },
+            {
+              "id": "dcb06f2f-8458-4ffe-bcb0-98dcecfaa774"
+            }
+          ]
+        },
+        "backupInputs": [
+          {
+            "lastBackup": null,
+            "signedIn": false
+          },
+          {
+            "lastBackup": null,
+            "signedIn": true
+          },
+          {
+            "lastBackup": "2026-11-01",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-10-31",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-10-03",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-10-02",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-10-01",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2025-09-27",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-11-02",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2027-02-09",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-10-02",
+            "signedIn": true
+          },
+          {
+            "lastBackup": "2026-08-03",
+            "signedIn": true
+          }
+        ]
+      },
+      "expected": {
+        "problems": [],
+        "hands": [
+          {
+            "id": "12144010-7f4f-46b1-a1d8-375e6e9f8b84",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "7db60cf3-d06e-457c-a97c-ff19251aa1a5",
+            "en": null,
+            "da": null
+          }
+        ],
+        "flowerMatches": [],
+        "upcoming": null,
+        "visits": [],
+        "pestCases": [],
+        "propagations": [
+          {
+            "id": "3a2b6072-d59d-48ef-a2b8-9a0509697dd4",
+            "startedCount": 1,
+            "remainingCount": 1
+          },
+          {
+            "id": "dcb06f2f-8458-4ffe-bcb0-98dcecfaa774",
+            "startedCount": 1,
+            "remainingCount": 1
+          }
+        ],
+        "promised": [],
+        "backup": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ]
+      }
+    },
+    {
+      "name": "backup with part of the example",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+          },
+          "plants": [
+            {
+              "id": "7db60cf3-d06e-457c-a97c-ff19251aa1a5"
+            }
+          ],
+          "problems": []
+        },
+        "backupInputs": [
+          {
+            "lastBackup": null,
+            "signedIn": false
+          },
+          {
+            "lastBackup": null,
+            "signedIn": true
+          },
+          {
+            "lastBackup": "2026-11-01",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-10-31",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-10-03",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-10-02",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-10-01",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2025-09-27",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-11-02",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2027-02-09",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-10-02",
+            "signedIn": true
+          },
+          {
+            "lastBackup": "2026-08-03",
+            "signedIn": true
+          }
+        ]
+      },
+      "expected": {
+        "problems": [],
+        "hands": [
+          {
+            "id": "7db60cf3-d06e-457c-a97c-ff19251aa1a5",
+            "en": null,
+            "da": null
+          }
+        ],
+        "flowerMatches": [],
+        "upcoming": null,
+        "visits": [],
+        "pestCases": [],
+        "propagations": [],
+        "promised": [],
+        "backup": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ]
+      }
+    },
+    {
+      "name": "backup with the example and my own plant",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+          },
+          "plants": [
+            {
+              "id": "7db60cf3-d06e-457c-a97c-ff19251aa1a5"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Mine"
+            }
+          ],
+          "problems": []
+        },
+        "backupInputs": [
+          {
+            "lastBackup": null,
+            "signedIn": false
+          },
+          {
+            "lastBackup": null,
+            "signedIn": true
+          },
+          {
+            "lastBackup": "2026-11-01",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-10-31",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-10-03",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-10-02",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-10-01",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2025-09-27",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-11-02",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2027-02-09",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-10-02",
+            "signedIn": true
+          },
+          {
+            "lastBackup": "2026-08-03",
+            "signedIn": true
+          }
+        ]
+      },
+      "expected": {
+        "problems": [],
+        "hands": [
+          {
+            "id": "7db60cf3-d06e-457c-a97c-ff19251aa1a5",
+            "en": null,
+            "da": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "en": null,
+            "da": null
+          }
+        ],
+        "flowerMatches": [],
+        "upcoming": null,
+        "visits": [],
+        "pestCases": [],
+        "propagations": [],
+        "promised": [],
+        "backup": [
+          "never",
+          null,
+          null,
+          null,
+          null,
+          30,
+          31,
+          400,
+          null,
+          null,
+          null,
+          null
+        ]
+      }
+    },
+    {
+      "name": "backup with the example and my own cutting",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+          },
+          "plants": [
+            {
+              "id": "7db60cf3-d06e-457c-a97c-ff19251aa1a5"
+            }
+          ],
+          "problems": [],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "Rooted",
+              "initialCount": 5,
+              "pottedUpCount": 0,
+              "failedCount": 0,
+              "givenAwayCount": 0,
+              "splitOffCount": 0,
+              "nickname": "Mine"
+            }
+          ]
+        },
+        "backupInputs": [
+          {
+            "lastBackup": null,
+            "signedIn": false
+          },
+          {
+            "lastBackup": null,
+            "signedIn": true
+          },
+          {
+            "lastBackup": "2026-11-01",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-10-31",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-10-03",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-10-02",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-10-01",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2025-09-27",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-11-02",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2027-02-09",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-10-02",
+            "signedIn": true
+          },
+          {
+            "lastBackup": "2026-08-03",
+            "signedIn": true
+          }
+        ]
+      },
+      "expected": {
+        "problems": [],
+        "hands": [
+          {
+            "id": "7db60cf3-d06e-457c-a97c-ff19251aa1a5",
+            "en": null,
+            "da": null
+          }
+        ],
+        "flowerMatches": [],
+        "upcoming": null,
+        "visits": [],
+        "pestCases": [],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "startedCount": 5,
+            "remainingCount": 5
+          }
+        ],
+        "promised": [],
+        "backup": [
+          "never",
+          null,
+          null,
+          null,
+          null,
+          30,
+          31,
+          400,
+          null,
+          null,
+          null,
+          null
+        ]
+      }
+    },
+    {
+      "name": "backup with a plant that is gone",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Died",
+              "status": "Died"
+            }
+          ],
+          "problems": []
+        },
+        "backupInputs": [
+          {
+            "lastBackup": null,
+            "signedIn": false
+          },
+          {
+            "lastBackup": null,
+            "signedIn": true
+          },
+          {
+            "lastBackup": "2026-11-01",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-10-31",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-10-03",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-10-02",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-10-01",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2025-09-27",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-11-02",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2027-02-09",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-10-02",
+            "signedIn": true
+          },
+          {
+            "lastBackup": "2026-08-03",
+            "signedIn": true
+          }
+        ]
+      },
+      "expected": {
+        "problems": [],
+        "hands": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "en": null,
+            "da": null
+          }
+        ],
+        "flowerMatches": [],
+        "upcoming": null,
+        "visits": [],
+        "pestCases": [],
+        "propagations": [],
+        "promised": [],
+        "backup": [
+          "never",
+          null,
+          null,
+          null,
+          null,
+          30,
+          31,
+          400,
+          null,
+          null,
+          null,
+          null
+        ]
+      }
+    },
+    {
+      "name": "backup with only a cutting",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+          },
+          "plants": [],
+          "problems": [],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "stage": "Rooted",
+              "initialCount": 5,
+              "pottedUpCount": 0,
+              "failedCount": 0,
+              "givenAwayCount": 0,
+              "splitOffCount": 0,
+              "nickname": "Mine"
+            }
+          ]
+        },
+        "backupInputs": [
+          {
+            "lastBackup": null,
+            "signedIn": false
+          },
+          {
+            "lastBackup": null,
+            "signedIn": true
+          },
+          {
+            "lastBackup": "2026-11-01",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-10-31",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-10-03",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-10-02",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-10-01",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2025-09-27",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-11-02",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2027-02-09",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-10-02",
+            "signedIn": true
+          },
+          {
+            "lastBackup": "2026-08-03",
+            "signedIn": true
+          }
+        ]
+      },
+      "expected": {
+        "problems": [],
+        "hands": [],
+        "flowerMatches": [],
+        "upcoming": null,
+        "visits": [],
+        "pestCases": [],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "startedCount": 5,
+            "remainingCount": 5
+          }
+        ],
+        "promised": [],
+        "backup": [
+          "never",
+          null,
+          null,
+          null,
+          null,
+          30,
+          31,
+          400,
+          null,
+          null,
+          null,
+          null
+        ]
+      }
+    },
+    {
+      "name": "backup with a plant",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Mine"
+            }
+          ],
+          "problems": []
+        },
+        "backupInputs": [
+          {
+            "lastBackup": null,
+            "signedIn": false
+          },
+          {
+            "lastBackup": null,
+            "signedIn": true
+          },
+          {
+            "lastBackup": "2026-11-01",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-10-31",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-10-03",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-10-02",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-10-01",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2025-09-27",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-11-02",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2027-02-09",
+            "signedIn": false
+          },
+          {
+            "lastBackup": "2026-10-02",
+            "signedIn": true
+          },
+          {
+            "lastBackup": "2026-08-03",
+            "signedIn": true
+          }
+        ]
+      },
+      "expected": {
+        "problems": [],
+        "hands": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "en": null,
+            "da": null
+          }
+        ],
+        "flowerMatches": [],
+        "upcoming": null,
+        "visits": [],
+        "pestCases": [],
+        "propagations": [],
+        "promised": [],
+        "backup": [
+          "never",
+          null,
+          null,
+          null,
+          null,
+          30,
+          31,
+          400,
+          null,
+          null,
+          null,
+          null
+        ]
       }
     },
     {
@@ -4173,6 +5444,7 @@
         "problems": [],
         "hands": [],
         "flowerMatches": [],
+        "upcoming": null,
         "visits": [
           "2026-10-31",
           "2026-11-04",
@@ -4215,6 +5487,7 @@
         "problems": [],
         "hands": [],
         "flowerMatches": [],
+        "upcoming": null,
         "visits": [],
         "pestCases": [],
         "propagations": [],
@@ -4250,6 +5523,7 @@
         "problems": [],
         "hands": [],
         "flowerMatches": [],
+        "upcoming": null,
         "visits": [
           "2026-10-29",
           "2026-10-30",
@@ -4309,6 +5583,7 @@
         "problems": [],
         "hands": [],
         "flowerMatches": [],
+        "upcoming": null,
         "visits": [
           "2026-10-30",
           "2026-11-01",
@@ -4356,6 +5631,7 @@
         "problems": [],
         "hands": [],
         "flowerMatches": [],
+        "upcoming": null,
         "visits": [
           "2026-10-31",
           "2026-11-03",
@@ -4399,6 +5675,7 @@
         "problems": [],
         "hands": [],
         "flowerMatches": [],
+        "upcoming": null,
         "visits": [
           "2026-10-31",
           "2026-11-04",
@@ -4441,6 +5718,7 @@
         "problems": [],
         "hands": [],
         "flowerMatches": [],
+        "upcoming": null,
         "visits": [
           "2026-11-04",
           "2026-11-11",
@@ -4480,6 +5758,7 @@
         "problems": [],
         "hands": [],
         "flowerMatches": [],
+        "upcoming": null,
         "visits": [
           "2026-10-29",
           "2026-10-30",
@@ -4539,6 +5818,7 @@
         "problems": [],
         "hands": [],
         "flowerMatches": [],
+        "upcoming": null,
         "visits": [
           "2026-11-04",
           "2026-11-11",
@@ -4577,6 +5857,7 @@
         "problems": [],
         "hands": [],
         "flowerMatches": [],
+        "upcoming": null,
         "visits": [
           "2026-10-31",
           "2026-11-04",
@@ -4620,6 +5901,7 @@
         "problems": [],
         "hands": [],
         "flowerMatches": [],
+        "upcoming": null,
         "visits": [
           "2026-10-31",
           "2026-11-04",
@@ -4662,6 +5944,7 @@
         "problems": [],
         "hands": [],
         "flowerMatches": [],
+        "upcoming": null,
         "visits": [
           "2026-10-31",
           "2026-11-04",
@@ -4715,6 +5998,10 @@
         "problems": [],
         "hands": [],
         "flowerMatches": [],
+        "upcoming": {
+          "from": "2026-11-04",
+          "until": "2026-11-11"
+        },
         "visits": [],
         "pestCases": [],
         "propagations": [],
@@ -4751,6 +6038,7 @@
         "problems": [],
         "hands": [],
         "flowerMatches": [],
+        "upcoming": null,
         "visits": [],
         "pestCases": [],
         "propagations": [],
@@ -4798,6 +6086,7 @@
         "problems": [],
         "hands": [],
         "flowerMatches": [],
+        "upcoming": null,
         "visits": [
           "2026-10-29",
           "2026-10-30",
@@ -4847,6 +6136,7 @@
         "problems": [],
         "hands": [],
         "flowerMatches": [],
+        "upcoming": null,
         "visits": [
           "2026-10-25",
           "2026-10-28",
@@ -4889,6 +6179,7 @@
         "problems": [],
         "hands": [],
         "flowerMatches": [],
+        "upcoming": null,
         "visits": [],
         "pestCases": [],
         "propagations": [],
@@ -4924,6 +6215,7 @@
         "problems": [],
         "hands": [],
         "flowerMatches": [],
+        "upcoming": null,
         "visits": [
           "2026-11-02"
         ],
@@ -4961,6 +6253,7 @@
         "problems": [],
         "hands": [],
         "flowerMatches": [],
+        "upcoming": null,
         "visits": [
           "2026-10-05",
           "2026-10-09",
@@ -5120,6 +6413,7 @@
         "problems": [],
         "hands": [],
         "flowerMatches": [],
+        "upcoming": null,
         "visits": [],
         "pestCases": [
           {
@@ -5256,6 +6550,7 @@
         "problems": [],
         "hands": [],
         "flowerMatches": [],
+        "upcoming": null,
         "visits": [],
         "pestCases": [],
         "propagations": [
@@ -5572,6 +6867,7 @@
         "problems": [],
         "hands": [],
         "flowerMatches": [],
+        "upcoming": null,
         "visits": [],
         "pestCases": [],
         "propagations": [
@@ -5909,6 +7205,7 @@
         "problems": [],
         "hands": [],
         "flowerMatches": [],
+        "upcoming": null,
         "visits": [],
         "pestCases": [],
         "propagations": [
@@ -6224,6 +7521,7 @@
         "problems": [],
         "hands": [],
         "flowerMatches": [],
+        "upcoming": null,
         "visits": [],
         "pestCases": [],
         "propagations": [
@@ -6486,6 +7784,7 @@
         "problems": [],
         "hands": [],
         "flowerMatches": [],
+        "upcoming": null,
         "visits": [],
         "pestCases": [],
         "propagations": [
@@ -6978,6 +8277,7 @@
         ],
         "hands": [],
         "flowerMatches": [],
+        "upcoming": null,
         "visits": [],
         "pestCases": [],
         "propagations": [],
@@ -7386,6 +8686,7 @@
         ],
         "hands": [],
         "flowerMatches": [],
+        "upcoming": null,
         "visits": [],
         "pestCases": [],
         "propagations": [],
@@ -7794,6 +9095,7 @@
         ],
         "hands": [],
         "flowerMatches": [],
+        "upcoming": null,
         "visits": [],
         "pestCases": [],
         "propagations": [],
@@ -8202,6 +9504,7 @@
         ],
         "hands": [],
         "flowerMatches": [],
+        "upcoming": null,
         "visits": [],
         "pestCases": [],
         "propagations": [],
@@ -8306,6 +9609,7 @@
         ],
         "hands": [],
         "flowerMatches": [],
+        "upcoming": null,
         "visits": [],
         "pestCases": [],
         "propagations": [],

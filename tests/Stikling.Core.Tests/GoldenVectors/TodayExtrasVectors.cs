@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Stikling.Core.Away;
 using Stikling.Core.Crosses;
+using Stikling.Core.Examples;
 using Stikling.Core.Flowering;
 using Stikling.Core.Models;
 using Stikling.Core.Plants;
@@ -54,6 +55,15 @@ public partial class GoldenVectors
         {
             FloweringMarks = marks, Pollen = pollen, Crosses = crosses, PutOffs = putOffs, Propagations = propagations, Promises = promises, PestCases = pestCases, AwayStretches = stretches, SitterSheets = sheets
         };
+
+    private static JsonElement ExamplePlant(Guid id) => Json(new { id });
+
+    // Where the last backup was and whether the person was signed in are on the device, so a case gives both
+    private static readonly (int? Ago, bool SignedIn)[] BackupInputs =
+    [
+        (null, false), (null, true), (0, false), (1, false), (29, false), (30, false), (31, false), (400, false),
+        (-1, false), (-100, false), (30, true), (90, true)
+    ];
 
     private static JsonElement Away(int n, int fromAgo, int untilAhead, string? kind = null, bool deleted = false)
     {
@@ -433,6 +443,31 @@ public partial class GoldenVectors
             Promised(15, 7, "Lou", "Sold"), Promised(16, 8, "Bo", of: "Plant"), Promised(17, 8, "Mia", "OwedBack"),
             Promised(18, 9, "Ned"), Promised(19, 10, "Oda")
         };
+        var upcoming = new[] { Away(1, -3, 10), Away(2, -20, -15) };
+        yield return ("upcoming trip in three days", Extras(stretches: upcoming));
+        yield return ("upcoming trip in seven days", Extras(stretches: [Away(1, -7, 10)]));
+        yield return ("no upcoming trip in eight days", Extras(stretches: [Away(1, -8, 12)]));
+        yield return ("quiet time is not an upcoming trip", Extras(stretches: [Away(1, -2, 5, "Quiet")]));
+        yield return ("first of two upcoming trips", Extras(stretches: [Away(1, -6, 9), Away(2, -2, 4)]));
+        yield return ("an upcoming trip is not mentioned while away", Extras(stretches: [Away(1, 2, 3), Away(2, -5, 8)]));
+        yield return ("an upcoming trip is not mentioned in quiet time", Extras(stretches: [Away(1, 2, 3, "Quiet"), Away(2, -5, 8)]));
+        yield return ("upcoming trips that touch are one", Extras(stretches: [Away(1, -2, 5), Away(2, -5, 9)]));
+        yield return ("upcoming trip that was deleted", Extras(stretches: [Away(1, -2, 5, deleted: true)]));
+        yield return ("backup with nothing", Extras());
+        yield return ("backup with only deleted records", Extras(plants: [Bloomer(1, null, "Gone", deleted: true)],
+            propagations: [Batch(1, "Gone", deleted: true)]));
+        yield return ("backup with only the example", Extras(
+            // In the order the store lists them, which is by id
+            plants: [ExamplePlant(ExampleFamily.YoungPlantId), ExamplePlant(ExampleFamily.MotherId)],
+            propagations: [Json(new { id = ExampleFamily.CurrentCuttingId }), Json(new { id = ExampleFamily.FirstCuttingId })]));
+        yield return ("backup with part of the example", Extras(plants: [ExamplePlant(ExampleFamily.MotherId)]));
+        yield return ("backup with the example and my own plant", Extras(
+            plants: [ExamplePlant(ExampleFamily.MotherId), Bloomer(1, null, "Mine")]));
+        yield return ("backup with the example and my own cutting", Extras(
+            plants: [ExamplePlant(ExampleFamily.MotherId)], propagations: [Batch(1, "Mine")]));
+        yield return ("backup with a plant that is gone", Extras(plants: [Bloomer(1, null, "Died", status: "Died")]));
+        yield return ("backup with only a cutting", Extras(propagations: [Batch(1, "Mine")]));
+        yield return ("backup with a plant", Extras(plants: [Bloomer(1, null, "Mine")]));
         var trip = new[] { Away(1, 4, 20) };
         yield return ("visits with no sheet saved", Extras(stretches: trip));
         foreach (var pattern in new[] { "None", "EveryDay", "EveryTwoDays", "EveryThreeDays", "TwiceAWeek", "Weekly", "everyday", "WEEKLY" })
@@ -495,6 +530,24 @@ public partial class GoldenVectors
         return PollenMatches.For(plants, marks, pollen, putOffs, Today, crosses);
     }
 
+    // What the page decides about a backup reminder once the device has told it the last backup and the sign-in:
+    // null for none, "never", or the days since the last one
+    private static object? BackupReminder(IReadOnlyList<Plant> plants, IReadOnlyList<Propagation> propagations, DateOnly? last, bool signedIn)
+    {
+        if (plants.Count == 0 && propagations.Count == 0)
+            return null;
+        if (plants.All(p => ExampleFamily.IsExample(p.Id)) && propagations.All(p => ExampleFamily.IsExample(p.Id)))
+            return null;
+        if (signedIn)
+            return null;
+        return TodayBoard.DaysSinceBackup(last, Today) switch
+        {
+            null => "never",
+            >= 30 and var days => days,
+            _ => null
+        };
+    }
+
     // As the page does: the visit days of the trip that is on, from the sheet or its defaults
     private static IReadOnlyList<DateOnly> Visits(ExtrasCollection collection)
     {
@@ -545,7 +598,10 @@ public partial class GoldenVectors
             }
             CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
             CultureInfo.CurrentUICulture = CultureInfo.InvariantCulture;
-            cases.Add(new(name, new { now = Now, collection }, new
+            var backups = name.StartsWith("backup ", StringComparison.Ordinal) ? BackupInputs : null;
+            var stretches = (collection.AwayStretches ?? []).Select(Read<AwayStretch>).Where(s => !s.IsDeleted).ToList();
+            var upcoming = AwayTime.Current(stretches, Today) is null ? AwayTime.Upcoming(stretches, Today) : null;
+            var expected = JsonSerializer.SerializeToNode(new
             {
                 problems = problems.Select(p => new
                 {
@@ -561,6 +617,7 @@ public partial class GoldenVectors
                     titles = new { en = matchTexts[m.Plant.Id]["en"].Titles, da = matchTexts[m.Plant.Id]["da"].Titles },
                     lines = new { en = matchTexts[m.Plant.Id]["en"].Lines, da = matchTexts[m.Plant.Id]["da"].Lines }
                 }),
+                upcoming = upcoming is null ? null : new { from = upcoming.From, until = upcoming.Until },
                 visits = Visits(collection),
                 pestCases = (collection.PestCases ?? []).Select(Read<PestCase>).Where(c => !c.IsDeleted)
                     .Select(c => new { id = c.Id, planName = c.PlanName }),
@@ -572,8 +629,22 @@ public partial class GoldenVectors
                     promises = r.Promises.Select(p => p.Id),
                     names = PromiseRules.ReservedNames(r.Promises, PromiseOf.Propagation, r.Propagation.Id)
                 })
-            }));
+            }, Format)!.AsObject();
+            if (backups is not null)
+            {
+                var propagations = (collection.Propagations ?? []).Select(Read<Propagation>).Where(p => !p.IsDeleted).ToList();
+                expected["backup"] = JsonSerializer.SerializeToNode(backups.Select(b => BackupReminder(
+                    plants, propagations, b.Ago is { } ago ? Today.AddDays(-ago) : null, b.SignedIn)), Format);
+            }
+            var input = backups is null
+                ? (object)new { now = Now, collection }
+                : new
+                {
+                    now = Now, collection,
+                    backupInputs = backups.Select(b => new { lastBackup = b.Ago is { } ago ? Today.AddDays(-ago) : (DateOnly?)null, signedIn = b.SignedIn })
+                };
+            cases.Add(new(name, input, expected));
         }
-        Check("today-extras.json", "Problem signs and days lasted, the needs-a-hand line, the pollen offered to plants in flower and the rooted cuttings promised to someone, how many cuttings were started and are left, the name of the plan on a pest case, the days a plant-sitter comes by, read from each collection.", cases);
+        Check("today-extras.json", "Problem signs and days lasted, the needs-a-hand line, the pollen offered to plants in flower and the rooted cuttings promised to someone, how many cuttings were started and are left, the name of the plan on a pest case, the days a plant-sitter comes by, the trip coming up and whether a backup is due, read from each collection.", cases);
     }
 }

@@ -6,6 +6,7 @@ import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionDirectory
 import app.stikling.core.sync.SyncState
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.*
 import kotlin.test.*
@@ -43,7 +44,7 @@ internal class TodayStore(private val collection: JsonObject) : RecordStore {
 class TodayGoldenVectorsTest {
     private val zone = TimeZone.UTC
 
-    private suspend fun cases(file: String, result: (TodayData, Instant, Int) -> JsonObject) {
+    private suspend fun cases(file: String, result: (TodayData, Instant, Int, JsonObject) -> JsonObject) {
         val cases = Json.parseToJsonElement(goldenVectors(file)).jsonObject.getValue("cases").jsonArray
         assertTrue(cases.isNotEmpty())
         for (case in cases.map { it.jsonObject }) {
@@ -52,13 +53,13 @@ class TodayGoldenVectorsTest {
             val days = input["days"]?.jsonPrimitive?.int ?: 1
             val store = TodayStore(input.getValue("collection").jsonObject)
             val data = TodayLoader(store, store.person).load(store.space, now.day(zone), zone, days)
-            assertEquals(case.getValue("expected"), result(data, now, days), case.getValue("name").toString())
+            assertEquals(case.getValue("expected"), result(data, now, days, input), case.getValue("name").toString())
         }
     }
 
     @Test
     fun sections() = runTest {
-        cases("today") { data, now, _ ->
+        cases("today") { data, now, _, _ ->
             val s = TodaySections.forDay(data, now.day(zone), zone, now)
             buildJsonObject {
                 put("day", s.day.toString())
@@ -78,7 +79,7 @@ class TodayGoldenVectorsTest {
 
     @Test
     fun notices() = runTest {
-        cases("today-notice") { data, now, days ->
+        cases("today-notice") { data, now, days, _ ->
             buildJsonObject {
                 for (language in listOf("en", "da")) putJsonArray(language) {
                     TodayNotice.days(data, now, zone, days, language).forEach {
@@ -94,7 +95,7 @@ class TodayGoldenVectorsTest {
 
     @Test
     fun extras() = runTest {
-        cases("today-extras") { data, now, _ ->
+        cases("today-extras") { data, now, _, input ->
             val day = now.day(zone)
             buildJsonObject {
                 putJsonArray("problems") {
@@ -125,6 +126,24 @@ class TodayGoldenVectorsTest {
                             putJsonObject("lines") {
                                 putJsonArray("en") { match.pollen.forEach { add(PollenText.line(it.pollen, day, "en")) } }
                                 putJsonArray("da") { da.pollen.forEach { add(PollenText.line(it.pollen, day, "da")) } }
+                            }
+                        }
+                    }
+                }
+                put("upcoming", TodayReminders.upcomingAway(data, day)?.let {
+                    buildJsonObject {
+                        put("from", it.from.toString())
+                        put("until", it.until.toString())
+                    }
+                } ?: JsonNull)
+                input["backupInputs"]?.let { inputs ->
+                    putJsonArray("backup") {
+                        inputs.jsonArray.forEach {
+                            val last = it.jsonObject["lastBackup"]?.jsonPrimitive?.contentOrNull?.let(LocalDate::parse)
+                            when (val due = TodayReminders.backup(data, last, it.jsonObject.getValue("signedIn").jsonPrimitive.boolean, day)) {
+                                null -> add(JsonNull)
+                                BackupDue.Never -> add("never")
+                                is BackupDue.DaysAgo -> add(due.days)
                             }
                         }
                     }

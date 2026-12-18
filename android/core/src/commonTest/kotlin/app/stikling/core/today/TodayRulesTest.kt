@@ -517,6 +517,28 @@ class TodayRulesTest {
     }
 
     @Test
+    fun aBackupIsAskedForOnlyWhenThereIsSomethingToLose() {
+        val mine = TodayData(plants = listOf(Plant("mine")))
+        assertNull(TodayReminders.backup(TodayData(), null, false, today))
+        assertNull(TodayReminders.backup(TodayData(plants = listOf(Plant("7db60cf3-d06e-457c-a97c-ff19251aa1a5"))), null, false, today))
+        assertEquals(BackupDue.Never, TodayReminders.backup(mine, null, false, today))
+        assertNull(TodayReminders.backup(mine, null, true, today))
+        assertNull(TodayReminders.backup(mine, day(-29), false, today))
+        assertEquals(BackupDue.DaysAgo(30), TodayReminders.backup(mine, day(-30), false, today))
+        assertNull(TodayReminders.backup(mine, day(5), false, today))
+        assertEquals("No backup yet. Your plants live on this device only.", TodayReminders.backupText(BackupDue.Never, "en"))
+        assertEquals("Du tog sidst en sikkerhedskopi for 30 dage siden.", TodayReminders.backupText(BackupDue.DaysAgo(30), "da"))
+        assertEquals("yesterday", TodayReminders.daysAgo(1, "en"))
+    }
+
+    @Test
+    fun aTripComingUpIsOnlyMentionedWhenNobodyIsAway() {
+        val trip = AwayStretch("t", day(3), day(10))
+        assertEquals(day(3), TodayReminders.upcomingAway(TodayData(stretches = listOf(trip)), today)?.from)
+        assertNull(TodayReminders.upcomingAway(TodayData(stretches = listOf(trip, AwayStretch("q", day(-1), day(2), AwayKind.Quiet))), today))
+    }
+
+    @Test
     fun aFinishedPlanIsNamedAsStored() {
         assertEquals("Done with Neem oil", PestText.doneWith(PestCase("a", planName = "Neem oil"), "en"))
         assertEquals("Færdig med ", PestText.doneWith(PestCase("a"), "da"))

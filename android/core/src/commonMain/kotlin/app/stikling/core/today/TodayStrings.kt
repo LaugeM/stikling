@@ -85,6 +85,14 @@ internal object TodayStrings {
         ),
         // From Stikling.Web/Resources/Care (.resx and .da.resx), which only the web page uses
         "TodayDoneWith" to ("Done with {0}" to "Færdig med {0}"),
+        // From Stikling.Web/Resources/Care and Labels (.resx and .da.resx), which only the web page uses
+        "TodayNoBackup" to (
+            "No backup yet. Your plants live on this device only." to "Ingen sikkerhedskopi endnu. Dine planter findes kun på denne enhed."
+        ),
+        "TodayLastBackup" to ("Last backup was {0}." to "Du tog sidst en sikkerhedskopi {0}."),
+        "DaysAgoToday" to ("today" to "i dag"),
+        "DaysAgoYesterday" to ("yesterday" to "i går"),
+        "DaysAgoMany" to ("{0} days ago" to "for {0} dage siden"),
         "SignYellowLeaves" to ("Yellow leaves" to "Gule blade"),
         "SignBrownTips" to ("Brown or crispy tips" to "Brune eller sprøde spidser"),
         "SignDrooping" to ("Drooping" to "Hængende"),
