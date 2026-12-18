@@ -1,6 +1,6 @@
 package app.stikling.core.today
 
-// From Stikling.Core/Resources/Care, Plants and Propagations (.resx and .da.resx).
+// From Stikling.Core/Resources/Care, Crosses, Pests, Plants and Propagations (.resx and .da.resx).
 internal object TodayStrings {
     private val texts = mapOf(
         "TreatmentDue" to ("Treatment due" to "Tid til behandling"),
@@ -65,6 +65,51 @@ internal object TodayStrings {
         "ListUnnamedSeed" to ("Unnamed seeds" to "Frø uden navn"),
         "Propagations.NameUnknown" to ("Name unknown" to "Navn ukendt"),
         "UnnamedPropagation" to ("Unnamed propagation" to "Stikling uden navn"),
+        "PollenAgeToday" to ("today" to "i dag"),
+        "PollenAgeDays_One" to ("{0} day ago" to "for {0} dag siden"),
+        "PollenAgeDays_Other" to ("{0} days ago" to "for {0} dage siden"),
+        "PollenAgeWeeks_Other" to ("{0} weeks ago" to "for {0} uger siden"),
+        "PollenAgeMonths_Other" to ("{0} months ago" to "for {0} måneder siden"),
+        "PollenAgeYears_Other" to ("{0} years ago" to "for {0} år siden"),
+        "PollenCollected" to ("Collected {0}" to "Samlet {0}"),
+        "KeptFreezer" to ("freezer" to "fryser"),
+        "KeptFridge" to ("fridge" to "køleskab"),
+        "KeptRoom" to ("room temperature" to "stuetemperatur"),
+        "ParentGone" to ("a plant you no longer have" to "en plante du ikke har mere"),
+        // From Stikling.Web/Resources/Crosses (.resx and .da.resx), which only the web page uses
+        "TodayPollenLine" to ("Pollen from {0}. {1}" to "Pollen fra {0}. {1}"),
+        // From Stikling.Web/Resources/Promises (.resx and .da.resx), which only the web page uses
+        "PromisesTodayHeading" to ("Rooted and reserved" to "Reserveret og har slået rødder"),
+        "PromisesTodayLine" to (
+            "Reserved for {0}, rooted, ready to hand over" to "Reserveret til {0}, har slået rødder og er klar til at blive afleveret"
+        ),
+        // From Stikling.Web/Resources/Care (.resx and .da.resx), which only the web page uses
+        "TodayDoneWith" to ("Done with {0}" to "Færdig med {0}"),
+        // From Stikling.Web/Resources/Care and Labels (.resx and .da.resx), which only the web page uses
+        "TodayNoBackup" to (
+            "No backup yet. Your plants live on this device only." to "Ingen sikkerhedskopi endnu. Dine planter findes kun på denne enhed."
+        ),
+        "TodayLastBackup" to ("Last backup was {0}." to "Du tog sidst en sikkerhedskopi {0}."),
+        "DaysAgoToday" to ("today" to "i dag"),
+        "DaysAgoYesterday" to ("yesterday" to "i går"),
+        "DaysAgoMany" to ("{0} days ago" to "for {0} dage siden"),
+        "SignYellowLeaves" to ("Yellow leaves" to "Gule blade"),
+        "SignBrownTips" to ("Brown or crispy tips" to "Brune eller sprøde spidser"),
+        "SignDrooping" to ("Drooping" to "Hængende"),
+        "SignSpots" to ("Spots on leaves" to "Pletter på bladene"),
+        "SignLeafDrop" to ("Dropping leaves" to "Taber blade"),
+        "SignRootRot" to ("Root rot" to "Rodråd"),
+        "SignMushyStem" to ("Mushy stem" to "Blød stilk"),
+        "SignSunburn" to ("Sunburn" to "Solskoldning"),
+        "SignLeggy" to ("Leggy or pale" to "Ranglet eller bleg"),
+        "SignEdema" to ("Bumps under the leaves" to "Buler under bladene"),
+        "SignPaleLeaves" to ("Pale leaves" to "Bleg blade"),
+        "SignPaleNewGrowth" to ("New growth small and pale" to "Nye skud små og blege"),
+        "SignLostVariegation" to ("Lost its variegation" to "Er holdt op med at være broget"),
+        "SignSpeckled" to ("Tiny speckles" to "Små prikker"),
+        "SignSticky" to ("Sticky leaves" to "Klistrede blade"),
+        "SignCurled" to ("Curled or twisted" to "Krøllede eller snoede blade"),
+        "SignOther" to ("Something else" to "Noget andet"),
     )
 
     private val placeholder = Regex("""\{([01])\}""")

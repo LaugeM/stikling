@@ -17,6 +17,7 @@ internal const val EMPTY_ID = "00000000-0000-0000-0000-000000000000"
 internal val MIN_DAY = LocalDate(1, 1, 1)
 internal val MIN_INSTANT = Instant.parse("0001-01-01T00:00:00Z")
 const val SETTINGS_ID = "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+const val SITTER_SHEET_ID = "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30"
 
 @OptIn(ExperimentalSerializationApi::class)
 private val records = Json {
@@ -54,8 +55,7 @@ internal abstract class NullableEnumReader<T : Enum<T>>(private val values: List
     override fun deserialize(decoder: Decoder): T? {
         val token = (decoder as JsonDecoder).decodeJsonElement() as? JsonPrimitive ?: return null
         if (!token.isString) return null
-        val name = token.content.trim()
-        return values.firstOrNull { it.name == name } ?: name.toIntOrNull()?.let { values.getOrNull(it) }
+        return DotNetEnum.parse(token.content, values)
     }
     override fun serialize(encoder: Encoder, value: T?) = error("Read only")
 }
@@ -63,6 +63,22 @@ internal abstract class NullableEnumReader<T : Enum<T>>(private val values: List
 internal object EventReader : NullableEnumReader<TimelineEvent>(TimelineEvent.entries)
 internal object QualifierReader : NullableEnumReader<NameQualifier>(NameQualifier.entries)
 internal object AnswerReader : NullableEnumReader<StocktakeAnswer>(StocktakeAnswer.entries)
+internal object StageReader : NullableEnumReader<FloweringStage>(FloweringStage.entries)
+internal object StorageReader : NullableEnumReader<PollenStorage>(PollenStorage.entries)
+internal object PromiseOfReader : NullableEnumReader<PromiseOf>(PromiseOf.entries)
+internal object PromiseStateReader : NullableEnumReader<PromiseState>(PromiseState.entries)
+
+// Core reads the pattern with its strict converter, which ignores case. Where Core would fail on a name it doesn't
+// know, the phone reads null, since it reads the sheet on every load of Today.
+internal object VisitsReader : KSerializer<VisitPattern?> {
+    override val descriptor = PrimitiveSerialDescriptor("VisitPattern", PrimitiveKind.STRING).nullable
+    override fun deserialize(decoder: Decoder): VisitPattern? {
+        val token = (decoder as JsonDecoder).decodeJsonElement() as? JsonPrimitive ?: return null
+        if (!token.isString) return token.content.toIntOrNull()?.let { VisitPattern.entries.getOrNull(it) }
+        return VisitPattern.entries.firstOrNull { it.name.equals(token.content, ignoreCase = true) }
+    }
+    override fun serialize(encoder: Encoder, value: VisitPattern?) = error("Read only")
+}
 
 @Serializable
 data class HistoryLine(val key: String = "", val args: List<HistoryArg> = emptyList())
