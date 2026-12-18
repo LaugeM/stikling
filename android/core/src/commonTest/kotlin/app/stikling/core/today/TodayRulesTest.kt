@@ -366,6 +366,18 @@ class TodayRulesTest {
     }
 
     @Test
+    fun unknownVisitPatternShowsNoVisitsInsteadOfFailing() = runTest {
+        val away = """{"id":"${id(9)}","from":"${day(-1)}","until":"${day(10)}","kind":"Away"}"""
+        val sheet = """{"id":"$SITTER_SHEET_ID","visits":"Monthly"}"""
+        val store = TodayStore(Json.parseToJsonElement(
+            """{"awayStretches":[$away],"sitterSheets":[$sheet]}""").jsonObject)
+        val data = TodayLoader(store, store.person).load(store.space, today, zone)
+        assertNull(data.sitterSheet.visits)
+        assertEquals(emptyList(), SitterVisits.forDay(data, today))
+        assertEquals(3, SitterVisits.forDay(data.copy(sitterSheet = SitterSheet()), today).size)
+    }
+
+    @Test
     fun stocktakeOnlyCountsRecentKnownAnswersAndSkipsMissingPlants() {
         val date = LocalDate(2026, 3, 1)
         val data = TodayData(plants = listOf(fern, fig), settings = UserSettings(stocktakeReminder = true),

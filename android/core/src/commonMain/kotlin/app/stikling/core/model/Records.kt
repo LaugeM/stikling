@@ -68,6 +68,18 @@ internal object StorageReader : NullableEnumReader<PollenStorage>(PollenStorage.
 internal object PromiseOfReader : NullableEnumReader<PromiseOf>(PromiseOf.entries)
 internal object PromiseStateReader : NullableEnumReader<PromiseState>(PromiseState.entries)
 
+// Core reads the pattern with its strict converter, which ignores case. Where Core would fail on a name it doesn't
+// know, the phone reads null, since it reads the sheet on every load of Today.
+internal object VisitsReader : KSerializer<VisitPattern?> {
+    override val descriptor = PrimitiveSerialDescriptor("VisitPattern", PrimitiveKind.STRING).nullable
+    override fun deserialize(decoder: Decoder): VisitPattern? {
+        val token = (decoder as JsonDecoder).decodeJsonElement() as? JsonPrimitive ?: return null
+        if (!token.isString) return token.content.toIntOrNull()?.let { VisitPattern.entries.getOrNull(it) }
+        return VisitPattern.entries.firstOrNull { it.name.equals(token.content, ignoreCase = true) }
+    }
+    override fun serialize(encoder: Encoder, value: VisitPattern?) = error("Read only")
+}
+
 @Serializable
 data class HistoryLine(val key: String = "", val args: List<HistoryArg> = emptyList())
 
