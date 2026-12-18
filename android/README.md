@@ -55,10 +55,11 @@ To clear it again, run `adb shell am force-stop app.stikling` and then `adb shel
 
 - `:core` holds rules and unit tests in Kotlin Multiplatform, with the code in `commonMain` and a `jvm()` target that `:app` uses. It defines the `RecordStore` interface and holds no storage code. Keep it free of Android and JVM APIs.
 - `:core` syncs personal settings and collection records through a Ktor client supplied by the app.
-- `:storage` stores the records in SQLite through SQLDelight on the phone. It is a plain JVM module.
+- `:core` defines `MediaStore` for photo images and attached files, with the lists of what may not have reached the server yet. Which photos still need a thumbnail is worked out from the photo records, so there is no list for that. Code that frees the media of a deleted record, and code that brings a record back (Put back, a backup restore), takes `MediaStore.withSpaceLock` for the collection, so the two can't overlap.
+- `:storage` stores the records in SQLite through SQLDelight on the phone. It is a plain JVM module. `FileMediaStore` keeps images, files and the upload lists as files under a directory the app passes in, each written to `tmp` and moved into place. `BackupZipWriter` and `BackupZipReader` write and read the backup ZIPs the web app writes and reads, in parts when the images are too large for one. They always hold the full size images.
 - The app keeps one record store for the process in `StiklingApplication`, and opens it off the main thread. Records made with no account live in the main collection, `MainSpaces` in `:core`, as on the web they live in the main database.
 - Phones keep the SQLite file, so every change to `RawRecords.sq` after version 1 needs a migration next to it: `1.sqm` takes a database from version 1 to 2, `2.sqm` from 2 to 3, and so on. Then run `./gradlew :storage:generateMainRecordDatabaseSchema` and commit the new `<version>.db` in `storage/src/main/sqldelight/databases`. `:storage:test` runs `verifySqlDelightMigration`, which fails when the migrations don't give the current schema.
-- `:storage-contract` holds the in-memory `RecordStore` and the contract tests every `RecordStore` passes.
+- `:storage-contract` holds the in-memory `RecordStore` and `MediaStore` and the contract tests every implementation passes.
 - `:app` signs in through Clerk with AppAuth in `account/`. [Signing in](../docs/dev/sign-in.md#the-android-app) has how it works and how to sign in on a debug build.
 - `:live-sync` holds the live sync test and no app code.
 - `:app` holds the Compose screens, theme and Android resources. English strings live in `res/values/strings.xml` and Danish in `res/values-da/strings.xml` under `app/src/main`.

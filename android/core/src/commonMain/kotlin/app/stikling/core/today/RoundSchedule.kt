@@ -19,6 +19,7 @@ class PutOffs(saved: List<PutOff> = emptyList(), private val loadedOn: LocalDate
         fun quarantine(id: String, since: LocalDate) = "quarantine:$id:$since"
         fun transition(id: String, lastNews: LocalDate) = "transition:$id:$lastNews"
         fun rest(id: String, start: LocalDate) = "rest:$id:$start"
+        fun pollen(id: String, floweringStart: LocalDate) = "pollen:$id:$floweringStart"
         fun planStep(id: String, step: String, round: Int = 1) =
             if (round <= 1) "step:$id:$step" else "step:$id:$step:$round"
         fun planDone(id: String) = "plandone:$id"
