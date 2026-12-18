@@ -35,6 +35,9 @@ class TodayLoader(private val store: RecordStore, private val person: RecordSpac
             }
         val photos = reader.read<Photo>(space, kinds.photos).filterNot { it.isReference }
             .groupBy { it.subjectId }.mapValues { (_, group) -> group.maxBy { it.takenAt } }
+        val pollen = reader.read<Pollen>(space, kinds.pollen)
+        // The flowerings and crosses are only read when there is pollen to offer, as on the web
+        val anyPollen = pollen.any { !it.isUsedUp }
         return TodayData(
             plants = reader.read(space, kinds.plants),
             propagations = reader.read(space, kinds.propagations),
@@ -66,6 +69,14 @@ class TodayLoader(private val store: RecordStore, private val person: RecordSpac
             ),
             stocktakeEntries = reader.read(space, kinds.stocktakeEntries),
             backTimelines = backTimelines,
+            floweringMarks = if (anyPollen) reader.read(space, kinds.floweringMarks) else emptyList(),
+            pollen = pollen,
+            crosses = if (anyPollen) reader.read(space, kinds.crosses) else emptyList(),
+            // The one sheet record under its fixed id. Without it, or with it deleted, the defaults apply.
+            sitterSheet = reader.read<SitterSheet>(space, kinds.sitterSheets).firstOrNull { it.id == SITTER_SHEET_ID }
+                ?: SitterSheet(),
+            // Promises are only read when the line is on, so a collection without any pays nothing for it
+            promises = if (settings.promisesOnToday == true) reader.read(space, kinds.promises) else emptyList(),
         )
     }
 

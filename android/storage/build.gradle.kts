@@ -30,5 +30,13 @@ dependencies {
     testImplementation(libs.sqldelight.sqlite.driver)
 }
 
+val goldenVectors = providers.environmentVariable("STIKLING_GOLDEN_VECTORS")
+    .orElse(rootDir.resolve("../tests/golden-vectors").canonicalPath)
+
+tasks.named<Test>("test") {
+    inputs.dir(goldenVectors).withPropertyName("goldenVectors")
+    environment("STIKLING_GOLDEN_VECTORS", goldenVectors.get())
+}
+
 // Run the migration check with the tests, so a schema change without a migration fails the usual checks.
 tasks.named("test") { dependsOn("verifySqlDelightMigration") }
