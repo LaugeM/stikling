@@ -239,4 +239,44 @@
     <string name="today_list_unnamed_leaf">Bladstikling uden navn</string>
     <string name="today_list_unnamed_other">Ny plante uden navn</string>
     <string name="today_temperature_celsius">%1$s °C</string>
+    <!-- The watering round -->
+    <string name="round_start">Start runden</string>
+    <string name="round_go_now">Gå en runde nu</string>
+    <string name="round_back_today">I dag</string>
+    <string name="round_back_today_button">Tilbage til I dag</string>
+    <string name="round_failed">Runden kunne ikke læses. Det du har gemt, er stadig på enheden.</string>
+    <string name="round_progress">Hvor langt du er på runden</string>
+    <string name="round_meter_reading">Fugtmåling</string>
+    <string name="round_looked_over">Tjekket</string>
+    <string name="round_skip">Spring over</string>
+    <string name="round_title_due">Kan trænge til vand</string>
+    <string name="round_title_next">Næste runde</string>
+    <string name="round_going_round">På runde</string>
+    <string name="round_position">%1$d af %2$d</string>
+    <string name="round_nothing_due">Ingen ser ud til at trænge til vand lige nu.</string>
+    <string name="round_nothing_next">Der venter ikke noget til næste runde.</string>
+    <string name="round_nothing_in_room">Der er intet i %1$s endnu. Planter og stiklinger du sætter her, kommer med på runden.</string>
+    <string name="round_room_gone">Rummet findes ikke længere.</string>
+    <string name="round_all_done">Alt er klaret</string>
+    <string name="round_room_done">%1$s er klaret</string>
+    <string name="round_done_watered">Vandet</string>
+    <string name="round_done_topped_up">Fyldt op</string>
+    <string name="round_done_refilled">Fyldt på</string>
+    <string name="round_tile_looked_over">Tjekket</string>
+    <string name="round_tile_skipped">Sprunget over</string>
+    <plurals name="round_readings">
+        <item quantity="one">%1$d måling</item>
+        <item quantity="other">%1$d målinger</item>
+    </plurals>
+    <string name="round_go_through_skipped">Gå tilbage til dem du sprang over (%1$s)</string>
+    <string name="round_save_failed">Kunne ikke gemme det: %1$s</string>
+    <string name="round_dormant">Hviler</string>
+    <string name="round_last_watered">vandet %1$s</string>
+    <string name="round_last_refilled">fyldt på %1$s</string>
+    <string name="round_last_topped_up">fyldt op %1$s</string>
+    <string name="round_not_watered">ikke vandet endnu</string>
+    <string name="round_not_refilled">ikke fyldt på endnu</string>
+    <string name="round_not_topped_up">ikke fyldt op endnu</string>
+    <string name="round_reads">viser %1$s</string>
+    <string name="round_last_reading">seneste måling %1$s, %2$s</string>
 </resources>

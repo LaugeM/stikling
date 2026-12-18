@@ -1,0 +1,80 @@
+package app.stikling.round
+
+import android.os.Looper
+import app.stikling.StiklingApplication
+import app.stikling.core.storage.MainSpaces
+import app.stikling.today.TodayRecords
+import app.stikling.today.TodayRecords.id
+import app.stikling.today.TodayRecords.put
+import app.stikling.today.TodayRecords.wateringReminderOn
+import app.stikling.today.TodayRecords.weeklyWatering
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonPrimitive
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class RoundViewModelTest {
+    private val app = RuntimeEnvironment.getApplication() as StiklingApplication
+    private val clock = object : Clock {
+        override fun now(): Instant = TodayRecords.now
+    }
+
+    @After
+    fun closeTheStore() = runBlocking { app.records.close() }
+
+    private fun RoundViewModel.waitFor(what: (RoundUi) -> Boolean): RoundUi {
+        val deadline = System.currentTimeMillis() + 20_000
+        while (!what(state.value) && System.currentTimeMillis() < deadline) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(10)
+        }
+        return state.value
+    }
+
+    @Test
+    fun theRoundLoadsFromTheAppsStoreAndAnswersWriteToIt() {
+        runBlocking {
+            val store = app.records.open()
+            store.wateringReminderOn()
+            store.put("plants", """{"id":"${id(1)}","nickname":"Fern"}""", """{"id":"${id(2)}","nickname":"Ivy"}""")
+            store.weeklyWatering(plant = 1)
+            store.weeklyWatering(plant = 2)
+        }
+        val viewModel = RoundViewModel(app, RoundRequest.Due, clock)
+        assertEquals(RoundUi.Loading, viewModel.state.value)
+
+        val going = viewModel.waitFor { it is RoundUi.Going } as RoundUi.Going
+        assertEquals("Fern", going.card.name)
+        assertEquals("1 of 2", going.position)
+
+        viewModel.water()
+        val next = viewModel.waitFor { it is RoundUi.Going && it.card.name == "Ivy" && !it.busy } as RoundUi.Going
+        assertEquals("2 of 2", next.position)
+        val logs = runBlocking { app.records.open().list(MainSpaces.collection, "careLogs") }.map { it.data }
+        assertTrue(logs.any { it["plantId"] == JsonPrimitive(id(1)) && it["occurredOn"] == JsonPrimitive("2026-12-17") })
+
+        viewModel.skip()
+        val done = viewModel.waitFor { it is RoundUi.Done } as RoundUi.Done
+        assertEquals("All done", done.title)
+    }
+
+    @Test
+    fun aRoomThatIsGoneShowsTheMessage() {
+        val viewModel = RoundViewModel(app, RoundRequest.Room(id(99)), clock)
+
+        val empty = viewModel.waitFor { it is RoundUi.Empty } as RoundUi.Empty
+
+        assertEquals("This room isn't there any more.", empty.message)
+    }
+}
