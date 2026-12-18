@@ -2,6 +2,7 @@ package app.stikling.storage.contract
 
 import app.stikling.core.media.MediaStore
 import app.stikling.core.media.MediaUpload
+import app.stikling.core.media.SpaceLocks
 import app.stikling.core.media.checkMediaKey
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
@@ -18,12 +19,16 @@ class MemoryMediaStore(private val now: () -> Instant) : MediaStore {
 
     private data class Key(val space: RecordSpace, val id: String)
 
+    private data class Entry(val queuedAt: Instant, val mark: String)
+
     private val mutex = Mutex()
     private val fullImages = mutableMapOf<Key, ByteArray>()
     private val thumbnails = mutableMapOf<Key, ByteArray>()
     private val files = mutableMapOf<Key, ByteArray>()
-    private val photoList = mutableMapOf<Key, Instant>()
-    private val fileList = mutableMapOf<Key, Instant>()
+    private val photoList = mutableMapOf<Key, Entry>()
+    private val fileList = mutableMapOf<Key, Entry>()
+    private var marks = 0L
+    private val spaceLocks = SpaceLocks()
 
     override suspend fun photo(space: RecordSpace, id: String, size: PhotoSize): ByteArray? {
         val key = key(space, id)
@@ -45,8 +50,8 @@ class MemoryMediaStore(private val now: () -> Instant) : MediaStore {
         val key = key(space, id)
         mutex.withLock {
             if (queue) photoList.add(key)
-            fullImages[key] = full.copyOf()
             if (thumbnail != null) thumbnails[key] = thumbnail.copyOf()
+            fullImages[key] = full.copyOf()
         }
     }
 
@@ -76,9 +81,9 @@ class MemoryMediaStore(private val now: () -> Instant) : MediaStore {
         return mutex.withLock { photoList.page(space, after, max) }
     }
 
-    override suspend fun unlistPhotoUploads(space: RecordSpace, ids: Collection<String>) {
-        val keys = keys(space, ids)
-        mutex.withLock { keys.forEach { photoList.remove(it) } }
+    override suspend fun unlistPhotoUploads(space: RecordSpace, uploads: Collection<MediaUpload>) {
+        val keys = keys(space, uploads)
+        mutex.withLock { photoList.unlist(keys) }
     }
 
     override suspend fun photosWithThumbnail(space: RecordSpace): Set<String> {
@@ -104,6 +109,13 @@ class MemoryMediaStore(private val now: () -> Instant) : MediaStore {
         }
     }
 
+    override suspend fun queueFileUpload(space: RecordSpace, id: String) {
+        val key = key(space, id)
+        mutex.withLock {
+            if (key in files) fileList.add(key)
+        }
+    }
+
     override suspend fun putFetchedFile(space: RecordSpace, id: String, bytes: ByteArray) {
         val key = key(space, id)
         mutex.withLock { files[key] = bytes.copyOf() }
@@ -122,9 +134,9 @@ class MemoryMediaStore(private val now: () -> Instant) : MediaStore {
         return mutex.withLock { fileList.page(space, after, max) }
     }
 
-    override suspend fun unlistFileUploads(space: RecordSpace, ids: Collection<String>) {
-        val keys = keys(space, ids)
-        mutex.withLock { keys.forEach { fileList.remove(it) } }
+    override suspend fun unlistFileUploads(space: RecordSpace, uploads: Collection<MediaUpload>) {
+        val keys = keys(space, uploads)
+        mutex.withLock { fileList.unlist(keys) }
     }
 
     override suspend fun queueAll(space: RecordSpace) {
@@ -143,31 +155,38 @@ class MemoryMediaStore(private val now: () -> Instant) : MediaStore {
         }
     }
 
+    override suspend fun <T> withSpaceLock(space: RecordSpace, block: suspend () -> T): T =
+        spaceLocks.withLock(space, block)
+
     private fun images(size: PhotoSize): MutableMap<Key, ByteArray> = when (size) {
         PhotoSize.Full -> fullImages
         PhotoSize.Thumbnail -> thumbnails
     }
 
-    /** Adds an upload entry, leaving one that is already there with its time. */
-    private fun MutableMap<Key, Instant>.add(key: Key) {
-        if (key !in this) this[key] = now()
+    /** Adds an upload entry with a new mark, keeping the time of one that is already there. */
+    private fun MutableMap<Key, Entry>.add(key: Key) {
+        this[key] = Entry(this[key]?.queuedAt ?: now(), (++marks).toString())
     }
 
-    private fun Map<Key, Instant>.page(space: RecordSpace, after: String?, max: Int): List<MediaUpload> =
+    private fun MutableMap<Key, Entry>.unlist(keys: List<Pair<Key, String>>) {
+        for ((key, mark) in keys) if (this[key]?.mark == mark) remove(key)
+    }
+
+    private fun Map<Key, Entry>.page(space: RecordSpace, after: String?, max: Int): List<MediaUpload> =
         entries
             .filter { it.key.space == space && (after == null || it.key.id > after) }
             .sortedBy { it.key.id }
             .take(max.coerceAtLeast(0))
-            .map { MediaUpload(it.key.id, it.value) }
+            .map { MediaUpload(it.key.id, it.value.queuedAt, it.value.mark) }
 
     private fun key(space: RecordSpace, id: String): Key {
         checkMediaKey(space, id)
         return Key(space, id)
     }
 
-    private fun keys(space: RecordSpace, ids: Collection<String>): List<Key> {
+    private fun keys(space: RecordSpace, uploads: Collection<MediaUpload>): List<Pair<Key, String>> {
         checkSpace(space)
-        return ids.map { key(space, it) }
+        return uploads.map { key(space, it.id) to it.mark }
     }
 
     private fun checkSpace(space: RecordSpace) {

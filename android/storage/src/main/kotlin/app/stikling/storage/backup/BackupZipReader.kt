@@ -54,7 +54,8 @@ object BackupZipReader {
      * Every entry it could read is checked before anything is written, so a damaged or oversized one
      * doesn't leave half a restore behind.
      *
-     * The app runs this inside [app.stikling.core.sync.SyncEngine.exclusive]. Each part of a backup
+     * The app runs this inside [app.stikling.core.sync.SyncEngine.exclusive], and it takes
+     * [MediaStore.withSpaceLock] for the collection itself. Each part of a backup
      * in several files is restored on its own, as each holds all of data.json and the images of its
      * part.
      */
@@ -71,7 +72,24 @@ object BackupZipReader {
         val photoIds = liveNewest(file, BackupLists.photos, zone)
         val fileIds = liveNewest(file, BackupLists.files, zone)
         checkSizes(archive, photoIds, fileIds)
+        media.withSpaceLock(collection) {
+            restoreLocked(archive, file, photoIds, fileIds, store, media, collection, person, now, zone)
+        }
+    }
 
+    // Under the collection's lock, so sync can't free the images of a photo this brings back
+    private suspend fun restoreLocked(
+        archive: ZipFile,
+        file: BackupFile,
+        photoIds: List<String>,
+        fileIds: List<String>,
+        store: RecordStore,
+        media: MediaStore,
+        collection: RecordSpace,
+        person: RecordSpace,
+        now: Instant,
+        zone: TimeZone,
+    ): ZipRestoreResult {
         val merged = BackupRestore.restore(store, file, collection, person, now, zone)
         freeDeletedFiles(file, store, media, collection)
 
@@ -84,6 +102,11 @@ object BackupZipReader {
             if (media.hasPhoto(collection, id, PhotoSize.Full)) {
                 // A photo deleted here kept its bytes, while the server dropped its copy
                 if (id in broughtBack) media.queuePhotoUpload(collection, id)
+                if (!media.hasPhoto(collection, id, PhotoSize.Thumbnail)) {
+                    archive.photo(id, thumbnail = true)
+                        ?.takeIf { PhotoRules.formatOf(it) != null }
+                        ?.let { media.putFetchedPhoto(collection, id, PhotoSize.Thumbnail, it) }
+                }
                 continue
             }
             val full = archive.photo(id, thumbnail = false) ?: continue
@@ -94,16 +117,20 @@ object BackupZipReader {
             photos++
         }
 
+        val filesBroughtBack = merged.restoredFileIds.toSet()
         var files = 0
         for (id in fileIds) {
-            if (media.hasFile(collection, id)) continue
+            if (media.hasFile(collection, id)) {
+                if (id in filesBroughtBack) media.queueFileUpload(collection, id)
+                continue
+            }
             val bytes = archive.file(id) ?: continue
             if (FileRules.formatOf(bytes) == null) continue
             media.putFile(collection, id, bytes)
             files++
         }
 
-        ZipRestoreResult(merged.counts, photos, files)
+        return ZipRestoreResult(merged.counts, photos, files)
     }
 
     private fun open(zip: File): ZipFile = undamaged { ZipFile(zip) }
