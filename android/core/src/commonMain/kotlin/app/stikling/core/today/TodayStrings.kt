@@ -83,6 +83,8 @@ internal object TodayStrings {
         "PromisesTodayLine" to (
             "Reserved for {0}, rooted, ready to hand over" to "Reserveret til {0}, har slået rødder og er klar til at blive afleveret"
         ),
+        // From Stikling.Web/Resources/Care (.resx and .da.resx), which only the web page uses
+        "TodayDoneWith" to ("Done with {0}" to "Færdig med {0}"),
         "SignYellowLeaves" to ("Yellow leaves" to "Gule blade"),
         "SignBrownTips" to ("Brown or crispy tips" to "Brune eller sprøde spidser"),
         "SignDrooping" to ("Drooping" to "Hængende"),

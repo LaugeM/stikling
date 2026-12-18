@@ -33,16 +33,30 @@ public partial class GoldenVectors
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public JsonElement[]? Promises { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public JsonElement[]? PestCases { get; init; }
     }
 
     private static ExtrasCollection Extras(JsonElement[]? problems = null, JsonElement[]? plants = null,
         JsonElement[]? marks = null, JsonElement[]? pollen = null, JsonElement[]? crosses = null, JsonElement[]? putOffs = null,
-        JsonElement[]? propagations = null, JsonElement[]? promises = null, bool? promisesOnToday = null) =>
+        JsonElement[]? propagations = null, JsonElement[]? promises = null, bool? promisesOnToday = null,
+        JsonElement[]? pestCases = null) =>
         new(Json(promisesOnToday is { } on ? new Dictionary<string, object> { ["id"] = UserSettings.SettingsId, ["promisesOnToday"] = on }
                 : new Dictionary<string, object> { ["id"] = UserSettings.SettingsId }), plants ?? [], problems ?? [])
         {
-            FloweringMarks = marks, Pollen = pollen, Crosses = crosses, PutOffs = putOffs, Propagations = propagations, Promises = promises
+            FloweringMarks = marks, Pollen = pollen, Crosses = crosses, PutOffs = putOffs, Propagations = propagations, Promises = promises, PestCases = pestCases
         };
+
+    private static JsonElement PestCaseOf(int n, string? planName, bool deleted = false)
+    {
+        var record = new Dictionary<string, object?> { ["id"] = Id(n), ["pest"] = "Thrips" };
+        if (planName is not null)
+            record["planName"] = planName;
+        if (deleted)
+            record["deletedAt"] = Now;
+        return Json(record);
+    }
 
     private static JsonElement Batch(int n, string? nickname, string stage = "Rooted", int initial = 5, int potted = 0, int failed = 0,
         int given = 0, int split = 0, bool deleted = false)
@@ -388,6 +402,9 @@ public partial class GoldenVectors
             Promised(15, 7, "Lou", "Sold"), Promised(16, 8, "Bo", of: "Plant"), Promised(17, 8, "Mia", "OwedBack"),
             Promised(18, 9, "Ned"), Promised(19, 10, "Oda")
         };
+        yield return ("name of the plan a case was started on", Extras(pestCases: [
+            PestCaseOf(1, null), PestCaseOf(2, "Neem oil"), PestCaseOf(3, ""), PestCaseOf(4, "  Spaced   out  "), PestCaseOf(5, "Sæbe & Åbent {0}"),
+            PestCaseOf(6, "Deleted", deleted: true), PestCaseOf(7, "Done\twith\nlines"), PestCaseOf(8, "\u00e9\u0301 \ud83c\udf3f")]));
         yield return ("cuttings started and what is left", Extras(propagations: [
             Json(new { id = Id(1) }),
             Batch(2, "Fresh", "Started", initial: 6),
@@ -486,6 +503,8 @@ public partial class GoldenVectors
                     titles = new { en = matchTexts[m.Plant.Id]["en"].Titles, da = matchTexts[m.Plant.Id]["da"].Titles },
                     lines = new { en = matchTexts[m.Plant.Id]["en"].Lines, da = matchTexts[m.Plant.Id]["da"].Lines }
                 }),
+                pestCases = (collection.PestCases ?? []).Select(Read<PestCase>).Where(c => !c.IsDeleted)
+                    .Select(c => new { id = c.Id, planName = c.PlanName }),
                 propagations = (collection.Propagations ?? []).Select(Read<Propagation>).Where(p => !p.IsDeleted)
                     .Select(p => new { id = p.Id, startedCount = p.StartedCount, remainingCount = p.RemainingCount }),
                 promised = reservations.Select(r => new
@@ -496,6 +515,6 @@ public partial class GoldenVectors
                 })
             }));
         }
-        Check("today-extras.json", "Problem signs and days lasted, the needs-a-hand line, the pollen offered to plants in flower and the rooted cuttings promised to someone, how many cuttings were started and are left, read from each collection.", cases);
+        Check("today-extras.json", "Problem signs and days lasted, the needs-a-hand line, the pollen offered to plants in flower and the rooted cuttings promised to someone, how many cuttings were started and are left, the name of the plan on a pest case, read from each collection.", cases);
     }
 }

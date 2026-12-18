@@ -393,6 +393,8 @@ data class PestCase(
     val intervalDays: Int = 4,
     val planSteps: List<PlanStep> = emptyList(),
     val planRepeatAfterDays: Int? = null,
+    /** The name of the plan the case was started on, as it was stored. */
+    val planName: String? = null,
     val planStartedOn: LocalDate? = null,
     val planStoppedOn: LocalDate? = null,
     val createdAt: Instant = MIN_INSTANT,
