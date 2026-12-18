@@ -2,19 +2,21 @@ package app.stikling.storage
 
 import app.stikling.core.media.MediaStore
 import app.stikling.core.media.MediaUpload
+import app.stikling.core.media.SpaceLocks
 import app.stikling.core.media.checkMediaKey
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.sync.PhotoSize
+import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
-import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.NoSuchFileException
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import java.nio.file.StandardOpenOption.CREATE_NEW
+import java.nio.file.StandardOpenOption.READ
 import java.nio.file.StandardOpenOption.WRITE
 import java.util.UUID
 import kotlin.time.Clock
@@ -31,8 +33,8 @@ import kotlinx.coroutines.withContext
  *
  * Each collection has a directory named by its id, with `photos/<id>.full`, `photos/<id>.thumb`,
  * `files/<id>` and an entry per id in `photo-uploads` and `file-uploads`, holding when it was
- * queued as epoch milliseconds. A file is written in `tmp` and then moved into place, so it is
- * never half written.
+ * queued as epoch milliseconds and its mark, separated by a space. A file is written in `tmp`,
+ * forced to disk and then moved into place, so it is never half written.
  *
  * Changes and lists take turns. Reading one image or file doesn't wait for them.
  */
@@ -45,6 +47,7 @@ class FileMediaStore(
     private val mutex = Mutex()
     private val tmp = root.resolve("tmp")
     private var tmpCleared = false
+    private val spaceLocks = SpaceLocks()
 
     override suspend fun photo(space: RecordSpace, id: String, size: PhotoSize): ByteArray? {
         val path = directory(space, id).photo(id, size)
@@ -66,8 +69,9 @@ class FileMediaStore(
         val directory = directory(space, id)
         locked {
             if (queue) addEntry(directory.photoUpload(id))
-            write(directory.photo(id, PhotoSize.Full), full)
+            // The full image last, so having it means the thumbnail was written too
             if (thumbnail != null) write(directory.photo(id, PhotoSize.Thumbnail), thumbnail)
+            write(directory.photo(id, PhotoSize.Full), full)
         }
     }
 
@@ -97,10 +101,10 @@ class FileMediaStore(
         return locked { page(entries, after, max) }
     }
 
-    override suspend fun unlistPhotoUploads(space: RecordSpace, ids: Collection<String>) {
+    override suspend fun unlistPhotoUploads(space: RecordSpace, uploads: Collection<MediaUpload>) {
         directory(space)
-        val entries = ids.map { directory(space, it).photoUpload(it) }
-        locked { entries.forEach { Files.deleteIfExists(it) } }
+        val entries = uploads.map { directory(space, it.id).photoUpload(it.id) to it.mark }
+        locked { unlist(entries) }
     }
 
     override suspend fun photosWithThumbnail(space: RecordSpace): Set<String> {
@@ -126,6 +130,13 @@ class FileMediaStore(
         }
     }
 
+    override suspend fun queueFileUpload(space: RecordSpace, id: String) {
+        val directory = directory(space, id)
+        locked {
+            if (Files.exists(directory.file(id))) addEntry(directory.fileUpload(id))
+        }
+    }
+
     override suspend fun putFetchedFile(space: RecordSpace, id: String, bytes: ByteArray) {
         val path = directory(space, id).file(id)
         locked { write(path, bytes) }
@@ -144,10 +155,10 @@ class FileMediaStore(
         return locked { page(entries, after, max) }
     }
 
-    override suspend fun unlistFileUploads(space: RecordSpace, ids: Collection<String>) {
+    override suspend fun unlistFileUploads(space: RecordSpace, uploads: Collection<MediaUpload>) {
         directory(space)
-        val entries = ids.map { directory(space, it).fileUpload(it) }
-        locked { entries.forEach { Files.deleteIfExists(it) } }
+        val entries = uploads.map { directory(space, it.id).fileUpload(it.id) to it.mark }
+        locked { unlist(entries) }
     }
 
     override suspend fun queueAll(space: RecordSpace) {
@@ -166,6 +177,11 @@ class FileMediaStore(
             deleteTree(directory.resolve(FILES))
             deleteTree(directory)
         }
+    }
+
+    override suspend fun <T> withSpaceLock(space: RecordSpace, block: suspend () -> T): T {
+        directory(space)
+        return spaceLocks.withLock(space, block)
     }
 
     /** The collection's directory. Its id becomes a file name, so only plain characters pass. */
@@ -220,31 +236,58 @@ class FileMediaStore(
                 // On disk before the move, so a power cut can't leave an empty file in place.
                 channel.force(true)
             }
-            try {
-                Files.move(temporary, target, ATOMIC_MOVE, REPLACE_EXISTING)
-            } catch (_: AtomicMoveNotSupportedException) {
-                Files.move(temporary, target, REPLACE_EXISTING)
-            }
+            // tmp is in the same directory tree, so the move is always atomic where the app runs.
+            // Anywhere it isn't, the write fails rather than leave a half moved file.
+            Files.move(temporary, target, ATOMIC_MOVE, REPLACE_EXISTING)
         } finally {
             Files.deleteIfExists(temporary)
         }
+        forceDirectory(target.parent)
     }
 
-    /** Adds an upload entry, leaving one that is already there with its time. */
+    /**
+     * Puts the move on disk too. Android and Linux allow forcing a directory; Windows refuses to open
+     * one as a channel, and there it is skipped.
+     */
+    private fun forceDirectory(directory: Path) {
+        try {
+            FileChannel.open(directory, READ).use { it.force(true) }
+        } catch (_: IOException) {
+        }
+    }
+
+    /** Adds an upload entry with a new mark, keeping the time of one that is already there. */
     private fun addEntry(entry: Path) {
-        if (!Files.exists(entry)) write(entry, now().toEpochMilliseconds().toString().encodeToByteArray())
+        val queuedAt = if (Files.exists(entry)) queuedAt(entry) else now()
+        write(entry, "${queuedAt.toEpochMilliseconds()} ${UUID.randomUUID()}".encodeToByteArray())
+    }
+
+    /** Deletes each entry whose mark is still the given one. */
+    private fun unlist(entries: List<Pair<Path, String>>) {
+        for ((entry, mark) in entries) {
+            if (entryText(entry)?.let(::markOf) == mark) Files.deleteIfExists(entry)
+        }
     }
 
     private fun page(entries: Path, after: String?, max: Int): List<MediaUpload> = names(entries)
         .filter { after == null || it > after }
         .sorted()
         .take(max.coerceAtLeast(0))
-        .map { MediaUpload(it, queuedAt(entries.resolve(it))) }
+        .mapNotNull { id ->
+            val text = entryText(entries.resolve(id)) ?: return@mapNotNull null
+            MediaUpload(id, queuedAtOf(text), markOf(text))
+        }
 
-    private fun queuedAt(entry: Path): Instant {
-        val text = Files.readAllBytes(entry).decodeToString()
-        return Instant.fromEpochMilliseconds(text.toLongOrNull() ?: 0)
-    }
+    private fun entryText(entry: Path): String? = read(entry)?.decodeToString()
+
+    private fun queuedAt(entry: Path): Instant = queuedAtOf(entryText(entry).orEmpty())
+
+    // An entry that can't be read counts as queued long ago, with a mark of its text, so sync can
+    // still take it off the list.
+    private fun queuedAtOf(text: String): Instant =
+        Instant.fromEpochMilliseconds(text.substringBefore(' ').toLongOrNull() ?: 0)
+
+    private fun markOf(text: String): String = text.substringAfter(' ', text)
 
     private fun names(directory: Path): List<String> = try {
         Files.newDirectoryStream(directory).use { paths -> paths.map { it.fileName.toString() } }

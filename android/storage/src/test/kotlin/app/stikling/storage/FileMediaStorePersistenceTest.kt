@@ -1,6 +1,5 @@
 package app.stikling.storage
 
-import app.stikling.core.media.MediaUpload
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.sync.PhotoSize
@@ -47,8 +46,12 @@ class FileMediaStorePersistenceTest {
         assertContentEquals(byteArrayOf(1, 2), second.photo(collection, id, PhotoSize.Full))
         assertContentEquals(byteArrayOf(3), second.photo(collection, id, PhotoSize.Thumbnail))
         assertContentEquals(byteArrayOf(4, 5), second.file(collection, secondId))
-        assertEquals(listOf(MediaUpload(id, queued)), second.photoUploads(collection, null, 10))
-        assertEquals(listOf(MediaUpload(secondId, queued)), second.fileUploads(collection, null, 10))
+        val photos = second.photoUploads(collection, null, 10)
+        assertEquals(listOf(id to queued), photos.map { it.id to it.queuedAt })
+        assertEquals(listOf(secondId to queued), second.fileUploads(collection, null, 10).map { it.id to it.queuedAt })
+        // The mark is kept too, so a store opened later can take the entry off the list
+        second.unlistPhotoUploads(collection, photos)
+        assertTrue(store().photoUploads(collection, null, 10).isEmpty())
     }
 
     @Test
@@ -77,10 +80,10 @@ class FileMediaStorePersistenceTest {
         val store = store()
         store.putFile(collection, id, byteArrayOf(1))
         Files.write(root.resolve("local").resolve("file-uploads").resolve(id), byteArrayOf(-1, 0))
-        assertEquals(
-            listOf(MediaUpload(id, Instant.fromEpochMilliseconds(0))),
-            store.fileUploads(collection, null, 10),
-        )
+        val listed = store.fileUploads(collection, null, 10)
+        assertEquals(listOf(id to Instant.fromEpochMilliseconds(0)), listed.map { it.id to it.queuedAt })
+        store.unlistFileUploads(collection, listed)
+        assertTrue(store.fileUploads(collection, null, 10).isEmpty())
     }
 
     @Test
