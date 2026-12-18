@@ -1,5 +1,6 @@
 package app.stikling
 
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -31,7 +32,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -57,24 +60,38 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stikling.round.RoundRequest
 import app.stikling.round.RoundScreen
 import app.stikling.round.RoundViewModel
+import app.stikling.reminders.ReminderNotification
 import app.stikling.today.TodayScreen
 import app.stikling.today.TodayUi
 import app.stikling.today.TodayViewModel
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    // Counts taps on the daily notification, so each one brings Today to the front.
+    private val openToday = mutableIntStateOf(0)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         // Open the record store early, off the main thread, so it is ready when a screen asks.
         lifecycleScope.launch { (application as StiklingApplication).records.open() }
+        // Only the first start: a recreated activity keeps the tab the person was on.
+        if (savedInstanceState == null && opensToday(intent)) openToday.intValue++
         val appearance = DeviceAppearancePreferences(applicationContext)
         setContent {
             var systemColours by remember { mutableStateOf(appearance.systemColours) }
             val today: TodayViewModel = viewModel(factory = TodayViewModel.Factory)
             val todayState by today.state.collectAsStateWithLifecycle()
+            val notifications: NotificationSettingsViewModel = viewModel()
+            val notificationState by notifications.state.collectAsStateWithLifecycle()
+            var allowed by remember { mutableStateOf(notificationsAllowed(applicationContext)) }
             // Read the records again each time the app comes to the front, so Today is never a day old.
             LifecycleEventEffect(Lifecycle.Event.ON_START) { today.refresh() }
+            // Notifications may have been allowed or blocked in Android's settings in the meantime.
+            LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+                allowed = notificationsAllowed(applicationContext)
+                notifications.refresh()
+            }
             StiklingTheme(dynamicColor = systemColours) {
                 // The open round, saved as text so it survives the activity being recreated. The number makes
                 // each start a fresh view model, so a round opened again reads the records again.
@@ -91,14 +108,37 @@ class MainActivity : ComponentActivity() {
                         onStartRound = { round = "${System.nanoTime()}|${it.save()}" },
                         systemColours = systemColours,
                         systemColoursAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
-                    ) { enabled ->
-                        appearance.systemColours = enabled
-                        systemColours = enabled
+                        onSystemColoursChanged = { enabled ->
+                            appearance.systemColours = enabled
+                            systemColours = enabled
+                        },
+                        openToday = openToday.intValue,
+                    ) {
+                        notificationState?.let { state ->
+                            NotificationSettings(
+                                state, allowed,
+                                onTurnOn = notifications::turnOn,
+                                onTurnOff = notifications::turnOff,
+                                onTime = notifications::setTime,
+                                onDays = notifications::setDays,
+                                onWeekdays = notifications::setWeekdays,
+                                onAllowedChanged = { allowed = notificationsAllowed(applicationContext) },
+                            )
+                        }
                     }
                 }
             }
         }
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (opensToday(intent)) openToday.intValue++
+    }
+
+    private fun opensToday(intent: Intent?) =
+        intent?.getBooleanExtra(ReminderNotification.EXTRA_OPEN_TODAY, false) == true
 }
 
 private enum class Tab(val label: Int, val icon: Int, val emptyTitle: Int? = null, val emptyText: Int? = null) {
@@ -124,9 +164,17 @@ private fun StiklingApp(
     systemColours: Boolean,
     systemColoursAvailable: Boolean,
     onSystemColoursChanged: (Boolean) -> Unit,
+    openToday: Int = 0,
+    notificationSettings: @Composable () -> Unit = {},
 ) {
     var current by rememberSaveable { mutableStateOf(Tab.Today) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(openToday) {
+        if (openToday > 0) {
+            settingsOpen = false
+            current = Tab.Today
+        }
+    }
     BackHandler(enabled = current != Tab.Today) {
         if (settingsOpen) settingsOpen = false else current = Tab.Today
     }
@@ -174,6 +222,7 @@ private fun StiklingApp(
                         systemColoursAvailable,
                         onSystemColoursChanged,
                         onBack = { settingsOpen = false },
+                        notifications = notificationSettings,
                     )
                     else -> MorePage(onOpenSettings = { settingsOpen = true })
                 }

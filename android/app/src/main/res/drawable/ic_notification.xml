@@ -1,0 +1,10 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="116" android:viewportHeight="116">
+    <!-- The sprout of ic_sprout, moved to fill the canvas: a status bar icon is drawn at 24dp with no padding. -->
+    <group android:translateX="-39" android:translateY="-37">
+        <path
+            android:fillColor="#ffffff"
+            android:pathData="M92,94 C63,92 42,71 42,42 C71,42 92,62 96,90 L100,92 C108,72 125,61 152,61 C152,88 130,107 100,109 L100,150 A4,4 0,0 1,92 150 Z" />
+    </group>
+</vector>

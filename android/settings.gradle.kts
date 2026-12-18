@@ -15,3 +15,6 @@ dependencyResolutionManagement {
 
 rootProject.name = "Stikling"
 include(":app", ":core", ":storage", ":storage-contract")
+
+// The live sync test needs a running API, so it only exists when -Pstikling.live names one.
+if (providers.gradleProperty("stikling.live").isPresent) include(":live-sync")
