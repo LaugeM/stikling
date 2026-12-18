@@ -64,6 +64,8 @@ internal object QualifierReader : NullableEnumReader<NameQualifier>(NameQualifie
 internal object AnswerReader : NullableEnumReader<StocktakeAnswer>(StocktakeAnswer.entries)
 internal object StageReader : NullableEnumReader<FloweringStage>(FloweringStage.entries)
 internal object StorageReader : NullableEnumReader<PollenStorage>(PollenStorage.entries)
+internal object PromiseOfReader : NullableEnumReader<PromiseOf>(PromiseOf.entries)
+internal object PromiseStateReader : NullableEnumReader<PromiseState>(PromiseState.entries)
 
 @Serializable
 data class HistoryLine(val key: String = "", val args: List<HistoryArg> = emptyList())

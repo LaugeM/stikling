@@ -6,6 +6,7 @@ using Stikling.Core.Flowering;
 using Stikling.Core.Models;
 using Stikling.Core.Plants;
 using Stikling.Core.Problems;
+using Stikling.Core.Promises;
 using Stikling.Core.Today;
 
 namespace Stikling.Core.Tests.GoldenVectors;
@@ -26,14 +27,53 @@ public partial class GoldenVectors
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public JsonElement[]? PutOffs { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public JsonElement[]? Propagations { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public JsonElement[]? Promises { get; init; }
     }
 
     private static ExtrasCollection Extras(JsonElement[]? problems = null, JsonElement[]? plants = null,
-        JsonElement[]? marks = null, JsonElement[]? pollen = null, JsonElement[]? crosses = null, JsonElement[]? putOffs = null) =>
-        new(Json(new { id = UserSettings.SettingsId }), plants ?? [], problems ?? [])
+        JsonElement[]? marks = null, JsonElement[]? pollen = null, JsonElement[]? crosses = null, JsonElement[]? putOffs = null,
+        JsonElement[]? propagations = null, JsonElement[]? promises = null, bool? promisesOnToday = null) =>
+        new(Json(promisesOnToday is { } on ? new Dictionary<string, object> { ["id"] = UserSettings.SettingsId, ["promisesOnToday"] = on }
+                : new Dictionary<string, object> { ["id"] = UserSettings.SettingsId }), plants ?? [], problems ?? [])
         {
-            FloweringMarks = marks, Pollen = pollen, Crosses = crosses, PutOffs = putOffs
+            FloweringMarks = marks, Pollen = pollen, Crosses = crosses, PutOffs = putOffs, Propagations = propagations, Promises = promises
         };
+
+    private static JsonElement Batch(int n, string? nickname, string stage = "Rooted", int initial = 5, int potted = 0, int failed = 0,
+        int given = 0, int split = 0, bool deleted = false)
+    {
+        var record = new Dictionary<string, object?>
+        {
+            ["id"] = Id(n), ["stage"] = stage, ["initialCount"] = initial, ["pottedUpCount"] = potted, ["failedCount"] = failed,
+            ["givenAwayCount"] = given, ["splitOffCount"] = split
+        };
+        if (nickname is not null)
+            record["nickname"] = nickname;
+        if (deleted)
+            record["deletedAt"] = Now;
+        return Json(record);
+    }
+
+    // The state is left out when it is null, so the record has the one a new promise is made with
+    private static JsonElement Promised(int n, int subject, string? to, string? state = null, int madeAgo = 10, string of = "Propagation",
+        int? count = null, bool deleted = false)
+    {
+        var record = new Dictionary<string, object?> { ["id"] = Id(n), ["of"] = of, ["subjectId"] = Id(subject), ["madeOn"] = Today.AddDays(-madeAgo) };
+        if (to is not null)
+            record["to"] = to;
+        if (state is not null)
+            record["state"] = state;
+        if (count is { } units)
+            record["count"] = units;
+        if (deleted)
+            record["deletedAt"] = Now;
+        return Json(record);
+    }
 
     private static JsonElement Bloomer(int n, string? genus, string? nickname = null, string? status = null,
         bool deleted = false, bool elsewhere = false, int? pottedWith = null)
@@ -333,6 +373,35 @@ public partial class GoldenVectors
             pollen: [.. new[] { 0, 1, 2, 13, 14, 15, 20, 21, 28, 41, 55, 59, 60, 61, 75, 90, 91, 100, 152, 365, 700, 729, 730, 731, 1000, 4000 }
                 .Select((ago, i) => PollenOf(i + 1, null, $"From {ago} days", "Hoya", ago, (i % 4) switch { 0 => "Freezer", 1 => "Fridge", 2 => "Room", _ => "Cellar" })),
                 PollenOf(27, null, "In the future", "Hoya", -3), PollenOf(28, null, "Without a day", "Hoya", null)]));
+        var batches = new[]
+        {
+            Batch(1, "Pothos"), Batch(2, "Alpha", initial: 3, given: 3), Batch(3, "Fig", stage: "Started"), Batch(4, "Monstera"),
+            Batch(5, "Deleted", deleted: true), Batch(6, "Finished", stage: "Done"), Batch(7, "Zed", initial: 4, potted: 1, split: 1),
+            Batch(8, "beta"), Batch(9, "Every one gone", initial: 4, potted: 1, failed: 1, given: 1, split: 1), Batch(10, "Failed", stage: "Failed")
+        };
+        var promised = new[]
+        {
+            Promised(1, 1, "Anna", "Reserved", 10), Promised(2, 1, " anna ", "Reserved", 5), Promised(3, 1, "Ben", "Reserved", 8),
+            Promised(4, 1, "Cleo", "Asked", 3), Promised(5, 1, "Dave", "HandedOver", 2), Promised(6, 1, "Eve", "Reserved", 1, deleted: true),
+            Promised(7, 2, "Fay"), Promised(8, 3, "Gus"), Promised(9, 4, "  "), Promised(10, 4, null),
+            Promised(11, 5, "Hal"), Promised(12, 6, "Ida"), Promised(13, 7, "Jo", "Whatever"), Promised(14, 7, "Kit", of: "Somewhere"),
+            Promised(15, 7, "Lou", "Sold"), Promised(16, 8, "Bo", of: "Plant"), Promised(17, 8, "Mia", "OwedBack"),
+            Promised(18, 9, "Ned"), Promised(19, 10, "Oda")
+        };
+        yield return ("promised cuttings that have rooted", Extras(propagations: batches, promises: promised, promisesOnToday: true));
+        yield return ("promised cuttings with the line off", Extras(propagations: batches, promises: promised, promisesOnToday: false));
+        yield return ("promised cuttings with the setting missing", Extras(propagations: batches, promises: promised));
+        yield return ("who the cuttings are held for", Extras(
+            propagations: [Batch(1, "One"), Batch(2, "Two"), Batch(3, "Three"), Batch(4, "Four")],
+            promises: [Promised(1, 1, "Åse", madeAgo: 5), Promised(2, 1, "åse", madeAgo: 4), Promised(3, 1, "Ægir", madeAgo: 9),
+                Promised(4, 1, "ÆGIR", madeAgo: 3), Promised(5, 1, "Straße", madeAgo: 2), Promised(6, 1, "STRASSE", madeAgo: 1),
+                Promised(7, 2, "Same day b", madeAgo: 4), Promised(8, 2, "Same day a", madeAgo: 4), Promised(9, 2, "Earlier", madeAgo: 6),
+                Promised(10, 3, "\tTabbed\n", madeAgo: 2), Promised(11, 3, "Tabbed", madeAgo: 1), Promised(12, 3, "Open first", "Asked", madeAgo: 1),
+                Promised(13, 3, "A very long name that is kept whole however long it is", count: 3),
+                Promised(14, 4, "Aegir", madeAgo: 8), Promised(15, 4, "Ægir", madeAgo: 7), Promised(16, 4, "Ægir", madeAgo: 6),
+                Promised(17, 4, "e\u0301", madeAgo: 5), Promised(18, 4, "\u00e9", madeAgo: 4), Promised(19, 4, "e", madeAgo: 3),
+                Promised(20, 4, "i", madeAgo: 2), Promised(21, 4, "I", madeAgo: 1)],
+            promisesOnToday: true));
         // Fifty or so at a time keeps each case readable
         foreach (var (chunk, texts) in SignTexts.Chunk(24).Select((texts, i) => (i + 1, texts)))
             yield return ($"spellings {chunk}", Extras([.. texts.Select((text, i) => Trouble(i + 1, [text]))]));
@@ -351,6 +420,15 @@ public partial class GoldenVectors
         return PollenMatches.For(plants, marks, pollen, putOffs, Today, crosses);
     }
 
+    // As the page does: the promises are only read when the line is on
+    private static IReadOnlyList<RootedReservation> Reservations(ExtrasCollection collection)
+    {
+        var propagations = (collection.Propagations ?? []).Select(Read<Propagation>).Where(p => !p.IsDeleted).ToList();
+        var on = Read<UserSettings>(collection.Settings).PromisesOnToday == true;
+        var promises = on ? (collection.Promises ?? []).Select(Read<Promise>).Where(p => !p.IsDeleted).ToList() : [];
+        return PromiseRules.RootedReservations(propagations, promises);
+    }
+
     [Fact]
     public void TodayExtras()
     {
@@ -363,6 +441,7 @@ public partial class GoldenVectors
             var signs = ids.ToDictionary(id => id, id => new Dictionary<string, string>());
             var hands = plants.ToDictionary(p => p.Id, p => new Dictionary<string, string?>());
             var matches = FlowerMatches(collection, plants);
+            var reservations = Reservations(collection);
             var matchTexts = matches.ToDictionary(m => m.Plant.Id, m => new Dictionary<string, (string[] Titles, string[] Lines)>());
             foreach (var language in new[] { "en", "da" })
             {
@@ -395,9 +474,15 @@ public partial class GoldenVectors
                     pollen = m.Pollen.Select(p => p.Pollen.Id),
                     titles = new { en = matchTexts[m.Plant.Id]["en"].Titles, da = matchTexts[m.Plant.Id]["da"].Titles },
                     lines = new { en = matchTexts[m.Plant.Id]["en"].Lines, da = matchTexts[m.Plant.Id]["da"].Lines }
+                }),
+                promised = reservations.Select(r => new
+                {
+                    propagation = r.Propagation.Id,
+                    promises = r.Promises.Select(p => p.Id),
+                    names = PromiseRules.ReservedNames(r.Promises, PromiseOf.Propagation, r.Propagation.Id)
                 })
             }));
         }
-        Check("today-extras.json", "Problem signs and days lasted, the needs-a-hand line, and the pollen offered to plants in flower, read from each collection.", cases);
+        Check("today-extras.json", "Problem signs and days lasted, the needs-a-hand line, the pollen offered to plants in flower and the rooted cuttings promised to someone, read from each collection.", cases);
     }
 }
