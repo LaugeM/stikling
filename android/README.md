@@ -1,6 +1,6 @@
 # Stikling for Android
 
-The debug app opens on Today. Plants and Propagate have empty pages. Settings under More can use system colours on Android 12 and later. This choice stays on the device and is off by default. The app has no records, account or sync yet.
+The debug app opens on Today, which shows what needs doing from the records on the phone, read only. Plants and Propagate have empty pages. Settings under More can use system colours on Android 12 and later. This choice stays on the device and is off by default. Settings also turns on the daily notification. Whether it is on stays on the device. Its time and days are in the person's settings record, as on the web, and the text is worked out on the phone when the time comes, with no account or network. The notification settings are the only records a screen writes yet, and there is no account or sync yet.
 
 ## Build
 
@@ -24,9 +24,32 @@ The wrapper downloads Gradle on the first run. The APK is at `app/build/outputs/
 
 The tests read the golden vectors in `../tests/golden-vectors`, or the folder in `STIKLING_GOLDEN_VECTORS`. The npm lock file for the test tools is `kotlin-js-store/package-lock.json`.
 
+## Live sync test
+
+`:live-sync` syncs the Kotlin engine with the real API. Each test device has its own database in memory and signs in as a new test person with the API's Development test sign-in. The tests check that records and settings reach a second device, that the newest edit wins and a deletion stays deleted, what a helper may send, and what happens when someone is removed from a collection. A record keeps its exact text, unknown fields included, when it is written in the form the API writes. The API writes other escapes, emoji and spacing again in its own form, so for those the test checks the values.
+
+The test needs Docker and a running API, so it is off by default: `:live-sync` is only part of the build with `-Pstikling.live=<API URL>`, and the release build never sees it. Start the API from the repo root, then run the test from this directory:
+
+```sh
+docker compose up --build --detach
+./gradlew :live-sync:test -Pstikling.live=http://localhost:5180
+```
+
+The first command returns before the API is ready. It is ready when `http://localhost:5180/health/live` answers.
+
 ## Run
 
 Start an emulator or connect a phone with USB debugging enabled. Use Android 8.0 (API 26) or later. Run `./gradlew :app:installDebug` and open Stikling from the launcher. The app follows the device language and light or dark theme.
+
+A debug build can load the records from a backup, so the screens have something to show. Take `data.json` out of a backup ZIP, copy it to the phone and start the import from a `sh` shell:
+
+```sh
+adb shell "run-as app.stikling mkdir -p files/debug-import"
+adb shell "run-as app.stikling sh -c 'cat > files/debug-import/data.json'" < data.json
+adb shell am start -n app.stikling/app.stikling.debug.DebugImportActivity
+```
+
+To clear it again, run `adb shell am force-stop app.stikling` and then `adb shell run-as app.stikling rm -r databases files/debug-import`. A backup holds a real collection, so don't commit a `data.json`.
 
 ## Code
 
@@ -34,7 +57,10 @@ Start an emulator or connect a phone with USB debugging enabled. Use Android 8.0
 - `:core` syncs personal settings and collection records through a Ktor client supplied by the app. After a collection's records, `MediaSync` sends the photo images and attached files on the upload lists and fetches the thumbnails the device doesn't have. Full size images and files from other devices are fetched when they are opened.
 - `:core` defines `MediaStore` for photo images and attached files, with the lists of what may not have reached the server yet. Which photos still need a thumbnail is worked out from the photo records, so there is no list for that. Code that frees the media of a deleted record, and code that brings a record back (Put back, a backup restore), takes `MediaStore.withSpaceLock` for the collection, so the two can't overlap.
 - `:storage` stores the records in SQLite through SQLDelight on the phone. It is a plain JVM module. `FileMediaStore` keeps images, files and the upload lists as files under a directory the app passes in, each written to `tmp` and moved into place. `BackupZipWriter` and `BackupZipReader` write and read the backup ZIPs the web app writes and reads, in parts when the images are too large for one. They always hold the full size images.
+- The app keeps one record store for the process in `StiklingApplication`, and opens it off the main thread. Records made with no account live in the main collection, `MainSpaces` in `:core`, as on the web they live in the main database.
+- Phones keep the SQLite file, so every change to `RawRecords.sq` after version 1 needs a migration next to it: `1.sqm` takes a database from version 1 to 2, `2.sqm` from 2 to 3, and so on. Then run `./gradlew :storage:generateMainRecordDatabaseSchema` and commit the new `<version>.db` in `storage/src/main/sqldelight/databases`. `:storage:test` runs `verifySqlDelightMigration`, which fails when the migrations don't give the current schema.
 - `:storage-contract` holds the in-memory `RecordStore` and `MediaStore` and the contract tests every implementation passes.
+- `:live-sync` holds the live sync test and no app code.
 - `:app` holds the Compose screens, theme and Android resources. English strings live in `res/values/strings.xml` and Danish in `res/values-da/strings.xml` under `app/src/main`.
 - [The version catalog](gradle/libs.versions.toml) lists the plugins and libraries. Use open source dependencies from Google Maven or Maven Central.
 
