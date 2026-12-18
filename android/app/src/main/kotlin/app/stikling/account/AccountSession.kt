@@ -211,5 +211,5 @@ internal object Accounts {
     }
 
     /** The API, with the account's access token on every request. */
-    fun api(context: Context) = HttpSyncServer(client, AccountConfig.API_BASE, session(context)::accessToken)
+    fun api(context: Context) = HttpSyncServer(client, AccountConfig.API_BASE, accessToken = session(context)::accessToken)
 }
