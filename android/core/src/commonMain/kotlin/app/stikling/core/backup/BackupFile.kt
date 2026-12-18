@@ -49,6 +49,22 @@ class BackupFile(
     fun records(property: String): List<JsonObject> = lists[property].orEmpty()
 
     /**
+     * The newest copy of each record in the list, by id, in the order the ids first appear. Of two
+     * copies with the same updatedAt the first is kept. This is the copy a restore merges, so it is
+     * also the one whose images and bytes a restore puts back. Throws [BackupFormatException] for a
+     * record [read] would refuse.
+     */
+    fun newest(list: BackupList, zone: TimeZone): List<JsonObject> {
+        val newest = LinkedHashMap<String, Pair<Instant, JsonObject>>()
+        for (record in records(list)) {
+            val stamp = backupStamp(record, zone)
+            val earlier = newest[stamp.id]?.first
+            if (earlier == null || stamp.updatedAt > earlier) newest[stamp.id] = stamp.updatedAt to record
+        }
+        return newest.values.map { it.second }
+    }
+
+    /**
      * The file's text. The properties go in the order the format writes them, and a property the
      * format doesn't name keeps its place at the end.
      */
