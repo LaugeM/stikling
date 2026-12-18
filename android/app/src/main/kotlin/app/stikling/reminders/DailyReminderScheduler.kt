@@ -40,6 +40,9 @@ internal suspend fun dailyReminders(context: Context): DailyReminders {
  */
 internal object DailyReminderScheduler {
     private const val REQUEST_CODE = 1
+    private val CLOSE = 20.minutes
+    private val MARGIN = 15.minutes
+    private val LONGEST_WINDOW = 60.minutes
 
     /**
      * Sets the alarm for the next time from the settings and the last handled day. A time that
@@ -56,7 +59,25 @@ internal object DailyReminderScheduler {
         val next = dailyReminders(app).nextAt(now, TimeZone.currentSystemDefault(), preferences.handledOn)
         // Read again: it may have been turned off while the settings were read
         if (!preferences.on) return cancel(app)
-        scheduleAt(app, listOfNotNull(next, now, notBefore).max())
+        val at = listOfNotNull(next, now, notBefore).max()
+        scheduleAt(app, wakeAt(now, at))
+    }
+
+    /**
+     * When to wake for a notification due at [at]. Android may deliver an inexact alarm late by
+     * three quarters of the time until it, up to an hour, so an alarm set hours ahead could come
+     * an hour late. A time further off than [CLOSE] gets an earlier wake instead, placed so that
+     * even at the end of its window there is still [CLOSE] minus [MARGIN] left. That wake finds
+     * nothing due and sets the next one, and the last alarm is set at most [CLOSE] ahead, so it
+     * comes within 15 minutes, as the web's notification job does.
+     */
+    internal fun wakeAt(now: Instant, at: Instant): Instant {
+        val left = at - now
+        if (left <= CLOSE) return at
+        val room = left - MARGIN
+        // A wake s ahead can come as late as s + min(0.75 s, 1 hour), which must stay within room
+        val step = if (room >= LONGEST_WINDOW * 7 / 3) room - LONGEST_WINDOW else room * 4 / 7
+        return now + step
     }
 
     /** Reschedules, and when that fails sets a retry instead, so a failure never ends the daily alarm. */
