@@ -11,6 +11,11 @@ sqldelight {
     databases {
         create("RecordDatabase") {
             packageName.set("app.stikling.storage.db")
+            // The app keeps this database on the phone, so every schema change after version 1 is a
+            // migration (.sqm). The schema of each version is kept here and the migrations are
+            // checked against it.
+            schemaOutputDirectory.set(file("src/main/sqldelight/databases"))
+            verifyMigrations.set(true)
         }
     }
 }
@@ -32,3 +37,6 @@ tasks.named<Test>("test") {
     inputs.dir(goldenVectors).withPropertyName("goldenVectors")
     environment("STIKLING_GOLDEN_VECTORS", goldenVectors.get())
 }
+
+// Run the migration check with the tests, so a schema change without a migration fails the usual checks.
+tasks.named("test") { dependsOn("verifySqlDelightMigration") }
