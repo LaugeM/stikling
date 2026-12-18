@@ -108,6 +108,15 @@ class TodayGoldenVectorsTest {
                         }
                     }
                 }
+                putJsonArray("hands") {
+                    data.plants.forEach { plant ->
+                        addJsonObject {
+                            put("id", plant.id)
+                            put("en", NeedsAHand.line(plant, "en"))
+                            put("da", NeedsAHand.line(plant, "da"))
+                        }
+                    }
+                }
             }
         }
     }

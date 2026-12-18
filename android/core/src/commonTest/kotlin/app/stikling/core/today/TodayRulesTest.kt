@@ -422,4 +422,25 @@ class TodayRulesTest {
         assertEquals(6, ProblemText.daysLasted(open.copy(closedOn = day(-4)), today))
         assertEquals(0, ProblemText.daysLasted(open.copy(startedOn = day(3)), today))
     }
+
+    @Test
+    fun needsAHandLineTidiesTheMarks() {
+        val plant = Plant("a", needsAHand = listOf("  High   up ", null, "high up", "", "HEAVY", "Æble", "æble"))
+        assertEquals(listOf("High up", "HEAVY", "Æble"), NeedsAHand.normalize(plant.needsAHand))
+        assertEquals("high up, heavy, æble", NeedsAHand.line(plant, "en"))
+        assertEquals("high up, heavy, æble", NeedsAHand.line(plant, "da"))
+        assertNull(NeedsAHand.line(Plant("b"), "en"))
+        assertNull(NeedsAHand.line(Plant("c", needsAHand = listOf(null, " ", "\u00a0")), "da"))
+    }
+
+    @Test
+    fun needsAHandMatchesCasesOnePieceAtATime() {
+        // The dotless i and the long s are not capitals of i and s, and an uppercase sharp s is not an sharp s
+        assertEquals(listOf("\u0131", "I"), NeedsAHand.normalize(listOf("\u0131", "I")))
+        assertEquals(listOf("\u017f", "S"), NeedsAHand.normalize(listOf("\u017f", "S", "s")))
+        assertEquals(listOf("\u00df", "SS"), NeedsAHand.normalize(listOf("\u00df", "SS", "ss")))
+        assertEquals(listOf("\u03a3"), NeedsAHand.normalize(listOf("\u03a3", "\u03c2", "\u03c3")))
+        // A capital sigma at the end of a word still gives the small one, and a dotted capital I gives i
+        assertEquals("\u03b1\u03c3, i", NeedsAHand.line(Plant("a", needsAHand = listOf("\u0391\u03a3", "\u0130")), "en"))
+    }
 }
