@@ -1,6 +1,8 @@
 package app.stikling.storage.contract
 
 import app.stikling.core.media.MediaStore
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.JsonEdit
 import app.stikling.core.storage.JsonStep
 import app.stikling.core.storage.RecordSpace
@@ -14,10 +16,14 @@ import app.stikling.core.sync.UploadOutcome
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.yield
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -40,7 +46,8 @@ class MediaSyncTest {
     private val media = MemoryMediaStore { time }
     private val server = FakeMediaServer()
 
-    private fun sync(store: MediaStore = media) = MediaSync(records, store, server, TimeZone.UTC) { time }
+    private fun sync(store: MediaStore = media, recordStore: RecordStore = records) =
+        MediaSync(recordStore, store, server, TimeZone.UTC) { time }
 
     private suspend fun upload(role: CollectionRole = CollectionRole.Editor) = sync().syncPhotos(COLLECTION, ME, role)
 
@@ -64,6 +71,15 @@ class MediaSyncTest {
         val path = listOf(JsonStep.Field("deletedAt"))
         records.edit(record(kind, n).key, listOf(JsonEdit.Set(path, JsonPrimitive("2026-12-01T10:00:00Z"))))
     }
+
+    /** Put back as the app does it: the record is written live and the photo queued, under the lock. */
+    private suspend fun putBack(n: Int) = media.withSpaceLock(home) {
+        records.saveLocal(listOf(record("photos", n, createdBy = ME, updatedAt = "2026-12-02T10:00:00Z")))
+        media.queuePhotoUpload(home, id(n))
+    }
+
+    private suspend fun isDeleted(kind: String, n: Int) =
+        records.findMany(home, kind, listOf(id(n))).single().data["deletedAt"].let { it != null && it != JsonNull }
 
     private suspend fun listedPhotos() = media.photoUploads(home, null, 1000).map { it.id }
 
@@ -449,16 +465,15 @@ class MediaSyncTest {
         addedFile(3)
         addedFile(4)
         val at = "2026-12-01T10:00:00Z"
-        sync().forgetDeleted(
-            home,
-            listOf(
-                record("photos", 1, at),
-                record("photos", 2),
-                record("files", 3, at),
-                record("files", 4),
-                record("plants", 2, at),
-            ),
+        val saved = listOf(
+            record("photos", 1, at),
+            record("photos", 2),
+            record("files", 3, at),
+            record("files", 4),
+            record("plants", 2, at),
         )
+        records.saveLocal(saved)
+        sync().forgetDeleted(home, saved)
         assertFalse(media.hasPhoto(home, id(1), PhotoSize.Full))
         assertFalse(media.hasPhoto(home, id(1), PhotoSize.Thumbnail))
         assertTrue(media.hasPhoto(home, id(2), PhotoSize.Full))
@@ -466,6 +481,140 @@ class MediaSyncTest {
         assertTrue(media.hasFile(home, id(4)))
         assertEquals(listOf(id(2)), listedPhotos())
         assertEquals(listOf(id(4)), listedFiles())
+    }
+
+    @Test
+    fun aPhotoPutBackBeforeItsDeleteIsHandledKeepsItsImages() = runTest {
+        takenPhoto(1)
+        media.unlistPhotoUploads(home, media.photoUploads(home, null, 10))
+        val deleted = record("photos", 1, "2026-12-01T10:00:00Z", ME, updatedAt = "2026-12-01T10:00:00Z")
+        records.saveLocal(listOf(deleted))
+        putBack(1)
+
+        sync().forgetDeleted(home, listOf(deleted))
+
+        assertTrue(media.hasPhoto(home, id(1), PhotoSize.Full))
+        assertTrue(media.hasPhoto(home, id(1), PhotoSize.Thumbnail))
+        assertEquals(listOf(id(1)), listedPhotos())
+    }
+
+    @Test
+    fun putBackWaitsWhileADeletedPhotoIsBeingFreed() = runTest {
+        takenPhoto(1)
+        val deleted = record("photos", 1, "2026-12-01T10:00:00Z", ME, updatedAt = "2026-12-01T10:00:00Z")
+        records.saveLocal(listOf(deleted))
+        var putBack: Job? = null
+        val interleaving = object : MediaStore by media {
+            override suspend fun removePhoto(space: RecordSpace, id: String) {
+                putBack = launch { putBack(1) }
+                repeat(5) { yield() }
+                // Put back is waiting for the lock, so the record is still deleted as it is freed
+                assertTrue(isDeleted("photos", 1))
+                media.removePhoto(space, id)
+            }
+        }
+
+        sync(interleaving).forgetDeleted(home, listOf(deleted))
+        putBack!!.join()
+
+        // Freed first, then put back: the record knows its images are gone, none is half kept
+        assertFalse(isDeleted("photos", 1))
+        assertFalse(media.hasPhoto(home, id(1), PhotoSize.Full))
+        assertTrue(listedPhotos().isEmpty())
+    }
+
+    @Test
+    fun theSweepLeavesAPhotoPutBackAfterItWasListed() = runTest {
+        takenPhoto(1)
+        records.saveLocal(listOf(record("photos", 1, "2026-10-01T10:00:00Z", ME, updatedAt = "2026-10-01T10:00:00Z")))
+        val puttingBack = object : RecordStore by records {
+            override suspend fun list(space: RecordSpace, kind: String): List<RawRecord> =
+                records.list(space, kind).also { if (kind == "photos") putBack(1) }
+        }
+
+        sync(recordStore = puttingBack).freeDeleted(home, Instant.parse("2026-11-01T10:00:00Z"))
+
+        assertTrue(media.hasPhoto(home, id(1), PhotoSize.Full))
+        assertEquals(listOf(id(1)), listedPhotos())
+    }
+
+    @Test
+    fun aPhotoQueuedAgainWhileItsBatchIsSentStaysListed() = runTest {
+        takenPhoto(1)
+        takenPhoto(2)
+        val queueingAgain = object : MediaStore by media {
+            override suspend fun photo(space: RecordSpace, id: String, size: PhotoSize): ByteArray? {
+                if (id == id(1) && size == PhotoSize.Full) media.queuePhotoUpload(space, id)
+                return media.photo(space, id, size)
+            }
+        }
+
+        assertEquals(2, sync(queueingAgain).syncPhotos(COLLECTION, ME, CollectionRole.Editor).uploaded)
+
+        assertEquals(listOf(id(1)), listedPhotos())
+        upload()
+        assertTrue(listedPhotos().isEmpty())
+    }
+
+    @Test
+    fun aFileQueuedAgainWhileItsBatchIsSentStaysListed() = runTest {
+        addedFile(1)
+        addedFile(2)
+        val queueingAgain = object : MediaStore by media {
+            override suspend fun file(space: RecordSpace, id: String): ByteArray? {
+                if (id == id(2)) media.queueFileUpload(space, id)
+                return media.file(space, id)
+            }
+        }
+
+        assertEquals(2, sync(queueingAgain).syncFiles(COLLECTION, CollectionRole.Editor).uploaded)
+
+        assertEquals(listOf(id(2)), listedFiles())
+        uploadFiles()
+        assertTrue(listedFiles().isEmpty())
+    }
+
+    @Test
+    fun filesThatFailKeepWhatThePhotosDid() = runTest {
+        takenPhoto(1)
+        addedFile(2)
+        photo(3)
+        media.unlistPhotoUploads(home, media.photoUploads(home, null, 10).filter { it.id == id(3) })
+        server.photos[id(3) to PhotoSize.Thumbnail] = thumb
+        server.fileAnswer = { throw SyncHttpException(500) }
+
+        val result = sync().sync(COLLECTION, ME, CollectionRole.Editor)
+
+        assertEquals(PhotoSyncResult(1, 1, false), result.photos)
+        assertEquals(FileSyncResult(0, collectionFull = false, failed = true), result.files)
+    }
+
+    @Test
+    fun photosThatFailStillLetTheFilesGo() = runTest {
+        takenPhoto(1)
+        addedFile(2)
+        server.photoAnswer = { _, _ -> throw IllegalStateException("No network") }
+        server.fileAnswer = { UploadOutcome.Full }
+
+        val result = sync().sync(COLLECTION, ME, CollectionRole.Editor)
+
+        assertTrue(result.photos.failed)
+        assertEquals(FileSyncResult(0, true), result.files)
+        assertTrue(result.collectionFull)
+    }
+
+    @Test
+    fun bothFailingOrA401EndsTheMediaSync() = runTest {
+        takenPhoto(1)
+        addedFile(2)
+        server.photoAnswer = { _, _ -> throw SyncHttpException(500) }
+        server.fileAnswer = { throw SyncHttpException(503) }
+        assertEquals(500, assertFailsWith<SyncHttpException> { sync().sync(COLLECTION, ME, CollectionRole.Editor) }.status)
+
+        server.photoAnswer = { _, _ -> throw SyncHttpException(401) }
+        server.calls.clear()
+        assertEquals(401, assertFailsWith<SyncHttpException> { sync().sync(COLLECTION, ME, CollectionRole.Editor) }.status)
+        assertTrue(server.calls.none { it.contains("file") })
     }
 
     @Test

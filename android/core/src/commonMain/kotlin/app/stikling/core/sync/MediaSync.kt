@@ -26,13 +26,24 @@ import kotlin.time.Instant
  * @property downloaded Thumbnails fetched, so the screen can show them.
  * @property collectionFull True when uploads stopped because the collection has no space left.
  */
-data class PhotoSyncResult(val uploaded: Int, val downloaded: Int, val collectionFull: Boolean)
+data class PhotoSyncResult(
+    val uploaded: Int,
+    val downloaded: Int,
+    val collectionFull: Boolean,
+    /** True when the photos stopped on an error. The counts are then zero. */
+    val failed: Boolean = false,
+)
 
 /**
  * @property uploaded Files whose bytes reached the server.
  * @property collectionFull True when uploads stopped because the collection has no space left.
  */
-data class FileSyncResult(val uploaded: Int, val collectionFull: Boolean)
+data class FileSyncResult(
+    val uploaded: Int,
+    val collectionFull: Boolean,
+    /** True when the files stopped on an error. The count is then zero. */
+    val failed: Boolean = false,
+)
 
 data class MediaSyncResult(val photos: PhotoSyncResult, val files: FileSyncResult) {
     val collectionFull: Boolean get() = photos.collectionFull || files.collectionFull
@@ -43,6 +54,10 @@ data class MediaSyncResult(val photos: PhotoSyncResult, val files: FileSyncResul
  * have synced, as PhotoSyncService and FileSyncService in Core/Sync do. Every device keeps all
  * the thumbnails, so lists look complete offline. A full size image or a file only goes up from
  * the device it was added on, and is fetched by other devices when it's opened.
+ *
+ * Images and files of a deleted record are freed under [MediaStore.withSpaceLock], after reading
+ * the record again, so Put back and a backup restore, which write the record under the same lock,
+ * never lose the only copy of an image.
  */
 class MediaSync(
     private val records: RecordStore,
@@ -56,10 +71,33 @@ class MediaSync(
     private val mutex = Mutex()
     private val fetching = mutableMapOf<Fetch, CompletableDeferred<Boolean?>>()
 
-    /** Photos, then files, after the records. */
+    /**
+     * Photos, then files, after the records. Trouble with one doesn't lose what the other did, as in
+     * the web app's SyncRunner. A 401 or cancelling ends it, and so does both failing.
+     */
     suspend fun sync(collectionId: String, personId: String, role: CollectionRole): MediaSyncResult {
-        val photos = syncPhotos(collectionId, personId, role)
-        return MediaSyncResult(photos, syncFiles(collectionId, role))
+        var error: Exception? = null
+        val photos = try {
+            syncPhotos(collectionId, personId, role)
+        } catch (e: Exception) {
+            error = passOn(e)
+            PhotoSyncResult(0, 0, collectionFull = false, failed = true)
+        }
+        val files = try {
+            syncFiles(collectionId, role)
+        } catch (e: Exception) {
+            if (error != null) throw error
+            passOn(e)
+            FileSyncResult(0, collectionFull = false, failed = true)
+        }
+        return MediaSyncResult(photos, files)
+    }
+
+    /** Throws what must end the run; returns anything else. */
+    private fun passOn(e: Exception): Exception {
+        if (e is CancellationException) throw e
+        if (e is SyncHttpException && e.status == 401) throw e
+        return e
     }
 
     /** An editor sends every photo's images, a helper only those of the photos they added, and a viewer none. They all fetch. */
@@ -87,10 +125,15 @@ class MediaSync(
             val orphans = orphans(batch, found)
             if (orphans.isNotEmpty()) media.unlistFileUploads(space, orphans)
 
+            // Each entry comes off by the mark it had when it was read, so one queued again while
+            // this batch is sent stays listed.
+            val entries = batch.associateBy { it.id }
+            val done = mutableListOf<MediaUpload>()
+
             // A file already there only comes off the list.
             val ours = batch.map { it.id }.filter { it in found }
             val stored = if (ours.isEmpty()) emptySet() else server.storedFiles(collectionId, ours).toSet()
-            val done = ours.filterTo(mutableListOf()) { it in stored }
+            ours.filterTo(mutableListOf()) { it in stored }.mapTo(done) { entries.getValue(it) }
             for (id in ours) {
                 if (id in stored) continue
                 val bytes = media.file(space, id)
@@ -103,7 +146,7 @@ class MediaSync(
 
                 // Not there yet stays on the list until its record has reached the server. Everything
                 // else is final: sent, gone from this device, deleted, or never going to be taken.
-                if (outcome != UploadOutcome.NotYet) done += id
+                if (outcome != UploadOutcome.NotYet) done += entries.getValue(id)
                 if (outcome == UploadOutcome.Uploaded) uploaded++
             }
 
@@ -131,26 +174,46 @@ class MediaSync(
             keepFile(space, fileId, bytes)
         }
 
-    /** After records were saved from the server: frees the images of photos and the bytes of files that arrived deleted. */
+    /**
+     * After records were saved from the server: frees the images of photos and the bytes of files
+     * that arrived deleted, when they are still deleted here.
+     */
     suspend fun forgetDeleted(space: RecordSpace, saved: List<RawRecord>) {
         for (record in saved) {
             if (!record.data.hasValue("deletedAt")) continue
-            when (record.key.kind) {
-                SyncKinds.PHOTOS -> media.removePhoto(space, record.key.id)
-                SyncKinds.FILES -> media.removeFile(space, record.key.id)
+            if (record.key.kind == SyncKinds.PHOTOS || record.key.kind == SyncKinds.FILES) {
+                freeIf(space, record.key.kind, record.key.id) { it.data.hasValue("deletedAt") }
             }
         }
     }
 
     /** The start-up sweep: frees the images of photos deleted before [cutoff] and the bytes of every deleted file. Records stay. */
     suspend fun freeDeleted(space: RecordSpace, cutoff: Instant) {
+        val deletedBefore = { photo: RawRecord ->
+            timestamp(photo.data["deletedAt"].string, zone)?.let { it < cutoff } == true
+        }
+        val deleted = { file: RawRecord -> file.data.hasValue("deletedAt") }
         for (photo in records.list(space, SyncKinds.PHOTOS)) {
-            val deleted = timestamp(photo.data["deletedAt"].string, zone) ?: continue
-            if (deleted < cutoff) media.removePhoto(space, photo.key.id)
+            if (deletedBefore(photo)) freeIf(space, SyncKinds.PHOTOS, photo.key.id, deletedBefore)
         }
         for (file in records.list(space, SyncKinds.FILES)) {
-            if (file.data.hasValue("deletedAt")) media.removeFile(space, file.key.id)
+            if (deleted(file)) freeIf(space, SyncKinds.FILES, file.key.id, deleted)
         }
+    }
+
+    /**
+     * Frees a photo's images or a file's bytes when its record, read again under the collection's
+     * lock, still answers [stillDeleted]. A record that is gone counts as deleted.
+     */
+    private suspend fun freeIf(space: RecordSpace, kind: String, id: String, stillDeleted: (RawRecord) -> Boolean) {
+        media.withSpaceLock(space) {
+            val record = records.findMany(space, kind, listOf(id)).singleOrNull()
+            if (record == null || stillDeleted(record)) remove(space, kind, id)
+        }
+    }
+
+    private suspend fun remove(space: RecordSpace, kind: String, id: String) {
+        if (kind == SyncKinds.PHOTOS) media.removePhoto(space, id) else media.removeFile(space, id)
     }
 
     /** Sync starts over with the collection: everything here goes on the upload lists. */
@@ -178,13 +241,16 @@ class MediaSync(
             // A helper only sends the images of what they added. The server would turn the rest away,
             // so those come off the list. One without a record yet is still being added, so it stays.
             var ours = batch.map { it.id }.filter { it in found }
-            val done = mutableListOf<String>()
+            // Each entry comes off by the mark it had when it was read, so one queued again while
+            // this batch is sent stays listed.
+            val entries = batch.associateBy { it.id }
+            val done = mutableListOf<MediaUpload>()
             if (role != CollectionRole.Editor) {
                 val (mine, others) = ours.partition {
                     person != null && guid(found.getValue(it).data["createdBy"].string) == person
                 }
                 ours = mine
-                done += others
+                others.mapTo(done) { entries.getValue(it) }
             }
 
             // A photo whose images are already there only comes off the list.
@@ -220,7 +286,7 @@ class MediaSync(
                     }
                 }
 
-                if (!keep) done += id
+                if (!keep) done += entries.getValue(id)
                 if (sent) uploaded++
             }
 
@@ -264,9 +330,9 @@ class MediaSync(
 
     // Images and files are listed before their record is saved, so one without a record is only
     // an orphan once it has waited a while.
-    private fun orphans(batch: List<MediaUpload>, found: Map<String, RawRecord>): List<String> {
+    private fun orphans(batch: List<MediaUpload>, found: Map<String, RawRecord>): List<MediaUpload> {
         val cutoff = now() - ORPHAN_AFTER
-        return batch.filter { it.id !in found && it.queuedAt < cutoff }.map { it.id }
+        return batch.filter { it.id !in found && it.queuedAt < cutoff }
     }
 
     private suspend fun isLive(space: RecordSpace, kind: String, id: String): Boolean {
@@ -282,9 +348,11 @@ class MediaSync(
         if (!isLive(space, SyncKinds.PHOTOS, id)) return false
         return withContext(NonCancellable) {
             media.putFetchedPhoto(space, id, size, bytes)
-            val record = records.findMany(space, SyncKinds.PHOTOS, listOf(id)).singleOrNull()
-            if (record == null) media.removePhoto(space, id)
-            record != null && !record.data.hasValue("deletedAt")
+            media.withSpaceLock(space) {
+                val record = records.findMany(space, SyncKinds.PHOTOS, listOf(id)).singleOrNull()
+                if (record == null) media.removePhoto(space, id)
+                record != null && !record.data.hasValue("deletedAt")
+            }
         }
     }
 
@@ -292,7 +360,9 @@ class MediaSync(
         if (!isLive(space, SyncKinds.FILES, id)) return false
         return withContext(NonCancellable) {
             media.putFetchedFile(space, id, bytes)
-            isLive(space, SyncKinds.FILES, id).also { if (!it) media.removeFile(space, id) }
+            media.withSpaceLock(space) {
+                isLive(space, SyncKinds.FILES, id).also { if (!it) media.removeFile(space, id) }
+            }
         }
     }
 
