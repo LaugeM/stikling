@@ -39,6 +39,7 @@ In `replaces.json` and `problem.json` the record fields are **strings containing
 | File | What to check |
 | --- | --- |
 | `backup-merge.json` | Merge the backup's `incoming` sellers into `existing` at `now` with `BackupMerge.Merge`. Compare records to save, counts and restored ids. The extra field tests preservation of unknown data. |
+| `backup-zip.json` and `backup-web.zip` | `backup-web.zip` is a backup ZIP written through `BackupZip`, the code the web app writes its backups with. The case lists its entries in order, the exact data.json text, the bytes of each photo's two images and of the attached file (base64), and the photo that is deleted and has no images. Read and restore the ZIP and compare. The ZIP is checked fresh by its entries' names and contents, not its own bytes. |
 | `watering-guess.json` | Call `WateringGuess.Of` with the supplied plant, care logs, watering form, light, hemisphere, day, season factor and away stretches. The timeline is empty. Compare the whole guess. |
 | `growing-seasons.json` | Check `Seasons.DaysShortening`, `Seasons.InBrighterHalf` and `RestSeason.WindowStart` for the supplied day and hemisphere. Read dormancy periods from the plant and timeline with `DormantPeriods.Of`. |
 | `today.json` | Load the collection with `TodayService.LoadAsync` for one day. Compare the day, flags, total due and ordered subject ids from `TodaySections.For` before any display filtering. |
