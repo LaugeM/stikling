@@ -123,6 +123,47 @@ class BackupZipRoundTripTest : TempFolders() {
     }
 
     @Test
+    fun aFileBroughtBackWithItsBytesHereIsSentAgain() = runTest {
+        val device = Device()
+        device.plant(1)
+        device.file(2, plant = 1)
+        device.media.putFile(collection, uuid(2), pdf("kept"))
+        device.media.unlistFileUploads(collection, device.media.fileUploads(collection, null, 100))
+        val into = folder()
+        export(device, into)
+        // Deleted here since, with its bytes still kept
+        device.file(2, plant = 1, deletedAt = LATER, updatedAt = LATER)
+        device.media.putFetchedFile(collection, uuid(2), pdf("kept"))
+
+        val result = restore(File(into, "stikling-backup-2026-12-01.zip"), device)
+
+        assertEquals(0, result.files)
+        assertEquals(listOf(uuid(2)), device.uploadedFiles())
+        assertContentEquals(pdf("kept"), device.media.file(collection, uuid(2)))
+    }
+
+    @Test
+    fun aMissingThumbnailComesBackBesideAFullImageHere() = runTest {
+        val source = Device()
+        source.plant(1)
+        source.photo(2, plant = 1)
+        source.images(2)
+        val into = folder()
+        export(source, into)
+        val device = Device()
+        device.plant(1)
+        device.photo(2, plant = 1)
+        device.media.putFetchedPhoto(collection, uuid(2), PhotoSize.Full, webp("full here"))
+
+        val result = restore(File(into, "stikling-backup-2026-12-01.zip"), device)
+
+        assertEquals(0, result.photos)
+        assertContentEquals(webp("full here"), device.media.photo(collection, uuid(2), PhotoSize.Full))
+        assertContentEquals(webp("small 2"), device.media.photo(collection, uuid(2), PhotoSize.Thumbnail))
+        assertEquals(emptyList(), device.uploadedPhotos())
+    }
+
+    @Test
     fun bytesThatArentHereAreAskedForAndCounted() = runTest {
         val source = Device()
         source.plant(1)
