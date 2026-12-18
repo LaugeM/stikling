@@ -129,6 +129,14 @@ class TodayGoldenVectorsTest {
                         }
                     }
                 }
+                putJsonArray("pestCases") {
+                    data.pestCases.forEach {
+                        addJsonObject {
+                            put("id", it.id)
+                            put("planName", it.planName)
+                        }
+                    }
+                }
                 putJsonArray("propagations") {
                     data.propagations.forEach {
                         addJsonObject {

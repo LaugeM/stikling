@@ -516,6 +516,12 @@ class TodayRulesTest {
         assertNull(FloweringNow.of(emptyList(), today))
     }
 
+    @Test
+    fun aFinishedPlanIsNamedAsStored() {
+        assertEquals("Done with Neem oil", PestText.doneWith(PestCase("a", planName = "Neem oil"), "en"))
+        assertEquals("Færdig med ", PestText.doneWith(PestCase("a"), "da"))
+    }
+
     private fun promise(id: String, subject: String, to: String?, ago: Int, state: PromiseState? = PromiseState.Reserved) =
         Promise(id, PromiseOf.Propagation, subject, to, madeOn = day(-ago), state = state)
 

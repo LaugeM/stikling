@@ -1,5 +1,5 @@
 {
-  "description": "Problem signs and days lasted, the needs-a-hand line, the pollen offered to plants in flower and the rooted cuttings promised to someone, how many cuttings were started and are left, read from each collection.",
+  "description": "Problem signs and days lasted, the needs-a-hand line, the pollen offered to plants in flower and the rooted cuttings promised to someone, how many cuttings were started and are left, the name of the plan on a pest case, read from each collection.",
   "cases": [
     {
       "name": "empty collection",
@@ -17,6 +17,7 @@
         "problems": [],
         "hands": [],
         "flowerMatches": [],
+        "pestCases": [],
         "propagations": [],
         "promised": []
       }
@@ -116,6 +117,7 @@
         ],
         "hands": [],
         "flowerMatches": [],
+        "pestCases": [],
         "propagations": [],
         "promised": []
       }
@@ -221,6 +223,7 @@
         ],
         "hands": [],
         "flowerMatches": [],
+        "pestCases": [],
         "propagations": [],
         "promised": []
       }
@@ -268,6 +271,7 @@
         ],
         "hands": [],
         "flowerMatches": [],
+        "pestCases": [],
         "propagations": [],
         "promised": []
       }
@@ -420,6 +424,7 @@
         ],
         "hands": [],
         "flowerMatches": [],
+        "pestCases": [],
         "propagations": [],
         "promised": []
       }
@@ -481,6 +486,7 @@
           }
         ],
         "flowerMatches": [],
+        "pestCases": [],
         "propagations": [],
         "promised": []
       }
@@ -556,6 +562,7 @@
           }
         ],
         "flowerMatches": [],
+        "pestCases": [],
         "propagations": [],
         "promised": []
       }
@@ -683,6 +690,7 @@
           }
         ],
         "flowerMatches": [],
+        "pestCases": [],
         "propagations": [],
         "promised": []
       }
@@ -813,6 +821,7 @@
           }
         ],
         "flowerMatches": [],
+        "pestCases": [],
         "propagations": [],
         "promised": []
       }
@@ -951,6 +960,7 @@
           }
         ],
         "flowerMatches": [],
+        "pestCases": [],
         "propagations": [],
         "promised": []
       }
@@ -1027,6 +1037,7 @@
           }
         ],
         "flowerMatches": [],
+        "pestCases": [],
         "propagations": [],
         "promised": []
       }
@@ -1296,6 +1307,7 @@
           }
         ],
         "flowerMatches": [],
+        "pestCases": [],
         "propagations": [],
         "promised": []
       }
@@ -1418,6 +1430,7 @@
           }
         ],
         "flowerMatches": [],
+        "pestCases": [],
         "propagations": [],
         "promised": []
       }
@@ -1680,6 +1693,7 @@
           }
         ],
         "flowerMatches": [],
+        "pestCases": [],
         "propagations": [],
         "promised": []
       }
@@ -1956,6 +1970,7 @@
             }
           }
         ],
+        "pestCases": [],
         "propagations": [],
         "promised": []
       }
@@ -2228,6 +2243,7 @@
             }
           }
         ],
+        "pestCases": [],
         "propagations": [],
         "promised": []
       }
@@ -2739,6 +2755,7 @@
             }
           }
         ],
+        "pestCases": [],
         "propagations": [],
         "promised": []
       }
@@ -2998,6 +3015,7 @@
             }
           }
         ],
+        "pestCases": [],
         "propagations": [],
         "promised": []
       }
@@ -3310,6 +3328,7 @@
             }
           }
         ],
+        "pestCases": [],
         "propagations": [],
         "promised": []
       }
@@ -3511,6 +3530,7 @@
             }
           }
         ],
+        "pestCases": [],
         "propagations": [],
         "promised": []
       }
@@ -3707,6 +3727,7 @@
             }
           }
         ],
+        "pestCases": [],
         "propagations": [],
         "promised": []
       }
@@ -4102,6 +4123,99 @@
             }
           }
         ],
+        "pestCases": [],
+        "propagations": [],
+        "promised": []
+      }
+    },
+    {
+      "name": "name of the plan a case was started on",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+          },
+          "plants": [],
+          "problems": [],
+          "pestCases": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "pest": "Thrips"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "pest": "Thrips",
+              "planName": "Neem oil"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "pest": "Thrips",
+              "planName": ""
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "pest": "Thrips",
+              "planName": "  Spaced   out  "
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "pest": "Thrips",
+              "planName": "Sæbe & Åbent {0}"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "pest": "Thrips",
+              "planName": "Deleted",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000007",
+              "pest": "Thrips",
+              "planName": "Done\twith\nlines"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000008",
+              "pest": "Thrips",
+              "planName": "é́ \uD83C\uDF3F"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "problems": [],
+        "hands": [],
+        "flowerMatches": [],
+        "pestCases": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "planName": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "planName": "Neem oil"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "planName": ""
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "planName": "  Spaced   out  "
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "planName": "Sæbe & Åbent {0}"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "planName": "Done\twith\nlines"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "planName": "é́ \uD83C\uDF3F"
+          }
+        ],
         "propagations": [],
         "promised": []
       }
@@ -4207,6 +4321,7 @@
         "problems": [],
         "hands": [],
         "flowerMatches": [],
+        "pestCases": [],
         "propagations": [
           {
             "id": "abcdef00-1234-4567-89ab-000000000001",
@@ -4521,6 +4636,7 @@
         "problems": [],
         "hands": [],
         "flowerMatches": [],
+        "pestCases": [],
         "propagations": [
           {
             "id": "abcdef00-1234-4567-89ab-000000000001",
@@ -4856,6 +4972,7 @@
         "problems": [],
         "hands": [],
         "flowerMatches": [],
+        "pestCases": [],
         "propagations": [
           {
             "id": "abcdef00-1234-4567-89ab-000000000001",
@@ -5169,6 +5286,7 @@
         "problems": [],
         "hands": [],
         "flowerMatches": [],
+        "pestCases": [],
         "propagations": [
           {
             "id": "abcdef00-1234-4567-89ab-000000000001",
@@ -5429,6 +5547,7 @@
         "problems": [],
         "hands": [],
         "flowerMatches": [],
+        "pestCases": [],
         "propagations": [
           {
             "id": "abcdef00-1234-4567-89ab-000000000001",
@@ -5919,6 +6038,7 @@
         ],
         "hands": [],
         "flowerMatches": [],
+        "pestCases": [],
         "propagations": [],
         "promised": []
       }
@@ -6325,6 +6445,7 @@
         ],
         "hands": [],
         "flowerMatches": [],
+        "pestCases": [],
         "propagations": [],
         "promised": []
       }
@@ -6731,6 +6852,7 @@
         ],
         "hands": [],
         "flowerMatches": [],
+        "pestCases": [],
         "propagations": [],
         "promised": []
       }
@@ -7137,6 +7259,7 @@
         ],
         "hands": [],
         "flowerMatches": [],
+        "pestCases": [],
         "propagations": [],
         "promised": []
       }
@@ -7239,6 +7362,7 @@
         ],
         "hands": [],
         "flowerMatches": [],
+        "pestCases": [],
         "propagations": [],
         "promised": []
       }
