@@ -27,6 +27,11 @@ enum class Pest { SpiderMites, Thrips, FungusGnats, Mealybugs, Scale, Aphids, Wh
 enum class PestScope { Everywhere, Room, PickedPlants }
 enum class PestCaseStatus { Active, Monitoring, Resolved }
 enum class PestTreatmentKind { Treated, Checked, TrapCount }
+enum class FloweringStage { Buds, InFlower, Done }
+enum class PollenStorage { Freezer, Fridge, Room }
+enum class VisitPattern { None, EveryDay, EveryTwoDays, EveryThreeDays, TwiceAWeek, Weekly }
+enum class PromiseOf { Plant, Propagation, SeedLot, Pollen }
+enum class PromiseState { Asked, Reserved, HandedOver, Sold, OwedBack, Dropped }
 
 @Serializable
 data class Plant(
@@ -62,6 +67,8 @@ data class Plant(
     val wateringFeedId: String? = null,
     val wateringFeedEvery: Int? = null,
     val tags: List<String> = emptyList(),
+    /** Marks like "High up" or "Heavy" for a helper. A list from another version can hold nulls. */
+    val needsAHand: List<String?> = emptyList(),
     val quarantinedSince: LocalDate? = null,
     val quarantineDays: Int? = null,
     val transitionSince: LocalDate? = null,
@@ -108,12 +115,22 @@ data class Propagation(
     val waterChangeDays: Int? = null,
     val pottedUpCount: Int = 0,
     val failedCount: Int = 0,
+    /** How many units the batch started with. */
+    val initialCount: Int = 1,
+    val givenAwayCount: Int = 0,
+    val splitOffCount: Int = 0,
     val createdAt: Instant = MIN_INSTANT,
     val updatedAt: Instant = MIN_INSTANT,
     val deletedAt: Instant? = null,
 ) : Subject {
     val isDeleted get() = deletedAt != null
     val isActive get() = stage != PropagationStage.Done && stage != PropagationStage.Failed
+
+    /** Units still in the propagation: not potted up, given away, split off or failed. */
+    val remainingCount get() = initialCount - pottedUpCount - failedCount - givenAwayCount - splitOffCount
+
+    /** The units that were this batch's own: the start count without the ones split off into batches of their own. */
+    val startedCount get() = initialCount - splitOffCount
 }
 
 @Serializable
@@ -160,6 +177,8 @@ data class UserSettings(
     val cleanWeeks: Int? = null,
     val latitude: Double? = null,
     val emptyOuterPotMinutes: Int? = null,
+    /** Null reads as off, like a collection from before the setting. */
+    val promisesOnToday: Boolean? = null,
     /** The time of day of the daily notification, as the web writes a TimeOnly ("08:00:00"). Null until turned on somewhere. */
     val notifyAt: String? = null,
     val notifyOn: NotifyDays = NotifyDays.EveryDay,
@@ -280,11 +299,26 @@ data class Problem(
     val closedOn: LocalDate? = null,
     val reopenedOn: LocalDate? = null,
     val reopenedAt: Instant? = null,
+    /** The names of [ProblemSign] values, kept as text so a sign from a newer version survives. */
+    val signs: List<String> = emptyList(),
     val createdAt: Instant = MIN_INSTANT,
     val updatedAt: Instant = MIN_INSTANT,
     val deletedAt: Instant? = null,
 ) {
     val isDeleted get() = deletedAt != null
+
+    /** The signs this version knows, in the order they were stored. Others are skipped. */
+    val knownSigns: List<ProblemSign> get() = signs.mapNotNull { ProblemSign.parse(it) }
+}
+
+/** What someone sees wrong on a plant. The order is the order they are offered in. */
+enum class ProblemSign {
+    YellowLeaves, BrownTips, Drooping, Spots, LeafDrop, RootRot, MushyStem, Sunburn, Leggy, Edema,
+    PaleLeaves, PaleNewGrowth, LostVariegation, Speckled, Sticky, Curled, Other;
+
+    companion object {
+        internal fun parse(text: String): ProblemSign? = DotNetEnum.parse(text, entries)
+    }
 }
 
 @Serializable
@@ -368,6 +402,8 @@ data class PestCase(
     val intervalDays: Int = 4,
     val planSteps: List<PlanStep> = emptyList(),
     val planRepeatAfterDays: Int? = null,
+    /** The name of the plan the case was started on, as it was stored. */
+    val planName: String? = null,
     val planStartedOn: LocalDate? = null,
     val planStoppedOn: LocalDate? = null,
     val createdAt: Instant = MIN_INSTANT,
@@ -406,3 +442,95 @@ data class PlanStep(
     val recipeId: String? = null,
     val notes: String? = null,
 )
+
+/** A plant reached a stage of flowering on a day. A mark with a stage from a newer version has none. */
+@Serializable
+data class FloweringMark(
+    val id: String,
+    val plantId: String = EMPTY_ID,
+    @Serializable(with = StageReader::class)
+    val stage: FloweringStage? = null,
+    val on: LooseDate = LooseDate("0001"),
+    val createdAt: Instant = MIN_INSTANT,
+    val updatedAt: Instant = MIN_INSTANT,
+    val deletedAt: Instant? = null,
+) {
+    val isDeleted get() = deletedAt != null
+}
+
+/** Pollen kept for a cross. */
+@Serializable
+data class Pollen(
+    val id: String,
+    val fromPlantId: String? = null,
+    val fromName: String? = null,
+    val genus: String? = null,
+    val collectedOn: LocalDate = MIN_DAY,
+    @Serializable(with = StorageReader::class)
+    val keptIn: PollenStorage? = null,
+    val usedUpOn: LocalDate? = null,
+    val createdAt: Instant = MIN_INSTANT,
+    val updatedAt: Instant = MIN_INSTANT,
+    val deletedAt: Instant? = null,
+) {
+    val isDeleted get() = deletedAt != null
+    val isUsedUp get() = usedUpOn != null
+}
+
+/** A pollination. Only what Today needs: the plant the pod grew on and the day. */
+@Serializable
+data class Cross(
+    val id: String,
+    val podParentPlantId: String? = null,
+    val pollinatedOn: LocalDate = MIN_DAY,
+    val createdAt: Instant = MIN_INSTANT,
+    val updatedAt: Instant = MIN_INSTANT,
+    val deletedAt: Instant? = null,
+) {
+    val isDeleted get() = deletedAt != null
+}
+
+/**
+ * The choices behind the plant-sitter sheet, one record for the collection under a fixed id. A missing record
+ * reads as the defaults.
+ */
+@Serializable
+data class SitterSheet(
+    val id: String = SITTER_SHEET_ID,
+    /** Null when a newer version wrote a pattern this one doesn't know. Then no visits are shown. */
+    @Serializable(with = VisitsReader::class)
+    val visits: VisitPattern? = VisitPattern.TwiceAWeek,
+    val createdAt: Instant = MIN_INSTANT,
+    val updatedAt: Instant = MIN_INSTANT,
+    val deletedAt: Instant? = null,
+) {
+    val isDeleted get() = deletedAt != null
+}
+
+/**
+ * Something promised to someone. A promise with a kind or state from a newer version has none, and is left out of
+ * every list.
+ */
+@Serializable
+data class Promise(
+    val id: String,
+    @Serializable(with = PromiseOfReader::class)
+    val of: PromiseOf? = null,
+    val subjectId: String = EMPTY_ID,
+    val to: String? = null,
+    val count: Int? = null,
+    @Serializable(with = PromiseStateReader::class)
+    val state: PromiseState? = PromiseState.Reserved,
+    val madeOn: LocalDate = MIN_DAY,
+    val createdAt: Instant = MIN_INSTANT,
+    val updatedAt: Instant = MIN_INSTANT,
+    val deletedAt: Instant? = null,
+) {
+    val isDeleted get() = deletedAt != null
+
+    /** Asked, reserved or owed back: something still to happen. */
+    val isOpen get() = !isDeleted && (state == PromiseState.Asked || state == PromiseState.Reserved || state == PromiseState.OwedBack)
+
+    /** Held back for someone. */
+    val isReserved get() = !isDeleted && state == PromiseState.Reserved
+}
