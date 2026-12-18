@@ -129,6 +129,7 @@ class TodayGoldenVectorsTest {
                         }
                     }
                 }
+                putJsonArray("visits") { SitterVisits.forDay(data, day).forEach { add(it.toString()) } }
                 putJsonArray("pestCases") {
                     data.pestCases.forEach {
                         addJsonObject {

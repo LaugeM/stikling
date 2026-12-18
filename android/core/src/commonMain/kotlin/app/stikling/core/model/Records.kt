@@ -17,6 +17,7 @@ internal const val EMPTY_ID = "00000000-0000-0000-0000-000000000000"
 internal val MIN_DAY = LocalDate(1, 1, 1)
 internal val MIN_INSTANT = Instant.parse("0001-01-01T00:00:00Z")
 const val SETTINGS_ID = "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51"
+const val SITTER_SHEET_ID = "b3c8d1e6-7a42-4f09-8e15-2d6a9c4f7b30"
 
 @OptIn(ExperimentalSerializationApi::class)
 private val records = Json {
