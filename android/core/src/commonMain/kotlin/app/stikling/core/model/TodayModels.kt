@@ -26,6 +26,7 @@ enum class PestCaseStatus { Active, Monitoring, Resolved }
 enum class PestTreatmentKind { Treated, Checked, TrapCount }
 enum class FloweringStage { Buds, InFlower, Done }
 enum class PollenStorage { Freezer, Fridge, Room }
+enum class VisitPattern { None, EveryDay, EveryTwoDays, EveryThreeDays, TwiceAWeek, Weekly }
 enum class PromiseOf { Plant, Propagation, SeedLot, Pollen }
 enum class PromiseState { Asked, Reserved, HandedOver, Sold, OwedBack, Dropped }
 
@@ -474,6 +475,21 @@ data class Cross(
     val id: String,
     val podParentPlantId: String? = null,
     val pollinatedOn: LocalDate = MIN_DAY,
+    val createdAt: Instant = MIN_INSTANT,
+    val updatedAt: Instant = MIN_INSTANT,
+    val deletedAt: Instant? = null,
+) {
+    val isDeleted get() = deletedAt != null
+}
+
+/**
+ * The choices behind the plant-sitter sheet, one record for the collection under a fixed id. A missing record
+ * reads as the defaults.
+ */
+@Serializable
+data class SitterSheet(
+    val id: String = SITTER_SHEET_ID,
+    val visits: VisitPattern = VisitPattern.TwiceAWeek,
     val createdAt: Instant = MIN_INSTANT,
     val updatedAt: Instant = MIN_INSTANT,
     val deletedAt: Instant? = null,

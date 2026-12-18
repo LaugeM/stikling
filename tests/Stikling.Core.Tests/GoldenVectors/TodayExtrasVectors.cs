@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Stikling.Core.Away;
 using Stikling.Core.Crosses;
 using Stikling.Core.Flowering;
 using Stikling.Core.Models;
@@ -36,17 +37,47 @@ public partial class GoldenVectors
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public JsonElement[]? PestCases { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public JsonElement[]? AwayStretches { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public JsonElement[]? SitterSheets { get; init; }
     }
 
     private static ExtrasCollection Extras(JsonElement[]? problems = null, JsonElement[]? plants = null,
         JsonElement[]? marks = null, JsonElement[]? pollen = null, JsonElement[]? crosses = null, JsonElement[]? putOffs = null,
         JsonElement[]? propagations = null, JsonElement[]? promises = null, bool? promisesOnToday = null,
-        JsonElement[]? pestCases = null) =>
+        JsonElement[]? pestCases = null, JsonElement[]? stretches = null, JsonElement[]? sheets = null) =>
         new(Json(promisesOnToday is { } on ? new Dictionary<string, object> { ["id"] = UserSettings.SettingsId, ["promisesOnToday"] = on }
                 : new Dictionary<string, object> { ["id"] = UserSettings.SettingsId }), plants ?? [], problems ?? [])
         {
-            FloweringMarks = marks, Pollen = pollen, Crosses = crosses, PutOffs = putOffs, Propagations = propagations, Promises = promises, PestCases = pestCases
+            FloweringMarks = marks, Pollen = pollen, Crosses = crosses, PutOffs = putOffs, Propagations = propagations, Promises = promises, PestCases = pestCases, AwayStretches = stretches, SitterSheets = sheets
         };
+
+    private static JsonElement Away(int n, int fromAgo, int untilAhead, string? kind = null, bool deleted = false)
+    {
+        var record = new Dictionary<string, object?>
+        {
+            ["id"] = Id(n), ["from"] = Today.AddDays(-fromAgo), ["until"] = Today.AddDays(untilAhead)
+        };
+        if (kind is not null)
+            record["kind"] = kind;
+        if (deleted)
+            record["deletedAt"] = Now;
+        return Json(record);
+    }
+
+    // The visits are left out when null, so the record has the pattern a new sheet starts with
+    private static JsonElement Sheet(string? visits, string? id = null, bool deleted = false)
+    {
+        var record = new Dictionary<string, object?> { ["id"] = id ?? SitterSheet.SheetId.ToString() };
+        if (visits is not null)
+            record["visits"] = visits;
+        if (deleted)
+            record["deletedAt"] = Now;
+        return Json(record);
+    }
 
     private static JsonElement PestCaseOf(int n, string? planName, bool deleted = false)
     {
@@ -402,6 +433,22 @@ public partial class GoldenVectors
             Promised(15, 7, "Lou", "Sold"), Promised(16, 8, "Bo", of: "Plant"), Promised(17, 8, "Mia", "OwedBack"),
             Promised(18, 9, "Ned"), Promised(19, 10, "Oda")
         };
+        var trip = new[] { Away(1, 4, 20) };
+        yield return ("visits with no sheet saved", Extras(stretches: trip));
+        foreach (var pattern in new[] { "None", "EveryDay", "EveryTwoDays", "EveryThreeDays", "TwiceAWeek", "Weekly", "everyday", "WEEKLY" })
+            yield return ($"visits {pattern}", Extras(stretches: trip, sheets: [Sheet(pattern)]));
+        yield return ("visits when the sheet has no pattern", Extras(stretches: trip, sheets: [Sheet(null)]));
+        yield return ("visits with the sheet deleted", Extras(stretches: trip, sheets: [Sheet("Weekly", deleted: true)]));
+        yield return ("visits with a sheet under another id", Extras(stretches: trip, sheets: [Sheet("Weekly", id: Id(1).ToString())]));
+        yield return ("visits only count trips that are on", Extras(stretches: [Away(1, 40, -30), Away(2, -3, 10), Away(3, 40, -2, deleted: true)],
+            sheets: [Sheet("EveryDay")]));
+        yield return ("visits not for quiet time", Extras(stretches: [Away(1, 4, 20, "Quiet")], sheets: [Sheet("EveryDay")]));
+        yield return ("visits count the trip without the quiet time round it", Extras(stretches: [Away(1, 10, -2, "Quiet"), Away(2, 4, 5),
+            Away(3, -5, 12, "Quiet")], sheets: [Sheet("EveryDay")]));
+        yield return ("visits of two trips that touch", Extras(stretches: [Away(1, 10, 3), Away(2, -3, 9)], sheets: [Sheet("EveryThreeDays")]));
+        yield return ("visits of a short trip", Extras(stretches: [Away(1, 0, 1)], sheets: [Sheet("EveryDay")]));
+        yield return ("visits of a trip of two days", Extras(stretches: [Away(1, 0, 2)], sheets: [Sheet("EveryDay")]));
+        yield return ("visits of a long trip", Extras(stretches: [Away(1, 30, 300)], sheets: [Sheet("TwiceAWeek")]));
         yield return ("name of the plan a case was started on", Extras(pestCases: [
             PestCaseOf(1, null), PestCaseOf(2, "Neem oil"), PestCaseOf(3, ""), PestCaseOf(4, "  Spaced   out  "), PestCaseOf(5, "Sæbe & Åbent {0}"),
             PestCaseOf(6, "Deleted", deleted: true), PestCaseOf(7, "Done\twith\nlines"), PestCaseOf(8, "\u00e9\u0301 \ud83c\udf3f")]));
@@ -446,6 +493,17 @@ public partial class GoldenVectors
         var crosses = (collection.Crosses ?? []).Select(Read<Cross>).Where(c => !c.IsDeleted).ToList();
         var putOffs = PutOffs.From((collection.PutOffs ?? []).Select(Read<PutOff>), Today);
         return PollenMatches.For(plants, marks, pollen, putOffs, Today, crosses);
+    }
+
+    // As the page does: the visit days of the trip that is on, from the sheet or its defaults
+    private static IReadOnlyList<DateOnly> Visits(ExtrasCollection collection)
+    {
+        var stretches = (collection.AwayStretches ?? []).Select(Read<AwayStretch>).Where(s => !s.IsDeleted).ToList();
+        var sheet = (collection.SitterSheets ?? []).Select(Read<SitterSheet>).Where(s => !s.IsDeleted)
+            .FirstOrDefault(s => s.Id == SitterSheet.SheetId) ?? new SitterSheet();
+        return AwayTime.Current(stretches, Today) is { Kind: AwayKind.Away } now
+            ? SitterVisits.Dates(sheet.Visits, now.Trip.From, now.Trip.Until)
+            : [];
     }
 
     // As the page does: the promises are only read when the line is on
@@ -503,6 +561,7 @@ public partial class GoldenVectors
                     titles = new { en = matchTexts[m.Plant.Id]["en"].Titles, da = matchTexts[m.Plant.Id]["da"].Titles },
                     lines = new { en = matchTexts[m.Plant.Id]["en"].Lines, da = matchTexts[m.Plant.Id]["da"].Lines }
                 }),
+                visits = Visits(collection),
                 pestCases = (collection.PestCases ?? []).Select(Read<PestCase>).Where(c => !c.IsDeleted)
                     .Select(c => new { id = c.Id, planName = c.PlanName }),
                 propagations = (collection.Propagations ?? []).Select(Read<Propagation>).Where(p => !p.IsDeleted)
@@ -515,6 +574,6 @@ public partial class GoldenVectors
                 })
             }));
         }
-        Check("today-extras.json", "Problem signs and days lasted, the needs-a-hand line, the pollen offered to plants in flower and the rooted cuttings promised to someone, how many cuttings were started and are left, the name of the plan on a pest case, read from each collection.", cases);
+        Check("today-extras.json", "Problem signs and days lasted, the needs-a-hand line, the pollen offered to plants in flower and the rooted cuttings promised to someone, how many cuttings were started and are left, the name of the plan on a pest case, the days a plant-sitter comes by, read from each collection.", cases);
     }
 }

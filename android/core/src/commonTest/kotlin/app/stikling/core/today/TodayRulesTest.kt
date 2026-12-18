@@ -343,7 +343,7 @@ class TodayRulesTest {
             }
         """).jsonObject)
         val data = TodayLoader(store, store.person).load(store.space, today, zone, 3)
-        assertEquals(24, store.reads.size)
+        assertEquals(25, store.reads.size)
         assertTrue(data.plants.single().wateringReminder)
         assertFalse(data.settings.wateringReminder)
         assertEquals(LocalDate(2026, 3, 1), data.plants.single().acquiredOn?.start)
