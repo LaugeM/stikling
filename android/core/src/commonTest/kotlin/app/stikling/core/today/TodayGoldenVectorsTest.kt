@@ -108,6 +108,26 @@ class TodayGoldenVectorsTest {
                         }
                     }
                 }
+                putJsonArray("flowerMatches") {
+                    val danish = PollenMatches.forDay(data, day, "da").associateBy { it.plant.id }
+                    PollenMatches.forDay(data, day, "en").forEach { match ->
+                        val da = danish.getValue(match.plant.id)
+                        addJsonObject {
+                            put("plant", match.plant.id)
+                            put("stage", match.stage.name)
+                            put("since", match.since.toString())
+                            putJsonArray("pollen") { match.pollen.forEach { add(it.pollen.id) } }
+                            putJsonObject("titles") {
+                                putJsonArray("en") { match.pollen.forEach { add(it.title) } }
+                                putJsonArray("da") { da.pollen.forEach { add(it.title) } }
+                            }
+                            putJsonObject("lines") {
+                                putJsonArray("en") { match.pollen.forEach { add(PollenText.line(it.pollen, day, "en")) } }
+                                putJsonArray("da") { da.pollen.forEach { add(PollenText.line(it.pollen, day, "da")) } }
+                            }
+                        }
+                    }
+                }
                 putJsonArray("hands") {
                     data.plants.forEach { plant ->
                         addJsonObject {

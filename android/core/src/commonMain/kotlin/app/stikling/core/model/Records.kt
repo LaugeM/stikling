@@ -54,8 +54,7 @@ internal abstract class NullableEnumReader<T : Enum<T>>(private val values: List
     override fun deserialize(decoder: Decoder): T? {
         val token = (decoder as JsonDecoder).decodeJsonElement() as? JsonPrimitive ?: return null
         if (!token.isString) return null
-        val name = token.content.trim()
-        return values.firstOrNull { it.name == name } ?: name.toIntOrNull()?.let { values.getOrNull(it) }
+        return DotNetEnum.parse(token.content, values)
     }
     override fun serialize(encoder: Encoder, value: T?) = error("Read only")
 }
@@ -63,6 +62,8 @@ internal abstract class NullableEnumReader<T : Enum<T>>(private val values: List
 internal object EventReader : NullableEnumReader<TimelineEvent>(TimelineEvent.entries)
 internal object QualifierReader : NullableEnumReader<NameQualifier>(NameQualifier.entries)
 internal object AnswerReader : NullableEnumReader<StocktakeAnswer>(StocktakeAnswer.entries)
+internal object StageReader : NullableEnumReader<FloweringStage>(FloweringStage.entries)
+internal object StorageReader : NullableEnumReader<PollenStorage>(PollenStorage.entries)
 
 @Serializable
 data class HistoryLine(val key: String = "", val args: List<HistoryArg> = emptyList())

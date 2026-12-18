@@ -31,6 +31,9 @@ data class TodayData(
     val orders: List<OrderView> = emptyList(),
     val stocktakeEntries: List<StocktakeEntry> = emptyList(),
     val backTimelines: Map<LocalDate, List<TimelineEntry>> = emptyMap(),
+    val floweringMarks: List<FloweringMark> = emptyList(),
+    val pollen: List<Pollen> = emptyList(),
+    val crosses: List<Cross> = emptyList(),
 ) {
     val index by lazy { TodayIndex(careLogs, plantChanges) }
     val propagationCareDays by lazy {

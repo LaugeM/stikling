@@ -343,7 +343,7 @@ class TodayRulesTest {
             }
         """).jsonObject)
         val data = TodayLoader(store, store.person).load(store.space, today, zone, 3)
-        assertEquals(23, store.reads.size)
+        assertEquals(24, store.reads.size)
         assertTrue(data.plants.single().wateringReminder)
         assertFalse(data.settings.wateringReminder)
         assertEquals(LocalDate(2026, 3, 1), data.plants.single().acquiredOn?.start)
@@ -442,5 +442,77 @@ class TodayRulesTest {
         assertEquals(listOf("\u03a3"), NeedsAHand.normalize(listOf("\u03a3", "\u03c2", "\u03c3")))
         // A capital sigma at the end of a word still gives the small one, and a dotted capital I gives i
         assertEquals("\u03b1\u03c3, i", NeedsAHand.line(Plant("a", needsAHand = listOf("\u0391\u03a3", "\u0130")), "en"))
+    }
+
+    private fun mark(plant: String, stage: FloweringStage?, ago: Int, id: String = "$plant$stage$ago") =
+        FloweringMark(id, plant, stage, LooseDate(day(-ago).toString()), createdAt = now)
+    private val pollen = Pollen("x", fromName = "Typed", genus = "Hoya", collectedOn = day(-20), keptIn = PollenStorage.Freezer)
+    private val hoya = Plant("h", nickname = "Hoya", genus = "Hoya")
+
+    @Test
+    fun aPlantInFlowerGetsThePollenOfItsGenus() {
+        val data = TodayData(
+            plants = listOf(hoya), floweringMarks = listOf(mark("h", FloweringStage.Buds, 10)),
+            pollen = listOf(pollen, pollen.copy(id = "y", genus = " hoya ", collectedOn = day(-3), keptIn = null)),
+        )
+        val match = PollenMatches.forDay(data, today).single()
+        assertEquals(FloweringStage.Buds, match.stage)
+        assertEquals(day(-10), match.since)
+        assertEquals(listOf("y", "x"), match.pollen.map { it.pollen.id })
+        assertEquals("pollen:h:${day(-10)}", match.putOffKey)
+        assertEquals("Pollen from Typed. Collected 2 weeks ago · freezer", PollenText.todayLine(match.pollen[1], today, "en"))
+        assertEquals("Pollen fra Typed. Samlet for 2 uger siden · fryser", PollenText.todayLine(match.pollen[1], today, "da"))
+        assertEquals("Collected 3 days ago", PollenText.line(match.pollen[0].pollen, today, "en"))
+    }
+
+    @Test
+    fun noPollenCardWhenDoneStaleCrossedPutOffOrOwnPollen() {
+        val flowering = listOf(mark("h", FloweringStage.InFlower, 10))
+        val base = TodayData(plants = listOf(hoya), floweringMarks = flowering, pollen = listOf(pollen))
+        assertEquals(1, PollenMatches.forDay(base, today).size)
+        assertTrue(PollenMatches.forDay(base.copy(floweringMarks = flowering + mark("h", FloweringStage.Done, 2)), today).isEmpty())
+        assertTrue(PollenMatches.forDay(base.copy(floweringMarks = listOf(mark("h", FloweringStage.InFlower, 121))), today).isEmpty())
+        assertEquals(1, PollenMatches.forDay(base.copy(floweringMarks = listOf(mark("h", FloweringStage.InFlower, 120))), today).size)
+        assertTrue(PollenMatches.forDay(base.copy(crosses = listOf(Cross("c", "h", day(-10)))), today).isEmpty())
+        assertEquals(1, PollenMatches.forDay(base.copy(crosses = listOf(Cross("c", "h", day(-11)))), today).size)
+        assertTrue(PollenMatches.forDay(base.copy(pollen = listOf(pollen.copy(fromPlantId = "h"))), today).isEmpty())
+        assertTrue(PollenMatches.forDay(base.copy(pollen = listOf(pollen.copy(usedUpOn = day(-1)))), today).isEmpty())
+        assertTrue(PollenMatches.forDay(base.copy(pollen = listOf(pollen.copy(genus = "Ficus"))), today).isEmpty())
+        val putOff = PutOffs(listOf(PutOff("o", PutOffs.pollen("h", day(-10)), day(1))), today)
+        assertTrue(PollenMatches.forDay(base.copy(putOffs = putOff), today).isEmpty())
+    }
+
+    @Test
+    fun pollenWithoutAGenusTakesItFromItsPlantAndTheMatchesSortByName() {
+        val donor = Plant("d", nickname = "Donor", genus = "Ficus")
+        val data = TodayData(
+            plants = listOf(donor, Plant("b", nickname = "beta", genus = "Ficus"), Plant("a", nickname = "Alpha", genus = "ficus")),
+            floweringMarks = listOf(mark("a", FloweringStage.Buds, 5), mark("b", FloweringStage.Buds, 6)),
+            pollen = listOf(Pollen("p", fromPlantId = "d", collectedOn = day(-1))),
+        )
+        val matches = PollenMatches.forDay(data, today)
+        assertEquals(listOf("Alpha", "beta"), matches.map { it.plant.nickname })
+        assertEquals("Donor", matches[0].pollen.single().title)
+        assertEquals("a plant you no longer have", ParentRef.of("d", "  ", emptyMap(), "en").name)
+        assertEquals("Typed", ParentRef.of(null, "  Typed ", emptyMap(), "en").name)
+        assertEquals("en plante du ikke har mere", ParentRef.of("d", null, emptyMap(), "da").name)
+    }
+
+    @Test
+    fun floweringsFollowTheMarks() {
+        val marks = listOf(
+            mark("h", FloweringStage.Buds, 400), mark("h", FloweringStage.InFlower, 380), mark("h", FloweringStage.Done, 350),
+            mark("h", FloweringStage.Buds, 300), mark("h", FloweringStage.Buds, 290), mark("h", FloweringStage.InFlower, 280),
+            mark("h", FloweringStage.Buds, 100), mark("h", FloweringStage.Done, 5), mark("h", FloweringStage.Done, 5, "again"),
+            mark("h", null, 1), mark("g", FloweringStage.Buds, 1),
+        )
+        val periods = Flowerings.of(marks, "h", today)
+        assertEquals(listOf(FloweringStage.Done, FloweringStage.InFlower, FloweringStage.Done), periods.map { it.currentStage })
+        assertEquals(listOf(false, true, false), periods.map { it.endUnknown })
+        assertEquals(3, periods[2].marks.size)
+        assertNull(FloweringNow.of(periods, today))
+        assertEquals(FloweringStage.Buds, FloweringNow.of(Flowerings.of(listOf(mark("h", FloweringStage.Buds, 10)), "h", today), today)?.stage)
+        assertNull(FloweringNow.of(Flowerings.of(listOf(mark("h", FloweringStage.Buds, 400)), "h", today), today))
+        assertNull(FloweringNow.of(emptyList(), today))
     }
 }

@@ -1,6 +1,6 @@
 package app.stikling.core.today
 
-// From Stikling.Core/Resources/Care, Pests, Plants and Propagations (.resx and .da.resx).
+// From Stikling.Core/Resources/Care, Crosses, Pests, Plants and Propagations (.resx and .da.resx).
 internal object TodayStrings {
     private val texts = mapOf(
         "TreatmentDue" to ("Treatment due" to "Tid til behandling"),
@@ -65,6 +65,19 @@ internal object TodayStrings {
         "ListUnnamedSeed" to ("Unnamed seeds" to "Frø uden navn"),
         "Propagations.NameUnknown" to ("Name unknown" to "Navn ukendt"),
         "UnnamedPropagation" to ("Unnamed propagation" to "Stikling uden navn"),
+        "PollenAgeToday" to ("today" to "i dag"),
+        "PollenAgeDays_One" to ("{0} day ago" to "for {0} dag siden"),
+        "PollenAgeDays_Other" to ("{0} days ago" to "for {0} dage siden"),
+        "PollenAgeWeeks_Other" to ("{0} weeks ago" to "for {0} uger siden"),
+        "PollenAgeMonths_Other" to ("{0} months ago" to "for {0} måneder siden"),
+        "PollenAgeYears_Other" to ("{0} years ago" to "for {0} år siden"),
+        "PollenCollected" to ("Collected {0}" to "Samlet {0}"),
+        "KeptFreezer" to ("freezer" to "fryser"),
+        "KeptFridge" to ("fridge" to "køleskab"),
+        "KeptRoom" to ("room temperature" to "stuetemperatur"),
+        "ParentGone" to ("a plant you no longer have" to "en plante du ikke har mere"),
+        // From Stikling.Web/Resources/Crosses (.resx and .da.resx), which only the web page uses
+        "TodayPollenLine" to ("Pollen from {0}. {1}" to "Pollen fra {0}. {1}"),
         "SignYellowLeaves" to ("Yellow leaves" to "Gule blade"),
         "SignBrownTips" to ("Brown or crispy tips" to "Brune eller sprøde spidser"),
         "SignDrooping" to ("Drooping" to "Hængende"),
