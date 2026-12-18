@@ -239,4 +239,23 @@
     <string name="today_list_unnamed_leaf">Bladstikling uden navn</string>
     <string name="today_list_unnamed_other">Ny plante uden navn</string>
     <string name="today_temperature_celsius">%1$s °C</string>
+
+    <!-- Den daglige notifikation. Ordlyden følger webappens Settings.da.resx og Care.da.resx. -->
+    <string name="reminder_channel">Daglig notifikation</string>
+    <string name="reminder_channel_detail">Det \"I dag\" beder om, én gang om dagen på det tidspunkt, du vælger.</string>
+    <string name="reminder_title">I dag i Stikling</string>
+    <string name="notifications">Notifikationer</string>
+    <string name="notify_daily">Daglig notifikation</string>
+    <string name="notify_intro">Én notifikation om dagen med det \"I dag\" beder om, aldrig en påmindelse om at vande. Telefonen regner den ud fra det, der er gemt på den, så den kræver hverken konto eller forbindelse. Du slår dem til på hver enhed for sig.</string>
+    <string name="notify_on_hint">Tidspunkt og dage hører til dine indstillinger, så alle enheder, der synkroniserer dem, bruger de samme.</string>
+    <string name="notify_blocked">Notifikationer er slået fra for Stikling i Androids indstillinger. Tillad dem dér for at få den daglige notifikation.</string>
+    <string name="notify_open_settings">Åbn Androids indstillinger</string>
+    <string name="notify_time">Tidspunkt</string>
+    <string name="notify_days">Dage</string>
+    <string name="notify_every_day">Hver dag</string>
+    <string name="notify_round_days">Rundedage</string>
+    <string name="notify_pick_days">Vælg dage</string>
+    <string name="notify_days_group">Dage med notifikation</string>
+    <string name="notify_no_day_picked">Vælger du ingen dage, bliver der ikke sendt noget.</string>
+    <string name="notify_your_round_days">Dine rundedage: %1$s.</string>
 </resources>
