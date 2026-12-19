@@ -5,9 +5,9 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import app.stikling.ActiveRecords
 import app.stikling.StiklingApplication
 import app.stikling.core.reminders.DailyReminders
-import app.stikling.core.storage.MainSpaces
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
@@ -29,9 +29,10 @@ internal const val REMINDER_LOG_TAG = "DailyReminder"
 internal val RETRY_AFTER = 15.minutes
 
 /** The daily notification's rules and settings for this device's records. */
-internal suspend fun dailyReminders(context: Context): DailyReminders {
-    val store = (context.applicationContext as StiklingApplication).records.open()
-    return DailyReminders(store, MainSpaces.person, MainSpaces.collection)
+internal suspend fun dailyReminders(context: Context, active: ActiveRecords): DailyReminders {
+    val app = context.applicationContext as StiklingApplication
+    check(active == app.sync.cachedActive())
+    return DailyReminders(app.records.open(), active.person, active.space)
 }
 
 /**
@@ -56,11 +57,13 @@ internal object DailyReminderScheduler {
             return
         }
         val now = clock.now()
-        val next = dailyReminders(app).nextAt(now, TimeZone.currentSystemDefault(), preferences.handledOn)
+        val sync = (app as StiklingApplication).sync
+        val active = sync.cachedForReminder() ?: return retryLater(app, clock)
+        val next = dailyReminders(app, active).nextAt(now, TimeZone.currentSystemDefault(), preferences.handledOn)
         // Read again: it may have been turned off while the settings were read
         if (!preferences.on) return cancel(app)
         val at = listOfNotNull(next, now, notBefore).max()
-        scheduleAt(app, wakeAt(now, at))
+        sync.ifCurrent(active) { scheduleAt(app, wakeAt(now, at)) }
     }
 
     /**

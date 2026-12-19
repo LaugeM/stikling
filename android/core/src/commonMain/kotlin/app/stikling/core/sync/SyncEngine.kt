@@ -1,5 +1,7 @@
 package app.stikling.core.sync
 
+import app.stikling.core.model.SETTINGS_ID
+import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.PendingChange
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
@@ -18,6 +20,13 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.time.Instant
 
+// Personal settings have no change feed. Cursor 1 records a completed pull, including a 204.
+// A sync state by itself only means that prepare() ran, possibly before a network failure.
+private const val SETTINGS_PULLED = 1L
+
+suspend fun RecordStore.settingsReady(person: RecordSpace): Boolean =
+    person == MainSpaces.person || syncState(person)?.cursor == SETTINGS_PULLED
+
 data class SyncRun(
     val syncedAt: Instant,
     val settings: SyncResult,
@@ -32,6 +41,8 @@ class SyncEngine(
     private val zone: TimeZone,
     /** Photo images and files, moved after a collection's records. Without it only records sync. */
     private val media: MediaSync? = null,
+    /** A shared collection can have a separate local copy for each person on a device. */
+    private val collectionSpace: (String) -> RecordSpace = { RecordSpace(SpaceOwner.Collection, it) },
     private val now: () -> Instant,
 ) {
     private val running = Mutex()
@@ -40,10 +51,10 @@ class SyncEngine(
     suspend fun <T> exclusive(block: suspend () -> T): T = running.withLock { block() }
 
     /** Refresh access first. A missing membership leaves the local collection and its edits alone. */
-    suspend fun syncAll(): SyncRun = running.withLock {
+    suspend fun syncAll(onSettingsPulled: suspend () -> Unit = {}): SyncRun = running.withLock {
         val me = server.getMe()
         if (me.collections.isEmpty()) {
-            val settings = syncSettings(me.personId)
+            val settings = syncSettings(me.personId, onSettingsPulled)
             return@withLock SyncRun(now(), settings, emptyMap())
         }
         val previous = store.directory(me.personId)?.collections.orEmpty().associateBy { it.id }
@@ -57,7 +68,7 @@ class SyncEngine(
         }
         store.saveDirectory(CollectionDirectory(me.personId, active + gone, me.name))
 
-        val settings = syncSettings(me.personId)
+        val settings = syncSettings(me.personId, onSettingsPulled)
         val results = mutableMapOf<String, SyncResult>()
         val failed = mutableMapOf<String, Int>()
         for (member in active) {
@@ -76,7 +87,7 @@ class SyncEngine(
     }
 
     internal suspend fun syncCollection(collectionId: String, personId: String, role: CollectionRole): SyncResult {
-        val space = RecordSpace(SpaceOwner.Collection, collectionId)
+        val space = collectionSpace(collectionId)
         var state = prepare(space)
         var received = 0
         for (round in 0 until MAX_ROUNDS) {
@@ -91,7 +102,7 @@ class SyncEngine(
             store.saveSyncState(space, state)
             if (!page.more) break
         }
-        return withMedia(send(space, personId, role, received), collectionId, personId, role)
+        return withMedia(send(space, personId, role, received, collectionId), collectionId, personId, role)
     }
 
     // The records are saved and sent by now, so trouble with images or files doesn't undo that.
@@ -114,10 +125,15 @@ class SyncEngine(
         }
     }
 
-    internal suspend fun syncSettings(personId: String): SyncResult {
+    internal suspend fun syncSettings(personId: String, onPulled: suspend () -> Unit = {}): SyncResult {
         val space = RecordSpace(SpaceOwner.Person, personId)
-        prepare(space)
-        val received = server.getSettings()?.let { saveSettings(space, it) } ?: 0
+        val state = prepare(space)
+        val remote = server.getSettings()
+        val received = remote?.let { saveSettings(space, it) } ?: 0
+        if (remote == null || store.find(RecordKey(space, SyncKinds.SETTINGS, SETTINGS_ID)) != null) {
+            if (state.cursor != SETTINGS_PULLED) store.saveSyncState(space, state.copy(cursor = SETTINGS_PULLED))
+            onPulled()
+        }
         return send(space, personId, CollectionRole.Viewer, received)
     }
 
@@ -139,6 +155,7 @@ class SyncEngine(
         personId: String,
         role: CollectionRole,
         received: Int,
+        collectionId: String? = null,
     ): SyncResult {
         val personal = space.owner == SpaceOwner.Person
         val kinds = if (personal) setOf(SyncKinds.SETTINGS) else SyncKinds.collection.toSet()
@@ -178,7 +195,7 @@ class SyncEngine(
             }
 
             if (outgoing.isNotEmpty()) {
-                val response = server.push(space.id, outgoing.map { it.second })
+                val response = server.push(checkNotNull(collectionId), outgoing.map { it.second })
                 val reasons = response.refused.distinctBy { it.index }.associate { it.index to it.reason }
                 outgoing.forEachIndexed { index, (change, _) ->
                     val reason = reasons[index]

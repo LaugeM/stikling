@@ -75,8 +75,8 @@ internal data class NotificationSettingsUi(
     val roundDays: List<Weekday> = emptyList(),
 )
 
-internal class NotificationSettingsViewModel(application: Application) : AndroidViewModel(application) {
-    private val controller = ReminderController(application)
+internal class NotificationSettingsViewModel(application: Application, active: ActiveRecords) : AndroidViewModel(application) {
+    private val controller = ReminderController(application, active = active)
     private val mutableState = MutableStateFlow<NotificationSettingsUi?>(null)
     val state: StateFlow<NotificationSettingsUi?> = mutableState.asStateFlow()
 

@@ -1,11 +1,15 @@
 package app.stikling.round
 
+import app.stikling.ActiveRecords
+import app.stikling.account.Login
+import app.stikling.core.sync.CollectionRole
 import app.stikling.core.care.WateringMode
 import app.stikling.core.storage.JsonEdit
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.ServerCopy
 import app.stikling.core.today.GoingRound
 import app.stikling.core.today.PutOffs
 import app.stikling.core.today.TodayLoader
@@ -74,6 +78,53 @@ class RoundSessionTest {
     private suspend fun rawKind(kind: String) = store.list(space, kind).map { it.data }
 
     private fun ids(session: RoundSession) = session.snapshot.cards.map { it.subject.id }
+
+    @Test
+    fun aWateringPulledWhileTheCardIsOpenRedrawsItWithoutWritingOrMovingOn() = runBlocking {
+        rooms()
+        plant(1, "Alpha", kitchen)
+        val round = loaded(RoundRequest.Due)
+        assertNull(round.snapshot.days.single().wateredId)
+        val watering = RawRecord.read(
+            space, "careLogs",
+            """{"id":"${id(800)}","plantId":"${id(1)}","occurredOn":"$today","kind":"Watered"}""",
+        )
+        store.saveFromServer(listOf(ServerCopy(watering, null)))
+        val pulled = rawKind("careLogs")
+        round.water()
+        assertEquals(pulled, rawKind("careLogs"))
+        assertEquals(id(800), round.snapshot.days.single().wateredId)
+        assertEquals(0, round.snapshot.pos)
+        assertFalse(round.snapshot.busy)
+        round.water()
+        assertNull(round.snapshot.days.single().wateredId)
+        assertTrue(failures.isEmpty())
+    }
+
+    @Test
+    fun aRoundWritesAsTheCurrentEditorAndStopsAfterSignOut() = runBlocking {
+        val active = ActiveRecords(Login(null), id(98), id(99), CollectionRole.Editor)
+        rooms()
+        plant(1, "Alpha", kitchen)
+        for (kind in listOf("plants", "places", "careLogs")) {
+            store.saveLocal(store.list(space, kind).map { RawRecord.read(active.space, kind, it.json) })
+        }
+        var current = true
+        var saves = 0
+        val round = RoundSession(store, RoundRequest.Room(id(kitchen)), clock, zone, "en",
+            active = active, isCurrent = { current }, saved = { saves++ })
+        round.load()
+        round.reading(4)
+        assertEquals(JsonPrimitive(id(98)), store.list(active.space, "careLogs").single {
+            it.data["moisture"] == JsonPrimitive(4)
+        }.data["createdBy"])
+        val beforeSignOut = store.list(active.space, "careLogs").map { it.json }
+        current = false
+        round.reading(5)
+        assertEquals(beforeSignOut, store.list(active.space, "careLogs").map { it.json })
+        assertEquals(1, saves)
+        assertEquals(5, store.list(space, "careLogs").size)
+    }
 
     @Test
     fun theDueRoundGoesRoomByRoomInTheWebsOrder() = runBlocking {

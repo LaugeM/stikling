@@ -1,0 +1,15 @@
+<resources>
+    <string name="sync_title">Sync</string>
+    <string name="sync_never">Not synced yet</string>
+    <string name="sync_at">Synced at %1$s</string>
+    <string name="sync_on">Synced on %1$s</string>
+    <string name="sync_unreachable">The Stikling server can\'t be reached right now. Your changes are kept here and sent once it can be.</string>
+    <string name="sync_pending">Waiting to send: %1$d</string>
+    <string name="sync_failed">Some changes couldn’t be synced. Your data stays on this device.</string>
+    <string name="sync_running">Syncing…</string>
+    <string name="sync_retry">Try again</string>
+    <string name="sync_now">Sync now</string>
+    <string name="sync_no_collection">No collections are available for this account.</string>
+    <string name="account_signed_out">Sign in to sync your collections. Plants added while signed out stay separate on this device.</string>
+    <string name="sign_out_text">Your collections stay on this device. Sign in again to see them and send any changes still waiting.</string>
+</resources>

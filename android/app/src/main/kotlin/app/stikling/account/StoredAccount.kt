@@ -10,6 +10,7 @@ internal class StoredAccount(
     val refreshToken: String,
     val name: String?,
     val email: String?,
+    val personId: String? = null,
 ) {
     fun copy(
         accessToken: String = this.accessToken,
@@ -17,7 +18,8 @@ internal class StoredAccount(
         refreshToken: String = this.refreshToken,
         name: String? = this.name,
         email: String? = this.email,
-    ) = StoredAccount(accessToken, accessExpiresAt, refreshToken, name, email)
+        personId: String? = this.personId,
+    ) = StoredAccount(accessToken, accessExpiresAt, refreshToken, name, email, personId)
 
     fun toJson(): String = JSONObject()
         .put(VERSION, 1)
@@ -26,6 +28,7 @@ internal class StoredAccount(
         .put(REFRESH, refreshToken)
         .putOpt(NAME, name)
         .putOpt(EMAIL, email)
+        .putOpt(PERSON, personId)
         .toString()
 
     // Keeps the tokens and the address out of logs and test failures.
@@ -37,6 +40,7 @@ internal class StoredAccount(
         private const val EXPIRES = "expiresAt"
         private const val REFRESH = "refresh"
         private const val NAME = "name"
+        private const val PERSON = "personId"
         private const val EMAIL = "email"
 
         fun fromJson(json: String): StoredAccount {
@@ -48,6 +52,7 @@ internal class StoredAccount(
                 refreshToken = o.getString(REFRESH),
                 name = o.optString(NAME).ifEmpty { null },
                 email = o.optString(EMAIL).ifEmpty { null },
+                personId = o.optString(PERSON).ifEmpty { null },
             )
         }
     }

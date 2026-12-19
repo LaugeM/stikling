@@ -24,8 +24,10 @@ internal class AndroidRecordStorage(
     private var driver: AndroidSqliteDriver? = null
     private var opened: RecordStore? = null
 
-    suspend fun open(): RecordStore = lock.withLock {
-        opened ?: withContext(Dispatchers.IO) {
+    // Release the lock on the I/O thread before resuming the caller on the main thread.
+    suspend fun open(): RecordStore = withContext(Dispatchers.IO) {
+        lock.withLock {
+            opened?.let { return@withLock it }
             val driver = AndroidSqliteDriver(RecordDatabase.Schema, context, name)
             // The driver opens the file lazily. Open it here, so a create or migration runs off the main thread.
             driver.executeQuery(null, "PRAGMA user_version", { QueryResult.Value(it.next().value) }, 0)
@@ -35,10 +37,12 @@ internal class AndroidRecordStorage(
     }
 
     /** For tests only: the app keeps its store open for the life of the process. */
-    suspend fun close() = lock.withLock {
-        withContext(Dispatchers.IO) { driver?.close() }
-        driver = null
-        opened = null
+    suspend fun close() = withContext(Dispatchers.IO) {
+        lock.withLock {
+            driver?.close()
+            driver = null
+            opened = null
+        }
     }
 
     companion object {

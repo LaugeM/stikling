@@ -1,11 +1,14 @@
 package app.stikling.propagations
 
 import android.graphics.Bitmap
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.CollectionView
 import app.stikling.MainActivity
 import app.stikling.StiklingApplication
+import app.stikling.StiklingTheme
 import app.stikling.core.storage.*
 import app.stikling.core.sync.PhotoSize
 import java.io.ByteArrayOutputStream
@@ -75,18 +78,24 @@ class PropagationRouteTest {
             store.saveLocal(listOf(batch("Basilikum")))
             store.saveLocal(listOf(batch("Dild", other)))
         }
-        ui.onNodeWithText("Stiklinger").performClick()
+        // Switch between the test spaces without changing the app's sign-in.
+        val view = mutableStateOf(CollectionView())
+        ui.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme { PropagationRoute(view.value) {} }
+            }
+        }
         waitFor("Basilikum")
         ui.onNodeWithText("Spirer").assertExists()
         ui.onNodeWithText("Basilikum").performClick()
         waitFor("By the window")
         ui.onAllNodesWithText("Basilikum").assertCountEquals(2)
         runBlocking { app.records.open().saveLocal(listOf(batch("Mynte"))) }
-        app.collectionView.value = CollectionView(revision = 1)
+        view.value = CollectionView(revision = 1)
         waitFor("Mynte")
         waitFor("By the window")
         ui.onNodeWithText("Basilikum").assertDoesNotExist()
-        app.collectionView.value = CollectionView(other, 2)
+        view.value = CollectionView(other, 2)
         waitFor("Dild")
         ui.onNodeWithText("Mynte").assertDoesNotExist()
         ui.onNodeWithText("By the window").assertDoesNotExist()

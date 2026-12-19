@@ -1,7 +1,6 @@
 package app.stikling.account
 
 import android.content.ActivityNotFoundException
-import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -21,7 +20,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -44,7 +42,7 @@ private object AccountActions {
         private set
     var failed by mutableStateOf(false)
 
-    fun finishSignIn(context: Context, session: AccountSession, result: Intent?) {
+    fun finishSignIn(session: AccountSession, result: Intent?) {
         busy = true
         failed = false
         scope.launch {
@@ -61,8 +59,6 @@ private object AccountActions {
             } finally {
                 busy = false
             }
-            // Without the name, the one from the sign-in stays.
-            session.updateName(runCatching { Accounts.api(context).getMe().name }.getOrNull())
         }
     }
 
@@ -74,10 +70,9 @@ private object AccountActions {
 /** The account under More, wired to the session. */
 @Composable
 internal fun Account(session: AccountSession) {
-    val context = LocalContext.current.applicationContext
     val state by session.state.collectAsState()
     val signInPage = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        AccountActions.finishSignIn(context, session, result.data)
+        AccountActions.finishSignIn(session, result.data)
     }
     AccountSection(
         state = state,
