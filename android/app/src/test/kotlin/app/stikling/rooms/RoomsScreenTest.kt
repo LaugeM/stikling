@@ -1,0 +1,110 @@
+package app.stikling.rooms
+
+import androidx.activity.compose.setContent
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import app.stikling.CollectionView
+import app.stikling.MainActivity
+import app.stikling.StiklingTheme
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordOwner
+import app.stikling.core.storage.RecordSpace
+import app.stikling.storage.contract.MemoryRecordStore
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "en-rGB-w393dp-h852dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class RoomsScreenTest {
+    @get:Rule val app = createAndroidComposeRule<MainActivity>()
+
+    private val space = RecordSpace(RecordOwner.Collection, "collection")
+
+    private fun store(vararg records: Pair<String, String>): MemoryRecordStore {
+        val store = MemoryRecordStore()
+        runBlocking {
+            store.saveLocal(records.map { (kind, json) -> RawRecord.read(space, kind, json) })
+        }
+        return store
+    }
+
+    private fun show(store: MemoryRecordStore, language: String) {
+        app.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    RoomsScreen(CollectionView(space), openStore = { store }, language = language, onBack = {})
+                }
+            }
+        }
+    }
+
+    private fun waitFor(text: String) {
+        app.waitUntil(5_000) { app.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private val livingRoom = """{"id":"abcdef00-1234-4567-89ab-000000000001","name":"Living room","createdAt":"2026-10-02T12:00:00.1234567+00:00"}"""
+    private val shelf = """{"id":"abcdef00-1234-4567-89ab-000000000002","name":"Shelf","roomId":"abcdef00-1234-4567-89ab-000000000001","createdAt":"2026-10-03T12:00:00.1234567+00:00"}"""
+    private val bedroom = """{"id":"abcdef00-1234-4567-89ab-000000000003","name":"Bedroom","createdAt":"2026-10-04T12:00:00.1234567+00:00"}"""
+    private val fern = """{"id":"abcdef00-1234-4567-89ab-000000000010","nickname":"Fern","placeId":"abcdef00-1234-4567-89ab-000000000001"}"""
+    private val fig = """{"id":"abcdef00-1234-4567-89ab-000000000011","nickname":"Fig","placeId":"abcdef00-1234-4567-89ab-000000000002"}"""
+
+    @Test
+    fun theListShowsRoomsSpotsAndCounts() {
+        show(store("places" to livingRoom, "places" to shelf, "places" to bedroom, "plants" to fern, "plants" to fig), "en")
+
+        waitFor("Living room")
+        app.onNodeWithText("Shelf").assertExists()
+        app.onNodeWithText("Bedroom").assertExists()
+        // The room counts what stands in it and in its spots, the spot only its own
+        app.onNodeWithText("2 plants").assertExists()
+        app.onNodeWithText("1 plant").assertExists()
+        app.onNodeWithText("empty").assertExists()
+    }
+
+    @Test
+    fun tappingARoomOpensItsPageAndBackReturnsToTheList() {
+        show(
+            store(
+                "places" to livingRoom, "places" to shelf, "places" to bedroom,
+                "plants" to fern, "plants" to fig,
+            ),
+            "en",
+        )
+
+        waitFor("Living room")
+        app.onNodeWithText("Living room").performClick()
+
+        waitFor("Fern")
+        app.onNodeWithText("Fig").assertExists()
+        app.onNodeWithText("Shelf").assertExists()
+        app.onNodeWithText("Back").assertExists()
+
+        app.onNodeWithText("Back").performClick()
+        app.waitUntil(5_000) { app.onAllNodesWithText("Fern").fetchSemanticsNodes().isEmpty() }
+        app.onNodeWithText("Bedroom").assertExists()
+        app.onNodeWithText("Living room").assertExists()
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "da-rDK-w900dp-h640dp-night")
+    fun danishOnAWideDarkScreen() {
+        val stue = """{"id":"abcdef00-1234-4567-89ab-000000000001","name":"Stue","createdAt":"2026-10-02T12:00:00.1234567+00:00"}"""
+        val hylde = """{"id":"abcdef00-1234-4567-89ab-000000000002","name":"Hylde","roomId":"abcdef00-1234-4567-89ab-000000000001","createdAt":"2026-10-03T12:00:00.1234567+00:00"}"""
+        val fred = """{"id":"abcdef00-1234-4567-89ab-000000000010","nickname":"Fred","placeId":"abcdef00-1234-4567-89ab-000000000001"}"""
+        show(store("places" to stue, "places" to hylde, "plants" to fred), "da")
+
+        waitFor("Stue")
+        app.onNodeWithText("Rum").assertExists()
+        app.onNodeWithText("Hylde").assertExists()
+        app.onNodeWithText("1 plante").assertExists()
+        app.onNodeWithText("tom").assertExists()
+    }
+}
