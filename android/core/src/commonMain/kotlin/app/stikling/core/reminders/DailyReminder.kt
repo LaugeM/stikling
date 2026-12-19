@@ -14,6 +14,7 @@ import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.RecordKinds
+import app.stikling.core.sync.settingsReady
 import app.stikling.core.today.TodayLoader
 import app.stikling.core.today.TodayNotice
 import kotlin.time.Duration.Companion.hours
@@ -180,6 +181,8 @@ class DailyReminders(
     // Edits only the named fields, so the rest of the record, fields this version doesn't know
     // included, stays as it is. A device that has never saved a setting gets a new record.
     private suspend fun write(now: Instant, vararg fields: Pair<String, JsonElement>) {
+        // Creating a newer, partial record before the first pull would overwrite the other settings.
+        check(store.settingsReady(person))
         val stamp = JsonPrimitive(RecordStamp.text(now))
         val edits = fields.map { (name, value) -> JsonEdit.Set(listOf(JsonStep.Field(name)), value) } +
             JsonEdit.Set(listOf(JsonStep.Field("updatedAt")), stamp)

@@ -6,10 +6,14 @@ import app.stikling.account.FakeAuthServer
 import app.stikling.account.FakeTokenStore
 import app.stikling.account.StoredAccount
 import app.stikling.account.TokenGrant
+import app.stikling.core.model.SETTINGS_ID
+import app.stikling.core.reminders.DailyReminders
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.sync.CollectionDirectory
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.Membership
+import app.stikling.round.RoundRequest
+import app.stikling.round.RoundSession
 import app.stikling.storage.contract.MemoryMediaStore
 import app.stikling.storage.contract.MemoryRecordStore
 import app.stikling.today.TodayRecords.id
@@ -30,6 +34,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -55,6 +62,7 @@ class AppSyncTest {
     private val requests = CopyOnWriteArrayList<String>()
     private val last = mutableMapOf<String, Long>()
     private var alarms = 0
+    private var settings: String? = null
     private var before: suspend (String) -> HttpStatusCode? = { null }
     private val client = HttpClient(MockEngine { request ->
         val token = request.headers[HttpHeaders.Authorization]!!.removePrefix("Bearer ")
@@ -68,6 +76,7 @@ class AppSyncTest {
             path == "/me" -> respond("""{"personId":"$who","collections":[
                 {"id":"$shared","name":"Work","role":"viewer"},
                 {"id":"$home","name":"Home","role":"editor","isOwner":true}]}""")
+            path == "/me/settings" && settings != null -> respond(checkNotNull(settings))
             path == "/me/settings" -> respond("", HttpStatusCode.NoContent)
             path.endsWith("/records") && request.method == HttpMethod.Get ->
                 respond("""{"records":[],"next":1,"more":false}""")
@@ -182,6 +191,78 @@ class AppSyncTest {
     }
 
     @Test
+    fun notificationEditsWaitForTheFirstSettingsPullAndPreserveOtherFields() = exercise {
+        val pulling = CompletableDeferred<Unit>()
+        val resume = CompletableDeferred<Unit>()
+        settings = """{"id":"$SETTINGS_ID","updatedAt":"2026-01-01T00:00:00Z",
+            "wateringReminder":true,"future":{"untouched":3},"notifyAt":"08:00:00"}"""
+        before = {
+            if (it.endsWith("/me/settings")) {
+                pulling.complete(Unit)
+                resume.await()
+            }
+            null
+        }
+        start()
+        pulling.await()
+        val owner = active()
+        val reminders = DailyReminders(store, owner.person, owner.space)
+        assertFalse(state.value.settingsReady)
+        assertTrue(runCatching { reminders.setTime(LocalTime(9, 30), Clock.System.now()) }.isFailure)
+        assertTrue(store.list(owner.person, "settings").isEmpty())
+        resume.complete(Unit)
+        assertTrue(finished().settingsReady)
+        val original = store.list(owner.person, "settings").single().data
+        reminders.setTime(LocalTime(9, 30), Clock.System.now())
+        val edited = store.list(owner.person, "settings").single().data
+        val changed = setOf("notifyAt", "updatedAt")
+        assertTrue("future" in edited)
+        assertEquals(original - changed, edited - changed)
+        assertEquals(JsonPrimitive("09:30:00"), edited["notifyAt"])
+    }
+
+    @Test
+    fun onlyAConfirmedEmptyResponseAllowsCreatingSettings() = exercise {
+        before = { if (it.endsWith("/me/settings")) HttpStatusCode.ServiceUnavailable else null }
+        start()
+        assertFalse(finished().settingsReady)
+        val owner = active()
+        val reminders = DailyReminders(store, owner.person, owner.space)
+        assertTrue(runCatching { reminders.ensureTime(Clock.System.now()) }.isFailure)
+        assertTrue(store.list(owner.person, "settings").isEmpty())
+        before = { null }
+        refresh()
+        state.first { it.settingsReady }
+        assertFalse(finished().failed)
+        reminders.ensureTime(Clock.System.now())
+        assertEquals(JsonPrimitive("08:00:00"), store.list(owner.person, "settings").single().data["notifyAt"])
+    }
+
+    @Test
+    fun aCollectionRenameKeepsTheOpenRoundWritable() = exercise {
+        tokens.saved = tokens.saved!!.copy(personId = person)
+        val old = Membership(home, "Old name", CollectionRole.Editor, isOwner = true)
+        store.saveDirectory(CollectionDirectory(person, listOf(old)))
+        store.saveLocal(listOf(
+            record("places", """{"id":"${id(50)}","name":"Kitchen"}""", own),
+            record("plants", """{"id":"${id(10)}","nickname":"Fern","placeId":"${id(50)}"}""", own),
+        ))
+        val original = active()
+        val round = RoundSession(
+            store, RoundRequest.Room(id(50)), Clock.System, TimeZone.UTC, "en",
+            active = original, isCurrent = { state.value.active == original }, saved = { localWrite(original) },
+        )
+        round.load()
+        start()
+        assertFalse(finished().failed)
+        assertEquals("Home", store.directory(person)!!.collections.single { it.id == home }.name)
+        val revision = view.value.revision
+        round.reading(4)
+        assertEquals(4, round.snapshot.days.single().reading?.value)
+        assertTrue(view.value.revision > revision)
+    }
+
+    @Test
     fun settings401RetriesTheRequestAndKeepsTheRotatedSignIn() = exercise {
         before = { if (it == "first GET /me/settings") HttpStatusCode.Unauthorized else null }
         start()
@@ -246,11 +327,15 @@ class AppSyncTest {
         }
         start()
         pulling.await()
+        store.saveLocal(listOf(record("plants", raw, own)))
+        assertEquals(1, store.pending(own, setOf("plants"), 10, null).size)
         repeat(3) { localWrite(active()) }
         delay(1_100)
         assertEquals(1, requests.count { it.endsWith("/me") })
         resume.complete(Unit)
         state.first { !it.running && requests.count { call -> call.endsWith("/me") } == 2 }
+        assertEquals(1, requests.count { it == "first POST /collections/$home/records" })
+        assertTrue(store.pending(own, setOf("plants"), 10, null).isEmpty())
         assertTrue(view.value.revision >= 5)
     }
 }

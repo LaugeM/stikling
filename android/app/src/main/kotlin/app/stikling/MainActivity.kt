@@ -90,7 +90,7 @@ class MainActivity : ComponentActivity() {
             var systemColours by remember { mutableStateOf(appearance.systemColours) }
             val today: TodayViewModel = viewModel(key = "today-$scope", factory = TodayViewModel.Factory)
             val todayState by key(scope) { today.state.collectAsStateWithLifecycle() }
-            val notifications = active?.let {
+            val notifications = active?.takeIf { sync.settingsReady }?.let {
                 viewModel<NotificationSettingsViewModel>(key = "notifications-$scope-${it.hashCode()}") {
                     NotificationSettingsViewModel(app, it)
                 }
@@ -136,7 +136,10 @@ class MainActivity : ComponentActivity() {
                         },
                         openToday = openToday.intValue,
                     ) {
-                        if (notifications != null) key(active) {
+                        if (!sync.settingsReady) {
+                            if (sync.failed) Text(stringResource(sync.failureMessage))
+                            else CircularProgressIndicator()
+                        } else if (notifications != null) key(active) {
                             val state = notifications.state.collectAsStateWithLifecycle().value
                             if (state != null) NotificationSettings(
                                 state, allowed,

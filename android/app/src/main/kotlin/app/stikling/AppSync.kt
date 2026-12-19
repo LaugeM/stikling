@@ -17,6 +17,7 @@ import app.stikling.core.sync.SyncEngine
 import app.stikling.core.sync.SyncKinds
 import app.stikling.core.sync.SyncRun
 import app.stikling.core.sync.SyncServer
+import app.stikling.core.sync.settingsReady
 import kotlin.time.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -37,17 +38,19 @@ internal fun collectionSpace(personId: String, id: String) = RecordSpace(RecordO
 internal data class ActiveRecords(
     val login: Login? = null,
     val personId: String? = null,
-    val member: Membership? = null,
+    val collectionId: String? = null,
+    val role: CollectionRole? = null,
 ) {
     val person = personId?.let { RecordSpace(RecordOwner.Person, it) } ?: MainSpaces.person
-    val space = if (member == null) MainSpaces.collection else collectionSpace(checkNotNull(personId), member.id)
+    val space = if (collectionId == null) MainSpaces.collection else collectionSpace(checkNotNull(personId), collectionId)
     // Looked over can also change a put-off, which a helper can't write.
-    val canRound = login == null || member?.role == CollectionRole.Editor
+    val canRound = login == null || role == CollectionRole.Editor
 }
 
 internal data class SyncStatus(
     val signedIn: Boolean = false,
     val localLoaded: Boolean = false,
+    val settingsReady: Boolean = false,
     val active: ActiveRecords? = null,
     val running: Boolean = false,
     val failed: Boolean = false,
@@ -107,6 +110,7 @@ internal class AppSync(
         publish(SyncStatus(
             signedIn = next != null,
             localLoaded = next == null,
+            settingsReady = next == null,
             active = if (next == null) ActiveRecords() else null,
         ))
         if (next != null) {
@@ -116,7 +120,8 @@ internal class AppSync(
                         val store = open()
                         val members = store.directory(person)?.collections.orEmpty().filterNot { it.gone }
                         select(next, person, members)
-                        update(next) { it.copy(lastSuccess = readLast(person)) }
+                        val ready = store.settingsReady(RecordSpace(RecordOwner.Person, person))
+                        update(next) { it.copy(lastSuccess = readLast(person), settingsReady = ready) }
                         count(next, store, person, members)
                     } catch (e: CancellationException) {
                         throw e
@@ -187,7 +192,7 @@ internal class AppSync(
 
     private fun select(expected: Login, person: String, members: List<Membership>) {
         val chosen = members.firstOrNull { it.isOwner } ?: members.firstOrNull()
-        update(expected) { it.copy(active = chosen?.let { ActiveRecords(expected, person, it) }) }
+        update(expected) { it.copy(active = chosen?.let { ActiveRecords(expected, person, it.id, it.role) }) }
     }
 
     private suspend fun sync(expected: Login) {
@@ -216,7 +221,10 @@ internal class AppSync(
             val identified = object : SyncServer by server {
                 override suspend fun getMe() = me
             }
-            val run = SyncEngine(store, identified, zone, images, space, Clock.System::now).syncAll()
+            val run = SyncEngine(store, identified, zone, images, space, Clock.System::now).syncAll {
+                update(expected) { it.copy(settingsReady = true) }
+                reschedule()
+            }
             if (run.complete()) success = run.syncedAt.toEpochMilliseconds()
         } catch (e: CancellationException) {
             throw e
