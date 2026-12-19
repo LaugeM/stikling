@@ -139,6 +139,12 @@ internal class AppSync(
     /** An alarm can start the process without opening the UI. Only wait for local storage. */
     suspend fun cachedActive(): ActiveRecords? = state.first { it.localLoaded || it.active != null }.active
 
+    // Take both from one sign-in. A cached collection alone does not establish a reminder time.
+    suspend fun cachedForReminder(): ActiveRecords? {
+        val cached = state.first { it.localLoaded }
+        return cached.active?.takeIf { cached.settingsReady }
+    }
+
     suspend fun active(): ActiveRecords = checkNotNull(cachedActive())
 
     @Synchronized

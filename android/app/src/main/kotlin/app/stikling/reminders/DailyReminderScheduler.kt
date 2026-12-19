@@ -58,7 +58,7 @@ internal object DailyReminderScheduler {
         }
         val now = clock.now()
         val sync = (app as StiklingApplication).sync
-        val active = sync.cachedActive() ?: return retryLater(app, clock)
+        val active = sync.cachedForReminder() ?: return retryLater(app, clock)
         val next = dailyReminders(app, active).nextAt(now, TimeZone.currentSystemDefault(), preferences.handledOn)
         // Read again: it may have been turned off while the settings were read
         if (!preferences.on) return cancel(app)

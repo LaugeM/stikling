@@ -10,12 +10,12 @@ import app.stikling.reminders.reminderScope
 import app.stikling.storage.AndroidRecordStorage
 
 /** Owns what lives as long as the process: the record store, opened when first asked for. */
-class StiklingApplication : Application() {
+open class StiklingApplication : Application() {
+    internal open val account by lazy { Accounts.session(this) }
     internal val records by lazy { AndroidRecordStorage(this) }
     internal val media by lazy { app.stikling.storage.FileMediaStore(filesDir.toPath().resolve("media"), kotlinx.coroutines.Dispatchers.IO) }
     internal val collectionView = kotlinx.coroutines.flow.MutableStateFlow(CollectionView())
     internal val sync by lazy {
-        val account = Accounts.session(this)
         val times = getSharedPreferences("sync", MODE_PRIVATE)
         AppSync(
             reminderScope, account, records::open, { media }, { Accounts.api(account, it) }, collectionView,

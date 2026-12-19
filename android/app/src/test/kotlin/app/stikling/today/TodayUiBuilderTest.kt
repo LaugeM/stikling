@@ -108,7 +108,7 @@ class TodayUiBuilderTest {
         val row = ui.worthALook!!.rows.single()
         assertEquals("Cutting of Monstera deliciosa", row.name)
         assertEquals("Rooting", row.badge)
-        assertEquals("Cutting · Water · no notes yet", row.meta)
+        assertEquals("1× cutting · Water · no notes yet", row.meta)
         assertEquals(Thumb(ThumbKind.Propagation, 24), row.thumb)
         assertNull(ui.worthALook.empty)
     }
@@ -127,7 +127,7 @@ class TodayUiBuilderTest {
         assertEquals("5 days to go", away.daysToGo)
         assertEquals("Tue 15 Dec", away.from)
         assertEquals("back Tue 22 Dec", away.until)
-        assertEquals("15 December to 22 December, today is day 3 of 7", away.barDescription)
+        assertEquals("15 December to 22 December, today is day 3 of 7, 1 visit", away.barDescription)
         assertEquals(2.5f / 7, away.progress, 0.001f)
         assertEquals(emptyList<SectionUi>(), ui.todo)
         assertNull(ui.worthALook)
@@ -169,7 +169,7 @@ class TodayUiBuilderTest {
 
         val ui = ready()
 
-        assertEquals("Fertilise · last 30 days ago", ui.section("care").rows.single().meta)
+        assertEquals("Fertilise · last 30 days ago", ui.section("care").care.single().rows.single().meta)
         val change = ui.section("changeWater").rows.single()
         assertEquals("Jar", change.name)
         assertEquals("Water not changed yet", change.meta)

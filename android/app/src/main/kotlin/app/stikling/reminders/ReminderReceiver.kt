@@ -50,7 +50,7 @@ internal suspend fun handleReminderAlarm(context: Context, clock: Clock = remind
     var failed = false
     try {
         val sync = (app as StiklingApplication).sync
-        val active = sync.cachedActive() ?: return DailyReminderScheduler.retryLater(app, clock)
+        val active = sync.cachedForReminder() ?: return DailyReminderScheduler.retryLater(app, clock)
         val due = dailyReminders(app, active).due(
             clock.now(),
             TimeZone.currentSystemDefault(),

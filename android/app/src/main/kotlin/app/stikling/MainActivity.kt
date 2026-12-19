@@ -60,7 +60,6 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stikling.account.AccountSession
-import app.stikling.account.Accounts
 import app.stikling.plants.PlantsScreen
 import app.stikling.propagations.PropagationRoute
 import app.stikling.reminders.ReminderNotification
@@ -84,7 +83,7 @@ class MainActivity : ComponentActivity() {
         // Only the first start: a recreated activity keeps the tab the person was on.
         if (savedInstanceState == null && opensToday(intent)) openToday.intValue++
         val appearance = DeviceAppearancePreferences(applicationContext)
-        val account = Accounts.session(applicationContext)
+        val account = app.account
         setContent {
             val status by app.sync.state.collectAsStateWithLifecycle()
             val view by app.collectionView.collectAsStateWithLifecycle()
