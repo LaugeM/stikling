@@ -32,6 +32,8 @@ class SyncEngine(
     private val zone: TimeZone,
     /** Photo images and files, moved after a collection's records. Without it only records sync. */
     private val media: MediaSync? = null,
+    /** A shared collection can have a separate local copy for each person on a device. */
+    private val collectionSpace: (String) -> RecordSpace = { RecordSpace(SpaceOwner.Collection, it) },
     private val now: () -> Instant,
 ) {
     private val running = Mutex()
@@ -76,7 +78,7 @@ class SyncEngine(
     }
 
     internal suspend fun syncCollection(collectionId: String, personId: String, role: CollectionRole): SyncResult {
-        val space = RecordSpace(SpaceOwner.Collection, collectionId)
+        val space = collectionSpace(collectionId)
         var state = prepare(space)
         var received = 0
         for (round in 0 until MAX_ROUNDS) {
@@ -91,7 +93,7 @@ class SyncEngine(
             store.saveSyncState(space, state)
             if (!page.more) break
         }
-        return withMedia(send(space, personId, role, received), collectionId, personId, role)
+        return withMedia(send(space, personId, role, received, collectionId), collectionId, personId, role)
     }
 
     // The records are saved and sent by now, so trouble with images or files doesn't undo that.
@@ -139,6 +141,7 @@ class SyncEngine(
         personId: String,
         role: CollectionRole,
         received: Int,
+        collectionId: String? = null,
     ): SyncResult {
         val personal = space.owner == SpaceOwner.Person
         val kinds = if (personal) setOf(SyncKinds.SETTINGS) else SyncKinds.collection.toSet()
@@ -178,7 +181,7 @@ class SyncEngine(
             }
 
             if (outgoing.isNotEmpty()) {
-                val response = server.push(space.id, outgoing.map { it.second })
+                val response = server.push(checkNotNull(collectionId), outgoing.map { it.second })
                 val reasons = response.refused.distinctBy { it.index }.associate { it.index to it.reason }
                 outgoing.forEachIndexed { index, (change, _) ->
                     val reason = reasons[index]

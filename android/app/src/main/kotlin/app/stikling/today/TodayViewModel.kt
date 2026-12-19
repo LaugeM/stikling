@@ -9,7 +9,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.stikling.R
 import app.stikling.StiklingApplication
-import app.stikling.core.storage.MainSpaces
+import app.stikling.ActiveRecords
 import app.stikling.core.today.TodayLoader
 import app.stikling.core.today.TodaySections
 import kotlin.coroutines.cancellation.CancellationException
@@ -35,7 +35,7 @@ class TodayViewModel(application: Application, private val clock: Clock = Clock.
 
     private var loading: Job? = null
 
-    fun refresh() {
+    internal fun refresh(active: ActiveRecords? = null) {
         loading?.cancel()
         loading = viewModelScope.launch {
             val app = getApplication<StiklingApplication>()
@@ -45,9 +45,10 @@ class TodayViewModel(application: Application, private val clock: Clock = Clock.
             val now = clock.now()
             val today = now.toLocalDateTime(zone).date
             val result = try {
+                val owner = active ?: app.sync.active()
                 val store = app.records.open()
                 withContext(Dispatchers.Default) {
-                    val data = TodayLoader(store, MainSpaces.person).load(MainSpaces.collection, today, zone)
+                    val data = TodayLoader(store, owner.person).load(owner.space, today, zone)
                     ensureActive()
                     builder.build(data, TodaySections.forDay(data, today, zone, now, language))
                 }

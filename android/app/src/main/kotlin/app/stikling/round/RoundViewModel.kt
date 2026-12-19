@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import app.stikling.ActiveRecords
 import app.stikling.R
 import app.stikling.StiklingApplication
 import kotlin.coroutines.cancellation.CancellationException
@@ -22,10 +23,11 @@ import kotlinx.datetime.TimeZone
  * One visit to the watering round. It loads once, when it is made, and a round opened again is a new view model.
  * The work is in [RoundSession]; this connects it to the screen and the log.
  */
-class RoundViewModel(
+internal class RoundViewModel(
     application: Application,
     request: RoundRequest,
     clock: Clock = Clock.System,
+    active: ActiveRecords? = null,
 ) : AndroidViewModel(application), RoundActions {
     private val mutableState = MutableStateFlow<RoundUi>(RoundUi.Loading)
     val state: StateFlow<RoundUi> = mutableState.asStateFlow()
@@ -41,10 +43,14 @@ class RoundViewModel(
         builder = RoundUiBuilder(app.resources, language, request)
         viewModelScope.launch {
             try {
+                val owner = active ?: app.sync.active()
+                check(owner.canRound)
                 val store = app.records.open()
                 val round = RoundSession(
                     store, request, clock, TimeZone.currentSystemDefault(), language,
                     failed = ::log, changed = ::publish,
+                    active = owner, isCurrent = { app.sync.state.value.active == owner },
+                    saved = { app.sync.localWrite(owner) },
                 )
                 session = round
                 round.load()
@@ -90,8 +96,8 @@ class RoundViewModel(
     companion object {
         private const val TAG = "RoundViewModel"
 
-        fun factory(request: RoundRequest): ViewModelProvider.Factory = viewModelFactory {
-            initializer { RoundViewModel(checkNotNull(this[APPLICATION_KEY]), request) }
+        fun factory(request: RoundRequest, active: ActiveRecords): ViewModelProvider.Factory = viewModelFactory {
+            initializer { RoundViewModel(checkNotNull(this[APPLICATION_KEY]), request, active = active) }
         }
     }
 }

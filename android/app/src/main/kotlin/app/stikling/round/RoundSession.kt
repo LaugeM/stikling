@@ -3,7 +3,7 @@ package app.stikling.round
 import app.stikling.core.care.CareLog
 import app.stikling.core.care.TimelineEntry
 import app.stikling.core.model.Plant
-import app.stikling.core.storage.MainSpaces
+import app.stikling.ActiveRecords
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.RecordKinds
@@ -84,13 +84,16 @@ internal class RoundSession(
     private val newId: () -> String = { Uuid.random().toString() },
     private val failed: (Exception) -> Unit = {},
     private val changed: () -> Unit = {},
+    private val active: ActiveRecords = ActiveRecords(),
+    private val isCurrent: () -> Boolean = { true },
+    private val saved: () -> Unit = {},
 ) {
     @Volatile
     var snapshot = RoundSnapshot()
         private set
 
-    private val space = MainSpaces.collection
-    private val loader = TodayLoader(store, MainSpaces.person)
+    private val space = active.space
+    private val loader = TodayLoader(store, active.person)
     private var data = TodayData()
 
     // The reminder waits started by Looked over in this visit, by the entry's id, so taking one back can end its wait
@@ -303,13 +306,19 @@ internal class RoundSession(
 
     private suspend fun write(writes: List<RecordWrite>) {
         val created = writes.filterIsInstance<RecordWrite.New>().map { it.record }
-        if (created.isNotEmpty()) store.saveLocal(created)
+        check(active.canRound && isCurrent())
+        if (created.isNotEmpty()) {
+            store.saveLocal(created)
+            saved()
+        }
         for (edit in writes.filterIsInstance<RecordWrite.Edit>()) {
+            check(isCurrent())
             store.edit(edit.key, edit.edits) ?: throw RecordGoneException()
+            saved()
         }
     }
 
-    private fun context() = WriteContext(space, clock.now(), zone, createdBy = null, newId = newId)
+    private fun context() = WriteContext(space, clock.now(), zone, createdBy = active.personId, newId = newId)
 
     /** Today's entries on the history of the cards, as the web's `Entries.GetSinceAsync(StartOfToday)`. */
     private suspend fun readTimeline(cards: List<RoundCard>): List<TimelineEntry> {

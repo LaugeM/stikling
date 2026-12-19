@@ -8,6 +8,12 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import app.stikling.MainActivity
+import app.stikling.R
+import app.stikling.StiklingTheme
+import app.stikling.SyncSection
+import app.stikling.SyncStatus
+import java.time.Instant
+import java.time.temporal.ChronoUnit
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -47,14 +53,47 @@ class AccountSectionTest {
     }
 
     @Test
+    fun retryFromThePhoneShowsThePendingCount() {
+        var retries = 0
+        app.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    val status = SyncStatus(failed = true, pending = 3, unreachable = true, lastSuccess = Instant.now().toEpochMilli())
+                    SyncSection(status) { retries++ }
+                }
+            }
+        }
+        app.onNodeWithText("Synced at", substring = true).assertExists()
+        app.onNodeWithText("The Stikling server can't be reached", substring = true).assertExists()
+        app.onNodeWithText("Waiting to send: 3").assertExists()
+        app.onNodeWithText("Try again").performClick()
+        assertEquals(1, retries)
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "da-rDK-w900dp-h640dp-night")
+    fun aRunningSyncOnAWideDarkScreenCannotBeStartedAgain() {
+        app.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    val earlier = Instant.now().minus(2, ChronoUnit.DAYS).toEpochMilli()
+                    SyncSection(SyncStatus(running = true, lastSuccess = earlier, pending = 0)) {}
+                }
+            }
+        }
+        app.onNodeWithText("Synkroniseret den", substring = true).assertExists()
+        app.onNodeWithText("Synkroniserer…").assertIsNotEnabled()
+    }
+
+    @Test
     fun signingOutAsksFirst() {
         show(AccountState.SignedIn("Sam", "sam@example.com"))
         app.onNodeWithText("Signed in as Sam").assertExists()
 
         app.onNodeWithText("Sign out").performClick()
-        app.onNodeWithText("Your plants stay on this device.").assertExists()
+        app.onNodeWithText(app.activity.getString(R.string.sign_out_text)).assertExists()
         app.onNodeWithText("Cancel").performClick()
-        app.onNodeWithText("Your plants stay on this device.").assertDoesNotExist()
+        app.onNodeWithText(app.activity.getString(R.string.sign_out_text)).assertDoesNotExist()
         assertEquals(0, signOuts)
 
         app.onNodeWithText("Sign out").performClick()

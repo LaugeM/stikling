@@ -6,6 +6,7 @@ import android.util.Base64
 import app.stikling.core.sync.HttpSyncServer
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.android.Android
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -17,6 +18,9 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
+
+/** Identity by reference. Even a fresh sign-in with the same address starts a new session. */
+internal class Login(val savedPersonId: String?)
 
 internal sealed interface AccountState {
     /** The saved sign-in hasn't been read yet. */
@@ -45,6 +49,14 @@ internal class AccountSession(
     private val lock = Mutex()
     private var account: StoredAccount? = null
     private var loaded = false
+    private var login: Login? = null
+    private var changed: (Login?) -> Unit = {}
+
+    suspend fun observe(onChange: (Login?) -> Unit) = lock.withLock {
+        ensureLoaded()
+        changed = onChange
+        changed(login)
+    }
 
     private val mutableState = MutableStateFlow<AccountState>(AccountState.Loading)
     val state: StateFlow<AccountState> = mutableState.asStateFlow()
@@ -81,28 +93,43 @@ internal class AccountSession(
      * left. Null when nobody is signed in, or when Clerk ended the sign-in. Throws when Clerk
      * can't be reached, and keeps the sign-in for the next try.
      */
-    suspend fun accessToken(): String? = lock.withLock {
+    suspend fun accessToken(expected: Login? = null): String? = lock.withLock {
         ensureLoaded()
+        if (expected != null && login !== expected) throw CancellationException()
         val current = account ?: return null
         if (current.accessExpiresAt - now() > REFRESH_MARGIN_MS) return current.accessToken
         // Once Clerk has rotated the token, the answer must be saved even if the caller has gone.
         withContext(NonCancellable) { refreshLocked(current) }
     }
 
-    /** The name the API knows the person by, from `GET /me`. */
-    suspend fun updateName(name: String?) {
-        if (name.isNullOrBlank()) return
+    /** Parallel downloads can all get a 401 for the same token. Only the first rotates it. */
+    suspend fun unauthorized(expected: Login, rejected: String, retried: Boolean): String? = lock.withLock {
+        if (login !== expected) throw CancellationException()
+        val current = account ?: return null
+        if (current.accessToken != rejected) return current.accessToken
         withContext(NonCancellable) {
-            lock.withLock {
-                val current = account ?: return@withLock
-                if (current.name == name) return@withLock
-                val next = current.copy(name = name)
-                // Only the name is new, so a failed write changes nothing that matters.
-                if (runCatching { withContext(io) { store.save(next) } }.isSuccess) {
-                    account = next
-                    publish()
-                }
-            }
+            if (retried) {
+                forgetLocked()
+                null
+            } else refreshLocked(current)
+        }
+    }
+
+    /** Only /me identifies the person. Save it with this sign-in for offline starts. */
+    suspend fun identify(expected: Login, personId: String, name: String?) = lock.withLock {
+        if (login !== expected) throw CancellationException()
+        val current = checkNotNull(account)
+        if (current.personId != null && current.personId != personId) {
+            withContext(NonCancellable) { forgetLocked() }
+            throw CancellationException()
+        }
+        val display = name?.takeIf { it.isNotBlank() } ?: current.name
+        if (personId == current.personId && display == current.name) return@withLock
+        val next = current.copy(name = display, personId = personId)
+        withContext(NonCancellable + io) {
+            store.save(next)
+            account = next
+            publishName()
         }
     }
 
@@ -166,6 +193,12 @@ internal class AccountSession(
     }
 
     private fun publish() {
+        login = account?.let { Login(it.personId) }
+        changed(login)
+        publishName()
+    }
+
+    private fun publishName() {
         mutableState.value = account?.let { AccountState.SignedIn(it.name, it.email) } ?: AccountState.SignedOut
     }
 
@@ -210,6 +243,8 @@ internal object Accounts {
         }
     }
 
-    /** The API, with the account's access token on every request. */
-    fun api(context: Context) = HttpSyncServer(client, AccountConfig.API_BASE, accessToken = session(context)::accessToken)
+    fun api(session: AccountSession, login: Login, http: HttpClient = client) =
+        HttpSyncServer(http, AccountConfig.API_BASE, unauthorized = { token, retried ->
+            session.unauthorized(login, token, retried)
+        }) { session.accessToken(login) }
 }

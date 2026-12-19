@@ -40,6 +40,24 @@ class AccountSessionTest {
         TokenGrant(access, NOW + HOUR, refresh, idToken)
 
     @Test
+    fun concurrent401sForOneTokenRotateOnceAndOldFailuresCannotSignOutAnotherLogin() = runTest {
+        store.saved = stored(NOW + HOUR)
+        server.onRefresh = { grant() }
+        val session = session()
+        var login: Login? = null
+        session.observe { login = it }
+        val original = checkNotNull(login)
+        val results = List(6) { async { session.unauthorized(original, "access-1", false) } }
+        for (result in results) assertEquals("access-2", result.await())
+        assertEquals(listOf("refresh-1"), server.refreshed)
+        session.signOut()
+        server.onExchange = { grant(access = "next") }
+        session.finishSignIn(null)
+        assertTrue(runCatching { session.unauthorized(original, "access-2", true) }.isFailure)
+        assertEquals("next", session.accessToken())
+    }
+
+    @Test
     fun twoCallersShareOneRefresh() = runTest {
         store.saved = stored()
         val answer = CompletableDeferred<TokenGrant>()
@@ -258,7 +276,10 @@ class AccountSessionTest {
         val session = session()
         session.load()
 
-        session.updateName("Sam Jensen")
+        lateinit var login: Login
+        session.observe { login = checkNotNull(it) }
+        session.identify(login, "person", "Sam Jensen")
+        assertEquals("person", StoredAccount.fromJson(store.saved!!.toJson()).personId)
 
         assertEquals(AccountState.SignedIn("Sam Jensen", "sam@example.com"), session.state.value)
         assertEquals("Sam Jensen", store.saved?.name)
