@@ -65,14 +65,14 @@ internal class RecordTransactions(
 
     private val access = Mutex()
 
-    suspend fun <T> read(action: RecordReader.() -> T): T = access.withLock {
-        withContext(dispatcher) {
+    suspend fun <T> read(action: RecordReader.() -> T): T = withContext(dispatcher) {
+        access.withLock {
             database.transactionWithResult { Reader(database).action() }
         }
     }
 
-    suspend fun <T> write(action: RecordWriter.() -> T): T = access.withLock {
-        withContext(dispatcher) {
+    suspend fun <T> write(action: RecordWriter.() -> T): T = withContext(dispatcher) {
+        access.withLock {
             database.transactionWithResult { Writer(database).action() }
         }
     }

@@ -1,0 +1,133 @@
+package app.stikling.plants
+
+import android.graphics.Bitmap
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.stikling.CollectionView
+import app.stikling.MainActivity
+import app.stikling.StiklingApplication
+import app.stikling.StiklingTheme
+import app.stikling.core.storage.MainSpaces
+import app.stikling.core.storage.RecordOwner
+import app.stikling.core.storage.RecordSpace
+import app.stikling.core.sync.PhotoSize
+import app.stikling.today.TodayRecords.id
+import app.stikling.today.TodayRecords.record
+import java.io.ByteArrayOutputStream
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "en-rGB-w412dp-h907dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class PlantsScreenTest {
+    @get:Rule val ui = createAndroidComposeRule<MainActivity>()
+    private val app get() = ui.activity.application as StiklingApplication
+
+    @After
+    fun closeStore() = runBlocking { app.records.close() }
+
+    private fun await(text: String) {
+        ui.waitUntil("Shows $text", 10_000) { ui.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun seed(space: RecordSpace, name: String) = runBlocking {
+        app.records.open().saveLocal(listOf(
+            record("places", """{"id":"${id(5)}","name":"Kitchen"}""", space),
+            record("plants", """{"id":"${id(1)}","nickname":"$name","notes":"By the window","placeId":"${id(5)}"}""", space),
+            record("plants", """{"id":"${id(2)}","nickname":"Mint"}""", space),
+            record("careLogs", """{"id":"${id(3)}","plantId":"${id(1)}","kind":"Watered","occurredOn":"2026-03-01"}""", space),
+            record("photos", """{"id":"${id(4)}","subjectId":"${id(1)}","description":"New leaf"}""", space),
+        ))
+    }
+
+    @Test
+    fun profileAndTabNavigationKeepSearchAndGrid() {
+        seed(MainSpaces.collection, "Aloe")
+        ui.onNodeWithText("Plants").performClick()
+        await("Aloe")
+        ui.onNodeWithText("Grid view").performClick()
+        ui.onNode(hasSetTextAction()).performTextInput("Alo")
+        ui.onNodeWithText("Mint").assertDoesNotExist()
+        ui.onNodeWithText("Aloe").performClick()
+        await("By the window")
+        ui.onNodeWithContentDescription("Photo unavailable on this device").assertExists()
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Watered"))
+        ui.onNodeWithText("Watered").assertIsDisplayed()
+        ui.onNodeWithText("Back to plants").performClick()
+        ui.onNodeWithText("Today").performClick()
+        ui.onNodeWithText("Plants").performClick()
+        await("Aloe")
+        ui.onNodeWithText("List view").assertExists()
+        ui.onNodeWithText("Mint").assertDoesNotExist()
+        ui.onNode(hasSetTextAction()).performTextReplacement("missing")
+        ui.onNodeWithText("No plants match.").assertExists()
+        ui.onNodeWithText("Clear filters").performClick()
+        ui.onNodeWithText("Mint").assertExists()
+    }
+
+    @Test
+    fun roomFilterSurvivesSystemBack() {
+        seed(MainSpaces.collection, "Aloe")
+        ui.onNodeWithText("Plants").performClick()
+        await("Aloe")
+        ui.onNodeWithText("Filters").performClick()
+        ui.onNodeWithText("All rooms").performClick()
+        ui.onNode(hasText("Kitchen") and hasAnyAncestor(isPopup())).performClick()
+        ui.onNodeWithText("Mint").assertDoesNotExist()
+        ui.onNodeWithText("Aloe").performClick()
+        await("Back to plants")
+        ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
+        await("Search plants")
+        ui.onNodeWithText("Aloe").assertExists()
+        ui.onNodeWithText("Mint").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "da-rDK-w1024dp-h768dp-night")
+    fun aRevisionLoadsPhotosAndASpaceChangeReplacesEvenMatchingIds() {
+        // Exercise the tab with two test spaces without changing the app's sign-in.
+        val application = app
+        ui.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    val view by application.collectionView.collectAsStateWithLifecycle()
+                    rememberSaveableStateHolder().SaveableStateProvider(view.space.id) { PlantsScreen(application, view) }
+                }
+            }
+        }
+        await("Ingen planter endnu")
+        seed(MainSpaces.collection, "Aloe")
+        val bytes = ByteArrayOutputStream().apply {
+            Bitmap.createBitmap(10, 10, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, this)
+        }.toByteArray()
+        runBlocking {
+            app.media.putFetchedPhoto(MainSpaces.collection, id(4), PhotoSize.Thumbnail, bytes)
+        }
+        app.collectionView.value = CollectionView(revision = 1)
+        await("Aloe")
+        ui.waitUntil(10_000) { ui.onAllNodesWithContentDescription("New leaf").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText("Aloe").performClick()
+        await("Tilbage til planter")
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("By the window"))
+        ui.onNodeWithText("By the window").assertIsDisplayed()
+        val other = RecordSpace(RecordOwner.Collection, id(20))
+        seed(other, "Basilikum")
+        app.collectionView.value = CollectionView(other, 2)
+        await("Basilikum")
+        ui.onNodeWithText("Aloe").assertDoesNotExist()
+        ui.onNodeWithText("By the window").assertDoesNotExist()
+        ui.onAllNodesWithContentDescription("New leaf").assertCountEquals(0)
+        ui.onNodeWithContentDescription("Fotoet mangler på denne enhed").assertExists()
+    }
+}

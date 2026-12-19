@@ -7,11 +7,14 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import app.stikling.CollectionView
 import app.stikling.MainActivity
 import app.stikling.R
+import app.stikling.StiklingApp
 import app.stikling.StiklingTheme
 import app.stikling.SyncSection
 import app.stikling.SyncStatus
+import app.stikling.today.TodayUi
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import org.junit.Assert.assertEquals
@@ -50,6 +53,33 @@ class AccountSectionTest {
 
         app.onNodeWithText("Sign in").assertIsNotEnabled()
         app.onNodeWithText("Sign-in didn't finish. Try again.").assertExists()
+    }
+
+    @Test
+    fun collectionScreensShowTheSameMessageWhenThereAreNoMemberships() {
+        val account = AccountSession(FakeTokenStore(), FakeAuthServer())
+        val sync = SyncStatus(signedIn = true, localLoaded = true, lastSuccess = 1L)
+        app.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    StiklingApp(
+                        account, TodayUi.Loading, sync, refresh = {}, collection = CollectionView(),
+                        plants = { error("Opened a collection before one was available") },
+                        onStartRound = {}, systemColours = false, systemColoursAvailable = false,
+                        onSystemColoursChanged = {},
+                    )
+                }
+            }
+        }
+        val message = app.activity.getString(R.string.sync_no_collection)
+        app.onNodeWithText(message).assertExists()
+        for (tab in listOf("Plants", "Propagate")) {
+            app.onNodeWithText(tab).performClick()
+            app.onNodeWithText(message).assertExists()
+        }
+        app.onNodeWithText("More").performClick()
+        app.onNodeWithText("Rooms").performClick()
+        app.onNodeWithText(message).assertExists()
     }
 
     @Test

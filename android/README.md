@@ -1,6 +1,6 @@
 # Stikling for Android
 
-The debug app opens on Today, which shows what needs doing from the records on the phone. From Today you can go the watering round, which logs Watered, meter readings and Looked over as the web app does and keeps the screen on while it is open. Plants and Propagate have empty pages. Settings under More can use system colours on Android 12 and later. This choice stays on the device and is off by default. Settings also turns on the daily notification. Whether it is on stays on the device. Its time and days are in the person's settings record, as on the web, and the text is worked out on the phone when the time comes, with no account or network. More has an Account section for signing in to a Stikling account and out again. Pull down on Today to sync, or use Sync now under More. More shows when the last sync finished, how many records, photos and files are waiting to be sent and whether to try again. Rooms under More lists the rooms and spots with what stands in each, read-only.
+The debug app opens on Today, which shows what needs doing from the records on the phone. From Today you can go the watering round, which logs Watered, meter readings and Looked over as the web app does and keeps the screen on while it is open. Plants shows the collection as a list or grid. Search names, tags and collection numbers, or filter by room, status, quarantine, dormancy and open problems. Each profile shows photos on the device, notes, care history and details. Plants is read-only. Propagate has an empty page. Settings under More can use system colours on Android 12 and later. This choice stays on the device and is off by default. Settings also turns on the daily notification. Whether it is on stays on the device. Its time and days are in the person's settings record, as on the web, and the text is worked out on the phone when the time comes, with no account or network. More has an Account section for signing in to a Stikling account and out again. Pull down on Today to sync, or use Sync now under More. More shows when the last sync finished, how many records, photos and files are waiting to be sent and whether to try again. Rooms under More lists the rooms and spots with what stands in each, read-only.
 
 ## Build
 
@@ -26,7 +26,7 @@ The tests read the golden vectors in `../tests/golden-vectors`, or the folder in
 
 ## Sync on the phone
 
-Opening the app, signing in or saving changes starts a sync. Several quick changes share one run. A change during a run gets another turn. Each run asks `/me` for current memberships, syncs personal settings and runs record and media sync for each collection. A partial failure keeps the last successful time. The daily alarm uses local records and settings even offline.
+Opening the app, signing in or saving changes starts a sync. Several quick changes share one run. A change during a run gets another turn. Each run asks `/me` for current memberships, syncs personal settings and runs record and media sync for each collection. A partial failure keeps the last successful time. The daily alarm uses local records and settings even offline. Signed-in notification controls wait for the first settings pull, including an empty response. An open round reads today's answers again before a write. If a sync changed the answer, the card updates and waits for another tap.
 
 Today opens the first owned collection, or the first membership if none is owned. Only editors can go the round while signed in, since an answer can write a put-off as well as a care log. There is no collection switcher yet.
 
@@ -73,7 +73,7 @@ To clear it again, run `adb shell am force-stop app.stikling` and then `adb shel
 - `:storage-contract` holds the in-memory `RecordStore` and `MediaStore` and the contract tests every implementation passes.
 - `:app` signs in through Clerk with AppAuth in `account/`. [Signing in](../docs/dev/sign-in.md#the-android-app) has how it works and how to sign in on a debug build.
 - `:live-sync` holds the live sync test and no app code.
-- `:app` holds the Compose screens, theme and Android resources. English strings live in `res/values` and Danish in `res/values-da` under `app/src/main`.
+- `:app` holds the Compose screens, theme and Android resources. English strings live in `res/values/` and Danish in `res/values-da/` under `app/src/main`.
 - [The version catalog](gradle/libs.versions.toml) lists the plugins and libraries. Use open source dependencies from Google Maven or Maven Central.
 
 The display font is the web app’s [Bricolage Grotesque](../src/Stikling.Web/wwwroot/fonts/bricolage-grotesque-latin.woff2), decompressed to a variable TrueType font with FontTools. Its [SIL Open Font License](app/src/main/assets/OFL.txt) is included in the APK.
