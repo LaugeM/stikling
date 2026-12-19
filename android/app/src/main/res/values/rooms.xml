@@ -1,0 +1,18 @@
+<resources>
+    <!-- Rooms and spots, read-only. The wording is the web app's, from Layout.resx, Shared.resx and Common.resx. -->
+    <string name="rooms_title">Rooms</string>
+    <string name="rooms_empty">No rooms yet.</string>
+    <string name="rooms_empty_place">empty</string>
+    <plurals name="rooms_plants">
+        <item quantity="one">%1$d plant</item>
+        <item quantity="other">%1$d plants</item>
+    </plurals>
+    <plurals name="rooms_propagations">
+        <item quantity="one">%1$d propagation</item>
+        <item quantity="other">%1$d propagations</item>
+    </plurals>
+    <string name="rooms_plants_and_propagations">%1$s, %2$s</string>
+    <string name="rooms_gone">This room or spot is gone.</string>
+    <string name="rooms_failed">Rooms couldn\'t be read. What you have saved is still on this device.</string>
+    <string name="rooms_try_again">Try again</string>
+</resources>
