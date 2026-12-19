@@ -40,6 +40,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,6 +61,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stikling.account.AccountSession
 import app.stikling.account.Accounts
+import app.stikling.plants.PlantsScreen
 import app.stikling.reminders.ReminderNotification
 import app.stikling.rooms.RoomsScreen
 import app.stikling.round.RoundRequest
@@ -83,9 +85,11 @@ class MainActivity : ComponentActivity() {
         val appearance = DeviceAppearancePreferences(applicationContext)
         val account = Accounts.session(applicationContext)
         setContent {
-            val sync by app.sync.state.collectAsStateWithLifecycle()
-            val active = sync.active
+            val status by app.sync.state.collectAsStateWithLifecycle()
             val view by app.collectionView.collectAsStateWithLifecycle()
+            // The two flows can arrive in different frames during an account change.
+            val sync = if (status.active?.space == view.space) status else status.copy(active = null)
+            val active = sync.active
             val scope = active?.space?.id
             var systemColours by remember { mutableStateOf(appearance.systemColours) }
             val today: TodayViewModel = viewModel(key = "today-$scope", factory = TodayViewModel.Factory)
@@ -108,6 +112,7 @@ class MainActivity : ComponentActivity() {
                 notifications?.refresh()
             }
             StiklingTheme(dynamicColor = systemColours) {
+                val plants = rememberSaveableStateHolder()
                 // The open round, saved as text so it survives the activity being recreated. The number makes
                 // each start a fresh view model, so a round opened again reads the records again.
                 var round by rememberSaveable { mutableStateOf<String?>(null) }
@@ -127,6 +132,10 @@ class MainActivity : ComponentActivity() {
                         if (active == null) TodayUi.Loading else todayState,
                         sync,
                         app.sync::refresh,
+                        collection = view,
+                        plants = {
+                            plants.SaveableStateProvider(view.space.id) { PlantsScreen(app, view) }
+                        },
                         onStartRound = { round = "$scope|${System.nanoTime()}|${it.save()}" },
                         systemColours = systemColours,
                         systemColoursAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
@@ -184,11 +193,13 @@ private fun RoundRoute(key: String, request: RoundRequest, active: ActiveRecords
 }
 
 @Composable
-private fun StiklingApp(
+internal fun StiklingApp(
     account: AccountSession,
     todayState: TodayUi,
     sync: SyncStatus,
     refresh: () -> Unit,
+    collection: CollectionView,
+    plants: @Composable () -> Unit,
     onStartRound: (RoundRequest) -> Unit,
     systemColours: Boolean,
     systemColoursAvailable: Boolean,
@@ -261,8 +272,9 @@ private fun StiklingApp(
                         } else TodayScreen(todayState, start)
                     }
                     sync.active == null && (current != Tab.More || roomsOpen) -> CollectionUnavailable(sync)
+                    current == Tab.Plants -> plants()
                     current != Tab.More -> EmptyPage(current)
-                    roomsOpen -> key(sync.active?.space) { RoomsScreen(onBack = { roomsOpen = false }) }
+                    roomsOpen -> key(sync.active?.space) { RoomsScreen(collection, onBack = { roomsOpen = false }) }
                     settingsOpen -> AppearanceSettings(
                         systemColours,
                         systemColoursAvailable,

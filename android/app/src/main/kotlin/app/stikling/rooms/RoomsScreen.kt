@@ -46,7 +46,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.stikling.CollectionView
 import app.stikling.R
 import app.stikling.StiklingApplication
@@ -75,9 +74,8 @@ private sealed interface PageState {
 
 /** The rooms and spots of the collection, read-only, under More. */
 @Composable
-internal fun RoomsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
+internal fun RoomsScreen(collection: CollectionView, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val app = LocalContext.current.applicationContext as StiklingApplication
-    val collection by app.collectionView.collectAsStateWithLifecycle()
     RoomsScreen(
         collection,
         openStore = { app.records.open() },

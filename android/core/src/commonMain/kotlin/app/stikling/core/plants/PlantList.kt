@@ -1,0 +1,153 @@
+package app.stikling.core.plants
+
+import app.stikling.core.model.*
+import app.stikling.core.storage.RecordOwner
+import app.stikling.core.storage.RecordSpace
+import app.stikling.core.storage.RecordStore
+import app.stikling.core.sync.*
+import app.stikling.core.today.Places
+import app.stikling.core.today.displayName
+import app.stikling.core.today.sortName
+import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.*
+
+enum class PlantGroup { Active, Gone, All }
+
+@Serializable
+data class PlantQuery(
+    val status: PlantGroup = PlantGroup.Active,
+    val search: String? = null,
+    val room: String? = null,
+    val dormant: Boolean = false,
+    val quarantine: Boolean = false,
+    val problem: Boolean = false,
+    val goneAs: PlantStatus? = null,
+)
+
+data class PlantPicture(val id: String, val takenAt: Instant?, val description: String?)
+
+class PlantRow internal constructor(
+    val plant: Plant,
+    val room: Place?,
+    val location: String?,
+    val favourite: Boolean,
+    val problem: Boolean,
+    val number: String?,
+    val notes: String?,
+    val source: String?,
+    val acquired: String?,
+    val origin: String?,
+    val medium: GrowingMedium?,
+    val status: PlantStatus?,
+    val pictures: List<PlantPicture>,
+    val cover: PlantPicture?,
+) {
+    // Don't infer that a plant with an unfamiliar status has left the collection.
+    val active = status != null && plant.inCollection
+    private val code = number?.normalizedCode()
+    private val words = with(plant) {
+        // A display fallback such as "Unnamed plant" isn't part of a botanical name.
+        val botanical = if (genus != null || cultivar != null || nameNote != null ||
+            (species != null && nameQualifier != NameQualifier.Unknown && nameQualifier != NameQualifier.Sp)
+        ) copy(nickname = null).displayName("en") else null
+        listOfNotNull(nickname, genus, species, cultivar, nameNote, botanical)
+            .plus(tags).joinToString(" ").lowercase()
+    }
+
+    internal fun matches(word: String): Boolean {
+        if (word in words) return true
+        val prefix = word.normalizedCode()
+        return prefix.isNotEmpty() && prefix.all { it in 'a'..'z' || it in '0'..'9' || it == '-' } &&
+            code?.startsWith(prefix) == true
+    }
+}
+
+private fun String.normalizedCode() = trim().removePrefix("#").trim().lowercase()
+
+class PlantList internal constructor(val rows: List<PlantRow>, language: String) {
+    val rooms = rows.mapNotNull { it.room }.distinctBy { it.id }.sortedBy { it.name.sortName(language) }
+
+    fun filter(query: PlantQuery): List<PlantRow> {
+        val words = query.search.orEmpty().lowercase().split(' ').filter { it.isNotBlank() }
+        return rows.filter { row ->
+            val statusMatches = when (query.status) {
+                PlantGroup.Active -> row.active
+                PlantGroup.Gone -> row.status != null && !row.active &&
+                    (query.goneAs == null || query.goneAs == row.status)
+                PlantGroup.All -> true
+            }
+            statusMatches && (query.room == null || query.room == row.room?.id) &&
+                (!query.dormant || row.plant.dormantSince != null) &&
+                (!query.quarantine || row.plant.quarantinedSince != null) &&
+                (!query.problem || row.problem) && words.all(row::matches)
+        }
+    }
+}
+
+/** Read the four lists once. The longer timeline and care logs wait until a profile opens. */
+class PlantReader(private val store: RecordStore, private val space: RecordSpace, private val zone: TimeZone) {
+    init { require(space.owner == RecordOwner.Collection) }
+
+    internal suspend fun <T : Any> live(kind: RecordKind, read: (String, JsonObject) -> T?): List<T> =
+        store.list(space, kind.name).mapNotNull { record ->
+            val data = record.data
+            if (data.hasValue("deletedAt")) null else read(record.key.id, data)
+        }
+
+    suspend fun load(language: String): PlantList {
+        val reader = RecordReader(zone)
+        val places = Places(store.list(space, RecordKinds.places.name).mapNotNull {
+            try {
+                reader.decode<Place>(it.data, keepMerges = true)
+            } catch (_: IllegalArgumentException) {
+                null
+            }
+        })
+        val problems = live(RecordKinds.problems) { _, data ->
+            data.plantId()?.takeUnless { data.hasValue("closedOn") }
+        }.toSet()
+        val photos = live(RecordKinds.photos) { id, data ->
+            if (data.flag("isReference")) return@live null
+            val owner = data.plantId() ?: return@live null
+            owner to PlantPicture(id, timestamp(data.text("takenAt"), zone), data.text("description"))
+        }.groupBy({ it.first }, { it.second })
+        val rows = live(RecordKinds.plants) { id, data ->
+            if (data.flag("livesElsewhere")) return@live null
+            val status = data.enumOrDefault("status", PlantStatus.Active)
+            val plant = Plant(
+                id, nickname = data.text("nickname"), genus = data.text("genus"), species = data.text("species"),
+                cultivar = data.text("cultivar"), nameNote = data.text("nameNote"),
+                nameQualifier = NameQualifier.entries.firstOrNull { it.name.equals(data.text("nameQualifier"), true) },
+                placeId = guid(data.text("placeId")), status = status ?: PlantStatus.Active,
+                pottedWithPlantId = guid(data.text("pottedWithPlantId")),
+                tags = (data["tags"] as? JsonArray)?.mapNotNull { it.string }.orEmpty(),
+                dormantSince = data.day("dormantSince"), quarantinedSince = data.day("quarantinedSince"),
+            )
+            val pictures = photos[id].orEmpty().sortedByDescending { it.takenAt }
+            val chosen = guid(data.text("coverPhotoId"))
+            PlantRow(
+                plant, places.roomOf(plant.placeId), places.nameOf(plant.placeId), data.flag("favourite"),
+                id in problems, data.text("collectionNumber"), data.text("notes"), data.text("source"),
+                data.text("acquiredOn"), data.text("origin"), data.enumOrDefault("medium", GrowingMedium.Soil),
+                status, pictures, pictures.firstOrNull { it.id == chosen } ?: pictures.firstOrNull(),
+            )
+        }
+        return PlantList(rows.sortedWith(compareBy({ !it.favourite }, { it.plant.sortName(language) })), language)
+    }
+
+    suspend fun history(id: String): PlantHistory = readHistory(id, zone)
+}
+
+internal fun JsonObject.text(name: String) = this[name].string?.trim()?.ifEmpty { null }
+internal fun JsonObject.plantId() = guid(text("subjectId"))?.takeIf {
+    !containsKey("subjectType") || text("subjectType").equals("Plant", true)
+}
+internal fun JsonObject.day(name: String) = text(name)?.let {
+    try { LocalDate.parse(it) } catch (_: IllegalArgumentException) { null }
+}
+private fun JsonObject.flag(name: String) = (this[name] as? JsonPrimitive)?.booleanOrNull == true
+private inline fun <reified T : Enum<T>> JsonObject.enumOrDefault(name: String, default: T): T? =
+    if (!containsKey(name)) default else enumValues<T>().firstOrNull { it.name.equals(text(name), true) }
