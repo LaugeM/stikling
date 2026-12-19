@@ -93,7 +93,8 @@ private fun metaStyle() = MaterialTheme.typography.bodySmall.copy(
 /** The Today tab. It only lays out what [TodayUi] already worked out. */
 @Composable
 fun TodayScreen(state: TodayUi, onStartRound: (RoundRequest) -> Unit, modifier: Modifier = Modifier) {
-    val expanded = remember(state) { mutableStateMapOf<String, Boolean>() }
+    // Kept across reloads, so a sync or a return to the app doesn't fold a list someone opened.
+    val expanded = remember { mutableStateMapOf<String, Boolean>() }
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
             Modifier.widthIn(max = PageWidth).fillMaxWidth(),
