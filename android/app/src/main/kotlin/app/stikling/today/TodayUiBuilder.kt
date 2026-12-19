@@ -9,6 +9,7 @@ import app.stikling.core.care.GrowingSeason
 import app.stikling.core.care.WateringForm
 import app.stikling.core.care.WateringGuess
 import app.stikling.core.care.WateringMode
+import app.stikling.core.model.FloweringStage
 import app.stikling.core.model.GrowingMedium
 import app.stikling.core.model.LooseDate
 import app.stikling.core.model.Pest
@@ -25,11 +26,19 @@ import app.stikling.core.today.DaylightToday
 import app.stikling.core.today.GoodMonthKind
 import app.stikling.core.today.IntervalGroup
 import app.stikling.core.today.IntervalItem
+import app.stikling.core.today.NeedsAHand
 import app.stikling.core.today.NextRoundCount
 import app.stikling.core.today.PestCaseView
+import app.stikling.core.today.PestText
+import app.stikling.core.today.PollenMatches
+import app.stikling.core.today.PollenText
+import app.stikling.core.today.ProblemText
+import app.stikling.core.today.PromiseRules
 import app.stikling.core.today.PropagationCheck
+import app.stikling.core.today.SitterVisits
 import app.stikling.core.today.TodayBoard
 import app.stikling.core.today.TodayData
+import app.stikling.core.today.TodayReminders
 import app.stikling.core.today.TodaySections
 import app.stikling.core.today.WateringDue
 import app.stikling.round.RoundRequest
@@ -52,7 +61,7 @@ import kotlinx.datetime.plus
  *
  * [language] is "da" or "en", the same one the strings in [resources] are in.
  */
-internal class TodayUiBuilder(private val resources: Resources, language: String) {
+internal class TodayUiBuilder(private val resources: Resources, private val language: String) {
     private val locale = if (language == "da") Locale.forLanguageTag("da-DK") else Locale.ENGLISH
     private val names = SubjectNames(resources)
     private val formatters = mutableMapOf<Int, DateTimeFormatter>()
@@ -60,7 +69,11 @@ internal class TodayUiBuilder(private val resources: Resources, language: String
     /** The long date in the heading, like "Thursday 17 December". */
     fun date(day: LocalDate) = format(day, R.string.today_format_long_day)
 
-    fun build(data: TodayData, sections: TodaySections): TodayUi {
+    fun build(
+        data: TodayData,
+        sections: TodaySections,
+        lastBackup: LocalDate? = null,
+    ): TodayUi {
         val day = sections.day
         val plants = data.plants.filterNot { it.isDeleted }
         val propagations = data.propagations.filterNot { it.isDeleted }
@@ -74,41 +87,51 @@ internal class TodayUiBuilder(private val resources: Resources, language: String
             month?.let { text(R.string.today_potted_up, it.pottedUp, it.total) },
         )
         val away = sections.awayNow
+        val reminders = away == null && !sections.isEasyDay
         return TodayUi.Ready(
             date = date(day),
             counts = counts,
-            away = away?.let { away(it, day) },
+            upcoming = if (reminders) TodayReminders.upcomingAway(data, day)?.let {
+                text(R.string.today_upcoming, date(it.from))
+            } else null,
+            // Android has no saved backup day yet. The view model hides this line while signed in.
+            backup = if (reminders) TodayReminders.backup(data, lastBackup, signedIn = false, day)?.let {
+                TodayReminders.backupText(it, language)
+            } else null,
+            away = away?.let { away(it, day, SitterVisits.forDay(data, day)) },
             back = back(data, sections),
             todo = if (away == null) todo(data, sections) else emptyList(),
-            worthALook = if (away == null && !sections.holding) worthALook(sections, active) else null,
+            worthALook = if (reminders && !sections.holding) worthALook(sections, active) else null,
         )
     }
 
-    private fun away(span: AwaySpan, day: LocalDate): AwayUi {
+    private fun away(span: AwaySpan, day: LocalDate, visits: List<LocalDate>): AwayUi {
         val total = span.from.daysUntil(span.until)
         val dayNumber = span.from.daysUntil(day) + 1
         val toGo = day.daysUntil(span.until)
         val isAway = span.kind == AwayKind.Away
         val until = text(if (isAway) R.string.today_away_back else R.string.today_away_until) +
             " " + format(span.until, R.string.today_format_short_day)
+        val from = format(span.from, R.string.today_format_day_month)
+        val end = format(span.until, R.string.today_format_day_month)
+        fun position(date: LocalDate) = ((span.from.daysUntil(date) + 0.5) / total).toFloat().coerceIn(0f, 1f)
         return AwayUi(
             label = text(if (isAway) R.string.today_youre_away else R.string.today_quiet_time),
             daysToGo = plural(R.plurals.today_days_to_go, toGo),
             from = format(span.from, R.string.today_format_short_day),
             until = until,
-            progress = ((dayNumber - 0.5) / total).toFloat().coerceIn(0f, 1f),
+            progress = position(day),
+            visits = visits.map(::position),
             note = if (isAway) {
                 text(R.string.today_nothing_asks_away)
             } else {
                 text(R.string.today_nothing_asks_quiet, date(span.until))
             },
-            barDescription = text(
-                R.string.today_bar_label,
-                format(span.from, R.string.today_format_day_month),
-                format(span.until, R.string.today_format_day_month),
-                dayNumber,
-                total,
-            ),
+            barDescription = if (visits.isEmpty()) {
+                text(R.string.today_bar_label, from, end, dayNumber, total)
+            } else {
+                text(R.string.today_bar_visits, from, end, dayNumber, total, plural(R.plurals.today_visits, visits.size))
+            },
         )
     }
 
@@ -190,17 +213,22 @@ internal class TodayUiBuilder(private val resources: Resources, language: String
                 pestRow(it, plural(R.plurals.today_clean_for, it.cleanTarget / 7))
             },
         )
-        add("planDone", text(R.string.today_plan_done), sections.planDoneNow.map { pestRow(it, scopeAndCount(it)) })
+        add("planDone", text(R.string.today_plan_done), sections.planDoneNow.map {
+            val plan = if (it.case.planName.isNullOrBlank()) null else PestText.doneWith(it.case, language)
+            pestRow(it, joined(plan, scopeAndCount(it)))
+        })
 
         add(
             "attention", text(R.string.today_needs_attention),
             sections.flaggedNow.map { item ->
                 val since = item.from?.let(::flagFrom) ?: daysAgo(item.attention.since.daysUntil(day))
+                val hand = (item.subject as? Plant)?.let { NeedsAHand.line(it, language) }
                 row(
                     key = item.subject.id,
                     name = item.name,
                     italic = item.subject is Plant && names.isBotanical(item.subject),
                     meta = joined(item.attention.reason, since),
+                    details = listOfNotNull(hand?.let { text(R.string.today_needs_hand, it) }),
                     thumb = thumb(item.subject, day),
                 )
             },
@@ -209,8 +237,9 @@ internal class TodayUiBuilder(private val resources: Resources, language: String
         add(
             "lookAgain", text(R.string.today_look_again),
             sections.lookAgainNow.map { item ->
-                val lasted = item.problem.startedOn.daysUntil(item.problem.closedOn ?: day).coerceAtLeast(0)
-                plantRow(item.plant, day, key = item.problem.id, meta = days(lasted))
+                val signs = ProblemText.signs(item.problem.knownSigns, language)
+                val lasted = ProblemText.daysLasted(item.problem, day)
+                plantRow(item.plant, day, key = item.problem.id, details = listOf(joined(signs, days(lasted))))
             },
         )
 
@@ -241,6 +270,19 @@ internal class TodayUiBuilder(private val resources: Resources, language: String
                 plantRow(it, day, meta = text(R.string.today_nothing_new, plural(R.plurals.today_weeks, weeks)))
             },
         )
+
+        if (!sections.isEasyDay && !sections.holding) {
+            add(
+                "flowers", text(R.string.today_flowers),
+                PollenMatches.forDay(data, day, language).map { match ->
+                    val stage = if (match.stage == FloweringStage.InFlower) R.string.today_in_flower else R.string.today_buds
+                    plantRow(
+                        match.plant, day, meta = text(stage),
+                        details = match.pollen.map { PollenText.todayLine(it, day, language) },
+                    )
+                },
+            )
+        }
 
         add(
             "dormant", text(R.string.today_gone_dormant),
@@ -350,6 +392,18 @@ internal class TodayUiBuilder(private val resources: Resources, language: String
                 listOf(row("stocktake", text(R.string.today_stocktake), Thumb(ThumbKind.Stocktake), meta = meta)),
             )
         }
+        if (!sections.isEasyDay && !sections.holding && data.settings.promisesOnToday == true) {
+            add(
+                "promises", PromiseRules.heading(language),
+                PromiseRules.rootedReservations(data, language).map { item ->
+                    val propagation = item.propagation
+                    row(
+                        propagation.id, names.propagation(propagation).text, thumb(propagation, day),
+                        details = listOf(PromiseRules.todayLine(item, language)),
+                    )
+                },
+            )
+        }
         return result
     }
 
@@ -387,15 +441,18 @@ internal class TodayUiBuilder(private val resources: Resources, language: String
         val day = sections.day
         val lead = sections.careNextRound?.let { nextRound(it, R.plurals.today_next_round_plants, day) }
         if (sections.careNow.isEmpty() && sections.careComing.isEmpty() && lead == null) return null
-        fun rows(groups: List<IntervalGroup>, coming: Boolean) = groups.flatMap { group ->
-            group.items.map { careRow(group, it, day, coming) }
+        fun groups(intervals: List<IntervalGroup>, coming: Boolean) = intervals.map { group ->
+            CareGroupUi(
+                key = "${group.kind}:${group.ownKindId}:${group.feedId}",
+                rows = group.items.map { careRow(group, it, day, coming) },
+            )
         }
         return SectionUi(
             "care", text(R.string.today_care),
             lead = lead,
-            rows = rows(sections.careNow, coming = false),
+            care = groups(sections.careNow, coming = false),
             comingHeading = text(R.string.today_coming_up).takeIf { sections.careComing.isNotEmpty() },
-            coming = rows(sections.careComing, coming = true),
+            careComing = groups(sections.careComing, coming = true),
         )
     }
 
@@ -450,7 +507,13 @@ internal class TodayUiBuilder(private val resources: Resources, language: String
             name = name.text,
             italic = name.italic,
             badge = stage(propagation.stage, propagation.type),
-            meta = joined(type(propagation.type), medium(propagation.medium), seen),
+            meta = joined(
+                text(
+                    R.string.today_batch, propagation.startedCount,
+                    type(propagation.type).lowercase(locale), medium(propagation.medium),
+                ),
+                seen,
+            ),
             thumb = Thumb(ThumbKind.Propagation, age(propagation, day)),
         )
     }
@@ -521,9 +584,10 @@ internal class TodayUiBuilder(private val resources: Resources, language: String
         key: String = plant.id,
         meta: String = "",
         thumb: Thumb = thumb(plant, day),
+        details: List<String> = emptyList(),
     ): RowUi {
         val name = names.plant(plant)
-        return row(key, name.text, thumb, italic = name.italic, meta = meta)
+        return row(key, name.text, thumb, italic = name.italic, meta = meta, details = details)
     }
 
     private fun row(
@@ -534,6 +598,7 @@ internal class TodayUiBuilder(private val resources: Resources, language: String
         badge: String? = null,
         alert: String? = null,
         meta: String = "",
+        details: List<String> = emptyList(),
     ) = RowUi(
         key = key,
         name = name,
@@ -542,7 +607,8 @@ internal class TodayUiBuilder(private val resources: Resources, language: String
         alertMeta = alert,
         meta = meta,
         thumb = thumb,
-        description = listOfNotNull(name, badge, alert, meta.ifEmpty { null }).joinToString(", "),
+        details = details,
+        description = (listOfNotNull(name, badge, alert, meta.ifEmpty { null }) + details).joinToString(", "),
     )
 
     private fun thumb(subject: Subject, day: LocalDate) = when (subject) {

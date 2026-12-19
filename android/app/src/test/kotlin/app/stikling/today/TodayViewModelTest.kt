@@ -2,12 +2,16 @@ package app.stikling.today
 
 import android.os.Looper
 import app.stikling.StiklingApplication
+import app.stikling.account.AccountState
 import app.stikling.today.TodayRecords.put
 import kotlin.time.Clock
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -47,6 +51,24 @@ class TodayViewModelTest {
 
         assertEquals("Thursday 17 December", ui.date)
         assertEquals("1 plant · 0 propagations going", ui.counts)
+    }
+
+    @Test
+    fun onlyAConfirmedSignOutShowsTheBackupReminder() {
+        runBlocking { app.records.open().put("plants", TodayRecords.monstera()) }
+        val account = MutableStateFlow<AccountState>(AccountState.Loading)
+        val viewModel = TodayViewModel(app, clock, account)
+        assertNull((viewModel.load() as TodayUi.Ready).backup)
+
+        fun backupAfter(state: AccountState): String? {
+            account.value = state
+            shadowOf(Looper.getMainLooper()).idle()
+            return (viewModel.state.value as TodayUi.Ready).backup
+        }
+
+        assertNotNull(backupAfter(AccountState.SignedOut))
+        assertNull(backupAfter(AccountState.SignedIn(null, null)))
+        assertNotNull(backupAfter(AccountState.SignedOut))
     }
 
     @Test

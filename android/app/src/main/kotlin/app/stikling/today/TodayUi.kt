@@ -22,6 +22,8 @@ sealed interface TodayUi {
         val date: String,
         /** "12 plants · 3 propagations going". */
         val counts: String,
+        val upcoming: String?,
+        val backup: String?,
         /** Set while a stretch of away or quiet time is on. Then [todo] is empty and [worthALook] null. */
         val away: AwayUi?,
         /** The welcome back panel on the day back, or null. */
@@ -45,6 +47,8 @@ data class AwayUi(
     val until: String,
     /** 0 to 1: how far through the stretch today is. */
     val progress: Float,
+    /** Sitter visits on the same scale as progress. */
+    val visits: List<Float>,
     /** One sentence under the bar. */
     val note: String,
     /** The bar's label for a screen reader, with the dates and the day. */
@@ -72,6 +76,8 @@ data class SectionUi(
     /** A "Coming up" subheading and its rows, under the rows due now. */
     val comingHeading: String? = null,
     val coming: List<RowUi> = emptyList(),
+    val care: List<CareGroupUi> = emptyList(),
+    val careComing: List<CareGroupUi> = emptyList(),
     /** A quiet line after the rows, like "Next round on Saturday: 4 plants". */
     val foot: String? = null,
     /** Shown in place of rows when there are none, like "Nothing else to check today". */
@@ -79,6 +85,17 @@ data class SectionUi(
     /** A button under the heading that starts a round, like "Start the round". */
     val action: SectionAction? = null,
 )
+
+/** Each kind of care has its own preview, both now and under Coming up. */
+@Immutable
+data class CareGroupUi(val key: String, val rows: List<RowUi>) {
+    fun shown(expanded: Boolean) = if (expanded) rows else rows.take(PREVIEW)
+    val hasMore get() = rows.size > PREVIEW
+
+    private companion object {
+        const val PREVIEW = 5
+    }
+}
 
 /** [primary] is the filled button for plants due now; the outlined one goes round early. */
 @Immutable
@@ -97,6 +114,8 @@ data class RowUi(
     val alertMeta: String? = null,
     /** The rest of the meta line. One line, truncated. */
     val meta: String = "",
+    /** Extra lines that need to wrap, such as the pollen available for one plant. */
+    val details: List<String> = emptyList(),
     val thumb: Thumb,
     /** The text a screen reader reads for the whole row, one sentence. */
     val description: String,
