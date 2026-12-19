@@ -1,0 +1,82 @@
+package app.stikling.core.propagations
+
+import app.stikling.core.goldenVectors
+import app.stikling.core.model.*
+import app.stikling.core.today.TodayStore
+import kotlin.test.*
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.*
+
+class PropagationListTest {
+    @Test
+    fun webListAndProfile() = runTest {
+        val cases = Json.parseToJsonElement(goldenVectors("propagation-list")).jsonObject.getValue("cases").jsonArray
+        assertTrue(cases.isNotEmpty())
+        for (case in cases) {
+            val input = case.jsonObject.getValue("input").jsonObject
+            val store = TodayStore(JsonObject(input + ("propagations" to input.getValue("batches"))))
+            val loader = PropagationLoader(store, store.space, TimeZone.UTC)
+            val list = loader.load(LocalDate.parse(input.getValue("today").jsonPrimitive.content), "en")
+            assertFalse("timeline" in store.reads)
+            val all = list.filter(Progress.All)
+            val first = all.first()
+            val history = loader.history(first)
+            fun ids(values: List<String>) = JsonArray(values.map(::JsonPrimitive))
+            val actual = buildJsonObject {
+                put("active", ids(list.filter(Progress.Active).map { it.id }))
+                put("finished", ids(list.filter(Progress.Finished).map { it.id }))
+                put("found", ids(list.filter(Progress.Active, input.getValue("search").jsonPrimitive.content).map { it.id }))
+                putJsonArray("all") {
+                    for (batch in all) addJsonObject {
+                        put("id", batch.id)
+                        put("displayName", batch.displayName)
+                        put("startedCount", batch.propagation.startedCount)
+                        put("remainingCount", batch.propagation.remainingCount)
+                        put("spareAvailable", batch.spareAvailable)
+                        put("days", batch.days)
+                        put("daysToRoot", batch.daysToRoot)
+                    }
+                }
+                put("photos", ids(first.photos.map { it.id }))
+                put("cover", first.cover?.id)
+                put("timeline", ids(history.entries.map { it.id }))
+            }
+            assertEquals(case.jsonObject["expected"], actual)
+        }
+    }
+
+    @Test
+    fun futureValuesDoNotLoseNotesOrBorrowAnotherSubjectsPhoto() = runTest {
+        val id = "abcdef00-1234-4567-89ab-000000000001"
+        val other = "abcdef00-1234-4567-89ab-000000000002"
+        val input = """
+            {
+              "propagations":[{"id":"$id","stage":"Future","type":"Bud","medium":"Mix","coverPhotoId":"$other",
+                "notes":"Keep me","unknown":{"n":2}},{"id":"$other","deletedAt":"2026-01-03T00:00:00Z"}],
+              "photos":[{"id":"$other","subjectId":"$id","subjectType":"Plant"}],
+              "timeline":[{"id":"$id","subjectId":"$id","subjectType":"Propagation","kind":"Future",
+                  "text":"First green","occurredAt":"2026-04-04T23:30:00Z"},
+                {"id":"$other","subjectId":"$other","subjectType":"Propagation","kind":"Note"}],
+              "propagationCareLogs":[{"id":"$id","propagationId":"$id","occurredOn":"2026-04-06","kind":"Mist"},
+                {"id":"$other","propagationId":"$id","occurredOn":"2026-04-07","deletedAt":"2026-04-08T00:00:00Z"}]
+            }
+        """
+        val store = TodayStore(Json.parseToJsonElement(input).jsonObject)
+        val loader = PropagationLoader(store, store.space, TimeZone.of("+02:00"))
+        val list = loader.load(LocalDate(2026, 4, 6), "da")
+        val row = list.filter(Progress.All).single()
+        assertNull(row.cover)
+        assertNull(row.stage)
+        assertNull(row.days)
+        assertEquals(PropagationType.Other, row.propagation.type)
+        assertEquals(GrowingMedium.Other, row.propagation.medium)
+        assertEquals("Keep me", row.notes)
+        assertTrue(list.filter(Progress.Active, "unrelated").isEmpty())
+        val history = loader.history(row)
+        assertEquals("First green", history.entries.single().text)
+        assertEquals(LocalDate(2026, 4, 5), history.entries.single().day)
+        assertNull(history.care.single().kind)
+    }
+}
