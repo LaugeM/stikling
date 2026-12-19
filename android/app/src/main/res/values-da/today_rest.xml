@@ -1,0 +1,15 @@
+<resources>
+    <string name="today_upcoming">Ude fra og med %1$s. Giv den der passer dem, et ark med hvad der skal tjekkes og hvornår.</string>
+    <string name="today_dots_key">Prikkerne er plantesitterens besøg</string>
+    <string name="today_bar_visits">%1$s til %2$s, i dag er dag %3$s af %4$s, %5$s</string>
+    <string name="today_needs_hand">kræver en ekstra hånd: %1$s</string>
+    <string name="today_flowers">I blomst, med pollen ved hånden</string>
+    <string name="today_buds">Knopper</string>
+    <string name="today_in_flower">I blomst</string>
+    <string name="today_batch">%1$s× %2$s · %3$s</string>
+    <string name="today_show_all">Vis alle %1$s</string>
+    <plurals name="today_visits">
+        <item quantity="one">%1$s besøg</item>
+        <item quantity="other">%1$s besøg</item>
+    </plurals>
+</resources>

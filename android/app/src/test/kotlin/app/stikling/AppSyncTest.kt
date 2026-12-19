@@ -226,6 +226,7 @@ class AppSyncTest {
         before = { if (it.endsWith("/me/settings")) HttpStatusCode.ServiceUnavailable else null }
         start()
         assertFalse(finished().settingsReady)
+        assertNull(cachedForReminder())
         val owner = active()
         val reminders = DailyReminders(store, owner.person, owner.space)
         assertTrue(runCatching { reminders.ensureTime(Clock.System.now()) }.isFailure)
@@ -233,6 +234,7 @@ class AppSyncTest {
         before = { null }
         refresh()
         state.first { it.settingsReady }
+        assertEquals(owner, cachedForReminder())
         assertFalse(finished().failed)
         reminders.ensureTime(Clock.System.now())
         assertEquals(JsonPrimitive("08:00:00"), store.list(owner.person, "settings").single().data["notifyAt"])
