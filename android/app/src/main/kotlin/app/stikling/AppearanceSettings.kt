@@ -25,10 +25,13 @@ import app.stikling.account.Account
 import app.stikling.account.AccountSession
 
 @Composable
-internal fun MorePage(account: AccountSession, onOpenSettings: () -> Unit) {
+internal fun MorePage(account: AccountSession, onOpenRooms: () -> Unit, onOpenSettings: () -> Unit) {
     SettingsPage {
         SettingsTitle(R.string.more)
         Account(account)
+        ListItem(modifier = Modifier.clickable(role = Role.Button, onClick = onOpenRooms)) {
+            Text(stringResource(R.string.rooms_title))
+        }
         ListItem(modifier = Modifier.clickable(role = Role.Button, onClick = onOpenSettings)) {
             Text(stringResource(R.string.settings))
         }

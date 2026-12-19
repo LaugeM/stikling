@@ -1,0 +1,1047 @@
+{
+  "description": "Room.List, Room.InUse and RoomService.GetPageAsync over a collection of places, plants and propagations.",
+  "cases": [
+    {
+      "name": "rooms with and without spots",
+      "input": {
+        "collection": {
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "name": "Living room",
+              "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-02T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "name": "Shelf",
+              "roomId": "abcdef00-1234-4567-89ab-000000000001",
+              "createdAt": "2026-10-03T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-03T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "name": "Windowsill",
+              "roomId": "abcdef00-1234-4567-89ab-000000000001",
+              "createdAt": "2026-10-04T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-04T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "name": "Bedroom",
+              "createdAt": "2026-10-05T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-05T12:00:00.1234567+00:00"
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "nickname": "Fern",
+              "placeId": "abcdef00-1234-4567-89ab-000000000001"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "nickname": "Fig",
+              "placeId": "abcdef00-1234-4567-89ab-000000000002"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "nickname": "Palm",
+              "placeId": "abcdef00-1234-4567-89ab-000000000004"
+            }
+          ],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "nickname": "Cutting one",
+              "placeId": "abcdef00-1234-4567-89ab-000000000003"
+            }
+          ]
+        },
+        "pages": [
+          "abcdef00-1234-4567-89ab-000000000001",
+          "abcdef00-1234-4567-89ab-000000000002"
+        ]
+      },
+      "expected": {
+        "list": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Bedroom",
+            "plants": 1,
+            "propagations": 0,
+            "allPlants": 1,
+            "allPropagations": 0,
+            "total": 1,
+            "leftOn": null,
+            "spots": []
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Living room",
+            "plants": 1,
+            "propagations": 0,
+            "allPlants": 2,
+            "allPropagations": 1,
+            "total": 3,
+            "leftOn": null,
+            "spots": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000002",
+                "name": "Shelf",
+                "place": "Living room / Shelf",
+                "plants": 1,
+                "propagations": 0,
+                "total": 1
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000003",
+                "name": "Windowsill",
+                "place": "Living room / Windowsill",
+                "plants": 0,
+                "propagations": 1,
+                "total": 1
+              }
+            ]
+          }
+        ],
+        "inUse": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "Bedroom",
+            "plants": 1,
+            "propagations": 0,
+            "allPlants": 1,
+            "allPropagations": 0,
+            "total": 1,
+            "leftOn": null,
+            "spots": []
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Living room",
+            "plants": 1,
+            "propagations": 0,
+            "allPlants": 2,
+            "allPropagations": 1,
+            "total": 3,
+            "leftOn": null,
+            "spots": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000002",
+                "name": "Shelf",
+                "place": "Living room / Shelf",
+                "plants": 1,
+                "propagations": 0,
+                "total": 1
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000003",
+                "name": "Windowsill",
+                "place": "Living room / Windowsill",
+                "plants": 0,
+                "propagations": 1,
+                "total": 1
+              }
+            ]
+          }
+        ],
+        "pages": [
+          {
+            "asked": "abcdef00-1234-4567-89ab-000000000001",
+            "gone": false,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Living room",
+            "roomId": null,
+            "roomIsOutdoors": false,
+            "spots": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000002",
+                "name": "Shelf",
+                "plants": 1,
+                "propagations": 0
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000003",
+                "name": "Windowsill",
+                "plants": 0,
+                "propagations": 1
+              }
+            ],
+            "plants": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000010",
+                "spotName": null
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000011",
+                "spotName": "Shelf"
+              }
+            ],
+            "propagations": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000020",
+                "spotName": "Windowsill"
+              }
+            ]
+          },
+          {
+            "asked": "abcdef00-1234-4567-89ab-000000000002",
+            "gone": false,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Living room / Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "roomIsOutdoors": false,
+            "spots": [],
+            "plants": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000011",
+                "spotName": null
+              }
+            ],
+            "propagations": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "an empty room and an empty spot",
+      "input": {
+        "collection": {
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "name": "Hall",
+              "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-02T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "name": "Empty room",
+              "createdAt": "2026-10-03T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-03T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000007",
+              "name": "Empty spot",
+              "roomId": "abcdef00-1234-4567-89ab-000000000006",
+              "createdAt": "2026-10-04T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-04T12:00:00.1234567+00:00"
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000013",
+              "nickname": "Fern",
+              "placeId": "abcdef00-1234-4567-89ab-000000000005"
+            }
+          ],
+          "propagations": []
+        },
+        "pages": [
+          "abcdef00-1234-4567-89ab-000000000006"
+        ]
+      },
+      "expected": {
+        "list": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "name": "Empty room",
+            "plants": 0,
+            "propagations": 0,
+            "allPlants": 0,
+            "allPropagations": 0,
+            "total": 0,
+            "leftOn": null,
+            "spots": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000007",
+                "name": "Empty spot",
+                "place": "Empty room / Empty spot",
+                "plants": 0,
+                "propagations": 0,
+                "total": 0
+              }
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "name": "Hall",
+            "plants": 1,
+            "propagations": 0,
+            "allPlants": 1,
+            "allPropagations": 0,
+            "total": 1,
+            "leftOn": null,
+            "spots": []
+          }
+        ],
+        "inUse": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "name": "Hall",
+            "plants": 1,
+            "propagations": 0,
+            "allPlants": 1,
+            "allPropagations": 0,
+            "total": 1,
+            "leftOn": null,
+            "spots": []
+          }
+        ],
+        "pages": [
+          {
+            "asked": "abcdef00-1234-4567-89ab-000000000006",
+            "gone": false,
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "name": "Empty room",
+            "roomId": null,
+            "roomIsOutdoors": false,
+            "spots": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000007",
+                "name": "Empty spot",
+                "plants": 0,
+                "propagations": 0
+              }
+            ],
+            "plants": [],
+            "propagations": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "a spot with an empty name",
+      "input": {
+        "collection": {
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000008",
+              "name": "Study",
+              "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-02T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000009",
+              "name": "",
+              "roomId": "abcdef00-1234-4567-89ab-000000000008",
+              "createdAt": "2026-10-03T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-03T12:00:00.1234567+00:00"
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000014",
+              "nickname": "Fern",
+              "placeId": "abcdef00-1234-4567-89ab-000000000009"
+            }
+          ],
+          "propagations": []
+        },
+        "pages": [
+          "abcdef00-1234-4567-89ab-000000000008",
+          "abcdef00-1234-4567-89ab-000000000009"
+        ]
+      },
+      "expected": {
+        "list": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "name": "Study",
+            "plants": 0,
+            "propagations": 0,
+            "allPlants": 1,
+            "allPropagations": 0,
+            "total": 1,
+            "leftOn": null,
+            "spots": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000009",
+                "name": "",
+                "place": "Study",
+                "plants": 1,
+                "propagations": 0,
+                "total": 1
+              }
+            ]
+          }
+        ],
+        "inUse": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "name": "Study",
+            "plants": 0,
+            "propagations": 0,
+            "allPlants": 1,
+            "allPropagations": 0,
+            "total": 1,
+            "leftOn": null,
+            "spots": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000009",
+                "name": "",
+                "place": "Study",
+                "plants": 1,
+                "propagations": 0,
+                "total": 1
+              }
+            ]
+          }
+        ],
+        "pages": [
+          {
+            "asked": "abcdef00-1234-4567-89ab-000000000008",
+            "gone": false,
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "name": "Study",
+            "roomId": null,
+            "roomIsOutdoors": false,
+            "spots": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000009",
+                "name": "",
+                "plants": 1,
+                "propagations": 0
+              }
+            ],
+            "plants": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000014",
+                "spotName": ""
+              }
+            ],
+            "propagations": []
+          },
+          {
+            "asked": "abcdef00-1234-4567-89ab-000000000009",
+            "gone": false,
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "name": "Study",
+            "roomId": "abcdef00-1234-4567-89ab-000000000008",
+            "roomIsOutdoors": false,
+            "spots": [],
+            "plants": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000014",
+                "spotName": null
+              }
+            ],
+            "propagations": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "a place merged into another",
+      "input": {
+        "collection": {
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000015",
+              "name": "Kitchen",
+              "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-02T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000016",
+              "name": "Old kitchen",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000015",
+              "createdAt": "2026-10-03T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-03T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000017",
+              "name": "Counter",
+              "roomId": "abcdef00-1234-4567-89ab-000000000016",
+              "createdAt": "2026-10-04T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-04T12:00:00.1234567+00:00"
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000018",
+              "nickname": "Herb",
+              "placeId": "abcdef00-1234-4567-89ab-000000000016"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000019",
+              "nickname": "Basil",
+              "placeId": "abcdef00-1234-4567-89ab-000000000017"
+            }
+          ],
+          "propagations": []
+        },
+        "pages": [
+          "abcdef00-1234-4567-89ab-000000000016",
+          "abcdef00-1234-4567-89ab-000000000015"
+        ]
+      },
+      "expected": {
+        "list": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000015",
+            "name": "Kitchen",
+            "plants": 1,
+            "propagations": 0,
+            "allPlants": 2,
+            "allPropagations": 0,
+            "total": 2,
+            "leftOn": null,
+            "spots": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000017",
+                "name": "Counter",
+                "place": "Kitchen / Counter",
+                "plants": 1,
+                "propagations": 0,
+                "total": 1
+              }
+            ]
+          }
+        ],
+        "inUse": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000015",
+            "name": "Kitchen",
+            "plants": 1,
+            "propagations": 0,
+            "allPlants": 2,
+            "allPropagations": 0,
+            "total": 2,
+            "leftOn": null,
+            "spots": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000017",
+                "name": "Counter",
+                "place": "Kitchen / Counter",
+                "plants": 1,
+                "propagations": 0,
+                "total": 1
+              }
+            ]
+          }
+        ],
+        "pages": [
+          {
+            "asked": "abcdef00-1234-4567-89ab-000000000016",
+            "gone": false,
+            "id": "abcdef00-1234-4567-89ab-000000000015",
+            "name": "Kitchen",
+            "roomId": null,
+            "roomIsOutdoors": false,
+            "spots": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000017",
+                "name": "Counter",
+                "plants": 1,
+                "propagations": 0
+              }
+            ],
+            "plants": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000018",
+                "spotName": null
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000019",
+                "spotName": "Counter"
+              }
+            ],
+            "propagations": []
+          },
+          {
+            "asked": "abcdef00-1234-4567-89ab-000000000015",
+            "gone": false,
+            "id": "abcdef00-1234-4567-89ab-000000000015",
+            "name": "Kitchen",
+            "roomId": null,
+            "roomIsOutdoors": false,
+            "spots": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000017",
+                "name": "Counter",
+                "plants": 1,
+                "propagations": 0
+              }
+            ],
+            "plants": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000018",
+                "spotName": null
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000019",
+                "spotName": "Counter"
+              }
+            ],
+            "propagations": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "a room left behind in a move",
+      "input": {
+        "collection": {
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "name": "Old flat",
+              "leftOn": "2026-10-01",
+              "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-02T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "name": "Box room",
+              "roomId": "abcdef00-1234-4567-89ab-000000000021",
+              "leftOn": "2026-10-01",
+              "createdAt": "2026-10-03T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-03T12:00:00.1234567+00:00"
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000023",
+              "nickname": "Fern",
+              "placeId": "abcdef00-1234-4567-89ab-000000000021"
+            }
+          ],
+          "propagations": []
+        },
+        "pages": [
+          "abcdef00-1234-4567-89ab-000000000021"
+        ]
+      },
+      "expected": {
+        "list": [],
+        "inUse": [],
+        "pages": [
+          {
+            "asked": "abcdef00-1234-4567-89ab-000000000021",
+            "gone": false,
+            "id": "abcdef00-1234-4567-89ab-000000000021",
+            "name": "Old flat",
+            "roomId": null,
+            "roomIsOutdoors": false,
+            "spots": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000022",
+                "name": "Box room",
+                "plants": 0,
+                "propagations": 0
+              }
+            ],
+            "plants": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000023",
+                "spotName": null
+              }
+            ],
+            "propagations": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "a spot whose room was deleted",
+      "input": {
+        "collection": {
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000024",
+              "name": "Gone room",
+              "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000025",
+              "name": "Orphan spot",
+              "roomId": "abcdef00-1234-4567-89ab-000000000024",
+              "createdAt": "2026-10-03T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-03T12:00:00.1234567+00:00"
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000026",
+              "nickname": "Fern",
+              "placeId": "abcdef00-1234-4567-89ab-000000000025"
+            }
+          ],
+          "propagations": []
+        },
+        "pages": [
+          "abcdef00-1234-4567-89ab-000000000025",
+          "abcdef00-1234-4567-89ab-000000000024"
+        ]
+      },
+      "expected": {
+        "list": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000025",
+            "name": "Orphan spot",
+            "plants": 1,
+            "propagations": 0,
+            "allPlants": 1,
+            "allPropagations": 0,
+            "total": 1,
+            "leftOn": null,
+            "spots": []
+          }
+        ],
+        "inUse": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000025",
+            "name": "Orphan spot",
+            "plants": 1,
+            "propagations": 0,
+            "allPlants": 1,
+            "allPropagations": 0,
+            "total": 1,
+            "leftOn": null,
+            "spots": []
+          }
+        ],
+        "pages": [
+          {
+            "asked": "abcdef00-1234-4567-89ab-000000000025",
+            "gone": false,
+            "id": "abcdef00-1234-4567-89ab-000000000025",
+            "name": "Orphan spot",
+            "roomId": null,
+            "roomIsOutdoors": false,
+            "spots": [],
+            "plants": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000026",
+                "spotName": null
+              }
+            ],
+            "propagations": []
+          },
+          {
+            "asked": "abcdef00-1234-4567-89ab-000000000024",
+            "gone": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "what is counted and what is not",
+      "input": {
+        "collection": {
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000027",
+              "name": "Sun room",
+              "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-02T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000028",
+              "name": "Bench",
+              "roomId": "abcdef00-1234-4567-89ab-000000000027",
+              "createdAt": "2026-10-03T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-03T12:00:00.1234567+00:00"
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000029",
+              "nickname": "Active fern",
+              "placeId": "abcdef00-1234-4567-89ab-000000000027"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "nickname": "Deleted fig",
+              "placeId": "abcdef00-1234-4567-89ab-000000000027",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "nickname": "Elsewhere palm",
+              "placeId": "abcdef00-1234-4567-89ab-000000000027",
+              "livesElsewhere": true
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000032",
+              "nickname": "Sold ivy",
+              "placeId": "abcdef00-1234-4567-89ab-000000000027",
+              "status": "Sold"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000033",
+              "nickname": "Spot fern",
+              "placeId": "abcdef00-1234-4567-89ab-000000000028"
+            }
+          ],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000034",
+              "nickname": "Active cutting",
+              "placeId": "abcdef00-1234-4567-89ab-000000000027"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000035",
+              "nickname": "Finished cutting",
+              "placeId": "abcdef00-1234-4567-89ab-000000000027",
+              "stage": "Done"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000036",
+              "nickname": "Deleted cutting",
+              "placeId": "abcdef00-1234-4567-89ab-000000000027",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ]
+        },
+        "pages": [
+          "abcdef00-1234-4567-89ab-000000000027",
+          "abcdef00-1234-4567-89ab-000000000028"
+        ]
+      },
+      "expected": {
+        "list": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000027",
+            "name": "Sun room",
+            "plants": 2,
+            "propagations": 2,
+            "allPlants": 3,
+            "allPropagations": 2,
+            "total": 5,
+            "leftOn": null,
+            "spots": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000028",
+                "name": "Bench",
+                "place": "Sun room / Bench",
+                "plants": 1,
+                "propagations": 0,
+                "total": 1
+              }
+            ]
+          }
+        ],
+        "inUse": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000027",
+            "name": "Sun room",
+            "plants": 2,
+            "propagations": 2,
+            "allPlants": 3,
+            "allPropagations": 2,
+            "total": 5,
+            "leftOn": null,
+            "spots": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000028",
+                "name": "Bench",
+                "place": "Sun room / Bench",
+                "plants": 1,
+                "propagations": 0,
+                "total": 1
+              }
+            ]
+          }
+        ],
+        "pages": [
+          {
+            "asked": "abcdef00-1234-4567-89ab-000000000027",
+            "gone": false,
+            "id": "abcdef00-1234-4567-89ab-000000000027",
+            "name": "Sun room",
+            "roomId": null,
+            "roomIsOutdoors": false,
+            "spots": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000028",
+                "name": "Bench",
+                "plants": 1,
+                "propagations": 0
+              }
+            ],
+            "plants": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000029",
+                "spotName": null
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000033",
+                "spotName": "Bench"
+              }
+            ],
+            "propagations": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000034",
+                "spotName": null
+              }
+            ]
+          },
+          {
+            "asked": "abcdef00-1234-4567-89ab-000000000028",
+            "gone": false,
+            "id": "abcdef00-1234-4567-89ab-000000000028",
+            "name": "Sun room / Bench",
+            "roomId": "abcdef00-1234-4567-89ab-000000000027",
+            "roomIsOutdoors": false,
+            "spots": [],
+            "plants": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000033",
+                "spotName": null
+              }
+            ],
+            "propagations": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "names that sort differently by case",
+      "input": {
+        "collection": {
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000037",
+              "name": "apple room",
+              "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-02T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000038",
+              "name": "Banana room",
+              "createdAt": "2026-10-03T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-03T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000039",
+              "name": "cherry",
+              "roomId": "abcdef00-1234-4567-89ab-000000000037",
+              "createdAt": "2026-10-04T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-04T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000040",
+              "name": "Date shelf",
+              "roomId": "abcdef00-1234-4567-89ab-000000000037",
+              "createdAt": "2026-10-05T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-05T12:00:00.1234567+00:00"
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000041",
+              "nickname": "Fig",
+              "placeId": "abcdef00-1234-4567-89ab-000000000037"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000042",
+              "nickname": "apple",
+              "placeId": "abcdef00-1234-4567-89ab-000000000037"
+            }
+          ],
+          "propagations": []
+        },
+        "pages": [
+          "abcdef00-1234-4567-89ab-000000000037"
+        ]
+      },
+      "expected": {
+        "list": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000037",
+            "name": "apple room",
+            "plants": 2,
+            "propagations": 0,
+            "allPlants": 2,
+            "allPropagations": 0,
+            "total": 2,
+            "leftOn": null,
+            "spots": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000039",
+                "name": "cherry",
+                "place": "apple room / cherry",
+                "plants": 0,
+                "propagations": 0,
+                "total": 0
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000040",
+                "name": "Date shelf",
+                "place": "apple room / Date shelf",
+                "plants": 0,
+                "propagations": 0,
+                "total": 0
+              }
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000038",
+            "name": "Banana room",
+            "plants": 0,
+            "propagations": 0,
+            "allPlants": 0,
+            "allPropagations": 0,
+            "total": 0,
+            "leftOn": null,
+            "spots": []
+          }
+        ],
+        "inUse": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000037",
+            "name": "apple room",
+            "plants": 2,
+            "propagations": 0,
+            "allPlants": 2,
+            "allPropagations": 0,
+            "total": 2,
+            "leftOn": null,
+            "spots": []
+          }
+        ],
+        "pages": [
+          {
+            "asked": "abcdef00-1234-4567-89ab-000000000037",
+            "gone": false,
+            "id": "abcdef00-1234-4567-89ab-000000000037",
+            "name": "apple room",
+            "roomId": null,
+            "roomIsOutdoors": false,
+            "spots": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000039",
+                "name": "cherry",
+                "plants": 0,
+                "propagations": 0
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000040",
+                "name": "Date shelf",
+                "plants": 0,
+                "propagations": 0
+              }
+            ],
+            "plants": [
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000042",
+                "spotName": null
+              },
+              {
+                "id": "abcdef00-1234-4567-89ab-000000000041",
+                "spotName": null
+              }
+            ],
+            "propagations": []
+          }
+        ]
+      }
+    }
+  ]
+}

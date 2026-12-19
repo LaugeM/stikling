@@ -1,0 +1,18 @@
+<resources>
+    <!-- Rum og pladser, skrivebeskyttet. Ordlyden følger webappens Layout.da.resx, Shared.da.resx og Common.da.resx. -->
+    <string name="rooms_title">Rum</string>
+    <string name="rooms_empty">Ingen rum endnu.</string>
+    <string name="rooms_empty_place">tom</string>
+    <plurals name="rooms_plants">
+        <item quantity="one">%1$d plante</item>
+        <item quantity="other">%1$d planter</item>
+    </plurals>
+    <plurals name="rooms_propagations">
+        <item quantity="one">%1$d stikling</item>
+        <item quantity="other">%1$d stiklinger</item>
+    </plurals>
+    <string name="rooms_plants_and_propagations">%1$s, %2$s</string>
+    <string name="rooms_gone">Det her rum eller den her plads findes ikke længere.</string>
+    <string name="rooms_failed">Rum kunne ikke læses. Det du har gemt, er stadig på enheden.</string>
+    <string name="rooms_try_again">Prøv igen</string>
+</resources>

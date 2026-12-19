@@ -63,6 +63,7 @@ import app.stikling.round.RoundRequest
 import app.stikling.round.RoundScreen
 import app.stikling.round.RoundViewModel
 import app.stikling.reminders.ReminderNotification
+import app.stikling.rooms.RoomsScreen
 import app.stikling.today.TodayScreen
 import app.stikling.today.TodayUi
 import app.stikling.today.TodayViewModel
@@ -174,15 +175,21 @@ private fun StiklingApp(
     notificationSettings: @Composable () -> Unit = {},
 ) {
     var current by rememberSaveable { mutableStateOf(Tab.Today) }
+    var roomsOpen by rememberSaveable { mutableStateOf(false) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(openToday) {
         if (openToday > 0) {
+            roomsOpen = false
             settingsOpen = false
             current = Tab.Today
         }
     }
     BackHandler(enabled = current != Tab.Today) {
-        if (settingsOpen) settingsOpen = false else current = Tab.Today
+        when {
+            roomsOpen -> roomsOpen = false
+            settingsOpen -> settingsOpen = false
+            else -> current = Tab.Today
+        }
     }
     Scaffold(
         topBar = {
@@ -209,6 +216,7 @@ private fun StiklingApp(
         },
         bottomBar = {
             BottomNavigation(current) {
+                roomsOpen = false
                 settingsOpen = false
                 current = it
             }
@@ -223,6 +231,7 @@ private fun StiklingApp(
                 when {
                     current == Tab.Today -> TodayScreen(todayState, onStartRound)
                     current != Tab.More -> EmptyPage(current)
+                    roomsOpen -> RoomsScreen(onBack = { roomsOpen = false })
                     settingsOpen -> AppearanceSettings(
                         systemColours,
                         systemColoursAvailable,
@@ -230,7 +239,11 @@ private fun StiklingApp(
                         onBack = { settingsOpen = false },
                         notifications = notificationSettings,
                     )
-                    else -> MorePage(account, onOpenSettings = { settingsOpen = true })
+                    else -> MorePage(
+                        account,
+                        onOpenRooms = { roomsOpen = true },
+                        onOpenSettings = { settingsOpen = true },
+                    )
                 }
             }
         }
