@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -30,9 +31,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -90,6 +93,7 @@ private fun metaStyle() = MaterialTheme.typography.bodySmall.copy(
 /** The Today tab. It only lays out what [TodayUi] already worked out. */
 @Composable
 fun TodayScreen(state: TodayUi, onStartRound: (RoundRequest) -> Unit, modifier: Modifier = Modifier) {
+    val expanded = remember(state) { mutableStateMapOf<String, Boolean>() }
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
             Modifier.widthIn(max = PageWidth).fillMaxWidth(),
@@ -118,21 +122,38 @@ fun TodayScreen(state: TodayUi, onStartRound: (RoundRequest) -> Unit, modifier: 
                         )
                     }
                 }
-                is TodayUi.Ready -> ready(state, onStartRound)
+                is TodayUi.Ready -> ready(state, onStartRound, expanded)
             }
         }
     }
 }
 
-private fun LazyListScope.ready(state: TodayUi.Ready, onStartRound: (RoundRequest) -> Unit) {
+private fun LazyListScope.ready(
+    state: TodayUi.Ready,
+    onStartRound: (RoundRequest) -> Unit,
+    expanded: MutableMap<String, Boolean>,
+) {
     item(key = "heading") { Heading(state.date) }
     item(key = "counts") {
         Text(state.counts, Modifier.padding(top = 4.dp, bottom = 20.dp), style = metaStyle())
     }
+    state.upcoming?.let { item(key = "upcoming") { Reminder(it) } }
     state.away?.let { away -> item(key = "away") { AwayBlock(away) } }
     state.back?.let { back -> item(key = "back") { BackPanel(back) } }
-    for (section in state.todo) section(section, onStartRound)
-    state.worthALook?.let { section(it, onStartRound) }
+    state.backup?.let { item(key = "backup") { Reminder(it) } }
+    for (section in state.todo) section(section, onStartRound, expanded)
+    state.worthALook?.let { section(it, onStartRound, expanded) }
+}
+
+@Composable
+private fun Reminder(message: String) {
+    Text(
+        message,
+        Modifier.fillMaxWidth().padding(bottom = 16.dp)
+            .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(12.dp)).padding(12.dp),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onPrimaryContainer,
+    )
 }
 
 @Composable
@@ -154,7 +175,26 @@ private fun Heading(date: String?) {
     }
 }
 
-private fun LazyListScope.section(section: SectionUi, onStartRound: (RoundRequest) -> Unit) {
+private fun LazyListScope.section(
+    section: SectionUi,
+    onStartRound: (RoundRequest) -> Unit,
+    expanded: MutableMap<String, Boolean>,
+) {
+    fun careGroups(prefix: String, groups: List<CareGroupUi>) {
+        for (group in groups) {
+            val key = "$prefix:${group.key}"
+            val showAll = expanded[key] == true
+            rows(key, group.shown(showAll), onStartRound)
+            if (group.hasMore && !showAll) {
+                item(key = "$key:more") {
+                    TextButton(onClick = { expanded[key] = true }, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.today_show_all, group.rows.size))
+                    }
+                }
+            }
+        }
+    }
+
     item(key = "${section.key}:head") {
         Column(Modifier.padding(bottom = 8.dp)) {
             // The photo round and the stocktake are one row each with no heading of their own.
@@ -170,6 +210,7 @@ private fun LazyListScope.section(section: SectionUi, onStartRound: (RoundReques
         }
     }
     rows(section.key, section.rows, onStartRound)
+    careGroups(section.key, section.care)
     if (section.rows.isEmpty() && section.empty != null) {
         item(key = "${section.key}:empty") {
             Text(
@@ -179,7 +220,7 @@ private fun LazyListScope.section(section: SectionUi, onStartRound: (RoundReques
             )
         }
     }
-    if (section.coming.isNotEmpty() && section.comingHeading != null) {
+    if (section.comingHeading != null) {
         item(key = "${section.key}:coming") {
             Text(
                 section.comingHeading.uppercase(),
@@ -188,6 +229,7 @@ private fun LazyListScope.section(section: SectionUi, onStartRound: (RoundReques
             )
         }
         rows("${section.key}:coming", section.coming, onStartRound)
+        careGroups("${section.key}:coming", section.careComing)
     }
     section.foot?.let { foot ->
         item(key = "${section.key}:foot") { Text(foot, Modifier.padding(top = 2.dp), style = metaStyle()) }
@@ -276,6 +318,7 @@ private fun RowText(row: RowUi, modifier: Modifier = Modifier) {
                 }
             }
         }
+        row.details.forEach { Text(it, style = metaStyle()) }
     }
 }
 
@@ -378,6 +421,9 @@ private fun AwayBlock(away: AwayUi) {
             Text(away.from, Modifier.weight(1f), style = metaStyle())
             Text(away.until, style = metaStyle().copy(color = colors.onSurface, fontWeight = FontWeight.SemiBold))
         }
+        if (away.visits.isNotEmpty()) {
+            Text(stringResource(R.string.today_dots_key), Modifier.align(Alignment.CenterHorizontally), style = metaStyle())
+        }
         Text(
             away.note,
             Modifier.padding(top = 14.dp, bottom = 16.dp),
@@ -402,6 +448,13 @@ private fun AwayBar(away: AwayUi, modifier: Modifier = Modifier) {
     ) {
         Box(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(50)).background(colors.primaryContainer)) {
             Box(Modifier.fillMaxWidth(progress).height(10.dp).background(colors.primary))
+        }
+        for (visit in away.visits) {
+            val center = with(density) { (width * visit).toDp() }
+            Box(
+                Modifier.offset(x = center - 5.dp).size(10.dp)
+                    .background(colors.surface, CircleShape).border(2.dp, colors.primary, CircleShape),
+            )
         }
         val x = with(density) { (width * progress).toDp() } - 1.dp
         Box(Modifier.offset(x = x).width(2.dp).height(18.dp).background(colors.onBackground))
