@@ -1,5 +1,9 @@
 package app.stikling.round
 
+import app.stikling.ActiveRecords
+import app.stikling.account.Login
+import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.Membership
 import app.stikling.core.care.WateringMode
 import app.stikling.core.storage.JsonEdit
 import app.stikling.core.storage.MainSpaces
@@ -74,6 +78,29 @@ class RoundSessionTest {
     private suspend fun rawKind(kind: String) = store.list(space, kind).map { it.data }
 
     private fun ids(session: RoundSession) = session.snapshot.cards.map { it.subject.id }
+
+    @Test
+    fun aRoundWritesAsTheCurrentEditorAndStopsAfterSignOut() = runBlocking {
+        val active = ActiveRecords(Login(null), id(98), Membership(id(99), "Home", CollectionRole.Editor))
+        rooms()
+        plant(1, "Alpha", kitchen)
+        for (kind in listOf("plants", "places", "careLogs")) {
+            store.saveLocal(store.list(space, kind).map { RawRecord.read(active.space, kind, it.json) })
+        }
+        var current = true
+        var saves = 0
+        val round = RoundSession(store, RoundRequest.Room(id(kitchen)), clock, zone, "en",
+            active = active, isCurrent = { current }, saved = { saves++ })
+        round.load()
+        round.reading(4)
+        assertEquals(JsonPrimitive(id(98)), store.list(active.space, "careLogs").single {
+            it.data["moisture"] == JsonPrimitive(4)
+        }.data["createdBy"])
+        current = false
+        round.reading(5)
+        assertEquals(1, saves)
+        assertEquals(5, store.list(space, "careLogs").size)
+    }
 
     @Test
     fun theDueRoundGoesRoomByRoomInTheWebsOrder() = runBlocking {

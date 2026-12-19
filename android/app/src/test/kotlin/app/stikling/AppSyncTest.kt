@@ -1,0 +1,256 @@
+package app.stikling
+
+import app.stikling.account.AccountSession
+import app.stikling.account.Accounts
+import app.stikling.account.FakeAuthServer
+import app.stikling.account.FakeTokenStore
+import app.stikling.account.StoredAccount
+import app.stikling.account.TokenGrant
+import app.stikling.core.storage.MainSpaces
+import app.stikling.core.sync.CollectionDirectory
+import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.Membership
+import app.stikling.storage.contract.MemoryMediaStore
+import app.stikling.storage.contract.MemoryRecordStore
+import app.stikling.today.TodayRecords.id
+import app.stikling.today.TodayRecords.record
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
+import java.io.IOException
+import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.time.Clock
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class AppSyncTest {
+    private val person = id(1)
+    private val other = id(2)
+    private val home = id(3)
+    private val shared = id(4)
+    private val own = collectionSpace(person, home)
+    private val raw = """{"id":"${id(7)}","unknown":{"keep":true}}"""
+    private val store = MemoryRecordStore()
+    private val media = MemoryMediaStore(Clock.System::now)
+    private val tokens = FakeTokenStore(StoredAccount("first", Long.MAX_VALUE, "refresh", null, null))
+    private val auth = FakeAuthServer().apply {
+        onRefresh = { TokenGrant("fresh", Long.MAX_VALUE, "rotated", null) }
+        onExchange = { TokenGrant("second", Long.MAX_VALUE, "new", null) }
+    }
+    private val session = AccountSession(tokens, auth)
+    private val view = MutableStateFlow(CollectionView())
+    private val requests = CopyOnWriteArrayList<String>()
+    private val last = mutableMapOf<String, Long>()
+    private var alarms = 0
+    private var before: suspend (String) -> HttpStatusCode? = { null }
+    private val client = HttpClient(MockEngine { request ->
+        val token = request.headers[HttpHeaders.Authorization]!!.removePrefix("Bearer ")
+        val path = request.url.encodedPath
+        val call = "$token ${request.method.value} $path"
+        requests.add(call)
+        val error = before(call)
+        val who = if (token == "second") other else person
+        when {
+            error != null -> respond("", error)
+            path == "/me" -> respond("""{"personId":"$who","collections":[
+                {"id":"$shared","name":"Work","role":"viewer"},
+                {"id":"$home","name":"Home","role":"editor","isOwner":true}]}""")
+            path == "/me/settings" -> respond("", HttpStatusCode.NoContent)
+            path.endsWith("/records") && request.method == HttpMethod.Get ->
+                respond("""{"records":[],"next":1,"more":false}""")
+            path.endsWith("/records") -> respond("""{"newer":[],"refused":[]}""")
+            path.endsWith("/files/stored") -> respond("""{"files":[]}""")
+            else -> respond("")
+        }
+    })
+
+    private fun exercise(block: suspend AppSync.() -> Unit) = runBlocking {
+        withTimeout(15_000) {
+            val sync = AppSync(
+                this, session, { store }, { media }, { Accounts.api(session, it, client) }, view,
+                last::get, { key, time -> last[key] = time }, {}, { alarms++ },
+            )
+            try {
+                sync.block()
+            } finally {
+                coroutineContext.cancelChildren()
+                client.close()
+            }
+        }
+    }
+
+    private suspend fun AppSync.finished() = state.first { !it.running && (it.failed || it.lastSuccess != null) }
+
+    @Test
+    fun alarmOnlyStartupWithAnOlderSignInDoesNotWaitForSync() = exercise {
+        assertNull(cachedActive())
+        assertTrue(requests.isEmpty())
+    }
+
+    @Test
+    fun alarmOnlyStartupWithoutMembershipsDoesNotOpenSignedOutRecords() = exercise {
+        tokens.saved = tokens.saved!!.copy(personId = person)
+        assertNull(cachedActive())
+        assertTrue(requests.isEmpty())
+    }
+
+    @Test
+    fun alarmOnlyStartupUsesTheCachedCollectionWithoutNetworkAccess() = exercise {
+        tokens.saved = tokens.saved!!.copy(personId = person)
+        store.saveDirectory(CollectionDirectory(person, listOf(Membership(home, "Home", CollectionRole.Editor))))
+        assertEquals(own, cachedActive()?.space)
+        assertTrue(requests.isEmpty())
+    }
+
+    @Test
+    fun startupSyncsEveryMembershipAndKeepsUnrelatedDataSeparate() = exercise {
+        store.saveLocal(listOf(record("plants", raw)))
+        store.saveLocal(listOf(record("plants", raw, collectionSpace(other, home))))
+        media.putFile(MainSpaces.collection, id(7), byteArrayOf(1))
+        start()
+        val result = finished()
+        assertFalse(result.failed)
+        assertEquals(own, view.value.space)
+        assertEquals(person, tokens.saved?.personId)
+        assertEquals(0, result.pending)
+        assertEquals(last[person], result.lastSuccess)
+        assertTrue(requests.contains("first GET /collections/$shared/records"))
+        assertTrue(requests.contains("first GET /collections/$home/records"))
+        assertTrue(requests.none { "POST" in it || "PUT" in it })
+        assertEquals(raw, store.list(MainSpaces.collection, "plants").single().json)
+        assertEquals(1, media.fileUploads(MainSpaces.collection, null, 10).size)
+        assertTrue(alarms > 0)
+    }
+
+    @Test
+    fun offlineStartupUsesSavedMembershipAndCountsRecordsAndMedia() = exercise {
+        tokens.saved = tokens.saved!!.copy(personId = person)
+        last[person] = 123L
+        store.saveDirectory(CollectionDirectory(person, listOf(Membership(home, "Home", CollectionRole.Helper))))
+        store.saveLocal(listOf(record("plants", raw, own)))
+        media.putPhoto(own, id(8), byteArrayOf(1), null, true)
+        media.putFile(own, id(9), byteArrayOf(2))
+        before = { throw IOException() }
+        start()
+        val failed = state.first { it.failed }
+        assertEquals(123L, failed.lastSuccess)
+        assertEquals(3, failed.pending)
+        assertTrue(failed.unreachable)
+        assertFalse(failed.active!!.canRound)
+        assertEquals(own, view.value.space)
+        assertEquals("refresh", tokens.saved?.refreshToken)
+    }
+
+    private suspend fun queueFile() {
+        store.saveLocal(listOf(record("files", raw, own)))
+        media.putFile(own, id(7), byteArrayOf(2))
+    }
+
+    @Test
+    fun partialFailuresKeepLastSuccessUntilRetry() = exercise {
+        last[person] = 123L
+        queueFile()
+        before = { if (it.endsWith("/files/stored")) HttpStatusCode.ServiceUnavailable else null }
+        start()
+        val failed = state.first { it.failed }
+        assertEquals(123L, failed.lastSuccess)
+        assertEquals(1, failed.pending)
+        assertFalse(failed.unreachable)
+        before = { if (it.contains(shared)) HttpStatusCode.Forbidden else null }
+        refresh()
+        state.first { it.running }
+        assertEquals(0, state.first { it.failed }.pending)
+        assertEquals(123L, last[person])
+        before = { null }
+        refresh()
+        state.first { !it.running && !it.failed }
+        assertTrue(last[person]!! > 123L)
+        assertTrue(requests.contains("first PUT /collections/$home/files/${id(7)}"))
+    }
+
+    @Test
+    fun settings401RetriesTheRequestAndKeepsTheRotatedSignIn() = exercise {
+        before = { if (it == "first GET /me/settings") HttpStatusCode.Unauthorized else null }
+        start()
+        assertFalse(finished().failed)
+        assertEquals(listOf("refresh"), auth.refreshed)
+        assertEquals("rotated", tokens.saved?.refreshToken)
+        assertEquals(person, tokens.saved?.personId)
+        assertTrue(requests.contains("fresh GET /me/settings"))
+        assertTrue(requests.contains("fresh GET /collections/$home/records"))
+    }
+
+    @Test
+    fun media401RefreshesOnceThenSignsOut() = exercise {
+        queueFile()
+        before = { if (it.endsWith("/files/stored")) HttpStatusCode.Unauthorized else null }
+        start()
+        state.first { it.signedIn }
+        state.first { !it.signedIn }
+        assertEquals(listOf("refresh"), auth.refreshed)
+        assertEquals(2, requests.count { it.endsWith("/files/stored") })
+        assertNull(tokens.saved)
+        assertEquals(MainSpaces.collection, view.value.space)
+        assertEquals(1, media.fileUploads(own, null, 10).size)
+    }
+
+    @Test
+    fun newLoginCancelsOldPullAndNeverSendsItsPendingEdits() = exercise {
+        val pulling = CompletableDeferred<Unit>()
+        before = {
+            if (it == "first GET /collections/$home/records") {
+                pulling.complete(Unit)
+                CompletableDeferred<Unit>().await()
+            }
+            null
+        }
+        start()
+        pulling.await()
+        val original = active()
+        store.saveLocal(listOf(record("plants", raw, own)))
+        localWrite(original)
+        session.signOut()
+        assertEquals(MainSpaces.collection, view.value.space)
+        session.finishSignIn(null)
+        assertEquals(other, finished().active?.personId)
+        assertEquals(collectionSpace(other, home), view.value.space)
+        assertTrue(requests.none { "POST" in it })
+        assertTrue(store.list(view.value.space, "plants").isEmpty())
+        assertEquals(1, store.pending(own, setOf("plants"), 10, null).size)
+        assertTrue(runCatching { session.accessToken(original.login) }.isFailure)
+    }
+
+    @Test
+    fun writesDuringSyncAreDebouncedWithoutCancellingIt() = exercise {
+        val pulling = CompletableDeferred<Unit>()
+        val resume = CompletableDeferred<Unit>()
+        before = {
+            if (it.endsWith("/$home/records")) {
+                pulling.complete(Unit)
+                resume.await()
+            }
+            null
+        }
+        start()
+        pulling.await()
+        repeat(3) { localWrite(active()) }
+        delay(1_100)
+        assertEquals(1, requests.count { it.endsWith("/me") })
+        resume.complete(Unit)
+        state.first { !it.running && requests.count { call -> call.endsWith("/me") } == 2 }
+        assertTrue(view.value.revision >= 5)
+    }
+}

@@ -1,0 +1,15 @@
+<resources>
+    <string name="sync_title">Synkronisering</string>
+    <string name="sync_never">Endnu ikke synkroniseret</string>
+    <string name="sync_at">Synkroniseret kl. %1$s</string>
+    <string name="sync_on">Synkroniseret den %1$s</string>
+    <string name="sync_unreachable">Stikling-serveren kan ikke nås lige nu. Dine ændringer bliver gemt her og sendt når den er tilbage.</string>
+    <string name="sync_pending">Venter på at blive sendt: %1$d</string>
+    <string name="sync_failed">Det lykkedes ikke at synkronisere alt. Dine data bliver på enheden.</string>
+    <string name="sync_running">Synkroniserer…</string>
+    <string name="sync_retry">Prøv igen</string>
+    <string name="sync_now">Synkronisér nu</string>
+    <string name="sync_no_collection">Denne konto har ingen tilgængelige samlinger.</string>
+    <string name="account_signed_out">Log ind for at synkronisere dine samlinger. Planter, du tilføjer, mens du er logget ud, bliver i en separat samling på enheden.</string>
+    <string name="sign_out_text">Dine samlinger bliver på enheden. Log ind igen for at se dem og sende de ændringer, der stadig venter.</string>
+</resources>
