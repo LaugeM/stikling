@@ -1,0 +1,204 @@
+package app.stikling.propagations
+
+import android.content.res.Resources
+import app.stikling.R
+import app.stikling.core.care.TimelineKind
+import app.stikling.core.model.*
+import app.stikling.core.propagations.*
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.toJavaLocalDate
+import kotlinx.serialization.json.*
+
+internal class PropagationText(private val resources: Resources) {
+    private val format = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+        .withLocale(resources.configuration.locales[0])
+    fun date(day: LocalDate): String = day.toJavaLocalDate().format(format)
+    private fun text(id: Int, vararg args: Any) = resources.getString(id, *args)
+
+    fun stage(value: PropagationStage?, seed: Boolean = false) = text(when (value) {
+        PropagationStage.Started -> if (seed) R.string.prop_stage_sown else R.string.prop_stage_started
+        PropagationStage.Rooting -> if (seed) R.string.prop_stage_germinating else R.string.prop_stage_rooting
+        PropagationStage.Rooted -> if (seed) R.string.prop_stage_sprouted else R.string.prop_stage_rooted
+        PropagationStage.Done -> R.string.prop_stage_done
+        PropagationStage.Failed -> R.string.prop_stage_failed
+        null -> R.string.prop_unknown_stage
+    })
+
+    private fun type(value: PropagationType) = text(when (value) {
+        PropagationType.Cutting -> R.string.prop_type_cutting
+        PropagationType.Corm -> R.string.prop_type_corm
+        PropagationType.Offset -> R.string.prop_type_offset
+        PropagationType.Seed -> R.string.prop_type_seed
+        PropagationType.Division -> R.string.prop_type_division
+        PropagationType.AirLayer -> R.string.prop_type_air_layer
+        PropagationType.Leaf -> R.string.prop_type_leaf
+        PropagationType.Other -> R.string.prop_type_other
+    }).lowercase()
+
+    private fun medium(value: GrowingMedium) = text(when (value) {
+        GrowingMedium.Soil -> R.string.prop_medium_soil
+        GrowingMedium.OrchidBark -> R.string.prop_medium_orchid_bark
+        GrowingMedium.Leca -> R.string.prop_medium_leca
+        GrowingMedium.Pon -> R.string.prop_medium_pon
+        GrowingMedium.Perlite -> R.string.prop_medium_perlite
+        GrowingMedium.Sphagnum -> R.string.prop_medium_sphagnum
+        GrowingMedium.Water -> R.string.prop_medium_water
+        GrowingMedium.CormRiser -> R.string.prop_medium_corm_riser
+        GrowingMedium.Other -> R.string.prop_medium_other
+    })
+
+    fun summary(batch: Batch) = with(batch.propagation) {
+        buildList {
+            add(text(R.string.prop_propagation_summary, startedCount, type(type), medium(medium)))
+            if (isActive) {
+                if (remainingCount != startedCount) add(text(R.string.prop_card_left, remainingCount))
+                if (dormantSince != null) add(text(R.string.prop_card_dormant))
+                if (batch.spareAvailable > 0) add(text(R.string.prop_card_to_swap, batch.spareAvailable))
+            } else {
+                add(outcome(this@with).ifEmpty { text(R.string.prop_outcome_nothing_yet) })
+            }
+            batch.daysToRoot?.let {
+                add(text(if (it == 1) R.string.prop_card_rooted_in_one else R.string.prop_card_rooted_in_other, it))
+            }
+        }.joinToString(" · ")
+    }
+
+    private fun outcome(p: Propagation) = buildList {
+        if (p.pottedUpCount > 0) add(text(R.string.prop_det_count_potted, p.pottedUpCount))
+        if (p.givenAwayCount > 0) add(text(R.string.prop_det_count_given, p.givenAwayCount))
+        if (p.failedCount > 0) add(text(R.string.prop_det_count_failed, p.failedCount))
+    }.joinToString(", ")
+
+    fun details(batch: Batch) = with(batch.propagation) {
+        val counts = buildList {
+            add(text(R.string.prop_det_count_started, initialCount))
+            outcome(this@with).takeIf { it.isNotEmpty() }?.let { add(it) }
+            if (splitOffCount > 0) add(text(R.string.prop_det_count_split, splitOffCount))
+            if (isActive && remainingCount != initialCount) add(text(R.string.prop_card_left, remainingCount))
+            if (type == PropagationType.Seed) batch.germinated?.let { add(text(R.string.prop_det_seeds_up, it, initialCount)) }
+        }
+        buildList {
+            fun row(label: Int, value: String?) {
+                if (value != null) add(text(label) to value)
+            }
+            row(R.string.prop_det_count, counts.joinToString(", "))
+            row(R.string.prop_det_started, batch.started?.let(::date))
+            if (type == PropagationType.Seed) row(R.string.prop_det_first_seedling_up, batch.firstSeedling?.let(::date))
+            else row(R.string.prop_first_root, batch.firstRoot?.let(::date))
+            row(R.string.prop_first_leaf, batch.firstLeaf?.let(::date))
+            row(R.string.prop_stage_rooted, batch.rooted?.let(::date))
+            row(R.string.prop_finished, finishedOn?.let(::date))
+            row(R.string.prop_dormant, dormantSince?.let(::date))
+            row(R.string.prop_place, batch.place)
+            row(R.string.prop_container, batch.container)
+            row(R.string.prop_source, batch.source)
+            row(R.string.prop_experiment, batch.experiment)
+        }
+    }
+
+    fun care(log: BatchCare) = when (log.kind) {
+        PropagationCareKind.Watered -> log.feed?.let { text(R.string.prop_care_watered_with, it) }
+            ?: text(R.string.prop_care_watered)
+        PropagationCareKind.ChangedWater -> log.feed?.let { text(R.string.prop_care_changed_water_with, it) }
+            ?: text(R.string.prop_care_changed_water)
+        PropagationCareKind.MoistureReading -> log.moisture?.let { text(R.string.prop_care_moisture, it) }
+            ?: text(R.string.prop_care)
+        null -> text(R.string.prop_care)
+    }
+
+    fun title(entry: BatchEntry) = text(when (entry.event) {
+        TimelineEvent.PottedUp -> R.string.prop_tl_kind_potted_up
+        TimelineEvent.Failed -> R.string.prop_tl_kind_failed
+        TimelineEvent.GaveAway -> R.string.prop_tl_kind_gave_away
+        TimelineEvent.LookedOver -> R.string.prop_tl_kind_looked_over
+        TimelineEvent.Flowering -> R.string.prop_tl_kind_flowering
+        TimelineEvent.Arrived -> R.string.prop_tl_kind_arrived
+        TimelineEvent.Problem -> R.string.prop_tl_kind_problem
+        TimelineEvent.Identified -> R.string.prop_tl_kind_identified
+        TimelineEvent.NewLeaf -> R.string.prop_tl_kind_new_leaf
+        TimelineEvent.Pest -> R.string.prop_tl_kind_pest
+        TimelineEvent.Measured -> R.string.prop_measured
+        TimelineEvent.MovedHouse -> R.string.prop_moved
+        null -> when (entry.kind) {
+            TimelineKind.Note -> R.string.prop_tl_kind_note
+            TimelineKind.Photo -> R.string.prop_tl_kind_photo
+            TimelineKind.Created -> R.string.prop_tl_kind_added
+            TimelineKind.Propagated -> R.string.prop_tl_kind_propagated
+            else -> R.string.prop_tl_kind_updated
+        }
+    })
+
+    // The web saves the English text alongside the lines. Keep it when a line is newer than this reader.
+    fun body(entry: BatchEntry): String? {
+        if (entry.lines.isEmpty() || entry.kind == TimelineKind.Note) return entry.text
+        return entry.lines.map { line(it) ?: return entry.text }.joinToString("\n")
+    }
+
+    private fun line(line: JsonObject): String? {
+        val key = (line["key"] as? JsonPrimitive)?.content
+        val id = when (key) {
+            "Started" -> R.string.prop_started
+            "StageChanged" -> R.string.prop_stage_changed
+            "MediumChanged" -> R.string.prop_medium_changed
+            "FirstRootOnDay" -> R.string.prop_first_root_on_day
+            "FirstLeafOnDay" -> R.string.prop_first_leaf_on_day
+            "SeedsCameUp" -> R.string.prop_seeds_came_up
+            "NewSetup" -> R.string.prop_new_setup
+            "CountChanged" -> R.string.prop_count_changed
+            "PottedUpChanged" -> R.string.prop_potted_up_changed
+            "FailedChanged" -> R.string.prop_failed_changed
+            "GivenAwayChanged" -> R.string.prop_given_away_changed
+            "IdentifiedAs" -> R.string.prop_identified_as
+            "PottedUp" -> R.string.prop_potted_up
+            "Failed" -> R.string.prop_failed
+            "FailedWithNote" -> R.string.prop_failed_with_note
+            "GaveAway" -> R.string.prop_gave_away
+            "GaveToWho" -> R.string.prop_gave_to_who
+            "SplitOff" -> R.string.prop_split_off
+            "SplitOffFrom" -> R.string.prop_split_off_from
+            "FirstRootCleared" -> R.string.prop_first_root_cleared
+            "FirstLeafCleared" -> R.string.prop_first_leaf_cleared
+            "SeedCountCleared" -> R.string.prop_seed_count_cleared
+            "BatchOf" -> R.string.prop_batch_of
+            "FailedWithReasonNote" -> R.string.prop_failed_with_reason_note
+            "FailedWithReason" -> R.string.prop_failed_with_reason
+            "FinishedAll" -> R.string.prop_finished_all
+            "FinishedPottedGiven" -> R.string.prop_finished_potted_given
+            "FinishedPottedFailed" -> R.string.prop_finished_potted_failed
+            "FinishedGivenFailed" -> R.string.prop_finished_given_failed
+            "FinishedPotted" -> R.string.prop_finished_potted
+            "FinishedGiven" -> R.string.prop_finished_given
+            "FinishedFailed" -> R.string.prop_finished_failed
+            "FinishedNothing" -> R.string.prop_finished_nothing
+            "SoldCuttings" -> R.string.prop_sold_cuttings
+            "SoldToWho" -> R.string.prop_sold_to_who
+            else -> return null
+        }
+        val args = line["args"] as? JsonArray ?: return null
+        val values = args.map { item ->
+            val arg = item as? JsonObject ?: return null
+            fun field(key: String) = (arg[key] as? JsonPrimitive)?.contentOrNull
+            field("text") ?: field("number") ?: field("enum")?.let { token ->
+                val name = token.substringAfter('.')
+                when (token.substringBefore('.')) {
+                    "PropagationStage" -> stage(PropagationStage.entries.find { it.name == name } ?: return null)
+                    "GrowingMedium" -> medium(GrowingMedium.entries.find { it.name == name } ?: return null)
+                    "PropagationType" -> type(PropagationType.entries.find { it.name == name } ?: return null)
+                    "FailReason" -> text(when (name) {
+                        "Rotted" -> R.string.prop_fail_reason_rotted
+                        "DriedOut" -> R.string.prop_fail_reason_dried_out
+                        "Pests" -> R.string.prop_fail_reason_pests
+                        "Mould" -> R.string.prop_fail_reason_mould
+                        "NeverRooted" -> R.string.prop_fail_reason_never_rooted
+                        "DontKnow" -> R.string.prop_fail_reason_dont_know
+                        else -> return null
+                    })
+                    else -> return null
+                }
+            } ?: return null
+        }
+        return try { text(id, *values.toTypedArray()) } catch (_: java.util.IllegalFormatException) { null }
+    }
+}

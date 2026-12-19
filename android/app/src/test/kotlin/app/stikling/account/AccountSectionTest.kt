@@ -1,7 +1,10 @@
 package app.stikling.account
 
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
@@ -58,12 +61,12 @@ class AccountSectionTest {
     @Test
     fun collectionScreensShowTheSameMessageWhenThereAreNoMemberships() {
         val account = AccountSession(FakeTokenStore(), FakeAuthServer())
-        val sync = SyncStatus(signedIn = true, localLoaded = true, lastSuccess = 1L)
+        val sync = mutableStateOf(SyncStatus(signedIn = true, localLoaded = true, lastSuccess = 1L))
         app.activityRule.scenario.onActivity {
             it.setContent {
                 StiklingTheme {
                     StiklingApp(
-                        account, TodayUi.Loading, sync, refresh = {}, collection = CollectionView(),
+                        account, TodayUi.Loading, sync.value, refresh = {}, collection = CollectionView(),
                         plants = { error("Opened a collection before one was available") },
                         onStartRound = {}, systemColours = false, systemColoursAvailable = false,
                         onSystemColoursChanged = {},
@@ -75,6 +78,11 @@ class AccountSectionTest {
         app.onNodeWithText(message).assertExists()
         for (tab in listOf("Plants", "Propagate")) {
             app.onNodeWithText(tab).performClick()
+            app.onNodeWithText(message).assertExists()
+            sync.value = sync.value.copy(running = true)
+            app.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertExists()
+            app.onNodeWithText(message).assertDoesNotExist()
+            sync.value = sync.value.copy(running = false)
             app.onNodeWithText(message).assertExists()
         }
         app.onNodeWithText("More").performClick()

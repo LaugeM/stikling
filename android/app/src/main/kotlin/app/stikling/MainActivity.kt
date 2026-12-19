@@ -62,6 +62,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stikling.account.AccountSession
 import app.stikling.account.Accounts
 import app.stikling.plants.PlantsScreen
+import app.stikling.propagations.PropagationRoute
 import app.stikling.reminders.ReminderNotification
 import app.stikling.rooms.RoomsScreen
 import app.stikling.round.RoundRequest
@@ -273,6 +274,7 @@ internal fun StiklingApp(
                     }
                     sync.active == null && (current != Tab.More || roomsOpen) -> CollectionUnavailable(sync)
                     current == Tab.Plants -> plants()
+                    current == Tab.Propagate -> PropagationRoute(collection) { EmptyPage(current) }
                     current != Tab.More -> EmptyPage(current)
                     roomsOpen -> key(sync.active?.space) { RoomsScreen(collection, onBack = { roomsOpen = false }) }
                     settingsOpen -> AppearanceSettings(
