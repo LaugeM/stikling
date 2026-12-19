@@ -38,6 +38,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,6 +55,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.stikling.account.AccountSession
 import app.stikling.account.Accounts
+import app.stikling.plants.PlantsScreen
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -98,6 +100,7 @@ class MainActivity : ComponentActivity() {
                 notifications.refresh()
             }
             StiklingTheme(dynamicColor = systemColours) {
+                val plants = rememberSaveableStateHolder()
                 // The open round, saved as text so it survives the activity being recreated. The number makes
                 // each start a fresh view model, so a round opened again reads the records again.
                 var round by rememberSaveable { mutableStateOf<String?>(null) }
@@ -111,6 +114,11 @@ class MainActivity : ComponentActivity() {
                     StiklingApp(
                         account,
                         todayState,
+                        plants = {
+                            val app = application as StiklingApplication
+                            val view by app.collectionView.collectAsStateWithLifecycle()
+                            plants.SaveableStateProvider(view.space.id) { PlantsScreen(app, view) }
+                        },
                         onStartRound = { round = "${System.nanoTime()}|${it.save()}" },
                         systemColours = systemColours,
                         systemColoursAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
@@ -167,6 +175,7 @@ private fun RoundRoute(key: String, request: RoundRequest, onClose: () -> Unit) 
 private fun StiklingApp(
     account: AccountSession,
     todayState: TodayUi,
+    plants: @Composable () -> Unit,
     onStartRound: (RoundRequest) -> Unit,
     systemColours: Boolean,
     systemColoursAvailable: Boolean,
@@ -230,6 +239,7 @@ private fun StiklingApp(
             key(current) {
                 when {
                     current == Tab.Today -> TodayScreen(todayState, onStartRound)
+                    current == Tab.Plants -> plants()
                     current != Tab.More -> EmptyPage(current)
                     roomsOpen -> RoomsScreen(onBack = { roomsOpen = false })
                     settingsOpen -> AppearanceSettings(
