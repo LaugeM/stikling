@@ -1,0 +1,168 @@
+package app.stikling.core.rooms
+
+import app.stikling.core.model.Place
+import app.stikling.core.model.Plant
+import app.stikling.core.model.Propagation
+import app.stikling.core.model.RecordReader
+import app.stikling.core.storage.RecordSpace
+import app.stikling.core.storage.RecordStore
+import app.stikling.core.sync.RecordKind
+import app.stikling.core.sync.RecordKinds
+import app.stikling.core.today.Places
+import app.stikling.core.today.displayName
+import app.stikling.core.today.sortName
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+
+/** A spot inside a room, e.g. "On top of the PC" in the living room. */
+data class RoomSpot(val id: String, val name: String, val place: String, val plants: Int, val propagations: Int) {
+    val total get() = plants + propagations
+}
+
+/** A room in use, and the spots inside it. [plants] counts the ones in the room itself, not its spots. */
+data class Room(
+    val id: String,
+    val name: String,
+    val spots: List<RoomSpot>,
+    val plants: Int,
+    val propagations: Int,
+    val leftOn: LocalDate? = null,
+) {
+    /** Plants in the room itself and in every spot inside it. */
+    val allPlants get() = plants + spots.sumOf { it.plants }
+
+    val allPropagations get() = propagations + spots.sumOf { it.propagations }
+
+    val total get() = allPlants + allPropagations
+
+    companion object {
+        /**
+         * Every room, sorted, with the spots inside it, counting what is in each. A room or spot with
+         * nothing in it is kept, since one can be made before anything is placed there. Screens that
+         * only want what is in use use [inUse].
+         */
+        fun list(places: Places, plants: List<Plant>, propagations: List<Propagation>, language: String): List<Room> {
+            // How many point at each place, counting what points at a merged place towards the one it went into
+            val plantsIn = tally(places, plants.filter { !it.isDeleted && !it.livesElsewhere }.map { it.placeId })
+            val propagationsIn = tally(places, propagations.filter { !it.isDeleted }.map { it.placeId })
+
+            fun count(tally: Map<String, Int>, place: Place) = tally[place.id] ?: 0
+
+            return places.currentRooms.map { room ->
+                Room(
+                    room.id,
+                    room.name,
+                    places.spotsIn(room.id).map { spot ->
+                        RoomSpot(
+                            spot.id, spot.name, places.nameOf(spot.id) ?: "",
+                            count(plantsIn, spot), count(propagationsIn, spot),
+                        )
+                    }.sortedWith(compareBy { it.name.sortName(language) }),
+                    count(plantsIn, room),
+                    count(propagationsIn, room),
+                    room.leftOn,
+                )
+            }.sortedWith(compareBy { it.name.sortName(language) })
+        }
+
+        /** The rooms and spots with something in them, for filters where an empty one is no use. */
+        fun inUse(rooms: List<Room>): List<Room> =
+            rooms.map { it.copy(spots = it.spots.filter { spot -> spot.total > 0 }) }
+                .filter { it.total > 0 }
+
+        private fun tally(places: Places, placeIds: List<String?>): Map<String, Int> =
+            placeIds.mapNotNull { places.find(it)?.id }.groupingBy { it }.eachCount()
+    }
+}
+
+/** A plant on a room's page, with the spot it stands in when the page is of the room. */
+data class RoomPagePlant(val plant: Plant, val spotName: String?)
+
+/** A propagation on a room's page, with the spot it stands in when the page is of the room. */
+data class RoomPagePropagation(val propagation: Propagation, val spotName: String?)
+
+/** Everything the page of a room or spot shows. */
+data class RoomPageView(
+    val place: Place,
+    /** The whole name, "Living room / On top of the PC" for a spot. */
+    val name: String,
+    /** The room of a spot. Null for a room. */
+    val room: Place?,
+    val roomIsOutdoors: Boolean,
+    /** The spots of a room. Empty for a spot. */
+    val spots: List<RoomSpot>,
+    val plants: List<RoomPagePlant>,
+    val propagations: List<RoomPagePropagation>,
+)
+
+/** Reads the rooms and spots of one collection, and what stands in them. Nothing is written. */
+class RoomReader(private val store: RecordStore, private val space: RecordSpace, private val zone: TimeZone) {
+
+    /** Every room in use, with the spots inside it, including the ones with nothing in them. */
+    suspend fun list(language: String): List<Room> {
+        val reader = RecordReader(zone)
+        val places = Places(reader.read(RecordKinds.places, keepMerges = true))
+        return Room.list(places, reader.read(RecordKinds.plants), reader.read(RecordKinds.propagations), language)
+    }
+
+    /**
+     * What a room or spot's own page shows: the place, what stands in it (and, for a room, in its
+     * spots) and its spots. Null when the place isn't there. The id of a merged place gives the
+     * place it went into.
+     */
+    suspend fun page(id: String, language: String): RoomPageView? {
+        val reader = RecordReader(zone)
+        val places = Places(reader.read(RecordKinds.places, keepMerges = true))
+        val place = places.find(id) ?: return null
+
+        // A spot whose room was removed on another device is shown as a room of its own
+        val room = if (place.roomId != null) places.find(place.roomId) else null
+
+        // Plants no longer in the collection and finished propagations aren't listed, the same as
+        // in the Plants and Propagations lists
+        fun spotNameOf(placeId: String?): String? {
+            if (room != null) return null
+            val at = places.find(placeId) ?: return null
+            return if (at.id != place.id) at.name else null
+        }
+
+        val plants = reader.read<Plant>(RecordKinds.plants)
+            .filter { !it.isDeleted && it.inCollection && places.isIn(it.placeId, place.id) }
+            .map { RoomPagePlant(it, spotNameOf(it.placeId)) }
+            .sortedWith(
+                compareBy<RoomPagePlant> { it.spotName != null }
+                    .thenBy { it.spotName?.sortName(language) }
+                    .thenBy { it.plant.displayName(language).sortName(language) },
+            )
+        val propagations = reader.read<Propagation>(RecordKinds.propagations)
+            .filter { !it.isDeleted && it.isActive && places.isIn(it.placeId, place.id) }
+            .map { RoomPagePropagation(it, spotNameOf(it.placeId)) }
+            .sortedWith(
+                compareBy<RoomPagePropagation> { it.spotName != null }
+                    .thenBy { it.spotName?.sortName(language) }
+                    .thenBy { it.propagation.displayName(language).sortName(language) },
+            )
+
+        val spots = if (room != null) emptyList() else
+            places.spotsIn(place.id).map { spot ->
+                RoomSpot(
+                    spot.id, spot.name, places.nameOf(spot.id) ?: "",
+                    plants.count { places.find(it.plant.placeId)?.id == spot.id },
+                    propagations.count { places.find(it.propagation.placeId)?.id == spot.id },
+                )
+            }.sortedWith(compareBy { it.name.sortName(language) })
+
+        return RoomPageView(place, places.nameOf(place.id) ?: place.name, room, room?.outdoors == true, spots, plants, propagations)
+    }
+
+    private suspend inline fun <reified T> RecordReader.read(
+        kind: RecordKind, keepMerges: Boolean = false,
+    ): List<T> = store.list(space, kind.name).mapNotNull { raw ->
+        try {
+            decode<T>(raw.data, keepMerges)
+        } catch (e: IllegalArgumentException) {
+            // One unreadable record doesn't stop the rest loading
+            null
+        }
+    }
+}

@@ -29,6 +29,9 @@ class Places(places: List<Place> = emptyList()) {
     val rooms by lazy { live.filter { find(it.roomId) == null } }
     val currentRooms by lazy { rooms.filter { it.leftOn == null } }
 
+    /** The spots inside a room, including the ones that came with a room merged into it. */
+    fun spotsIn(roomId: String) = live.filter { it.roomId != null && find(it.roomId)?.id == roomId }
+
     fun roomOf(id: String?) = find(id)?.let { find(it.roomId) ?: it }
     fun nameOf(id: String?) = find(id)?.let {
         if (it.roomId == null) it.name else cleanPlace("${find(it.roomId)?.name.orEmpty()}/${it.name}")
