@@ -65,10 +65,9 @@ class TodayScreenTest {
 
     @Test
     @Config(sdk = [34], qualifiers = "da-rDK-w900dp-h640dp-night")
-    fun aWideDarkScreenShowsTheDanishRemindersPollenAndReservations() {
+    fun aWideDarkScreenShowsTheDanishTripPollenAndReservations() {
         show(flowerData().copy(stretches = listOf(AwayStretch("trip", day(1), day(8)))))
         app.onNodeWithText("Ude fra og med fredag", substring = true).assertIsDisplayed()
-        app.onNodeWithText("Ingen sikkerhedskopi endnu.", substring = true).assertIsDisplayed()
         val list = app.onNode(hasScrollToIndexAction())
         for (detail in listOf("Pollen fra Rose. Samlet for 3 dage siden · fryser", "Reserveret til Kim")) {
             val row = hasContentDescription(detail, substring = true)

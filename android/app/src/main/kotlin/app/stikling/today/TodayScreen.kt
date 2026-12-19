@@ -140,7 +140,6 @@ private fun LazyListScope.ready(
     state.upcoming?.let { item(key = "upcoming") { Reminder(it) } }
     state.away?.let { away -> item(key = "away") { AwayBlock(away) } }
     state.back?.let { back -> item(key = "back") { BackPanel(back) } }
-    state.backup?.let { item(key = "backup") { Reminder(it) } }
     for (section in state.todo) section(section, onStartRound, expanded)
     state.worthALook?.let { section(it, onStartRound, expanded) }
 }

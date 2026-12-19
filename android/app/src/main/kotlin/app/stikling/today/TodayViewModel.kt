@@ -9,8 +9,6 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.stikling.R
 import app.stikling.StiklingApplication
-import app.stikling.account.AccountState
-import app.stikling.account.Accounts
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.today.TodayLoader
 import app.stikling.core.today.TodaySections
@@ -20,10 +18,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
@@ -33,17 +29,9 @@ import kotlinx.datetime.toLocalDateTime
  * Loads the Today tab. The screen calls [refresh] each time it comes to the front, and keeps
  * showing what it had until the new [state] is ready.
  */
-class TodayViewModel internal constructor(
-    application: Application,
-    private val clock: Clock = Clock.System,
-    accountState: StateFlow<AccountState> = Accounts.session(application).state,
-) : AndroidViewModel(application) {
+class TodayViewModel(application: Application, private val clock: Clock = Clock.System) : AndroidViewModel(application) {
     private val mutableState = MutableStateFlow<TodayUi>(TodayUi.Loading)
-
-    // Signing in or out under More changes the reminder without another read of the collection.
-    val state: StateFlow<TodayUi> = mutableState.combine(accountState) { ui, account ->
-        if (ui is TodayUi.Ready && account != AccountState.SignedOut) ui.copy(backup = null) else ui
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, TodayUi.Loading)
+    val state: StateFlow<TodayUi> = mutableState.asStateFlow()
 
     private var loading: Job? = null
 
