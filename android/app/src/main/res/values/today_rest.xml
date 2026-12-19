@@ -1,0 +1,15 @@
+<resources>
+    <string name="today_upcoming">Away from %1$s. Leave whoever looks after them a sheet of what to check and when.</string>
+    <string name="today_dots_key">Dots are the sitter\'s visits</string>
+    <string name="today_bar_visits">%1$s to %2$s, today is day %3$s of %4$s, %5$s</string>
+    <string name="today_needs_hand">needs a hand: %1$s</string>
+    <string name="today_flowers">In flower, with pollen to hand</string>
+    <string name="today_buds">Buds</string>
+    <string name="today_in_flower">In flower</string>
+    <string name="today_batch">%1$s× %2$s · %3$s</string>
+    <string name="today_show_all">Show all %1$s</string>
+    <plurals name="today_visits">
+        <item quantity="one">%1$s visit</item>
+        <item quantity="other">%1$s visits</item>
+    </plurals>
+</resources>
