@@ -23,7 +23,6 @@ sealed interface TodayUi {
         /** "12 plants · 3 propagations going". */
         val counts: String,
         val upcoming: String?,
-        val backup: String?,
         /** Set while a stretch of away or quiet time is on. Then [todo] is empty and [worthALook] null. */
         val away: AwayUi?,
         /** The welcome back panel on the day back, or null. */

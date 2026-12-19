@@ -27,7 +27,6 @@ import app.stikling.core.today.TodayData
 import app.stikling.core.today.TodaySections
 import app.stikling.today.TodayRecords.day
 import app.stikling.today.TodayRecords.today
-import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -39,11 +38,11 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
-internal fun TodayData.ready(lastBackup: LocalDate? = null): TodayUi.Ready {
+internal fun TodayData.ready(): TodayUi.Ready {
     val resources = RuntimeEnvironment.getApplication().resources
     val language = resources.getString(R.string.today_language)
     val sections = TodaySections.forDay(this, today, TimeZone.UTC, TodayRecords.now, language)
-    return TodayUiBuilder(resources, language).build(this, sections, lastBackup) as TodayUi.Ready
+    return TodayUiBuilder(resources, language).build(this, sections) as TodayUi.Ready
 }
 
 internal fun careData(count: Int) = TodayData(
@@ -91,8 +90,6 @@ class TodayExtrasTest {
     fun eachRowUsesTheDetailsOfItsOwnRecords() {
         val ui = data.ready()
         assertTrue(ui.upcoming!!.startsWith("Away from Friday 18 December."))
-        assertEquals("No backup yet. Your plants live on this device only.", ui.backup)
-        assertEquals("Last backup was 30 days ago.", data.ready(day(-30)).backup)
         assertTrue(ui.row("planDone").meta.startsWith("Done with Neem · "))
         assertEquals("needs a hand: heavy", ui.row("attention").details.single())
         assertEquals("Yellow leaves, drooping · 12 days", ui.row("lookAgain").details.single())
@@ -109,8 +106,6 @@ class TodayExtrasTest {
     fun theDetailsFollowDanish() {
         val ui = data.ready()
         assertTrue(ui.upcoming!!.startsWith("Ude fra og med fredag den 18. december."))
-        assertEquals("Ingen sikkerhedskopi endnu. Dine planter findes kun på denne enhed.", ui.backup)
-        assertEquals("Du tog sidst en sikkerhedskopi for 31 dage siden.", data.ready(day(-31)).backup)
         assertTrue(ui.row("planDone").meta.startsWith("Færdig med Neem · "))
         assertEquals("kræver en ekstra hånd: heavy", ui.row("attention").details.single())
         assertEquals("Gule blade, hængende · 12 dage", ui.row("lookAgain").details.single())
@@ -131,7 +126,6 @@ class TodayExtrasTest {
     fun visitsAreCentredOnTheDaysOfTheTripAndQuietTimeHasNone() {
         val ui = onTrip()
         assertNull(ui.upcoming)
-        assertNull(ui.backup)
         assertTrue(ui.todo.isEmpty())
         assertEquals(listOf(2.5f / 6, 4.5f / 6), ui.away!!.visits)
         assertEquals("15 December to 21 December, today is day 3 of 6, 2 visits", ui.away.barDescription)
@@ -139,12 +133,10 @@ class TodayExtrasTest {
     }
 
     @Test
-    fun remindersAndOptionalSectionsStayHiddenWhenTheyDoNotApply() {
-        assertNull(data.ready(day(-29)).backup)
+    fun tripsAndOptionalSectionsStayHiddenWhenTheyDoNotApply() {
         assertFalse(data.copy(settings = UserSettings()).ready().todo.any { it.key == "promises" })
         val easy = data.copy(settings = data.settings.copy(easyDay = today)).ready()
         assertNull(easy.upcoming)
-        assertNull(easy.backup)
         assertNull(easy.worthALook)
         val back = data.copy(stretches = listOf(AwayStretch("trip", day(-7), today))).ready()
         assertTrue(back.back != null)
