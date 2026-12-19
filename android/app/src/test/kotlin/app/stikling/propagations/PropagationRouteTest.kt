@@ -1,0 +1,111 @@
+package app.stikling.propagations
+
+import android.graphics.Bitmap
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import app.stikling.CollectionView
+import app.stikling.MainActivity
+import app.stikling.StiklingApplication
+import app.stikling.core.storage.*
+import app.stikling.core.sync.PhotoSize
+import java.io.ByteArrayOutputStream
+import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.TimeZone
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "en-rGB-w412dp-h907dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class PropagationRouteTest {
+    @get:Rule val ui = createAndroidComposeRule<MainActivity>()
+    private val app get() = ui.activity.application as StiklingApplication
+    private val main = MainSpaces.collection
+    private val other = RecordSpace(RecordOwner.Collection, "other")
+    private val id = "abcdef00-1234-4567-89ab-000000000001"
+    private val photo = "abcdef00-1234-4567-89ab-000000000002"
+
+    @After
+    fun closeStore() = runBlocking { app.records.close() }
+
+    private fun batch(name: String, space: RecordSpace = main) = RawRecord.read(space, "propagations",
+        """{"id":"$id","nickname":"$name","type":"Seed","initialCount":5,"startedOn":"2026-03-01",
+            "stage":"Rooting","notes":"By the window","unknown":{"number":1.00}}""")
+
+    private fun waitFor(text: String) {
+        ui.waitUntil(10_000) { ui.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    fun emptySearchProfileAndBackKeepTheQueryAndNeverWrite() {
+        ui.onNodeWithText("Propagate").performClick()
+        waitFor("No propagations yet")
+        val saved = batch("Basil")
+        runBlocking {
+            app.records.open().saveLocal(listOf(saved, RawRecord.read(main, "timeline",
+                """{"id":"$id","subjectId":"$id","subjectType":"Propagation","kind":"Note",
+                    "occurredAt":"2026-03-04T12:00:00Z","text":"First green"}""")))
+        }
+        app.collectionView.value = CollectionView(revision = 1)
+        waitFor("Basil")
+        ui.onNodeWithText("Germinating").assertExists()
+        ui.onNode(hasSetTextAction()).performTextInput("Mint")
+        ui.onNodeWithText("No propagations match.").assertExists()
+        ui.onNodeWithText("Clear search").performClick()
+        ui.onNode(hasSetTextAction()).performTextInput("Bas")
+        ui.onNodeWithText("Basil").performClick()
+        waitFor("By the window")
+        ui.onAllNodesWithText("First green").onFirst().assertExists()
+        ui.onNodeWithText("Back").performClick()
+        ui.onNodeWithText("Bas").assertExists()
+        assertEquals(saved, runBlocking { app.records.open().find(saved.key) })
+    }
+
+    @Test
+    @Config(qualifiers = "da-rDK-w1000dp-h800dp-night")
+    fun aRevisionRefreshesAnOpenProfileAndASwitchDropsItEvenForTheSameId() {
+        runBlocking {
+            val store = app.records.open()
+            store.saveLocal(listOf(batch("Basilikum")))
+            store.saveLocal(listOf(batch("Dild", other)))
+        }
+        ui.onNodeWithText("Stiklinger").performClick()
+        waitFor("Basilikum")
+        ui.onNodeWithText("Spirer").assertExists()
+        ui.onNodeWithText("Basilikum").performClick()
+        waitFor("By the window")
+        ui.onAllNodesWithText("Basilikum").assertCountEquals(2)
+        runBlocking { app.records.open().saveLocal(listOf(batch("Mynte"))) }
+        app.collectionView.value = CollectionView(revision = 1)
+        waitFor("Mynte")
+        waitFor("By the window")
+        ui.onNodeWithText("Basilikum").assertDoesNotExist()
+        app.collectionView.value = CollectionView(other, 2)
+        waitFor("Dild")
+        ui.onNodeWithText("Mynte").assertDoesNotExist()
+        ui.onNodeWithText("By the window").assertDoesNotExist()
+    }
+
+    @Test
+    fun imagesUseLocalBytesAndStayInTheirCollection() {
+        val bytes = ByteArrayOutputStream().apply {
+            Bitmap.createBitmap(32, 24, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, this)
+        }.toByteArray()
+        val media = app.media
+        runBlocking {
+            val photos = LocalPhotos(media, main, TimeZone.UTC)
+            assertNull(photos.load(photo, true))
+            media.putFetchedPhoto(main, photo, PhotoSize.Full, byteArrayOf(1, 2))
+            assertNull(photos.load(photo, false))
+            media.putFetchedPhoto(main, photo, PhotoSize.Thumbnail, bytes)
+            assertEquals(32, photos.load(photo, false)?.width)
+            assertNull(LocalPhotos(media, other, TimeZone.UTC).load(photo, false))
+        }
+    }
+}
