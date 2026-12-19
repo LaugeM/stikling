@@ -1,5 +1,7 @@
 package app.stikling.core.sync
 
+import app.stikling.core.model.SETTINGS_ID
+import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.PendingChange
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
@@ -17,6 +19,13 @@ import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.time.Instant
+
+// Personal settings have no change feed. Cursor 1 records a completed pull, including a 204.
+// A sync state by itself only means that prepare() ran, possibly before a network failure.
+private const val SETTINGS_PULLED = 1L
+
+suspend fun RecordStore.settingsReady(person: RecordSpace): Boolean =
+    person == MainSpaces.person || syncState(person)?.cursor == SETTINGS_PULLED
 
 data class SyncRun(
     val syncedAt: Instant,
@@ -42,10 +51,10 @@ class SyncEngine(
     suspend fun <T> exclusive(block: suspend () -> T): T = running.withLock { block() }
 
     /** Refresh access first. A missing membership leaves the local collection and its edits alone. */
-    suspend fun syncAll(): SyncRun = running.withLock {
+    suspend fun syncAll(onSettingsPulled: suspend () -> Unit = {}): SyncRun = running.withLock {
         val me = server.getMe()
         if (me.collections.isEmpty()) {
-            val settings = syncSettings(me.personId)
+            val settings = syncSettings(me.personId, onSettingsPulled)
             return@withLock SyncRun(now(), settings, emptyMap())
         }
         val previous = store.directory(me.personId)?.collections.orEmpty().associateBy { it.id }
@@ -59,7 +68,7 @@ class SyncEngine(
         }
         store.saveDirectory(CollectionDirectory(me.personId, active + gone, me.name))
 
-        val settings = syncSettings(me.personId)
+        val settings = syncSettings(me.personId, onSettingsPulled)
         val results = mutableMapOf<String, SyncResult>()
         val failed = mutableMapOf<String, Int>()
         for (member in active) {
@@ -116,10 +125,15 @@ class SyncEngine(
         }
     }
 
-    internal suspend fun syncSettings(personId: String): SyncResult {
+    internal suspend fun syncSettings(personId: String, onPulled: suspend () -> Unit = {}): SyncResult {
         val space = RecordSpace(SpaceOwner.Person, personId)
-        prepare(space)
-        val received = server.getSettings()?.let { saveSettings(space, it) } ?: 0
+        val state = prepare(space)
+        val remote = server.getSettings()
+        val received = remote?.let { saveSettings(space, it) } ?: 0
+        if (remote == null || store.find(RecordKey(space, SyncKinds.SETTINGS, SETTINGS_ID)) != null) {
+            if (state.cursor != SETTINGS_PULLED) store.saveSyncState(space, state.copy(cursor = SETTINGS_PULLED))
+            onPulled()
+        }
         return send(space, personId, CollectionRole.Viewer, received)
     }
 

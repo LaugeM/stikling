@@ -57,7 +57,7 @@ class DailyReminderTest {
     private val utc = TimeZone.UTC
     private val eight = LocalTime(8, 0)
     private val day = LocalDate(2026, 11, 2) // a Monday
-    private val person = RecordSpace(RecordOwner.Person, "person")
+    private val person = MainSpaces.person
     private val collection = RecordSpace(RecordOwner.Collection, "collection")
 
     @Test

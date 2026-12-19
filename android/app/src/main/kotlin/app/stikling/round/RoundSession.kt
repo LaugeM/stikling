@@ -159,8 +159,8 @@ internal class RoundSession(
     suspend fun reading(value: Int) {
         val (card, day) = current() ?: return
         val plant = card.subject as? Plant ?: return
-        if (day.reading?.value == value) return
         act {
+            if (day.reading?.value == value) return@act
             val replacing = day.reading?.let { store.find(RecordKey(space, RecordKinds.careLogs.name, it.id)) }
             write(listOf(RoundWrites.reading(plant.id, value, replacing, today(), context())))
         }
@@ -255,6 +255,14 @@ internal class RoundSession(
         update { it.copy(busy = true, failure = null) }
         try {
             withContext(Dispatchers.Default) {
+                if (refresh) {
+                    // A pull can turn Watered into an undo while the card is on screen.
+                    // Show the new answer and leave it alone until the next tap.
+                    val shown = snapshot
+                    val index = shown.index ?: return@withContext
+                    refreshDays()
+                    if (shown.today != snapshot.today || shown.days[index] != snapshot.days[index]) return@withContext
+                }
                 block()
                 if (refresh) refreshDays()
                 if (step != 0) move(step)
@@ -274,7 +282,7 @@ internal class RoundSession(
         val logs = loader.careLogs(space, zone).filter { it.plantId in ids }
         val entries = readTimeline(s.cards)
         val day = today()
-        update { it.copy(careLogs = logs, days = GoingRound.days(it.cards, logs, entries, day, zone)) }
+        update { it.copy(today = day, careLogs = logs, days = GoingRound.days(it.cards, logs, entries, day, zone)) }
     }
 
     private suspend fun move(step: Int) {
