@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import app.stikling.account.AccountSession
 import app.stikling.account.Accounts
 import app.stikling.plants.PlantsScreen
+import app.stikling.propagations.PropagationRoute
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -240,6 +241,7 @@ private fun StiklingApp(
                 when {
                     current == Tab.Today -> TodayScreen(todayState, onStartRound)
                     current == Tab.Plants -> plants()
+                    current == Tab.Propagate -> PropagationRoute { EmptyPage(current) }
                     current != Tab.More -> EmptyPage(current)
                     roomsOpen -> RoomsScreen(onBack = { roomsOpen = false })
                     settingsOpen -> AppearanceSettings(
