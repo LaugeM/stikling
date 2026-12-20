@@ -97,6 +97,7 @@ fun TodayScreen(
     onStartRound: ((RoundRequest) -> Unit)?,
     modifier: Modifier = Modifier,
     onOnePlant: (() -> Unit)? = null,
+    onBackup: () -> Unit = {},
 ) {
     // Kept across reloads, so a sync or a return to the app doesn't fold a list someone opened.
     val expanded = remember { mutableStateMapOf<String, Boolean>() }
@@ -128,7 +129,7 @@ fun TodayScreen(
                         )
                     }
                 }
-                is TodayUi.Ready -> ready(state, onStartRound, onOnePlant, expanded)
+                is TodayUi.Ready -> ready(state, onStartRound, onOnePlant, expanded, onBackup)
             }
         }
     }
@@ -139,12 +140,25 @@ private fun LazyListScope.ready(
     onStartRound: ((RoundRequest) -> Unit)?,
     onOnePlant: (() -> Unit)?,
     expanded: MutableMap<String, Boolean>,
+    onBackup: () -> Unit,
 ) {
     item(key = "heading") { Heading(state.date) }
     item(key = "counts") {
         Text(state.counts, Modifier.padding(top = 4.dp, bottom = 20.dp), style = metaStyle())
     }
     if (state.onePlant && onOnePlant != null) item(key = "one-plant") { OnePlantEntry(onOnePlant) }
+    state.backup?.let { message ->
+        item(key = "backup") {
+            Column(
+                Modifier.fillMaxWidth().padding(bottom = 16.dp).clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer)
+                    .clickable(role = Role.Button, onClick = onBackup).padding(12.dp),
+            ) {
+                Text(message, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                Text(stringResource(R.string.backup_make), style = MaterialTheme.typography.titleMedium)
+            }
+        }
+    }
     state.upcoming?.let { item(key = "upcoming") { Reminder(it) } }
     state.away?.let { away -> item(key = "away") { AwayBlock(away) } }
     state.back?.let { back -> item(key = "back") { BackPanel(back, onStartRound) } }

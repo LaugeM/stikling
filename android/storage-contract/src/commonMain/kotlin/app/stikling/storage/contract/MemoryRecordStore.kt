@@ -6,6 +6,7 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.RestoreBatch
 import app.stikling.core.storage.ServerCopy
 import app.stikling.core.storage.storedUpdatedAt
 import app.stikling.core.sync.CollectionDirectory
@@ -69,6 +70,27 @@ class MemoryRecordStore : RecordStore {
             marks = marks + (changed.key to newMark())
         }
         changed
+    }
+
+    private val restoreIds = mutableMapOf<RecordSpace, String>()
+
+    override suspend fun committedRestore(space: RecordSpace) = mutex.withLock { restoreIds[space] }
+
+    override suspend fun saveRestore(
+        records: List<RawRecord>, originals: Map<RecordKey, RawRecord?>,
+        batch: RestoreBatch?, checkActive: () -> Unit,
+    ) = mutex.withLock {
+        val next = this.records.toMutableMap()
+        val pending = marks.toMutableMap()
+        for (record in records) {
+            check(next[record.key] == originals.getValue(record.key))
+            next[record.key] = record
+            pending[record.key] = newMark()
+        }
+        checkActive()
+        if (batch != null) restoreIds[batch.space] = batch.id
+        this.records = next
+        marks = pending
     }
 
     override suspend fun saveLocal(records: List<RawRecord>) = mutex.withLock {

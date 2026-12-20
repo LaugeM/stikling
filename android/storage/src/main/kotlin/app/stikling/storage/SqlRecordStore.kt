@@ -6,6 +6,7 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.RestoreBatch
 import app.stikling.core.storage.ServerCopy
 import app.stikling.core.storage.storedUpdatedAt
 import app.stikling.core.sync.CollectionDirectory
@@ -59,6 +60,21 @@ class SqlRecordStore(
                 }
             }
         }
+    }
+
+    override suspend fun committedRestore(space: RecordSpace) = transactions.read { restoreId(space) }
+
+    override suspend fun saveRestore(
+        records: List<RawRecord>, originals: Map<RecordKey, RawRecord?>,
+        batch: RestoreBatch?, checkActive: () -> Unit,
+    ) = transactions.write {
+        for (record in records) {
+            check(find(record.key) == originals.getValue(record.key))
+            put(record)
+            putMark(record.key, newMark())
+        }
+        if (batch != null) putRestore(batch)
+        checkActive()
     }
 
     override suspend fun saveLocal(records: List<RawRecord>) = transactions.write {
