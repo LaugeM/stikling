@@ -15,12 +15,16 @@ import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.HttpSyncServer
 import app.stikling.core.sync.MediaSync
 import app.stikling.core.sync.Membership
+import app.stikling.core.sync.PhotoSize
 import app.stikling.core.sync.SyncEngine
 import app.stikling.core.sync.SyncKinds
 import app.stikling.core.sync.SyncRun
 import app.stikling.core.sync.SyncServer
 import app.stikling.core.sync.mainCollection
 import app.stikling.core.sync.settingsReady
+import app.stikling.storage.backup.BackupZipReader
+import app.stikling.storage.backup.BackupZipWriter
+import java.io.File
 import kotlin.time.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -33,7 +37,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 
 // Even two members of the same collection have independent edits, cursors and upload lists.
 internal fun collectionSpace(personId: String, id: String) = RecordSpace(RecordOwner.Collection, "${personId}_$id")
@@ -46,9 +53,13 @@ internal data class ActiveRecords(
 ) {
     val person = personId?.let { RecordSpace(RecordOwner.Person, it) } ?: MainSpaces.person
     val space = if (collectionId == null) MainSpaces.collection else collectionSpace(checkNotNull(personId), collectionId)
+    val canEdit = login == null || role == CollectionRole.Editor
     // Looked over can also change a put-off, which a helper can't write.
-    val canRound = login == null || role == CollectionRole.Editor
+    val canRound = canEdit
 }
+
+internal class RestoreNeedsConnection(cause: Exception) : Exception(cause)
+internal class RestoreAccessDenied : Exception()
 
 internal class SettingsUnavailableException(cause: Exception) : Exception(cause)
 
@@ -57,6 +68,7 @@ internal data class SyncStatus(
     val localLoaded: Boolean = false,
     val settingsReady: Boolean = false,
     val active: ActiveRecords? = null,
+    val memberships: List<Membership> = emptyList(),
     val running: Boolean = false,
     val failed: Boolean = false,
     val unreachable: Boolean = false,
@@ -82,6 +94,8 @@ internal class AppSync(
     private val saveLast: (String, Long) -> Unit,
     private val clearNotification: () -> Unit,
     private val reschedule: suspend () -> Unit,
+    private val readChoice: (String) -> String? = { null },
+    private val saveChoice: (String, String?) -> Unit = { _, _ -> },
 ) {
     private val status = MutableStateFlow(SyncStatus())
     val state = status.asStateFlow()
@@ -90,6 +104,8 @@ internal class AppSync(
     private var debounce: Job? = null
     private var requests = Channel<Unit>(Channel.CONFLATED)
     private var started = false
+    // Each run creates a new engine. Backups and restores must exclude every run, even across sign-ins.
+    private val operations = Mutex()
 
     init {
         bump(null)
@@ -130,7 +146,7 @@ internal class AppSync(
                     try {
                         val store = open()
                         val members = store.directory(person)?.collections.orEmpty().filterNot { it.gone }
-                        select(next, person, mainCollection(members, next.savedMain))
+                        select(next, person, members, next.savedMain)
                         val ready = store.settingsReady(RecordSpace(RecordOwner.Person, person))
                         update(next) { it.copy(lastSuccess = readLast(person), settingsReady = ready) }
                         count(next, store, person, members)
@@ -141,7 +157,7 @@ internal class AppSync(
                     }
                 }
                 update(next) { it.copy(localLoaded = true) }
-                for (request in queue) sync(next)
+                for (request in queue) operations.withLock { sync(next) }
             }
             if (started) refresh()
         }
@@ -204,6 +220,11 @@ internal class AppSync(
         if (active == status.value.active) action()
     }
 
+    @Synchronized
+    fun backupSaved(active: ActiveRecords) {
+        if (active == status.value.active) bump(active)
+    }
+
     private fun bump(active: ActiveRecords?) {
         val space = active?.space ?: RecordSpace(RecordOwner.Collection, "waiting")
         view.value = CollectionView(space, view.value.revision + 1)
@@ -225,8 +246,93 @@ internal class AppSync(
         publish(change(status.value))
     }
 
-    private fun select(expected: Login, person: String, chosen: Membership?) {
-        update(expected) { it.copy(active = chosen?.let { ActiveRecords(expected, person, it.id, it.role) }) }
+    // The person's own pick wins while it is still available. Otherwise the main collection.
+    private fun select(expected: Login, person: String, members: List<Membership>, main: String?) {
+        update(expected) { current ->
+            val available = members.filterNot { it.gone }
+            val preference = readChoice(person)
+            val picked = available.firstOrNull { it.id == preference }
+            if (picked == null && preference != null && available.isNotEmpty()) saveChoice(person, null)
+            val chosen = picked ?: mainCollection(available, main)
+            current.copy(
+                memberships = available,
+                active = chosen?.let { ActiveRecords(expected, person, it.id, it.role) },
+            )
+        }
+    }
+
+    @Synchronized
+    fun choose(active: ActiveRecords, id: String) {
+        if (active != status.value.active || active.login == null) return
+        val member = status.value.memberships.firstOrNull { it.id == id && !it.gone } ?: return
+        saveChoice(checkNotNull(active.personId), member.id)
+        publish(status.value.copy(active = active.copy(collectionId = member.id, role = member.role)))
+    }
+
+    suspend fun export(active: ActiveRecords, folder: File) = operations.withLock {
+        check(active == state.value.active)
+        val store = open()
+        val zone = TimeZone.currentSystemDefault()
+        val now = Clock.System.now()
+        val day = now.toLocalDateTime(zone).date
+        val files = media()
+        val images = active.login?.let { login ->
+            MediaSync(store, files, api(login), zone, { active.space }, Clock.System::now)
+        }
+        val id = active.collectionId
+        val caller = currentCoroutineContext()
+        fun checkCurrent() {
+            caller.ensureActive()
+            check(active == state.value.active)
+        }
+        val result = BackupZipWriter(store, files).export(
+            active.space, active.person, now, day,
+            open = { checkCurrent(); File(folder, it).outputStream().buffered() },
+            fetchFullPhoto = {
+                checkCurrent()
+                images?.fetchPhoto(checkNotNull(id), it, PhotoSize.Full)
+            },
+            fetchThumbnail = {
+                checkCurrent()
+                images?.fetchPhoto(checkNotNull(id), it, PhotoSize.Thumbnail)
+            },
+            fetchFile = {
+                checkCurrent()
+                images?.fetchFile(checkNotNull(id), it)
+            },
+        )
+        checkCurrent()
+        result to day
+    }
+
+    suspend fun restore(active: ActiveRecords, parts: List<File>) = operations.withLock {
+        fun checkAccess() {
+            check(active.canEdit && active == state.value.active)
+        }
+        checkAccess()
+        active.login?.let { expected ->
+            // The cached directory is enough for reading offline. Restoring needs current edit rights.
+            val me = try {
+                api(expected).getMe()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                throw RestoreNeedsConnection(e)
+            }
+            checkAccess()
+            val member = me.collections.singleOrNull { it.id == active.collectionId && !it.gone }
+            if (me.personId != active.personId || member?.role != CollectionRole.Editor) {
+                refresh()
+                throw RestoreAccessDenied()
+            }
+        }
+        val result = BackupZipReader.restore(
+            parts, open(), media(), active.space, active.person, Clock.System.now(),
+            TimeZone.currentSystemDefault(), ::checkAccess,
+        )
+        localWrite(active)
+        scope.launch { reschedule() }
+        result
     }
 
     private suspend fun sync(expected: Login) {
@@ -249,7 +355,7 @@ internal class AppSync(
             if (chosen != null && chosen.id != main) {
                 left = !adopt(expected, store, server, zone, person, chosen, main)
             }
-            select(expected, person, chosen)
+            select(expected, person, members, chosen?.id)
             update(expected) { it.copy(signedOutLeft = left) }
             update(expected) { it.copy(lastSuccess = readLast(person)) }
             if (members.isEmpty()) {

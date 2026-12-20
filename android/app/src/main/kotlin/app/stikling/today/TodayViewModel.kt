@@ -50,7 +50,10 @@ class TodayViewModel(application: Application, private val clock: Clock = Clock.
                 withContext(Dispatchers.Default) {
                     val data = TodayLoader(store, owner.person).load(owner.space, today, zone)
                     ensureActive()
-                    builder.build(data, TodaySections.forDay(data, today, zone, now, language))
+                    builder.build(
+                        data, TodaySections.forDay(data, today, zone, now, language),
+                        app.backupDays.read(owner.space), owner.login != null,
+                    )
                 }
             } catch (e: CancellationException) {
                 throw e

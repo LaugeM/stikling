@@ -144,6 +144,21 @@ class MainActivity : ComponentActivity() {
                             systemColours = enabled
                         },
                         openToday = openToday.intValue,
+                        collections = { openBackup ->
+                            if (active != null) {
+                                active.collectionId?.let { id ->
+                                    CollectionSwitcher(sync.memberships, id) { app.sync.choose(active, it) }
+                                }
+                                BackupRow(app.backupDays.read(active.space), openBackup)
+                            }
+                        },
+                        backup = { back ->
+                            if (active == null) CollectionUnavailable(sync)
+                            else key(active) {
+                                val name = sync.memberships.firstOrNull { it.id == active.collectionId }?.name
+                                BackupSettings(app, active, name, back)
+                            }
+                        },
                     ) {
                         if (!sync.settingsReady) {
                             if (sync.failed) Text(stringResource(sync.failureMessage))
@@ -205,20 +220,25 @@ internal fun StiklingApp(
     systemColoursAvailable: Boolean,
     onSystemColoursChanged: (Boolean) -> Unit,
     openToday: Int = 0,
+    collections: @Composable (() -> Unit) -> Unit = {},
+    backup: @Composable (() -> Unit) -> Unit = {},
     notificationSettings: @Composable () -> Unit = {},
 ) {
     var current by rememberSaveable { mutableStateOf(Tab.Today) }
     var roomsOpen by rememberSaveable { mutableStateOf(false) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    var backupOpen by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(openToday) {
         if (openToday > 0) {
             roomsOpen = false
+            backupOpen = false
             settingsOpen = false
             current = Tab.Today
         }
     }
     BackHandler(enabled = current != Tab.Today) {
         when {
+            backupOpen -> backupOpen = false
             roomsOpen -> roomsOpen = false
             settingsOpen -> settingsOpen = false
             else -> current = Tab.Today
@@ -250,6 +270,7 @@ internal fun StiklingApp(
         bottomBar = {
             BottomNavigation(current) {
                 roomsOpen = false
+                backupOpen = false
                 settingsOpen = false
                 current = it
             }
@@ -269,18 +290,24 @@ internal fun StiklingApp(
                                 if (sync.active == null) CollectionUnavailable(sync)
                                 else TodayScreen(todayState, start)
                             }
-                        } else TodayScreen(todayState, start)
+                        } else TodayScreen(todayState, start, onBackup = {
+                            current = Tab.More
+                            settingsOpen = true
+                            backupOpen = true
+                        })
                     }
                     sync.active == null && (current != Tab.More || roomsOpen) -> CollectionUnavailable(sync)
                     current == Tab.Plants -> plants()
                     current == Tab.Propagate -> PropagationRoute(collection) { EmptyPage(current) }
                     current != Tab.More -> EmptyPage(current)
                     roomsOpen -> key(sync.active?.space) { RoomsScreen(collection, onBack = { roomsOpen = false }) }
+                    backupOpen -> backup { backupOpen = false }
                     settingsOpen -> AppearanceSettings(
                         systemColours,
                         systemColoursAvailable,
                         onSystemColoursChanged,
                         onBack = { settingsOpen = false },
+                        collections = { collections { backupOpen = true } },
                         notifications = notificationSettings,
                     )
                     else -> MorePage(

@@ -6,10 +6,13 @@ import app.stikling.core.media.SpaceLocks
 import app.stikling.core.media.checkMediaKey
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
+import app.stikling.core.storage.RestoreBatch
 import app.stikling.core.sync.PhotoSize
 import kotlin.time.Instant
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /**
  * A [MediaStore] held in memory, for tests and for the web spike; it never persists anything.
@@ -29,6 +32,25 @@ class MemoryMediaStore(private val now: () -> Instant) : MediaStore {
     private val fileList = mutableMapOf<Key, Entry>()
     private var marks = 0L
     private val spaceLocks = SpaceLocks()
+
+    override suspend fun <T> duringRestore(space: RecordSpace, block: suspend (RestoreBatch?) -> T): T {
+        fun <V> snapshot(map: MutableMap<Key, V>): () -> Unit {
+            val original = map.filterKeys { it.space == space }
+            return {
+                map.keys.removeAll { it.space == space }
+                map.putAll(original)
+            }
+        }
+        val undo = mutex.withLock {
+            listOf(snapshot(fullImages), snapshot(thumbnails), snapshot(files), snapshot(photoList), snapshot(fileList))
+        }
+        return try {
+            block(null)
+        } catch (failure: Throwable) {
+            withContext(NonCancellable) { mutex.withLock { undo.forEach { it() } } }
+            throw failure
+        }
+    }
 
     override suspend fun photo(space: RecordSpace, id: String, size: PhotoSize): ByteArray? {
         val key = key(space, id)
