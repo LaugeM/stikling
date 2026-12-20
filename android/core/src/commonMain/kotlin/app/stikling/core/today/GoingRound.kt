@@ -34,7 +34,8 @@ object GoingRound {
     /**
      * The card of [subject] as it stands in [data], for a card on screen whose plant or cutting was changed since.
      * [roomId] is the place a round of one room or spot is of, and null on the other rounds. [keepDue] is set on the
-     * next round, whose cards are all due now by the round's own rule, whatever the plant's own check day is.
+     * due round and the next round, which build every card as due now by the round's own rule, whatever the plant's own
+     * check day is: a round day can bring a plant forward onto it.
      */
     fun refreshed(
         old: RoundCard, subject: Subject, roomId: String?, data: TodayData, day: LocalDate, zone: TimeZone, language: String,

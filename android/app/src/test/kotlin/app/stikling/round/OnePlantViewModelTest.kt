@@ -1,8 +1,11 @@
 package app.stikling.round
 
 import android.os.Looper
+import app.stikling.ActiveRecords
 import app.stikling.StiklingApplication
+import app.stikling.account.Login
 import app.stikling.core.storage.MainSpaces
+import app.stikling.core.sync.CollectionRole
 import app.stikling.today.TodayRecords
 import app.stikling.today.TodayRecords.day
 import app.stikling.today.TodayRecords.id
@@ -78,6 +81,24 @@ class OnePlantViewModelTest {
         viewModel.oneMore()
         val all = viewModel.waitFor { it is OnePlantUi.Empty } as OnePlantUi.Empty
         assertEquals("That was every plant.", all.message)
+    }
+
+    @Test
+    fun aHelperIsNotOfferedLookedOverButAnEditorIs() {
+        val helper = ActiveRecords(Login(null), id(98), id(99), CollectionRole.Helper)
+        val editor = ActiveRecords(Login(null), id(98), id(96), CollectionRole.Editor)
+        runBlocking {
+            val store = app.records.open()
+            for (who in listOf(helper, editor)) {
+                store.saveLocal(listOf(TodayRecords.record("plants", """{"id":"${id(1)}","nickname":"Fern"}""", who.space)))
+            }
+        }
+
+        val forHelper = OnePlantViewModel(app, clock, helper).waitFor { it is OnePlantUi.Showing } as OnePlantUi.Showing
+        val forEditor = OnePlantViewModel(app, clock, editor).waitFor { it is OnePlantUi.Showing } as OnePlantUi.Showing
+
+        assertEquals(false, forHelper.canLookOver)
+        assertEquals(true, forEditor.canLookOver)
     }
 
     @Test
