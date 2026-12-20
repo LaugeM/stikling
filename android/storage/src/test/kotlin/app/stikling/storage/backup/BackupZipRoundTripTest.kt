@@ -107,6 +107,23 @@ class BackupZipRoundTripTest : TempFolders() {
     }
 
     @Test
+    fun aPhotoWithoutItsFullSizeAndAnotherWithoutItsThumbnailAreTwoMissingPhotos() = runTest {
+        val source = Device()
+        source.plant(1)
+        source.photo(2, plant = 1)
+        source.photo(3, plant = 1)
+        source.media.putFetchedPhoto(collection, uuid(2), PhotoSize.Thumbnail, webp("small 2"))
+        source.media.putFetchedPhoto(collection, uuid(3), PhotoSize.Full, webp("full 3"))
+        val into = folder()
+
+        val result = export(source, into)
+
+        assertEquals(1, result.missingPhotos)
+        assertEquals(1, result.missingThumbnails)
+        assertFalse(result.complete)
+    }
+
+    @Test
     fun oneLargePlantSplitsAtThePickerLimitWithoutSeparatingThumbnails() = runTest {
         val source = Device()
         source.plant(1)
