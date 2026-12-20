@@ -18,7 +18,14 @@ import app.stikling.core.sync.SyncKinds
 import app.stikling.core.sync.SyncRun
 import app.stikling.core.sync.SyncServer
 import app.stikling.core.sync.settingsReady
+import app.stikling.core.sync.PhotoSize
+import app.stikling.storage.backup.BackupZipReader
+import app.stikling.storage.backup.BackupZipWriter
+import java.io.File
 import kotlin.time.Clock
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.datetime.toLocalDateTime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -44,7 +51,8 @@ internal data class ActiveRecords(
     val person = personId?.let { RecordSpace(RecordOwner.Person, it) } ?: MainSpaces.person
     val space = if (collectionId == null) MainSpaces.collection else collectionSpace(checkNotNull(personId), collectionId)
     // Looked over can also change a put-off, which a helper can't write.
-    val canRound = login == null || role == CollectionRole.Editor
+    val canEdit = login == null || role == CollectionRole.Editor
+    val canRound = canEdit
 }
 
 internal data class SyncStatus(
@@ -52,6 +60,7 @@ internal data class SyncStatus(
     val localLoaded: Boolean = false,
     val settingsReady: Boolean = false,
     val active: ActiveRecords? = null,
+    val memberships: List<Membership> = emptyList(),
     val running: Boolean = false,
     val failed: Boolean = false,
     val unreachable: Boolean = false,
@@ -71,6 +80,8 @@ internal class AppSync(
     private val saveLast: (String, Long) -> Unit,
     private val clearNotification: () -> Unit,
     private val reschedule: suspend () -> Unit,
+    private val readChoice: (String) -> String? = { null },
+    private val saveChoice: (String, String?) -> Unit = { _, _ -> },
 ) {
     private val status = MutableStateFlow(SyncStatus())
     val state = status.asStateFlow()
@@ -79,6 +90,8 @@ internal class AppSync(
     private var debounce: Job? = null
     private var requests = Channel<Unit>(Channel.CONFLATED)
     private var started = false
+    // Each run creates a new engine. Backups and restores must exclude every run, even across sign-ins.
+    private val operations = Mutex()
 
     init {
         bump(null)
@@ -130,7 +143,7 @@ internal class AppSync(
                     }
                 }
                 update(next) { it.copy(localLoaded = true) }
-                for (request in queue) sync(next)
+                for (request in queue) operations.withLock { sync(next) }
             }
             if (started) refresh()
         }
@@ -175,6 +188,11 @@ internal class AppSync(
         if (active == status.value.active) action()
     }
 
+    @Synchronized
+    fun backupSaved(active: ActiveRecords) {
+        if (active == status.value.active) bump(active)
+    }
+
     private fun bump(active: ActiveRecords?) {
         val space = active?.space ?: RecordSpace(RecordOwner.Collection, "waiting")
         view.value = CollectionView(space, view.value.revision + 1)
@@ -197,8 +215,75 @@ internal class AppSync(
     }
 
     private fun select(expected: Login, person: String, members: List<Membership>) {
-        val chosen = members.firstOrNull { it.isOwner } ?: members.firstOrNull()
-        update(expected) { it.copy(active = chosen?.let { ActiveRecords(expected, person, it.id, it.role) }) }
+        update(expected) { current ->
+            val available = members.filterNot { it.gone }
+            val preference = readChoice(person)
+            val picked = available.firstOrNull { it.id == preference }
+            if (picked == null && preference != null && available.isNotEmpty()) saveChoice(person, null)
+            val chosen = picked ?: available.firstOrNull { it.isOwner } ?: available.firstOrNull()
+            current.copy(
+                memberships = available,
+                active = chosen?.let { ActiveRecords(expected, person, it.id, it.role) },
+            )
+        }
+    }
+
+    @Synchronized
+    fun choose(active: ActiveRecords, id: String) {
+        if (active != status.value.active || active.login == null) return
+        val member = status.value.memberships.firstOrNull { it.id == id && !it.gone } ?: return
+        saveChoice(checkNotNull(active.personId), member.id)
+        publish(status.value.copy(active = active.copy(collectionId = member.id, role = member.role)))
+    }
+
+    suspend fun export(active: ActiveRecords, folder: File) = operations.withLock {
+        check(active == state.value.active)
+        val store = open()
+        val zone = TimeZone.currentSystemDefault()
+        val now = Clock.System.now()
+        val day = now.toLocalDateTime(zone).date
+        val files = media()
+        val images = active.login?.let { login ->
+            MediaSync(store, files, api(login), zone, { active.space }, Clock.System::now)
+        }
+        val id = active.collectionId
+        val caller = currentCoroutineContext()
+        fun checkCurrent() {
+            caller.ensureActive()
+            check(active == state.value.active)
+        }
+        val result = BackupZipWriter(store, files).export(
+            active.space, active.person, now, day,
+            open = { checkCurrent(); File(folder, it).outputStream().buffered() },
+            fetchFullPhoto = {
+                checkCurrent()
+                images?.fetchPhoto(checkNotNull(id), it, PhotoSize.Full)
+            },
+            fetchThumbnail = {
+                checkCurrent()
+                images?.fetchPhoto(checkNotNull(id), it, PhotoSize.Thumbnail)
+            },
+            fetchFile = {
+                checkCurrent()
+                images?.fetchFile(checkNotNull(id), it)
+            },
+        )
+        checkCurrent()
+        result to day
+    }
+
+    suspend fun restore(active: ActiveRecords, parts: List<File>) = operations.withLock {
+        fun checkAccess() {
+            check(active.canEdit && active == state.value.active)
+        }
+        checkAccess()
+        val result = BackupZipReader.restore(
+            parts, open(), media(), active.space, active.person, Clock.System.now(),
+            TimeZone.currentSystemDefault(), ::checkAccess,
+        )
+        localWrite(active)
+        scope.launch { reschedule() }
+        result
     }
 
     private suspend fun sync(expected: Login) {

@@ -58,6 +58,30 @@ abstract class RecordStoreContract {
         JsonEdit.Set(listOf(JsonStep.Field(field)), JsonPrimitive(value))
 
     @Test
+    fun aFailedRestoreKeepsTheOriginalRecordsAndChangeMarksInBothSpaces() = runTest {
+        val store = newStore()
+        val plant = record(collection)
+        val settings = record(person, "settings")
+        store.saveAll(listOf(plant, settings, record(otherCollection, "elsewhere")))
+        val before = store.pending(collection, setOf("plants"), 10, null)
+        val personal = store.pending(person, setOf("settings"), 10, null)
+        val newKind = record(collection, "futureKind")
+        val changes = listOf(plant.edit(listOf(set("nickname", "New"))), newKind, settings)
+        val originals = mapOf(plant.key to plant, newKind.key to null, settings.key to settings)
+        assertFailsWith<IllegalStateException> {
+            store.saveRestore(changes, originals) { error("Signed out") }
+        }
+        assertEquals(before, store.pending(collection, setOf("plants"), 10, null))
+        assertEquals(personal, store.pending(person, setOf("settings"), 10, null))
+        assertEquals(setOf("plants"), store.kinds(collection))
+        store.saveRestore(changes, originals) {}
+        assertEquals(setOf("plants", "futureKind"), store.kinds(collection))
+        assertEquals(newKind, store.find(newKind.key))
+        assertNotEquals(personal, store.pending(person, setOf("settings"), 10, null))
+        assertFailsWith<IllegalStateException> { store.saveRestore(changes, originals) {} }
+    }
+
+    @Test
     fun droppingAnOldMarkKeepsANewerEditAndNeverDeletesARecord() = runTest {
         val store = newStore()
         val a = record(collection)

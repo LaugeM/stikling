@@ -1,0 +1,172 @@
+package app.stikling
+
+import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.Membership
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.toJavaLocalDate
+
+@Composable
+internal fun CollectionSwitcher(members: List<Membership>, selected: String, onPick: (String) -> Unit) {
+    Text(
+        stringResource(R.string.backup_collection), Modifier.semantics { heading() },
+        style = MaterialTheme.typography.titleLarge,
+    )
+    Column(Modifier.selectableGroup()) {
+        for (member in members) {
+            val current = member.id == selected
+            val role = when {
+                member.isOwner -> R.string.backup_owner
+                member.role == CollectionRole.Helper -> R.string.backup_helper
+                member.role == CollectionRole.Viewer -> R.string.backup_viewer
+                member.managesPeople -> R.string.backup_manager
+                else -> R.string.backup_editor
+            }
+            ListItem(
+                modifier = Modifier.selectable(current, role = Role.RadioButton) { onPick(member.id) },
+                leadingContent = { RadioButton(selected = current, onClick = null) },
+                supportingContent = { Text(stringResource(role)) },
+            ) { Text(member.name) }
+        }
+    }
+}
+
+@Composable
+private fun date(day: LocalDate): String = day.toJavaLocalDate().format(
+    DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(LocalConfiguration.current.locales[0]),
+)
+
+@Composable
+private fun lastBackup(day: LocalDate?) = if (day == null) stringResource(R.string.backup_none)
+    else stringResource(R.string.backup_last, date(day))
+
+@Composable
+internal fun BackupRow(day: LocalDate?, open: () -> Unit) {
+    ListItem(
+        modifier = Modifier.clickable(role = Role.Button, onClick = open),
+        supportingContent = { Text(lastBackup(day)) },
+    ) { Text(stringResource(R.string.backup_title), style = MaterialTheme.typography.titleMedium) }
+}
+
+@Composable
+internal fun BackupSettings(app: StiklingApplication, active: ActiveRecords, name: String?, onBack: () -> Unit) {
+    val model = viewModel<BackupViewModel>(key = "backup-${active.space.id}-${active.hashCode()}") {
+        BackupViewModel(app, active)
+    }
+    val activity = LocalActivity.current
+    DisposableEffect(model) {
+        onDispose { if (activity?.isChangingConfigurations != true) model.cancel() }
+    }
+    val state by model.state.collectAsStateWithLifecycle()
+    val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip"), model::picked)
+    val tree = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree(), model::picked)
+    val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments(), model::read)
+    LaunchedEffect(state) {
+        val destination = state as? BackupState.Destination ?: return@LaunchedEffect
+        if (!destination.launched) {
+            destination.launched = true
+            try {
+                if (destination.names.size == 1) create.launch(destination.names.single()) else tree.launch(null)
+            } catch (_: Exception) {
+                model.pickerFailed()
+            }
+        }
+    }
+    SettingsPage {
+        TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
+        SettingsTitle(R.string.backup_title)
+        if (name != null) Text(name, style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(if (active.login == null) R.string.backup_intro_local else R.string.backup_intro))
+        Text(lastBackup(app.backupDays.read(active.space)), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        when (val current = state) {
+            is BackupState.Idle -> {
+                current.message?.let { Status(it) }
+                Button(onClick = model::make, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.backup_make))
+                }
+                if (active.canEdit) {
+                    OutlinedButton(
+                        onClick = {
+                            try {
+                                open.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
+                            } catch (_: Exception) {
+                                model.pickerFailed()
+                            }
+                        },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) { Text(stringResource(R.string.backup_restore)) }
+                    Text(stringResource(R.string.backup_parts), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            is BackupState.Confirm -> RestoreConfirmation(
+                current.summary, name, onConfirm = { current.confirmed.complete(Unit) }, onDismiss = model::cancel,
+            )
+            is BackupState.Destination -> Text(stringResource(R.string.backup_saving))
+            is BackupState.Busy -> {
+                Status(current.message)
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+                TextButton(onClick = model::cancel) { Text(stringResource(R.string.cancel)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Status(message: Int) {
+    Text(stringResource(message), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+}
+
+@Composable
+internal fun RestoreConfirmation(summary: BackupSummary, name: String?, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.backup_restore), Modifier.semantics { heading() }) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (name != null) Text(stringResource(R.string.backup_target, name), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.backup_date, date(summary.day)))
+                Text(stringResource(R.string.backup_counts, summary.plants, summary.propagations, summary.photos, summary.files))
+                Text(stringResource(R.string.backup_explain))
+            }
+        },
+        confirmButton = { Button(onClick = onConfirm) { Text(stringResource(R.string.backup_confirm)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}

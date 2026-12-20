@@ -69,7 +69,7 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
     /** The long date in the heading, like "Thursday 17 December". */
     fun date(day: LocalDate) = format(day, R.string.today_format_long_day)
 
-    fun build(data: TodayData, sections: TodaySections): TodayUi {
+    fun build(data: TodayData, sections: TodaySections, lastBackup: LocalDate? = null, signedIn: Boolean = false): TodayUi {
         val day = sections.day
         val plants = data.plants.filterNot { it.isDeleted }
         val propagations = data.propagations.filterNot { it.isDeleted }
@@ -87,6 +87,9 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
         return TodayUi.Ready(
             date = date(day),
             counts = counts,
+            backup = if (reminders) TodayReminders.backup(data, lastBackup, signedIn, day)?.let {
+                TodayReminders.backupText(it, language)
+            } else null,
             upcoming = if (reminders) TodayReminders.upcomingAway(data, day)?.let {
                 text(R.string.today_upcoming, date(it.from))
             } else null,

@@ -1,0 +1,32 @@
+<resources>
+    <string name="backup_title">Sikkerhedskopi</string>
+    <string name="backup_intro">En sikkerhedskopi er en ZIP-fil med dine planter og billeder. Du kan gemme den i skyen eller flytte den til en anden telefon.</string>
+    <string name="backup_intro_local">Alt du tilføjer, bliver på denne enhed. En sikkerhedskopi er en ZIP-fil med dine planter og billeder. Du kan gemme den i skyen eller flytte den til en anden telefon.</string>
+    <string name="backup_restore">Gendan en sikkerhedskopi</string>
+    <string name="backup_none">Du har ikke taget en sikkerhedskopi på denne enhed endnu.</string>
+    <string name="backup_explain">Gendannelsen tilføjer det der mangler, og henter det tilbage du har slettet siden. Har sikkerhedskopien en nyere version af noget, bruges den i stedet for den her. Det du har ændret her siden sikkerhedskopien, bliver som det er.</string>
+    <string name="backup_confirm">Gendan</string>
+    <string name="backup_packing">Pakker dine planter og billeder…</string>
+    <string name="backup_reading">Læser sikkerhedskopien…</string>
+    <string name="backup_restoring">Gendanner…</string>
+    <string name="backup_save_failed">Sikkerhedskopien kunne ikke gemmes. Tjek at der er plads på enheden, og prøv igen.</string>
+    <string name="backup_read_failed">Filen kunne ikke læses. Måske er det ikke en sikkerhedskopi fra Stikling, eller også er den beskadiget.</string>
+    <string name="backup_helper">Kan logge pleje</string>
+    <string name="backup_viewer">Kan se</string>
+    <string name="backup_editor">Kan redigere</string>
+    <string name="backup_manager">Kan redigere og tilføje personer</string>
+    <string name="backup_make">Lav en sikkerhedskopi</string>
+    <string name="backup_collection">Samling</string>
+    <string name="backup_owner">Ejer</string>
+    <string name="backup_last">Sidste sikkerhedskopi på denne enhed: %1$s</string>
+    <string name="backup_date">Lavet %1$s</string>
+    <string name="backup_counts">Planter: %1$d\nStiklinger: %2$d\nBilleder: %3$d\nFiler: %4$d</string>
+    <string name="backup_parts">Består sikkerhedskopien af flere ZIP-filer, så vælg dem alle for at få alle billeder og filer med.</string>
+    <string name="backup_target">Gendan i %1$s</string>
+    <string name="backup_saving">Gemmer sikkerhedskopien…</string>
+    <string name="backup_saved">Sikkerhedskopien er gemt.</string>
+    <string name="backup_restored">Sikkerhedskopien er gendannet.</string>
+    <string name="backup_missing">Nogle billeder eller filer manglede. Sikkerhedskopien blev ikke gemt. Tjek din forbindelse, og prøv igen.</string>
+    <string name="backup_restore_failed">Sikkerhedskopien kunne ikke gendannes. Intet blev ændret.</string>
+    <string name="backup_newer">Sikkerhedskopien er lavet med en nyere version af Stikling. Opdater appen, og prøv igen.</string>
+</resources>

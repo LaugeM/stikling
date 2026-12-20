@@ -68,6 +68,13 @@ private class Device : RecordStore {
     override suspend fun edit(key: RecordKey, edits: List<JsonEdit>) =
         find(key)?.edit(edits)?.also { saveLocal(listOf(it)) }
 
+    override suspend fun saveRestore(
+        records: List<RawRecord>, originals: Map<RecordKey, RawRecord?>, checkActive: () -> Unit,
+    ) {
+        checkActive()
+        saveLocal(records)
+    }
+
     override suspend fun saveLocal(records: List<RawRecord>) {
         for (record in records) {
             this.records[record.key] = record

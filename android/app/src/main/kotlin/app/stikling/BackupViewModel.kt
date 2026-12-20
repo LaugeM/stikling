@@ -1,0 +1,190 @@
+package app.stikling
+
+import android.content.ContentResolver
+import android.content.Context
+import android.net.Uri
+import android.provider.DocumentsContract
+import androidx.core.content.edit
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import app.stikling.core.backup.BackupList
+import app.stikling.core.backup.BackupLists
+import app.stikling.core.backup.BackupTooNewException
+import app.stikling.core.storage.RecordSpace
+import app.stikling.storage.backup.BackupZipReader
+import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
+import java.nio.file.Files
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.json.JsonNull
+
+internal class BackupDays(context: Context) {
+    private val days = context.getSharedPreferences("backup-days", Context.MODE_PRIVATE)
+
+    fun read(space: RecordSpace) = days.getString(space.id, null)?.let(LocalDate::parse)
+
+    fun save(space: RecordSpace, day: LocalDate) = days.edit { putString(space.id, day.toString()) }
+}
+
+internal data class BackupSummary(val day: LocalDate, val plants: Int, val propagations: Int, val photos: Int, val files: Int)
+
+internal sealed interface BackupState {
+    data class Idle(val message: Int? = null) : BackupState
+    data class Busy(val message: Int) : BackupState
+    class Destination(val names: List<String>) : BackupState {
+        val picked = CompletableDeferred<Uri?>()
+        var launched = false
+    }
+    class Confirm(val summary: BackupSummary) : BackupState {
+        val confirmed = CompletableDeferred<Unit>()
+    }
+}
+
+/** Keep the exact files the person reviewed until they confirm, including across a rotation. */
+internal class BackupViewModel(
+    private val app: StiklingApplication,
+    private val active: ActiveRecords,
+) : ViewModel() {
+    private val mutable = MutableStateFlow<BackupState>(BackupState.Idle())
+    val state = mutable.asStateFlow()
+    private var work: Job? = null
+
+    fun cancel() {
+        work?.cancel()
+    }
+
+    fun picked(uri: Uri?) {
+        (state.value as? BackupState.Destination)?.picked?.complete(uri)
+    }
+
+    fun pickerFailed() {
+        val destination = state.value as? BackupState.Destination
+        if (destination != null) destination.picked.completeExceptionally(IllegalStateException())
+        else mutable.value = BackupState.Idle(R.string.backup_read_failed)
+    }
+
+    fun make() = run(R.string.backup_packing, R.string.backup_save_failed) { folder ->
+        val (result, day) = app.sync.export(active, folder)
+        if (!result.complete) return@run R.string.backup_missing
+        val destination = BackupState.Destination(result.fileNames)
+        mutable.value = destination
+        val uri = destination.picked.await() ?: throw CancellationException()
+        mutable.value = BackupState.Busy(R.string.backup_saving)
+        app.contentResolver.saveBackup(uri, result.fileNames.map { File(folder, it) }) {
+            check(app.sync.state.value.active == active)
+        }
+        app.backupDays.save(active.space, day)
+        app.sync.backupSaved(active)
+        R.string.backup_saved
+    }
+
+    fun read(uris: List<Uri>) {
+        if (uris.isEmpty() || !active.canEdit) return
+        run(R.string.backup_reading, R.string.backup_read_failed) { folder ->
+            check(app.sync.state.value.active == active)
+            val parts = uris.distinct().mapIndexed { index, uri ->
+                val part = File(folder, "$index.zip")
+                checkNotNull(app.contentResolver.openInputStream(uri)).use { input ->
+                    part.outputStream().use { output -> input.copyPart(output) }
+                }
+                part
+            }
+            val zone = TimeZone.currentSystemDefault()
+            val file = BackupZipReader.read(parts, zone)
+            fun count(list: BackupList) =
+                file.records(list).count { it["deletedAt"] == null || it["deletedAt"] == JsonNull }
+            val confirmation = BackupState.Confirm(
+                BackupSummary(
+                    file.exportedAt.toLocalDateTime(zone).date, count(BackupLists.plants),
+                    count(BackupLists.propagations), count(BackupLists.photos), count(BackupLists.files),
+                ),
+            )
+            mutable.value = confirmation
+            confirmation.confirmed.await()
+            mutable.value = BackupState.Busy(R.string.backup_restoring)
+            app.sync.restore(active, parts)
+            R.string.backup_restored
+        }
+    }
+
+    private fun run(message: Int, error: Int, action: suspend (File) -> Int) {
+        if (work?.isCompleted == false) return
+        mutable.value = BackupState.Busy(message)
+        work = viewModelScope.launch(Dispatchers.IO) {
+            var result: Int? = null
+            try {
+                val folder = Files.createTempDirectory(app.cacheDir.toPath(), "backup-").toFile()
+                try {
+                    result = action(folder)
+                } finally {
+                    folder.deleteRecursively()
+                }
+            } catch (_: CancellationException) {
+                // A cancelled picker or operation returns to the backup choices.
+            } catch (_: BackupTooNewException) {
+                result = R.string.backup_newer
+            } catch (_: Exception) {
+                result = if (mutable.value == BackupState.Busy(R.string.backup_restoring)) {
+                    R.string.backup_restore_failed
+                } else error
+            } finally {
+                mutable.value = BackupState.Idle(result)
+            }
+        }
+    }
+}
+
+// Only ever delete documents created for this export. The ZIP directory is copied last.
+internal suspend fun ContentResolver.saveBackup(uri: Uri, parts: List<File>, checkActive: () -> Unit) {
+    val created = mutableListOf<Uri>()
+    val parent = if (parts.size == 1) {
+        created += uri
+        null
+    } else DocumentsContract.buildDocumentUriUsingTree(uri, DocumentsContract.getTreeDocumentId(uri))
+    try {
+        for (part in parts) {
+            currentCoroutineContext().ensureActive()
+            checkActive()
+            val target = if (parent == null) uri else {
+                checkNotNull(DocumentsContract.createDocument(this, parent, "application/zip", part.name))
+                    .also { created += it }
+            }
+            checkNotNull(openOutputStream(target, "wt")).use { output ->
+                part.inputStream().use { input -> input.copyPart(output) }
+            }
+        }
+        currentCoroutineContext().ensureActive()
+        checkActive()
+    } catch (failure: Throwable) {
+        for (target in created) {
+            try {
+                DocumentsContract.deleteDocument(this, target)
+            } catch (_: Exception) {
+                // Some document providers do not support deletion.
+            }
+        }
+        throw failure
+    }
+}
+
+private suspend fun InputStream.copyPart(output: OutputStream) {
+    val buffer = ByteArray(64 * 1024)
+    while (true) {
+        currentCoroutineContext().ensureActive()
+        val count = read(buffer)
+        if (count < 0) break
+        output.write(buffer, 0, count)
+    }
+}

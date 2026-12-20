@@ -39,6 +39,9 @@ data class MediaUpload(val id: String, val queuedAt: Instant, val mark: String)
  * deleted, and Put back and a backup restore write the record and queue its upload inside it.
  */
 interface MediaStore {
+    /** Under withSpaceLock and with sync paused. Undo the media and upload changes if the restore fails. */
+    suspend fun <T> duringRestore(space: RecordSpace, block: suspend () -> T): T
+
     /** The image, or null when it isn't on this device. */
     suspend fun photo(space: RecordSpace, id: String, size: PhotoSize): ByteArray?
 

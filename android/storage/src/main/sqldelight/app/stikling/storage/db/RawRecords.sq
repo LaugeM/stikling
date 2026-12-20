@@ -55,6 +55,9 @@ SELECT body
 FROM raw_record
 WHERE owner_key = ? AND space_id = ? AND kind = ? AND record_id = ?;
 
+selectKinds:
+SELECT DISTINCT kind FROM raw_record WHERE owner_key = ? AND space_id = ?;
+
 selectKind:
 SELECT record_id, body
 FROM raw_record

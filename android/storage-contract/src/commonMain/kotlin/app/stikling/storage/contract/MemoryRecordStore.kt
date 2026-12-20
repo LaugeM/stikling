@@ -68,6 +68,25 @@ class MemoryRecordStore : RecordStore {
         changed
     }
 
+    override suspend fun kinds(space: RecordSpace) = mutex.withLock {
+        records.keys.filter { it.space == space }.map { it.kind }.toSet()
+    }
+
+    override suspend fun saveRestore(
+        records: List<RawRecord>, originals: Map<RecordKey, RawRecord?>, checkActive: () -> Unit,
+    ) = mutex.withLock {
+        val next = this.records.toMutableMap()
+        val pending = marks.toMutableMap()
+        for (record in records) {
+            check(next[record.key] == originals.getValue(record.key))
+            next[record.key] = record
+            pending[record.key] = newMark()
+        }
+        checkActive()
+        this.records = next
+        marks = pending
+    }
+
     override suspend fun saveLocal(records: List<RawRecord>) = mutex.withLock {
         requireOneSpace(records.map { it.key.space })
         var newRecords = this.records

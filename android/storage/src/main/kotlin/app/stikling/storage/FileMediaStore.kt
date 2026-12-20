@@ -22,6 +22,7 @@ import java.util.UUID
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -48,6 +49,47 @@ class FileMediaStore(
     private val tmp = root.resolve("tmp")
     private var tmpCleared = false
     private val spaceLocks = SpaceLocks()
+
+    // Only copy paths the restore actually changes. Full images already on disk stay where they are.
+    private val restoring = mutableMapOf<Path, MutableMap<Path, Path?>>()
+
+    override suspend fun <T> duringRestore(space: RecordSpace, block: suspend () -> T): T {
+        val dir = directory(space)
+        val before = linkedMapOf<Path, Path?>()
+        try {
+            locked {
+                prepareTmp()
+                restoring[dir] = before
+            }
+            return block()
+        } catch (failure: Throwable) {
+            withContext(NonCancellable) {
+                locked {
+                    for ((path, copy) in before.entries.reversed()) {
+                        if (copy == null) Files.deleteIfExists(path)
+                        else Files.move(copy, path, ATOMIC_MOVE, REPLACE_EXISTING)
+                    }
+                }
+            }
+            throw failure
+        } finally {
+            withContext(NonCancellable) {
+                locked {
+                    restoring.remove(dir)
+                    for (copy in before.values.filterNotNull()) {
+                        // A leftover in tmp is cleared on the next start.
+                        try { Files.deleteIfExists(copy) } catch (_: IOException) { }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun rememberOriginal(path: Path) {
+        val before = restoring[path.parent.parent] ?: return
+        if (path in before) return
+        before[path] = if (Files.notExists(path)) null else Files.copy(path, tmp.resolve(UUID.randomUUID().toString()))
+    }
 
     override suspend fun photo(space: RecordSpace, id: String, size: PhotoSize): ByteArray? {
         val path = directory(space, id).photo(id, size)
@@ -145,6 +187,8 @@ class FileMediaStore(
     override suspend fun removeFile(space: RecordSpace, id: String) {
         val directory = directory(space, id)
         locked {
+            rememberOriginal(directory.file(id))
+            rememberOriginal(directory.fileUpload(id))
             Files.deleteIfExists(directory.file(id))
             Files.deleteIfExists(directory.fileUpload(id))
         }
@@ -219,14 +263,19 @@ class FileMediaStore(
         null
     }
 
-    /** Writes to a new file in `tmp`, then moves it over the target. Only called under the lock. */
-    private fun write(target: Path, bytes: ByteArray) {
+    private fun prepareTmp() {
         if (!tmpCleared) {
             // Whatever is here was left by a write that never finished.
             deleteTree(tmp)
             tmpCleared = true
         }
         Files.createDirectories(tmp)
+    }
+
+    /** Writes to a new file in `tmp`, then moves it over the target. Only called under the lock. */
+    private fun write(target: Path, bytes: ByteArray) {
+        prepareTmp()
+        rememberOriginal(target)
         Files.createDirectories(target.parent)
         val temporary = tmp.resolve(UUID.randomUUID().toString())
         try {
