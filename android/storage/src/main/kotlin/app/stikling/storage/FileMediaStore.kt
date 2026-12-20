@@ -92,7 +92,7 @@ class FileMediaStore(
     override suspend fun queuePhotoUpload(space: RecordSpace, id: String) {
         val directory = directory(space, id)
         locked {
-            if (Files.exists(directory.photo(id, PhotoSize.Full))) addEntry(directory.photoUpload(id))
+            if (PhotoSize.entries.any { Files.exists(directory.photo(id, it)) }) addEntry(directory.photoUpload(id))
         }
     }
 

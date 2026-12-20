@@ -11,10 +11,12 @@ import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.ServerCopy
 import app.stikling.core.storage.SignInStore
+import app.stikling.core.storage.adoptSettings
 import app.stikling.core.sync.CollectionDirectory
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.Membership
 import app.stikling.core.sync.SyncState
+import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -138,6 +140,53 @@ abstract class RecordStoreContract {
         assertNull(store.find(again.key.copy(space = collection)))
         assertTrue(store.list(old, "plants").isEmpty())
         assertTrue(store.pending(old, setOf("plants"), 10, null).isEmpty())
+    }
+
+    private fun settings(space: RecordSpace, at: String, fields: String) =
+        RawRecord.read(space, "settings", """{"id":"$firstId","updatedAt":"$at"$fields}""")
+
+    private fun RawRecord.field(name: String) = data[name]?.jsonPrimitive?.content
+
+    @Test
+    fun anOlderSignedOutSettingIsDiscardedAndANewerOneOnlyPatches() = runTest {
+        val store = newStore()
+        val zone = TimeZone.UTC
+        val now = Instant.parse("2026-12-20T12:00:00Z")
+        // Each side holds a value the other lacks and one they disagree on.
+        val own = settings(person, "2026-12-10T07:00:00Z", ""","notifyAt":"07:00","theme":"dark"""")
+        store.saveFromServer(listOf(ServerCopy(own, null)))
+        store.saveLocal(listOf(settings(MainSpaces.person, "2026-12-01T09:00:00Z", ""","notifyAt":"09:00","sort":"name"""")))
+
+        assertEquals(0, store.adoptSettings(person, zone, now))
+        assertEquals(own, store.find(own.key))
+        assertTrue(store.pending(person, setOf("settings"), 10, null).isEmpty())
+        assertTrue(store.list(MainSpaces.person, "settings").isEmpty())
+
+        store.saveLocal(listOf(settings(MainSpaces.person, "2026-12-15T09:00:00Z", ""","notifyAt":"09:30","sort":"name"""")))
+        assertEquals(0, store.adoptSettings(person, zone, now))
+        val mine = store.find(own.key)!!
+        assertEquals("09:30", mine.field("notifyAt"))
+        assertEquals("dark", mine.field("theme"))
+        assertEquals("name", mine.field("sort"))
+        assertEquals(now.toString().removeSuffix("Z"), mine.field("updatedAt")!!.take(19))
+        assertEquals(1, store.pending(person, setOf("settings"), 10, null).size)
+        assertTrue(store.list(MainSpaces.person, "settings").isEmpty())
+    }
+
+    @Test
+    fun aSlowClockStillGivesAPatchedSettingTheNewestStamp() = runTest {
+        val store = newStore()
+        val zone = TimeZone.UTC
+        val own = settings(person, "2026-12-20T12:00:00Z", ""","theme":"dark"""")
+        store.saveFromServer(listOf(ServerCopy(own, null)))
+        store.saveLocal(listOf(settings(MainSpaces.person, "2026-12-20T12:04:00Z", ""","notifyAt":"09:30"""")))
+
+        // The phone's clock is ten minutes behind the server's stamp.
+        assertEquals(0, store.adoptSettings(person, zone, Instant.parse("2026-12-20T11:50:00Z")))
+        val mine = store.find(own.key)!!
+        assertEquals("09:30", mine.field("notifyAt"))
+        val stamp = Instant.parse(mine.field("updatedAt")!!)
+        assertTrue(stamp > Instant.parse("2026-12-20T12:04:00Z"))
     }
 
     @Test

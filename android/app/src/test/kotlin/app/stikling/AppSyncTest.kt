@@ -260,9 +260,7 @@ class AppSyncTest {
         assertTrue("first PUT /me/settings" in requests)
         assertTrue(store.list(MainSpaces.person, "settings").isEmpty())
         role = "editor"
-        refresh()
-        state.first { it.running }
-        state.first { !it.running }
+        syncAgain()
         assertTrue(pushes.isEmpty())
         assertEquals(raw, store.list(MainSpaces.collection, "plants").single().json)
         assertEquals(1, media.photoUploads(MainSpaces.collection, null, 10).size)
@@ -294,9 +292,11 @@ class AppSyncTest {
         assertEquals(raw, store.list(MainSpaces.collection, "plants").single().json)
     }
 
+    // Wait for this run's own /me call. Waiting for the running flag could miss a run that is already over.
     private suspend fun AppSync.syncAgain() {
+        val before = requests.count { it.endsWith(" GET /me") }
         refresh()
-        state.first { it.running }
+        while (requests.count { it.endsWith(" GET /me") } == before) delay(5)
         state.first { !it.running }
     }
 
@@ -382,6 +382,44 @@ class AppSyncTest {
         assertArrayEquals(byteArrayOf(9), media.photo(own, id(9), PhotoSize.Full))
         assertArrayEquals(byteArrayOf(1), media.file(MainSpaces.collection, id(7)))
         assertEquals(raw, store.list(MainSpaces.collection, "plants").single().json)
+    }
+
+    private suspend fun thumbnailOnly() {
+        store.saveLocal(listOf(record("photos", raw)))
+        media.putFetchedPhoto(MainSpaces.collection, id(7), PhotoSize.Thumbnail, byteArrayOf(3))
+    }
+
+    @Test
+    fun aThumbnailOnlyPhotoIsUploadedAsItsThumbnail() = exercise {
+        thumbnailOnly()
+        start()
+        assertFalse(finished().signedOutLeft)
+        assertArrayEquals(byteArrayOf(3), media.photo(own, id(7), PhotoSize.Thumbnail))
+        assertFalse(media.hasPhoto(own, id(7), PhotoSize.Full))
+        assertFalse(media.hasPhoto(MainSpaces.collection, id(7), PhotoSize.Thumbnail))
+        assertTrue("first PUT /collections/$home/photos/${id(7)}/thumb" in requests)
+        assertTrue(requests.none { it.endsWith("/photos/${id(7)}/full") })
+        assertTrue(media.photoUploads(own, null, 10).isEmpty())
+    }
+
+    @Test
+    fun aThumbnailOnlyCopyOfAMoveThatFailsIsFreed() = exercise {
+        thumbnailOnly()
+        files = object : MediaStore by media {
+            override suspend fun putFetchedPhoto(space: RecordSpace, id: String, size: PhotoSize, bytes: ByteArray) {
+                media.putFetchedPhoto(space, id, size, bytes)
+                throw IOException("No space left on device")
+            }
+        }
+        start()
+        assertTrue(finished().signedOutLeft)
+        assertFalse(media.hasPhoto(own, id(7), PhotoSize.Thumbnail))
+        assertEquals(raw, store.list(MainSpaces.collection, "photos").single().json)
+        assertTrue(media.hasPhoto(MainSpaces.collection, id(7), PhotoSize.Thumbnail))
+        files = media
+        syncAgain()
+        assertFalse(state.value.signedOutLeft)
+        assertArrayEquals(byteArrayOf(3), media.photo(own, id(7), PhotoSize.Thumbnail))
     }
 
     @Test

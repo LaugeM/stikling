@@ -4,6 +4,7 @@ import app.stikling.core.sync.RecordStamp
 import app.stikling.core.sync.SyncKinds
 import app.stikling.core.sync.SyncRules
 import app.stikling.core.sync.latestSettings
+import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonElement
@@ -42,8 +43,10 @@ private val stampFields = setOf("id", "createdAt", "updatedAt")
 /**
  * Fold the settings saved while signed out into the person's own record, which must already hold
  * what the server has. A signed-out record can be sparse, so it never replaces the whole record.
- * Only the fields it holds go onto the person's copy, with a stamp newer than both. With no
- * record of the person's own, the signed-out one moves as it is. Returns the rows left unread.
+ * As in a pull, one that is not newer than the person's record is discarded. Only the fields a
+ * newer one holds go onto the person's copy, with a stamp past both, even when this clock is
+ * behind. With no record of the person's own, the signed-out one moves as it is. Returns the rows
+ * left unread.
  */
 suspend fun SignInStore.adoptSettings(person: RecordSpace, zone: TimeZone, now: Instant): Int {
     val source = MainSpaces.person
@@ -54,18 +57,20 @@ suspend fun SignInStore.adoptSettings(person: RecordSpace, zone: TimeZone, now: 
         // One unreadable row hides the rest. Leave them all, since a sparse record must not move whole.
         return 1
     }
-    val ordered = signedOut.sortedBy { stamp(it, zone) }
+    val ownStamp = stamp(own, zone)
+    val newer = signedOut.filter { stamp(it, zone) > ownStamp }.sortedBy { stamp(it, zone) }
     var base = own.data
     val edits = mutableListOf<JsonEdit>()
-    for (record in ordered) {
+    for (record in newer) {
         for (edit in patch(base, record.data, emptyList())) {
             edits += edit
             base = own.edit(edits).data
         }
     }
     if (edits.isNotEmpty()) {
-        val newest = (ordered.map { stamp(it, zone) } + stamp(own, zone)).max()
-        val updated = JsonPrimitive(RecordStamp.text(SyncRules.nextUpdatedAt(newest, now)))
+        val newest = newer.maxOf { stamp(it, zone) }
+        val stampAt = maxOf(SyncRules.nextUpdatedAt(newest, now), newest + 100.nanoseconds)
+        val updated = JsonPrimitive(RecordStamp.text(stampAt))
         checkNotNull(edit(own.key, edits + JsonEdit.Set(listOf(JsonStep.Field("updatedAt")), updated)))
     }
     return moveSignedOut(source, person, zone, discard = true)
