@@ -1,8 +1,8 @@
 package app.stikling.storage.contract
 
-import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.SignInStore
 
 class MemoryRecordStoreTest : RecordStoreContract() {
 
-    override fun newStore(): RecordStore = MemoryRecordStore()
+    override fun newStore(): SignInStore = MemoryRecordStore()
 }

@@ -4,6 +4,7 @@ import android.content.Context
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.SignInStore
 import app.stikling.storage.db.RecordDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -23,10 +24,10 @@ internal class AndroidRecordStorage(
     private val context = context.applicationContext
     private val lock = Mutex()
     private var driver: AndroidSqliteDriver? = null
-    private var opened: RecordStore? = null
+    private var opened: SignInStore? = null
 
     // Release the lock on the I/O thread before resuming the caller on the main thread.
-    suspend fun open(): RecordStore = withContext(Dispatchers.IO) {
+    suspend fun open(): SignInStore = withContext(Dispatchers.IO) {
         lock.withLock {
             opened?.let { return@withLock it }
             val driver = AndroidSqliteDriver(RecordDatabase.Schema, context, name)
