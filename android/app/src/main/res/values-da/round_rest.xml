@@ -1,0 +1,10 @@
+<resources>
+    <string name="round_one">Bare én plante</string>
+    <string name="round_no_plant">Der er ingen planter at se til endnu.</string>
+    <string name="round_go_back_list">Gå en runde med dem</string>
+    <string name="round_back_list">Se til dem først</string>
+    <string name="round_nothing_back">Der er ikke mere at se på først.</string>
+    <string name="round_leave_out_hand">Spring over planter der kræver en ekstra hånd</string>
+    <string name="round_everyone_needs_hand">Alle planterne her kræver en ekstra hånd, så der er ingen tilbage i runden.</string>
+    <string name="round_hand_line">Kræver en ekstra hånd: %1$s</string>
+</resources>

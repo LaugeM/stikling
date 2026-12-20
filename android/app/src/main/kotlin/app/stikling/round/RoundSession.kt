@@ -15,6 +15,7 @@ import app.stikling.core.today.RoundDay
 import app.stikling.core.today.RoundWrites
 import app.stikling.core.today.TodayData
 import app.stikling.core.today.TodayLoader
+import app.stikling.core.today.TodaySections
 import app.stikling.core.today.WateringAnswers
 import app.stikling.core.today.WriteContext
 import kotlin.coroutines.cancellation.CancellationException
@@ -56,11 +57,21 @@ internal data class RoundSnapshot(
     /** Indexes into [cards], in the order they are shown. */
     val queue: List<Int> = emptyList(),
     val pos: Int = 0,
+    val leaveOutHand: Boolean = false,
     val busy: Boolean = false,
     /** The type of what went wrong with the last answer, or with the load, never a message. */
     val failure: String? = null,
     val today: LocalDate = LocalDate(1, 1, 1),
 ) {
+    val hasHand get() = cards.any(GoingRound::needsHand)
+
+    fun restart(leaveOut: Boolean, single: Boolean): RoundSnapshot {
+        val order = GoingRound.queue(cards, leaveOut)
+        // A direct link still opens the card when today's reading is already there.
+        val start = if (single) 0 else GoingRound.startAt(cards, days)
+        return copy(queue = order, pos = order.count { it < start }, leaveOutHand = leaveOut)
+    }
+
     val done get() = phase == RoundPhase.Round && pos >= queue.size
     val index get() = if (phase == RoundPhase.Round) queue.getOrNull(pos) else null
 }
@@ -87,6 +98,8 @@ internal class RoundSession(
     private val active: ActiveRecords = ActiveRecords(),
     private val isCurrent: () -> Boolean = { true },
     private val saved: () -> Unit = {},
+    private val handDay: () -> String? = { null },
+    private val saveHandDay: (String?) -> Unit = {},
 ) {
     @Volatile
     var snapshot = RoundSnapshot()
@@ -107,7 +120,7 @@ internal class RoundSession(
         changed()
     }
 
-    /** Reads the records and builds the cards. Called once. */
+    /** Reads the cards on entry and again if the current plant or cutting changes. */
     suspend fun load() {
         try {
             withContext(Dispatchers.Default) {
@@ -123,6 +136,11 @@ internal class RoundSession(
                 val cards = when (request) {
                     RoundRequest.Due -> if (on) GoingRound.forDue(loaded, day, zone, language) else emptyList()
                     RoundRequest.Next -> if (on) GoingRound.forNext(loaded, day, zone, language) else emptyList()
+                    is RoundRequest.One -> GoingRound.forPlant(request.plantId, loaded, day, zone, language)
+                    RoundRequest.Back -> {
+                        val sections = TodaySections.forDay(loaded, day, zone, language = language)
+                        if (sections.holding) GoingRound.forBack(sections.backRows, loaded, day, zone) else emptyList()
+                    }
                     is RoundRequest.Room -> GoingRound.forPlace(request.placeId, loaded, day, zone, language)
                 }
                 val days = GoingRound.days(cards, loaded.careLogs, readTimeline(cards), day, zone)
@@ -133,10 +151,8 @@ internal class RoundSession(
                         cards = cards,
                         days = days,
                         careLogs = loaded.careLogs,
-                        queue = cards.indices.toList(),
-                        pos = GoingRound.startAt(cards, days),
                         today = day,
-                    )
+                    ).restart(cards.any(GoingRound::needsHand) && handDay() == day.toString(), request is RoundRequest.One)
                 }
                 try {
                     checkEnd()
@@ -226,13 +242,30 @@ internal class RoundSession(
         act(refresh = false, step = -1) {}
     }
 
+    /** The switch lasts for this day on this device. It never edits the marks on the plant. */
+    suspend fun leaveOutHand(on: Boolean) {
+        if (!snapshot.hasHand || snapshot.busy) return
+        act(refresh = false) {
+            check(active.canRound && isCurrent())
+            refreshDays()
+            val next = snapshot.restart(on, request is RoundRequest.One)
+            if (endHandled && (request as? RoundRequest.Room)?.daily == true && next.queue.isNotEmpty()) {
+                putOff(PutOffs.DAILY_ROUND, today())
+                endHandled = false
+            }
+            check(isCurrent())
+            saveHandDay(if (on) next.today.toString() else null)
+            update { next }
+        }
+    }
+
     /** At the end: the cards with nothing logged today, from the start. */
     suspend fun goThroughSkipped() {
         val s = snapshot
         if (!s.done || s.busy) return
         update {
             it.copy(
-                queue = it.cards.indices.filter { index -> !it.days[index].any },
+                queue = GoingRound.queue(it.cards, it.leaveOutHand).filter { index -> !it.days[index].any },
                 pos = 0,
                 failure = null,
             )
@@ -260,6 +293,11 @@ internal class RoundSession(
                     // Show the new answer and leave it alone until the next tap.
                     val shown = snapshot
                     val index = shown.index ?: return@withContext
+                    val subject = shown.cards[index].subject
+                    if (loader.currentSubject(space, subject, zone) != subject || shown.today != today()) {
+                        load()
+                        return@withContext
+                    }
                     refreshDays()
                     if (shown.today != snapshot.today || shown.days[index] != snapshot.days[index]) return@withContext
                 }
@@ -296,9 +334,11 @@ internal class RoundSession(
     private suspend fun checkEnd() {
         val s = snapshot
         if (!s.done || endHandled || s.queue.isEmpty()) return
-        endHandled = true
         val room = request as? RoundRequest.Room ?: return
-        if (room.daily) putOff(PutOffs.DAILY_ROUND, today().plus(1, DateTimeUnit.DAY))
+        if (room.daily) {
+            putOff(PutOffs.DAILY_ROUND, today().plus(1, DateTimeUnit.DAY))
+            endHandled = true
+        }
     }
 
     private suspend fun putOff(key: String, until: LocalDate) =

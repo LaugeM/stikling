@@ -1,6 +1,7 @@
 package app.stikling.core.today
 
 import app.stikling.core.goldenVectors
+import app.stikling.core.model.Plant
 import app.stikling.core.model.PromiseOf
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionDirectory
@@ -54,6 +55,35 @@ class TodayGoldenVectorsTest {
             val store = TodayStore(input.getValue("collection").jsonObject)
             val data = TodayLoader(store, store.person).load(store.space, now.day(zone), zone, days)
             assertEquals(case.getValue("expected"), result(data, now, days, input), case.getValue("name").toString())
+        }
+    }
+
+    @Test
+    fun welcomeBackRound() = runTest {
+        cases("round-cards") { data, now, _, _ ->
+            val day = now.day(zone)
+            val sections = TodaySections.forDay(data, day, zone, now)
+            val cards = GoingRound.forBack(sections.backRows, data, day, zone)
+            for (card in cards) {
+                val single = GoingRound.forPlant(card.subject.id, data, day, zone, "en")
+                if (card.subject is Plant) assertEquals(listOf(card), single) else assertTrue(single.isEmpty())
+            }
+            buildJsonObject {
+                put("holding", sections.holding)
+                putJsonArray("cards") {
+                    for (card in cards) addJsonObject {
+                        put("id", card.subject.id)
+                        put("name", card.name)
+                        put("form", card.form?.name)
+                        put("dueNow", card.dueNow)
+                        put("dormant", card.dormant)
+                        put("hand", (card.subject as? Plant)?.let { NeedsAHand.line(it, "en") })
+                    }
+                }
+                putJsonArray("withoutHelp") {
+                    GoingRound.queue(cards, leaveOutHand = true).forEach { add(cards[it].subject.id) }
+                }
+            }
         }
     }
 

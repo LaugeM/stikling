@@ -1,0 +1,10 @@
+<resources>
+    <string name="round_one">Just one plant</string>
+    <string name="round_no_plant">There are no plants to look at yet.</string>
+    <string name="round_go_back_list">Go round these</string>
+    <string name="round_back_list">Look at these first</string>
+    <string name="round_nothing_back">Nothing is left to look at first.</string>
+    <string name="round_leave_out_hand">Leave out plants that need a hand</string>
+    <string name="round_everyone_needs_hand">Every plant here needs a hand, so none is left in the round.</string>
+    <string name="round_hand_line">Needs a hand: %1$s</string>
+</resources>

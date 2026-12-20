@@ -52,6 +52,30 @@ class PlantsScreenTest {
     }
 
     @Test
+    @Config(sdk = [34], qualifiers = "da-rDK-w900dp-h640dp-night")
+    fun aProfileOpensOneCardAndCanBringItBackAfterHidingIt() {
+        seed(MainSpaces.collection, "Aloe")
+        runBlocking {
+            app.records.open().saveLocal(listOf(record("plants",
+                """{"id":"${id(2)}","nickname":"Mint","needsAHand":["Højt oppe","Tung"]}""")))
+        }
+        ui.onNodeWithText("Planter").performClick()
+        await("Mint")
+        ui.onNodeWithText("Mint").performClick()
+        await("Bare én plante")
+        ui.onNodeWithText("Bare én plante").performClick()
+        val marks = "Kræver en ekstra hånd: højt oppe, tung"
+        val filter = "Spring over planter der kræver en ekstra hånd"
+        await(marks)
+        ui.onNodeWithText("1 af 1").assertIsDisplayed()
+        ui.onNodeWithText(filter).assertIsOff().performClick()
+        await("Alle planterne her kræver en ekstra hånd, så der er ingen tilbage i runden.")
+        ui.onNodeWithText(filter).assertIsOn().performClick()
+        await(marks)
+        ui.onNodeWithText(marks).assertIsDisplayed()
+    }
+
+    @Test
     fun profileAndTabNavigationKeepSearchAndGrid() {
         seed(MainSpaces.collection, "Aloe")
         ui.onNodeWithText("Plants").performClick()

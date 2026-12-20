@@ -121,6 +121,7 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(active) {
                     if (open == null && (active != null || sync.signedIn && sync.failed)) round = null
                 }
+                val startRound: (RoundRequest) -> Unit = { round = "$scope|${System.nanoTime()}|${it.save()}" }
                 if (open != null) {
                     RoundRoute(round!!, open, checkNotNull(active)) {
                         round = null
@@ -134,9 +135,11 @@ class MainActivity : ComponentActivity() {
                         app.sync::refresh,
                         collection = view,
                         plants = {
-                            plants.SaveableStateProvider(view.space.id) { PlantsScreen(app, view) }
+                            plants.SaveableStateProvider(view.space.id) {
+                                PlantsScreen(app, view, startRound.takeIf { active?.canRound == true })
+                            }
                         },
-                        onStartRound = { round = "$scope|${System.nanoTime()}|${it.save()}" },
+                        onStartRound = startRound,
                         systemColours = systemColours,
                         systemColoursAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
                         onSystemColoursChanged = { enabled ->

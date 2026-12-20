@@ -140,7 +140,7 @@ private fun LazyListScope.ready(
     }
     state.upcoming?.let { item(key = "upcoming") { Reminder(it) } }
     state.away?.let { away -> item(key = "away") { AwayBlock(away) } }
-    state.back?.let { back -> item(key = "back") { BackPanel(back) } }
+    state.back?.let { back -> item(key = "back") { BackPanel(back, onStartRound) } }
     for (section in state.todo) section(section, onStartRound, expanded)
     state.worthALook?.let { section(it, onStartRound, expanded) }
 }
@@ -264,6 +264,7 @@ private fun RoundButton(action: SectionAction, onStartRound: (RoundRequest) -> U
 /** The List Row: a tile, then the name and one meta line, on Surface with a hairline. */
 @Composable
 private fun RowCard(row: RowUi, onStartRound: ((RoundRequest) -> Unit)?, modifier: Modifier = Modifier) {
+    val action = if (row.round is RoundRequest.One) stringResource(R.string.round_one) else null
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(12.dp)
     Row(
@@ -275,7 +276,7 @@ private fun RowCard(row: RowUi, onStartRound: ((RoundRequest) -> Unit)?, modifie
             .padding(11.dp)
             .clearAndSetSemantics {
                 contentDescription = row.description
-                row.round?.takeIf { onStartRound != null }?.let { round -> onClick { onStartRound?.invoke(round); true } }
+                row.round?.takeIf { onStartRound != null }?.let { round -> onClick(label = action) { onStartRound?.invoke(round); true } }
             },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -466,7 +467,7 @@ private fun AwayBar(away: AwayUi, modifier: Modifier = Modifier) {
  * divided by hairlines, each with a small tile, the name and one meta line.
  */
 @Composable
-private fun BackPanel(back: BackUi) {
+private fun BackPanel(back: BackUi, onStartRound: ((RoundRequest) -> Unit)?) {
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(12.dp)
     Column(
@@ -498,6 +499,12 @@ private fun BackPanel(back: BackUi) {
                 ThumbTile(row.thumb, 44.dp)
                 RowText(row, Modifier.weight(1f))
             }
+        }
+        if (onStartRound != null) {
+            RoundButton(
+                SectionAction(stringResource(R.string.round_go_back_list), RoundRequest.Back, primary = true),
+                onStartRound, Modifier.padding(top = 8.dp),
+            )
         }
     }
 }

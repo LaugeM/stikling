@@ -80,6 +80,17 @@ class TodayLoader(private val store: RecordStore, private val person: RecordSpac
         )
     }
 
+    /** Recheck a card before answering it, including a change of watering form or a plant that has left. */
+    suspend fun currentSubject(space: RecordSpace, subject: Subject, zone: TimeZone): Subject? {
+        val reader = RecordReader(zone)
+        return when (subject) {
+            is Plant -> store.find(RecordKey(space, RecordKinds.plants.name, subject.id))
+                ?.let { reader.decode<Plant>(it.data) }
+            is Propagation -> store.find(RecordKey(space, RecordKinds.propagations.name, subject.id))
+                ?.let { reader.decode<Propagation>(it.data) }
+        }
+    }
+
     /** The live care logs, read as [load] reads them, for a screen that wrote some since. */
     suspend fun careLogs(space: RecordSpace, zone: TimeZone): List<CareLog> =
         RecordReader(zone).read(space, RecordKinds.careLogs)

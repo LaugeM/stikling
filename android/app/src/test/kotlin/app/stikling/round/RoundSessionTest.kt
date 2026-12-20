@@ -80,6 +80,145 @@ class RoundSessionTest {
     private fun ids(session: RoundSession) = session.snapshot.cards.map { it.subject.id }
 
     @Test
+    fun aSinglePlantCanBeCheckedAndWateredWithoutAReminder() = runBlocking {
+        store.put("plants", TodayRecords.monstera(), """{"id":"${id(2)}","nickname":"Fern","future":{"kept":true}}""")
+        val request = RoundRequest.One(id(2))
+        assertEquals(request, RoundRequest.restore(request.save()))
+        val plants = rawKind("plants")
+        val round = loaded(request)
+        assertEquals(listOf(id(2)), ids(round))
+        round.reading(3)
+        val again = loaded(request)
+        assertEquals(0, again.snapshot.index)
+        again.reading(4)
+        again.water()
+        assertTrue(again.snapshot.done)
+        assertEquals(JsonPrimitive(4), record("careLogs", 9001)["moisture"])
+        assertEquals(JsonPrimitive("Watered"), record("careLogs", 9002)["kind"])
+        assertTrue(rawKind("careLogs").all { it["plantId"] == JsonPrimitive(id(2)) })
+        assertEquals(plants, rawKind("plants"))
+        assertTrue(failures.isEmpty())
+    }
+
+    @Test
+    fun aSinglePlantThatHasLeftCannotBeWatered() = runBlocking {
+        store.put("plants", TodayRecords.monstera())
+        val round = loaded(RoundRequest.One(id(1)))
+        store.put("plants", """{"id":"${id(1)}","status":"GivenAway"}""")
+        round.water()
+        assertEquals(RoundPhase.Empty, round.snapshot.phase)
+        assertTrue(rawKind("careLogs").isEmpty())
+    }
+
+    @Test
+    fun aHelperCannotAnswerEvenASingleCard() = runBlocking {
+        val active = ActiveRecords(Login(null), id(98), id(99), CollectionRole.Helper)
+        store.saveLocal(listOf(TodayRecords.record("plants", TodayRecords.monstera(), active.space)))
+        val round = RoundSession(store, RoundRequest.One(id(1)), clock, zone, "en", active = active)
+        round.load()
+        round.lookedOver()
+        assertNotNull(round.snapshot.failure)
+        assertTrue(store.list(active.space, "timeline").isEmpty())
+    }
+
+    @Test
+    fun leaveOutHandSavesOnlyTheDayAndKeepsHiddenPlantsOutOfSkipped() = runBlocking {
+        rooms()
+        store.put("plants", """{"id":"${id(1)}","placeId":"${id(kitchen)}","nickname":"A","needsAHand":["Heavy"]}""")
+        plant(2, "B", kitchen)
+        val plants = rawKind("plants")
+        var savedDay: String? = day(-1).toString()
+        suspend fun open() = RoundSession(store, RoundRequest.Room(id(kitchen)), clock, zone, "en",
+            handDay = { savedDay }, saveHandDay = { savedDay = it }).also { it.load() }
+        val round = open()
+        assertEquals(listOf(0, 1), round.snapshot.queue)
+        round.leaveOutHand(true)
+        assertEquals(today.toString(), savedDay)
+        val again = open()
+        assertEquals(listOf(1), again.snapshot.queue)
+        again.skip()
+        again.goThroughSkipped()
+        assertEquals(listOf(1), again.snapshot.queue)
+        again.leaveOutHand(false)
+        assertNull(savedDay)
+        assertEquals(0, again.snapshot.index)
+        assertEquals(plants, rawKind("plants"))
+        assertTrue(rawKind("putOffs").isEmpty())
+        assertTrue(failures.isEmpty())
+    }
+
+    @Test
+    fun hidingEveryPlantDoesNotFinishADailyRoom() = runBlocking {
+        rooms()
+        store.put("plants", """{"id":"${id(1)}","placeId":"${id(kitchen)}","needsAHand":["High up"]}""")
+        val round = loaded(RoundRequest.Room(id(kitchen), daily = true))
+        round.leaveOutHand(true)
+        assertTrue(round.snapshot.done)
+        assertTrue(rawKind("putOffs").isEmpty())
+        round.leaveOutHand(false)
+        round.lookedOver()
+        assertEquals(JsonPrimitive(day(1).toString()), rawKind("putOffs").single()["until"])
+    }
+
+    @Test
+    fun bringingHiddenCardsBackReopensTheDailyRound() = runBlocking {
+        rooms()
+        store.put("plants", """{"id":"${id(1)}","placeId":"${id(kitchen)}","nickname":"A","needsAHand":["Heavy"]}""")
+        plant(2, "B", kitchen)
+        val round = loaded(RoundRequest.Room(id(kitchen), daily = true))
+        round.leaveOutHand(true)
+        round.water()
+        assertEquals(JsonPrimitive(day(1).toString()), rawKind("putOffs").single()["until"])
+        round.goThroughSkipped()
+        assertTrue(round.snapshot.queue.isEmpty())
+        round.leaveOutHand(false)
+        assertEquals(0, round.snapshot.index)
+        assertEquals(JsonPrimitive(today.toString()), rawKind("putOffs").single()["until"])
+        assertTrue(failures.isEmpty())
+    }
+
+    private suspend fun backToday() {
+        rooms()
+        store.put("awayStretches", """{"id":"${id(70)}","from":"${day(-6)}","until":"$today","kind":"Away"}""")
+        plant(1, "Fern", kitchen)
+        store.put("propagations", """{"id":"${id(2)}","nickname":"Mint","medium":"Water","startedOn":"${day(-10)}"}""")
+    }
+
+    @Test
+    fun welcomeBackLooksOverACuttingThenWaitsOnADuePlant() = runBlocking {
+        backToday()
+        assertEquals(RoundRequest.Back, RoundRequest.restore(RoundRequest.Back.save()))
+        val round = loaded(RoundRequest.Back)
+        assertEquals(listOf(id(2), id(1)), ids(round))
+        round.water()
+        round.reading(5)
+        assertEquals(5, rawKind("careLogs").size)
+        round.lookedOver()
+        assertEquals(JsonPrimitive("Propagation"), record("timeline", 9001)["subjectType"])
+        assertTrue(rawKind("putOffs").isEmpty())
+        assertEquals(listOf(id(1)), ids(loaded(RoundRequest.Back)))
+        round.lookedOver()
+        assertEquals(JsonPrimitive("Plant"), record("timeline", 9002)["subjectType"])
+        assertEquals(JsonPrimitive("water:${id(1)}:${day(-20)}"), rawKind("putOffs").single()["key"])
+        assertEquals(RoundPhase.Empty, loaded(RoundRequest.Back).snapshot.phase)
+        assertTrue(failures.isEmpty())
+    }
+
+    @Test
+    fun welcomeBackLeavesSkippedAndReadCardsOnTheListUntilSeenTo() = runBlocking {
+        backToday()
+        val round = loaded(RoundRequest.Back)
+        round.skip()
+        round.reading(3)
+        assertEquals(ids(round), ids(loaded(RoundRequest.Back)))
+        round.water()
+        assertEquals(JsonPrimitive("Watered"), record("careLogs", 9002)["kind"])
+        assertEquals(listOf(id(2)), ids(loaded(RoundRequest.Back)))
+        assertTrue(rawKind("putOffs").isEmpty())
+        assertTrue(failures.isEmpty())
+    }
+
+    @Test
     fun aWateringPulledWhileTheCardIsOpenRedrawsItWithoutWritingOrMovingOn() = runBlocking {
         rooms()
         plant(1, "Alpha", kitchen)

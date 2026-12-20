@@ -1,7 +1,9 @@
 package app.stikling.round
 
 import android.app.Application
+import android.content.Context
 import android.util.Log
+import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
@@ -46,11 +48,14 @@ internal class RoundViewModel(
                 val owner = active ?: app.sync.active()
                 check(owner.canRound)
                 val store = app.records.open()
+                val preferences = app.getSharedPreferences("round", Context.MODE_PRIVATE)
                 val round = RoundSession(
                     store, request, clock, TimeZone.currentSystemDefault(), language,
                     failed = ::log, changed = ::publish,
                     active = owner, isCurrent = { app.sync.state.value.active == owner },
                     saved = { app.sync.localWrite(owner) },
+                    handDay = { preferences.getString(HAND_DAY, null) },
+                    saveHandDay = { day -> preferences.edit { putString(HAND_DAY, day) } },
                 )
                 session = round
                 round.load()
@@ -91,9 +96,12 @@ internal class RoundViewModel(
 
     override fun back() = answer { back() }
 
+    override fun leaveOutHand(on: Boolean) = answer { leaveOutHand(on) }
+
     override fun goThroughSkipped() = answer { goThroughSkipped() }
 
     companion object {
+        private const val HAND_DAY = "round-leave-out-hand"
         private const val TAG = "RoundViewModel"
 
         fun factory(request: RoundRequest, active: ActiveRecords): ViewModelProvider.Factory = viewModelFactory {

@@ -37,6 +37,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -166,6 +167,7 @@ private fun Going(state: RoundUi.Going, actions: RoundActions) {
         gapSize = 0.dp,
         drawStopIndicator = {},
     )
+    state.leaveOutHand?.let { HandSwitch(it, state.busy, actions) }
     state.heading?.let {
         Text(
             it.uppercase(),
@@ -332,6 +334,20 @@ private fun Readings(picked: Int?, enabled: Boolean, onPick: (Int) -> Unit) {
 }
 
 @Composable
+private fun HandSwitch(on: Boolean, busy: Boolean, actions: RoundActions) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            .toggleable(value = on, enabled = !busy, role = Role.Switch, onValueChange = actions::leaveOutHand)
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(stringResource(R.string.round_leave_out_hand), Modifier.weight(1f))
+        Switch(checked = on, onCheckedChange = null, enabled = !busy)
+    }
+}
+
+@Composable
 private fun Done(state: RoundUi.Done, actions: RoundActions, onClose: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Title(state.title, Modifier.padding(top = 8.dp, bottom = 16.dp))
@@ -361,6 +377,11 @@ private fun Done(state: RoundUi.Done, actions: RoundActions, onClose: () -> Unit
     state.meta?.let {
         Text(it, Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
     }
+    state.leaveOutHand?.let {
+        Text(stringResource(R.string.round_everyone_needs_hand), Modifier.padding(top = 12.dp))
+        HandSwitch(it, state.busy, actions)
+    }
+    state.status?.let { Text(it, color = colors.error) }
     Column(Modifier.padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(onClick = onClose, shape = Control, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.round_back_today_button), style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp))

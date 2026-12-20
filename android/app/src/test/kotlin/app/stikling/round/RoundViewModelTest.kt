@@ -70,6 +70,33 @@ class RoundViewModelTest {
     }
 
     @Test
+    fun theSwitchCarriesOverToAnotherRoundOnlyOnThisDay() {
+        runBlocking {
+            val store = app.records.open()
+            store.wateringReminderOn()
+            store.put("plants", """{"id":"${id(1)}","nickname":"Fern","needsAHand":["Heavy"]}""")
+            store.weeklyWatering()
+        }
+        val due = RoundViewModel(app, RoundRequest.Due, clock)
+        assertTrue(due.waitFor { it is RoundUi.Going } is RoundUi.Going)
+        due.leaveOutHand(true)
+        assertTrue(due.waitFor { it is RoundUi.Done && !it.busy } is RoundUi.Done)
+
+        val one = RoundRequest.One(id(1))
+        val reopened = RoundViewModel(app, one, clock)
+        val hidden = reopened.waitFor { it is RoundUi.Done } as RoundUi.Done
+        assertEquals(true, hidden.leaveOutHand)
+
+        val tomorrow = object : Clock {
+            override fun now() = Instant.parse("2026-12-18T12:00:00Z")
+        }
+        val next = RoundViewModel(app, one, tomorrow)
+        val visible = next.waitFor { it is RoundUi.Going } as RoundUi.Going
+        assertEquals(false, visible.leaveOutHand)
+        assertEquals("Needs a hand: heavy", visible.card.lines.first())
+    }
+
+    @Test
     fun aRoomThatIsGoneShowsTheMessage() {
         val viewModel = RoundViewModel(app, RoundRequest.Room(id(99)), clock)
 
