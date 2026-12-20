@@ -2,6 +2,7 @@ package app.stikling.today
 
 import android.os.Looper
 import app.stikling.StiklingApplication
+import app.stikling.core.storage.MainSpaces
 import app.stikling.today.TodayRecords.put
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -47,6 +48,19 @@ class TodayViewModelTest {
 
         assertEquals("Thursday 17 December", ui.date)
         assertEquals("1 plant · 0 propagations going", ui.counts)
+    }
+
+    @Test
+    fun reminderUsesOnlyThisCollectionsLastCompleteBackupDay() {
+        runBlocking { app.records.open().put("plants", TodayRecords.monstera()) }
+        val space = MainSpaces.collection
+        fun reminder() = (TodayViewModel(app, clock).load() as TodayUi.Ready).backup
+        app.backupDays.save(space.copy(id = "other"), TodayRecords.day(0))
+        assertEquals("No backup yet. Your plants live on this device only.", reminder())
+        app.backupDays.save(space, TodayRecords.day(-29))
+        assertEquals(null, reminder())
+        app.backupDays.save(space, TodayRecords.day(-30))
+        assertTrue(reminder()!!.contains("30 days"))
     }
 
     @Test

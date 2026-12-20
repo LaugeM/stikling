@@ -7,12 +7,23 @@ import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * Platform storage of raw records with their change list. Each write call is one
- * all-or-nothing transaction, and every record it is given must be in one space
- * (on the web each collection is its own IndexedDB database). No caller code runs
+ * all-or-nothing transaction, and apart from saveRestore every record it is given must be in one space
+ * (on the web each collection is its own IndexedDB database). Only the final restore guard runs
  * inside a transaction: decisions are made before, on what was read, and a write
  * that depends on what is stored checks it again itself.
  */
 interface RecordStore {
+    /** The last batch committed for this collection. Only disk-backed media needs recovery. */
+    suspend fun committedRestore(space: RecordSpace): String? = null
+
+    /** Commit both spaces and their change marks together. Abort if any input changed during restore. */
+    suspend fun saveRestore(
+        records: List<RawRecord>, originals: Map<RecordKey, RawRecord?>,
+        batch: RestoreBatch? = null, checkActive: () -> Unit,
+    ) {
+        error("Restore not supported")
+    }
+
     suspend fun find(key: RecordKey): RawRecord?
 
     suspend fun findMany(space: RecordSpace, kind: String, ids: Collection<String>): List<RawRecord>
@@ -58,6 +69,9 @@ interface RecordStore {
     suspend fun directory(personId: String): CollectionDirectory?
     suspend fun saveDirectory(directory: CollectionDirectory)
 }
+
+/** Links a staged media directory to the transaction that installs its records. */
+data class RestoreBatch(val space: RecordSpace, val id: String)
 
 data class ServerCopy(val record: RawRecord, val expectedUpdatedAt: String?)
 

@@ -31,6 +31,7 @@ In `replaces.json` and `problem.json` the record fields are **strings containing
 | `problem.json` | Check `data` at `now` with `SyncRules.Problem`. The result is the exact refusal text or null. The two long strings exercise the size limit and one character beyond it. |
 | `as-stored.json` | Apply `SyncRules.AsStored` to `kind` and `data`. Compare the server's stored record, including any fields left on a merged place or seller. |
 | `returning-deletion.json` | Start with `current` on a synced device with no pending edits. Pull `incoming` once. Compare the number of records applied (`received`) and the local record (`kept`). This covers the private `SyncService.IsOwnDeletionComingBack` check. |
+| `main-collection.json` | Choose the main collection id from the current memberships and the stored main id as `CollectionRegistry.Merge` does. |
 | `may-send.json` | Call `HelperSync.MaySend` for `personId` and each role in the result, with both management and ownership flags false. This checks the method in isolation. Sync sends personal settings separately. |
 | `merge-targets.json` | Treat `records` as places and then as sellers. Look up `id` with each collection's `Find`. Compare the resolved ids or null, including chains and cycles. |
 

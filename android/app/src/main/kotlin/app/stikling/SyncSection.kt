@@ -45,6 +45,9 @@ internal fun SyncSection(status: SyncStatus, refresh: () -> Unit) {
                 color = MaterialTheme.colorScheme.error,
             )
         }
+        if (status.signedOutLeft) {
+            Text(stringResource(R.string.sync_signed_out_left), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        }
         OutlinedButton(onClick = refresh, enabled = !status.running, modifier = Modifier.heightIn(min = 48.dp)) {
             Text(stringResource(when {
                 status.running -> R.string.sync_running
