@@ -1,5 +1,7 @@
 package app.stikling
 
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -23,6 +25,25 @@ import org.robolectric.annotation.GraphicsMode
 @OptIn(ExperimentalTestApi::class)
 class NotificationSettingsTest {
     @get:Rule val app = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun aFailedFirstEditExplainsWhyTheSwitchStayedOff() {
+        app.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    Column {
+                        NotificationSettings(
+                            NotificationSettingsUi(needsSync = true), allowed = true,
+                            onTurnOn = {}, onTurnOff = {}, onTime = {}, onDays = {},
+                            onWeekdays = {}, onAllowedChanged = {},
+                        )
+                    }
+                }
+            }
+        }
+        app.onNodeWithText("Daily notification").assertIsOff()
+        app.onNodeWithText(app.activity.getString(R.string.notify_needs_sync)).assertExists()
+    }
 
     @Test
     fun turningOnShowsTheTimeAndDays() {

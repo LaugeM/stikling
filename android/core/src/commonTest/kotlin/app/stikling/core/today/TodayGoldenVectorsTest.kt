@@ -13,6 +13,8 @@ import kotlin.test.*
 import kotlin.time.Instant
 
 internal class TodayStore(private val collection: JsonObject) : RecordStore {
+    override suspend fun <T> withPullLock(block: suspend () -> T): T = block()
+
     val space = RecordSpace(RecordOwner.Collection, "collection")
     val person = RecordSpace(RecordOwner.Person, "person")
     val reads = mutableSetOf<String>()
