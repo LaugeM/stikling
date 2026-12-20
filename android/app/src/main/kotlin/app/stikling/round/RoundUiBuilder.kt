@@ -8,6 +8,7 @@ import app.stikling.core.care.WateringForm
 import app.stikling.core.model.Plant
 import app.stikling.core.model.Propagation
 import app.stikling.core.today.GoingRound
+import app.stikling.core.today.NeedsAHand
 import app.stikling.core.today.RoundCard
 import app.stikling.core.today.RoundDay
 import app.stikling.core.today.WateringForms
@@ -22,7 +23,7 @@ import kotlinx.datetime.daysUntil
  */
 internal class RoundUiBuilder(
     private val resources: Resources,
-    language: String,
+    private val language: String,
     private val request: RoundRequest,
 ) {
     private val names = SubjectNames(resources)
@@ -37,12 +38,14 @@ internal class RoundUiBuilder(
     }
 
     private fun title(snapshot: RoundSnapshot) = when (request) {
+        RoundRequest.Back -> text(R.string.round_back_list)
         RoundRequest.Due -> text(R.string.round_title_due)
         RoundRequest.Next -> text(R.string.round_title_next)
         is RoundRequest.Room -> snapshot.roomName ?: text(R.string.round_going_round)
     }
 
     private fun nothing(snapshot: RoundSnapshot) = when (request) {
+        RoundRequest.Back -> text(R.string.round_nothing_back)
         RoundRequest.Due -> text(R.string.round_nothing_due)
         RoundRequest.Next -> text(R.string.round_nothing_next)
         is RoundRequest.Room -> text(R.string.round_nothing_in_room, title(snapshot))
@@ -59,7 +62,12 @@ internal class RoundUiBuilder(
             title = if (request is RoundRequest.Room) text(R.string.round_room_done, title(snapshot)) else text(R.string.round_all_done),
             tiles = tiles,
             meta = summary.readings.takeIf { it > 0 }?.let { resources.getQuantityString(R.plurals.round_readings, it, it) },
-            goThroughSkipped = summary.skipped.takeIf { it > 0 }?.let { text(R.string.round_go_through_skipped, it) },
+            goThroughSkipped = summary.skipped.takeIf { it > 0 && snapshot.queue.isNotEmpty() }
+                ?.let { text(R.string.round_go_through_skipped, it) },
+            leaveOutHand = snapshot.leaveOutHand.takeIf { snapshot.hasHand && snapshot.queue.isEmpty() },
+            busy = snapshot.busy,
+            status = snapshot.failure?.let { text(R.string.round_save_failed, it) },
+            onePlant = snapshot.queue.isEmpty(),
         )
     }
 
@@ -74,6 +82,8 @@ internal class RoundUiBuilder(
             step = snapshot.pos,
             total = snapshot.queue.size,
             canGoBack = snapshot.pos > 0,
+            leaveOutHand = snapshot.leaveOutHand.takeIf { snapshot.hasHand && snapshot.pos == 0 },
+            onePlant = snapshot.pos == 0,
             heading = card.heading?.takeIf { snapshot.pos == 0 || previous != it },
             card = card(card, snapshot.days[index], snapshot.careLogs, snapshot.today),
             busy = snapshot.busy,
@@ -88,7 +98,10 @@ internal class RoundUiBuilder(
         val name = card.name
         val dueLine = card.guess?.takeIf { plant != null && card.dueNow && day.wateredId == null }
             ?.let { this.today.waterMeta(it) }
-        val lines = listOfNotNull(meta(card, day, logs, today)?.takeIf { it.isNotEmpty() }, dueLine)
+        val lines = listOfNotNull(
+            plant?.let { NeedsAHand.line(it, language) }?.let { text(R.string.round_hand_line, it) },
+            meta(card, day, logs, today)?.takeIf { it.isNotEmpty() }, dueLine,
+        )
         val dormantLabel = text(R.string.round_dormant).takeIf { card.dormant }
         return RoundCardUi(
             key = subject.id,

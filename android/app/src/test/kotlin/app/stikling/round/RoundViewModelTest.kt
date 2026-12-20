@@ -57,16 +57,45 @@ class RoundViewModelTest {
         val going = viewModel.waitFor { it is RoundUi.Going } as RoundUi.Going
         assertEquals("Fern", going.card.name)
         assertEquals("1 of 2", going.position)
+        // The way to Just one plant is at the start of the round only
+        assertTrue(going.onePlant)
 
         viewModel.water()
         val next = viewModel.waitFor { it is RoundUi.Going && it.card.name == "Ivy" && !it.busy } as RoundUi.Going
         assertEquals("2 of 2", next.position)
+        assertEquals(false, next.onePlant)
         val logs = runBlocking { app.records.open().list(MainSpaces.collection, "careLogs") }.map { it.data }
         assertTrue(logs.any { it["plantId"] == JsonPrimitive(id(1)) && it["occurredOn"] == JsonPrimitive("2026-12-17") })
 
         viewModel.skip()
         val done = viewModel.waitFor { it is RoundUi.Done } as RoundUi.Done
         assertEquals("All done", done.title)
+    }
+
+    @Test
+    fun theSwitchCarriesOverToAnotherRoundOnlyOnThisDay() {
+        runBlocking {
+            val store = app.records.open()
+            store.wateringReminderOn()
+            store.put("plants", """{"id":"${id(1)}","nickname":"Fern","needsAHand":["Heavy"]}""")
+            store.weeklyWatering()
+        }
+        val due = RoundViewModel(app, RoundRequest.Due, clock)
+        assertTrue(due.waitFor { it is RoundUi.Going } is RoundUi.Going)
+        due.leaveOutHand(true)
+        assertTrue(due.waitFor { it is RoundUi.Done && !it.busy } is RoundUi.Done)
+
+        val reopened = RoundViewModel(app, RoundRequest.Due, clock)
+        val hidden = reopened.waitFor { it is RoundUi.Done } as RoundUi.Done
+        assertEquals(true, hidden.leaveOutHand)
+
+        val tomorrow = object : Clock {
+            override fun now() = Instant.parse("2026-12-18T12:00:00Z")
+        }
+        val next = RoundViewModel(app, RoundRequest.Due, tomorrow)
+        val visible = next.waitFor { it is RoundUi.Going } as RoundUi.Going
+        assertEquals(false, visible.leaveOutHand)
+        assertEquals("Needs a hand: heavy", visible.card.lines.first())
     }
 
     @Test

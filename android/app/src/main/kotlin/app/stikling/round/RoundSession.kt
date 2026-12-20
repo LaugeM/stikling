@@ -3,6 +3,7 @@ package app.stikling.round
 import app.stikling.core.care.CareLog
 import app.stikling.core.care.TimelineEntry
 import app.stikling.core.model.Plant
+import app.stikling.core.model.Subject
 import app.stikling.ActiveRecords
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordStore
@@ -15,6 +16,7 @@ import app.stikling.core.today.RoundDay
 import app.stikling.core.today.RoundWrites
 import app.stikling.core.today.TodayData
 import app.stikling.core.today.TodayLoader
+import app.stikling.core.today.TodaySections
 import app.stikling.core.today.WateringAnswers
 import app.stikling.core.today.WriteContext
 import kotlin.coroutines.cancellation.CancellationException
@@ -56,11 +58,40 @@ internal data class RoundSnapshot(
     /** Indexes into [cards], in the order they are shown. */
     val queue: List<Int> = emptyList(),
     val pos: Int = 0,
+    val leaveOutHand: Boolean = false,
     val busy: Boolean = false,
     /** The type of what went wrong with the last answer, or with the load, never a message. */
     val failure: String? = null,
     val today: LocalDate = LocalDate(1, 1, 1),
 ) {
+    val hasHand get() = cards.any(GoingRound::needsHand)
+
+    fun restart(leaveOut: Boolean): RoundSnapshot {
+        val order = GoingRound.queue(cards, leaveOut)
+        return copy(queue = order, pos = GoingRound.positionIn(order, GoingRound.startAt(cards, days)), leaveOutHand = leaveOut)
+    }
+
+    /** Stays on the plant or cutting [id] when it is in the queue, as it was before the cards were read again. */
+    fun stayOn(id: String?): RoundSnapshot {
+        val at = queue.indexOfFirst { cards[it].subject.id == id }
+        return if (id == null || at < 0) this else copy(pos = at)
+    }
+
+    /**
+     * The round without the card at [index], which is the one on screen. The cards after it keep their order and the
+     * place in the round stays, so the next card comes up.
+     */
+    fun without(index: Int): RoundSnapshot {
+        val rest = cards.filterIndexed { i, _ -> i != index }
+        return copy(
+            phase = if (rest.isEmpty()) RoundPhase.Empty else phase,
+            cards = rest,
+            days = days.filterIndexed { i, _ -> i != index },
+            queue = queue.filter { it != index }.map { if (it > index) it - 1 else it },
+            failure = null,
+        )
+    }
+
     val done get() = phase == RoundPhase.Round && pos >= queue.size
     val index get() = if (phase == RoundPhase.Round) queue.getOrNull(pos) else null
 }
@@ -87,6 +118,8 @@ internal class RoundSession(
     private val active: ActiveRecords = ActiveRecords(),
     private val isCurrent: () -> Boolean = { true },
     private val saved: () -> Unit = {},
+    private val handDay: () -> String? = { null },
+    private val saveHandDay: (String?) -> Unit = {},
 ) {
     @Volatile
     var snapshot = RoundSnapshot()
@@ -107,8 +140,11 @@ internal class RoundSession(
         changed()
     }
 
-    /** Reads the records and builds the cards. Called once. */
-    suspend fun load() {
+    /**
+     * Reads the cards on entry, and again when a new day has begun. [keep] is the plant or cutting the round stays on
+     * when it is still there.
+     */
+    suspend fun load(keep: String? = null) {
         try {
             withContext(Dispatchers.Default) {
                 val day = today()
@@ -123,6 +159,10 @@ internal class RoundSession(
                 val cards = when (request) {
                     RoundRequest.Due -> if (on) GoingRound.forDue(loaded, day, zone, language) else emptyList()
                     RoundRequest.Next -> if (on) GoingRound.forNext(loaded, day, zone, language) else emptyList()
+                    RoundRequest.Back -> {
+                        val sections = TodaySections.forDay(loaded, day, zone, language = language)
+                        if (sections.holding) GoingRound.forBack(sections.backRows, loaded, day, zone) else emptyList()
+                    }
                     is RoundRequest.Room -> GoingRound.forPlace(request.placeId, loaded, day, zone, language)
                 }
                 val days = GoingRound.days(cards, loaded.careLogs, readTimeline(cards), day, zone)
@@ -133,10 +173,8 @@ internal class RoundSession(
                         cards = cards,
                         days = days,
                         careLogs = loaded.careLogs,
-                        queue = cards.indices.toList(),
-                        pos = GoingRound.startAt(cards, days),
                         today = day,
-                    )
+                    ).restart(cards.any(GoingRound::needsHand) && handDay() == day.toString()).stayOn(keep)
                 }
                 try {
                     checkEnd()
@@ -226,13 +264,33 @@ internal class RoundSession(
         act(refresh = false, step = -1) {}
     }
 
+    /** The switch lasts for this day on this device. It never edits the marks on the plant. */
+    suspend fun leaveOutHand(on: Boolean) {
+        if (!snapshot.hasHand || snapshot.busy) return
+        act(refresh = false) {
+            check(active.canRound && isCurrent())
+            val next = store.withPullLock {
+                refreshDays()
+                val restarted = snapshot.restart(on)
+                if (endHandled && (request as? RoundRequest.Room)?.daily == true && restarted.queue.isNotEmpty()) {
+                    putOff(PutOffs.DAILY_ROUND, today())
+                    endHandled = false
+                }
+                restarted
+            }
+            check(isCurrent())
+            saveHandDay(if (on) next.today.toString() else null)
+            update { next }
+        }
+    }
+
     /** At the end: the cards with nothing logged today, from the start. */
     suspend fun goThroughSkipped() {
         val s = snapshot
         if (!s.done || s.busy) return
         update {
             it.copy(
-                queue = it.cards.indices.filter { index -> !it.days[index].any },
+                queue = GoingRound.queue(it.cards, it.leaveOutHand).filter { index -> !it.days[index].any },
                 pos = 0,
                 failure = null,
             )
@@ -256,11 +314,23 @@ internal class RoundSession(
         try {
             withContext(Dispatchers.Default) {
                 if (refresh) {
-                    // A pull can turn Watered into an undo while the card is on screen.
-                    // Show the new answer and leave it alone until the next tap.
+                    // A pull can change the plant or cutting on the card, or turn Watered into an undo, while it is on
+                    // screen. Show the new state and leave it alone until the next tap. Only that card is built
+                    // again, so the round stays where it is and the next tap never lands on another plant.
                     val shown = snapshot
                     val index = shown.index ?: return@withContext
+                    val subject = shown.cards[index].subject
                     val answered = store.withPullLock {
+                        if (shown.today != today()) {
+                            // A new day works out what is due again, and the round stays on this card
+                            load(keep = subject.id)
+                            return@withPullLock false
+                        }
+                        val current = loader.currentSubject(space, subject, zone)
+                        if (current != subject) {
+                            show(index, current)
+                            return@withPullLock false
+                        }
                         refreshDays()
                         if (shown.today != snapshot.today || shown.days[index] != snapshot.days[index]) {
                             false
@@ -285,6 +355,32 @@ internal class RoundSession(
         update { it.copy(busy = false) }
     }
 
+    /**
+     * The card at [index] was changed by a pull: [current] is what is stored now, or null when it is gone. Builds that
+     * card again, or takes it off the round when it has left it, and keeps the place in the round.
+     */
+    private suspend fun show(index: Int, current: Subject?) {
+        val day = today()
+        val loaded = loader.load(space, day, zone)
+        data = loaded
+        val old = snapshot.cards[index]
+        if (current == null || !GoingRound.stillHere(current)) {
+            update { it.without(index) }
+            if (snapshot.phase == RoundPhase.Round) refreshDays()
+            checkEnd()
+            return
+        }
+        val room = (request as? RoundRequest.Room)?.placeId
+        val card = GoingRound.refreshed(old, current, room, loaded, day, zone, language, keepDue = request == RoundRequest.Due || request == RoundRequest.Next)
+        update { it.copy(cards = it.cards.toMutableList().also { cards -> cards[index] = card }, today = day) }
+        // Marked as needing a hand now, with those left out: the card goes, the round stays where it is
+        if (snapshot.leaveOutHand && GoingRound.needsHand(card)) {
+            update { it.copy(queue = it.queue.filterIndexed { at, _ -> at != it.pos }) }
+        }
+        refreshDays()
+        checkEnd()
+    }
+
     private suspend fun refreshDays() {
         val s = snapshot
         val ids = s.cards.map { it.subject.id }.toSet()
@@ -305,9 +401,11 @@ internal class RoundSession(
     private suspend fun checkEnd() {
         val s = snapshot
         if (!s.done || endHandled || s.queue.isEmpty()) return
-        endHandled = true
         val room = request as? RoundRequest.Room ?: return
-        if (room.daily) putOff(PutOffs.DAILY_ROUND, today().plus(1, DateTimeUnit.DAY))
+        if (room.daily) {
+            putOff(PutOffs.DAILY_ROUND, today().plus(1, DateTimeUnit.DAY))
+            endHandled = true
+        }
     }
 
     private suspend fun putOff(key: String, until: LocalDate) =
