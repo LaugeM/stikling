@@ -64,7 +64,10 @@ class BackupSettingsTest {
         val missing = BackupWriteResult(listOf("a.zip"), missingPhotos = 1, missingFiles = 2)
         assertFalse(missing.complete)
         assertEquals(BackupOutcome(R.string.backup_partial, 1, 2), missing.outcome())
-        assertEquals(BackupOutcome(R.string.backup_thumbnails), BackupWriteResult(listOf("a.zip"), 0, 0, 3).outcome())
+        // The web counts a photo once when its full size or its thumbnail is missing.
+        val either = BackupWriteResult(listOf("a.zip"), missingPhotos = 1, missingFiles = 0, missingThumbnails = 1)
+        assertEquals(BackupOutcome(R.string.backup_partial, 2, 0), either.outcome())
+        assertEquals(BackupOutcome(R.string.backup_partial, 3, 0), BackupWriteResult(listOf("a.zip"), 0, 0, 3).outcome())
         assertTrue(BackupWriteResult(listOf("a.zip"), 0, 0).complete)
         assertEquals(BackupOutcome(R.string.backup_saved), BackupWriteResult(listOf("a.zip"), 0, 0).outcome())
         app.activityRule.scenario.onActivity { it.setContent { StiklingTheme { Outcome(missing.outcome()) } } }

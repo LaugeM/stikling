@@ -32,7 +32,6 @@
     <string name="backup_denied">You need permission to edit this collection to restore a backup.</string>
     <string name="backup_recover">Records restored. Reopen Stikling to finish saving photos and files.</string>
     <string name="backup_incomplete">Some parts of the backup are missing. Select all the ZIP files from the same backup.</string>
-    <string name="backup_thumbnails">Backup saved with full-size photos. Some thumbnails are missing, so the last backup date is unchanged.</string>
     <string name="backup_partial">Backup saved, but it isn\'t complete, so the last backup date is unchanged.</string>
     <string name="backup_unfinished">An earlier restore still has photos and files to save. Reopen Stikling and try again. Nothing from this backup was restored.</string>
     <plurals name="backup_photos_left_out">

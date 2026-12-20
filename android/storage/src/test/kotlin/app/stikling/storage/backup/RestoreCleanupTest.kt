@@ -18,6 +18,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
+import org.junit.Assume.assumeTrue
 
 /** What happens when the records of a restore have committed and moving its media into place fails. */
 class RestoreCleanupTest : TempFolders() {
@@ -65,35 +66,78 @@ class RestoreCleanupTest : TempFolders() {
         assertContentEquals(webp("full 4"), reopened.photo(collection, uuid(4), PhotoSize.Full))
     }
 
-    @Test
-    fun aFailureToDeleteTheStagedFolderAfterTheCommitAsksToReopenToo() = runTest {
+    // Windows ignores permission flags on folders, and a superuser ignores them everywhere. Those tests
+    // are reported as skipped there.
+    private fun permissionsAreEnforced(): Boolean {
+        val probe = folder()
+        try {
+            probe.setWritable(false)
+            probe.setReadable(false)
+            return !Files.isWritable(probe.toPath()) && !Files.isReadable(probe.toPath())
+        } finally {
+            probe.setReadable(true)
+            probe.setWritable(true)
+        }
+    }
+
+    /** Runs a restore that commits and then, in [afterCommit], gets its staged folder into a bad state. */
+    private suspend fun restoreThatCannotCleanUp(afterCommit: (staged: File) -> Unit, undo: (staged: File) -> Unit) {
         val zip = backup(plant = 1, photo = 2)
         val root = folder()
         val store = MemoryRecordStore()
         val media = FileMediaStore(root.toPath(), Dispatchers.IO)
         val batches = root.resolve(collection.id).resolve("restore")
-        val locked = object : RecordStore by store {
+        var staged: File? = null
+        val interrupted = object : RecordStore by store {
             override suspend fun saveRestore(
                 records: List<RawRecord>, originals: Map<RecordKey, RawRecord?>,
                 batch: RestoreBatch?, checkActive: () -> Unit,
             ) {
                 store.saveRestore(records, originals, batch, checkActive)
-                // Deleting an entry needs write access to its folder where permissions are enforced.
-                batches.setWritable(false)
+                staged = batches.resolve(checkNotNull(batch).id).also(afterCommit)
             }
         }
-        // Windows ignores the flag on folders, and a superuser ignores it everywhere. Skip there.
-        val probe = folder().also { it.setWritable(false) }
-        val enforced = !Files.isWritable(probe.toPath())
-        probe.setWritable(true)
-        if (!enforced) return@runTest
         try {
-            assertFailsWith<RestoreCleanupException> { restore(zip, Device(locked, media)) }
+            assertFailsWith<RestoreCleanupException> { restore(zip, Device(interrupted, media)) }
             assertEquals(listOf(uuid(2)), ids(store, "photos"))
         } finally {
+            staged?.let(undo)
             batches.setWritable(true)
         }
+        // A restart finishes what is left.
         FileMediaStore(root.toPath(), Dispatchers.IO).recoverRestores(store)
         assertEquals(emptyList(), batches.list().orEmpty().toList())
+    }
+
+    @Test
+    fun aFailureToDeleteTheStagedFolderAfterTheCommitAsksToReopenToo() {
+        assumeTrue(permissionsAreEnforced())
+        runTest {
+            // Deleting an entry needs write access to the folder that holds it.
+            restoreThatCannotCleanUp(
+                afterCommit = { it.parentFile.setWritable(false) },
+                undo = { it.parentFile.setWritable(true) },
+            )
+        }
+    }
+
+    @Test
+    fun aStagedSubfolderThatCannotBeListedGivesTheSameMessageNotAnUncheckedError() {
+        assumeTrue(permissionsAreEnforced())
+        runTest {
+            // Files.walk reports this as an UncheckedIOException, which the person would see as a failed restore.
+            restoreThatCannotCleanUp(
+                afterCommit = {
+                    val stuck = File(it, "stuck").apply { mkdirs() }
+                    File(stuck, "entry").writeText("x")
+                    stuck.setReadable(false)
+                    stuck.setExecutable(false)
+                },
+                undo = {
+                    File(it, "stuck").setReadable(true)
+                    File(it, "stuck").setExecutable(true)
+                },
+            )
+        }
     }
 }

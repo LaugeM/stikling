@@ -48,11 +48,13 @@ internal data class BackupSummary(val day: LocalDate, val plants: Int, val propa
 /** What a backup or restore ended with. A backup that was saved without everything lists what was left out. */
 internal data class BackupOutcome(val message: Int, val photos: Int = 0, val files: Int = 0)
 
-/** What to tell the person after the ZIPs are saved. Only a complete backup counts as the last one. */
+/**
+ * What to tell the person after the ZIPs are saved. Only a complete backup counts as the last one.
+ * As on the web, a photo is missing when its full size or its thumbnail is.
+ */
 internal fun BackupWriteResult.outcome() = when {
     complete -> BackupOutcome(R.string.backup_saved)
-    missingPhotos == 0 && missingFiles == 0 -> BackupOutcome(R.string.backup_thumbnails)
-    else -> BackupOutcome(R.string.backup_partial, missingPhotos, missingFiles)
+    else -> BackupOutcome(R.string.backup_partial, missingPhotos + missingThumbnails, missingFiles)
 }
 
 internal sealed interface BackupState {
