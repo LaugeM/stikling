@@ -232,8 +232,8 @@ internal class AccountSession(
     }
 
     companion object {
-        // Retries start early enough to reach Clerk inside a 30 second grace period, even after
-        // the 15 second connect timeout in AuthServer.
+        // Retries start early enough to usually reach Clerk inside a 30 second grace period after
+        // the 15 second connect timeout in AuthServer. Slower ones are refused, as they would be anyway.
         private const val RETRY_WINDOW_MS = 15_000L
         // Long enough for a network switch to finish, short enough for several tries in the window.
         private const val RETRY_WAIT_MS = 2_000L

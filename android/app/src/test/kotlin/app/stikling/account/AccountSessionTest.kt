@@ -163,7 +163,7 @@ class AccountSessionTest {
         assertEquals(listOf("load", "save:refresh-2", "returned"), store.events)
         assertEquals("access-2", session.accessToken())
         assertEquals(listOf("refresh-1", "refresh-1"), server.refreshed)
-        assertTrue(testScheduler.currentTime in 1 until 25_000L)
+        assertEquals(2_000L, testScheduler.currentTime)
     }
 
     @Test
@@ -230,6 +230,21 @@ class AccountSessionTest {
         assertEquals("access-2", session().accessToken())
         assertEquals(List(4) { "refresh-1" }, server.refreshed)
         assertEquals("refresh-2", store.saved?.refreshToken)
+    }
+
+    @Test
+    fun aSecondAttemptThatMayHaveReachedClerkEndsTheRetriesEvenAfterOneThatNeverConnected() = runTest {
+        store.saved = stored()
+        server.onRefresh = {
+            when (server.refreshed.size) {
+                1, 3 -> throw IOException()
+                else -> throw RefreshNotSentException(java.net.ConnectException())
+            }
+        }
+        val session = session()
+        assertTrue(runCatching { session.accessToken() }.exceptionOrNull() is IOException)
+        assertEquals(List(3) { "refresh-1" }, server.refreshed)
+        assertEquals("refresh-1", store.saved?.refreshToken)
     }
 
     @Test
