@@ -181,7 +181,7 @@ abstract class RecordStoreContract {
         store.saveFromServer(listOf(ServerCopy(own, null)))
         store.saveLocal(listOf(settings(MainSpaces.person, "2026-12-20T12:04:00Z", ""","notifyAt":"09:30"""")))
 
-        // The phone's clock is ten minutes behind the server's stamp.
+        // The phone's clock reads 11:50, ten minutes behind the person's record and fourteen behind the signed-out one.
         assertEquals(0, store.adoptSettings(person, zone, Instant.parse("2026-12-20T11:50:00Z")))
         val mine = store.find(own.key)!!
         assertEquals("09:30", mine.field("notifyAt"))

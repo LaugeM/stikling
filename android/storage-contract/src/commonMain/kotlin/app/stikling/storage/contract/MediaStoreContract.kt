@@ -127,11 +127,13 @@ abstract class MediaStoreContract {
     }
 
     @Test
-    fun queueingAPhotoNeedsAnImageOfIt() = runTest {
+    fun queueingAPhotoNeedsItsFullImage() = runTest {
         val store = store()
         store.queuePhotoUpload(collection, firstId)
-        assertTrue(store.photoUploads(collection, null, 10).isEmpty())
         store.putFetchedPhoto(collection, secondId, PhotoSize.Thumbnail, thumbnail)
+        store.queuePhotoUpload(collection, secondId)
+        assertTrue(store.photoIds().isEmpty())
+        store.putFetchedPhoto(collection, secondId, PhotoSize.Full, full)
         val queued = tick()
         store.queuePhotoUpload(collection, secondId)
         assertEquals(listOf(secondId to queued), store.photoUploads(collection, null, 10).times())

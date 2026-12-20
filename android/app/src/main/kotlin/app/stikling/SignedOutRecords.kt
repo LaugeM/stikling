@@ -159,7 +159,7 @@ internal class SignedOutRecords(
                     if (!hadFull) journal(target, SyncKinds.PHOTOS, id)
                     media.putFetchedPhoto(target, id, PhotoSize.Thumbnail, thumb)
                 }
-                // Whatever image is here goes up. The upload sends the thumbnail when there is no full one.
+                // Only a full image is queued, as on the web. A thumbnail alone is kept and not sent.
                 media.queuePhotoUpload(target, id)
             }
         }
