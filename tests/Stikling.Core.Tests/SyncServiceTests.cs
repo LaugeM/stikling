@@ -561,6 +561,187 @@ public class SyncServiceTests
     }
 
     [Fact]
+    public async Task A_device_from_before_bases_does_not_put_back_what_another_device_changed()
+    {
+        computer.Save(SyncKinds.Settings, new UserSettings { NotifyAt = new TimeOnly(9, 0), UpdatedAt = Monday });
+        await Sync(computer);
+        await Sync(phone);
+        // The phone had synced before the app kept a base. It turns on high contrast and goes offline
+        phone.ForgetSettingsBase();
+        var local = phone.Get<UserSettings>(SyncKinds.Settings, UserSettings.SettingsId)!;
+        local.HighContrast = true;
+        local.UpdatedAt = Monday.AddHours(1);
+        phone.Save(SyncKinds.Settings, local);
+        var other = computer.Get<UserSettings>(SyncKinds.Settings, UserSettings.SettingsId)!;
+        other.NotifyAt = new TimeOnly(10, 0);
+        other.UpdatedAt = Monday.AddHours(2);
+        computer.Save(SyncKinds.Settings, other);
+        await Sync(computer);
+
+        await Sync(phone);
+
+        var kept = (await server.GetSettingsAsync())!.Value;
+        Assert.Equal("10:00:00", kept.GetProperty("notifyAt").GetString());
+        Assert.Equal(new TimeOnly(10, 0), phone.Get<UserSettings>(SyncKinds.Settings, UserSettings.SettingsId)?.NotifyAt);
+        Assert.Empty(phone.Pending);
+        Assert.False(server.FirstSettingsPuts.Last());
+        var baseline = await phone.GetSettingsBaseAsync();
+        Assert.True(JsonElement.DeepEquals(kept, baseline!.Data!.Value));
+    }
+
+    [Fact]
+    public async Task A_sync_with_nothing_on_the_server_still_leaves_a_base()
+    {
+        await Sync(phone);
+
+        var baseline = await phone.GetSettingsBaseAsync();
+        Assert.Equal(Editor.PersonId, baseline!.PersonId);
+        Assert.Null(baseline.Data);
+    }
+
+    [Fact]
+    public async Task A_settings_edit_that_is_waiting_can_be_sent_on_its_own()
+    {
+        await Sync(phone);
+        var local = new UserSettings { Language = "da", UpdatedAt = Monday };
+        phone.Save(SyncKinds.Settings, local);
+        phone.Save(Plants, Plant("Monstera", Monday));
+
+        await new SyncService(phone, server, new FixedTime(server.Now)).SyncSettingsOnlyAsync(Editor.PersonId);
+
+        Assert.Equal("da", (await server.GetSettingsAsync())!.Value.GetProperty("language").GetString());
+        Assert.DoesNotContain(phone.Pending.Keys, key => key.Kind == SyncKinds.Settings);
+        Assert.Single(phone.Pending);
+        Assert.Empty(server.Pushed);
+    }
+
+    /// <summary>The person signed in on the phone turns on high contrast offline and signs out keeping the data.</summary>
+    private async Task<FakeSyncServer> SignOutWithAnEditWaitingAsync(bool nextPersonHasSettings)
+    {
+        var other = new FakeSyncServer();
+        await server.PutSettingsAsync(Json(new UserSettings { Theme = ThemeMode.Dark, NotifyAt = new TimeOnly(9, 0), UpdatedAt = Monday }));
+        if (nextPersonHasSettings)
+            await other.PutSettingsAsync(Json(new UserSettings { Theme = ThemeMode.Light, UpdatedAt = Monday }));
+        await Sync(phone);
+        var local = phone.Get<UserSettings>(SyncKinds.Settings, UserSettings.SettingsId)!;
+        local.HighContrast = true;
+        local.UpdatedAt = Monday.AddMinutes(1);
+        phone.Save(SyncKinds.Settings, local);
+        await new SyncService(phone, server, new FixedTime(server.Now)).NoteSettingsEditOwnerAsync(Editor.PersonId);
+        phone.State = null;
+        return other;
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_settings_edit_left_at_sign_out_is_not_sent_to_the_next_person(bool nextPersonHasSettings)
+    {
+        var other = await SignOutWithAnEditWaitingAsync(nextPersonHasSettings);
+        var puts = other.FirstSettingsPuts.Count;
+
+        await new SyncService(phone, other, new FixedTime(other.Now)).SyncAsync(collectionId, Viewer);
+
+        Assert.Equal(puts, other.FirstSettingsPuts.Count);
+        var here = phone.Get<UserSettings>(SyncKinds.Settings, UserSettings.SettingsId)!;
+        Assert.False(here.HighContrast);
+        Assert.Null(here.NotifyAt);
+        Assert.Equal(nextPersonHasSettings ? ThemeMode.Light : ThemeMode.System, here.Theme);
+        Assert.Empty(phone.Pending);
+        Assert.Null(phone.EditOwner);
+        Assert.Equal(Viewer.PersonId, (await phone.GetSettingsBaseAsync())!.PersonId);
+        if (nextPersonHasSettings)
+            Assert.False((await other.GetSettingsAsync())!.Value.GetProperty("highContrast").GetBoolean());
+    }
+
+    [Fact]
+    public async Task A_settings_edit_left_at_sign_out_is_sent_when_the_same_person_signs_in_again()
+    {
+        await SignOutWithAnEditWaitingAsync(nextPersonHasSettings: true);
+
+        await Sync(phone);
+
+        var kept = (await server.GetSettingsAsync())!.Value;
+        Assert.True(kept.GetProperty("highContrast").GetBoolean());
+        Assert.Equal("09:00:00", kept.GetProperty("notifyAt").GetString());
+        Assert.Empty(phone.Pending);
+        Assert.Null(phone.EditOwner);
+    }
+
+    [Fact]
+    public async Task A_settings_edit_made_after_sign_out_belongs_to_whoever_signs_in()
+    {
+        var other = await SignOutWithAnEditWaitingAsync(nextPersonHasSettings: true);
+        var local = phone.Get<UserSettings>(SyncKinds.Settings, UserSettings.SettingsId)!;
+        local.Language = "da";
+        local.UpdatedAt = Monday.AddMinutes(2);
+        phone.Save(SyncKinds.Settings, local);
+
+        await new SyncService(phone, other, new FixedTime(other.Now)).SyncAsync(collectionId, Viewer);
+
+        var kept = (await other.GetSettingsAsync())!.Value;
+        Assert.Equal("da", kept.GetProperty("language").GetString());
+        Assert.Equal("Light", kept.GetProperty("theme").GetString());
+        Assert.Empty(phone.Pending);
+    }
+
+    [Fact]
+    public async Task Signing_out_does_not_note_an_owner_when_nothing_is_waiting()
+    {
+        await Sync(phone);
+
+        await new SyncService(phone, server, new FixedTime(server.Now)).NoteSettingsEditOwnerAsync(Editor.PersonId);
+
+        Assert.Null(phone.EditOwner);
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public async Task A_failed_send_after_an_account_change_still_shows_the_new_persons_settings(bool nextPersonHasSettings, bool throws)
+    {
+        var other = new FakeSyncServer();
+        await server.PutSettingsAsync(Json(new UserSettings { Theme = ThemeMode.Dark, NotifyAt = new TimeOnly(9, 0), UpdatedAt = Monday }));
+        if (nextPersonHasSettings)
+            await other.PutSettingsAsync(Json(new UserSettings { Theme = ThemeMode.Light, HighContrast = true, UpdatedAt = Monday }));
+        await Sync(phone);
+        phone.State = null;
+        var local = phone.Get<UserSettings>(SyncKinds.Settings, UserSettings.SettingsId)!;
+        local.Language = "da";
+        local.UpdatedAt = Monday.AddMinutes(1);
+        phone.Save(SyncKinds.Settings, local);
+        other.FailSettingsPuts = throws;
+        other.RefuseSettingsPuts = !throws;
+        var sync = new SyncService(phone, other, new FixedTime(other.Now));
+
+        if (throws)
+            await Assert.ThrowsAsync<HttpRequestException>(() => sync.SyncAsync(collectionId, Viewer));
+        else
+            Assert.Equal(1, (await sync.SyncAsync(collectionId, Viewer)).Refused);
+
+        var here = phone.Get<UserSettings>(SyncKinds.Settings, UserSettings.SettingsId)!;
+        Assert.Equal(nextPersonHasSettings ? ThemeMode.Light : ThemeMode.System, here.Theme);
+        Assert.Equal(nextPersonHasSettings, here.HighContrast);
+        Assert.Null(here.NotifyAt);
+        Assert.Equal("da", here.Language);
+        Assert.Single(phone.Pending);
+        Assert.Equal(Viewer.PersonId, (await phone.GetSettingsBaseAsync())!.PersonId);
+
+        other.FailSettingsPuts = false;
+        other.RefuseSettingsPuts = false;
+        await sync.SyncAsync(collectionId, Viewer);
+
+        var kept = (await other.GetSettingsAsync())!.Value;
+        Assert.Equal("da", kept.GetProperty("language").GetString());
+        Assert.Equal(nextPersonHasSettings ? "Light" : "System", kept.GetProperty("theme").GetString());
+        Assert.Equal(nextPersonHasSettings, kept.GetProperty("highContrast").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, kept.GetProperty("notifyAt").ValueKind);
+        Assert.Empty(phone.Pending);
+    }
+
+    [Fact]
     public async Task A_viewer_gets_the_changes_but_only_sends_their_own_settings()
     {
         var plant = Plant("Monstera", Monday);

@@ -1,4 +1,5 @@
 using System.Net;
+using System.Runtime.ExceptionServices;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Stikling.Core.Models;
@@ -16,6 +17,12 @@ public sealed record SyncState(Guid CollectionId, long Cursor, string Kinds);
 
 /// <summary>The server copy behind this database's settings. Data is null for an account with no settings.</summary>
 public sealed record SettingsBase(Guid PersonId, JsonElement? Data);
+
+/// <summary>
+/// Whose settings edit was waiting when they signed out. It only applies to the edit with this change
+/// mark: an edit made after that has a new mark and belongs to whoever is signed in then.
+/// </summary>
+public sealed record SettingsEditOwner(Guid PersonId, string Mark);
 
 /// <summary>A record changed on this device that the server hasn't had yet.</summary>
 /// <param name="Data">The record as it is now, or null if it is no longer on the device.</param>
@@ -39,8 +46,22 @@ public interface ISyncStore
     /// <summary>The base follows the one local record, even when a different person signs in. Survives forgetting a collection cursor.</summary>
     Task<SettingsBase?> GetSettingsBaseAsync();
 
-    /// <summary>Save the record and its base together only if the local copy is unchanged.</summary>
-    Task SaveSettingsAsync(Guid personId, JsonElement? serverCopy, ServerCopy localCopy);
+    /// <summary>
+    /// Saves the base alone and leaves the record as it is. Null data says the server had no settings for
+    /// the person. A device with no base at all has never synced settings with this version of the app.
+    /// </summary>
+    Task SaveSettingsBaseAsync(Guid personId, JsonElement? serverCopy);
+
+    /// <summary>Whose edit was waiting at sign-out, or null. Like the base it stays on the device only.</summary>
+    Task<SettingsEditOwner?> GetSettingsEditOwnerAsync();
+
+    Task SaveSettingsEditOwnerAsync(Guid personId, string mark);
+
+    /// <summary>
+    /// Save the record and its base together only if the local copy is unchanged. The edit comes off the
+    /// change list, and its owner is forgotten, unless <paramref name="keepEdit"/> says it still has to be sent.
+    /// </summary>
+    Task SaveSettingsAsync(Guid personId, JsonElement? serverCopy, ServerCopy localCopy, bool keepEdit = false);
 
     /// <summary>
     /// Changes made here that haven't reached the server, of the given kinds, at most <paramref name="max"/>.
@@ -128,6 +149,9 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
     public async Task<SyncResult> SyncAsync(Guid collectionId, MemberAccess me, CancellationToken cancellationToken = default)
     {
         var state = await store.GetStateAsync();
+
+        // Before the base existed, a device that had synced kept no record of what the server had
+        var hadSynced = state is not null;
         if (state is null || state.CollectionId != collectionId)
             state = await StartOverAsync(collectionId);
         else if (state.Kinds != KnownKinds)
@@ -154,7 +178,7 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
                 break;
         }
 
-        var settings = await SyncSettingsAsync(me.PersonId);
+        var settings = await SyncSettingsAsync(me.PersonId, hadSynced);
         var (sent, newer, refused, dropped) = await SendAsync(collectionId, me, cancellationToken);
         return new SyncResult(received + newer + settings.Received, sent + settings.Sent, refused + settings.Refused, dropped);
     }
@@ -249,7 +273,34 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
         return (sent, newer, refused.Count, dropped.Count);
     }
 
-    private async Task<SyncResult> SyncSettingsAsync(Guid personId)
+    /// <summary>
+    /// Syncs only the settings, e.g. just before signing out so an edit that is waiting reaches the
+    /// person's own account. Throws when the server can't be reached.
+    /// </summary>
+    public async Task SyncSettingsOnlyAsync(Guid personId) =>
+        await SyncSettingsAsync(personId, await store.GetStateAsync() is not null);
+
+    /// <summary>
+    /// At sign-out: if a settings edit is still waiting, notes whose it is, so it isn't sent to a different
+    /// person who signs in on this device. Only that edit is covered: one made after sign-out belongs to
+    /// whoever is signed in when it is sent, as it always has.
+    /// </summary>
+    /// <param name="personId">
+    /// Who was signed in. When that isn't known, e.g. after a reload while offline, the person the settings
+    /// last synced for.
+    /// </param>
+    public async Task NoteSettingsEditOwnerAsync(Guid? personId)
+    {
+        var pending = (await store.GetPendingAsync([SyncKinds.Settings], 1)).FirstOrDefault();
+        if (pending is not { Data: not null })
+            return;
+
+        var owner = personId ?? (await store.GetSettingsBaseAsync())?.PersonId;
+        if (owner is { } known)
+            await store.SaveSettingsEditOwnerAsync(known, pending.Mark);
+    }
+
+    private async Task<SyncResult> SyncSettingsAsync(Guid personId, bool hadSynced)
     {
         var remote = await server.GetSettingsAsync();
         var baseline = await store.GetSettingsBaseAsync();
@@ -263,27 +314,84 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
             pending = null;
         }
 
+        // An edit that was waiting when someone else signed out isn't sent to this account. This account's
+        // own record, or the defaults, replace it below.
+        var foreign = false;
+        if (pending is not null)
+        {
+            var owner = await store.GetSettingsEditOwnerAsync();
+            foreign = owner is not null && owner.Mark == pending.Mark && owner.PersonId != personId;
+            if (foreign)
+                pending = null;
+        }
+
         // A cached record without a change mark could belong to the previous person.
         if (pending?.Data is { } local)
         {
-            var kept = await SendSettingsAsync(local, baseline?.Data, remote, switching);
+            JsonElement? kept = null;
+            Exception? failure = null;
+            try
+            {
+                // Without a base this device synced before bases existed, so what it holds is a whole record
+                // and the server's copy isn't known. The newest record wins, as it did then.
+                kept = baseline is null && hadSynced && remote is not null
+                    ? await server.PutSettingsAsync(local, first: false)
+                    : await SendSettingsAsync(local, baseline?.Data, remote, switching);
+            }
+            catch (Exception e) when (switching)
+            {
+                failure = e;
+            }
+
             if (kept is null)
-                return new SyncResult(0, 0, 1);
+            {
+                // The screen shouldn't keep showing the previous person's settings because the send failed
+                var rebased = switching && await RebaseSettingsAsync(personId, local, baseline?.Data, remote);
+                if (failure is not null)
+                    ExceptionDispatchInfo.Capture(failure).Throw();
+                return new SyncResult(rebased ? 1 : 0, 0, 1);
+            }
+
             return await KeepSettingsAsync(personId, kept.Value, local, 1);
         }
 
-        if (switching && remote is null && current is { } previous)
+        if ((switching || foreign) && remote is null && current is { } previous)
         {
             // An empty account must not inherit the previous person's reminders.
             var defaults = JsonSerializer.SerializeToElement(new UserSettings(), JsonSerializerOptions.Web);
             await store.SaveSettingsAsync(personId, null, new ServerCopy(defaults, previous.GetProperty("updatedAt").GetString()));
             return new SyncResult(1, 0, 0);
         }
+        if (remote is null && baseline is null)
+        {
+            // Nothing to send and nothing there: a base with no data says this version has synced
+            await store.SaveSettingsBaseAsync(personId, null);
+            return new SyncResult(0, 0, 0);
+        }
         if (remote is not { } pulled || !RecordStamp.TryRead(pulled, out _))
             return new SyncResult(0, 0, 0);
-        if (current is not null && baseline?.PersonId == personId && baseline.Data is { } known && JsonElement.DeepEquals(known, pulled))
+        if (!foreign && current is not null && baseline?.PersonId == personId && baseline.Data is { } known && JsonElement.DeepEquals(known, pulled))
             return new SyncResult(0, 0, 0);
         return await KeepSettingsAsync(personId, pulled, current, 0);
+    }
+
+    /// <summary>
+    /// The send for a different person than the record came from didn't go through. The record here becomes
+    /// this person's server record, or the defaults when there is none, with the edits on top, and stays on
+    /// the change list so the edits are sent next time.
+    /// </summary>
+    private async Task<bool> RebaseSettingsAsync(Guid personId, JsonElement local, JsonElement? baseline, JsonElement? remote)
+    {
+        var rebased = ApplySettingsEdits(local, baseline, remote);
+        var updated = local.GetProperty("updatedAt");
+        rebased["id"] = JsonNode.Parse(local.GetProperty("id").GetRawText());
+        rebased["updatedAt"] = JsonNode.Parse(updated.GetRawText());
+        if (remote is null)
+            rebased["createdAt"] = JsonNode.Parse(updated.GetRawText());
+
+        var data = JsonSerializer.SerializeToElement(rebased);
+        await store.SaveSettingsAsync(personId, remote, new ServerCopy(data, updated.GetString()), keepEdit: true);
+        return !JsonElement.DeepEquals(local, data);
     }
 
     private async Task<SyncResult> KeepSettingsAsync(Guid personId, JsonElement kept, JsonElement? local, int sent)
@@ -298,6 +406,11 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
             data = JsonSerializer.SerializeToElement(copy);
         }
         await store.SaveSettingsAsync(personId, kept, new ServerCopy(data, local?.GetProperty("updatedAt").GetString()));
+
+        // The record isn't saved when it was edited meanwhile. Edits are then still worked out against
+        // the defaults, and the device must not look like one that hasn't synced on this version.
+        if (await store.GetSettingsBaseAsync() is null)
+            await store.SaveSettingsBaseAsync(personId, null);
         return new SyncResult(local is { } old && JsonElement.DeepEquals(old, data) ? 0 : 1, sent, 0);
     }
 

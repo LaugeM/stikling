@@ -34,6 +34,39 @@ test("the one settings base follows the saved record and survives forgetting the
     assert.equal(await db.getSettingsBase(), null);
 });
 
+test("a settings base can be saved alone, and an edit's owner goes when the edit is sent but not when it is kept", async () => {
+    install();
+    const db = await importFresh(DB, "settings-owner");
+    const data = { id: "local", theme: "Dark", updatedAt: "a" };
+    assert.equal(await db.getSettingsBase(), null);
+    assert.equal(await db.getSettingsEditOwner(), null);
+
+    await db.saveSettingsBase("one", null);
+    assert.deepEqual(await db.getSettingsBase(), { personId: "one", data: null });
+    assert.equal(await db.get("settings", "local"), null);
+    assert.equal(await db.countPending(), 0);
+
+    await db.put("settings", data);
+    await db.saveSettingsEditOwner("one", "mark");
+    assert.deepEqual(await db.getSettingsEditOwner(), { personId: "one", mark: "mark" });
+
+    const rebased = { ...data, theme: "Light" };
+    await db.saveSettings("two", { id: "server" }, { data: rebased, replaces: "a" }, true);
+    assert.deepEqual(await db.getSettingsBase(), { personId: "two", data: { id: "server" } });
+    assert.deepEqual(await db.get("settings", "local"), rebased);
+    assert.equal(await db.countPending(), 1);
+    assert.deepEqual(await db.getSettingsEditOwner(), { personId: "one", mark: "mark" });
+
+    await db.saveSettings("two", { id: "server" }, { data: rebased, replaces: "a" });
+    assert.equal(await db.countPending(), 0);
+    assert.equal(await db.getSettingsEditOwner(), null);
+
+    await db.saveSettingsEditOwner("one", "mark");
+    await db.clearAll();
+    assert.equal(await db.getSettingsBase(), null);
+    assert.equal(await db.getSettingsEditOwner(), null);
+});
+
 test("onversionchange closes the connection, and the next one opens the upgraded database again", async () => {
     const fake = install();
     const db = await importFresh(DB, "versionchange");

@@ -637,7 +637,28 @@ internal sealed class FakeSyncStore : ISyncStore
     public Task<SettingsBase?> GetSettingsBaseAsync() =>
         Task.FromResult(settingsBase);
 
-    public Task SaveSettingsAsync(Guid personId, JsonElement? serverCopy, ServerCopy localCopy)
+    /// <summary>A device from before the base existed.</summary>
+    public void ForgetSettingsBase() => settingsBase = null;
+
+    public Task SaveSettingsBaseAsync(Guid personId, JsonElement? serverCopy)
+    {
+        settingsBase = new SettingsBase(personId, serverCopy);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Whose edit was waiting at sign-out, as the browser database keeps it.</summary>
+    public SettingsEditOwner? EditOwner { get; private set; }
+
+    public Task<SettingsEditOwner?> GetSettingsEditOwnerAsync() =>
+        Task.FromResult(EditOwner);
+
+    public Task SaveSettingsEditOwnerAsync(Guid personId, string mark)
+    {
+        EditOwner = new SettingsEditOwner(personId, mark);
+        return Task.CompletedTask;
+    }
+
+    public Task SaveSettingsAsync(Guid personId, JsonElement? serverCopy, ServerCopy localCopy, bool keepEdit = false)
     {
         BeforeSavingFromServer?.Invoke();
         var key = (SyncKinds.Settings, localCopy.Data.GetProperty("id").GetGuid());
@@ -645,8 +666,12 @@ internal sealed class FakeSyncStore : ISyncStore
         if (here == localCopy.Replaces)
         {
             Records[key] = localCopy.Data;
-            Pending.Remove(key);
             settingsBase = new SettingsBase(personId, serverCopy);
+            if (!keepEdit)
+            {
+                Pending.Remove(key);
+                EditOwner = null;
+            }
         }
         return Task.CompletedTask;
     }
@@ -836,8 +861,19 @@ internal sealed class FakeSyncServer : ISyncServer
     public List<bool> FirstSettingsPuts { get; } = [];
     public JsonElement? SettingsCreatedBeforeFirstPut { get; set; }
 
+    /// <summary>Makes settings uploads fail as if the connection dropped.</summary>
+    public bool FailSettingsPuts { get; set; }
+
+    /// <summary>Makes the server turn settings uploads away.</summary>
+    public bool RefuseSettingsPuts { get; set; }
+
     public Task<JsonElement?> PutSettingsAsync(JsonElement sent, bool first = false)
     {
+        if (FailSettingsPuts)
+            throw new HttpRequestException("The connection dropped.");
+        if (RefuseSettingsPuts)
+            return Task.FromResult<JsonElement?>(null);
+
         FirstSettingsPuts.Add(first);
         if (first)
             settings ??= SettingsCreatedBeforeFirstPut;
