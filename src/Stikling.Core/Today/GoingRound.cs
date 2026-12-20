@@ -295,6 +295,28 @@ public static class GoingRound
     }
 
     /// <summary>
+    /// The cards a round goes through, as their places in <paramref name="cards"/>, in the round's order.
+    /// With <paramref name="leaveOutHand"/> the plants with marks for a helper are left out.
+    /// </summary>
+    public static List<int> Queue(IReadOnlyList<RoundCard> cards, bool leaveOutHand) =>
+        [.. Enumerable.Range(0, cards.Count)
+            .Where(i => !(leaveOutHand && cards[i].Subject is Plant { NeedsAHand.Count: > 0 }))];
+
+    /// <summary>
+    /// Where in <paramref name="queue"/> a round begins: the first card at or after <paramref name="startAt"/>
+    /// (see <see cref="StartAt"/>), or the length of the queue when there is none.
+    /// </summary>
+    public static int PositionIn(IReadOnlyList<int> queue, int startAt)
+    {
+        for (var i = 0; i < queue.Count; i++)
+        {
+            if (queue[i] >= startAt)
+                return i;
+        }
+        return queue.Count;
+    }
+
+    /// <summary>
     /// What the round came to. A card looked over and watered counts as watered. A card with
     /// nothing logged is skipped.
     /// </summary>

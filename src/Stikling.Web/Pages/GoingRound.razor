@@ -382,14 +382,11 @@ else
     private bool leaveOutHand;
     private bool anyNeedsHand;
 
-    private bool Hidden(int index) => leaveOutHand && cards[index].Subject is Plant { NeedsAHand.Count: > 0 };
-
     // The round's order, without what is left out. It starts at the first card of the order with nothing logged.
     private void BuildQueue(int startAt)
     {
-        queue = [.. Enumerable.Range(0, cards.Count).Where(i => !Hidden(i))];
-        var start = queue.FindIndex(i => i >= startAt);
-        pos = start < 0 ? queue.Count : start;
+        queue = GoingRoundLogic.Queue(cards, leaveOutHand);
+        pos = GoingRoundLogic.PositionIn(queue, startAt);
     }
 
     private async Task LeaveOutHandAsync(bool on)
@@ -767,7 +764,7 @@ else
 
     private void GoThroughSkipped()
     {
-        queue = [.. Enumerable.Range(0, cards.Count).Where(i => !days[i].Any && !Hidden(i))];
+        queue = [.. GoingRoundLogic.Queue(cards, leaveOutHand).Where(i => !days[i].Any)];
         pos = 0;
         moveForward = true;
         focusNext = true;

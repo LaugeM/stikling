@@ -15,7 +15,11 @@ import androidx.compose.ui.test.performScrollToNode
 import app.stikling.MainActivity
 import app.stikling.StiklingTheme
 import app.stikling.core.care.AwayStretch
+import app.stikling.core.model.Attention
+import app.stikling.core.model.Plant
 import app.stikling.core.today.TodayData
+import app.stikling.round.RoundRequest
+import org.junit.Assert.assertEquals
 import app.stikling.today.TodayRecords.day
 import org.junit.Rule
 import org.junit.Test
@@ -30,11 +34,59 @@ import org.robolectric.annotation.GraphicsMode
 class TodayScreenTest {
     @get:Rule val app = createAndroidComposeRule<MainActivity>()
 
-    private fun show(data: TodayData) {
+    private fun show(data: TodayData, start: ((RoundRequest) -> Unit)? = {}) {
         val ui = data.ready()
         app.activityRule.scenario.onActivity {
-            it.setContent { StiklingTheme { TodayScreen(ui, onStartRound = {}) } }
+            it.setContent { StiklingTheme { TodayScreen(ui, onStartRound = start) } }
         }
+    }
+
+    private fun returned() = TodayData(
+        plants = listOf(Plant("p", nickname = "Fern", attention = Attention("Leaves", day(-7)))),
+        stretches = listOf(AwayStretch("trip", day(-6), day(0))),
+    )
+
+    @Test
+    fun welcomeBackOpensItsOwnRound() {
+        var started: RoundRequest? = null
+        show(returned()) { started = it }
+        app.onNodeWithText("Go round these").assertIsDisplayed().performClick()
+        assertEquals(RoundRequest.Back, started)
+    }
+
+    private fun showOnePlant(data: TodayData, one: (() -> Unit)?) {
+        val ui = data.ready()
+        app.activityRule.scenario.onActivity {
+            it.setContent { StiklingTheme { TodayScreen(ui, onStartRound = null, onOnePlant = one) } }
+        }
+    }
+
+    @Test
+    fun justOnePlantIsOfferedAndOpens() {
+        var opened = 0
+        showOnePlant(careData(1)) { opened++ }
+        app.onNodeWithText("One plant to look at, no list").assertIsDisplayed()
+        app.onNodeWithText("Just one plant").assertIsDisplayed().performClick()
+        assertEquals(1, opened)
+    }
+
+    @Test
+    fun justOnePlantIsNotOfferedWithoutAccessOrWhileAway() {
+        showOnePlant(careData(1), null)
+        app.onNodeWithText("Just one plant").assertDoesNotExist()
+        assertEquals(true, careData(1).ready().onePlant)
+        val away = TodayData(
+            plants = listOf(Plant("p", nickname = "Fern")),
+            stretches = listOf(AwayStretch("trip", day(-1), day(3))),
+        )
+        assertEquals(false, away.ready().onePlant)
+    }
+
+    @Test
+    fun welcomeBackIsReadOnlyWithoutRoundAccess() {
+        show(returned(), null)
+        app.onNodeWithText("Welcome back").assertIsDisplayed()
+        app.onNodeWithText("Go round these").assertDoesNotExist()
     }
 
     @Test
