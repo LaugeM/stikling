@@ -7,7 +7,8 @@ import app.stikling.account.FakeTokenStore
 import app.stikling.account.StoredAccount
 import app.stikling.account.TokenGrant
 import app.stikling.core.model.SETTINGS_ID
-import app.stikling.core.reminders.DailyReminders
+import app.stikling.core.model.NotifyDays
+import app.stikling.core.storage.ServerCopy
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.sync.CollectionDirectory
 import app.stikling.core.sync.CollectionRole
@@ -28,6 +29,7 @@ import java.io.IOException
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.time.Clock
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,6 +39,7 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -57,7 +60,7 @@ class AppSyncTest {
         onRefresh = { TokenGrant("fresh", Long.MAX_VALUE, "rotated", null) }
         onExchange = { TokenGrant("second", Long.MAX_VALUE, "new", null) }
     }
-    private val session = AccountSession(tokens, auth)
+    private val session = AccountSession(tokens, auth, elapsedMs = { System.nanoTime() / 1_000_000 })
     private val view = MutableStateFlow(CollectionView())
     private val requests = CopyOnWriteArrayList<String>()
     private val last = mutableMapOf<String, Long>()
@@ -206,7 +209,7 @@ class AppSyncTest {
         start()
         pulling.await()
         val owner = active()
-        val reminders = DailyReminders(store, owner.person, owner.space)
+        val reminders = reminders(owner)
         assertFalse(state.value.settingsReady)
         assertTrue(runCatching { reminders.setTime(LocalTime(9, 30), Clock.System.now()) }.isFailure)
         assertTrue(store.list(owner.person, "settings").isEmpty())
@@ -228,7 +231,7 @@ class AppSyncTest {
         assertFalse(finished().settingsReady)
         assertNull(cachedForReminder())
         val owner = active()
-        val reminders = DailyReminders(store, owner.person, owner.space)
+        val reminders = reminders(owner)
         assertTrue(runCatching { reminders.ensureTime(Clock.System.now()) }.isFailure)
         assertTrue(store.list(owner.person, "settings").isEmpty())
         before = { null }
@@ -236,8 +239,116 @@ class AppSyncTest {
         state.first { it.settingsReady }
         assertEquals(owner, cachedForReminder())
         assertFalse(finished().failed)
+        requests.clear()
         reminders.ensureTime(Clock.System.now())
-        assertEquals(JsonPrimitive("08:00:00"), store.list(owner.person, "settings").single().data["notifyAt"])
+        val created = store.list(owner.person, "settings").single()
+        assertEquals(SETTINGS_ID, created.key.id)
+        assertEquals(JsonPrimitive("08:00:00"), created.data["notifyAt"])
+        reminders.setTime(LocalTime(9, 0), Clock.System.now())
+        assertEquals(listOf("first GET /me/settings"), requests)
+    }
+
+    @Test
+    fun firstEditAfterAnEmptyPullPatchesTheRecordCreatedOnTheWeb() = exercise {
+        start()
+        val owner = checkNotNull(finished().active)
+        val reminders = reminders(owner)
+        requests.clear()
+        settings = """{"id":"${id(34)}","updatedAt":"2026-01-01T00:00:00Z",
+            "future":{"untouched":[1,2]},"notifyAt":"14:00:00","notifyOn":"EveryDay"}"""
+        reminders.setDays(NotifyDays.Picked, Clock.System.now())
+        val changed = store.list(owner.person, "settings").single()
+        assertEquals(id(34), changed.key.id)
+        val fields = setOf("notifyOn", "updatedAt")
+        assertEquals(record("settings", settings!!, owner.person).data - fields, changed.data - fields)
+        assertEquals(JsonPrimitive("Picked"), changed.data["notifyOn"])
+        assertEquals(listOf("first GET /me/settings"), requests)
+        assertEquals(changed, store.pending(owner.person, setOf("settings"), 2, null).single().record)
+    }
+
+    @Test
+    fun turningOnKeepsTheTimeFoundByTheRecheck() = exercise {
+        start()
+        val owner = checkNotNull(finished().active)
+        settings = """{"id":"$SETTINGS_ID","updatedAt":"2026-01-01T00:00:00Z","notifyAt":"14:00:00"}"""
+        assertEquals(LocalTime(14, 0), reminders(owner).ensureTime(Clock.System.now()))
+        assertTrue(store.pending(owner.person, setOf("settings"), 2, null).isEmpty())
+    }
+
+    @Test
+    fun anOfflineOrInvalidRecheckLeavesSettingsEmptyAndAllowsRetry() = exercise {
+        start()
+        val owner = checkNotNull(finished().active)
+        val reminders = reminders(owner)
+        before = { throw IOException() }
+        suspend fun blocked() {
+            val error = runCatching { reminders.ensureTime(Clock.System.now()) }.exceptionOrNull()
+            assertTrue(error is SettingsUnavailableException)
+            assertTrue(store.list(owner.person, "settings").isEmpty())
+            assertTrue(store.pending(owner.person, setOf("settings"), 2, null).isEmpty())
+        }
+        blocked()
+        before = { HttpStatusCode.ServiceUnavailable }
+        blocked()
+        before = { null }
+        settings = "{}"
+        blocked()
+        settings = null
+        assertEquals(LocalTime(8, 0), reminders.ensureTime(Clock.System.now()))
+    }
+
+    @Test
+    fun signingOutDuringTheRecheckDoesNotCreateSettings() = exercise {
+        start()
+        val owner = checkNotNull(finished().active)
+        val pulling = CompletableDeferred<Unit>()
+        val resume = CompletableDeferred<Unit>()
+        before = {
+            pulling.complete(Unit)
+            resume.await()
+            null
+        }
+        kotlinx.coroutines.coroutineScope {
+            val edit = async { runCatching { reminders(owner).ensureTime(Clock.System.now()) } }
+            pulling.await()
+            session.signOut()
+            resume.complete(Unit)
+            assertTrue(edit.await().isFailure)
+        }
+        assertTrue(store.list(owner.person, "settings").isEmpty())
+        assertTrue(store.list(MainSpaces.person, "settings").isEmpty())
+    }
+
+    @Test
+    fun aDifferentSettingsIdFinishesThePullAndWorksOffline() = exercise {
+        settings = """{"id":"${id(35)}","updatedAt":"2026-01-01T00:00:00Z","notifyAt":"14:00:00","future":{"keep":true}}"""
+        start()
+        assertTrue(finished().settingsReady)
+        val owner = checkNotNull(cachedForReminder())
+        before = { throw IOException() }
+        val reminders = reminders(owner)
+        assertEquals("14:00:00", reminders.settings().notifyAt)
+        reminders.setTime(LocalTime(10, 0), Clock.System.now())
+        val changed = store.list(owner.person, "settings").single()
+        assertEquals(id(35), changed.key.id)
+        assertEquals(JsonPrimitive(true), changed.data.getValue("future").jsonObject["keep"])
+        assertEquals("10:00:00", reminders.settings().notifyAt)
+    }
+
+    @Test
+    fun twoSettingsRecordsUseTheNewestInstantForBothReadingAndWriting() = exercise {
+        settings = """{"id":"$SETTINGS_ID","updatedAt":"2026-01-01T12:00:00+02:00","notifyAt":"11:00:00"}"""
+        start()
+        val owner = checkNotNull(finished().active)
+        val newer = record("settings", """{"id":"${id(36)}","updatedAt":"2026-01-01T11:00:00Z","notifyAt":"14:00:00"}""", owner.person)
+        store.saveFromServer(listOf(ServerCopy(newer, null)))
+        val reminders = reminders(owner)
+        assertEquals("14:00:00", reminders.settings().notifyAt)
+        reminders.setTime(LocalTime(10, 0), Clock.System.now())
+        val records = store.list(owner.person, "settings")
+        assertEquals(2, records.size)
+        assertEquals(settings, records.single { it.key.id == SETTINGS_ID }.json)
+        assertEquals(JsonPrimitive("10:00:00"), store.find(newer.key)!!.data["notifyAt"])
     }
 
     @Test
