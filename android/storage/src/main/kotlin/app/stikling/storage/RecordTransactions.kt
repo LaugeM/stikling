@@ -25,6 +25,8 @@ internal interface RecordReader {
 
     fun many(space: RecordSpace, kind: String, ids: Collection<String>): List<RawRecord>
 
+    fun firstRecords(space: RecordSpace): List<RawRecord>
+
     fun find(key: RecordKey): RawRecord?
 
     /** Returns the requested space and kind only, including tombstones, in id order. */
@@ -46,6 +48,8 @@ internal interface RecordWriter : RecordReader {
     fun queueSpace(space: RecordSpace)
 
     fun putMark(key: RecordKey, mark: String)
+
+    fun deleteRaw(key: RecordKey)
 
     fun deleteMark(key: RecordKey)
 
@@ -99,6 +103,11 @@ internal class RecordTransactions(
                     checked(RecordKey(space, kind, it.record_id), it.body)
                 }
             }
+
+        override fun firstRecords(space: RecordSpace) =
+            queries.firstRecords(space.owner.storedKey, space.id) { kind, id, body ->
+                checked(RecordKey(space, kind, id), body)
+            }.executeAsList()
 
         override fun find(key: RecordKey): RawRecord? =
             queries.selectRaw(key.space.owner.storedKey, key.space.id, key.kind, key.id)
@@ -160,6 +169,10 @@ internal class RecordTransactions(
 
         override fun putMark(key: RecordKey, mark: String) {
             queries.putMark(key.space.owner.storedKey, key.space.id, key.kind, key.id, mark)
+        }
+
+        override fun deleteRaw(key: RecordKey) {
+            queries.deleteRaw(key.space.owner.storedKey, key.space.id, key.kind, key.id)
         }
 
         override fun deleteMark(key: RecordKey) {
