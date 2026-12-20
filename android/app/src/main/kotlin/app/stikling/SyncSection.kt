@@ -1,0 +1,56 @@
+package app.stikling
+
+import android.text.format.DateFormat
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.Date
+
+internal val SyncStatus.failureMessage: Int
+    get() = if (unreachable) R.string.sync_unreachable else R.string.sync_failed
+
+@Composable
+internal fun SyncSection(status: SyncStatus, refresh: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.sync_title), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+        val time = status.lastSuccess
+        val context = LocalContext.current
+        val zone = ZoneId.systemDefault()
+        Text(when {
+            time == null -> stringResource(R.string.sync_never)
+            Instant.ofEpochMilli(time).atZone(zone).toLocalDate() == LocalDate.now(zone) ->
+                stringResource(R.string.sync_at, DateFormat.getTimeFormat(context).format(Date(time)))
+            else -> stringResource(R.string.sync_on, DateFormat.getMediumDateFormat(context).format(Date(time)))
+        })
+        status.pending?.let { Text(stringResource(R.string.sync_pending, it)) }
+        if (status.failed) {
+            Text(
+                stringResource(status.failureMessage),
+                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+        OutlinedButton(onClick = refresh, enabled = !status.running, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(when {
+                status.running -> R.string.sync_running
+                status.failed -> R.string.sync_retry
+                else -> R.string.sync_now
+            }))
+        }
+    }
+}

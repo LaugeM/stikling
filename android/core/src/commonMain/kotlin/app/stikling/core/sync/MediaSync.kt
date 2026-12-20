@@ -64,6 +64,7 @@ class MediaSync(
     private val media: MediaStore,
     private val server: MediaServer,
     private val zone: TimeZone,
+    private val space: (String) -> RecordSpace = { RecordSpace(SpaceOwner.Collection, it) },
     private val now: () -> Instant,
 ) {
     private data class Fetch(val collectionId: String, val id: String, val size: PhotoSize?)
@@ -86,8 +87,8 @@ class MediaSync(
         val files = try {
             syncFiles(collectionId, role)
         } catch (e: Exception) {
-            if (error != null) throw error
             passOn(e)
+            if (error != null) throw error
             FileSyncResult(0, collectionFull = false, failed = true)
         }
         return MediaSyncResult(photos, files)
@@ -104,8 +105,8 @@ class MediaSync(
     suspend fun syncPhotos(collectionId: String, personId: String, role: CollectionRole): PhotoSyncResult {
         val space = space(collectionId)
         val (uploaded, full) =
-            if (role == CollectionRole.Viewer) 0 to false else uploadPhotos(space, personId, role)
-        return PhotoSyncResult(uploaded, downloadThumbnails(space), full)
+            if (role == CollectionRole.Viewer) 0 to false else uploadPhotos(collectionId, space, personId, role)
+        return PhotoSyncResult(uploaded, downloadThumbnails(collectionId, space), full)
     }
 
     /** Only an editor adds files, so only an editor sends them. There is no list of files to fetch. */
@@ -221,6 +222,7 @@ class MediaSync(
 
     /** How many photos reached the server, and true when uploads stopped because the collection is full. */
     private suspend fun uploadPhotos(
+        collectionId: String,
         space: RecordSpace,
         personId: String,
         role: CollectionRole,
@@ -256,7 +258,7 @@ class MediaSync(
             // A photo whose images are already there only comes off the list.
             val stored =
                 if (ours.isEmpty()) emptyMap()
-                else server.storedPhotos(space.id, ours).associateBy { it.id }
+                else server.storedPhotos(collectionId, ours).associateBy { it.id }
             for (id in ours) {
                 val there = stored[id]
                 var keep = false
@@ -270,7 +272,7 @@ class MediaSync(
                     val bytes = media.photo(space, id, size)
                     val outcome =
                         if (bytes == null) UploadOutcome.NotHere
-                        else server.uploadPhoto(space.id, id, size, bytes)
+                        else server.uploadPhoto(collectionId, id, size, bytes)
                     if (outcome == UploadOutcome.Full) {
                         media.unlistPhotoUploads(space, done)
                         return uploaded to true
@@ -298,7 +300,7 @@ class MediaSync(
 
     // One not on the server yet is asked for again next sync, when the device it was taken on may
     // have sent it. A few are fetched at a time, since a newly signed in device has them all to get.
-    private suspend fun downloadThumbnails(space: RecordSpace): Int {
+    private suspend fun downloadThumbnails(collectionId: String, space: RecordSpace): Int {
         val here = media.photosWithThumbnail(space)
         val wanted = records.list(space, SyncKinds.PHOTOS)
             .filter { !it.data.hasValue("deletedAt") && it.key.id !in here }
@@ -308,12 +310,12 @@ class MediaSync(
         var downloaded = 0
         for (batch in wanted.chunked(PhotoRules.BATCH_SIZE)) {
             currentCoroutineContext().ensureActive()
-            val there = server.storedPhotos(space.id, batch).filter { it.thumbnail }
+            val there = server.storedPhotos(collectionId, batch).filter { it.thumbnail }
             for (group in there.chunked(DOWNLOADS_AT_ONCE)) {
                 downloaded += coroutineScope {
                     group.map { photo ->
                         async {
-                            val bytes = server.downloadPhoto(space.id, photo.id, PhotoSize.Thumbnail)
+                            val bytes = server.downloadPhoto(collectionId, photo.id, PhotoSize.Thumbnail)
                             bytes != null && keepPhoto(space, photo.id, PhotoSize.Thumbnail, bytes)
                         }
                     }.awaitAll().count { it }
@@ -322,8 +324,6 @@ class MediaSync(
         }
         return downloaded
     }
-
-    private fun space(collectionId: String) = RecordSpace(SpaceOwner.Collection, collectionId)
 
     private suspend fun find(space: RecordSpace, kind: String, batch: List<MediaUpload>): Map<String, RawRecord> =
         records.findMany(space, kind, batch.map { it.id }).associateBy { it.key.id }

@@ -6,12 +6,21 @@ import android.app.NotificationManager
 import android.content.Intent
 import app.stikling.MainActivity
 import app.stikling.StiklingApplication
+import app.stikling.account.AccountSession
+import app.stikling.account.FakeAuthServer
+import app.stikling.account.FakeTokenStore
+import app.stikling.account.StoredAccount
+import app.stikling.collectionSpace
 import app.stikling.core.model.NotifyDays
 import app.stikling.core.model.SETTINGS_ID
 import app.stikling.core.model.Weekday
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RecordKey
+import app.stikling.core.sync.CollectionDirectory
+import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.Membership
 import app.stikling.today.TodayRecords
+import app.stikling.today.TodayRecords.id
 import app.stikling.today.TodayRecords.put
 import java.util.TimeZone
 import kotlin.time.Clock
@@ -19,6 +28,7 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -64,7 +74,13 @@ class DailyReminderTest {
     fun tearDown() {
         TimeZone.setDefault(savedZone)
         reminderClock = Clock.System
-        runBlocking { app.records.close() }
+        runBlocking {
+            if (app is BeforeSettingsPull) {
+                preferences.on = false
+                app.account.signOut()
+            }
+            app.records.close()
+        }
     }
 
     /** Where the alarm goes for a notification due at [due], seen from the test's clock now. */
@@ -113,6 +129,37 @@ class DailyReminderTest {
 
         assertEquals("19:30:00", settings()!!["notifyAt"]!!.jsonPrimitive.content)
         assertEquals(listOf(wake("2026-12-17T18:30:00Z")), alarmTimes())
+    }
+
+    @Test
+    @Config(application = BeforeSettingsPull::class)
+    fun anAlarmBeforeTheFirstSettingsPullRetriesWithoutHandlingTheDay() = runBlocking {
+        val cached = app.sync.state.first { it.localLoaded }
+        assertEquals(collectionSpace(id(2), id(3)), cached.active?.space)
+        assertFalse(cached.settingsReady)
+        preferences.on = true
+        now = Instant.parse("2026-12-18T07:00:30Z")
+
+        handleReminderAlarm(app, clock)
+
+        assertTrue(shown().isEmpty())
+        assertNull(preferences.handledOn)
+        assertEquals(listOf(now + RETRY_AFTER), alarmTimes())
+    }
+
+    @Test
+    @Config(application = BeforeSettingsPull::class)
+    fun reschedulingBeforeTheFirstSettingsPullRetriesInsteadOfUsingEight() = runBlocking {
+        val cached = app.sync.state.first { it.localLoaded }
+        assertEquals(id(2), cached.active?.personId)
+        assertFalse(cached.settingsReady)
+        preferences.on = true
+
+        DailyReminderScheduler.reschedule(app, clock)
+
+        assertEquals(listOf(now + RETRY_AFTER), alarmTimes())
+        assertTrue(shown().isEmpty())
+        assertNull(preferences.handledOn)
     }
 
     @Test
@@ -330,5 +377,28 @@ class DailyReminderTest {
         // On time, when it is already close
         assertEquals(due, DailyReminderScheduler.wakeAt(due - 20.minutes, due))
         assertEquals(due, DailyReminderScheduler.wakeAt(due + 5.minutes, due))
+    }
+}
+
+/** A cold start after the directory arrived but the first settings request failed. */
+internal class BeforeSettingsPull : StiklingApplication() {
+    private val person = id(2)
+    private val home = id(3)
+    override val account = AccountSession(
+        FakeTokenStore(StoredAccount("access", Long.MAX_VALUE, "refresh", null, null, person)),
+        FakeAuthServer(),
+    )
+
+    override fun onCreate() {
+        runBlocking {
+            val store = records.open()
+            store.saveDirectory(CollectionDirectory(person, listOf(Membership(home, "Home", CollectionRole.Editor))))
+            val plant = TodayRecords.record(
+                "plants", """{"id":"${id(1)}","nickname":"Fern","quarantinedSince":"2026-11-20"}""",
+                collectionSpace(person, home),
+            )
+            store.saveLocal(listOf(plant))
+        }
+        super.onCreate()
     }
 }

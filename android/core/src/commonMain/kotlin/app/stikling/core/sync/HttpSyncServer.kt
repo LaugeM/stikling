@@ -14,7 +14,10 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
+import kotlin.concurrent.Volatile
+import kotlin.random.Random
 import kotlinx.coroutines.delay
+import kotlinx.io.IOException
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
@@ -26,7 +29,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import kotlinx.serialization.json.putJsonArray
-import kotlin.random.Random
 
 class SyncHttpException(val status: Int) : Exception("The API answered $status.")
 
@@ -39,9 +41,16 @@ class HttpSyncServer(
     baseUrl: String,
     private val pause: suspend (milliseconds: Long) -> Unit = { delay(it) },
     private val jitter: () -> Long = { Random.nextLong(0, 1000) },
+    /** Receives the rejected token and whether this request has already been retried. */
+    private val unauthorized: (suspend (String, Boolean) -> String?)? = null,
     private val accessToken: suspend () -> String?,
 ) : SyncServer, MediaServer {
     private val base = baseUrl.trimEnd('/')
+
+    /** This run lost the connection, even if the engine continued with another collection. */
+    @Volatile
+    var unreachable = false
+        private set
 
     override suspend fun getMe(): Me {
         val me = request(HttpMethod.Get, "me")!!.json()
@@ -207,9 +216,27 @@ class HttpSyncServer(
         return wait.coerceAtMost(TOO_MANY_MAX_WAIT) + jitter()
     }
 
-    private suspend fun send(verb: HttpMethod, path: String, body: Any?, type: ContentType?): HttpResponse {
+    private suspend fun send(verb: HttpMethod, path: String, body: Any?, type: ContentType?): HttpResponse = try {
+        authenticated(verb, path, body, type)
+    } catch (e: IOException) {
+        unreachable = true
+        throw e
+    }
+
+    private suspend fun authenticated(verb: HttpMethod, path: String, body: Any?, type: ContentType?): HttpResponse {
         val token = accessToken() ?: throw SyncHttpException(401)
-        return client.request("$base/$path") {
+        val first = sendWith(token, verb, path, body, type)
+        if (first.status != HttpStatusCode.Unauthorized || unauthorized == null) return first
+        val fresh = unauthorized(token, false) ?: return first
+        val second = sendWith(fresh, verb, path, body, type)
+        if (second.status == HttpStatusCode.Unauthorized) {
+            val _ = unauthorized(fresh, true)
+        }
+        return second
+    }
+
+    private suspend fun sendWith(token: String, verb: HttpMethod, path: String, body: Any?, type: ContentType?) =
+        client.request("$base/$path") {
             method = verb
             expectSuccess = false
             bearerAuth(token)
@@ -218,7 +245,6 @@ class HttpSyncServer(
                 setBody(body)
             }
         }
-    }
 
     private suspend fun HttpResponse.successText(): String {
         if (!status.isSuccess()) throw SyncHttpException(status.value)

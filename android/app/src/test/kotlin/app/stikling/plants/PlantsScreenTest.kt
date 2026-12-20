@@ -1,11 +1,16 @@
 package app.stikling.plants
 
 import android.graphics.Bitmap
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.stikling.CollectionView
 import app.stikling.MainActivity
 import app.stikling.StiklingApplication
+import app.stikling.StiklingTheme
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
@@ -91,7 +96,16 @@ class PlantsScreenTest {
     @Test
     @Config(qualifiers = "da-rDK-w1024dp-h768dp-night")
     fun aRevisionLoadsPhotosAndASpaceChangeReplacesEvenMatchingIds() {
-        ui.onNodeWithText("Planter").performClick()
+        // Exercise the tab with two test spaces without changing the app's sign-in.
+        val application = app
+        ui.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    val view by application.collectionView.collectAsStateWithLifecycle()
+                    rememberSaveableStateHolder().SaveableStateProvider(view.space.id) { PlantsScreen(application, view) }
+                }
+            }
+        }
         await("Ingen planter endnu")
         seed(MainSpaces.collection, "Aloe")
         val bytes = ByteArrayOutputStream().apply {

@@ -1,13 +1,25 @@
 package app.stikling.account
 
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import app.stikling.CollectionView
 import app.stikling.MainActivity
+import app.stikling.R
+import app.stikling.StiklingApp
+import app.stikling.StiklingTheme
+import app.stikling.SyncSection
+import app.stikling.SyncStatus
+import app.stikling.today.TodayUi
+import java.time.Instant
+import java.time.temporal.ChronoUnit
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -47,14 +59,79 @@ class AccountSectionTest {
     }
 
     @Test
+    fun collectionScreensShowTheSameMessageWhenThereAreNoMemberships() {
+        val account = AccountSession(FakeTokenStore(), FakeAuthServer())
+        val sync = mutableStateOf(SyncStatus(signedIn = true, localLoaded = true, lastSuccess = 1L))
+        app.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    StiklingApp(
+                        account, TodayUi.Loading, sync.value, refresh = {}, collection = CollectionView(),
+                        plants = { error("Opened a collection before one was available") },
+                        onStartRound = {}, systemColours = false, systemColoursAvailable = false,
+                        onSystemColoursChanged = {},
+                    )
+                }
+            }
+        }
+        val message = app.activity.getString(R.string.sync_no_collection)
+        app.onNodeWithText(message).assertExists()
+        for (tab in listOf("Plants", "Propagate")) {
+            app.onNodeWithText(tab).performClick()
+            app.onNodeWithText(message).assertExists()
+            sync.value = sync.value.copy(running = true)
+            app.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertExists()
+            app.onNodeWithText(message).assertDoesNotExist()
+            sync.value = sync.value.copy(running = false)
+            app.onNodeWithText(message).assertExists()
+        }
+        app.onNodeWithText("More").performClick()
+        app.onNodeWithText("Rooms").performClick()
+        app.onNodeWithText(message).assertExists()
+    }
+
+    @Test
+    fun retryFromThePhoneShowsThePendingCount() {
+        var retries = 0
+        app.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    val status = SyncStatus(failed = true, pending = 3, unreachable = true, lastSuccess = Instant.now().toEpochMilli())
+                    SyncSection(status) { retries++ }
+                }
+            }
+        }
+        app.onNodeWithText("Synced at", substring = true).assertExists()
+        app.onNodeWithText("The Stikling server can't be reached", substring = true).assertExists()
+        app.onNodeWithText("Waiting to send: 3").assertExists()
+        app.onNodeWithText("Try again").performClick()
+        assertEquals(1, retries)
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "da-rDK-w900dp-h640dp-night")
+    fun aRunningSyncOnAWideDarkScreenCannotBeStartedAgain() {
+        app.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    val earlier = Instant.now().minus(2, ChronoUnit.DAYS).toEpochMilli()
+                    SyncSection(SyncStatus(running = true, lastSuccess = earlier, pending = 0)) {}
+                }
+            }
+        }
+        app.onNodeWithText("Synkroniseret den", substring = true).assertExists()
+        app.onNodeWithText("Synkroniserer…").assertIsNotEnabled()
+    }
+
+    @Test
     fun signingOutAsksFirst() {
         show(AccountState.SignedIn("Sam", "sam@example.com"))
         app.onNodeWithText("Signed in as Sam").assertExists()
 
         app.onNodeWithText("Sign out").performClick()
-        app.onNodeWithText("Your plants stay on this device.").assertExists()
+        app.onNodeWithText(app.activity.getString(R.string.sign_out_text)).assertExists()
         app.onNodeWithText("Cancel").performClick()
-        app.onNodeWithText("Your plants stay on this device.").assertDoesNotExist()
+        app.onNodeWithText(app.activity.getString(R.string.sign_out_text)).assertDoesNotExist()
         assertEquals(0, signOuts)
 
         app.onNodeWithText("Sign out").performClick()

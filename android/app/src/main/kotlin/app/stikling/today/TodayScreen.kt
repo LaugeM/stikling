@@ -92,7 +92,7 @@ private fun metaStyle() = MaterialTheme.typography.bodySmall.copy(
 
 /** The Today tab. It only lays out what [TodayUi] already worked out. */
 @Composable
-fun TodayScreen(state: TodayUi, onStartRound: (RoundRequest) -> Unit, modifier: Modifier = Modifier) {
+fun TodayScreen(state: TodayUi, onStartRound: ((RoundRequest) -> Unit)?, modifier: Modifier = Modifier) {
     // Kept across reloads, so a sync or a return to the app doesn't fold a list someone opened.
     val expanded = remember { mutableStateMapOf<String, Boolean>() }
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -131,7 +131,7 @@ fun TodayScreen(state: TodayUi, onStartRound: (RoundRequest) -> Unit, modifier: 
 
 private fun LazyListScope.ready(
     state: TodayUi.Ready,
-    onStartRound: (RoundRequest) -> Unit,
+    onStartRound: ((RoundRequest) -> Unit)?,
     expanded: MutableMap<String, Boolean>,
 ) {
     item(key = "heading") { Heading(state.date) }
@@ -177,7 +177,7 @@ private fun Heading(date: String?) {
 
 private fun LazyListScope.section(
     section: SectionUi,
-    onStartRound: (RoundRequest) -> Unit,
+    onStartRound: ((RoundRequest) -> Unit)?,
     expanded: MutableMap<String, Boolean>,
 ) {
     fun careGroups(prefix: String, groups: List<CareGroupUi>) {
@@ -206,7 +206,7 @@ private fun LazyListScope.section(
                 )
             }
             section.lead?.let { Text(it, Modifier.padding(top = 4.dp), style = metaStyle()) }
-            section.action?.let { RoundButton(it, onStartRound, Modifier.padding(top = 10.dp)) }
+            if (onStartRound != null) section.action?.let { RoundButton(it, onStartRound, Modifier.padding(top = 10.dp)) }
         }
     }
     rows(section.key, section.rows, onStartRound)
@@ -237,7 +237,7 @@ private fun LazyListScope.section(
     item(key = "${section.key}:gap") { Spacer(Modifier.height(SectionGap - RowGap)) }
 }
 
-private fun LazyListScope.rows(prefix: String, rows: List<RowUi>, onStartRound: (RoundRequest) -> Unit) {
+private fun LazyListScope.rows(prefix: String, rows: List<RowUi>, onStartRound: ((RoundRequest) -> Unit)?) {
     items(rows, key = { "$prefix:${it.key}" }, contentType = { "row" }) { row ->
         RowCard(row, onStartRound, Modifier.padding(bottom = RowGap))
     }
@@ -263,7 +263,7 @@ private fun RoundButton(action: SectionAction, onStartRound: (RoundRequest) -> U
 
 /** The List Row: a tile, then the name and one meta line, on Surface with a hairline. */
 @Composable
-private fun RowCard(row: RowUi, onStartRound: (RoundRequest) -> Unit, modifier: Modifier = Modifier) {
+private fun RowCard(row: RowUi, onStartRound: ((RoundRequest) -> Unit)?, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(12.dp)
     Row(
@@ -271,11 +271,11 @@ private fun RowCard(row: RowUi, onStartRound: (RoundRequest) -> Unit, modifier: 
             .clip(shape)
             .background(colors.surface)
             .border(1.dp, colors.outlineVariant, shape)
-            .then(row.round?.let { round -> Modifier.clickable(role = Role.Button) { onStartRound(round) } } ?: Modifier)
+            .then(row.round?.takeIf { onStartRound != null }?.let { round -> Modifier.clickable(role = Role.Button) { onStartRound?.invoke(round) } } ?: Modifier)
             .padding(11.dp)
             .clearAndSetSemantics {
                 contentDescription = row.description
-                row.round?.let { round -> onClick { onStartRound(round); true } }
+                row.round?.takeIf { onStartRound != null }?.let { round -> onClick { onStartRound?.invoke(round); true } }
             },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

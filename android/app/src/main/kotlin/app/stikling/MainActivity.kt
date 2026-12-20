@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +31,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -53,24 +55,21 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import app.stikling.account.AccountSession
-import app.stikling.account.Accounts
-import app.stikling.plants.PlantsScreen
-import app.stikling.propagations.PropagationRoute
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.stikling.account.AccountSession
+import app.stikling.plants.PlantsScreen
+import app.stikling.propagations.PropagationRoute
+import app.stikling.reminders.ReminderNotification
+import app.stikling.rooms.RoomsScreen
 import app.stikling.round.RoundRequest
 import app.stikling.round.RoundScreen
 import app.stikling.round.RoundViewModel
-import app.stikling.reminders.ReminderNotification
-import app.stikling.rooms.RoomsScreen
 import app.stikling.today.TodayScreen
 import app.stikling.today.TodayUi
 import app.stikling.today.TodayViewModel
-import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     // Counts taps on the daily notification, so each one brings Today to the front.
@@ -79,48 +78,65 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        // Open the record store early, off the main thread, so it is ready when a screen asks.
-        lifecycleScope.launch { (application as StiklingApplication).records.open() }
+        val app = application as StiklingApplication
+        app.sync.start()
         // Only the first start: a recreated activity keeps the tab the person was on.
         if (savedInstanceState == null && opensToday(intent)) openToday.intValue++
         val appearance = DeviceAppearancePreferences(applicationContext)
-        val account = Accounts.session(applicationContext)
+        val account = app.account
         setContent {
-            LaunchedEffect(account) { account.load() }
+            val status by app.sync.state.collectAsStateWithLifecycle()
+            val view by app.collectionView.collectAsStateWithLifecycle()
+            // The two flows can arrive in different frames during an account change.
+            val sync = if (status.active?.space == view.space) status else status.copy(active = null)
+            val active = sync.active
+            val scope = active?.space?.id
             var systemColours by remember { mutableStateOf(appearance.systemColours) }
-            val today: TodayViewModel = viewModel(factory = TodayViewModel.Factory)
-            val todayState by today.state.collectAsStateWithLifecycle()
-            val notifications: NotificationSettingsViewModel = viewModel()
-            val notificationState by notifications.state.collectAsStateWithLifecycle()
+            val today: TodayViewModel = viewModel(key = "today-$scope", factory = TodayViewModel.Factory)
+            val todayState by key(scope) { today.state.collectAsStateWithLifecycle() }
+            val notifications = active?.takeIf { sync.settingsReady }?.let {
+                viewModel<NotificationSettingsViewModel>(key = "notifications-$scope-${it.hashCode()}") {
+                    NotificationSettingsViewModel(app, it)
+                }
+            }
+            LaunchedEffect(view, active) {
+                if (active != null) today.refresh(active)
+                notifications?.refresh()
+            }
             var allowed by remember { mutableStateOf(notificationsAllowed(applicationContext)) }
             // Read the records again each time the app comes to the front, so Today is never a day old.
-            LifecycleEventEffect(Lifecycle.Event.ON_START) { today.refresh() }
+            LifecycleEventEffect(Lifecycle.Event.ON_START) { if (active != null) today.refresh(active) }
             // Notifications may have been allowed or blocked in Android's settings in the meantime.
             LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
                 allowed = notificationsAllowed(applicationContext)
-                notifications.refresh()
+                notifications?.refresh()
             }
             StiklingTheme(dynamicColor = systemColours) {
                 val plants = rememberSaveableStateHolder()
                 // The open round, saved as text so it survives the activity being recreated. The number makes
                 // each start a fresh view model, so a round opened again reads the records again.
                 var round by rememberSaveable { mutableStateOf<String?>(null) }
-                val open = round?.substringAfter('|')?.let(RoundRequest::restore)
+                val open = round?.takeIf { active?.canRound == true && it.startsWith("$scope|") }
+                    ?.substringAfterLast('|')?.let(RoundRequest::restore)
+                LaunchedEffect(active) {
+                    if (open == null && (active != null || sync.signedIn && sync.failed)) round = null
+                }
                 if (open != null) {
-                    RoundRoute(round!!, open) {
+                    RoundRoute(round!!, open, checkNotNull(active)) {
                         round = null
-                        today.refresh()
+                        today.refresh(active)
                     }
                 } else {
                     StiklingApp(
                         account,
-                        todayState,
+                        if (active == null) TodayUi.Loading else todayState,
+                        sync,
+                        app.sync::refresh,
+                        collection = view,
                         plants = {
-                            val app = application as StiklingApplication
-                            val view by app.collectionView.collectAsStateWithLifecycle()
                             plants.SaveableStateProvider(view.space.id) { PlantsScreen(app, view) }
                         },
-                        onStartRound = { round = "${System.nanoTime()}|${it.save()}" },
+                        onStartRound = { round = "$scope|${System.nanoTime()}|${it.save()}" },
                         systemColours = systemColours,
                         systemColoursAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
                         onSystemColoursChanged = { enabled ->
@@ -129,8 +145,12 @@ class MainActivity : ComponentActivity() {
                         },
                         openToday = openToday.intValue,
                     ) {
-                        notificationState?.let { state ->
-                            NotificationSettings(
+                        if (!sync.settingsReady) {
+                            if (sync.failed) Text(stringResource(sync.failureMessage))
+                            else CircularProgressIndicator()
+                        } else if (notifications != null) key(active) {
+                            val state = notifications.state.collectAsStateWithLifecycle().value
+                            if (state != null) NotificationSettings(
                                 state, allowed,
                                 onTurnOn = notifications::turnOn,
                                 onTurnOff = notifications::turnOff,
@@ -164,8 +184,8 @@ private enum class Tab(val label: Int, val icon: Int, val emptyTitle: Int? = nul
 }
 
 @Composable
-private fun RoundRoute(key: String, request: RoundRequest, onClose: () -> Unit) {
-    val round: RoundViewModel = viewModel(key = key, factory = RoundViewModel.factory(request))
+private fun RoundRoute(key: String, request: RoundRequest, active: ActiveRecords, onClose: () -> Unit) {
+    val round: RoundViewModel = viewModel(key = key, factory = RoundViewModel.factory(request, active))
     val state by round.state.collectAsStateWithLifecycle()
     Surface(Modifier.fillMaxSize()) {
         RoundScreen(state, round, onClose, Modifier.windowInsetsPadding(WindowInsets.safeDrawing))
@@ -173,9 +193,12 @@ private fun RoundRoute(key: String, request: RoundRequest, onClose: () -> Unit) 
 }
 
 @Composable
-private fun StiklingApp(
+internal fun StiklingApp(
     account: AccountSession,
     todayState: TodayUi,
+    sync: SyncStatus,
+    refresh: () -> Unit,
+    collection: CollectionView,
     plants: @Composable () -> Unit,
     onStartRound: (RoundRequest) -> Unit,
     systemColours: Boolean,
@@ -239,11 +262,20 @@ private fun StiklingApp(
             HorizontalDivider()
             key(current) {
                 when {
-                    current == Tab.Today -> TodayScreen(todayState, onStartRound)
+                    current == Tab.Today -> {
+                        val start = onStartRound.takeIf { sync.active?.canRound == true }
+                        if (sync.signedIn) {
+                            PullToRefreshBox(isRefreshing = sync.running, onRefresh = refresh) {
+                                if (sync.active == null) CollectionUnavailable(sync)
+                                else TodayScreen(todayState, start)
+                            }
+                        } else TodayScreen(todayState, start)
+                    }
+                    sync.active == null && (current != Tab.More || roomsOpen) -> CollectionUnavailable(sync)
                     current == Tab.Plants -> plants()
-                    current == Tab.Propagate -> PropagationRoute { EmptyPage(current) }
+                    current == Tab.Propagate -> PropagationRoute(collection) { EmptyPage(current) }
                     current != Tab.More -> EmptyPage(current)
-                    roomsOpen -> RoomsScreen(onBack = { roomsOpen = false })
+                    roomsOpen -> key(sync.active?.space) { RoomsScreen(collection, onBack = { roomsOpen = false }) }
                     settingsOpen -> AppearanceSettings(
                         systemColours,
                         systemColoursAvailable,
@@ -252,12 +284,26 @@ private fun StiklingApp(
                         notifications = notificationSettings,
                     )
                     else -> MorePage(
-                        account,
+                        account, sync, refresh,
                         onOpenRooms = { roomsOpen = true },
                         onOpenSettings = { settingsOpen = true },
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+internal fun CollectionUnavailable(sync: SyncStatus) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        when {
+            sync.failed -> Text(stringResource(sync.failureMessage))
+            sync.running || !sync.localLoaded || sync.lastSuccess == null -> CircularProgressIndicator()
+            else -> Text(stringResource(R.string.sync_no_collection))
         }
     }
 }

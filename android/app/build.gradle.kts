@@ -62,6 +62,7 @@ dependencies {
     testImplementation(libs.compose.ui.test.junit4)
     testImplementation(project(":storage-contract"))
     testImplementation(libs.junit4)
+    testImplementation(libs.ktor.client.mock)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)
 }
