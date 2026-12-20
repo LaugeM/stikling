@@ -652,9 +652,9 @@ internal sealed class FakeSyncStore : ISyncStore
     public Task<SettingsEditOwner?> GetSettingsEditOwnerAsync() =>
         Task.FromResult(EditOwner);
 
-    public Task SaveSettingsEditOwnerAsync(Guid personId, string mark)
+    public Task SaveSettingsEditOwnerAsync(Guid personId, string mark, JsonElement? data)
     {
-        EditOwner = new SettingsEditOwner(personId, mark);
+        EditOwner = new SettingsEditOwner(personId, mark, data);
         return Task.CompletedTask;
     }
 
@@ -796,8 +796,14 @@ internal sealed class FakeSyncServer : ISyncServer
         lastVersion = 0;
     }
 
+    /// <summary>Makes pulls fail as if the connection dropped.</summary>
+    public bool FailPulls { get; set; }
+
     public Task<PullResponse> PullAsync(Guid collectionId, long after)
     {
+        if (FailPulls)
+            throw new HttpRequestException("The connection dropped.");
+
         if (after > lastVersion)
             return Task.FromResult(new PullResponse([], 0, More: false, StartOver: true));
 
@@ -856,7 +862,11 @@ internal sealed class FakeSyncServer : ISyncServer
         return Task.FromResult(new PushResponse(newer, refused));
     }
 
-    public Task<JsonElement?> GetSettingsAsync() => Task.FromResult(settings);
+    public Task<JsonElement?> GetSettingsAsync(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(settings);
+    }
 
     public List<bool> FirstSettingsPuts { get; } = [];
     public JsonElement? SettingsCreatedBeforeFirstPut { get; set; }
@@ -867,8 +877,9 @@ internal sealed class FakeSyncServer : ISyncServer
     /// <summary>Makes the server turn settings uploads away.</summary>
     public bool RefuseSettingsPuts { get; set; }
 
-    public Task<JsonElement?> PutSettingsAsync(JsonElement sent, bool first = false)
+    public Task<JsonElement?> PutSettingsAsync(JsonElement sent, bool first = false, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         if (FailSettingsPuts)
             throw new HttpRequestException("The connection dropped.");
         if (RefuseSettingsPuts)

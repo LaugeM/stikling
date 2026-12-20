@@ -27,8 +27,27 @@ public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.M
     public async Task<SettingsEditOwner?> GetSettingsEditOwnerAsync() =>
         await (await Module).InvokeAsync<SettingsEditOwner?>("getSettingsEditOwner");
 
-    public async Task SaveSettingsEditOwnerAsync(Guid personId, string mark) =>
-        await (await Module).InvokeVoidAsync("saveSettingsEditOwner", personId, mark);
+    public async Task SaveSettingsEditOwnerAsync(Guid personId, string mark, JsonElement? data) =>
+        await (await Module).InvokeVoidAsync("saveSettingsEditOwner", personId, mark, data);
+
+    /// <summary>Who was signed in, as the last sync with the server learned. Cleared by <see cref="ForgetSignedInPersonAsync"/>.</summary>
+    public async Task<Guid?> GetSignedInPersonAsync() =>
+        await (await Module).InvokeAsync<Guid?>("getSignedInPerson");
+
+    public async Task SaveSignedInPersonAsync(Guid personId) =>
+        await (await Module).InvokeVoidAsync("saveSignedInPerson", personId);
+
+    public async Task ForgetSignedInPersonAsync() =>
+        await (await Module).InvokeVoidAsync("forgetSignedInPerson");
+
+    /// <summary>
+    /// Notes whose settings edit is waiting in the main database, which a shared collection being open
+    /// leaves out of the sign-out. Does nothing when no edit is waiting there.
+    /// </summary>
+    public async Task NoteMainSettingsEditOwnerAsync(Guid personId) =>
+        await (await Module).InvokeVoidAsync("noteSettingsEditOwnerIn", MainDatabase, personId);
+
+    internal const string MainDatabase = "stikling";
 
     public async Task SaveSettingsAsync(Guid personId, JsonElement? serverCopy, ServerCopy localCopy, bool keepEdit = false) =>
         await (await Module).InvokeVoidAsync("saveSettings", personId, serverCopy, localCopy, keepEdit);

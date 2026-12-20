@@ -682,6 +682,77 @@ public class SyncServiceTests
         var kept = (await other.GetSettingsAsync())!.Value;
         Assert.Equal("da", kept.GetProperty("language").GetString());
         Assert.Equal("Light", kept.GetProperty("theme").GetString());
+
+        // The other person's edit was in the record too, and doesn't come along with this one
+        Assert.False(kept.GetProperty("highContrast").GetBoolean());
+        Assert.Empty(phone.Pending);
+        Assert.Null(phone.EditOwner);
+    }
+
+    [Fact]
+    public async Task A_failed_send_of_an_edit_made_after_sign_out_still_leaves_the_other_persons_edit_out()
+    {
+        var other = await SignOutWithAnEditWaitingAsync(nextPersonHasSettings: true);
+        var local = phone.Get<UserSettings>(SyncKinds.Settings, UserSettings.SettingsId)!;
+        local.Language = "da";
+        local.UpdatedAt = Monday.AddMinutes(2);
+        phone.Save(SyncKinds.Settings, local);
+        other.FailSettingsPuts = true;
+        var sync = new SyncService(phone, other, new FixedTime(other.Now));
+        await Assert.ThrowsAsync<HttpRequestException>(() => sync.SyncAsync(collectionId, Viewer));
+        Assert.False(phone.Get<UserSettings>(SyncKinds.Settings, UserSettings.SettingsId)!.HighContrast);
+        Assert.Equal(Viewer.PersonId, phone.EditOwner!.PersonId);
+
+        other.FailSettingsPuts = false;
+        await sync.SyncAsync(collectionId, Viewer);
+
+        var kept = (await other.GetSettingsAsync())!.Value;
+        Assert.Equal("da", kept.GetProperty("language").GetString());
+        Assert.False(kept.GetProperty("highContrast").GetBoolean());
+        Assert.Empty(phone.Pending);
+    }
+
+    [Fact]
+    public async Task The_note_of_whose_edit_is_waiting_holds_the_record_and_the_change_mark()
+    {
+        await SignOutWithAnEditWaitingAsync(nextPersonHasSettings: false);
+
+        Assert.Equal(Editor.PersonId, phone.EditOwner!.PersonId);
+        Assert.Equal(phone.Pending.Single().Value, phone.EditOwner.Mark);
+        Assert.True(JsonElement.DeepEquals(phone.Records[(SyncKinds.Settings, UserSettings.SettingsId)], phone.EditOwner.Data!.Value));
+    }
+
+    [Fact]
+    public async Task A_cancelled_settings_send_sends_nothing()
+    {
+        await Sync(phone);
+        phone.Save(SyncKinds.Settings, new UserSettings { Language = "da", UpdatedAt = Monday });
+        using var cancelled = new CancellationTokenSource();
+        await cancelled.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            new SyncService(phone, server, new FixedTime(server.Now)).SyncSettingsOnlyAsync(Editor.PersonId, cancelled.Token));
+
+        Assert.Null(await server.GetSettingsAsync());
+        Assert.Single(phone.Pending);
+    }
+
+    [Fact]
+    public async Task A_first_sync_that_stops_early_does_not_put_defaults_over_the_persons_settings()
+    {
+        await server.PutSettingsAsync(Json(new UserSettings { Theme = ThemeMode.Dark, NotifyAt = new TimeOnly(7, 0), UpdatedAt = Monday }));
+        // A new install that picked Danish before signing in
+        phone.Save(SyncKinds.Settings, new UserSettings { Language = "da", UpdatedAt = Monday.AddHours(1) });
+        server.FailPulls = true;
+        await Assert.ThrowsAsync<HttpRequestException>(() => Sync(phone));
+        server.FailPulls = false;
+
+        await Sync(phone);
+
+        var kept = (await server.GetSettingsAsync())!.Value;
+        Assert.Equal("Dark", kept.GetProperty("theme").GetString());
+        Assert.Equal("07:00:00", kept.GetProperty("notifyAt").GetString());
+        Assert.Equal("da", kept.GetProperty("language").GetString());
         Assert.Empty(phone.Pending);
     }
 
