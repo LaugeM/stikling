@@ -260,11 +260,20 @@ internal class RoundSession(
                     // Show the new answer and leave it alone until the next tap.
                     val shown = snapshot
                     val index = shown.index ?: return@withContext
+                    val answered = store.withPullLock {
+                        refreshDays()
+                        if (shown.today != snapshot.today || shown.days[index] != snapshot.days[index]) {
+                            false
+                        } else {
+                            block()
+                            true
+                        }
+                    }
+                    if (!answered) return@withContext
                     refreshDays()
-                    if (shown.today != snapshot.today || shown.days[index] != snapshot.days[index]) return@withContext
+                } else {
+                    block()
                 }
-                block()
-                if (refresh) refreshDays()
                 if (step != 0) move(step)
             }
         } catch (e: CancellationException) {

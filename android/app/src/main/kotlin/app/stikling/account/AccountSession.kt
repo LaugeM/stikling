@@ -10,6 +10,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,6 +19,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
+import java.io.IOException
 
 /** Identity by reference. Even a fresh sign-in with the same address starts a new session. */
 internal class Login(val savedPersonId: String?)
@@ -37,13 +39,14 @@ internal class AccountStorageException(cause: Throwable) : Exception("The sign-i
 /**
  * The one way into the account for the rest of the app. Use the process-wide instance from
  * [Accounts.session], so there is never more than one refresh at a time: Clerk's refresh tokens
- * rotate on every use, and using an old one again ends the sign-in on every device it reached.
+ * rotate on every use. Only the immediately previous token can be retried during the grace period.
  */
 internal class AccountSession(
     private val store: TokenStore,
     private val server: AuthServer,
     private val now: () -> Long = System::currentTimeMillis,
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val elapsedMs: () -> Long = android.os.SystemClock::elapsedRealtime,
 ) {
     // Guards account, loaded, every store write and every refresh.
     private val lock = Mutex()
@@ -150,9 +153,25 @@ internal class AccountSession(
         }
     }
 
+    // Clerk accepts only one replay of the most recently rotated token. Check elapsed time
+    // after the delay in case the phone slept. Never abandon a reply that needs saving.
+    private suspend fun refreshWithRetry(token: String): TokenGrant {
+        val start = elapsedMs()
+        return try {
+            server.refresh(token)
+        } catch (e: IOException) {
+            if (e is RefreshHttpException || elapsedMs() - start >= RETRY_WINDOW_MS) throw e
+            delay(250)
+            withContext(io) {
+                if (elapsedMs() - start >= RETRY_WINDOW_MS) throw e
+                server.refresh(token)
+            }
+        }
+    }
+
     private suspend fun refreshLocked(current: StoredAccount): String? {
         val grant = try {
-            server.refresh(current.refreshToken)
+            refreshWithRetry(current.refreshToken)
         } catch (_: RefreshRefusedException) {
             forgetLocked()
             return null
@@ -203,6 +222,7 @@ internal class AccountSession(
     }
 
     companion object {
+        private const val RETRY_WINDOW_MS = 25_000L
         const val REFRESH_MARGIN_MS = 5 * 60_000L
     }
 }

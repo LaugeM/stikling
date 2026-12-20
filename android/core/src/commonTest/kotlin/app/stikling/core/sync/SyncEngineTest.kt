@@ -50,6 +50,8 @@ private val zone = TimeZone.UTC
 private val synced = SyncState(0, SyncKinds.all.joinToString(","))
 
 private class Device : RecordStore {
+    override suspend fun <T> withPullLock(block: suspend () -> T): T = block()
+
     val records = mutableMapOf<RecordKey, RawRecord>()
     val marks = mutableMapOf<RecordKey, String>()
     val states = mutableMapOf<RecordSpace, SyncState>()

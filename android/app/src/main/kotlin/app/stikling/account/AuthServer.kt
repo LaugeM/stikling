@@ -48,6 +48,9 @@ internal class SignInFailedException(val cancelled: Boolean, message: String, ca
 /** Clerk refused the refresh token: the sign-in is over and only a new one helps. */
 internal class RefreshRefusedException(cause: Throwable? = null) : Exception("The refresh token was refused.", cause)
 
+/** An HTTP failure is an answer, so it does not call for a token rotation retry. */
+internal class RefreshHttpException(status: Int) : IOException("The refresh answered $status.")
+
 /** Everything the app asks of Clerk. [AccountSession] is the only caller. */
 internal interface AuthServer {
     fun signInIntent(): Intent
@@ -113,7 +116,7 @@ internal class AppAuthServer(
         if (answer.status !in 200..299) {
             val error = json?.optString("error")
             if (answer.status in 400..401 && error in finalErrors) throw RefreshRefusedException()
-            throw IOException("The refresh answered ${answer.status}.")
+            throw RefreshHttpException(answer.status)
         }
         // Clerk took the token, so it is spent. Without a usable answer only a new sign-in helps.
         val access = json?.optString("access_token").orEmpty()
