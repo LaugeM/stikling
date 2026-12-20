@@ -390,15 +390,14 @@ class AppSyncTest {
     }
 
     @Test
-    fun aThumbnailOnlyPhotoIsUploadedAsItsThumbnail() = exercise {
+    fun aThumbnailOnlyPhotoIsCopiedButNotUploaded() = exercise {
         thumbnailOnly()
         start()
         assertFalse(finished().signedOutLeft)
         assertArrayEquals(byteArrayOf(3), media.photo(own, id(7), PhotoSize.Thumbnail))
         assertFalse(media.hasPhoto(own, id(7), PhotoSize.Full))
         assertFalse(media.hasPhoto(MainSpaces.collection, id(7), PhotoSize.Thumbnail))
-        assertTrue("first PUT /collections/$home/photos/${id(7)}/thumb" in requests)
-        assertTrue(requests.none { it.endsWith("/photos/${id(7)}/full") })
+        assertTrue(requests.none { "/photos/${id(7)}/" in it && "PUT" in it })
         assertTrue(media.photoUploads(own, null, 10).isEmpty())
     }
 
