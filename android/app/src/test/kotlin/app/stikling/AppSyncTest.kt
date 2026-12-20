@@ -66,6 +66,7 @@ class AppSyncTest {
     private val choices = mutableMapOf<String, String?>()
     private val last = mutableMapOf<String, Long>()
     private var alarms = 0
+    private var homeRole = "editor"
     private var settings: String? = null
     private var before: suspend (String) -> HttpStatusCode? = { null }
     private val client = HttpClient(MockEngine { request ->
@@ -79,7 +80,7 @@ class AppSyncTest {
             error != null -> respond("", error)
             path == "/me" -> respond("""{"personId":"$who","collections":[
                 {"id":"$shared","name":"Work","role":"viewer"},
-                {"id":"$home","name":"Home","role":"editor","isOwner":true}]}""")
+                {"id":"$home","name":"Home","role":"$homeRole","isOwner":true}]}""")
             path == "/me/settings" && settings != null -> respond(checkNotNull(settings))
             path == "/me/settings" -> respond("", HttpStatusCode.NoContent)
             path.endsWith("/records") && request.method == HttpMethod.Get ->
@@ -126,6 +127,20 @@ class AppSyncTest {
         state.first { it.running }
         assertEquals(shared, finished().active?.collectionId)
         assertTrue(runCatching { restore(initial, emptyList()) }.exceptionOrNull() is IllegalStateException)
+    }
+
+    @Test
+    fun signedInRestoreChecksMeAgainEvenAfterASuccessfulSync() = exercise {
+        start()
+        val editor = checkNotNull(finished().active)
+        val count = requests.count { it.endsWith("GET /me") }
+        before = { throw IOException() }
+        assertTrue(runCatching { restore(editor, emptyList()) }.exceptionOrNull() is RestoreNeedsConnection)
+        assertTrue(requests.count { it.endsWith("GET /me") } > count)
+        before = { null }
+        homeRole = "helper"
+        assertTrue(runCatching { restore(editor, emptyList()) }.exceptionOrNull() is RestoreAccessDenied)
+        assertTrue(store.pending(own, setOf("plants"), 10, null).isEmpty())
     }
 
     @Test

@@ -7,14 +7,12 @@ import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
-import app.stikling.core.sync.RecordKind
+import app.stikling.core.storage.RestoreBatch
 import app.stikling.core.sync.RecordStamp
 import app.stikling.core.sync.string
 import app.stikling.core.sync.timestamp
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
@@ -34,8 +32,8 @@ class RestorePlan(
     val records: List<RawRecord>,
     private val originals: Map<RecordKey, RawRecord?>,
 ) {
-    suspend fun commit(store: RecordStore, checkActive: () -> Unit = {}) =
-        store.saveRestore(records, originals, checkActive)
+    suspend fun commit(store: RecordStore, batch: RestoreBatch? = null, checkActive: () -> Unit = {}) =
+        store.saveRestore(records, originals, batch, checkActive)
 }
 
 /** Restores a backup onto the device, kind by kind, with the decisions [BackupMerge] makes. */
@@ -44,7 +42,7 @@ object BackupRestore {
      * Merges the file's records into the device: what's here is kept unless the file holds a newer
      * version of it, and what was deleted here since the file was made comes back.
      *
-     * The app runs this inside [app.stikling.core.sync.SyncEngine.exclusive] with editing blocked.
+     * The app excludes sync while restoring.
      *
      * Each local kind is read once. [now] is when the restore happens, which the records
      * brought back are stamped with. [zone] reads a date or a timestamp that has no offset.
@@ -76,21 +74,12 @@ object BackupRestore {
 
         val changes = mutableListOf<RawRecord>()
         val originals = mutableMapOf<RecordKey, RawRecord?>()
-        val lists = BackupLists.all.associateWith { file.records(it) }.toMutableMap()
-        // Future collection kinds travel as arrays beside the known lists. Ignore unrelated metadata.
-        for ((name, value) in file.unknown) {
-            if (value !is JsonArray || value.none { it is JsonObject && "id" in it }) continue
-            require(name.isNotBlank() && BackupLists.all.none { it.kind.name == name })
-            lists[BackupList(RecordKind(name), name)] = value.map {
-                it as? JsonObject ?: throw BackupFormatException("Invalid backup record")
-            }
-        }
-
         var counts = MergeCounts(0, 0, 0, 0)
         var photos = emptyList<String>()
         var files = emptyList<String>()
 
-        for ((list, records) in lists) {
+        for (list in BackupLists.all) {
+            val records = file.records(list)
             if (records.isEmpty()) continue
             val space = list.space(collection, person)
             val incoming = records.map { data ->

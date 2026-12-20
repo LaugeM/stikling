@@ -13,19 +13,29 @@ import app.stikling.core.sync.FileRules
 import app.stikling.core.sync.ImageFormat
 import app.stikling.core.sync.PhotoRules
 import app.stikling.core.sync.PhotoSize
+import java.io.IOException
 import java.io.OutputStream
 import java.util.zip.CRC32
 import java.util.zip.Deflater
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlin.time.Instant
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.datetime.LocalDate
 
 /**
  * What a backup made: the files it was written as, and how many photos and attached files had bytes
  * that weren't on this device.
  */
-data class BackupWriteResult(val fileNames: List<String>, val missingPhotos: Int, val missingFiles: Int) {
+data class BackupWriteResult(
+    val fileNames: List<String>,
+    val missingPhotos: Int,
+    val missingFiles: Int,
+    val missingThumbnailsOnly: Int = 0,
+) {
+    val hasOriginals: Boolean get() = missingPhotos == missingThumbnailsOnly && missingFiles == 0
+
     /** False when an image or file wasn't on this device, so the backup can't bring everything back. */
     val complete: Boolean get() = missingPhotos == 0 && missingFiles == 0
 }
@@ -61,72 +71,93 @@ class BackupZipWriter(private val store: RecordStore, private val media: MediaSt
         fetchFullPhoto: suspend (photoId: String) -> Unit = {},
         fetchFile: suspend (fileId: String) -> Unit = {},
         fetchThumbnail: suspend (photoId: String) -> Unit = {},
+        maxZipBytes: Long = WEB_PICKER_LIMIT,
     ): BackupWriteResult {
         val file = BackupExport.export(store, collection, person, exportedAt)
         val plan = BackupParts.plan(file, maxPartBytes)
         val data = file.json().encodeToByteArray()
 
-        val names = mutableListOf<String>()
+        require(data.size <= 100 * 1024 * 1024)
         val missingPhotos = mutableSetOf<String>()
         val missingFiles = mutableSetOf<String>()
+        val thumbnailsOnly = mutableSetOf<String>()
+        val parts = mutableListOf<BackupPart>()
+
+        // The web planner keeps a whole subject together, even above its 300 MB target. The
+        // picker has a separate hard limit. Check actual bytes, including ZIP overhead, and
+        // only subdivide a planned part when needed. A photo and its thumbnail stay together.
+        val limit = minOf(maxZipBytes, WEB_PICKER_LIMIT)
+        // Allow for deflate expansion, data.json headers, ZIP64 and the end directory.
+        val overhead = data.size.toLong() + data.size / 100 + 1024
+        require(overhead <= limit)
         for (part in plan.parts) {
-            val name = BackupParts.fileName(prefix, day, part.number, plan.count)
-            writeZip(open(name)) { zip ->
+            var bytes = overhead
+            var photos = linkedSetOf<String>()
+            var files = linkedSetOf<String>()
+            fun close() {
+                parts += BackupPart(parts.size + 1, emptySet(), emptySet(), photos, files)
+                photos = linkedSetOf()
+                files = linkedSetOf()
+                bytes = overhead
+            }
+            fun reserve(size: Long) {
+                require(size <= limit - overhead)
+                if (bytes + size > limit) close()
+                bytes += size
+            }
+            for (id in liveIds(file, BackupLists.photos, part.photoIds)) {
+                currentCoroutineContext().ensureActive()
+                suspend fun size(type: PhotoSize, fetch: suspend (String) -> Unit): Long? {
+                    media.photoBytes(collection, id, type)?.let { return it }
+                    fetch(id)
+                    return media.photoBytes(collection, id, type)
+                }
+                val full = size(PhotoSize.Full, fetchFullPhoto)
+                val thumb = size(PhotoSize.Thumbnail, fetchThumbnail)
+                reserve((full ?: 0) + (thumb ?: 0) + 2 * ENTRY_OVERHEAD)
+                photos += id
+            }
+            for (id in liveIds(file, BackupLists.files, part.fileIds)) {
+                currentCoroutineContext().ensureActive()
+                if (!media.hasFile(collection, id)) fetchFile(id)
+                val size = media.fileBytes(collection, id)
+                reserve((size ?: 0) + ENTRY_OVERHEAD)
+                files += id
+            }
+            close()
+        }
+
+        val names = mutableListOf<String>()
+        for (part in parts) {
+            val name = BackupParts.fileName(prefix, day, part.number, parts.size)
+            writeZip(open(name), limit) { zip ->
                 zip.putData(data)
-                writePhotos(zip, collection, file, part, missingPhotos, fetchFullPhoto, fetchThumbnail)
-                writeFiles(zip, collection, file, part, missingFiles, fetchFile)
+                for (id in part.photoIds) {
+                    currentCoroutineContext().ensureActive()
+                    val full = media.photo(collection, id, PhotoSize.Full)
+                    if (full == null) missingPhotos += id else zip.putImage(id, thumbnail = false, full)
+                    val thumb = media.photo(collection, id, PhotoSize.Thumbnail)
+                    if (thumb == null) {
+                        missingPhotos += id
+                        if (full != null) thumbnailsOnly += id
+                    } else zip.putImage(id, thumbnail = true, thumb)
+                }
+                for (id in part.fileIds) {
+                    currentCoroutineContext().ensureActive()
+                    val bytes = media.file(collection, id)
+                    if (bytes == null) missingFiles += id
+                    else zip.putStored(fileEntry(id, FileRules.formatOf(bytes) ?: ImageFormat.Jpeg), bytes)
+                }
             }
             names += name
         }
-        return BackupWriteResult(names, missingPhotos.size, missingFiles.size)
+        return BackupWriteResult(names, missingPhotos.size, missingFiles.size, thumbnailsOnly.size)
     }
 
-    private suspend fun writePhotos(
-        zip: ZipOutputStream,
-        collection: RecordSpace,
-        file: BackupFile,
-        part: BackupPart,
-        missing: MutableSet<String>,
-        fetchFullPhoto: suspend (String) -> Unit,
-        fetchThumbnail: suspend (String) -> Unit,
-    ) {
-        for (id in liveIds(file, BackupLists.photos, part.photoIds)) {
-            var full = media.photo(collection, id, PhotoSize.Full)
-            if (full == null) {
-                fetchFullPhoto(id)
-                full = media.photo(collection, id, PhotoSize.Full)
-            }
-            if (full == null) missing += id else zip.putImage(id, thumbnail = false, full)
-
-            var thumbnail = media.photo(collection, id, PhotoSize.Thumbnail)
-            if (thumbnail == null) {
-                fetchThumbnail(id)
-                thumbnail = media.photo(collection, id, PhotoSize.Thumbnail)
-            }
-            if (thumbnail == null) missing += id else zip.putImage(id, thumbnail = true, thumbnail)
-        }
-    }
-
-    private suspend fun writeFiles(
-        zip: ZipOutputStream,
-        collection: RecordSpace,
-        file: BackupFile,
-        part: BackupPart,
-        missing: MutableSet<String>,
-        fetchFile: suspend (String) -> Unit,
-    ) {
-        for (id in liveIds(file, BackupLists.files, part.fileIds)) {
-            var bytes = media.file(collection, id)
-            if (bytes == null) {
-                fetchFile(id)
-                bytes = media.file(collection, id)
-            }
-            if (bytes == null) {
-                missing += id
-            } else {
-                zip.putStored(fileEntry(id, FileRules.formatOf(bytes) ?: ImageFormat.Jpeg), bytes)
-            }
-        }
+    private companion object {
+        const val WEB_PICKER_LIMIT = 512L * 1024 * 1024
+        // Stored entries use short ASCII names. Includes both local and central headers.
+        const val ENTRY_OVERHEAD = 512L
     }
 
     /** The part's records that aren't deleted, in data.json order. Each id once, as an entry name can't repeat. */
@@ -137,8 +168,8 @@ class BackupZipWriter(private val store: RecordStore, private val media: MediaSt
             .filterTo(LinkedHashSet()) { it in inPart }
 
     /** Writes one ZIP file and closes it. It only gets its directory when [block] succeeds. */
-    private inline fun writeZip(stream: OutputStream, block: (ZipOutputStream) -> Unit) {
-        val target = Discardable(stream)
+    private inline fun writeZip(stream: OutputStream, limit: Long, block: (ZipOutputStream) -> Unit) {
+        val target = Discardable(stream, limit)
         ZipOutputStream(target).use { zip ->
             var written = false
             try {
@@ -175,15 +206,28 @@ class BackupZipWriter(private val store: RecordStore, private val media: MediaSt
     }
 
     /** Passes everything on to [out] until [discard] is set. Closing always closes [out]. */
-    private class Discardable(private val out: OutputStream) : OutputStream() {
+    private class Discardable(private val out: OutputStream, private var remaining: Long) : OutputStream() {
         var discard = false
 
+        // The size check above plans the parts. Also guard the actual stream if a file changes.
+        private fun reserve(count: Int) {
+            if (count > remaining) {
+                discard = true
+                throw IOException("Backup part exceeds the web picker limit")
+            }
+            remaining -= count
+        }
+
         override fun write(b: Int) {
-            if (!discard) out.write(b)
+            if (discard) return
+            reserve(1)
+            out.write(b)
         }
 
         override fun write(b: ByteArray, off: Int, len: Int) {
-            if (!discard) out.write(b, off, len)
+            if (discard) return
+            reserve(len)
+            out.write(b, off, len)
         }
 
         override fun flush() {

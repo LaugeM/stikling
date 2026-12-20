@@ -12,7 +12,7 @@ import app.stikling.storage.AndroidRecordStorage
 /** Owns what lives as long as the process: the record store, opened when first asked for. */
 open class StiklingApplication : Application() {
     internal open val account by lazy { Accounts.session(this) }
-    internal val records by lazy { AndroidRecordStorage(this) }
+    internal val records by lazy { AndroidRecordStorage(this, recover = media::recoverRestores) }
     internal val media by lazy { app.stikling.storage.FileMediaStore(filesDir.toPath().resolve("media"), kotlinx.coroutines.Dispatchers.IO) }
     internal val collectionView = kotlinx.coroutines.flow.MutableStateFlow(CollectionView())
     internal val backupDays by lazy { BackupDays(this) }

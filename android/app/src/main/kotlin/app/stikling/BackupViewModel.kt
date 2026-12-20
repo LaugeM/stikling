@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
+import android.provider.OpenableColumns
 import androidx.core.content.edit
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -11,7 +12,9 @@ import app.stikling.core.backup.BackupList
 import app.stikling.core.backup.BackupLists
 import app.stikling.core.backup.BackupTooNewException
 import app.stikling.core.storage.RecordSpace
+import app.stikling.storage.RestoreCleanupException
 import app.stikling.storage.backup.BackupZipReader
+import app.stikling.storage.backup.IncompleteBackup
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
@@ -77,7 +80,7 @@ internal class BackupViewModel(
 
     fun make() = run(R.string.backup_packing, R.string.backup_save_failed) { folder ->
         val (result, day) = app.sync.export(active, folder)
-        if (!result.complete) return@run R.string.backup_missing
+        if (!result.hasOriginals) return@run R.string.backup_missing
         val destination = BackupState.Destination(result.fileNames)
         mutable.value = destination
         val uri = destination.picked.await() ?: throw CancellationException()
@@ -85,6 +88,7 @@ internal class BackupViewModel(
         app.contentResolver.saveBackup(uri, result.fileNames.map { File(folder, it) }) {
             check(app.sync.state.value.active == active)
         }
+        if (!result.complete) return@run R.string.backup_thumbnails
         app.backupDays.save(active.space, day)
         app.sync.backupSaved(active)
         R.string.backup_saved
@@ -94,7 +98,14 @@ internal class BackupViewModel(
         if (uris.isEmpty() || !active.canEdit) return
         run(R.string.backup_reading, R.string.backup_read_failed) { folder ->
             check(app.sync.state.value.active == active)
-            val parts = uris.distinct().mapIndexed { index, uri ->
+            val resolver = app.contentResolver
+            val selected = uris.distinct()
+            BackupZipReader.checkPartNames(selected.map { uri ->
+                resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+                    if (it.moveToFirst()) it.getString(0) else null
+                } ?: uri.lastPathSegment.orEmpty()
+            })
+            val parts = selected.mapIndexed { index, uri ->
                 val part = File(folder, "$index.zip")
                 checkNotNull(app.contentResolver.openInputStream(uri)).use { input ->
                     part.outputStream().use { output -> input.copyPart(output) }
@@ -102,7 +113,7 @@ internal class BackupViewModel(
                 part
             }
             val zone = TimeZone.currentSystemDefault()
-            val file = BackupZipReader.read(parts, zone)
+            val file = BackupZipReader.readSelection(parts, zone)
             fun count(list: BackupList) =
                 file.records(list).count { it["deletedAt"] == null || it["deletedAt"] == JsonNull }
             val confirmation = BackupState.Confirm(
@@ -133,6 +144,15 @@ internal class BackupViewModel(
                 }
             } catch (_: CancellationException) {
                 // A cancelled picker or operation returns to the backup choices.
+            } catch (_: RestoreNeedsConnection) {
+                result = R.string.backup_connection
+            } catch (_: RestoreAccessDenied) {
+                result = R.string.backup_denied
+            } catch (_: RestoreCleanupException) {
+                app.sync.localWrite(active)
+                result = R.string.backup_recover
+            } catch (_: IncompleteBackup) {
+                result = R.string.backup_incomplete
             } catch (_: BackupTooNewException) {
                 result = R.string.backup_newer
             } catch (_: Exception) {
@@ -154,16 +174,30 @@ internal suspend fun ContentResolver.saveBackup(uri: Uri, parts: List<File>, che
         null
     } else DocumentsContract.buildDocumentUriUsingTree(uri, DocumentsContract.getTreeDocumentId(uri))
     try {
+        val publish = mutableMapOf<Int, String>()
         for (part in parts) {
             currentCoroutineContext().ensureActive()
             checkActive()
             val target = if (parent == null) uri else {
-                checkNotNull(DocumentsContract.createDocument(this, parent, "application/zip", part.name))
-                    .also { created += it }
+                // Ask about the new file itself. A folder may be fixed while its children can be renamed.
+                val child = checkNotNull(DocumentsContract.createDocument(this, parent, "application/zip", part.name))
+                val index = created.size
+                created += child
+                val name = renameableName(child)
+                if (name != null) {
+                    created[index] = checkNotNull(DocumentsContract.renameDocument(this, child, "$name.partial"))
+                    publish[index] = name
+                }
+                created[index]
             }
             checkNotNull(openOutputStream(target, "wt")).use { output ->
                 part.inputStream().use { input -> input.copyPart(output) }
             }
+        }
+        for ((index, name) in publish) {
+            currentCoroutineContext().ensureActive()
+            checkActive()
+            created[index] = checkNotNull(DocumentsContract.renameDocument(this, created[index], name))
         }
         currentCoroutineContext().ensureActive()
         checkActive()
@@ -176,6 +210,16 @@ internal suspend fun ContentResolver.saveBackup(uri: Uri, parts: List<File>, che
             }
         }
         throw failure
+    }
+}
+
+private fun ContentResolver.renameableName(document: Uri): String? {
+    val columns = arrayOf(DocumentsContract.Document.COLUMN_FLAGS, OpenableColumns.DISPLAY_NAME)
+    return query(document, columns, null, null, null)?.use {
+        if (it.moveToFirst() && it.getInt(0) and DocumentsContract.Document.FLAG_SUPPORTS_RENAME != 0) {
+            // Keep the unique name the provider chose if an earlier backup was already there.
+            it.getString(1)
+        } else null
     }
 }
 

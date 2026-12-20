@@ -29,4 +29,9 @@
     <string name="backup_missing">Nogle billeder eller filer manglede. Sikkerhedskopien blev ikke gemt. Tjek din forbindelse, og prøv igen.</string>
     <string name="backup_restore_failed">Sikkerhedskopien kunne ikke gendannes. Intet blev ændret.</string>
     <string name="backup_newer">Sikkerhedskopien er lavet med en nyere version af Stikling. Opdater appen, og prøv igen.</string>
+    <string name="backup_connection">Opret forbindelse til internettet så Stikling kan tjekke om du stadig må redigere samlingen, før du gendanner den.</string>
+    <string name="backup_denied">Du skal kunne redigere samlingen for at gendanne en sikkerhedskopi.</string>
+    <string name="backup_recover">Samlingen er gendannet. Åbn Stikling igen for at gemme de sidste billeder og filer.</string>
+    <string name="backup_incomplete">Der mangler dele af sikkerhedskopien. Vælg alle ZIP-filerne fra samme sikkerhedskopi.</string>
+    <string name="backup_thumbnails">Sikkerhedskopien er gemt med billeder i fuld størrelse. Nogle små billeder mangler, så datoen for sidste sikkerhedskopi er uændret.</string>
 </resources>

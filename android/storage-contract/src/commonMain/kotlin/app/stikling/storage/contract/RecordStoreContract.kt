@@ -8,6 +8,7 @@ import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.RestoreBatch
 import app.stikling.core.storage.ServerCopy
 import app.stikling.core.sync.CollectionDirectory
 import app.stikling.core.sync.CollectionRole
@@ -66,17 +67,21 @@ abstract class RecordStoreContract {
         store.saveAll(listOf(plant, settings, record(otherCollection, "elsewhere")))
         val before = store.pending(collection, setOf("plants"), 10, null)
         val personal = store.pending(person, setOf("settings"), 10, null)
-        val newKind = record(collection, "futureKind")
+        val newKind = record(collection, "photos")
         val changes = listOf(plant.edit(listOf(set("nickname", "New"))), newKind, settings)
+        val batch = RestoreBatch(collection, "test-batch")
         val originals = mapOf(plant.key to plant, newKind.key to null, settings.key to settings)
         assertFailsWith<IllegalStateException> {
-            store.saveRestore(changes, originals) { error("Signed out") }
+            store.saveRestore(changes, originals, batch) { error("Signed out") }
         }
         assertEquals(before, store.pending(collection, setOf("plants"), 10, null))
         assertEquals(personal, store.pending(person, setOf("settings"), 10, null))
-        assertEquals(setOf("plants"), store.kinds(collection))
-        store.saveRestore(changes, originals) {}
-        assertEquals(setOf("plants", "futureKind"), store.kinds(collection))
+        assertNull(store.find(newKind.key))
+        assertNull(store.committedRestore(collection))
+        store.saveRestore(changes, originals, batch) {}
+        assertEquals(batch.id, store.committedRestore(collection))
+        assertNull(store.committedRestore(otherCollection))
+        assertNull(store.syncState(collection))
         assertEquals(newKind, store.find(newKind.key))
         assertNotEquals(personal, store.pending(person, setOf("settings"), 10, null))
         assertFailsWith<IllegalStateException> { store.saveRestore(changes, originals) {} }
