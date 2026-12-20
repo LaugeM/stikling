@@ -12,4 +12,5 @@
     <string name="sync_no_collection">Denne konto har ingen tilgængelige samlinger.</string>
     <string name="account_signed_out">Log ind for at synkronisere dine samlinger. Planter, du tilføjer, mens du er logget ud, bliver i en separat samling på enheden.</string>
     <string name="sign_out_text">Dine samlinger bliver på enheden. Log ind igen for at se dem og sende de ændringer, der stadig venter.</string>
+    <string name="notify_needs_sync">Synkronisér dine indstillinger før du ændrer notifikationerne. Prøv igen når du er online.</string>
 </resources>

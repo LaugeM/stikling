@@ -1,6 +1,5 @@
 package app.stikling.core.sync
 
-import app.stikling.core.model.SETTINGS_ID
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.PendingChange
 import app.stikling.core.storage.RawRecord
@@ -26,6 +25,10 @@ private const val SETTINGS_PULLED = 1L
 
 suspend fun RecordStore.settingsReady(person: RecordSpace): Boolean =
     person == MainSpaces.person || syncState(person)?.cursor == SETTINGS_PULLED
+
+// Older copies can have another id. The same record must supply both the display and the edit.
+internal suspend fun RecordStore.latestSettings(person: RecordSpace, zone: TimeZone): RawRecord? =
+    list(person, SyncKinds.SETTINGS).maxByOrNull { RecordStamp.read(it.data, zone)?.updatedAt ?: Instant.DISTANT_PAST }
 
 data class SyncRun(
     val syncedAt: Instant,
@@ -128,13 +131,27 @@ class SyncEngine(
     internal suspend fun syncSettings(personId: String, onPulled: suspend () -> Unit = {}): SyncResult {
         val space = RecordSpace(SpaceOwner.Person, personId)
         val state = prepare(space)
-        val remote = server.getSettings()
-        val received = remote?.let { saveSettings(space, it) } ?: 0
-        if (remote == null || store.find(RecordKey(space, SyncKinds.SETTINGS, SETTINGS_ID)) != null) {
+        val received = pullSettings(space)
+        // A record that can't be read leaves the settings not ready, as before, and the collections still sync.
+        if (received != null) {
             if (state.cursor != SETTINGS_PULLED) store.saveSyncState(space, state.copy(cursor = SETTINGS_PULLED))
             onPulled()
         }
-        return send(space, personId, CollectionRole.Viewer, received)
+        return send(space, personId, CollectionRole.Viewer, received ?: 0)
+    }
+
+    /**
+     * Also used just before creating settings. Only a 204 means there is no record. Null when the
+     * server's record has no stamp this app can read. The API refuses such records, so that only
+     * happens if the two stamp readers disagree.
+     */
+    suspend fun pullSettings(space: RecordSpace): Int? {
+        require(space.owner == SpaceOwner.Person)
+        val remote = server.getSettings() ?: return 0
+        if (RecordStamp.read(remote, zone) == null) return null
+        val received = saveSettings(space, remote)
+        checkNotNull(store.latestSettings(space, zone))
+        return received
     }
 
     private suspend fun prepare(space: RecordSpace): SyncState {

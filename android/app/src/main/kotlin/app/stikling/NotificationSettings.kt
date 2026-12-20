@@ -43,9 +43,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
@@ -69,6 +71,7 @@ import kotlinx.datetime.LocalTime
 /** What the Notifications section shows. The time and days come from the synced settings, on/off from this device. */
 internal data class NotificationSettingsUi(
     val on: Boolean = false,
+    val needsSync: Boolean = false,
     val time: LocalTime = LocalTime(8, 0),
     val days: NotifyDays = NotifyDays.EveryDay,
     val weekdays: Set<Weekday> = emptySet(),
@@ -106,6 +109,8 @@ internal class NotificationSettingsViewModel(application: Application, active: A
                     weekdays = settings.notifyWeekdays.orEmpty().toSet(),
                     roundDays = settings.roundDays.orEmpty(),
                 )
+            } catch (_: SettingsUnavailableException) {
+                mutableState.value = mutableState.value?.copy(needsSync = true)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -166,6 +171,14 @@ internal fun NotificationSettings(
         trailingContent = { Switch(checked = state.on, onCheckedChange = null) },
     ) {
         Text(stringResource(R.string.notify_daily))
+    }
+    if (state.needsSync) {
+        Text(
+            stringResource(R.string.notify_needs_sync),
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error,
+        )
     }
     if (blocked) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

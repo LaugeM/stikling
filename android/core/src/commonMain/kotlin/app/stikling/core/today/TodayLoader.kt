@@ -5,6 +5,7 @@ import app.stikling.core.model.*
 import app.stikling.core.storage.*
 import app.stikling.core.sync.RecordKind
 import app.stikling.core.sync.RecordKinds
+import app.stikling.core.sync.latestSettings
 import kotlinx.datetime.*
 
 class TodayLoader(private val store: RecordStore, private val person: RecordSpace) {
@@ -102,7 +103,7 @@ class TodayLoader(private val store: RecordStore, private val person: RecordSpac
     companion object {
         /** The person's settings, or the defaults when none are saved or they are deleted. */
         suspend fun settings(store: RecordStore, person: RecordSpace, zone: TimeZone): UserSettings =
-            store.list(person, RecordKinds.settings.name).firstOrNull { it.key.id == SETTINGS_ID }
+            store.latestSettings(person, zone)
                 ?.let { RecordReader(zone).decode<UserSettings>(it.data) } ?: UserSettings()
     }
 
