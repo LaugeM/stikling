@@ -9,7 +9,7 @@ interface SyncServer {
     suspend fun getSettings(): String?
 
     /** The settings the server kept, or null if it refused this change. */
-    suspend fun putSettings(settings: String): String?
+    suspend fun putSettings(settings: String, first: Boolean = false): String?
 }
 
 data class SyncRecord(val kind: String, val data: String, val createdBy: String? = null)
