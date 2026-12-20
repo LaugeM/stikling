@@ -27,7 +27,7 @@ internal class ReminderController(
 
     /** Turns it on at the saved time, or at 08:00 when no device has picked one. Returns the time. */
     suspend fun turnOn(): LocalTime {
-        val time = dailyReminders(context, active).ensureTime(clock.now())
+        val time = dailyReminders(context, active).ensureTime()
         preferences.on = true
         reschedule()
         return time

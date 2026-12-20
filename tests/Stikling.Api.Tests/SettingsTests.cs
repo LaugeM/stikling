@@ -1,6 +1,13 @@
+using System.Data.Common;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.DependencyInjection;
+using Stikling.Api.Data;
 
 namespace Stikling.Api.Tests;
 
@@ -97,14 +104,70 @@ public class SettingsTests(ApiFactory api)
     public async Task Only_one_of_two_simultaneous_first_puts_creates_settings()
     {
         var user = ApiFactory.NewClerkUserId();
-        var client = api.ClientFor(user);
-        await client.GetAsync("/me");
-        var responses = await Task.WhenAll(CreateAsync(client, Monday, "Dark"),
-            CreateAsync(api.ClientFor(user), Monday.AddHours(1), "Light"));
+        var pause = new PauseSettingsRead();
+        await using var application = api.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            services.ConfigureDbContext<StiklingDbContext>(options => options.AddInterceptors(pause))));
+        using var client = application.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new("Bearer", api.TokenFor(user));
+        using var me = await client.GetAsync("/me");
+        me.EnsureSuccessStatusCode();
 
-        var winner = Assert.Single(responses, r => r.StatusCode == HttpStatusCode.OK);
-        Assert.Single(responses, r => r.StatusCode == HttpStatusCode.PreconditionFailed);
-        Assert.Equal(await winner.Content.ReadAsStringAsync(), await client.GetStringAsync("/me/settings"));
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        var first = CreateAsync(client, Monday, "Dark");
+        Task<HttpResponseMessage> second;
+        try
+        {
+            var owner = await pause.FirstRead.Task.WaitAsync(timeout.Token);
+            second = CreateAsync(client, Monday.AddHours(1), "Light");
+            var waiter = await pause.SecondStarted.Task.WaitAsync(timeout.Token);
+            // Wait for SQL Server to confirm the second SELECT is blocked by the first transaction.
+            // Without the key-range lock the second SELECT completes and both see an empty table.
+            await api.WithDbAsync(async db =>
+            {
+                while (!await db.Database.SqlQuery<int>($"""
+                    SELECT session_id AS [Value] FROM sys.dm_exec_requests
+                    WHERE session_id = {waiter} AND blocking_session_id = {owner}
+                    """).AnyAsync(timeout.Token))
+                {
+                    Assert.False(second.IsCompleted, "The second PUT passed the first settings read.");
+                    await Task.Delay(20, timeout.Token);
+                }
+            });
+        }
+        finally
+        {
+            pause.Resume.TrySetResult();
+        }
+
+        using var created = await first;
+        using var refused = await second;
+        Assert.Equal(HttpStatusCode.OK, created.StatusCode);
+        Assert.Equal(HttpStatusCode.PreconditionFailed, refused.StatusCode);
+        Assert.Equal(await created.Content.ReadAsStringAsync(), await client.GetStringAsync("/me/settings"));
+    }
+
+    private sealed class PauseSettingsRead : DbCommandInterceptor
+    {
+        public TaskCompletionSource<int> FirstRead { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource<int> SecondStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Resume { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+        {
+            if (FirstRead.Task.IsCompleted && command.CommandText.Contains("PersonSettings"))
+                SecondStarted.TrySetResult(((SqlConnection)command.Connection!).ServerProcessId);
+            return ValueTask.FromResult(result);
+        }
+
+        public override async ValueTask<DbDataReader> ReaderExecutedAsync(
+            DbCommand command, CommandExecutedEventData eventData, DbDataReader result, CancellationToken cancellationToken = default)
+        {
+            if (command.CommandText.Contains("PersonSettings") &&
+                FirstRead.TrySetResult(((SqlConnection)command.Connection!).ServerProcessId))
+                await Resume.Task.WaitAsync(TimeSpan.FromSeconds(25), cancellationToken);
+            return result;
+        }
     }
 
     [Fact]

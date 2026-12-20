@@ -147,17 +147,6 @@ class DailyReminders(
         require(person.owner == RecordOwner.Person && collection.owner == RecordOwner.Collection)
     }
 
-    internal companion object {
-        // A first record has only the fields picked here. Keep unfamiliar fields from the server.
-        fun firstEdits(local: RawRecord, base: RawRecord): List<JsonEdit> {
-            val remote = base.data
-            return local.data.filterKeys { key ->
-                key == "notifyAt" || key == "notifyOn" || key == "notifyWeekdays" ||
-                    (key !in SyncRules.keptWhenDeleted && key !in remote)
-            }.map { (key, value) -> JsonEdit.Set(listOf(JsonStep.Field(key)), value) }
-        }
-    }
-
     suspend fun settings(): UserSettings = TodayLoader.settings(store, person, zone)
 
     /** What is due now, or null when it isn't time. Loads Today only when it is. */
@@ -173,12 +162,9 @@ class DailyReminders(
     suspend fun nextAt(now: Instant, zone: TimeZone, handledOn: LocalDate?): Instant =
         DailyReminder.nextAt(now, zone, DailyReminder.time(settings()), handledOn)
 
-    /** Sets 08:00 when no time has been picked on any device yet, as turning on does on the web. */
-    suspend fun ensureTime(now: Instant): LocalTime = change { current ->
-        // Turning on must keep a time picked on another device, even during the recheck.
-        DailyReminder.parse(current?.data?.get("notifyAt").string)?.let { return@change it }
-        write(current, now, "notifyAt", JsonPrimitive(DailyReminder.stored(DailyReminder.DEFAULT_TIME)))
-        DailyReminder.DEFAULT_TIME
+    /** Recheck before turning on. The fallback is not a time the person picked. */
+    suspend fun ensureTime(): LocalTime = change { current ->
+        DailyReminder.parse(current?.data?.get("notifyAt").string) ?: DailyReminder.DEFAULT_TIME
     }
 
     suspend fun setTime(time: LocalTime, now: Instant) = change {

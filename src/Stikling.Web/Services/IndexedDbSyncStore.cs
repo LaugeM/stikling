@@ -18,6 +18,12 @@ public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.M
     public async Task SaveStateAsync(SyncState state) =>
         await (await Module).InvokeVoidAsync("saveSyncState", state);
 
+    public async Task<JsonElement?> GetSettingsBaseAsync(Guid personId) =>
+        await (await Module).InvokeAsync<JsonElement?>("getSettingsBase", personId);
+
+    public async Task SaveSettingsAsync(Guid personId, JsonElement serverCopy, ServerCopy localCopy) =>
+        await (await Module).InvokeVoidAsync("saveSettings", personId, serverCopy, localCopy);
+
     /// <summary>Forgets how far this device got, so the next sign-in starts over and merges.</summary>
     public async Task ForgetStateAsync() =>
         await (await Module).InvokeVoidAsync("forgetSyncState");
@@ -42,8 +48,8 @@ public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.M
             await (await Module).InvokeVoidAsync("markSent", dropped.Select(p => new { p.Kind, p.Id, p.Mark }));
     }
 
-    public async Task QueueAllAsync() =>
-        await (await Module).InvokeVoidAsync("queueAll", SyncKinds.All);
+    public async Task QueueCollectionAsync() =>
+        await (await Module).InvokeVoidAsync("queueAll", SyncKinds.Collection);
 
     public async Task<IReadOnlyList<JsonElement>> GetAsync(string kind, IReadOnlyCollection<Guid> ids) =>
         ids.Count == 0 ? [] : await (await Module).InvokeAsync<List<JsonElement>>("getMany", kind, ids);

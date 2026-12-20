@@ -1,6 +1,5 @@
 package app.stikling.core.sync
 
-import app.stikling.core.reminders.DailyReminders
 import app.stikling.core.storage.JsonEdit
 import app.stikling.core.storage.JsonStep
 import app.stikling.core.storage.MainSpaces
@@ -135,7 +134,7 @@ class SyncEngine(
 
     internal suspend fun syncSettings(personId: String, onPulled: suspend () -> Unit = {}): SyncResult {
         val space = RecordSpace(SpaceOwner.Person, personId)
-        val received = pullSettings(space) ?: return SyncResult(0, 0, 1)
+        val received = pullSettings(space, prepare(space)) ?: return SyncResult(0, 0, 1)
         onPulled()
         val first = store.syncState(space)?.cursor == SETTINGS_EMPTY
         return try {
@@ -149,23 +148,27 @@ class SyncEngine(
         }
     }
 
-    /** Also used just before creating settings. Only a 204 means there is no record. */
-    suspend fun pullSettings(space: RecordSpace): Int? {
+    /** Also used before creating settings and before moving signed-out edits into this space. */
+    suspend fun pullSettings(space: RecordSpace): Int? = pullSettings(space, store.syncState(space))
+
+    private suspend fun pullSettings(space: RecordSpace, state: SyncState?): Int? {
         require(space.owner == SpaceOwner.Person)
-        val state = prepare(space)
         val remote = server.getSettings()
         if (remote == null) {
-            if (state.cursor != SETTINGS_EMPTY) store.saveSyncState(space, state.copy(cursor = SETTINGS_EMPTY))
+            // The first sign-in can move a record here before syncSettings runs.
+            if (state?.cursor != SETTINGS_EMPTY) {
+                store.saveSyncState(space, (state ?: startOver(space)).copy(cursor = SETTINGS_EMPTY))
+            }
             return 0
         }
         val stamp = RecordStamp.read(remote, zone) ?: return null
-        val received = if (state.cursor == SETTINGS_EMPTY && mergeFirstSettings(space, remote, stamp)) {
+        val received = if (state?.cursor == SETTINGS_EMPTY && mergeFirstSettings(space, remote, stamp)) {
             1
         } else {
             saveSettings(space, remote)
         }
         checkNotNull(store.latestSettings(space, zone))
-        if (state.cursor != SETTINGS_PULLED) store.saveSyncState(space, state.copy(cursor = SETTINGS_PULLED))
+        if (state != null && state.cursor != SETTINGS_PULLED) store.saveSyncState(space, state.copy(cursor = SETTINGS_PULLED))
         return received
     }
 
@@ -178,8 +181,9 @@ class SyncEngine(
             val base = RawRecord.read(space, SyncKinds.SETTINGS, remote)
             val previous = maxOf(stamp.updatedAt, checkNotNull(RecordStamp.read(local.data, zone)).updatedAt)
             val updated = RecordStamp.text(maxOf(previous + 100.nanoseconds, now()))
-            val edits = DailyReminders.firstEdits(local, base) +
-                JsonEdit.Set(listOf(JsonStep.Field("updatedAt")), JsonPrimitive(updated))
+            val edits = local.data.filterKeys { it !in SyncRules.keptWhenDeleted }.map { (key, value) ->
+                JsonEdit.Set(listOf(JsonStep.Field(key)), value)
+            } + JsonEdit.Set(listOf(JsonStep.Field("updatedAt")), JsonPrimitive(updated))
             store.edit(base, edits)
             if (base.key != local.key) store.markSent(listOf(change))
             true

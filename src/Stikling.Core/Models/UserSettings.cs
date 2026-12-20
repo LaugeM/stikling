@@ -167,8 +167,8 @@ public sealed class UserSettings : Entity
     public List<string>? CalendarLeaveOut { get; set; }
 
     /// <summary>
-    /// The time of day the daily notification is sent, on a quarter hour. Null until notifications
-    /// are turned on on a device, which sets it to 08:00. Older settings without it read as null.
+    /// The time of day the daily notification is sent, on a quarter hour. Null until a time
+    /// is picked. Devices use 08:00 in the meantime. Older settings without it read as null.
     /// </summary>
     public TimeOnly? NotifyAt { get; set; }
 

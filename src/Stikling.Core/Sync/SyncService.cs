@@ -12,8 +12,7 @@ namespace Stikling.Core.Sync;
 /// The kinds of record the app knew when it last fetched. Records of a kind the app doesn't know
 /// are skipped, so when a new kind is added, everything is fetched again to pick them up.
 /// </param>
-/// <param name="SettingsMissing">A first settings edit still needs to be combined with any record that arrives.</param>
-public sealed record SyncState(Guid CollectionId, long Cursor, string Kinds, bool SettingsMissing = false);
+public sealed record SyncState(Guid CollectionId, long Cursor, string Kinds);
 
 /// <summary>A record changed on this device that the server hasn't had yet.</summary>
 /// <param name="Data">The record as it is now, or null if it is no longer on the device.</param>
@@ -34,6 +33,12 @@ public interface ISyncStore
 
     Task SaveStateAsync(SyncState state);
 
+    /// <summary>The server copy behind this person's local edits. Survives forgetting a collection cursor.</summary>
+    Task<JsonElement?> GetSettingsBaseAsync(Guid personId);
+
+    /// <summary>Save the record and its base together only if the local copy is unchanged.</summary>
+    Task SaveSettingsAsync(Guid personId, JsonElement serverCopy, ServerCopy localCopy);
+
     /// <summary>
     /// Changes made here that haven't reached the server, of the given kinds, at most <paramref name="max"/>.
     /// Entries up to and including <paramref name="after"/> (a "kind/id" key) are skipped, so a caller can
@@ -50,8 +55,8 @@ public interface ISyncStore
     /// </summary>
     Task DropPendingAsync(IReadOnlyList<PendingRecord> dropped);
 
-    /// <summary>Puts every record on the device on the change list.</summary>
-    Task QueueAllAsync();
+    /// <summary>Puts every collection record on the change list. Personal settings keep their own change mark.</summary>
+    Task QueueCollectionAsync();
 
     /// <summary>The records of a kind with these ids that are on the device, deleted ones too.</summary>
     Task<IReadOnlyList<JsonElement>> GetAsync(string kind, IReadOnlyCollection<Guid> ids);
@@ -121,7 +126,7 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
     {
         var state = await store.GetStateAsync();
         if (state is null || state.CollectionId != collectionId)
-            state = await StartOverAsync(collectionId, state?.SettingsMissing ?? await HasPendingSettingsAsync());
+            state = await StartOverAsync(collectionId);
         else if (state.Kinds != KnownKinds)
         {
             state = state with { Cursor = 0, Kinds = KnownKinds };
@@ -135,7 +140,7 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
             var page = await server.PullAsync(collectionId, state.Cursor);
             if (page.StartOver)
             {
-                state = await StartOverAsync(collectionId, state.SettingsMissing);
+                state = await StartOverAsync(collectionId);
                 continue;
             }
 
@@ -146,32 +151,22 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
                 break;
         }
 
-        var settings = await server.GetSettingsAsync();
-        // Keep a first offline edit pending even if another device's settings arrive on this pull.
-        var first = settings is null || (state.SettingsMissing && await HasPendingSettingsAsync());
-        if (!first && settings is { } pulled)
-            received += await SaveAsync([new SyncRecord(SyncKinds.Settings, pulled)]);
-
-        if (first != state.SettingsMissing)
-        {
-            state = state with { SettingsMissing = first };
-            await store.SaveStateAsync(state);
-        }
-        var (sent, newer, refused, dropped) = await SendAsync(state, me, settings, cancellationToken);
-        return new SyncResult(received + newer, sent, refused, dropped);
+        var settings = await SyncSettingsAsync(me.PersonId);
+        var (sent, newer, refused, dropped) = await SendAsync(collectionId, me, cancellationToken);
+        return new SyncResult(received + newer + settings.Received, sent + settings.Sent, refused + settings.Refused, dropped);
     }
 
-    /// <summary>Everything here goes on the change list, and the collection is fetched from the start.</summary>
-    private async Task<SyncState> StartOverAsync(Guid collectionId, bool settingsMissing)
+    /// <summary>Queue all collection records and fetch the collection from the start.</summary>
+    private async Task<SyncState> StartOverAsync(Guid collectionId)
     {
-        await store.QueueAllAsync();
-        var state = new SyncState(collectionId, 0, KnownKinds, settingsMissing);
+        await store.QueueCollectionAsync();
+        var state = new SyncState(collectionId, 0, KnownKinds);
         await store.SaveStateAsync(state);
         return state;
     }
 
     private async Task<(int Sent, int Newer, int Refused, int Dropped)> SendAsync(
-        SyncState state, MemberAccess me, JsonElement? settings, CancellationToken cancellationToken)
+        Guid collectionId, MemberAccess me, CancellationToken cancellationToken)
     {
         int sent = 0, newer = 0;
 
@@ -189,7 +184,7 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
             cancellationToken.ThrowIfCancellationRequested();
 
             // Everything on the list is read, also what this role can't send, or it would stay on it for good
-            var batch = await store.GetPendingAsync(SyncKinds.All, SyncRules.BatchSize, after);
+            var batch = await store.GetPendingAsync(SyncKinds.Collection, SyncRules.BatchSize, after);
             if (batch.Count == 0)
                 break;
             after = $"{batch[^1].Kind}/{batch[^1].Id}";
@@ -205,25 +200,6 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
                     // It left the device after it was changed. There's nothing to send, only the entry to clear
                     if (record.Data is not { } data)
                         done.Add(record);
-                    else if (record.Kind == SyncKinds.Settings)
-                    {
-                        if (await SendSettingsAsync(data, state.SettingsMissing, settings) is { } kept)
-                        {
-                            if (state.SettingsMissing && !JsonElement.DeepEquals(data, kept))
-                            {
-                                // Only replace the edit we sent. A later one still needs the server's fields.
-                                var copy = new ServerCopy(SettingsForDevice(kept, record.Id), data.GetProperty("updatedAt").GetString());
-                                await store.SaveFromServerAsync(record.Kind, [copy]);
-                                newer++;
-                            }
-                            else
-                                newer += await SaveAsync([new SyncRecord(SyncKinds.Settings, kept)]);
-                            done.Add(record);
-                            sent++;
-                        }
-                        else
-                            refused.Add((record.Kind, record.Id));
-                    }
                     else if (HelperSync.MaySend(record.Kind, data, me))
                         forCollection.Add(record);
                     else
@@ -232,7 +208,7 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
 
                 if (forCollection.Count > 0)
                 {
-                    var response = await server.PushAsync(state.CollectionId, forCollection.Select(p => new SyncRecord(p.Kind, p.Data!.Value)).ToList());
+                    var response = await server.PushAsync(collectionId, forCollection.Select(p => new SyncRecord(p.Kind, p.Data!.Value)).ToList());
                     var turnedAway = response.Refused.GroupBy(r => r.Index).ToDictionary(g => g.Key, g => g.First().Reason);
                     for (var i = 0; i < forCollection.Count; i++)
                     {
@@ -255,10 +231,6 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
                 }
 
                 await store.MarkSentAsync(done);
-                if (state.SettingsMissing && done.Any(r => r.Kind == SyncKinds.Settings && r.Data is not null)
-                    && !await HasPendingSettingsAsync())
-                    await store.SaveStateAsync(state with { SettingsMissing = false });
-
                 if (cantSend.Count > 0)
                 {
                     foreach (var record in cantSend)
@@ -274,31 +246,65 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
         return (sent, newer, refused.Count, dropped.Count);
     }
 
-    // A server record can have an older id. Replace the local first record under the id the web reads.
-    private static JsonElement SettingsForDevice(JsonElement kept, Guid id)
+    private async Task<SyncResult> SyncSettingsAsync(Guid personId)
     {
-        if (kept.GetProperty("id").GetGuid() == id)
-            return kept;
-        var copy = JsonNode.Parse(kept.GetRawText())!.AsObject();
-        copy["id"] = id;
-        return JsonSerializer.SerializeToElement(copy);
+        var remote = await server.GetSettingsAsync();
+        var baseline = await store.GetSettingsBaseAsync(personId);
+        var records = await store.GetAsync(SyncKinds.Settings, [UserSettings.SettingsId]);
+        JsonElement? current = records.Count == 0 ? null : records[0];
+        var pending = (await store.GetPendingAsync([SyncKinds.Settings], 1)).FirstOrDefault();
+        if (pending is { Data: null })
+        {
+            await store.MarkSentAsync([pending]);
+            pending = null;
+        }
+
+        // A record saved before the change list was introduced may have no mark or base.
+        var toSend = pending?.Data;
+        if (toSend is null && baseline is null && current is { } cached &&
+            (remote is null || (RecordStamp.TryRead(cached, out var here) && RecordStamp.TryRead(remote.Value, out var there) &&
+                SyncRules.Replaces(here, cached.GetRawText(), there, remote.Value.GetRawText()))))
+            toSend = cached;
+
+        if (toSend is { } local)
+        {
+            var kept = await SendSettingsAsync(local, baseline, remote);
+            if (kept is null)
+                return new SyncResult(0, 0, 1);
+            return await KeepSettingsAsync(personId, kept.Value, local, 1);
+        }
+
+        if (remote is not { } pulled || !RecordStamp.TryRead(pulled, out _))
+            return new SyncResult(0, 0, 0);
+        if (current is not null && baseline is { } known && JsonElement.DeepEquals(known, pulled))
+            return new SyncResult(0, 0, 0);
+        return await KeepSettingsAsync(personId, pulled, current, 0);
     }
 
-    private async Task<bool> HasPendingSettingsAsync() =>
-        (await store.GetPendingAsync([SyncKinds.Settings], 1)).Count > 0;
-
-    private async Task<JsonElement?> SendSettingsAsync(JsonElement local, bool first, JsonElement? remote)
+    private async Task<SyncResult> KeepSettingsAsync(Guid personId, JsonElement kept, JsonElement? local, int sent)
     {
-        if (!first)
-            return await server.PutSettingsAsync(local, first: false);
+        var id = local?.GetProperty("id").GetGuid() ?? UserSettings.SettingsId;
+        var data = kept;
+        // A server record can have an older id. Keep the web copy under the id it reads.
+        if (kept.GetProperty("id").GetGuid() != id)
+        {
+            var copy = JsonNode.Parse(kept.GetRawText())!.AsObject();
+            copy["id"] = id;
+            data = JsonSerializer.SerializeToElement(copy);
+        }
+        await store.SaveSettingsAsync(personId, kept, new ServerCopy(data, local?.GetProperty("updatedAt").GetString()));
+        return new SyncResult(local is { } old && JsonElement.DeepEquals(old, data) ? 0 : 1, sent, 0);
+    }
 
+    private async Task<JsonElement?> SendSettingsAsync(JsonElement local, JsonElement? baseline, JsonElement? remote)
+    {
         if (remote is null)
         {
             try
             {
-                return await server.PutSettingsAsync(local, first: true);
+                return await server.PutSettingsAsync(local, first: baseline is null);
             }
-            catch (HttpRequestException e) when (e.StatusCode == HttpStatusCode.PreconditionFailed)
+            catch (HttpRequestException e) when (baseline is null && e.StatusCode == HttpStatusCode.PreconditionFailed)
             {
                 remote = await server.GetSettingsAsync();
             }
@@ -307,19 +313,19 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
         if (remote is not { } current || !RecordStamp.TryRead(current, out var stamp) || !RecordStamp.TryRead(local, out var here))
             return null;
 
-        // The web saves every default. Only non-default settings are evidence of an edit.
+        // A sparse base lacks some web fields. Those read as their UserSettings defaults.
         var defaults = JsonSerializer.SerializeToElement(new UserSettings(), JsonSerializerOptions.Web);
         var merged = JsonNode.Parse(current.GetRawText())!.AsObject();
         foreach (var field in local.EnumerateObject())
         {
             if (field.Name is "id" or "createdAt" or "updatedAt" or "deletedAt")
                 continue;
-            if (defaults.TryGetProperty(field.Name, out var value))
-            {
-                if (JsonElement.DeepEquals(value, field.Value))
-                    continue;
-            }
-            else if (current.TryGetProperty(field.Name, out _))
+            var known = defaults.TryGetProperty(field.Name, out var value);
+            if (!known && current.TryGetProperty(field.Name, out _))
+                continue;
+            if (baseline is { } original && original.TryGetProperty(field.Name, out var previous))
+                value = previous;
+            if (value.ValueKind != JsonValueKind.Undefined && JsonElement.DeepEquals(value, field.Value))
                 continue;
             merged[field.Name] = JsonValue.Create(field.Value);
         }

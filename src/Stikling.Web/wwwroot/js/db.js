@@ -536,6 +536,24 @@ export async function saveSyncState(state) {
     await run("syncState", "readwrite", store => store.put({ ...state, id: "state" }));
 }
 
+// Forgetting a collection cursor leaves each person's last settings here until the device is cleared.
+export async function getSettingsBase(personId) {
+    return (await run("syncState", "readonly", store => store.get(`settings/${personId}`)))?.data ?? null;
+}
+
+export async function saveSettings(personId, serverCopy, { data, replaces }) {
+    await transact(["settings", "syncState", "changes"], "readwrite", tx => {
+        const settings = tx.objectStore("settings");
+        const request = settings.get(data.id);
+        request.onsuccess = () => {
+            if ((request.result?.updatedAt ?? null) !== replaces) return;
+            settings.put(data);
+            tx.objectStore("syncState").put({ id: `settings/${personId}`, data: serverCopy });
+            tx.objectStore("changes").delete(`settings/${data.id}`);
+        };
+    });
+}
+
 export async function forgetSyncState() {
     await run("syncState", "readwrite", store => store.delete("state"));
 }
