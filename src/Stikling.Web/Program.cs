@@ -230,6 +230,7 @@ builder.Services.AddScoped<IShareCopySource>(services => services.GetRequiredSer
 builder.Services.AddScoped<IReceivedPhotos>(services => services.GetRequiredService<SharedCopies>());
 builder.Services.AddScoped<ReceivingService>();
 builder.Services.AddScoped<IndexedDbSyncStore>();
+builder.Services.AddScoped<INotificationServer>(services => services.GetRequiredService<StiklingApi>());
 builder.Services.AddScoped<NotificationService>();
 builder.Services.AddScoped<CalendarFeedService>();
 builder.Services.AddScoped<SyncRunner>();

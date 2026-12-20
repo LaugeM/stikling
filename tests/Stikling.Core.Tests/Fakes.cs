@@ -632,12 +632,12 @@ internal sealed class FakeSyncStore : ISyncStore
     public Dictionary<(string Kind, Guid Id), string> Pending { get; } = [];
 
     public SyncState? State { get; set; }
-    private readonly Dictionary<Guid, JsonElement> settingsBases = [];
+    private SettingsBase? settingsBase;
 
-    public Task<JsonElement?> GetSettingsBaseAsync(Guid personId) =>
-        Task.FromResult<JsonElement?>(settingsBases.TryGetValue(personId, out var copy) ? copy : null);
+    public Task<SettingsBase?> GetSettingsBaseAsync() =>
+        Task.FromResult(settingsBase);
 
-    public Task SaveSettingsAsync(Guid personId, JsonElement serverCopy, ServerCopy localCopy)
+    public Task SaveSettingsAsync(Guid personId, JsonElement? serverCopy, ServerCopy localCopy)
     {
         BeforeSavingFromServer?.Invoke();
         var key = (SyncKinds.Settings, localCopy.Data.GetProperty("id").GetGuid());
@@ -646,7 +646,7 @@ internal sealed class FakeSyncStore : ISyncStore
         {
             Records[key] = localCopy.Data;
             Pending.Remove(key);
-            settingsBases[personId] = serverCopy;
+            settingsBase = new SettingsBase(personId, serverCopy);
         }
         return Task.CompletedTask;
     }

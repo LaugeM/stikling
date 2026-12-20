@@ -18,10 +18,10 @@ public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.M
     public async Task SaveStateAsync(SyncState state) =>
         await (await Module).InvokeVoidAsync("saveSyncState", state);
 
-    public async Task<JsonElement?> GetSettingsBaseAsync(Guid personId) =>
-        await (await Module).InvokeAsync<JsonElement?>("getSettingsBase", personId);
+    public async Task<SettingsBase?> GetSettingsBaseAsync() =>
+        await (await Module).InvokeAsync<SettingsBase?>("getSettingsBase");
 
-    public async Task SaveSettingsAsync(Guid personId, JsonElement serverCopy, ServerCopy localCopy) =>
+    public async Task SaveSettingsAsync(Guid personId, JsonElement? serverCopy, ServerCopy localCopy) =>
         await (await Module).InvokeVoidAsync("saveSettings", personId, serverCopy, localCopy);
 
     /// <summary>Forgets how far this device got, so the next sign-in starts over and merges.</summary>

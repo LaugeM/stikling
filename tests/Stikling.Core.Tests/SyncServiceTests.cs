@@ -380,10 +380,77 @@ public class SyncServiceTests
         Assert.False(kept.GetProperty("highContrast").GetBoolean());
         Assert.Equal("Light", kept.GetProperty("theme").GetString());
         Assert.True(JsonElement.DeepEquals(kept, phone.Records[(SyncKinds.Settings, UserSettings.SettingsId)]));
-        Assert.True(JsonElement.DeepEquals(kept, (await phone.GetSettingsBaseAsync(Editor.PersonId))!.Value));
-        Assert.Null(await phone.GetSettingsBaseAsync(Guid.NewGuid()));
+        var baseline = await phone.GetSettingsBaseAsync();
+        Assert.Equal(Editor.PersonId, baseline!.PersonId);
+        Assert.True(JsonElement.DeepEquals(kept, baseline.Data!.Value));
         Assert.Empty(phone.Pending);
         Assert.Equal([true, false, false], server.FirstSettingsPuts);
+    }
+
+    [Fact]
+    public async Task Returning_to_an_account_restores_its_settings_before_the_next_edit()
+    {
+        var other = new FakeSyncServer();
+        var original = new UserSettings { Theme = ThemeMode.Dark, NotifyAt = new TimeOnly(9, 0), UpdatedAt = Monday };
+        await server.PutSettingsAsync(Json(original));
+        await other.PutSettingsAsync(Json(new UserSettings { Theme = ThemeMode.Light, NotifyAt = new TimeOnly(14, 0), UpdatedAt = Monday.AddDays(-1) }));
+        await Sync(phone);
+        phone.State = null;
+        await new SyncService(phone, other, new FixedTime(other.Now)).SyncAsync(collectionId, Viewer);
+        Assert.True(JsonElement.DeepEquals((await other.GetSettingsAsync())!.Value, phone.Records[(SyncKinds.Settings, UserSettings.SettingsId)]));
+        Assert.Single(other.FirstSettingsPuts);
+
+        phone.State = null;
+        await Sync(phone);
+        Assert.True(JsonElement.DeepEquals(Json(original), phone.Records[(SyncKinds.Settings, UserSettings.SettingsId)]));
+        var local = phone.Get<UserSettings>(SyncKinds.Settings, UserSettings.SettingsId)!;
+        local.HighContrast = true;
+        local.UpdatedAt = Monday.AddHours(1);
+        phone.Save(SyncKinds.Settings, local);
+        await Sync(phone);
+
+        original.HighContrast = true;
+        original.UpdatedAt = server.Now;
+        Assert.True(JsonElement.DeepEquals(Json(original), (await server.GetSettingsAsync())!.Value));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Only_signed_out_edits_follow_a_change_of_account(bool hasSettings)
+    {
+        var other = new FakeSyncServer();
+        await server.PutSettingsAsync(Json(new UserSettings { Theme = ThemeMode.Dark, NotifyAt = new TimeOnly(9, 0), UpdatedAt = Monday }));
+        if (hasSettings)
+            await other.PutSettingsAsync(Json(new UserSettings { Theme = ThemeMode.Light, UpdatedAt = Monday }));
+        await Sync(phone);
+        phone.State = null;
+        var local = phone.Get<UserSettings>(SyncKinds.Settings, UserSettings.SettingsId)!;
+        local.Language = "da";
+        local.UpdatedAt = Monday.AddMinutes(1);
+        phone.Save(SyncKinds.Settings, local);
+        await new SyncService(phone, other, new FixedTime(other.Now)).SyncAsync(collectionId, Viewer);
+
+        var kept = (await other.GetSettingsAsync())!.Value;
+        Assert.Equal(!hasSettings, other.FirstSettingsPuts.Last());
+        Assert.Equal("da", kept.GetProperty("language").GetString());
+        Assert.Equal(hasSettings ? "Light" : "System", kept.GetProperty("theme").GetString());
+        Assert.Equal(JsonValueKind.Null, kept.GetProperty("notifyAt").ValueKind);
+    }
+
+    [Fact]
+    public async Task An_empty_account_does_not_inherit_the_last_persons_settings()
+    {
+        await server.PutSettingsAsync(Json(new UserSettings { NotifyAt = new TimeOnly(9, 0), UpdatedAt = Monday }));
+        await Sync(phone);
+        phone.State = null;
+        var other = new FakeSyncServer();
+        var sync = new SyncService(phone, other, new FixedTime(other.Now));
+        await sync.SyncAsync(collectionId, Viewer);
+        await sync.SyncAsync(collectionId, Viewer);
+
+        Assert.Null(phone.Get<UserSettings>(SyncKinds.Settings, UserSettings.SettingsId)!.NotifyAt);
+        Assert.Empty(other.FirstSettingsPuts);
     }
 
     [Fact]
@@ -456,11 +523,13 @@ public class SyncServiceTests
         Assert.Equal(ThemeMode.Dark, phone.Get<UserSettings>(SyncKinds.Settings, UserSettings.SettingsId)?.Theme);
     }
 
-    [Fact]
-    public async Task Queueing_everything_again_does_not_turn_old_settings_into_first_edits()
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(1)]
+    public async Task Unmarked_settings_without_a_base_do_not_overwrite_the_persons_settings(int days)
     {
         phone.Keep(SyncKinds.Settings, new UserSettings { Theme = ThemeMode.Dark, UpdatedAt = Monday });
-        computer.Save(SyncKinds.Settings, new UserSettings { Theme = ThemeMode.Light, UpdatedAt = Monday.AddDays(1) });
+        computer.Save(SyncKinds.Settings, new UserSettings { Theme = ThemeMode.Light, UpdatedAt = Monday.AddDays(days) });
         await Sync(computer);
 
         await Sync(phone);
