@@ -31,6 +31,17 @@ object GoingRound {
         return RoundCard(subject, name, heading, plant?.let { WateringForms.of(it, data.potsById) }, guess, due, subject.isDormant)
     }
 
+    fun forPlant(id: String, data: TodayData, day: LocalDate, zone: TimeZone, language: String): List<RoundCard> {
+        val plant = data.activePlants.firstOrNull { it.id == id } ?: return emptyList()
+        return listOf(card(plant, plant.displayName(language), data.places.nameOf(plant.placeId),
+            data, day, WateringRound(data, day, zone)))
+    }
+
+    fun needsHand(card: RoundCard) = (card.subject as? Plant)?.needsAHand?.isNotEmpty() == true
+
+    fun queue(cards: List<RoundCard>, leaveOutHand: Boolean) =
+        cards.indices.filterNot { leaveOutHand && needsHand(cards[it]) }
+
     fun forPlace(
         placeId: String, data: TodayData, day: LocalDate, zone: TimeZone, language: String = "en",
     ): List<RoundCard> {

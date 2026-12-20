@@ -2,11 +2,13 @@ package app.stikling.round
 
 import androidx.compose.runtime.Immutable
 
-/** Which round to go: the plants due for water, the next round day's plants, or one room. */
+/** Which cards to load when starting or reopening a round. */
 @Immutable
 sealed interface RoundRequest {
     data object Due : RoundRequest
     data object Next : RoundRequest
+    data object Back : RoundRequest
+    data class One(val plantId: String) : RoundRequest
 
     /** [daily] is set when it was started from Today's round row, so finishing it puts that row off for the day. */
     data class Room(val placeId: String, val daily: Boolean = false) : RoundRequest
@@ -15,6 +17,8 @@ sealed interface RoundRequest {
     fun save(): String = when (this) {
         Due -> "due"
         Next -> "next"
+        Back -> "back"
+        is One -> "one:$plantId"
         is Room -> "room:$placeId:$daily"
     }
 
@@ -23,6 +27,8 @@ sealed interface RoundRequest {
             text == null -> null
             text == "due" -> Due
             text == "next" -> Next
+            text == "back" -> Back
+            text.startsWith("one:") -> One(text.substringAfter(':'))
             text.startsWith("room:") -> text.split(':').let { Room(it[1], it.getOrNull(2) == "true") }
             else -> null
         }
@@ -59,6 +65,7 @@ sealed interface RoundUi {
         val busy: Boolean,
         /** "Couldn't save that: …", or null. */
         val status: String?,
+        val leaveOutHand: Boolean?,
     ) : RoundUi
 
     data class Done(
@@ -70,6 +77,9 @@ sealed interface RoundUi {
         val meta: String?,
         /** "Go through the 3 skipped", or null when none were skipped. */
         val goThroughSkipped: String?,
+        val leaveOutHand: Boolean?,
+        val busy: Boolean,
+        val status: String?,
     ) : RoundUi
 }
 
@@ -110,5 +120,6 @@ interface RoundActions {
     fun lookedOver()
     fun skip()
     fun back()
+    fun leaveOutHand(on: Boolean)
     fun goThroughSkipped()
 }

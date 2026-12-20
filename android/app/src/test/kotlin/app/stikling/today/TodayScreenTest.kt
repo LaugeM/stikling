@@ -15,7 +15,19 @@ import androidx.compose.ui.test.performScrollToNode
 import app.stikling.MainActivity
 import app.stikling.StiklingTheme
 import app.stikling.core.care.AwayStretch
+import app.stikling.core.model.Attention
+import app.stikling.core.model.Plant
+import app.stikling.core.storage.MainSpaces
 import app.stikling.core.today.TodayData
+import app.stikling.core.today.TodayLoader
+import app.stikling.round.RoundRequest
+import app.stikling.storage.contract.MemoryRecordStore
+import app.stikling.today.TodayRecords.put
+import app.stikling.today.TodayRecords.wateringReminderOn
+import app.stikling.today.TodayRecords.weeklyWatering
+import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.TimeZone
+import org.junit.Assert.assertEquals
 import app.stikling.today.TodayRecords.day
 import org.junit.Rule
 import org.junit.Test
@@ -30,11 +42,46 @@ import org.robolectric.annotation.GraphicsMode
 class TodayScreenTest {
     @get:Rule val app = createAndroidComposeRule<MainActivity>()
 
-    private fun show(data: TodayData) {
+    private fun show(data: TodayData, start: ((RoundRequest) -> Unit)? = {}) {
         val ui = data.ready()
         app.activityRule.scenario.onActivity {
-            it.setContent { StiklingTheme { TodayScreen(ui, onStartRound = {}) } }
+            it.setContent { StiklingTheme { TodayScreen(ui, onStartRound = start) } }
         }
+    }
+
+    @Test
+    fun waterRowOpensJustThatPlant() {
+        val store = MemoryRecordStore()
+        val data = runBlocking {
+            store.wateringReminderOn()
+            store.put("plants", TodayRecords.monstera())
+            store.weeklyWatering()
+            TodayLoader(store, MainSpaces.person).load(MainSpaces.collection, TodayRecords.today, TimeZone.UTC)
+        }
+        var started: RoundRequest? = null
+        show(data) { started = it }
+        app.onNodeWithContentDescription("Monstera deliciosa, 20 days ago").performClick()
+        assertEquals(RoundRequest.One(TodayRecords.id(1)), started)
+    }
+
+    private fun returned() = TodayData(
+        plants = listOf(Plant("p", nickname = "Fern", attention = Attention("Leaves", day(-7)))),
+        stretches = listOf(AwayStretch("trip", day(-6), day(0))),
+    )
+
+    @Test
+    fun welcomeBackOpensItsOwnRound() {
+        var started: RoundRequest? = null
+        show(returned()) { started = it }
+        app.onNodeWithText("Go round these").assertIsDisplayed().performClick()
+        assertEquals(RoundRequest.Back, started)
+    }
+
+    @Test
+    fun welcomeBackIsReadOnlyWithoutRoundAccess() {
+        show(returned(), null)
+        app.onNodeWithText("Welcome back").assertIsDisplayed()
+        app.onNodeWithText("Go round these").assertDoesNotExist()
     }
 
     @Test

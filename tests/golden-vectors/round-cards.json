@@ -1,0 +1,570 @@
+{
+  "description": "Welcome back on Today, the round cards and the order without plants needing help.",
+  "cases": [
+    {
+      "name": "back today",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+            "wateringReminder": true
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern",
+              "needsAHand": [
+                "High up",
+                "Heavy",
+                "heavy"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Fig",
+              "attention": {
+                "reason": "Leaves",
+                "since": "2026-10-26"
+              }
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000104",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-10-18",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-18T11:04:00.1234567+00:00",
+              "updatedAt": "2026-10-18T11:04:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000105",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-10-11",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-11T11:05:00.1234567+00:00",
+              "updatedAt": "2026-10-11T11:05:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000106",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-10-04",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-04T11:06:00.1234567+00:00",
+              "updatedAt": "2026-10-04T11:06:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000107",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-09-27",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-09-27T11:07:00.1234567+00:00",
+              "updatedAt": "2026-09-27T11:07:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "awayStretches": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000009",
+              "from": "2026-10-28",
+              "until": "2026-11-01",
+              "kind": "Away"
+            }
+          ],
+          "putOffs": [],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Mint",
+              "medium": "Water",
+              "startedOn": "2026-10-12"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "holding": true,
+        "cards": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "Mint",
+            "form": null,
+            "dueNow": false,
+            "dormant": false,
+            "hand": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Fern",
+            "form": "TopWatered",
+            "dueNow": true,
+            "dormant": false,
+            "hand": "high up, heavy"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Fig",
+            "form": "TopWatered",
+            "dueNow": false,
+            "dormant": false,
+            "hand": null
+          }
+        ],
+        "withoutHelp": [
+          "abcdef00-1234-4567-89ab-000000000003",
+          "abcdef00-1234-4567-89ab-000000000002"
+        ]
+      }
+    },
+    {
+      "name": "last day, reminders off",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+            "wateringReminder": false
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern",
+              "needsAHand": [
+                "High up",
+                "Heavy",
+                "heavy"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Fig",
+              "attention": {
+                "reason": "Leaves",
+                "since": "2026-10-26"
+              }
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000104",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-10-18",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-18T11:04:00.1234567+00:00",
+              "updatedAt": "2026-10-18T11:04:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000105",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-10-11",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-11T11:05:00.1234567+00:00",
+              "updatedAt": "2026-10-11T11:05:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000106",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-10-04",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-04T11:06:00.1234567+00:00",
+              "updatedAt": "2026-10-04T11:06:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000107",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-09-27",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-09-27T11:07:00.1234567+00:00",
+              "updatedAt": "2026-09-27T11:07:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "awayStretches": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000009",
+              "from": "2026-10-26",
+              "until": "2026-10-30",
+              "kind": "Away"
+            }
+          ],
+          "putOffs": [],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Mint",
+              "medium": "Water",
+              "startedOn": "2026-10-12"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "holding": true,
+        "cards": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "Mint",
+            "form": null,
+            "dueNow": false,
+            "dormant": false,
+            "hand": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Fern",
+            "form": "TopWatered",
+            "dueNow": false,
+            "dormant": false,
+            "hand": "high up, heavy"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Fig",
+            "form": "TopWatered",
+            "dueNow": false,
+            "dormant": false,
+            "hand": null
+          }
+        ],
+        "withoutHelp": [
+          "abcdef00-1234-4567-89ab-000000000003",
+          "abcdef00-1234-4567-89ab-000000000002"
+        ]
+      }
+    },
+    {
+      "name": "dismissed",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+            "wateringReminder": true
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern",
+              "needsAHand": [
+                "High up",
+                "Heavy",
+                "heavy"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Fig",
+              "attention": {
+                "reason": "Leaves",
+                "since": "2026-10-26"
+              }
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000104",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-10-18",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-18T11:04:00.1234567+00:00",
+              "updatedAt": "2026-10-18T11:04:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000105",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-10-11",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-11T11:05:00.1234567+00:00",
+              "updatedAt": "2026-10-11T11:05:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000106",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-10-04",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-04T11:06:00.1234567+00:00",
+              "updatedAt": "2026-10-04T11:06:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000107",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-09-27",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-09-27T11:07:00.1234567+00:00",
+              "updatedAt": "2026-09-27T11:07:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "awayStretches": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000009",
+              "from": "2026-10-27",
+              "until": "2026-10-31",
+              "kind": "Away"
+            }
+          ],
+          "putOffs": [
+            {
+              "id": "fffd9bd1-085b-5aef-9301-eb3e6a47cfe4",
+              "key": "back:2026-10-31",
+              "until": "2026-11-03"
+            }
+          ],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Mint",
+              "medium": "Water",
+              "startedOn": "2026-10-12"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "holding": false,
+        "cards": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "name": "Mint",
+            "form": null,
+            "dueNow": false,
+            "dormant": false,
+            "hand": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "name": "Fern",
+            "form": "TopWatered",
+            "dueNow": true,
+            "dormant": false,
+            "hand": "high up, heavy"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "name": "Fig",
+            "form": "TopWatered",
+            "dueNow": false,
+            "dormant": false,
+            "hand": null
+          }
+        ],
+        "withoutHelp": [
+          "abcdef00-1234-4567-89ab-000000000003",
+          "abcdef00-1234-4567-89ab-000000000002"
+        ]
+      }
+    },
+    {
+      "name": "ended three days ago",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+            "wateringReminder": true
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern",
+              "needsAHand": [
+                "High up",
+                "Heavy",
+                "heavy"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Fig",
+              "attention": {
+                "reason": "Leaves",
+                "since": "2026-10-26"
+              }
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000104",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-10-18",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-18T11:04:00.1234567+00:00",
+              "updatedAt": "2026-10-18T11:04:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000105",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-10-11",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-11T11:05:00.1234567+00:00",
+              "updatedAt": "2026-10-11T11:05:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000106",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-10-04",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-04T11:06:00.1234567+00:00",
+              "updatedAt": "2026-10-04T11:06:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000107",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-09-27",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-09-27T11:07:00.1234567+00:00",
+              "updatedAt": "2026-09-27T11:07:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "awayStretches": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000009",
+              "from": "2026-10-25",
+              "until": "2026-10-29",
+              "kind": "Away"
+            }
+          ],
+          "putOffs": [],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Mint",
+              "medium": "Water",
+              "startedOn": "2026-10-12"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "holding": false,
+        "cards": [],
+        "withoutHelp": []
+      }
+    },
+    {
+      "name": "still away",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+            "wateringReminder": true
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern",
+              "needsAHand": [
+                "High up",
+                "Heavy",
+                "heavy"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Fig",
+              "attention": {
+                "reason": "Leaves",
+                "since": "2026-10-26"
+              }
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000104",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-10-18",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-18T11:04:00.1234567+00:00",
+              "updatedAt": "2026-10-18T11:04:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000105",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-10-11",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-11T11:05:00.1234567+00:00",
+              "updatedAt": "2026-10-11T11:05:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000106",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-10-04",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-10-04T11:06:00.1234567+00:00",
+              "updatedAt": "2026-10-04T11:06:00.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000107",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-09-27",
+              "kind": "Watered",
+              "moisture": null,
+              "createdAt": "2026-09-27T11:07:00.1234567+00:00",
+              "updatedAt": "2026-09-27T11:07:00.1234567+00:00",
+              "deletedAt": null
+            }
+          ],
+          "awayStretches": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000009",
+              "from": "2026-10-29",
+              "until": "2026-11-02",
+              "kind": "Away"
+            }
+          ],
+          "putOffs": [],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Mint",
+              "medium": "Water",
+              "startedOn": "2026-10-12"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "holding": false,
+        "cards": [],
+        "withoutHelp": []
+      }
+    }
+  ]
+}
