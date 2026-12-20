@@ -101,10 +101,19 @@ class RoundSessionTest {
     }
 
     @Test
-    fun aSinglePlantThatHasLeftCannotBeWatered() = runBlocking {
-        store.put("plants", TodayRecords.monstera())
-        val round = loaded(RoundRequest.One(id(1)))
-        store.put("plants", """{"id":"${id(1)}","status":"GivenAway"}""")
+    fun aPlantThatLeavesJustBeforeTheWriteLockCannotBeWatered() = runBlocking {
+        val stamp = "2026-12-17T10:00:00Z"
+        store.put("plants", """{"id":"${id(1)}","nickname":"Fern","updatedAt":"$stamp"}""")
+        val gone = TodayRecords.record("plants", """{"id":"${id(1)}","status":"GivenAway","updatedAt":"${clock.now()}"}""")
+        val pulling = object : RecordStore by store {
+            override suspend fun <T> withPullLock(block: suspend () -> T): T {
+                store.saveFromServer(listOf(ServerCopy(gone, stamp)))
+                return store.withPullLock(block)
+            }
+        }
+        val round = RoundSession(pulling, RoundRequest.One(id(1)), clock, zone, "en")
+        round.load()
+        assertEquals(0, round.snapshot.index)
         round.water()
         assertEquals(RoundPhase.Empty, round.snapshot.phase)
         assertTrue(rawKind("careLogs").isEmpty())
@@ -238,6 +247,33 @@ class RoundSessionTest {
         round.water()
         assertNull(round.snapshot.days.single().wateredId)
         assertTrue(failures.isEmpty())
+    }
+
+    @Test
+    fun aPullWinningTheWriteLockIsIncludedInTheRoundsRecheck() = runBlocking {
+        rooms()
+        plant(1, "Alpha", kitchen)
+        val watering = RawRecord.read(
+            space, "careLogs",
+            """{"id":"${id(800)}","plantId":"${id(1)}","occurredOn":"$today","kind":"Watered"}""",
+        )
+        val racing = object : RecordStore by store {
+            override suspend fun <T> withPullLock(block: suspend () -> T): T {
+                // Land the pull at the last possible moment before the answer is committed.
+                store.saveFromServer(listOf(ServerCopy(watering, null)))
+                return store.withPullLock(block)
+            }
+        }
+        val round = RoundSession(racing, RoundRequest.Due, clock, zone, "en")
+        round.load()
+        assertNull(round.snapshot.days.single().wateredId)
+        round.water()
+        assertEquals(listOf(watering), store.list(space, "careLogs").filter {
+            it.data["occurredOn"] == JsonPrimitive(today.toString())
+        })
+        assertEquals(id(800), round.snapshot.days.single().wateredId)
+        assertEquals(0, round.snapshot.pos)
+        assertNull(round.snapshot.failure)
     }
 
     @Test

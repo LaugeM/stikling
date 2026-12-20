@@ -247,11 +247,14 @@ internal class RoundSession(
         if (!snapshot.hasHand || snapshot.busy) return
         act(refresh = false) {
             check(active.canRound && isCurrent())
-            refreshDays()
-            val next = snapshot.restart(on, request is RoundRequest.One)
-            if (endHandled && (request as? RoundRequest.Room)?.daily == true && next.queue.isNotEmpty()) {
-                putOff(PutOffs.DAILY_ROUND, today())
-                endHandled = false
+            val next = store.withPullLock {
+                refreshDays()
+                val restarted = snapshot.restart(on, request is RoundRequest.One)
+                if (endHandled && (request as? RoundRequest.Room)?.daily == true && restarted.queue.isNotEmpty()) {
+                    putOff(PutOffs.DAILY_ROUND, today())
+                    endHandled = false
+                }
+                restarted
             }
             check(isCurrent())
             saveHandDay(if (on) next.today.toString() else null)
@@ -294,15 +297,24 @@ internal class RoundSession(
                     val shown = snapshot
                     val index = shown.index ?: return@withContext
                     val subject = shown.cards[index].subject
-                    if (loader.currentSubject(space, subject, zone) != subject || shown.today != today()) {
-                        load()
-                        return@withContext
+                    val answered = store.withPullLock {
+                        if (loader.currentSubject(space, subject, zone) != subject || shown.today != today()) {
+                            load()
+                            return@withPullLock false
+                        }
+                        refreshDays()
+                        if (shown.today != snapshot.today || shown.days[index] != snapshot.days[index]) {
+                            false
+                        } else {
+                            block()
+                            true
+                        }
                     }
+                    if (!answered) return@withContext
                     refreshDays()
-                    if (shown.today != snapshot.today || shown.days[index] != snapshot.days[index]) return@withContext
+                } else {
+                    block()
                 }
-                block()
-                if (refresh) refreshDays()
                 if (step != 0) move(step)
             }
         } catch (e: CancellationException) {

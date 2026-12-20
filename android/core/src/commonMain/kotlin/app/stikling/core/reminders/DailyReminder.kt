@@ -1,6 +1,5 @@
 package app.stikling.core.reminders
 
-import app.stikling.core.sync.RecordStamp
 import app.stikling.core.care.plusDays
 import app.stikling.core.model.NotifyDays
 import app.stikling.core.model.SETTINGS_ID
@@ -8,13 +7,17 @@ import app.stikling.core.model.UserSettings
 import app.stikling.core.model.Weekday
 import app.stikling.core.storage.JsonEdit
 import app.stikling.core.storage.JsonStep
+import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
-import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.RecordKinds
+import app.stikling.core.sync.RecordStamp
+import app.stikling.core.sync.SyncRules
+import app.stikling.core.sync.latestSettings
 import app.stikling.core.sync.settingsReady
+import app.stikling.core.sync.string
 import app.stikling.core.today.TodayLoader
 import app.stikling.core.today.TodayNotice
 import kotlin.time.Duration.Companion.hours
@@ -137,14 +140,14 @@ class DailyReminders(
     private val store: RecordStore,
     private val person: RecordSpace,
     private val collection: RecordSpace,
+    private val zone: TimeZone = TimeZone.UTC,
+    private val recheck: (suspend () -> Unit)? = null,
 ) {
     init {
         require(person.owner == RecordOwner.Person && collection.owner == RecordOwner.Collection)
     }
 
-    private val key = RecordKey(person, RecordKinds.settings.name, SETTINGS_ID)
-
-    suspend fun settings(): UserSettings = TodayLoader.settings(store, person, TimeZone.UTC)
+    suspend fun settings(): UserSettings = TodayLoader.settings(store, person, zone)
 
     /** What is due now, or null when it isn't time. Loads Today only when it is. */
     suspend fun due(now: Instant, zone: TimeZone, handledOn: LocalDate?, language: String): ReminderDue? {
@@ -160,36 +163,50 @@ class DailyReminders(
         DailyReminder.nextAt(now, zone, DailyReminder.time(settings()), handledOn)
 
     /** Sets 08:00 when no time has been picked on any device yet, as turning on does on the web. */
-    suspend fun ensureTime(now: Instant): LocalTime {
-        DailyReminder.parse(settings().notifyAt)?.let { return it }
-        write(now, "notifyAt" to JsonPrimitive(DailyReminder.stored(DailyReminder.DEFAULT_TIME)))
-        return DailyReminder.DEFAULT_TIME
+    suspend fun ensureTime(now: Instant): LocalTime = change { current ->
+        // Turning on must keep a time picked on another device, even during the recheck.
+        DailyReminder.parse(current?.data?.get("notifyAt").string)?.let { return@change it }
+        write(current, now, "notifyAt", JsonPrimitive(DailyReminder.stored(DailyReminder.DEFAULT_TIME)))
+        DailyReminder.DEFAULT_TIME
     }
 
-    suspend fun setTime(time: LocalTime, now: Instant) =
-        write(now, "notifyAt" to JsonPrimitive(DailyReminder.stored(time)))
+    suspend fun setTime(time: LocalTime, now: Instant) = change {
+        write(it, now, "notifyAt", JsonPrimitive(DailyReminder.stored(time)))
+    }
 
-    suspend fun setDays(days: NotifyDays, now: Instant) =
-        write(now, "notifyOn" to JsonPrimitive(days.name))
+    suspend fun setDays(days: NotifyDays, now: Instant) = change {
+        write(it, now, "notifyOn", JsonPrimitive(days.name))
+    }
 
     /** As on the web: in weekday order, and null when none is picked. */
-    suspend fun setWeekdays(days: Collection<Weekday>, now: Instant) {
+    suspend fun setWeekdays(days: Collection<Weekday>, now: Instant) = change {
         val chosen = days.distinct().sorted()
-        write(now, "notifyWeekdays" to if (chosen.isEmpty()) JsonNull else JsonArray(chosen.map { JsonPrimitive(it.name) }))
+        write(it, now, "notifyWeekdays", if (chosen.isEmpty()) JsonNull else JsonArray(chosen.map { JsonPrimitive(it.name) }))
     }
 
-    // Edits only the named fields, so the rest of the record, fields this version doesn't know
-    // included, stays as it is. A device that has never saved a setting gets a new record.
-    private suspend fun write(now: Instant, vararg fields: Pair<String, JsonElement>) {
-        // Creating a newer, partial record before the first pull would overwrite the other settings.
+    private suspend fun <T> change(edit: suspend (RawRecord?) -> T): T {
         check(store.settingsReady(person))
-        val stamp = JsonPrimitive(RecordStamp.text(now))
-        val edits = fields.map { (name, value) -> JsonEdit.Set(listOf(JsonStep.Field(name)), value) } +
-            JsonEdit.Set(listOf(JsonStep.Field("updatedAt")), stamp)
-        if (store.edit(key, edits) != null) return
+        if (person != MainSpaces.person && store.latestSettings(person, zone) == null) {
+            // A cached 204 is enough for the alarm, but another device may have created settings since.
+            checkNotNull(recheck).invoke()
+        }
+        return store.withPullLock { edit(store.latestSettings(person, zone)) }
+    }
+
+    private suspend fun write(current: RawRecord?, now: Instant, name: String, value: JsonElement) {
+        val previous = current?.let { RecordStamp.read(it.data, zone)?.updatedAt }
+        val stamp = JsonPrimitive(RecordStamp.text(previous?.let { SyncRules.nextUpdatedAt(it, now) } ?: now))
+        if (current != null) {
+            val edits = listOf(
+                JsonEdit.Set(listOf(JsonStep.Field(name)), value),
+                JsonEdit.Set(listOf(JsonStep.Field("updatedAt")), stamp),
+            )
+            checkNotNull(store.edit(current.key, edits))
+            return
+        }
         val record = JsonObject(
-            mapOf("id" to JsonPrimitive(SETTINGS_ID)) + fields + mapOf("createdAt" to stamp, "updatedAt" to stamp),
+            mapOf("id" to JsonPrimitive(SETTINGS_ID), name to value, "createdAt" to stamp, "updatedAt" to stamp),
         )
-        store.saveLocal(listOf(RawRecord.read(person, key.kind, record.toString())))
+        store.saveLocal(listOf(RawRecord.read(person, RecordKinds.settings.name, record.toString())))
     }
 }

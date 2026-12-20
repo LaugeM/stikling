@@ -31,8 +31,7 @@ internal val RETRY_AFTER = 15.minutes
 /** The daily notification's rules and settings for this device's records. */
 internal suspend fun dailyReminders(context: Context, active: ActiveRecords): DailyReminders {
     val app = context.applicationContext as StiklingApplication
-    check(active == app.sync.cachedActive())
-    return DailyReminders(app.records.open(), active.person, active.space)
+    return app.sync.reminders(active)
 }
 
 /**
