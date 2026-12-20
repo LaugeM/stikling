@@ -191,8 +191,15 @@ internal class OnePlantSession(
     private suspend fun write(writes: List<RecordWrite>) {
         val created = writes.filterIsInstance<RecordWrite.New>().map { it.record }
         check(active.canLog && isCurrent())
-        store.saveLocal(created)
-        saved()
+        if (created.isNotEmpty()) {
+            store.saveLocal(created)
+            saved()
+        }
+        for (edit in writes.filterIsInstance<RecordWrite.Edit>()) {
+            check(isCurrent())
+            store.edit(edit.key, edit.edits) ?: throw RecordGoneException()
+            saved()
+        }
     }
 
     private fun context() = WriteContext(space, clock.now(), zone, createdBy = active.personId, newId = newId)

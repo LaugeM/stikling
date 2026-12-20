@@ -3,7 +3,7 @@
     <string name="round_no_plant">There are no plants to look at yet.</string>
     <string name="one_plant_hint">One plant to look at, no list</string>
     <string name="one_plant_lead">A plant you haven\'t looked at in a while. See how it is, and log what it needs.</string>
-    <string name="one_plant_failed">Your plants couldn\'t be read. What you have saved is still on this device.</string>
+    <string name="one_plant_failed">The plants couldn\'t be read. What you have saved is still on this device.</string>
     <string name="one_plant_away">You\'re away, so there\'s nothing to look at.</string>
     <string name="one_plant_all">That was every plant.</string>
     <string name="one_plant_enough">That\'s enough</string>

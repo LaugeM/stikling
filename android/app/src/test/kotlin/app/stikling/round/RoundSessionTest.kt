@@ -166,6 +166,32 @@ class RoundSessionTest {
     }
 
     @Test
+    fun aPullDuringTheDueRoundKeepsACardBroughtForwardOntoARoundDayDue() = runBlocking {
+        // Today is the only round day, so Fern, checked on Saturday by her own pace, is gathered onto it
+        store.saveLocal(listOf(TodayRecords.record(
+            "settings", """{"id":"$SETTINGS_ID","wateringReminder":true,"roundDays":["Thursday"]}""", MainSpaces.person,
+        )))
+        store.put("plants", """{"id":"${id(1)}","nickname":"Fern","updatedAt":"$stamp"}""")
+        store.weeklyWatering(plant = 1, ago = 5)
+        val (over, pull) = pulling("""{"id":"${id(1)}","nickname":"Fig","updatedAt":"${clock.now()}"}""")
+        val round = RoundSession(over, RoundRequest.Due, clock, zone, "en", failed = { failures += it })
+        round.load()
+        assertEquals("Fern", round.snapshot.cards.single().name)
+        assertTrue(round.snapshot.cards.single().dueNow)
+
+        pull()
+        round.lookedOver()
+
+        assertEquals("Fig", round.snapshot.cards.single().name)
+        assertTrue(round.snapshot.cards.single().dueNow)
+        assertTrue(rawKind("timeline").isEmpty())
+        round.lookedOver()
+        assertEquals(1, rawKind("timeline").size)
+        assertEquals(1, rawKind("putOffs").size)
+        assertTrue(failures.isEmpty())
+    }
+
+    @Test
     fun aPlantThatLeavesWhileItsCardShowsIsTakenOffAndTheNextCardComesUp() = runBlocking {
         fourInTheKitchen()
         val (over, pull) = pulling("""{"id":"${id(2)}","nickname":"B","status":"GivenAway","placeId":"${id(kitchen)}","updatedAt":"${clock.now()}"}""")
