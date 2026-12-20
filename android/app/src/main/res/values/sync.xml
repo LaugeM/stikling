@@ -12,4 +12,5 @@
     <string name="sync_no_collection">No collections are available for this account.</string>
     <string name="account_signed_out">Sign in to sync your collections. Plants added while signed out stay separate on this device.</string>
     <string name="sign_out_text">Your collections stay on this device. Sign in again to see them and send any changes still waiting.</string>
+    <string name="notify_needs_sync">Sync your settings before changing notifications. Try again when you’re online.</string>
 </resources>

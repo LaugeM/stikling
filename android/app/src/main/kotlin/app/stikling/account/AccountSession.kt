@@ -10,6 +10,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,6 +19,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
+import java.io.IOException
 
 /** Identity by reference. Even a fresh sign-in with the same address starts a new session. */
 internal class Login(val savedPersonId: String?)
@@ -37,13 +39,14 @@ internal class AccountStorageException(cause: Throwable) : Exception("The sign-i
 /**
  * The one way into the account for the rest of the app. Use the process-wide instance from
  * [Accounts.session], so there is never more than one refresh at a time: Clerk's refresh tokens
- * rotate on every use, and using an old one again ends the sign-in on every device it reached.
+ * rotate on every use. Only the immediately previous token can be retried during the grace period.
  */
 internal class AccountSession(
     private val store: TokenStore,
     private val server: AuthServer,
     private val now: () -> Long = System::currentTimeMillis,
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val elapsedMs: () -> Long = android.os.SystemClock::elapsedRealtime,
 ) {
     // Guards account, loaded, every store write and every refresh.
     private val lock = Mutex()
@@ -150,9 +153,35 @@ internal class AccountSession(
         }
     }
 
+    // Clerk accepts the most recently rotated token once more within its grace period. So after
+    // an attempt that may have reached Clerk, only one more such attempt is made. Attempts that
+    // never connected spend nothing and are tried again while the retry can still arrive in time.
+    // Elapsed time is checked after each wait in case the phone slept.
+    private suspend fun refreshWithRetry(token: String): TokenGrant {
+        val start = elapsedMs()
+        var reachedOnce = false
+        var attempt = 0
+        while (true) {
+            try {
+                return if (attempt++ == 0) server.refresh(token) else withContext(io) { server.refresh(token) }
+            } catch (e: IOException) {
+                if (e is RefreshHttpException) throw e
+                val mayHaveReached = e !is RefreshNotSentException
+                // Nothing has reached Clerk, so the saved token is unspent and there is nothing to recover.
+                if (!reachedOnce && !mayHaveReached) throw e
+                // A second attempt that may have reached Clerk would be reuse and end the sign-in.
+                if (reachedOnce && mayHaveReached) throw e
+                reachedOnce = true
+                if (elapsedMs() - start + RETRY_WAIT_MS >= RETRY_WINDOW_MS) throw e
+                delay(RETRY_WAIT_MS)
+                if (elapsedMs() - start >= RETRY_WINDOW_MS) throw e
+            }
+        }
+    }
+
     private suspend fun refreshLocked(current: StoredAccount): String? {
         val grant = try {
-            server.refresh(current.refreshToken)
+            refreshWithRetry(current.refreshToken)
         } catch (_: RefreshRefusedException) {
             forgetLocked()
             return null
@@ -203,6 +232,11 @@ internal class AccountSession(
     }
 
     companion object {
+        // Retries start early enough to usually reach Clerk inside a 30 second grace period after
+        // the 15 second connect timeout in AuthServer. Slower ones are refused, as they would be anyway.
+        private const val RETRY_WINDOW_MS = 15_000L
+        // Long enough for a network switch to finish, short enough for several tries in the window.
+        private const val RETRY_WAIT_MS = 2_000L
         const val REFRESH_MARGIN_MS = 5 * 60_000L
     }
 }

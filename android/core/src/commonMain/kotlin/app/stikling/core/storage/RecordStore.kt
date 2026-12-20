@@ -34,6 +34,12 @@ interface RecordStore {
     /** New records and restores (BackupMerge's toSave): write each and put it on the change list. */
     suspend fun saveLocal(records: List<RawRecord>)
 
+    /**
+     * Exclude [saveFromServer] while checking and writing a local answer. This lock is outside
+     * the database transaction. Do not fetch over the network or take it again inside [block].
+     */
+    suspend fun <T> withPullLock(block: suspend () -> T): T
+
     /** Pulled copies, each written only if the stored updatedAt text still equals
      *  expectedUpdatedAt (null: still missing). A written copy comes off the change list. */
     suspend fun saveFromServer(copies: List<ServerCopy>): Set<RecordKey>

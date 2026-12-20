@@ -3,6 +3,7 @@ package app.stikling
 import app.stikling.account.AccountSession
 import app.stikling.account.Login
 import app.stikling.core.media.MediaStore
+import app.stikling.core.reminders.DailyReminders
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordOwner
@@ -54,6 +55,8 @@ internal data class ActiveRecords(
     val canEdit = login == null || role == CollectionRole.Editor
     val canRound = canEdit
 }
+
+internal class SettingsUnavailableException(cause: Exception) : Exception(cause)
 
 internal data class SyncStatus(
     val signedIn: Boolean = false,
@@ -156,6 +159,24 @@ internal class AppSync(
     suspend fun cachedForReminder(): ActiveRecords? {
         val cached = state.first { it.localLoaded }
         return cached.active?.takeIf { cached.settingsReady }
+    }
+
+    suspend fun reminders(active: ActiveRecords): DailyReminders {
+        check(active == cachedActive())
+        val store = open()
+        val zone = TimeZone.currentSystemDefault()
+        return DailyReminders(store, active.person, active.space, zone) {
+            val expected = checkNotNull(active.login)
+            try {
+                // A record that can't be read still exists, so a new one must not be made.
+                checkNotNull(SyncEngine(store, api(expected), zone, now = Clock.System::now).pullSettings(active.person))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                throw SettingsUnavailableException(e)
+            }
+            if (active != state.value.active) throw CancellationException()
+        }
     }
 
     suspend fun active(): ActiveRecords = checkNotNull(cachedActive())

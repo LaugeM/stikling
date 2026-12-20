@@ -13,6 +13,8 @@ import app.stikling.core.sync.SyncState
 import app.stikling.storage.db.RecordDatabase
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * A [RecordStore] in a caller-owned SQLite database, through SQLDelight. Every write call is
@@ -22,6 +24,9 @@ class SqlRecordStore(
     database: RecordDatabase,
     dispatcher: CoroutineDispatcher,
 ) : RecordStore {
+    private val pullLock = Mutex()
+
+    override suspend fun <T> withPullLock(block: suspend () -> T): T = pullLock.withLock { block() }
 
     private val transactions = RecordTransactions(database, dispatcher)
 
@@ -77,7 +82,10 @@ class SqlRecordStore(
         }
     }
 
-    override suspend fun saveFromServer(copies: List<ServerCopy>): Set<RecordKey> = transactions.write {
+    override suspend fun saveFromServer(copies: List<ServerCopy>): Set<RecordKey> =
+        withPullLock { applyCopies(copies) }
+
+    private suspend fun applyCopies(copies: List<ServerCopy>): Set<RecordKey> = transactions.write {
         requireOneSpace(copies.map { it.record.key.space })
         val written = mutableSetOf<RecordKey>()
         for (copy in copies) {

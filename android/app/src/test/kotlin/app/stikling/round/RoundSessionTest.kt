@@ -102,6 +102,33 @@ class RoundSessionTest {
     }
 
     @Test
+    fun aPullWinningTheWriteLockIsIncludedInTheRoundsRecheck() = runBlocking {
+        rooms()
+        plant(1, "Alpha", kitchen)
+        val watering = RawRecord.read(
+            space, "careLogs",
+            """{"id":"${id(800)}","plantId":"${id(1)}","occurredOn":"$today","kind":"Watered"}""",
+        )
+        val racing = object : RecordStore by store {
+            override suspend fun <T> withPullLock(block: suspend () -> T): T {
+                // Land the pull at the last possible moment before the answer is committed.
+                store.saveFromServer(listOf(ServerCopy(watering, null)))
+                return store.withPullLock(block)
+            }
+        }
+        val round = RoundSession(racing, RoundRequest.Due, clock, zone, "en")
+        round.load()
+        assertNull(round.snapshot.days.single().wateredId)
+        round.water()
+        assertEquals(listOf(watering), store.list(space, "careLogs").filter {
+            it.data["occurredOn"] == JsonPrimitive(today.toString())
+        })
+        assertEquals(id(800), round.snapshot.days.single().wateredId)
+        assertEquals(0, round.snapshot.pos)
+        assertNull(round.snapshot.failure)
+    }
+
+    @Test
     fun aRoundWritesAsTheCurrentEditorAndStopsAfterSignOut() = runBlocking {
         val active = ActiveRecords(Login(null), id(98), id(99), CollectionRole.Editor)
         rooms()

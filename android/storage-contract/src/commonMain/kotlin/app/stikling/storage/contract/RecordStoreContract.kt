@@ -13,6 +13,7 @@ import app.stikling.core.sync.CollectionDirectory
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.Membership
 import app.stikling.core.sync.SyncState
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.runTest
@@ -79,6 +80,25 @@ abstract class RecordStoreContract {
         assertEquals(newKind, store.find(newKind.key))
         assertNotEquals(personal, store.pending(person, setOf("settings"), 10, null))
         assertFailsWith<IllegalStateException> { store.saveRestore(changes, originals) {} }
+    }
+
+    @Test
+    fun aPullBetweenTheRecheckAndTheWriteWaitsAndChecksTheNewStamp() = runTest {
+        val store = newStore()
+        val incoming = record(collection, "careLogs")
+        val local = record(collection, "careLogs", extra = ""","updatedAt":"2026-12-17T10:00:00Z"""")
+        val pull = store.withPullLock {
+            assertNull(store.find(local.key))
+            val racing = async(start = CoroutineStart.UNDISPATCHED) {
+                store.saveFromServer(listOf(ServerCopy(incoming, null)))
+            }
+            assertTrue(racing.isActive)
+            store.saveLocal(listOf(local))
+            racing
+        }
+        assertTrue(pull.await().isEmpty())
+        assertEquals(listOf(local), store.list(collection, "careLogs"))
+        assertEquals(local, store.pending(collection, setOf("careLogs"), 2, null).single().record)
     }
 
     @Test
