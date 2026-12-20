@@ -8,9 +8,9 @@ import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.ServerCopy
 import app.stikling.core.storage.SignInStore
+import app.stikling.core.storage.checkMove
 import app.stikling.core.storage.forSignIn
 import app.stikling.core.storage.hasMedia
-import app.stikling.core.storage.signedOutSource
 import app.stikling.core.storage.storedUpdatedAt
 import app.stikling.core.sync.CollectionDirectory
 import app.stikling.core.sync.SyncState
@@ -66,23 +66,57 @@ class SqlRecordStore(
         }
     }
 
-    override suspend fun moveSignedOut(target: RecordSpace, zone: TimeZone) = transactions.write {
-        val source = target.signedOutSource()
+    override suspend fun readableKeys(space: RecordSpace, kinds: Set<String>): List<RecordKey> = transactions.read {
+        val keys = mutableListOf<RecordKey>()
+        var after: StoredRow? = null
         while (true) {
-            val batch = firstRecords(source)
+            val batch = firstRows(space, after)
             if (batch.isEmpty()) break
-            for (record in batch) {
-                val key = record.key
-                val current = find(key.copy(space = target))
-                record.forSignIn(target, current, zone)?.let {
-                    put(it)
-                    putMark(it.key, newMark())
+            after = batch.last()
+            for (row in batch) {
+                if (row.kind !in kinds) continue
+                try {
+                    keys += row.read(space).key
+                } catch (_: IllegalArgumentException) {
+                } catch (_: IllegalStateException) {
                 }
-                deleteRaw(key)
-                if (key.hasMedia) putMark(key, newMark()) else deleteMark(key)
             }
         }
+        keys
     }
+
+    override suspend fun moveSignedOut(source: RecordSpace, target: RecordSpace, zone: TimeZone, discard: Boolean) =
+        transactions.write {
+            checkMove(source, target)
+            var left = 0
+            var after: StoredRow? = null
+            while (true) {
+                val batch = firstRows(source, after)
+                if (batch.isEmpty()) break
+                after = batch.last()
+                for (row in batch) {
+                    val record = try {
+                        row.read(source)
+                    } catch (_: IllegalArgumentException) {
+                        left++
+                        continue
+                    } catch (_: IllegalStateException) {
+                        left++
+                        continue
+                    }
+                    val key = record.key
+                    if (!discard) {
+                        record.forSignIn(target, find(key.copy(space = target)), zone)?.let {
+                            put(it)
+                            putMark(it.key, newMark())
+                        }
+                    }
+                    deleteRaw(key)
+                    if (key.hasMedia) putMark(key, newMark()) else deleteMark(key)
+                }
+            }
+            left
+        }
 
     override suspend fun saveLocal(records: List<RawRecord>) = transactions.write {
         requireOneSpace(records.map { it.key.space })

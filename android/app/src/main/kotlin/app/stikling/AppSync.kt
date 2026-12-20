@@ -62,6 +62,8 @@ internal data class SyncStatus(
     val unreachable: Boolean = false,
     val lastSuccess: Long? = null,
     val pending: Int? = null,
+    /** Records saved before signing in that should have moved into the collection and are still here. */
+    val signedOutLeft: Boolean = false,
 )
 
 /**
@@ -242,14 +244,13 @@ internal class AppSync(
             members = me.collections
             val chosen = mainCollection(members, main)
             val zone = TimeZone.currentSystemDefault()
+            // Whatever happens here, the collection is selected and synced. A move is tried again next time.
+            var left = false
             if (chosen != null && chosen.id != main) {
-                if (main == null) {
-                    val target = ActiveRecords(expected, person, chosen.id, chosen.role)
-                    SignedOutRecords(store, media(), session, expected, zone).moveTo(target)
-                }
-                session.rememberMain(expected, chosen.id)
+                left = !adopt(expected, store, server, zone, person, chosen, main)
             }
             select(expected, person, chosen)
+            update(expected) { it.copy(signedOutLeft = left) }
             update(expected) { it.copy(lastSuccess = readLast(person)) }
             if (members.isEmpty()) {
                 // The engine leaves the directory alone for an empty answer. Hide stale access offline too.
@@ -294,6 +295,37 @@ internal class AppSync(
         }
         // Settings and some records may have arrived even when a later collection failed.
         if (state.value.active != null) reschedule()
+    }
+
+    /**
+     * Without a saved main collection this sign-in hasn't dealt with the signed-out records yet.
+     * With one that has left /me, its space goes into the new main, as the web does. True when done.
+     */
+    private suspend fun adopt(
+        expected: Login, store: SignInStore, server: HttpSyncServer, zone: TimeZone,
+        person: String, chosen: Membership, main: String?,
+    ): Boolean {
+        val engine = SyncEngine(store, server, zone, now = Clock.System::now)
+        val mover = SignedOutRecords(store, media(), session, expected, zone, Clock.System::now, engine::pullSettings)
+        val target = ActiveRecords(expected, person, chosen.id, chosen.role)
+        val done = try {
+            if (main == null) mover.move(MainSpaces.collection, target, true)
+            else mover.move(collectionSpace(person, main), target, false)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            false
+        }
+        if (done) {
+            try {
+                session.rememberMain(expected, chosen.id)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                return false
+            }
+        }
+        return done
     }
 
     private suspend fun count(expected: Login, store: RecordStore, person: String, members: List<Membership>) {
