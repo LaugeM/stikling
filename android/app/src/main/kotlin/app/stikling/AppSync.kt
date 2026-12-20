@@ -46,7 +46,7 @@ internal data class ActiveRecords(
     val space = if (collectionId == null) MainSpaces.collection else collectionSpace(checkNotNull(personId), collectionId)
     // Looked over can also change a put-off, which a helper can't write.
     val canRound = login == null || role == CollectionRole.Editor
-    // Just one plant only writes care logs and history entries, which a helper may add too.
+    // Just one plant: a helper may add care logs and notes, but not the history entry Looked over.
     val canLog = canRound || role == CollectionRole.Helper
 }
 

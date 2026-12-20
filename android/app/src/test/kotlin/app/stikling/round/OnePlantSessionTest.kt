@@ -193,23 +193,38 @@ class OnePlantSessionTest {
     }
 
     @Test
-    fun aHelperMayLogButAViewerMayNot() = runBlocking {
+    fun aHelperCanWaterButNotLookOverAndAViewerCanDoNeither() = runBlocking {
         val helper = ActiveRecords(Login(null), id(98), id(99), CollectionRole.Helper)
+        // Each in a collection of their own, so what one writes is not seen by the others
+        val viewer = ActiveRecords(Login(null), id(98), id(97), CollectionRole.Viewer)
+        val editor = ActiveRecords(Login(null), id(98), id(96), CollectionRole.Editor)
         assertTrue(helper.canLog)
         assertFalse(helper.canRound)
-        assertFalse(ActiveRecords(Login(null), id(98), id(99), CollectionRole.Viewer).canLog)
+        assertFalse(viewer.canLog)
+        for (who in listOf(helper, viewer, editor)) {
+            store.saveLocal(listOf(TodayRecords.record("plants", """{"id":"${id(1)}","nickname":"Fern"}""", who.space)))
+        }
 
-        val viewer = ActiveRecords(Login(null), id(98), id(99), CollectionRole.Viewer)
-        store.saveLocal(listOf(TodayRecords.record("plants", """{"id":"${id(1)}","nickname":"Fern"}""", viewer.space)))
-        val one = session(active = viewer).also { it.load() }
-        one.lookedOver()
-        assertNotNull(one.snapshot.failure)
-        assertTrue(store.list(viewer.space, "timeline").isEmpty())
+        // The server takes only notes from a helper, so a look over would never leave the phone
+        val denied = session(active = helper).also { it.load() }
+        assertFalse(denied.snapshot.canLookOver)
+        denied.lookedOver()
+        assertNotNull(denied.snapshot.failure)
+        assertFalse(denied.snapshot.lookedOver)
+        assertTrue(store.list(helper.space, "timeline").isEmpty())
+        denied.water()
+        assertTrue(denied.snapshot.watered)
+        assertEquals(1, store.list(helper.space, "careLogs").size)
 
-        store.saveLocal(listOf(TodayRecords.record("plants", """{"id":"${id(1)}","nickname":"Fern"}""", helper.space)))
-        val allowed = session(active = helper).also { it.load() }
+        val none = session(active = viewer).also { it.load() }
+        none.water()
+        assertNotNull(none.snapshot.failure)
+        assertTrue(store.list(viewer.space, "careLogs").isEmpty())
+
+        val allowed = session(active = editor).also { it.load() }
+        assertTrue(allowed.snapshot.canLookOver)
         allowed.lookedOver()
         assertNull(allowed.snapshot.failure)
-        assertEquals(1, store.list(helper.space, "timeline").size)
+        assertEquals(1, store.list(editor.space, "timeline").size)
     }
 }

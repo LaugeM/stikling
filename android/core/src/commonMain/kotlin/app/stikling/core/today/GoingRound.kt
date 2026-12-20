@@ -33,10 +33,12 @@ object GoingRound {
 
     /**
      * The card of [subject] as it stands in [data], for a card on screen whose plant or cutting was changed since.
-     * [roomId] is the place a round of one room or spot is of, and null on the other rounds.
+     * [roomId] is the place a round of one room or spot is of, and null on the other rounds. [keepDue] is set on the
+     * next round, whose cards are all due now by the round's own rule, whatever the plant's own check day is.
      */
     fun refreshed(
         old: RoundCard, subject: Subject, roomId: String?, data: TodayData, day: LocalDate, zone: TimeZone, language: String,
+        keepDue: Boolean = false,
     ): RoundCard {
         val places = data.places
         val scope = roomId?.let(places::find)
@@ -46,7 +48,8 @@ object GoingRound {
             scope == null || scope.roomId != null -> null
             else -> places.find(subject.placeId)?.takeIf { it.id != scope.id }?.name
         }
-        return card(subject, subject.displayName(language, true), heading, data, day, WateringRound(data, day, zone))
+        val card = card(subject, subject.displayName(language, true), heading, data, day, WateringRound(data, day, zone))
+        return if (keepDue) card.copy(dueNow = old.dueNow) else card
     }
 
     /** True while [subject] is still on a round: not deleted, and in the collection or going. */

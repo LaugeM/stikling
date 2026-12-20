@@ -203,6 +203,20 @@ class TodayRulesTest {
     }
 
     @Test
+    fun aNextRoundCardBuiltAgainStaysDueNowAsTheRoundBuildsIt() {
+        val data = TodayData(
+            plants = listOf(fern), careLogs = weekly(fern, 5),
+            settings = UserSettings(wateringReminder = true, roundDays = listOf(Weekday.Wednesday)),
+        )
+        val card = GoingRound.forNext(data, today, zone).single()
+        assertTrue(card.dueNow)
+
+        // The plant's own check day is still ahead, so worked out alone it isn't due
+        assertFalse(GoingRound.refreshed(card, fern, null, data, today, zone, "en").dueNow)
+        assertTrue(GoingRound.refreshed(card, fern, null, data, today, zone, "en", keepDue = true).dueNow)
+    }
+
+    @Test
     fun careFollowsOwnKindAndUsesTranslatedLabelAndFeed() {
         val interval = CareInterval("one", feedId = "feed", startsOn = day(-14))
         val data = TodayData(

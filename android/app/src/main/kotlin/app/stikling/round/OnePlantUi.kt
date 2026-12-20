@@ -28,6 +28,8 @@ sealed interface OnePlantUi {
         val place: String?,
         /** The reason of a Needs attention flag ("" when it has none), or null when the plant has no flag. */
         val flag: String?,
+        /** Looked over is offered. */
+        val canLookOver: Boolean,
         val lookedOver: Boolean,
         val watered: Boolean,
         /** "Watered", "Topped up" or "Refilled". */
@@ -76,6 +78,7 @@ internal class OnePlantUiBuilder(private val resources: Resources) {
                     species = names.botanicalUnderNickname(plant),
                     place = snapshot.place,
                     flag = flag,
+                    canLookOver = snapshot.canLookOver,
                     lookedOver = snapshot.lookedOver,
                     watered = snapshot.watered,
                     waterLabel = resources.getString(label),
