@@ -86,8 +86,10 @@ class AppSyncTest {
     private val session = AccountSession(tokens, auth, elapsedMs = { System.nanoTime() / 1_000_000 })
     private val view = MutableStateFlow(CollectionView())
     private val requests = CopyOnWriteArrayList<String>()
+    private val choices = mutableMapOf<String, String?>()
     private val last = mutableMapOf<String, Long>()
     private var alarms = 0
+    private var homeRole = "editor"
     private var settings: String? = null
     private var before: suspend (String) -> HttpStatusCode? = { null }
     private val client = HttpClient(MockEngine { request ->
@@ -103,7 +105,7 @@ class AppSyncTest {
                 {"id":"$shared","name":"Work","role":"$role"}]}""")
             path == "/me" -> respond("""{"personId":"$who","collections":[
                 {"id":"$shared","name":"Work","role":"viewer"},
-                {"id":"$home","name":"Home","role":"editor","isOwner":true}]}""")
+                {"id":"$home","name":"Home","role":"$homeRole","isOwner":true}]}""")
             path == "/me/settings" && request.method == HttpMethod.Put -> {
                 val body = request.body.toByteArray().decodeToString()
                 settingsPuts.add(body)
@@ -132,6 +134,7 @@ class AppSyncTest {
             val sync = AppSync(
                 this, session, { db }, { files }, { Accounts.api(session, it, client) }, view,
                 last::get, { key, time -> last[key] = time }, {}, { alarms++ },
+                choices::get, { who, id -> choices[who] = id },
             )
             try {
                 sync.block()
@@ -143,6 +146,73 @@ class AppSyncTest {
     }
 
     private suspend fun AppSync.finished() = state.first { !it.running && (it.failed || it.lastSuccess != null) }
+
+    // A run can start and end between two looks at the state, so waiting for it to be running can
+    // wait forever. Hold the run at its first request until it has been seen, then let it finish.
+    private suspend fun AppSync.refreshed(): SyncStatus {
+        val seen = CompletableDeferred<Unit>()
+        val inner = before
+        before = { call ->
+            seen.await()
+            inner(call)
+        }
+        refresh()
+        state.first { it.running }
+        before = inner
+        seen.complete(Unit)
+        return state.first { !it.running }
+    }
+
+    @Test
+    fun switchingChangesTheViewAndRefreshKeepsTheChoiceForThisPersonOnly() = exercise {
+        start()
+        val initial = checkNotNull(finished().active)
+        val revision = view.value.revision
+        assertEquals(own, initial.space)
+        choose(initial, shared)
+        assertEquals(shared, choices[person])
+        assertNull(choices[other])
+        assertEquals(collectionSpace(person, shared), view.value.space)
+        assertTrue(view.value.revision > revision)
+        assertFalse(active().canEdit)
+        choose(initial, home)
+        assertEquals(shared, active().collectionId)
+        refreshed()
+        assertEquals(shared, finished().active?.collectionId)
+        assertTrue(runCatching { restore(initial, emptyList()) }.exceptionOrNull() is IllegalStateException)
+    }
+
+    @Test
+    fun signedInRestoreChecksMeAgainEvenAfterASuccessfulSync() = exercise {
+        start()
+        val editor = checkNotNull(finished().active)
+        val count = requests.count { it.endsWith("GET /me") }
+        before = { throw IOException() }
+        assertTrue(runCatching { restore(editor, emptyList()) }.exceptionOrNull() is RestoreNeedsConnection)
+        assertTrue(requests.count { it.endsWith("GET /me") } > count)
+        before = { null }
+        homeRole = "helper"
+        assertTrue(runCatching { restore(editor, emptyList()) }.exceptionOrNull() is RestoreAccessDenied)
+        assertTrue(store.pending(own, setOf("plants"), 10, null).isEmpty())
+    }
+
+    @Test
+    fun cachedHelperCannotRestoreAndAGoneChoiceFallsBackToTheOwner() = exercise {
+        tokens.saved = tokens.saved!!.copy(personId = person)
+        choices[person] = shared
+        store.saveDirectory(CollectionDirectory(person, listOf(
+            Membership(home, "Home", CollectionRole.Editor, isOwner = true),
+            Membership(shared, "Work", CollectionRole.Helper),
+        )))
+        val helper = active()
+        assertEquals(shared, helper.collectionId)
+        assertFalse(helper.canEdit)
+        assertTrue(runCatching { restore(helper, emptyList()) }.exceptionOrNull() is IllegalStateException)
+        choices[person] = id(99)
+        start()
+        assertEquals(own, finished().active?.space)
+        assertNull(choices[person])
+    }
 
     @Test
     fun alarmOnlyStartupWithAnOlderSignInDoesNotWaitForSync() = exercise {
@@ -630,9 +700,9 @@ class AppSyncTest {
         assertEquals(1, failed.pending)
         assertFalse(failed.unreachable)
         before = { if (it.contains(shared)) HttpStatusCode.Forbidden else null }
-        refresh()
-        state.first { it.running }
-        assertEquals(0, state.first { it.failed }.pending)
+        val again = refreshed()
+        assertTrue(again.failed)
+        assertEquals(0, again.pending)
         assertEquals(123L, last[person])
         before = { null }
         refresh()

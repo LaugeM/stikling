@@ -31,6 +31,7 @@ sealed interface TodayUi {
         val todo: List<SectionUi>,
         /** Worth a look closes the to-do column whether or not anything is due. Null while away. */
         val worthALook: SectionUi?,
+        val backup: String? = null,
     ) : TodayUi
 }
 

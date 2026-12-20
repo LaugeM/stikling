@@ -6,7 +6,7 @@
     <string name="sync_unreachable">The Stikling server can\'t be reached right now. Your changes are kept here and sent once it can be.</string>
     <string name="sync_pending">Waiting to send: %1$d</string>
     <string name="sync_failed">Some changes couldn’t be synced. Your data stays on this device.</string>
-    <string name="sync_signed_out_left">Some records saved before you signed in couldn�t be moved into your collection yet. They stay on this device and Stikling tries again at the next sync.</string>
+    <string name="sync_signed_out_left">Some records saved before you signed in couldn’t be moved into your collection yet. They stay on this device and Stikling tries again at the next sync.</string>
     <string name="sync_running">Syncing…</string>
     <string name="sync_retry">Try again</string>
     <string name="sync_now">Sync now</string>

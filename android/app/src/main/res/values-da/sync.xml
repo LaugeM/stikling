@@ -6,7 +6,7 @@
     <string name="sync_unreachable">Stikling-serveren kan ikke nås lige nu. Dine ændringer bliver gemt her og sendt når den er tilbage.</string>
     <string name="sync_pending">Venter på at blive sendt: %1$d</string>
     <string name="sync_failed">Det lykkedes ikke at synkronisere alt. Dine data bliver på enheden.</string>
-    <string name="sync_signed_out_left">Nogle poster, der blev gemt f�r du loggede ind, kunne ikke flyttes ind i din samling endnu. De bliver p� denne enhed, og Stikling pr�ver igen ved n�ste synkronisering.</string>
+    <string name="sync_signed_out_left">Nogle poster, der blev gemt før du loggede ind, kunne ikke flyttes ind i din samling endnu. De bliver på denne enhed, og Stikling prøver igen ved næste synkronisering.</string>
     <string name="sync_running">Synkroniserer…</string>
     <string name="sync_retry">Prøv igen</string>
     <string name="sync_now">Synkronisér nu</string>
