@@ -12,6 +12,8 @@ import app.stikling.core.model.SETTINGS_ID
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.ServerCopy
+import app.stikling.core.storage.SignInStore
+import app.stikling.core.sync.SyncState
 import app.stikling.core.sync.CollectionDirectory
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.Membership
@@ -47,6 +49,7 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -68,6 +71,8 @@ class AppSyncTest {
     private var incoming = ""
     private val pushes = CopyOnWriteArrayList<String>()
     private val store = MemoryRecordStore()
+    private var db: SignInStore = store
+    private val settingsPuts = CopyOnWriteArrayList<String>()
     @get:Rule val folder = TemporaryFolder()
     private fun openMedia() = FileMediaStore(folder.root.toPath(), Dispatchers.IO)
     private lateinit var media: FileMediaStore
@@ -98,7 +103,11 @@ class AppSyncTest {
             path == "/me" -> respond("""{"personId":"$who","collections":[
                 {"id":"$shared","name":"Work","role":"viewer"},
                 {"id":"$home","name":"Home","role":"editor","isOwner":true}]}""")
-            path == "/me/settings" && request.method == HttpMethod.Put -> respond(request.body.toByteArray().decodeToString())
+            path == "/me/settings" && request.method == HttpMethod.Put -> {
+                val body = request.body.toByteArray().decodeToString()
+                settingsPuts.add(body)
+                respond(body)
+            }
             path == "/me/settings" && settings != null -> respond(checkNotNull(settings))
             path == "/me/settings" -> respond("", HttpStatusCode.NoContent)
             path == "/collections/$home/records" && request.method == HttpMethod.Get ->
@@ -120,7 +129,7 @@ class AppSyncTest {
             media = openMedia()
             files = media
             val sync = AppSync(
-                this, session, { store }, { files }, { Accounts.api(session, it, client) }, view,
+                this, session, { db }, { files }, { Accounts.api(session, it, client) }, view,
                 last::get, { key, time -> last[key] = time }, {}, { alarms++ },
             )
             try {
@@ -237,7 +246,8 @@ class AppSyncTest {
         assertEquals(settings, store.list(result.active!!.person, "settings").single().json)
         assertTrue(pushes.single().contains(raw))
         assertFalse(pushes.single().contains(id(8)))
-        assertFalse("first PUT /me/settings" in requests)
+        // Nothing of the signed-out settings differed, so only the server's own record goes back.
+        assertEquals(listOf(settings), settingsPuts)
     }
 
     @Test
@@ -283,8 +293,14 @@ class AppSyncTest {
         assertEquals(raw, store.list(MainSpaces.collection, "plants").single().json)
     }
 
+    private suspend fun AppSync.syncAgain() {
+        refresh()
+        state.first { it.running }
+        state.first { !it.running }
+    }
+
     @Test
-    fun retryAfterMediaCopy() = exercise {
+    fun aFailedMoveStillOpensAndSyncsTheCollectionThenRetries() = exercise {
         signedOutData()
         files = object : MediaStore by media {
             override suspend fun putFile(space: RecordSpace, id: String, bytes: ByteArray) {
@@ -293,22 +309,50 @@ class AppSyncTest {
             }
         }
         start()
-        assertTrue(finished().failed)
+        val result = finished()
+        assertFalse(result.failed)
+        assertTrue(result.signedOutLeft)
+        assertEquals(home, result.active?.collectionId)
+        assertTrue("first GET /collections/$home/records" in requests)
         assertTrue(pushes.isEmpty())
         assertNull(tokens.saved?.mainCollectionId)
-        assertEquals(1, media.fileUploads(own, null, 10).size)
+        // The copy of a move that did not happen is freed.
+        assertNull(media.file(own, id(7)))
+        assertTrue(media.fileUploads(own, null, 10).isEmpty())
         assertEquals(1, media.fileUploads(MainSpaces.collection, null, 10).size)
         assertEquals(raw, store.list(MainSpaces.collection, "plants").single().json)
-        media = openMedia()
         files = media
-        refresh()
-        state.first { it.running }
-        assertFalse(finished().failed)
+        syncAgain()
+        assertFalse(state.value.signedOutLeft)
         checkMoved()
     }
 
     @Test
-    fun retryAfterRemovingOnlyTheFile() = exercise {
+    fun aFullDiskDuringTheCopyLeavesNoCopiesAndTheNextSyncMovesEverything() = exercise {
+        signedOutData()
+        files = object : MediaStore by media {
+            override suspend fun putPhoto(
+                space: RecordSpace, id: String, full: ByteArray, thumbnail: ByteArray?, queue: Boolean,
+            ) = throw IOException("No space left on device")
+        }
+        start()
+        val result = finished()
+        assertFalse(result.failed)
+        assertTrue(result.signedOutLeft)
+        assertEquals(home, result.active?.collectionId)
+        assertNull(media.file(own, id(7)))
+        assertFalse(media.hasPhoto(own, id(7), PhotoSize.Full))
+        assertTrue(media.fileUploads(own, null, 10).isEmpty())
+        assertEquals(raw, store.list(MainSpaces.collection, "plants").single().json)
+        assertArrayEquals(byteArrayOf(1), media.file(MainSpaces.collection, id(7)))
+        files = media
+        syncAgain()
+        assertFalse(state.value.signedOutLeft)
+        checkMoved()
+    }
+
+    @Test
+    fun aSourceFileThatCannotBeDeletedAfterTheMoveIsFreedOnTheNextSync() = exercise {
         signedOutData()
         files = object : MediaStore by media {
             override suspend fun removeFile(space: RecordSpace, id: String) {
@@ -317,18 +361,37 @@ class AppSyncTest {
             }
         }
         start()
-        assertTrue(finished().failed)
+        val result = finished()
+        assertFalse(result.failed)
+        assertTrue(result.signedOutLeft)
+        assertEquals(home, result.active?.collectionId)
         assertNull(tokens.saved?.mainCollectionId)
         assertTrue(store.list(MainSpaces.collection, "plants").isEmpty())
+        assertEquals(1, pushes.size)
         assertNull(media.file(MainSpaces.collection, id(7)))
         assertTrue(media.hasPhoto(MainSpaces.collection, id(7), PhotoSize.Full))
-        assertEquals(1, media.photoUploads(own, null, 10).size)
-        media = openMedia()
+        assertTrue("first PUT /collections/$home/photos/${id(7)}/full" in requests)
         files = media
-        refresh()
-        state.first { it.running }
-        assertFalse(finished().failed)
+        syncAgain()
+        assertFalse(state.value.signedOutLeft)
         checkMoved()
+    }
+
+    @Test
+    fun anUnreadableSignedOutRowStaysAndTheCollectionStillSyncs() = exercise {
+        signedOutData()
+        db = object : SignInStore by store {
+            override suspend fun moveSignedOut(source: RecordSpace, target: RecordSpace, zone: TimeZone, discard: Boolean) =
+                store.moveSignedOut(source, target, zone, discard) + 1
+        }
+        start()
+        val result = finished()
+        assertFalse(result.failed)
+        assertTrue(result.signedOutLeft)
+        assertEquals(home, result.active?.collectionId)
+        assertTrue("first GET /collections/$home/records" in requests)
+        assertNull(tokens.saved?.mainCollectionId)
+        assertEquals(raw, store.list(own, "plants").single().json)
     }
 
     @Test
@@ -355,6 +418,110 @@ class AppSyncTest {
         assertTrue(store.list(own, "plants").isEmpty())
         assertArrayEquals(byteArrayOf(1), media.file(MainSpaces.collection, id(7)))
         assertTrue(media.hasPhoto(MainSpaces.collection, id(7), PhotoSize.Full))
+        assertTrue(pushes.isEmpty())
+    }
+
+    private val full = """{"id":"$SETTINGS_ID","createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-03T00:00:00Z",
+        "notifyEnabled":false,"theme":"dark","sort":"name","nested":{"a":1,"b":2},"future":42}""".replace("\n", "")
+    private val sparse = """{"id":"$SETTINGS_ID","createdAt":"2026-01-04T00:00:00Z","updatedAt":"2026-01-04T00:00:00Z",
+        "notifyEnabled":true,"nested":{"b":3}}""".replace("\n", "")
+
+    @Test
+    fun aSparseSignedOutReminderEditOnlyPatchesTheServersSettings() = exercise {
+        settings = full
+        store.saveLocal(listOf(record("settings", sparse, MainSpaces.person)))
+        start()
+        val result = finished()
+        assertFalse(result.failed)
+        assertFalse(result.signedOutLeft)
+        val mine = store.list(result.active!!.person, "settings").single().data
+        assertEquals(JsonPrimitive("dark"), mine["theme"])
+        assertEquals(JsonPrimitive("name"), mine["sort"])
+        assertEquals(JsonPrimitive(42), mine["future"])
+        assertEquals(JsonPrimitive(true), mine["notifyEnabled"])
+        assertEquals(JsonPrimitive(1), mine["nested"]!!.jsonObject["a"])
+        assertEquals(JsonPrimitive(3), mine["nested"]!!.jsonObject["b"])
+        assertEquals(JsonPrimitive("2026-01-01T00:00:00Z"), mine["createdAt"])
+        assertTrue(mine["updatedAt"]!!.jsonPrimitive.content > "2026-01-04")
+        val sent = settingsPuts.single()
+        assertTrue(sent.contains("\"theme\":\"dark\""))
+        assertTrue(sent.contains("\"notifyEnabled\":true"))
+        assertTrue(store.list(MainSpaces.person, "settings").isEmpty())
+        assertTrue(store.pending(MainSpaces.person, setOf("settings"), 10, null).isEmpty())
+        assertEquals(home, tokens.saved?.mainCollectionId)
+    }
+
+    @Test
+    fun settingsStaySignedOutWhenTheServerCannotBeAskedButTheRecordsStillMove() = exercise {
+        signedOutData()
+        before = { call -> if (call.endsWith("GET /me/settings")) HttpStatusCode.InternalServerError else null }
+        start()
+        val result = finished()
+        assertTrue(result.signedOutLeft)
+        assertEquals(home, result.active?.collectionId)
+        assertEquals(personal, store.list(MainSpaces.person, "settings").single().json)
+        assertTrue(settingsPuts.isEmpty())
+        assertEquals(raw, store.list(own, "plants").single().json)
+        assertNull(tokens.saved?.mainCollectionId)
+        before = { null }
+        settings = full
+        syncAgain()
+        assertFalse(state.value.signedOutLeft)
+        assertTrue(store.list(MainSpaces.person, "settings").isEmpty())
+        val mine = store.list(result.active!!.person, "settings").single().data
+        assertEquals(JsonPrimitive("dark"), mine["theme"])
+        assertEquals(JsonPrimitive(42), mine["future"])
+        assertEquals(home, tokens.saved?.mainCollectionId)
+    }
+
+    @Test
+    fun aMainCollectionThatLeftMeMovesIntoTheNewMainLikeTheWeb() = exercise {
+        val gone = id(9)
+        val old = collectionSpace(person, gone)
+        tokens.saved = tokens.saved!!.copy(personId = person, mainCollectionId = gone)
+        store.saveLocal(listOf(record("plants", raw, old), record("files", raw, old)))
+        store.saveSyncState(old, SyncState(7, "something"))
+        media.putFile(old, id(7), byteArrayOf(5))
+        store.saveLocal(listOf(record("plants", raw.replace(id(7), id(8)))))
+        start()
+        val result = finished()
+        assertFalse(result.failed)
+        assertFalse(result.signedOutLeft)
+        assertEquals(home, result.active?.collectionId)
+        assertEquals(home, tokens.saved?.mainCollectionId)
+        assertEquals(raw, store.list(own, "plants").single().json)
+        assertTrue(pushes.single().contains(raw))
+        assertTrue(store.list(old, "plants").isEmpty())
+        assertNull(media.file(old, id(7)))
+        assertArrayEquals(byteArrayOf(5), media.file(own, id(7)))
+        assertTrue("first PUT /collections/$home/files/${id(7)}" in requests)
+        assertEquals(SyncState(0, ""), store.syncState(old))
+        // Only the old main goes. The signed-out records belong to an earlier sign-in step.
+        assertEquals(1, store.list(MainSpaces.collection, "plants").size)
+    }
+
+    @Test
+    fun aMoveCancelledAfterAFileWasCopiedFreesTheCopy() = exercise {
+        signedOutData()
+        val reading = CompletableDeferred<Unit>()
+        val resume = CompletableDeferred<Unit>()
+        files = object : MediaStore by media {
+            override suspend fun photo(space: RecordSpace, id: String, size: PhotoSize) = withContext(NonCancellable) {
+                reading.complete(Unit)
+                resume.await()
+                media.photo(space, id, size)
+            }
+        }
+        start()
+        reading.await()
+        assertArrayEquals(byteArrayOf(1), media.file(own, id(7)))
+        session.signOut()
+        resume.complete(Unit)
+        while (media.file(own, id(7)) != null) delay(10)
+        assertTrue(media.fileUploads(own, null, 10).isEmpty())
+        assertFalse(media.hasPhoto(own, id(7), PhotoSize.Full))
+        assertEquals(raw, store.list(MainSpaces.collection, "plants").single().json)
+        assertArrayEquals(byteArrayOf(1), media.file(MainSpaces.collection, id(7)))
         assertTrue(pushes.isEmpty())
     }
 

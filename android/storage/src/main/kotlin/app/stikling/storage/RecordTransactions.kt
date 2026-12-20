@@ -17,6 +17,12 @@ import kotlinx.serialization.json.Json
 
 private val directoryJson = Json { ignoreUnknownKeys = true }
 
+/** A row as stored. [read] fails with IllegalArgumentException or IllegalStateException when it can't be read. */
+internal class StoredRow(val kind: String, val id: String, val body: String) {
+    fun read(space: RecordSpace): RawRecord =
+        RawRecord.read(space, kind, body).also { check(it.key.id == id) { "A stored record does not match its key." } }
+}
+
 internal interface RecordReader {
 
     fun state(space: RecordSpace): SyncState?
@@ -25,7 +31,8 @@ internal interface RecordReader {
 
     fun many(space: RecordSpace, kind: String, ids: Collection<String>): List<RawRecord>
 
-    fun firstRecords(space: RecordSpace): List<RawRecord>
+    /** Up to 250 stored rows of the space after the given one, in key order, read or not. */
+    fun firstRows(space: RecordSpace, after: StoredRow?): List<StoredRow>
 
     fun find(key: RecordKey): RawRecord?
 
@@ -104,10 +111,14 @@ internal class RecordTransactions(
                 }
             }
 
-        override fun firstRecords(space: RecordSpace) =
-            queries.firstRecords(space.owner.storedKey, space.id) { kind, id, body ->
-                checked(RecordKey(space, kind, id), body)
-            }.executeAsList()
+        override fun firstRows(space: RecordSpace, after: StoredRow?): List<StoredRow> {
+            val owner = space.owner.storedKey
+            return if (after == null) {
+                queries.firstRecords(owner, space.id, ::StoredRow).executeAsList()
+            } else {
+                queries.firstRecordsAfter(owner, space.id, after.kind, after.id, ::StoredRow).executeAsList()
+            }
+        }
 
         override fun find(key: RecordKey): RawRecord? =
             queries.selectRaw(key.space.owner.storedKey, key.space.id, key.kind, key.id)

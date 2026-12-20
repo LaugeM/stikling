@@ -8,9 +8,9 @@ import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.ServerCopy
 import app.stikling.core.storage.SignInStore
+import app.stikling.core.storage.checkMove
 import app.stikling.core.storage.forSignIn
 import app.stikling.core.storage.hasMedia
-import app.stikling.core.storage.signedOutSource
 import app.stikling.core.storage.storedUpdatedAt
 import app.stikling.core.sync.CollectionDirectory
 import app.stikling.core.sync.SyncState
@@ -76,21 +76,28 @@ class MemoryRecordStore : SignInStore {
         changed
     }
 
-    override suspend fun moveSignedOut(target: RecordSpace, zone: TimeZone) = mutex.withLock {
-        val source = target.signedOutSource()
+    override suspend fun readableKeys(space: RecordSpace, kinds: Set<String>): List<RecordKey> = mutex.withLock {
+        records.keys.filter { it.space == space && it.kind in kinds }.sortedWith(compareBy({ it.kind }, { it.id }))
+    }
+
+    override suspend fun moveSignedOut(source: RecordSpace, target: RecordSpace, zone: TimeZone, discard: Boolean) = mutex.withLock {
+        checkMove(source, target)
         val next = records.toMutableMap()
         val changes = marks.toMutableMap()
         for ((key, record) in records) {
             if (key.space != source) continue
-            record.forSignIn(target, records[key.copy(space = target)], zone)?.let {
-                next[it.key] = it
-                changes[it.key] = newMark()
+            if (!discard) {
+                record.forSignIn(target, records[key.copy(space = target)], zone)?.let {
+                    next[it.key] = it
+                    changes[it.key] = newMark()
+                }
             }
             next.remove(key)
             if (key.hasMedia) changes[key] = newMark() else changes.remove(key)
         }
         records = next
         marks = changes
+        0
     }
 
     override suspend fun saveLocal(records: List<RawRecord>) = mutex.withLock {

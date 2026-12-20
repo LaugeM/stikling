@@ -60,6 +60,12 @@ SELECT kind, record_id, body FROM raw_record
 WHERE owner_key = ? AND space_id = ?
 ORDER BY kind, record_id LIMIT 250;
 
+firstRecordsAfter:
+SELECT kind, record_id, body FROM raw_record
+WHERE owner_key = :ownerKey AND space_id = :spaceId
+  AND (kind > :afterKind OR (kind = :afterKind AND record_id > :afterId))
+ORDER BY kind, record_id LIMIT 250;
+
 deleteRaw:
 DELETE FROM raw_record WHERE owner_key = ? AND space_id = ? AND kind = ? AND record_id = ?;
 

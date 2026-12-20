@@ -96,7 +96,7 @@ abstract class RecordStoreContract {
         store.saveFromServer(listOf(ServerCopy(unknown, null)))
         store.saveFromServer(listOf(remote, record(collection, extra = older)).map { ServerCopy(it, null) })
 
-        store.moveSignedOut(collection, TimeZone.UTC)
+        store.moveSignedOut(source, collection, TimeZone.UTC)
         val kinds = setOf("plants", "photos", "future")
         val moved = store.pending(collection, kinds, 10, null)
         assertEquals(setOf(local.json, unknown.json, photo.json), moved.map { it.record!!.json }.toSet())
@@ -107,14 +107,37 @@ abstract class RecordStoreContract {
         val cleanup = store.pending(source, kinds, 10, null).single()
         assertEquals(photo.key, cleanup.key)
         assertNull(cleanup.record)
-        store.moveSignedOut(collection, TimeZone.UTC)
+        store.moveSignedOut(source, collection, TimeZone.UTC)
         assertEquals(moved, store.pending(collection, kinds, 10, null))
         assertEquals(cleanup, store.pending(source, kinds, 10, null).single())
 
-        store.moveSignedOut(person, TimeZone.UTC)
+        store.moveSignedOut(MainSpaces.person, person, TimeZone.UTC)
         assertEquals(settings.json, store.pending(person, setOf("settings"), 1, null).single().record?.json)
         assertNull(store.find(settings.key))
-        assertFailsWith<IllegalArgumentException> { store.moveSignedOut(source, TimeZone.UTC) }
+        assertFailsWith<IllegalArgumentException> { store.moveSignedOut(source, source, TimeZone.UTC) }
+    }
+
+    @Test
+    fun aSyncedSpaceMovesIntoAnotherAndDiscardOnlyRemoves() = runTest {
+        val store = newStore()
+        val old = otherCollection
+        val sent = record(old)
+        val photo = record(old, "photos", id = secondId)
+        store.saveFromServer(listOf(ServerCopy(sent, null), ServerCopy(photo, null)))
+        store.saveLocal(listOf(record(old, id = secondId)))
+
+        assertEquals(listOf(photo.key), store.readableKeys(old, setOf("photos")))
+        assertEquals(0, store.moveSignedOut(old, collection, TimeZone.UTC))
+        assertEquals(setOf(firstId, secondId), store.pending(collection, setOf("plants", "photos"), 10, null).map { it.key.id }.toSet())
+        assertEquals(photo.key, store.pending(old, setOf("photos"), 10, null).single().key)
+        assertTrue(store.list(old, "plants").isEmpty())
+
+        val again = record(old, "plants", id = thirdId)
+        store.saveLocal(listOf(again))
+        assertEquals(0, store.moveSignedOut(old, collection, TimeZone.UTC, discard = true))
+        assertNull(store.find(again.key.copy(space = collection)))
+        assertTrue(store.list(old, "plants").isEmpty())
+        assertTrue(store.pending(old, setOf("plants"), 10, null).isEmpty())
     }
 
     @Test
