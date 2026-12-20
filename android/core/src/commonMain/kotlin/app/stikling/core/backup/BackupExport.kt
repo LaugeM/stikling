@@ -4,7 +4,6 @@ import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import kotlin.time.Instant
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 
 /** Reads every kind of record off the device into a backup. */
@@ -30,11 +29,6 @@ object BackupExport {
         for (list in BackupLists.all) {
             lists[list.property] = store.list(list.space(collection, person), list.kind.name).map { it.data }
         }
-        val other = linkedMapOf<String, JsonArray>()
-        for (kind in store.kinds(collection) - BackupLists.all.map { it.kind.name }.toSet()) {
-            require(kind !in setOf("version", "app", "exportedAt"))
-            other[kind] = JsonArray(store.list(collection, kind).map { it.data })
-        }
-        return BackupFile(exportedAt = exportedAt, lists = lists, unknown = other)
+        return BackupFile(exportedAt = exportedAt, lists = lists)
     }
 }

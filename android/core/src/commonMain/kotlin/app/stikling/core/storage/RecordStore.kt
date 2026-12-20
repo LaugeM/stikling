@@ -13,11 +13,14 @@ import kotlinx.serialization.json.JsonPrimitive
  * that depends on what is stored checks it again itself.
  */
 interface RecordStore {
-    /** All stored kinds, including ones this version has no screen for. */
-    suspend fun kinds(space: RecordSpace): Set<String> = error("Backup not supported")
+    /** The last batch committed for this collection. Only disk-backed media needs recovery. */
+    suspend fun committedRestore(space: RecordSpace): String? = null
 
     /** Commit both spaces and their change marks together. Abort if any input changed during restore. */
-    suspend fun saveRestore(records: List<RawRecord>, originals: Map<RecordKey, RawRecord?>, checkActive: () -> Unit) {
+    suspend fun saveRestore(
+        records: List<RawRecord>, originals: Map<RecordKey, RawRecord?>,
+        batch: RestoreBatch? = null, checkActive: () -> Unit,
+    ) {
         error("Restore not supported")
     }
 
@@ -62,6 +65,9 @@ interface RecordStore {
     suspend fun directory(personId: String): CollectionDirectory?
     suspend fun saveDirectory(directory: CollectionDirectory)
 }
+
+/** Links a staged media directory to the transaction that installs its records. */
+data class RestoreBatch(val space: RecordSpace, val id: String)
 
 data class ServerCopy(val record: RawRecord, val expectedUpdatedAt: String?)
 

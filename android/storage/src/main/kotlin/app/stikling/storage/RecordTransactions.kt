@@ -5,6 +5,7 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
+import app.stikling.core.storage.RestoreBatch
 import app.stikling.core.sync.CollectionDirectory
 import app.stikling.core.sync.SyncState
 import app.stikling.storage.db.RecordDatabase
@@ -19,7 +20,7 @@ private val directoryJson = Json { ignoreUnknownKeys = true }
 
 internal interface RecordReader {
 
-    fun kinds(space: RecordSpace): Set<String>
+    fun restoreId(space: RecordSpace): String?
 
     fun state(space: RecordSpace): SyncState?
 
@@ -40,6 +41,8 @@ internal interface RecordWriter : RecordReader {
 
     /** Replace one raw snapshot without stamping it or filtering its data. */
     fun put(record: RawRecord)
+
+    fun putRestore(batch: RestoreBatch)
 
     fun putState(space: RecordSpace, state: SyncState)
 
@@ -83,8 +86,9 @@ internal class RecordTransactions(
 
         protected val queries = database.rawRecordsQueries
 
-        override fun kinds(space: RecordSpace) =
-            queries.selectKinds(space.owner.storedKey, space.id).executeAsList().toSet()
+        // A separate owner key keeps the local restore receipt out of person and collection cursors.
+        override fun restoreId(space: RecordSpace) =
+            queries.selectState("restore", space.id) { _, id -> id }.executeAsOneOrNull()
 
         override fun state(space: RecordSpace) =
             queries.selectState(space.owner.storedKey, space.id, ::SyncState).executeAsOneOrNull()
@@ -145,6 +149,10 @@ internal class RecordTransactions(
     }
 
     private class Writer(database: RecordDatabase) : Reader(database), RecordWriter {
+
+        override fun putRestore(batch: RestoreBatch) {
+            queries.putState("restore", batch.space.id, 0, batch.id)
+        }
 
         override fun putState(space: RecordSpace, state: SyncState) {
             queries.putState(space.owner.storedKey, space.id, state.cursor, state.kinds)

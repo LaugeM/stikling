@@ -28,6 +28,8 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 
+class IncompleteBackup : Exception()
+
 /**
  * What a restore did. [photos] and [files] count the images and attached files put back because
  * they were missing here.
@@ -69,8 +71,42 @@ object BackupZipReader {
         zone: TimeZone,
     ) = restore(listOf(zip), store, media, collection, person, now, zone)
 
+    // The web writes the part number and count in the filename only. A provider may add
+    // a duplicate suffix such as " (1)" or return a temporary name after a failed export.
+    private val marker = Regex("""-part-([0-9]+)-of-([0-9]+)""", RegexOption.IGNORE_CASE)
+
+    fun checkPartNames(names: List<String>) {
+        val marks = names.mapNotNull { marker.find(it) }
+        if (marks.isEmpty()) return
+        val numbers = mutableSetOf<Int>()
+        if (marks.size != names.size) throw IncompleteBackup()
+        for (match in marks) {
+            val part = match.groupValues[1].toIntOrNull() ?: throw IncompleteBackup()
+            val count = match.groupValues[2].toIntOrNull()
+            if (count != names.size || part !in 1..names.size || !numbers.add(part)) throw IncompleteBackup()
+        }
+    }
+
+    /** The picker can lose the original names. Check that the selected ZIPs cover the media too. */
+    fun readSelection(parts: List<File>, zone: TimeZone): BackupFile {
+        val data = read(parts, zone)
+        val photos = liveNewest(data, BackupLists.photos, zone).toMutableSet()
+        val files = liveNewest(data, BackupLists.files, zone).toMutableSet()
+        for (part in parts) {
+            open(part).use { zip ->
+                photos.removeAll { id ->
+                    photoFormats.any { zip.getEntry(photoEntry(id, false, it)) != null }
+                }
+                files.removeAll { id -> fileFormats.any { zip.getEntry(fileEntry(id, it)) != null } }
+            }
+        }
+        if (photos.isNotEmpty() || files.isNotEmpty()) throw IncompleteBackup()
+        return data
+    }
+
     /** Read the selected parts before showing the confirmation. Never mix two backups. */
     fun read(parts: List<File>, zone: TimeZone): BackupFile {
+        checkPartNames(parts.map { it.name })
         val first = read(parts.first(), zone)
         for (part in parts.drop(1)) {
             val other = read(part, zone)
@@ -97,7 +133,7 @@ object BackupZipReader {
         val fileIds = liveNewest(file, BackupLists.files, zone)
         return media.withSpaceLock(collection) {
             val plan = BackupRestore.plan(store, file, collection, person, now, zone)
-            media.duringRestore(collection) {
+            media.duringRestore(collection) { batch ->
                 var photos = 0
                 var files = 0
                 for (part in parts) {
@@ -119,7 +155,7 @@ object BackupZipReader {
                 val caller = currentCoroutineContext()
                 caller.ensureActive()
                 withContext(NonCancellable) {
-                    plan.commit(store) {
+                    plan.commit(store, batch) {
                         caller.ensureActive()
                         checkActive()
                     }

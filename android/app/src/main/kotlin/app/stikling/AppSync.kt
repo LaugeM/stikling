@@ -14,19 +14,16 @@ import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.HttpSyncServer
 import app.stikling.core.sync.MediaSync
 import app.stikling.core.sync.Membership
+import app.stikling.core.sync.PhotoSize
 import app.stikling.core.sync.SyncEngine
 import app.stikling.core.sync.SyncKinds
 import app.stikling.core.sync.SyncRun
 import app.stikling.core.sync.SyncServer
 import app.stikling.core.sync.settingsReady
-import app.stikling.core.sync.PhotoSize
 import app.stikling.storage.backup.BackupZipReader
 import app.stikling.storage.backup.BackupZipWriter
 import java.io.File
 import kotlin.time.Clock
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.datetime.toLocalDateTime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -38,7 +35,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 
 // Even two members of the same collection have independent edits, cursors and upload lists.
 internal fun collectionSpace(personId: String, id: String) = RecordSpace(RecordOwner.Collection, "${personId}_$id")
@@ -51,10 +51,13 @@ internal data class ActiveRecords(
 ) {
     val person = personId?.let { RecordSpace(RecordOwner.Person, it) } ?: MainSpaces.person
     val space = if (collectionId == null) MainSpaces.collection else collectionSpace(checkNotNull(personId), collectionId)
-    // Looked over can also change a put-off, which a helper can't write.
     val canEdit = login == null || role == CollectionRole.Editor
+    // Looked over can also change a put-off, which a helper can't write.
     val canRound = canEdit
 }
+
+internal class RestoreNeedsConnection(cause: Exception) : Exception(cause)
+internal class RestoreAccessDenied : Exception()
 
 internal class SettingsUnavailableException(cause: Exception) : Exception(cause)
 
@@ -298,6 +301,22 @@ internal class AppSync(
             check(active.canEdit && active == state.value.active)
         }
         checkAccess()
+        active.login?.let { expected ->
+            // The cached directory is enough for reading offline. Restoring needs current edit rights.
+            val me = try {
+                api(expected).getMe()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                throw RestoreNeedsConnection(e)
+            }
+            checkAccess()
+            val member = me.collections.singleOrNull { it.id == active.collectionId && !it.gone }
+            if (me.personId != active.personId || member?.role != CollectionRole.Editor) {
+                refresh()
+                throw RestoreAccessDenied()
+            }
+        }
         val result = BackupZipReader.restore(
             parts, open(), media(), active.space, active.person, Clock.System.now(),
             TimeZone.currentSystemDefault(), ::checkAccess,

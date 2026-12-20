@@ -12,8 +12,20 @@ import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordOwner as SpaceOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.RestoreBatch
 import app.stikling.core.storage.ServerCopy
 import app.stikling.core.storage.storedUpdatedAt
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.nanoseconds
+import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
@@ -31,17 +43,6 @@ import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
-import kotlin.test.assertNotEquals
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.days
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.nanoseconds
-import kotlin.time.Instant
 
 private const val person = "abcdef00-1234-4567-89ab-000000000002"
 private val home = RecordSpace(SpaceOwner.Collection, "home")
@@ -72,7 +73,8 @@ private class Device : RecordStore {
         find(key)?.edit(edits)?.also { saveLocal(listOf(it)) }
 
     override suspend fun saveRestore(
-        records: List<RawRecord>, originals: Map<RecordKey, RawRecord?>, checkActive: () -> Unit,
+        records: List<RawRecord>, originals: Map<RecordKey, RawRecord?>,
+        batch: RestoreBatch?, checkActive: () -> Unit,
     ) {
         checkActive()
         saveLocal(records)

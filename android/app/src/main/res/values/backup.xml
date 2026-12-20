@@ -29,4 +29,9 @@
     <string name="backup_missing">Some photos or files were unavailable. No backup was saved. Check your connection and try again.</string>
     <string name="backup_restore_failed">Couldn\'t restore that backup. Nothing was changed.</string>
     <string name="backup_newer">This backup was made with a newer version of Stikling. Update the app and try again.</string>
+    <string name="backup_connection">Connect to the internet to check that you can still edit this collection before restoring.</string>
+    <string name="backup_denied">You need permission to edit this collection to restore a backup.</string>
+    <string name="backup_recover">Records restored. Reopen Stikling to finish saving photos and files.</string>
+    <string name="backup_incomplete">Some parts of the backup are missing. Select all the ZIP files from the same backup.</string>
+    <string name="backup_thumbnails">Backup saved with full-size photos. Some thumbnails are missing, so the last backup date is unchanged.</string>
 </resources>

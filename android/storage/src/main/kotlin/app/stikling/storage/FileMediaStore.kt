@@ -6,6 +6,8 @@ import app.stikling.core.media.SpaceLocks
 import app.stikling.core.media.checkMediaKey
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
+import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.RestoreBatch
 import app.stikling.core.sync.PhotoSize
 import java.io.IOException
 import java.nio.ByteBuffer
@@ -26,6 +28,8 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+
+class RestoreCleanupException(cause: IOException) : IOException(cause)
 
 /**
  * A [MediaStore] kept as files under [root], which the app puts in its private files directory.
@@ -50,45 +54,98 @@ class FileMediaStore(
     private var tmpCleared = false
     private val spaceLocks = SpaceLocks()
 
-    // Only copy paths the restore actually changes. Full images already on disk stay where they are.
-    private val restoring = mutableMapOf<Path, MutableMap<Path, Path?>>()
+    // Staged files live beside the collection, outside tmp. The database receipt determines
+    // whether a fresh process installs them or discards them before allowing sync to run.
+    private val restoring = mutableMapOf<Path, Path>()
+    private val committed = mutableMapOf<Path, Path>()
 
-    override suspend fun <T> duringRestore(space: RecordSpace, block: suspend () -> T): T {
-        val dir = directory(space)
-        val before = linkedMapOf<Path, Path?>()
-        try {
-            locked {
-                prepareTmp()
-                restoring[dir] = before
-            }
-            return block()
-        } catch (failure: Throwable) {
-            withContext(NonCancellable) {
-                locked {
-                    for ((path, copy) in before.entries.reversed()) {
-                        if (copy == null) Files.deleteIfExists(path)
-                        else Files.move(copy, path, ATOMIC_MOVE, REPLACE_EXISTING)
-                    }
-                }
-            }
-            throw failure
-        } finally {
-            withContext(NonCancellable) {
-                locked {
-                    restoring.remove(dir)
-                    for (copy in before.values.filterNotNull()) {
-                        // A leftover in tmp is cleared on the next start.
-                        try { Files.deleteIfExists(copy) } catch (_: IOException) { }
+    suspend fun recoverRestores(store: RecordStore) {
+        for (id in withContext(dispatcher) { names(root) }) {
+            if (id == "tmp" || !DIRECTORY_NAME.matches(id)) continue
+            val space = RecordSpace(RecordOwner.Collection, id)
+            val dir = directory(space)
+            withSpaceLock(space) {
+                val batches = dir.resolve(RESTORE)
+                val ids = locked { names(batches) }
+                if (ids.isNotEmpty()) {
+                    val receipt = store.committedRestore(space)
+                    locked {
+                        for (batch in ids) {
+                            val staged = batches.resolve(batch)
+                            if (batch == receipt) install(dir, staged) else deleteTree(staged)
+                        }
                     }
                 }
             }
         }
     }
 
-    private fun rememberOriginal(path: Path) {
-        val before = restoring[path.parent.parent] ?: return
-        if (path in before) return
-        before[path] = if (Files.notExists(path)) null else Files.copy(path, tmp.resolve(UUID.randomUUID().toString()))
+    override suspend fun <T> duringRestore(space: RecordSpace, block: suspend (RestoreBatch?) -> T): T {
+        val dir = directory(space)
+        val batch = RestoreBatch(space, UUID.randomUUID().toString())
+        val staged = dir.resolve(RESTORE).resolve(batch.id)
+        var saved = false
+        try {
+            locked { restoring[dir] = staged }
+            return block(batch).also { saved = true }
+        } finally {
+            withContext(NonCancellable) {
+                mutex.withLock {
+                    withContext(dispatcher) {
+                        restoring.remove(dir)
+                        if (saved) {
+                            committed[dir] = staged
+                            finishCommitted()
+                        } else {
+                            deleteTree(staged)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Retry an interrupted install before another write can touch the same targets.
+    private fun finishCommitted() {
+        val remaining = committed.iterator()
+        while (remaining.hasNext()) {
+            val (dir, staged) = remaining.next()
+            try {
+                install(dir, staged)
+            } catch (e: IOException) {
+                throw RestoreCleanupException(e)
+            }
+            remaining.remove()
+        }
+    }
+
+    // Moving consumes each staged file. Repeating the remaining moves and deletes is safe.
+    private fun install(dir: Path, staged: Path) {
+        for (group in listOf(PHOTO_UPLOADS, FILE_UPLOADS, PHOTOS, FILES)) {
+            val source = staged.resolve(group)
+            for (name in names(source)) {
+                val target = dir.resolve(group).resolve(name)
+                Files.move(source.resolve(name), target, ATOMIC_MOVE, REPLACE_EXISTING)
+            }
+        }
+        for (id in names(staged.resolve(DELETED))) {
+            Files.deleteIfExists(dir.file(id))
+            Files.deleteIfExists(dir.fileUpload(id))
+        }
+        deleteTree(staged)
+    }
+
+    override suspend fun photoBytes(space: RecordSpace, id: String, size: PhotoSize) =
+        length(directory(space, id).photo(id, size))
+
+    override suspend fun fileBytes(space: RecordSpace, id: String) = length(directory(space, id).file(id))
+
+    private suspend fun length(path: Path): Long? = withContext(dispatcher) {
+        try {
+            Files.size(path)
+        } catch (_: NoSuchFileException) {
+            null
+        }
     }
 
     override suspend fun photo(space: RecordSpace, id: String, size: PhotoSize): ByteArray? {
@@ -187,10 +244,13 @@ class FileMediaStore(
     override suspend fun removeFile(space: RecordSpace, id: String) {
         val directory = directory(space, id)
         locked {
-            rememberOriginal(directory.file(id))
-            rememberOriginal(directory.fileUpload(id))
-            Files.deleteIfExists(directory.file(id))
-            Files.deleteIfExists(directory.fileUpload(id))
+            val staged = restoring[directory]
+            if (staged != null) {
+                write(staged.resolve(DELETED).resolve(id), byteArrayOf())
+            } else {
+                Files.deleteIfExists(directory.file(id))
+                Files.deleteIfExists(directory.fileUpload(id))
+            }
         }
     }
 
@@ -255,7 +315,12 @@ class FileMediaStore(
 
     private fun Path.fileUpload(id: String): Path = resolve(FILE_UPLOADS).resolve(id)
 
-    private suspend fun <T> locked(block: () -> T): T = mutex.withLock { withContext(dispatcher) { block() } }
+    private suspend fun <T> locked(block: () -> T): T = mutex.withLock {
+        withContext(dispatcher) {
+            finishCommitted()
+            block()
+        }
+    }
 
     private fun read(path: Path): ByteArray? = try {
         Files.readAllBytes(path)
@@ -273,10 +338,13 @@ class FileMediaStore(
     }
 
     /** Writes to a new file in `tmp`, then moves it over the target. Only called under the lock. */
-    private fun write(target: Path, bytes: ByteArray) {
+    private fun write(path: Path, bytes: ByteArray) {
         prepareTmp()
-        rememberOriginal(target)
-        Files.createDirectories(target.parent)
+        // Create the destination directory now, so the commit only needs atomic moves.
+        Files.createDirectories(path.parent)
+        val staged = restoring[path.parent.parent]
+        val target = staged?.resolve(path.parent.fileName)?.resolve(path.fileName) ?: path
+        if (staged != null) Files.createDirectories(target.parent)
         val temporary = tmp.resolve(UUID.randomUUID().toString())
         try {
             FileChannel.open(temporary, CREATE_NEW, WRITE).use { channel ->
@@ -355,6 +423,8 @@ class FileMediaStore(
     }
 
     private companion object {
+        const val RESTORE = "restore"
+        const val DELETED = "deleted-files"
         const val PHOTOS = "photos"
         const val FILES = "files"
         const val PHOTO_UPLOADS = "photo-uploads"
