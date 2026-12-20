@@ -542,14 +542,36 @@ export async function getSettingsBase() {
     return base ? { personId: base.personId, data: base.data } : null;
 }
 
-export async function saveSettings(personId, serverCopy, { data, replaces }) {
+// Notes that a person's server copy is empty, or what it is, without touching the record. A device
+// without a base has never synced settings on this version of the app.
+export async function saveSettingsBase(personId, serverCopy) {
+    await run("syncState", "readwrite", store => store.put({ id: "settings/base", personId, data: serverCopy }));
+}
+
+// Who a settings edit that was waiting at sign-out belongs to. The mark says which edit: a later edit
+// has a new mark and belongs to whoever is signed in then.
+export async function getSettingsEditOwner() {
+    const owner = await run("syncState", "readonly", store => store.get("settings/owner"));
+    return owner ? { personId: owner.personId, mark: owner.mark } : null;
+}
+
+export async function saveSettingsEditOwner(personId, mark) {
+    await run("syncState", "readwrite", store => store.put({ id: "settings/owner", personId, mark }));
+}
+
+// Saves the record and its base together, if the record is still as it was read. The edit comes off
+// the change list unless keepEdit says it still has to be sent.
+export async function saveSettings(personId, serverCopy, { data, replaces }, keepEdit = false) {
     await transact(["settings", "syncState", "changes"], "readwrite", tx => {
         const settings = tx.objectStore("settings");
         const request = settings.get(data.id);
         request.onsuccess = () => {
             if ((request.result?.updatedAt ?? null) !== replaces) return;
             settings.put(data);
-            tx.objectStore("syncState").put({ id: "settings/base", personId, data: serverCopy });
+            const state = tx.objectStore("syncState");
+            state.put({ id: "settings/base", personId, data: serverCopy });
+            if (keepEdit) return;
+            state.delete("settings/owner");
             tx.objectStore("changes").delete(`settings/${data.id}`);
         };
     });

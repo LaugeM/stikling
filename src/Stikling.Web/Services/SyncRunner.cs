@@ -44,6 +44,12 @@ public sealed class SyncRunner(
     /// <summary>How long to wait after a change, so a few changes in a row go in one sync.</summary>
     private static readonly TimeSpan AfterChange = TimeSpan.FromSeconds(2);
 
+    /// <summary>How long signing out waits to send a settings edit that is still waiting.</summary>
+    private static readonly TimeSpan SignOutSettingsWait = TimeSpan.FromSeconds(5);
+
+    // Who is signed in, once the server has said. A settings edit still waiting at sign-out is theirs
+    private Guid? signedInPerson;
+
     private DotNetObjectReference<SyncRunner>? self;
     private bool started;
     private bool signedIn;
@@ -400,6 +406,7 @@ public sealed class SyncRunner(
     {
         signedIn = false;
         await HaltAsync();
+        await SendWaitingSettingsAsync();
 
         try
         {
@@ -418,6 +425,32 @@ public sealed class SyncRunner(
 
         await ForgetAsync();
         await LeaveSharedAsync(keepData);
+    }
+
+    /// <summary>
+    /// Tries once to send a settings edit that is still waiting, before the session ends, so it reaches the
+    /// person's own account. Whatever goes wrong, signing out carries on: the edit is then kept for them, see
+    /// <see cref="ForgetAsync"/>.
+    /// </summary>
+    private async Task SendWaitingSettingsAsync()
+    {
+        try
+        {
+            await SendSettingsAsync().WaitAsync(SignOutSettingsWait);
+        }
+        catch (Exception e)
+        {
+            logger.LogWarning(e, "Sending the waiting settings before signing out failed");
+        }
+
+        async Task SendSettingsAsync()
+        {
+            if (await store.GetPendingAsync([SyncKinds.Settings], 1) is not [{ Data: not null }])
+                return;
+
+            var me = await api.GetMeAsync();
+            await new SyncService(store, api, time).SyncSettingsOnlyAsync(me.PersonId);
+        }
     }
 
     /// <summary>
@@ -548,6 +581,7 @@ public sealed class SyncRunner(
             }
 
             var me = await api.GetMeAsync();
+            signedInPerson = me.PersonId;
             if (me.Collections.Count == 0)
                 return;
 
@@ -761,6 +795,17 @@ public sealed class SyncRunner(
 
     private async Task ForgetAsync()
     {
+        // A settings edit still waiting stays with the person it was made by, not whoever signs in next
+        try
+        {
+            await new SyncService(store, api, time).NoteSettingsEditOwnerAsync(signedInPerson);
+        }
+        catch (JSException e)
+        {
+            logger.LogWarning(e, "Noting whose settings edit is waiting failed");
+        }
+
+        signedInPerson = null;
         await store.ForgetStateAsync();
         await files.SetAsync(await files.KeyForOpenAsync(LastSyncKey, collections.OpenId), null);
         LastSynced = null;

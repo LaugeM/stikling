@@ -235,8 +235,11 @@ public class PeopleSyncTests
     private sealed class ChangesAfterReading(FakeSyncStore inner, Plant plant) : ISyncStore
     {
         public Task<SettingsBase?> GetSettingsBaseAsync() => inner.GetSettingsBaseAsync();
-        public Task SaveSettingsAsync(Guid personId, JsonElement? serverCopy, ServerCopy localCopy) =>
-            inner.SaveSettingsAsync(personId, serverCopy, localCopy);
+        public Task SaveSettingsBaseAsync(Guid personId, JsonElement? serverCopy) => inner.SaveSettingsBaseAsync(personId, serverCopy);
+        public Task<SettingsEditOwner?> GetSettingsEditOwnerAsync() => inner.GetSettingsEditOwnerAsync();
+        public Task SaveSettingsEditOwnerAsync(Guid personId, string mark) => inner.SaveSettingsEditOwnerAsync(personId, mark);
+        public Task SaveSettingsAsync(Guid personId, JsonElement? serverCopy, ServerCopy localCopy, bool keepEdit = false) =>
+            inner.SaveSettingsAsync(personId, serverCopy, localCopy, keepEdit);
         public Task<SyncState?> GetStateAsync() => inner.GetStateAsync();
         public Task SaveStateAsync(SyncState state) => inner.SaveStateAsync(state);
         public Task<IReadOnlyList<PendingRecord>> GetPendingAsync(IReadOnlyCollection<string> kinds, int max, string? after = null) => inner.GetPendingAsync(kinds, max, after);
