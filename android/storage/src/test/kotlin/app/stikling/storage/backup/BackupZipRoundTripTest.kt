@@ -100,9 +100,9 @@ class BackupZipRoundTripTest : TempFolders() {
         val device = Device()
         restore(File(into, export(source, into).fileNames.single()), device)
         val saved = export(device, into)
-        assertTrue(saved.hasOriginals)
+        assertEquals(0, saved.missingPhotos)
         assertFalse(saved.complete)
-        assertEquals(1, saved.missingThumbnailsOnly)
+        assertEquals(1, saved.missingThumbnails)
         assertContentEquals(jpeg("original"), entryBytes(File(into, saved.fileNames.single()), "photos/${uuid(2)}.jpg"))
     }
 
@@ -122,10 +122,67 @@ class BackupZipRoundTripTest : TempFolders() {
         val parts = result.fileNames.map { File(into, it) }
         assertEquals(3, parts.size)
         assertTrue(parts.all { it.length() <= limit })
-        BackupZipReader.readSelection(parts, zone)
+        BackupZipReader.read(parts, zone)
         val target = Device()
         BackupZipReader.restore(parts, target.store, target.media, collection, person, restoredAt, zone)
         for (number in 2..4) assertSameImages(source.media, target.media, uuid(number))
+    }
+
+    @Test
+    fun aWebSmallBackupWithThumbnailsOnlyRestoresItsRecords() = runTest {
+        val source = Device()
+        source.plant(1)
+        source.photo(2, plant = 1)
+        source.images(2)
+        source.file(3, plant = 1)
+        source.media.putFile(collection, uuid(3), pdf("attached"))
+        val into = folder()
+        val whole = File(into, export(source, into).fileNames.single())
+        // The web names a thumbnails-only backup with "-small" and writes no full-size photos or files.
+        val small = File(into, "stikling-backup-small-2026-12-01.zip")
+        writeZip(small, listOf(
+            "data.json" to entryBytes(whole, "data.json"),
+            "photos/${uuid(2)}-small.webp" to entryBytes(whole, "photos/${uuid(2)}-small.webp"),
+        ))
+
+        BackupZipReader.read(listOf(small), zone)
+        val device = Device()
+        val result = restore(small, device)
+
+        assertSameRecords(source.store, device.store)
+        assertEquals(0, result.photos)
+        assertEquals(0, result.files)
+        assertNull(device.media.photo(collection, uuid(2), PhotoSize.Full))
+        assertNull(device.media.file(collection, uuid(3)))
+    }
+
+    @Test
+    fun aBackupMissingAFullSizePhotoAndAFileStillRestoresWhatItHolds() = runTest {
+        val source = Device()
+        source.plant(1)
+        source.photo(2, plant = 1)
+        source.photo(3, plant = 1)
+        source.images(3)
+        source.file(4, plant = 1)
+        source.file(5, plant = 1)
+        source.media.putFile(collection, uuid(5), pdf("kept"))
+        val into = folder()
+        val made = export(source, into)
+        assertEquals(1, made.missingPhotos)
+        assertEquals(1, made.missingFiles)
+        val zip = File(into, made.fileNames.single())
+
+        BackupZipReader.read(listOf(zip), zone)
+        val device = Device()
+        val result = restore(zip, device)
+
+        assertSameRecords(source.store, device.store)
+        assertEquals(1, result.photos)
+        assertEquals(1, result.files)
+        assertSameImages(source.media, device.media, uuid(3))
+        assertContentEquals(pdf("kept"), device.media.file(collection, uuid(5)))
+        assertNull(device.media.photo(collection, uuid(2), PhotoSize.Full))
+        assertNull(device.media.file(collection, uuid(4)))
     }
 
     @Test
@@ -158,11 +215,9 @@ class BackupZipRoundTripTest : TempFolders() {
         val incomplete = Device()
         assertFailsWith<IncompleteBackup> { restore(parts.first(), incomplete) }
         assertEquals(emptyList(), incomplete.store.list(collection, "plants"))
-        assertFailsWith<IncompleteBackup> { BackupZipReader.readSelection(parts.drop(1), zone) }
-        assertFailsWith<IncompleteBackup> { BackupZipReader.readSelection(parts.map { parts.first() }, zone) }
-        val renamed = parts.first().copyTo(File(into, "renamed.zip"))
-        assertFailsWith<IncompleteBackup> { BackupZipReader.readSelection(listOf(renamed), zone) }
-        BackupZipReader.readSelection(parts, zone)
+        assertFailsWith<IncompleteBackup> { BackupZipReader.read(parts.drop(1), zone) }
+        assertFailsWith<IncompleteBackup> { BackupZipReader.read(parts.map { parts.first() }, zone) }
+        BackupZipReader.read(parts, zone)
         BackupZipReader.checkPartNames(parts.map { it.name.replace(".zip", " (1).zip") })
         assertFailsWith<IncompleteBackup> { BackupZipReader.checkPartNames(listOf(parts.first().name + ".partial")) }
         assertSameRecords(source.store, destination.store)

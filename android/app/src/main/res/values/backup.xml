@@ -26,7 +26,6 @@
     <string name="backup_saving">Saving the backup…</string>
     <string name="backup_saved">Backup saved.</string>
     <string name="backup_restored">Backup restored.</string>
-    <string name="backup_missing">Some photos or files were unavailable. No backup was saved. Check your connection and try again.</string>
     <string name="backup_restore_failed">Couldn\'t restore that backup. Nothing was changed.</string>
     <string name="backup_newer">This backup was made with a newer version of Stikling. Update the app and try again.</string>
     <string name="backup_connection">Connect to the internet to check that you can still edit this collection before restoring.</string>
@@ -34,4 +33,14 @@
     <string name="backup_recover">Records restored. Reopen Stikling to finish saving photos and files.</string>
     <string name="backup_incomplete">Some parts of the backup are missing. Select all the ZIP files from the same backup.</string>
     <string name="backup_thumbnails">Backup saved with full-size photos. Some thumbnails are missing, so the last backup date is unchanged.</string>
+    <string name="backup_partial">Backup saved, but it isn\'t complete, so the last backup date is unchanged.</string>
+    <string name="backup_unfinished">An earlier restore still has photos and files to save. Reopen Stikling and try again. Nothing from this backup was restored.</string>
+    <plurals name="backup_photos_left_out">
+        <item quantity="one">%d photo couldn\'t be found on this device, so it isn\'t in the backup.</item>
+        <item quantity="other">%d photos couldn\'t be found on this device, so they aren\'t in the backup.</item>
+    </plurals>
+    <plurals name="backup_files_left_out">
+        <item quantity="one">%d file couldn\'t be found on this device, so it isn\'t in the backup.</item>
+        <item quantity="other">%d files couldn\'t be found on this device, so they aren\'t in the backup.</item>
+    </plurals>
 </resources>

@@ -32,7 +32,7 @@ class BackupZipWebTest : TempFolders() {
 
     @Test
     fun readsWhatTheWebWrote() {
-        val file = BackupZipReader.readSelection(listOf(webZip), zone)
+        val file = BackupZipReader.read(listOf(webZip), zone)
 
         assertEquals(expectedData, Json.parseToJsonElement(file.json()))
         val plant = (Json.parseToJsonElement(file.json()).jsonObject.getValue("plants") as JsonArray).first().jsonObject

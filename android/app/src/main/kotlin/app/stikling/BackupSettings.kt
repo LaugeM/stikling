@@ -27,6 +27,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -117,7 +118,7 @@ internal fun BackupSettings(app: StiklingApplication, active: ActiveRecords, nam
         Text(lastBackup(app.backupDays.read(active.space)), color = MaterialTheme.colorScheme.onSurfaceVariant)
         when (val current = state) {
             is BackupState.Idle -> {
-                current.message?.let { Status(it) }
+                current.outcome?.let { Outcome(it) }
                 Button(onClick = model::make, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.backup_make))
                 }
@@ -144,6 +145,19 @@ internal fun BackupSettings(app: StiklingApplication, active: ActiveRecords, nam
                 LinearProgressIndicator(Modifier.fillMaxWidth())
                 TextButton(onClick = model::cancel) { Text(stringResource(R.string.cancel)) }
             }
+        }
+    }
+}
+
+@Composable
+internal fun Outcome(outcome: BackupOutcome) {
+    Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(outcome.message))
+        if (outcome.photos > 0) {
+            Text(pluralStringResource(R.plurals.backup_photos_left_out, outcome.photos, outcome.photos))
+        }
+        if (outcome.files > 0) {
+            Text(pluralStringResource(R.plurals.backup_files_left_out, outcome.files, outcome.files))
         }
     }
 }

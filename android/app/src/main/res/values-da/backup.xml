@@ -26,7 +26,6 @@
     <string name="backup_saving">Gemmer sikkerhedskopien…</string>
     <string name="backup_saved">Sikkerhedskopien er gemt.</string>
     <string name="backup_restored">Sikkerhedskopien er gendannet.</string>
-    <string name="backup_missing">Nogle billeder eller filer manglede. Sikkerhedskopien blev ikke gemt. Tjek din forbindelse, og prøv igen.</string>
     <string name="backup_restore_failed">Sikkerhedskopien kunne ikke gendannes. Intet blev ændret.</string>
     <string name="backup_newer">Sikkerhedskopien er lavet med en nyere version af Stikling. Opdater appen, og prøv igen.</string>
     <string name="backup_connection">Opret forbindelse til internettet så Stikling kan tjekke om du stadig må redigere samlingen, før du gendanner den.</string>
@@ -34,4 +33,14 @@
     <string name="backup_recover">Samlingen er gendannet. Åbn Stikling igen for at gemme de sidste billeder og filer.</string>
     <string name="backup_incomplete">Der mangler dele af sikkerhedskopien. Vælg alle ZIP-filerne fra samme sikkerhedskopi.</string>
     <string name="backup_thumbnails">Sikkerhedskopien er gemt med billeder i fuld størrelse. Nogle små billeder mangler, så datoen for sidste sikkerhedskopi er uændret.</string>
+    <string name="backup_partial">Sikkerhedskopien er gemt, men den er ikke komplet, så datoen for sidste sikkerhedskopi er uændret.</string>
+    <string name="backup_unfinished">En tidligere gendannelse mangler stadig at gemme billeder og filer. Åbn Stikling igen, og prøv igen. Intet fra denne sikkerhedskopi blev gendannet.</string>
+    <plurals name="backup_photos_left_out">
+        <item quantity="one">%d billede blev ikke fundet på denne enhed, så det kommer ikke med i sikkerhedskopien.</item>
+        <item quantity="other">%d billeder blev ikke fundet på denne enhed, så de kommer ikke med i sikkerhedskopien.</item>
+    </plurals>
+    <plurals name="backup_files_left_out">
+        <item quantity="one">%d fil blev ikke fundet på denne enhed, så den kommer ikke med i sikkerhedskopien.</item>
+        <item quantity="other">%d filer blev ikke fundet på denne enhed, så de kommer ikke med i sikkerhedskopien.</item>
+    </plurals>
 </resources>

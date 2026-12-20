@@ -73,6 +73,8 @@ object BackupZipReader {
 
     // The web writes the part number and count in the filename only. A provider may add
     // a duplicate suffix such as " (1)" or return a temporary name after a failed export.
+    // Only these marks say parts are missing. A backup can lack full-size photos or files on purpose,
+    // like the web's small backup with thumbnails only, so an absent entry never makes it incomplete.
     private val marker = Regex("""-part-([0-9]+)-of-([0-9]+)""", RegexOption.IGNORE_CASE)
 
     fun checkPartNames(names: List<String>) {
@@ -85,23 +87,6 @@ object BackupZipReader {
             val count = match.groupValues[2].toIntOrNull()
             if (count != names.size || part !in 1..names.size || !numbers.add(part)) throw IncompleteBackup()
         }
-    }
-
-    /** The picker can lose the original names. Check that the selected ZIPs cover the media too. */
-    fun readSelection(parts: List<File>, zone: TimeZone): BackupFile {
-        val data = read(parts, zone)
-        val photos = liveNewest(data, BackupLists.photos, zone).toMutableSet()
-        val files = liveNewest(data, BackupLists.files, zone).toMutableSet()
-        for (part in parts) {
-            open(part).use { zip ->
-                photos.removeAll { id ->
-                    photoFormats.any { zip.getEntry(photoEntry(id, false, it)) != null }
-                }
-                files.removeAll { id -> fileFormats.any { zip.getEntry(fileEntry(id, it)) != null } }
-            }
-        }
-        if (photos.isNotEmpty() || files.isNotEmpty()) throw IncompleteBackup()
-        return data
     }
 
     /** Read the selected parts before showing the confirmation. Never mix two backups. */

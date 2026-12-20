@@ -12,7 +12,9 @@ import app.stikling.core.backup.BackupList
 import app.stikling.core.backup.BackupLists
 import app.stikling.core.backup.BackupTooNewException
 import app.stikling.core.storage.RecordSpace
+import app.stikling.storage.EarlierRestoreUnfinishedException
 import app.stikling.storage.RestoreCleanupException
+import app.stikling.storage.backup.BackupWriteResult
 import app.stikling.storage.backup.BackupZipReader
 import app.stikling.storage.backup.IncompleteBackup
 import java.io.File
@@ -43,8 +45,18 @@ internal class BackupDays(context: Context) {
 
 internal data class BackupSummary(val day: LocalDate, val plants: Int, val propagations: Int, val photos: Int, val files: Int)
 
+/** What a backup or restore ended with. A backup that was saved without everything lists what was left out. */
+internal data class BackupOutcome(val message: Int, val photos: Int = 0, val files: Int = 0)
+
+/** What to tell the person after the ZIPs are saved. Only a complete backup counts as the last one. */
+internal fun BackupWriteResult.outcome() = when {
+    complete -> BackupOutcome(R.string.backup_saved)
+    missingPhotos == 0 && missingFiles == 0 -> BackupOutcome(R.string.backup_thumbnails)
+    else -> BackupOutcome(R.string.backup_partial, missingPhotos, missingFiles)
+}
+
 internal sealed interface BackupState {
-    data class Idle(val message: Int? = null) : BackupState
+    data class Idle(val outcome: BackupOutcome? = null) : BackupState
     data class Busy(val message: Int) : BackupState
     class Destination(val names: List<String>) : BackupState {
         val picked = CompletableDeferred<Uri?>()
@@ -75,12 +87,11 @@ internal class BackupViewModel(
     fun pickerFailed() {
         val destination = state.value as? BackupState.Destination
         if (destination != null) destination.picked.completeExceptionally(IllegalStateException())
-        else mutable.value = BackupState.Idle(R.string.backup_read_failed)
+        else mutable.value = BackupState.Idle(BackupOutcome(R.string.backup_read_failed))
     }
 
     fun make() = run(R.string.backup_packing, R.string.backup_save_failed) { folder ->
         val (result, day) = app.sync.export(active, folder)
-        if (!result.hasOriginals) return@run R.string.backup_missing
         val destination = BackupState.Destination(result.fileNames)
         mutable.value = destination
         val uri = destination.picked.await() ?: throw CancellationException()
@@ -88,10 +99,13 @@ internal class BackupViewModel(
         app.contentResolver.saveBackup(uri, result.fileNames.map { File(folder, it) }) {
             check(app.sync.state.value.active == active)
         }
-        if (!result.complete) return@run R.string.backup_thumbnails
-        app.backupDays.save(active.space, day)
-        app.sync.backupSaved(active)
-        R.string.backup_saved
+        // As on the web, an incomplete backup is saved anyway but isn't the last one, so the date and
+        // the reminder stay as they were.
+        if (result.complete) {
+            app.backupDays.save(active.space, day)
+            app.sync.backupSaved(active)
+        }
+        result.outcome()
     }
 
     fun read(uris: List<Uri>) {
@@ -113,7 +127,7 @@ internal class BackupViewModel(
                 part
             }
             val zone = TimeZone.currentSystemDefault()
-            val file = BackupZipReader.readSelection(parts, zone)
+            val file = BackupZipReader.read(parts, zone)
             fun count(list: BackupList) =
                 file.records(list).count { it["deletedAt"] == null || it["deletedAt"] == JsonNull }
             val confirmation = BackupState.Confirm(
@@ -126,15 +140,15 @@ internal class BackupViewModel(
             confirmation.confirmed.await()
             mutable.value = BackupState.Busy(R.string.backup_restoring)
             app.sync.restore(active, parts)
-            R.string.backup_restored
+            BackupOutcome(R.string.backup_restored)
         }
     }
 
-    private fun run(message: Int, error: Int, action: suspend (File) -> Int) {
+    private fun run(message: Int, error: Int, action: suspend (File) -> BackupOutcome) {
         if (work?.isCompleted == false) return
         mutable.value = BackupState.Busy(message)
         work = viewModelScope.launch(Dispatchers.IO) {
-            var result: Int? = null
+            var result: BackupOutcome? = null
             try {
                 val folder = Files.createTempDirectory(app.cacheDir.toPath(), "backup-").toFile()
                 try {
@@ -145,20 +159,22 @@ internal class BackupViewModel(
             } catch (_: CancellationException) {
                 // A cancelled picker or operation returns to the backup choices.
             } catch (_: RestoreNeedsConnection) {
-                result = R.string.backup_connection
+                result = BackupOutcome(R.string.backup_connection)
             } catch (_: RestoreAccessDenied) {
-                result = R.string.backup_denied
+                result = BackupOutcome(R.string.backup_denied)
             } catch (_: RestoreCleanupException) {
                 app.sync.localWrite(active)
-                result = R.string.backup_recover
+                result = BackupOutcome(R.string.backup_recover)
+            } catch (_: EarlierRestoreUnfinishedException) {
+                result = BackupOutcome(R.string.backup_unfinished)
             } catch (_: IncompleteBackup) {
-                result = R.string.backup_incomplete
+                result = BackupOutcome(R.string.backup_incomplete)
             } catch (_: BackupTooNewException) {
-                result = R.string.backup_newer
+                result = BackupOutcome(R.string.backup_newer)
             } catch (_: Exception) {
-                result = if (mutable.value == BackupState.Busy(R.string.backup_restoring)) {
-                    R.string.backup_restore_failed
-                } else error
+                result = BackupOutcome(
+                    if (mutable.value == BackupState.Busy(R.string.backup_restoring)) R.string.backup_restore_failed else error,
+                )
             } finally {
                 mutable.value = BackupState.Idle(result)
             }
