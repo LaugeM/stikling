@@ -10,6 +10,7 @@ import app.stikling.core.media.MediaStore
 import app.stikling.core.model.NotifyDays
 import app.stikling.core.model.SETTINGS_ID
 import app.stikling.core.storage.MainSpaces
+import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.ServerCopy
 import app.stikling.core.storage.SignInStore
@@ -349,6 +350,38 @@ class AppSyncTest {
         syncAgain()
         assertFalse(state.value.signedOutLeft)
         checkMoved()
+    }
+
+    @Test
+    fun aCopyLeftByAProcessDeathIsFreedByTheNextRunAndNothingElse() = exercise {
+        signedOutData()
+        // A photo taken while signed in, whose record is still being saved. The move did not copy it.
+        media.putPhoto(own, id(9), byteArrayOf(9), byteArrayOf(8))
+        // The copy is made, then the process dies: nothing after it runs, not even the cleanup.
+        files = object : MediaStore by media {
+            override suspend fun putFile(space: RecordSpace, id: String, bytes: ByteArray) {
+                media.putFile(space, id, bytes)
+                throw IOException("process died")
+            }
+            override suspend fun removeFile(space: RecordSpace, id: String) = throw IOException("process died")
+            override suspend fun removePhoto(space: RecordSpace, id: String) = throw IOException("process died")
+        }
+        start()
+        assertTrue(finished().signedOutLeft)
+        val journal = RecordSpace(RecordOwner.Collection, "media-copies")
+        assertEquals(1, store.list(journal, "mediaCopy").size)
+        assertArrayEquals(byteArrayOf(1), media.file(own, id(7)))
+        assertEquals(raw, store.list(MainSpaces.collection, "plants").single().json)
+        // After the restart this person can't take the collection, so only the cleanup runs.
+        files = media
+        role = "helper"
+        syncAgain()
+        assertNull(media.file(own, id(7)))
+        assertTrue(media.fileUploads(own, null, 10).isEmpty())
+        assertTrue(store.list(journal, "mediaCopy").isEmpty())
+        assertArrayEquals(byteArrayOf(9), media.photo(own, id(9), PhotoSize.Full))
+        assertArrayEquals(byteArrayOf(1), media.file(MainSpaces.collection, id(7)))
+        assertEquals(raw, store.list(MainSpaces.collection, "plants").single().json)
     }
 
     @Test
