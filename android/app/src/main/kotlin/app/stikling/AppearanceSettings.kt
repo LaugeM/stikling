@@ -45,12 +45,14 @@ internal fun AppearanceSettings(
     available: Boolean,
     onSystemColoursChanged: (Boolean) -> Unit,
     onBack: () -> Unit,
+    collections: @Composable () -> Unit = {},
     notifications: @Composable () -> Unit = {},
 ) {
     val checked = available && systemColours
     SettingsPage {
         TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
         SettingsTitle(R.string.settings)
+        collections()
         Text(
             stringResource(R.string.appearance),
             modifier = Modifier.semantics { heading() },
@@ -72,7 +74,7 @@ internal fun AppearanceSettings(
 }
 
 @Composable
-private fun SettingsPage(content: @Composable () -> Unit) {
+internal fun SettingsPage(content: @Composable () -> Unit) {
     Column(
         Modifier.widthIn(max = 560.dp).fillMaxWidth()
             .verticalScroll(rememberScrollState()).padding(16.dp),
@@ -83,7 +85,7 @@ private fun SettingsPage(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun SettingsTitle(text: Int) {
+internal fun SettingsTitle(text: Int) {
     Text(
         stringResource(text),
         modifier = Modifier.semantics { heading() },
