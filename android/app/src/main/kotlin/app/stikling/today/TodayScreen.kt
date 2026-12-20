@@ -96,6 +96,7 @@ fun TodayScreen(
     state: TodayUi,
     onStartRound: ((RoundRequest) -> Unit)?,
     modifier: Modifier = Modifier,
+    onOnePlant: (() -> Unit)? = null,
     onBackup: () -> Unit = {},
 ) {
     // Kept across reloads, so a sync or a return to the app doesn't fold a list someone opened.
@@ -128,7 +129,7 @@ fun TodayScreen(
                         )
                     }
                 }
-                is TodayUi.Ready -> ready(state, onStartRound, expanded, onBackup)
+                is TodayUi.Ready -> ready(state, onStartRound, onOnePlant, expanded, onBackup)
             }
         }
     }
@@ -137,6 +138,7 @@ fun TodayScreen(
 private fun LazyListScope.ready(
     state: TodayUi.Ready,
     onStartRound: ((RoundRequest) -> Unit)?,
+    onOnePlant: (() -> Unit)?,
     expanded: MutableMap<String, Boolean>,
     onBackup: () -> Unit,
 ) {
@@ -144,6 +146,7 @@ private fun LazyListScope.ready(
     item(key = "counts") {
         Text(state.counts, Modifier.padding(top = 4.dp, bottom = 20.dp), style = metaStyle())
     }
+    if (state.onePlant && onOnePlant != null) item(key = "one-plant") { OnePlantEntry(onOnePlant) }
     state.backup?.let { message ->
         item(key = "backup") {
             Column(
@@ -158,9 +161,20 @@ private fun LazyListScope.ready(
     }
     state.upcoming?.let { item(key = "upcoming") { Reminder(it) } }
     state.away?.let { away -> item(key = "away") { AwayBlock(away) } }
-    state.back?.let { back -> item(key = "back") { BackPanel(back) } }
+    state.back?.let { back -> item(key = "back") { BackPanel(back, onStartRound) } }
     for (section in state.todo) section(section, onStartRound, expanded)
     state.worthALook?.let { section(it, onStartRound, expanded) }
+}
+
+/** A quiet way out for a day with little energy: one plant to look at, no list. */
+@Composable
+private fun OnePlantEntry(onClick: () -> Unit) {
+    Column(Modifier.padding(bottom = 16.dp)) {
+        TextButton(onClick = onClick, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.round_one))
+        }
+        Text(stringResource(R.string.one_plant_hint), style = metaStyle())
+    }
 }
 
 @Composable
@@ -484,7 +498,7 @@ private fun AwayBar(away: AwayUi, modifier: Modifier = Modifier) {
  * divided by hairlines, each with a small tile, the name and one meta line.
  */
 @Composable
-private fun BackPanel(back: BackUi) {
+private fun BackPanel(back: BackUi, onStartRound: ((RoundRequest) -> Unit)?) {
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(12.dp)
     Column(
@@ -516,6 +530,12 @@ private fun BackPanel(back: BackUi) {
                 ThumbTile(row.thumb, 44.dp)
                 RowText(row, Modifier.weight(1f))
             }
+        }
+        if (onStartRound != null) {
+            RoundButton(
+                SectionAction(stringResource(R.string.round_go_back_list), RoundRequest.Back, primary = true),
+                onStartRound, Modifier.padding(top = 8.dp),
+            )
         }
     }
 }

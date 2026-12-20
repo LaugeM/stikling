@@ -21,10 +21,7 @@ class TodayLoader(private val store: RecordStore, private val person: RecordSpac
         val timeline = reader.read<TimelineEntry>(space, kinds.timeline)
         val latest = timeline.sortedWith(newestFirst).distinctBy { it.subjectId }.associateBy { it.subjectId }
         val before = today.atStartOfDayIn(zone)
-        val activity = timeline.filter {
-            it.occurredAt < before && (it.subjectType == SubjectType.Plant || it.subjectType == SubjectType.Propagation) &&
-                (it.kind != TimelineKind.Change || it.isVisit)
-        }.groupBy { it.subjectId }.mapValues { (_, entries) -> entries.maxOf { it.occurredAt } }
+        val activity = TimelineActivity.lastBefore(timeline, before)
         val changes = timeline.filter {
             it.kind == TimelineKind.Change && it.subjectType == SubjectType.Plant && !it.isVisit
         }
@@ -79,6 +76,17 @@ class TodayLoader(private val store: RecordStore, private val person: RecordSpac
             // Promises are only read when the line is on, so a collection without any pays nothing for it
             promises = if (settings.promisesOnToday == true) reader.read(space, kinds.promises) else emptyList(),
         )
+    }
+
+    /** Recheck a card before answering it, including a change of watering form or a plant that has left. */
+    suspend fun currentSubject(space: RecordSpace, subject: Subject, zone: TimeZone): Subject? {
+        val reader = RecordReader(zone)
+        return when (subject) {
+            is Plant -> store.find(RecordKey(space, RecordKinds.plants.name, subject.id))
+                ?.let { reader.decode<Plant>(it.data) }
+            is Propagation -> store.find(RecordKey(space, RecordKinds.propagations.name, subject.id))
+                ?.let { reader.decode<Propagation>(it.data) }
+        }
     }
 
     /** The live care logs, read as [load] reads them, for a screen that wrote some since. */

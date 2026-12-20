@@ -97,6 +97,7 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
             back = back(data, sections),
             todo = if (away == null) todo(data, sections) else emptyList(),
             worthALook = if (reminders && !sections.holding) worthALook(sections, active) else null,
+            onePlant = away == null,
         )
     }
 

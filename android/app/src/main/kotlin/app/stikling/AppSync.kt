@@ -56,6 +56,8 @@ internal data class ActiveRecords(
     val canEdit = login == null || role == CollectionRole.Editor
     // Looked over can also change a put-off, which a helper can't write.
     val canRound = canEdit
+    // Just one plant: a helper may add care logs and notes, but not the history entry Looked over.
+    val canLog = canRound || role == CollectionRole.Helper
 }
 
 internal class RestoreNeedsConnection(cause: Exception) : Exception(cause)

@@ -1,6 +1,8 @@
 package app.stikling.core.today
 
+import app.stikling.core.care.TimelineActivity
 import app.stikling.core.goldenVectors
+import app.stikling.core.model.Plant
 import app.stikling.core.model.PromiseOf
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionDirectory
@@ -10,6 +12,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.*
 import kotlin.test.*
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
 internal class TodayStore(private val collection: JsonObject) : RecordStore {
@@ -56,6 +59,61 @@ class TodayGoldenVectorsTest {
             val store = TodayStore(input.getValue("collection").jsonObject)
             val data = TodayLoader(store, store.person).load(store.space, now.day(zone), zone, days)
             assertEquals(case.getValue("expected"), result(data, now, days, input), case.getValue("name").toString())
+        }
+    }
+
+    @Test
+    fun welcomeBackRound() = runTest {
+        cases("round-cards") { data, now, _, _ ->
+            val day = now.day(zone)
+            val sections = TodaySections.forDay(data, day, zone, now)
+            val cards = GoingRound.forBack(sections.backRows, data, day, zone)
+            buildJsonObject {
+                put("holding", sections.holding)
+                putJsonArray("cards") {
+                    for (card in cards) addJsonObject {
+                        put("id", card.subject.id)
+                        put("name", card.name)
+                        put("form", card.form?.name)
+                        put("dueNow", card.dueNow)
+                        put("dormant", card.dormant)
+                        put("hand", (card.subject as? Plant)?.let { NeedsAHand.line(it, "en") })
+                    }
+                }
+                putJsonArray("queue") { GoingRound.queue(cards, leaveOutHand = false).forEach { add(it) } }
+                putJsonArray("queueWithoutHelp") { GoingRound.queue(cards, leaveOutHand = true).forEach { add(it) } }
+                putJsonArray("startsInQueueWithoutHelp") {
+                    val queue = GoingRound.queue(cards, leaveOutHand = true)
+                    for (startAt in 0..cards.size) add(GoingRound.positionIn(queue, startAt))
+                }
+            }
+        }
+    }
+
+    @Test
+    fun justOnePlant() = runTest {
+        val cases = Json.parseToJsonElement(goldenVectors("one-plant")).jsonObject.getValue("cases").jsonArray
+        assertTrue(cases.isNotEmpty())
+        for (case in cases.map { it.jsonObject }) {
+            val input = case.getValue("input").jsonObject
+            val now = Instant.parse(input.getValue("now").jsonPrimitive.content)
+            val collection = input.getValue("collection").jsonObject
+            val day = now.day(zone)
+            // One store for each read of the history, as the store counts the reads
+            val data = TodayStore(collection).let { TodayLoader(it, it.person).load(it.space, day, zone) }
+            val entries = TodayStore(collection).let { TodayLoader(it, it.person).timeline(it.space, zone) }
+            val lastLooked = TimelineActivity.lastBefore(entries, now + 1.days)
+            val seen = mutableSetOf<String>()
+            val sequence = buildJsonArray {
+                while (true) {
+                    val plant = OnePlant.pick(data.plants, lastLooked, data.stretches, day, zone, "en", seen) ?: break
+                    seen += plant.id
+                    add(plant.id)
+                }
+            }
+            assertEquals(
+                case.getValue("expected").jsonObject.getValue("sequence"), sequence, case.getValue("name").toString(),
+            )
         }
     }
 
