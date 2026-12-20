@@ -53,6 +53,8 @@ internal data class OnePlantSnapshot(
     val form: WateringForm? = null,
     val lookedOver: Boolean = false,
     val watered: Boolean = false,
+    /** Looked over is offered: it is an editor's, since the server takes only notes from a helper. */
+    val canLookOver: Boolean = false,
     val busy: Boolean = false,
     /** The type of what went wrong with the last answer, or with the load, never a message. */
     val failure: String? = null,
@@ -116,6 +118,7 @@ internal class OnePlantSession(
 
     /** Looked over. It can't be taken back here, and the plant stays on screen. */
     suspend fun lookedOver() = onPlant { plant ->
+        check(active.canRound)
         if (snapshot.lookedOver) return@onPlant
         write(listOf(RoundWrites.lookedOver(plant, context())))
         update { it.copy(lookedOver = true) }
@@ -146,7 +149,8 @@ internal class OnePlantSession(
     private fun show(plant: Plant) = update {
         it.copy(
             phase = OnePlantPhase.Plant, plant = plant, place = data.places.nameOf(plant.placeId),
-            form = WateringForms.of(plant, data.potsById), lookedOver = false, watered = false, failure = null,
+            form = WateringForms.of(plant, data.potsById), lookedOver = false, watered = false,
+            canLookOver = active.canRound, failure = null,
         )
     }
 

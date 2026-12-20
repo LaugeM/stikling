@@ -4,6 +4,7 @@ import app.stikling.ActiveRecords
 import app.stikling.account.Login
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.care.WateringMode
+import app.stikling.core.model.SETTINGS_ID
 import app.stikling.core.storage.JsonEdit
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
@@ -135,6 +136,32 @@ class RoundSessionTest {
         round.water()
         assertTrue(round.snapshot.done)
         assertEquals(JsonPrimitive(id(4)), rawKind("careLogs").single { it["occurredOn"] == JsonPrimitive(today.toString()) }["plantId"])
+        assertTrue(failures.isEmpty())
+    }
+
+    @Test
+    fun aPullDuringTheNextRoundKeepsTheCardDueAsThatRoundBuildsIt() = runBlocking {
+        store.saveLocal(listOf(TodayRecords.record(
+            "settings", """{"id":"$SETTINGS_ID","wateringReminder":true,"roundDays":["Saturday"]}""", MainSpaces.person,
+        )))
+        store.put("plants", """{"id":"${id(1)}","nickname":"Fern","updatedAt":"$stamp"}""")
+        store.weeklyWatering(plant = 1, ago = 5)
+        val (over, pull) = pulling("""{"id":"${id(1)}","nickname":"Fig","updatedAt":"${clock.now()}"}""")
+        val round = RoundSession(over, RoundRequest.Next, clock, zone, "en", failed = { failures += it })
+        round.load()
+        assertEquals("Fern", round.snapshot.cards.single().name)
+        assertTrue(round.snapshot.cards.single().dueNow)
+
+        pull()
+        round.lookedOver()
+
+        // The plant's own check day is Saturday, but on the next round its reminder and its wait still apply
+        assertEquals("Fig", round.snapshot.cards.single().name)
+        assertTrue(round.snapshot.cards.single().dueNow)
+        assertTrue(rawKind("timeline").isEmpty())
+        round.lookedOver()
+        assertEquals(1, rawKind("timeline").size)
+        assertEquals(1, rawKind("putOffs").size)
         assertTrue(failures.isEmpty())
     }
 

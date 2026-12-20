@@ -137,7 +137,7 @@ private fun Showing(state: OnePlantUi.Showing, actions: OnePlantActions, onClose
                 )
             }
             Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
+                if (state.canLookOver) Button(
                     onClick = actions::lookedOver,
                     enabled = !state.busy && !state.lookedOver,
                     shape = Control,

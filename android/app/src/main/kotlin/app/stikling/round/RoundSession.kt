@@ -371,7 +371,7 @@ internal class RoundSession(
             return
         }
         val room = (request as? RoundRequest.Room)?.placeId
-        val card = GoingRound.refreshed(old, current, room, loaded, day, zone, language)
+        val card = GoingRound.refreshed(old, current, room, loaded, day, zone, language, keepDue = request == RoundRequest.Next)
         update { it.copy(cards = it.cards.toMutableList().also { cards -> cards[index] = card }, today = day) }
         // Marked as needing a hand now, with those left out: the card goes, the round stays where it is
         if (snapshot.leaveOutHand && GoingRound.needsHand(card)) {
