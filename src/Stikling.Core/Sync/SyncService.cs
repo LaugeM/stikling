@@ -1,5 +1,7 @@
+using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Stikling.Core.Models;
 using Stikling.Core.People;
 
 namespace Stikling.Core.Sync;
@@ -10,7 +12,8 @@ namespace Stikling.Core.Sync;
 /// The kinds of record the app knew when it last fetched. Records of a kind the app doesn't know
 /// are skipped, so when a new kind is added, everything is fetched again to pick them up.
 /// </param>
-public sealed record SyncState(Guid CollectionId, long Cursor, string Kinds);
+/// <param name="SettingsMissing">A first settings edit still needs to be combined with any record that arrives.</param>
+public sealed record SyncState(Guid CollectionId, long Cursor, string Kinds, bool SettingsMissing = false);
 
 /// <summary>A record changed on this device that the server hasn't had yet.</summary>
 /// <param name="Data">The record as it is now, or null if it is no longer on the device.</param>
@@ -72,9 +75,9 @@ public interface ISyncServer
 
     /// <summary>
     /// Sends the settings, and gets back whichever version the server kept, or null when the
-    /// server refused them.
+    /// server refused them. A first write fails with HTTP 412 if settings already exist.
     /// </summary>
-    Task<JsonElement?> PutSettingsAsync(JsonElement settings);
+    Task<JsonElement?> PutSettingsAsync(JsonElement settings, bool first);
 }
 
 /// <param name="Received">Records saved here from the server, so the screen can be refreshed when it's more than 0.</param>
@@ -95,7 +98,7 @@ public sealed record SyncResult(int Received, int Sent, int Refused, int Dropped
 /// any other and spreads to the other devices. What changed on the server is found by its change
 /// numbers rather than by dates, so a device clock that is off can't make a change get skipped.
 /// </summary>
-public sealed class SyncService(ISyncStore store, ISyncServer server)
+public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvider? time = null)
 {
     /// <summary>Stops a sync that keeps finding new changes from running forever. The next sync carries on.</summary>
     internal const int MaxRounds = 100;
@@ -118,7 +121,7 @@ public sealed class SyncService(ISyncStore store, ISyncServer server)
     {
         var state = await store.GetStateAsync();
         if (state is null || state.CollectionId != collectionId)
-            state = await StartOverAsync(collectionId);
+            state = await StartOverAsync(collectionId, state?.SettingsMissing ?? await HasPendingSettingsAsync());
         else if (state.Kinds != KnownKinds)
         {
             state = state with { Cursor = 0, Kinds = KnownKinds };
@@ -132,7 +135,7 @@ public sealed class SyncService(ISyncStore store, ISyncServer server)
             var page = await server.PullAsync(collectionId, state.Cursor);
             if (page.StartOver)
             {
-                state = await StartOverAsync(collectionId);
+                state = await StartOverAsync(collectionId, state.SettingsMissing);
                 continue;
             }
 
@@ -143,23 +146,32 @@ public sealed class SyncService(ISyncStore store, ISyncServer server)
                 break;
         }
 
-        if (await server.GetSettingsAsync() is { } settings)
-            received += await SaveAsync([new SyncRecord(SyncKinds.Settings, settings)]);
+        var settings = await server.GetSettingsAsync();
+        // Keep a first offline edit pending even if another device's settings arrive on this pull.
+        var first = settings is null || (state.SettingsMissing && await HasPendingSettingsAsync());
+        if (!first && settings is { } pulled)
+            received += await SaveAsync([new SyncRecord(SyncKinds.Settings, pulled)]);
 
-        var (sent, newer, refused, dropped) = await SendAsync(collectionId, me, cancellationToken);
+        if (first != state.SettingsMissing)
+        {
+            state = state with { SettingsMissing = first };
+            await store.SaveStateAsync(state);
+        }
+        var (sent, newer, refused, dropped) = await SendAsync(state, me, settings, cancellationToken);
         return new SyncResult(received + newer, sent, refused, dropped);
     }
 
     /// <summary>Everything here goes on the change list, and the collection is fetched from the start.</summary>
-    private async Task<SyncState> StartOverAsync(Guid collectionId)
+    private async Task<SyncState> StartOverAsync(Guid collectionId, bool settingsMissing)
     {
         await store.QueueAllAsync();
-        var state = new SyncState(collectionId, 0, KnownKinds);
+        var state = new SyncState(collectionId, 0, KnownKinds, settingsMissing);
         await store.SaveStateAsync(state);
         return state;
     }
 
-    private async Task<(int Sent, int Newer, int Refused, int Dropped)> SendAsync(Guid collectionId, MemberAccess me, CancellationToken cancellationToken)
+    private async Task<(int Sent, int Newer, int Refused, int Dropped)> SendAsync(
+        SyncState state, MemberAccess me, JsonElement? settings, CancellationToken cancellationToken)
     {
         int sent = 0, newer = 0;
 
@@ -195,9 +207,17 @@ public sealed class SyncService(ISyncStore store, ISyncServer server)
                         done.Add(record);
                     else if (record.Kind == SyncKinds.Settings)
                     {
-                        if (await server.PutSettingsAsync(data) is { } kept)
+                        if (await SendSettingsAsync(data, state.SettingsMissing, settings) is { } kept)
                         {
-                            newer += await SaveAsync([new SyncRecord(SyncKinds.Settings, kept)]);
+                            if (state.SettingsMissing && !JsonElement.DeepEquals(data, kept))
+                            {
+                                // Only replace the edit we sent. A later one still needs the server's fields.
+                                var copy = new ServerCopy(SettingsForDevice(kept, record.Id), data.GetProperty("updatedAt").GetString());
+                                await store.SaveFromServerAsync(record.Kind, [copy]);
+                                newer++;
+                            }
+                            else
+                                newer += await SaveAsync([new SyncRecord(SyncKinds.Settings, kept)]);
                             done.Add(record);
                             sent++;
                         }
@@ -212,7 +232,7 @@ public sealed class SyncService(ISyncStore store, ISyncServer server)
 
                 if (forCollection.Count > 0)
                 {
-                    var response = await server.PushAsync(collectionId, forCollection.Select(p => new SyncRecord(p.Kind, p.Data!.Value)).ToList());
+                    var response = await server.PushAsync(state.CollectionId, forCollection.Select(p => new SyncRecord(p.Kind, p.Data!.Value)).ToList());
                     var turnedAway = response.Refused.GroupBy(r => r.Index).ToDictionary(g => g.Key, g => g.First().Reason);
                     for (var i = 0; i < forCollection.Count; i++)
                     {
@@ -235,6 +255,10 @@ public sealed class SyncService(ISyncStore store, ISyncServer server)
                 }
 
                 await store.MarkSentAsync(done);
+                if (state.SettingsMissing && done.Any(r => r.Kind == SyncKinds.Settings && r.Data is not null)
+                    && !await HasPendingSettingsAsync())
+                    await store.SaveStateAsync(state with { SettingsMissing = false });
+
                 if (cantSend.Count > 0)
                 {
                     foreach (var record in cantSend)
@@ -248,6 +272,65 @@ public sealed class SyncService(ISyncStore store, ISyncServer server)
         }
 
         return (sent, newer, refused.Count, dropped.Count);
+    }
+
+    // A server record can have an older id. Replace the local first record under the id the web reads.
+    private static JsonElement SettingsForDevice(JsonElement kept, Guid id)
+    {
+        if (kept.GetProperty("id").GetGuid() == id)
+            return kept;
+        var copy = JsonNode.Parse(kept.GetRawText())!.AsObject();
+        copy["id"] = id;
+        return JsonSerializer.SerializeToElement(copy);
+    }
+
+    private async Task<bool> HasPendingSettingsAsync() =>
+        (await store.GetPendingAsync([SyncKinds.Settings], 1)).Count > 0;
+
+    private async Task<JsonElement?> SendSettingsAsync(JsonElement local, bool first, JsonElement? remote)
+    {
+        if (!first)
+            return await server.PutSettingsAsync(local, first: false);
+
+        if (remote is null)
+        {
+            try
+            {
+                return await server.PutSettingsAsync(local, first: true);
+            }
+            catch (HttpRequestException e) when (e.StatusCode == HttpStatusCode.PreconditionFailed)
+            {
+                remote = await server.GetSettingsAsync();
+            }
+        }
+
+        if (remote is not { } current || !RecordStamp.TryRead(current, out var stamp) || !RecordStamp.TryRead(local, out var here))
+            return null;
+
+        // The web saves every default. Only non-default settings are evidence of an edit.
+        var defaults = JsonSerializer.SerializeToElement(new UserSettings(), JsonSerializerOptions.Web);
+        var merged = JsonNode.Parse(current.GetRawText())!.AsObject();
+        foreach (var field in local.EnumerateObject())
+        {
+            if (field.Name is "id" or "createdAt" or "updatedAt" or "deletedAt")
+                continue;
+            if (defaults.TryGetProperty(field.Name, out var value))
+            {
+                if (JsonElement.DeepEquals(value, field.Value))
+                    continue;
+            }
+            else if (current.TryGetProperty(field.Name, out _))
+                continue;
+            merged[field.Name] = JsonValue.Create(field.Value);
+        }
+
+        // A retry is an edit of both records, even if a device clock is ahead.
+        var latest = stamp.UpdatedAt > here.UpdatedAt ? stamp.UpdatedAt : here.UpdatedAt;
+        var now = (time ?? TimeProvider.System).GetUtcNow();
+        if (latest == DateTimeOffset.MaxValue)
+            return null;
+        merged["updatedAt"] = now > latest ? now : latest.ToUniversalTime().AddTicks(1);
+        return await server.PutSettingsAsync(JsonSerializer.SerializeToElement(merged), first: false);
     }
 
     /// <summary>Saves the records that win over the copies here, and says how many there were.</summary>

@@ -814,8 +814,17 @@ internal sealed class FakeSyncServer : ISyncServer
 
     public Task<JsonElement?> GetSettingsAsync() => Task.FromResult(settings);
 
-    public Task<JsonElement?> PutSettingsAsync(JsonElement sent)
+    public List<bool> FirstSettingsPuts { get; } = [];
+    public JsonElement? SettingsCreatedBeforeFirstPut { get; set; }
+
+    public Task<JsonElement?> PutSettingsAsync(JsonElement sent, bool first = false)
     {
+        FirstSettingsPuts.Add(first);
+        if (first)
+            settings ??= SettingsCreatedBeforeFirstPut;
+        if (first && settings is not null)
+            throw new HttpRequestException(null, null, System.Net.HttpStatusCode.PreconditionFailed);
+
         if (SyncRules.Problem(sent, Now) is not null)
             return Task.FromResult<JsonElement?>(null);
 

@@ -305,9 +305,11 @@ public sealed class StiklingApi(AccountSettings settings, AccountService account
             : await response.Content.ReadFromJsonAsync<JsonElement>();
     }
 
-    public async Task<JsonElement?> PutSettingsAsync(JsonElement settings)
+    public async Task<JsonElement?> PutSettingsAsync(JsonElement settings, bool first)
     {
         using var request = await RequestAsync(HttpMethod.Put, "me/settings");
+        if (first)
+            request.Headers.IfNoneMatch.Add(EntityTagHeaderValue.Any);
         request.Content = JsonContent.Create(settings);
         using var response = await http.SendAsync(request);
 

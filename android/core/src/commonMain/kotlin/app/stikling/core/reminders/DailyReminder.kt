@@ -147,6 +147,17 @@ class DailyReminders(
         require(person.owner == RecordOwner.Person && collection.owner == RecordOwner.Collection)
     }
 
+    internal companion object {
+        // A first record has only the fields picked here. Keep unfamiliar fields from the server.
+        fun firstEdits(local: RawRecord, base: RawRecord): List<JsonEdit> {
+            val remote = base.data
+            return local.data.filterKeys { key ->
+                key == "notifyAt" || key == "notifyOn" || key == "notifyWeekdays" ||
+                    (key !in SyncRules.keptWhenDeleted && key !in remote)
+            }.map { (key, value) -> JsonEdit.Set(listOf(JsonStep.Field(key)), value) }
+        }
+    }
+
     suspend fun settings(): UserSettings = TodayLoader.settings(store, person, zone)
 
     /** What is due now, or null when it isn't time. Loads Today only when it is. */

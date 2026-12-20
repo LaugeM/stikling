@@ -91,6 +91,22 @@ class HttpSyncServerTest {
     }
 
     @Test
+    fun onlyTheFirstSettingsPutIsConditional() = runTest {
+        val engine = MockEngine {
+            if (it.headers[HttpHeaders.IfNoneMatch] == "*") respond("", HttpStatusCode.PreconditionFailed)
+            else {
+                assertNull(it.headers[HttpHeaders.IfNoneMatch])
+                respond(data)
+            }
+        }
+        HttpClient(engine).use { client ->
+            val api = HttpSyncServer(client, base) { "token" }
+            assertEquals(412, assertFailsWith<SyncHttpException> { api.putSettings(data, first = true) }.status)
+            assertEquals(data, api.putSettings(data))
+        }
+    }
+
+    @Test
     fun onlyNoSettingsAndRefusedSettingsReturnNull() = runTest {
         val engine = MockEngine {
             respond("", if (it.method == HttpMethod.Get) HttpStatusCode.NoContent else HttpStatusCode.BadRequest)

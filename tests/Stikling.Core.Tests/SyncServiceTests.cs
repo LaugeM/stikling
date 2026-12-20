@@ -19,7 +19,7 @@ public class SyncServiceTests
     private static readonly MemberAccess Viewer = new(Guid.NewGuid(), CollectionRole.Viewer, false, false);
 
     private Task<SyncResult> Sync(FakeSyncStore device, bool canEdit = true) =>
-        new SyncService(device, server).SyncAsync(collectionId, canEdit ? Editor : Viewer);
+        new SyncService(device, server, new FixedTime(server.Now)).SyncAsync(collectionId, canEdit ? Editor : Viewer);
 
     private static Plant Plant(string nickname, DateTimeOffset updatedAt, Guid? id = null) =>
         new() { Id = id ?? Guid.NewGuid(), Nickname = nickname, CreatedAt = Monday, UpdatedAt = updatedAt };
@@ -357,6 +357,96 @@ public class SyncServiceTests
         await Sync(computer);
 
         Assert.Equal(ThemeMode.Light, computer.Get<UserSettings>(SyncKinds.Settings, UserSettings.SettingsId)?.Theme);
+    }
+
+    [Fact]
+    public async Task A_first_put_that_loses_the_race_replays_only_non_default_settings()
+    {
+        var existing = Json(new UserSettings
+        {
+            CreatedAt = Monday, UpdatedAt = server.Now, Theme = ThemeMode.Dark, HighContrast = true,
+            ExtensionData = new() { ["future"] = JsonSerializer.SerializeToElement(new { nested = new[] { 1, 2 } }) }
+        });
+        phone.Save(SyncKinds.Settings, new UserSettings
+        {
+            CreatedAt = Monday.AddHours(1), UpdatedAt = Monday.AddHours(1), Language = "da",
+            ExtensionData = new() { ["future"] = JsonSerializer.SerializeToElement(false) }
+        });
+        server.SettingsCreatedBeforeFirstPut = existing;
+
+        var result = await Sync(phone);
+
+        Assert.Equal(new SyncResult(1, 1, 0), result);
+        Assert.Equal([true, false], server.FirstSettingsPuts);
+        var kept = (await server.GetSettingsAsync())!.Value;
+        Assert.Equal("da", kept.GetProperty("language").GetString());
+        Assert.Equal("Dark", kept.GetProperty("theme").GetString());
+        Assert.True(kept.GetProperty("highContrast").GetBoolean());
+        Assert.Equal(Monday, kept.GetProperty("createdAt").GetDateTimeOffset());
+        Assert.True(kept.GetProperty("updatedAt").GetDateTimeOffset() > server.Now);
+        Assert.True(JsonElement.DeepEquals(existing.GetProperty("future"), kept.GetProperty("future")));
+        Assert.True(JsonElement.DeepEquals(kept, phone.Records[(SyncKinds.Settings, UserSettings.SettingsId)]));
+        Assert.Empty(phone.Pending);
+    }
+
+    [Fact]
+    public async Task Another_edit_during_the_first_retry_keeps_its_change_mark_and_the_server_fields()
+    {
+        var olderId = Guid.NewGuid();
+        server.SettingsCreatedBeforeFirstPut = Json(new UserSettings { Id = olderId, Theme = ThemeMode.Dark, UpdatedAt = Monday });
+        phone.Save(SyncKinds.Settings, new UserSettings { Language = "da", UpdatedAt = Monday });
+        phone.BeforeSavingFromServer = () =>
+        {
+            phone.BeforeSavingFromServer = null;
+            phone.Save(SyncKinds.Settings, new UserSettings { Language = "da", LargeButtons = true, UpdatedAt = Monday.AddMinutes(1) });
+        };
+
+        await Sync(phone);
+
+        Assert.Single(phone.Pending);
+        await Sync(phone);
+        Assert.Empty(phone.Pending);
+        var kept = (await server.GetSettingsAsync())!.Value;
+        Assert.Equal("Dark", kept.GetProperty("theme").GetString());
+        Assert.Equal("da", kept.GetProperty("language").GetString());
+        Assert.True(kept.GetProperty("largeButtons").GetBoolean());
+        Assert.Equal(olderId, kept.GetProperty("id").GetGuid());
+        Assert.Equal(ThemeMode.Dark, phone.Get<UserSettings>(SyncKinds.Settings, UserSettings.SettingsId)?.Theme);
+    }
+
+    [Fact]
+    public async Task Queueing_everything_again_does_not_turn_old_settings_into_first_edits()
+    {
+        phone.Keep(SyncKinds.Settings, new UserSettings { Theme = ThemeMode.Dark, UpdatedAt = Monday });
+        computer.Save(SyncKinds.Settings, new UserSettings { Theme = ThemeMode.Light, UpdatedAt = Monday.AddDays(1) });
+        await Sync(computer);
+
+        await Sync(phone);
+
+        Assert.Equal(ThemeMode.Light, phone.Get<UserSettings>(SyncKinds.Settings, UserSettings.SettingsId)?.Theme);
+        Assert.Equal([true], server.FirstSettingsPuts);
+    }
+
+    [Fact]
+    public async Task A_first_offline_edit_survives_the_pull_and_later_edits_can_restore_defaults()
+    {
+        await Sync(phone);
+        phone.Save(SyncKinds.Settings, new UserSettings { Language = "da", UpdatedAt = Monday });
+        computer.Save(SyncKinds.Settings, new UserSettings { Theme = ThemeMode.Dark, UpdatedAt = Monday.AddDays(1) });
+        await Sync(computer);
+
+        await Sync(phone);
+
+        var local = phone.Get<UserSettings>(SyncKinds.Settings, UserSettings.SettingsId)!;
+        Assert.Equal(ThemeMode.Dark, local.Theme);
+        Assert.Equal("da", local.Language);
+        local.Theme = ThemeMode.System;
+        local.UpdatedAt = server.Now.AddMinutes(1);
+        phone.Save(SyncKinds.Settings, local);
+        await Sync(phone);
+
+        Assert.Equal("System", (await server.GetSettingsAsync())!.Value.GetProperty("theme").GetString());
+        Assert.Equal([true, false, false], server.FirstSettingsPuts);
     }
 
     [Fact]

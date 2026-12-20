@@ -49,7 +49,7 @@ class SyncEngineMediaTest {
 
         override suspend fun getSettings(): String? = null
 
-        override suspend fun putSettings(settings: String): String = settings
+        override suspend fun putSettings(settings: String, first: Boolean): String = settings
     }
 
     private fun engine(mediaServer: MediaServer = server) = SyncEngine(

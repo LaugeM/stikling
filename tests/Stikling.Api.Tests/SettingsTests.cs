@@ -58,6 +58,55 @@ public class SettingsTests(ApiFactory api)
         Assert.Equal("Light", await PutTheme(client, Monday.AddHours(2), "Light"));
     }
 
+    private static async Task<HttpResponseMessage> CreateAsync(HttpClient client, DateTimeOffset at, string theme)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Put, "/me/settings")
+        {
+            Content = JsonContent.Create(Settings(at, theme), options: ApiFactory.Json)
+        };
+        request.Headers.IfNoneMatch.Add(System.Net.Http.Headers.EntityTagHeaderValue.Any);
+        return await client.SendAsync(request);
+    }
+
+    [Fact]
+    public async Task A_first_put_returns_the_record_it_created()
+    {
+        var client = api.ClientFor(ApiFactory.NewClerkUserId());
+        using var response = await CreateAsync(client, Monday, "Dark");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("Dark", (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("theme").GetString());
+        Assert.Equal("Dark", await GetTheme(client));
+    }
+
+    [Fact]
+    public async Task A_first_put_leaves_existing_settings_unchanged_even_when_newer()
+    {
+        var client = api.ClientFor(ApiFactory.NewClerkUserId());
+        await PutTheme(client, Monday, "Dark");
+        var before = await client.GetStringAsync("/me/settings");
+
+        using var response = await CreateAsync(client, Monday.AddHours(1), "Light");
+
+        Assert.Equal(HttpStatusCode.PreconditionFailed, response.StatusCode);
+        Assert.Equal(before, await client.GetStringAsync("/me/settings"));
+        Assert.Equal("Light", await PutTheme(client, Monday.AddHours(1), "Light"));
+    }
+
+    [Fact]
+    public async Task Only_one_of_two_simultaneous_first_puts_creates_settings()
+    {
+        var user = ApiFactory.NewClerkUserId();
+        var client = api.ClientFor(user);
+        await client.GetAsync("/me");
+        var responses = await Task.WhenAll(CreateAsync(client, Monday, "Dark"),
+            CreateAsync(api.ClientFor(user), Monday.AddHours(1), "Light"));
+
+        var winner = Assert.Single(responses, r => r.StatusCode == HttpStatusCode.OK);
+        Assert.Single(responses, r => r.StatusCode == HttpStatusCode.PreconditionFailed);
+        Assert.Equal(await winner.Content.ReadAsStringAsync(), await client.GetStringAsync("/me/settings"));
+    }
+
     [Fact]
     public async Task Everyone_has_their_own()
     {
