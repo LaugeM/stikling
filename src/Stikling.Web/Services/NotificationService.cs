@@ -153,7 +153,6 @@ public sealed class NotificationService(
                 return TurnOnResult.Failed;
             }
 
-            await settings.EnsureNotifyAtAsync();
             await files.SetAsync(OnKey, "yes");
             await files.SetAsync(EndpointKey, endpoint);
             await files.SetAsync(UploadedKey, null);
@@ -242,8 +241,7 @@ public sealed class NotificationService(
                 return;
 
             var current = await settings.GetAsync();
-            if (current.NotifyAt is not { } notifyAt)
-                return;
+            var notifyAt = SettingsService.NotificationTime(current);
 
             var data = await today.LoadAsync(TodayNotice.DaysAhead);
             var days = NoticeUpload.Days(TodayNotice.Days(data, time), current);

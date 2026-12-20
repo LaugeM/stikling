@@ -121,16 +121,17 @@ public class NoticeUploadTests
     }
 
     [Fact]
-    public async Task Turning_on_sets_eight_o_clock_once_and_keeps_a_time_already_chosen()
+    public async Task Notifications_use_eight_without_saving_it_and_keep_a_time_already_chosen()
     {
         var repository = new FakeSettingsRepository();
         var service = new SettingsService(repository);
 
-        Assert.Equal(new TimeOnly(8, 0), await service.EnsureNotifyAtAsync());
+        Assert.Equal(new TimeOnly(8, 0), SettingsService.NotificationTime(await service.GetAsync()));
 
+        Assert.Empty(repository.Settings);
         await service.SetNotifyAtAsync(new TimeOnly(19, 40));
         Assert.Equal(new TimeOnly(19, 30), repository.Settings[UserSettings.SettingsId].NotifyAt);
-        Assert.Equal(new TimeOnly(19, 30), await service.EnsureNotifyAtAsync());
+        Assert.Equal(new TimeOnly(19, 30), SettingsService.NotificationTime(await service.GetAsync()));
     }
 
     [Fact]

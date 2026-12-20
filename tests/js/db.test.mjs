@@ -7,6 +7,29 @@ const DB = "../../src/Stikling.Web/wwwroot/js/db.js";
 
 const COLLECTION = "11111111-2222-3333-4444-555555555555";
 
+test("settings bases belong to a person and survive forgetting the collection cursor", async () => {
+    install();
+    const db = await importFresh(DB, "settings-base");
+    const remote = { id: "older", theme: "Dark", updatedAt: "a" };
+    const data = { ...remote, id: "local" };
+    await db.saveSyncState({ cursor: 1 });
+    await db.saveSettings("one", remote, { data, replaces: null });
+    await db.forgetSyncState();
+    assert.equal(await db.getSyncState(), null);
+    assert.deepEqual(await db.getSettingsBase("one"), remote);
+    assert.equal(await db.getSettingsBase("two"), null);
+    assert.equal(await db.countPending(), 0);
+
+    const edited = { ...data, updatedAt: "b", highContrast: true };
+    await db.put("settings", edited);
+    await db.saveSettings("one", { ...remote, theme: "Light" }, { data, replaces: "a" });
+    assert.deepEqual(await db.getSettingsBase("one"), remote);
+    assert.deepEqual(await db.get("settings", data.id), edited);
+    assert.equal(await db.countPending(), 1);
+    await db.clearAll();
+    assert.equal(await db.getSettingsBase("one"), null);
+});
+
 test("onversionchange closes the connection, and the next one opens the upgraded database again", async () => {
     const fake = install();
     const db = await importFresh(DB, "versionchange");

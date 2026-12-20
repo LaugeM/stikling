@@ -36,7 +36,6 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -117,7 +116,7 @@ class DailyReminderTest {
         assertTrue(controller.isOn)
         assertEquals(listOf(wake("2026-12-18T07:00:00Z")), alarmTimes())
         assertTrue(alarms.scheduledAlarms.single().isAllowWhileIdle)
-        assertEquals("08:00:00", settings()!!["notifyAt"]!!.jsonPrimitive.content)
+        assertNull(settings())
     }
 
     @Test
@@ -353,7 +352,7 @@ class DailyReminderTest {
         assertFalse(controller.isOn)
         assertTrue(alarms.scheduledAlarms.isEmpty())
         assertEquals(LocalDate(2026, 12, 18), preferences.handledOn)
-        assertNotNull(settings())
+        assertNull(settings())
     }
 
     @Test

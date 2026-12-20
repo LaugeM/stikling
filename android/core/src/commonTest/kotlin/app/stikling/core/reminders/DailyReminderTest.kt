@@ -120,20 +120,21 @@ class DailyReminderTest {
     }
 
     @Test
-    fun turningOnSetsEightOnlyWhenNoTimeIsSaved() = runTest {
+    fun turningOnUsesEightWithoutSavingIt() = runTest {
         val store = ReminderStore()
         val reminders = DailyReminders(store, person, collection)
         val now = Instant.parse("2026-11-02T10:00:00Z")
-        assertEquals(eight, reminders.ensureTime(now))
+        assertEquals(eight, reminders.ensureTime())
+        assertTrue(store.records.isEmpty())
+        reminders.setTime(LocalTime(19, 30), now)
         val saved = store.records.values.single().data
         assertEquals(SETTINGS_ID, saved["id"]!!.jsonPrimitive.content)
-        assertEquals("08:00:00", saved["notifyAt"]!!.jsonPrimitive.content)
+        assertEquals("19:30:00", saved["notifyAt"]!!.jsonPrimitive.content)
         assertEquals("2026-11-02T10:00:00.0000000+00:00", saved["updatedAt"]!!.jsonPrimitive.content)
         assertEquals(saved["createdAt"], saved["updatedAt"])
 
-        reminders.setTime(LocalTime(19, 30), now)
         store.saved.clear()
-        assertEquals(LocalTime(19, 30), reminders.ensureTime(now))
+        assertEquals(LocalTime(19, 30), reminders.ensureTime())
         assertTrue(store.saved.isEmpty())
     }
 

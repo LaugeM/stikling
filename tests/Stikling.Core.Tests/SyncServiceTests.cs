@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Stikling.Core.Models;
 using Stikling.Core.People;
+using Stikling.Core.Settings;
 using Stikling.Core.Sync;
 
 namespace Stikling.Core.Tests;
@@ -357,6 +358,47 @@ public class SyncServiceTests
         await Sync(computer);
 
         Assert.Equal(ThemeMode.Light, computer.Get<UserSettings>(SyncKinds.Settings, UserSettings.SettingsId)?.Theme);
+    }
+
+    [Fact]
+    public async Task A_reset_while_signed_out_survives_a_newer_theme_from_another_device()
+    {
+        computer.Save(SyncKinds.Settings, new UserSettings { Theme = ThemeMode.Dark, HighContrast = true, UpdatedAt = Monday });
+        await Sync(computer);
+        await Sync(phone);
+        phone.State = null;
+
+        var local = phone.Get<UserSettings>(SyncKinds.Settings, UserSettings.SettingsId)!;
+        local.HighContrast = false;
+        local.UpdatedAt = Monday.AddMinutes(1);
+        phone.Save(SyncKinds.Settings, local);
+        computer.Save(SyncKinds.Settings, new UserSettings { Theme = ThemeMode.Light, HighContrast = true, UpdatedAt = Monday.AddHours(1) });
+        await Sync(computer);
+        await Sync(phone);
+
+        var kept = (await server.GetSettingsAsync())!.Value;
+        Assert.False(kept.GetProperty("highContrast").GetBoolean());
+        Assert.Equal("Light", kept.GetProperty("theme").GetString());
+        Assert.True(JsonElement.DeepEquals(kept, phone.Records[(SyncKinds.Settings, UserSettings.SettingsId)]));
+        Assert.True(JsonElement.DeepEquals(kept, (await phone.GetSettingsBaseAsync(Editor.PersonId))!.Value));
+        Assert.Null(await phone.GetSettingsBaseAsync(Guid.NewGuid()));
+        Assert.Empty(phone.Pending);
+        Assert.Equal([true, false, false], server.FirstSettingsPuts);
+    }
+
+    [Fact]
+    public async Task Turning_notifications_on_does_not_replace_a_time_picked_on_another_device()
+    {
+        var local = new UserSettings { Language = "da", UpdatedAt = Monday };
+        Assert.Equal(new TimeOnly(8, 0), SettingsService.NotificationTime(local));
+        phone.Save(SyncKinds.Settings, local);
+        server.SettingsCreatedBeforeFirstPut = Json(new UserSettings { NotifyAt = new TimeOnly(14, 0), UpdatedAt = Monday });
+
+        await Sync(phone);
+
+        Assert.Equal([true, false], server.FirstSettingsPuts);
+        Assert.Equal("14:00:00", (await server.GetSettingsAsync())!.Value.GetProperty("notifyAt").GetString());
+        Assert.Equal(new TimeOnly(14, 0), phone.Get<UserSettings>(SyncKinds.Settings, UserSettings.SettingsId)?.NotifyAt);
     }
 
     [Fact]

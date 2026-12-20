@@ -632,6 +632,24 @@ internal sealed class FakeSyncStore : ISyncStore
     public Dictionary<(string Kind, Guid Id), string> Pending { get; } = [];
 
     public SyncState? State { get; set; }
+    private readonly Dictionary<Guid, JsonElement> settingsBases = [];
+
+    public Task<JsonElement?> GetSettingsBaseAsync(Guid personId) =>
+        Task.FromResult<JsonElement?>(settingsBases.TryGetValue(personId, out var copy) ? copy : null);
+
+    public Task SaveSettingsAsync(Guid personId, JsonElement serverCopy, ServerCopy localCopy)
+    {
+        BeforeSavingFromServer?.Invoke();
+        var key = (SyncKinds.Settings, localCopy.Data.GetProperty("id").GetGuid());
+        var here = Records.TryGetValue(key, out var current) ? UpdatedAt(current) : null;
+        if (here == localCopy.Replaces)
+        {
+            Records[key] = localCopy.Data;
+            Pending.Remove(key);
+            settingsBases[personId] = serverCopy;
+        }
+        return Task.CompletedTask;
+    }
 
     /// <summary>Runs just before records from the server are saved, to change something mid-sync.</summary>
     public Action? BeforeSavingFromServer { get; set; }
@@ -680,10 +698,11 @@ internal sealed class FakeSyncStore : ISyncStore
 
     public Task DropPendingAsync(IReadOnlyList<PendingRecord> dropped) => MarkSentAsync(dropped);
 
-    public Task QueueAllAsync()
+    public Task QueueCollectionAsync()
     {
         foreach (var (key, data) in Records)
-            Pending[key] = UpdatedAt(data)!;
+            if (SyncKinds.IsCollection(key.Kind))
+                Pending[key] = UpdatedAt(data)!;
         return Task.CompletedTask;
     }
 
