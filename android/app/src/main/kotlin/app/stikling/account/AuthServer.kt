@@ -51,6 +51,9 @@ internal class RefreshRefusedException(cause: Throwable? = null) : Exception("Th
 /** An HTTP failure is an answer, so it does not call for a token rotation retry. */
 internal class RefreshHttpException(status: Int) : IOException("The refresh answered $status.")
 
+/** The connection failed before any of the request was sent, so Clerk can't have seen it. */
+internal class RefreshNotSentException(cause: IOException) : IOException("The request was not sent.", cause)
+
 /** Everything the app asks of Clerk. [AccountSession] is the only caller. */
 internal interface AuthServer {
     fun signInIntent(): Intent
@@ -208,6 +211,14 @@ internal class AppAuthServer(
             connection.doOutput = true
             connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
             connection.setRequestProperty("Accept", "application/json")
+            // A fixed-length body can't be sent again by the HTTP stack on its own, which would
+            // spend Clerk's one replay of a rotated refresh token without the app knowing.
+            connection.setFixedLengthStreamingMode(body.size)
+            try {
+                connection.connect()
+            } catch (e: IOException) {
+                throw RefreshNotSentException(e)
+            }
             connection.outputStream.use { it.write(body) }
             val status = connection.responseCode
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
