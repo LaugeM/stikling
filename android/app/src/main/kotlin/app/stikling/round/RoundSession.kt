@@ -3,7 +3,7 @@ package app.stikling.round
 import app.stikling.core.care.CareLog
 import app.stikling.core.care.TimelineEntry
 import app.stikling.core.model.Plant
-import app.stikling.core.storage.MainSpaces
+import app.stikling.ActiveRecords
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.RecordKinds
@@ -84,13 +84,16 @@ internal class RoundSession(
     private val newId: () -> String = { Uuid.random().toString() },
     private val failed: (Exception) -> Unit = {},
     private val changed: () -> Unit = {},
+    private val active: ActiveRecords = ActiveRecords(),
+    private val isCurrent: () -> Boolean = { true },
+    private val saved: () -> Unit = {},
 ) {
     @Volatile
     var snapshot = RoundSnapshot()
         private set
 
-    private val space = MainSpaces.collection
-    private val loader = TodayLoader(store, MainSpaces.person)
+    private val space = active.space
+    private val loader = TodayLoader(store, active.person)
     private var data = TodayData()
 
     // The reminder waits started by Looked over in this visit, by the entry's id, so taking one back can end its wait
@@ -156,8 +159,8 @@ internal class RoundSession(
     suspend fun reading(value: Int) {
         val (card, day) = current() ?: return
         val plant = card.subject as? Plant ?: return
-        if (day.reading?.value == value) return
         act {
+            if (day.reading?.value == value) return@act
             val replacing = day.reading?.let { store.find(RecordKey(space, RecordKinds.careLogs.name, it.id)) }
             write(listOf(RoundWrites.reading(plant.id, value, replacing, today(), context())))
         }
@@ -252,8 +255,25 @@ internal class RoundSession(
         update { it.copy(busy = true, failure = null) }
         try {
             withContext(Dispatchers.Default) {
-                block()
-                if (refresh) refreshDays()
+                if (refresh) {
+                    // A pull can turn Watered into an undo while the card is on screen.
+                    // Show the new answer and leave it alone until the next tap.
+                    val shown = snapshot
+                    val index = shown.index ?: return@withContext
+                    val answered = store.withPullLock {
+                        refreshDays()
+                        if (shown.today != snapshot.today || shown.days[index] != snapshot.days[index]) {
+                            false
+                        } else {
+                            block()
+                            true
+                        }
+                    }
+                    if (!answered) return@withContext
+                    refreshDays()
+                } else {
+                    block()
+                }
                 if (step != 0) move(step)
             }
         } catch (e: CancellationException) {
@@ -271,7 +291,7 @@ internal class RoundSession(
         val logs = loader.careLogs(space, zone).filter { it.plantId in ids }
         val entries = readTimeline(s.cards)
         val day = today()
-        update { it.copy(careLogs = logs, days = GoingRound.days(it.cards, logs, entries, day, zone)) }
+        update { it.copy(today = day, careLogs = logs, days = GoingRound.days(it.cards, logs, entries, day, zone)) }
     }
 
     private suspend fun move(step: Int) {
@@ -303,13 +323,19 @@ internal class RoundSession(
 
     private suspend fun write(writes: List<RecordWrite>) {
         val created = writes.filterIsInstance<RecordWrite.New>().map { it.record }
-        if (created.isNotEmpty()) store.saveLocal(created)
+        check(active.canRound && isCurrent())
+        if (created.isNotEmpty()) {
+            store.saveLocal(created)
+            saved()
+        }
         for (edit in writes.filterIsInstance<RecordWrite.Edit>()) {
+            check(isCurrent())
             store.edit(edit.key, edit.edits) ?: throw RecordGoneException()
+            saved()
         }
     }
 
-    private fun context() = WriteContext(space, clock.now(), zone, createdBy = null, newId = newId)
+    private fun context() = WriteContext(space, clock.now(), zone, createdBy = active.personId, newId = newId)
 
     /** Today's entries on the history of the cards, as the web's `Entries.GetSinceAsync(StartOfToday)`. */
     private suspend fun readTimeline(cards: List<RoundCard>): List<TimelineEntry> {

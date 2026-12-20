@@ -4,6 +4,7 @@ import android.content.Intent
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -31,13 +32,34 @@ class AccountSessionTest {
     private val server = FakeAuthServer()
 
     private fun TestScope.session(authServer: AuthServer = server) =
-        AccountSession(store, authServer, now = { NOW }, io = StandardTestDispatcher(testScheduler))
+        AccountSession(
+            store, authServer, now = { NOW }, io = StandardTestDispatcher(testScheduler),
+            elapsedMs = { testScheduler.currentTime },
+        )
 
     private fun stored(expiresAt: Long = NOW - 1) =
         StoredAccount("access-1", expiresAt, "refresh-1", "Sam", "sam@example.com")
 
     private fun grant(access: String = "access-2", refresh: String? = "refresh-2", idToken: String? = null) =
         TokenGrant(access, NOW + HOUR, refresh, idToken)
+
+    @Test
+    fun concurrent401sForOneTokenRotateOnceAndOldFailuresCannotSignOutAnotherLogin() = runTest {
+        store.saved = stored(NOW + HOUR)
+        server.onRefresh = { grant() }
+        val session = session()
+        var login: Login? = null
+        session.observe { login = it }
+        val original = checkNotNull(login)
+        val results = List(6) { async { session.unauthorized(original, "access-1", false) } }
+        for (result in results) assertEquals("access-2", result.await())
+        assertEquals(listOf("refresh-1"), server.refreshed)
+        session.signOut()
+        server.onExchange = { grant(access = "next") }
+        session.finishSignIn(null)
+        assertTrue(runCatching { session.unauthorized(original, "access-2", true) }.isFailure)
+        assertEquals("next", session.accessToken())
+    }
 
     @Test
     fun twoCallersShareOneRefresh() = runTest {
@@ -129,6 +151,128 @@ class AccountSessionTest {
     }
 
     @Test
+    fun lostAnswerRetriesOnceAndSavesTheRotationBeforeReturning() = runTest {
+        store.saved = stored()
+        server.onRefresh = {
+            if (server.refreshed.size == 1) throw java.net.SocketTimeoutException()
+            grant()
+        }
+        val session = session()
+        assertEquals("access-2", session.accessToken())
+        store.events += "returned"
+        assertEquals(listOf("load", "save:refresh-2", "returned"), store.events)
+        assertEquals("access-2", session.accessToken())
+        assertEquals(listOf("refresh-1", "refresh-1"), server.refreshed)
+        assertEquals(2_000L, testScheduler.currentTime)
+    }
+
+    @Test
+    fun aRecoveredGrantThatCannotBeSavedAlsoSignsOut() = runTest {
+        store.saved = stored()
+        store.failSave = true
+        server.onRefresh = {
+            if (server.refreshed.size == 1) throw IOException()
+            grant()
+        }
+        val session = session()
+        assertTrue(runCatching { session.accessToken() }.exceptionOrNull() is AccountStorageException)
+        assertEquals(listOf("refresh-1", "refresh-1"), server.refreshed)
+        assertEquals(AccountState.SignedOut, session.state.value)
+        assertNull(store.saved)
+        assertNull(session.accessToken())
+    }
+
+    @Test
+    fun refusalAfterALostAnswerSignsOut() = runTest {
+        store.saved = stored()
+        server.onRefresh = {
+            if (server.refreshed.size == 1) throw IOException()
+            throw RefreshRefusedException()
+        }
+        val session = session()
+        assertNull(session.accessToken())
+        assertNull(store.saved)
+        assertEquals(AccountState.SignedOut, session.state.value)
+        assertEquals(listOf("refresh-1", "refresh-1"), server.refreshed)
+    }
+
+    @Test
+    fun aRetryThatWouldStartOutsideTheWindowIsSkipped() = runTest {
+        store.saved = stored()
+        server.onRefresh = { delay(13_500); throw IOException() }
+        val session = session()
+        assertTrue(runCatching { session.accessToken() }.exceptionOrNull() is IOException)
+        assertEquals(listOf("refresh-1"), server.refreshed)
+        assertEquals("refresh-1", store.saved?.refreshToken)
+    }
+
+    @Test
+    fun aRequestThatNeverConnectedIsNotRetried() = runTest {
+        store.saved = stored()
+        server.onRefresh = { throw RefreshNotSentException(java.net.UnknownHostException()) }
+        val session = session()
+        assertTrue(runCatching { session.accessToken() }.exceptionOrNull() is IOException)
+        assertEquals(listOf("refresh-1"), server.refreshed)
+        assertEquals("refresh-1", store.saved?.refreshToken)
+        assertEquals(AccountState.SignedIn("Sam", "sam@example.com"), session.state.value)
+    }
+
+    @Test
+    fun afterALostAnswerRetriesThatNeverConnectKeepTryingUntilOneArrives() = runTest {
+        store.saved = stored()
+        server.onRefresh = {
+            when (server.refreshed.size) {
+                1 -> throw java.net.SocketTimeoutException()
+                2, 3 -> throw RefreshNotSentException(java.net.ConnectException())
+                else -> grant()
+            }
+        }
+        assertEquals("access-2", session().accessToken())
+        assertEquals(List(4) { "refresh-1" }, server.refreshed)
+        assertEquals("refresh-2", store.saved?.refreshToken)
+    }
+
+    @Test
+    fun aSecondAttemptThatMayHaveReachedClerkEndsTheRetriesEvenAfterOneThatNeverConnected() = runTest {
+        store.saved = stored()
+        server.onRefresh = {
+            when (server.refreshed.size) {
+                1, 3 -> throw IOException()
+                else -> throw RefreshNotSentException(java.net.ConnectException())
+            }
+        }
+        val session = session()
+        assertTrue(runCatching { session.accessToken() }.exceptionOrNull() is IOException)
+        assertEquals(List(3) { "refresh-1" }, server.refreshed)
+        assertEquals("refresh-1", store.saved?.refreshToken)
+    }
+
+    @Test
+    fun retriesThatNeverConnectStopWhileTheyCanStillArriveInTheGracePeriod() = runTest {
+        store.saved = stored()
+        val started = mutableListOf<Long>()
+        server.onRefresh = {
+            started += testScheduler.currentTime
+            if (server.refreshed.size == 1) throw IOException()
+            throw RefreshNotSentException(java.net.ConnectException())
+        }
+        val session = session()
+        assertTrue(runCatching { session.accessToken() }.exceptionOrNull() is IOException)
+        assertTrue(started.size > 2)
+        assertTrue(started.last() < 15_000L)
+        assertEquals("refresh-1", store.saved?.refreshToken)
+        assertEquals(AccountState.SignedIn("Sam", "sam@example.com"), session.state.value)
+    }
+
+    @Test
+    fun anHttpFailureDoesNotReplayTheRefreshToken() = runTest {
+        store.saved = stored()
+        server.onRefresh = { throw RefreshHttpException(503) }
+        assertTrue(runCatching { session().accessToken() }.exceptionOrNull() is IOException)
+        assertEquals(listOf("refresh-1"), server.refreshed)
+    }
+
+    @Test
     fun aNetworkFailureKeepsTheSignInForTheNextTry() = runTest {
         store.saved = stored()
         server.onRefresh = { throw IOException("Offline.") }
@@ -138,9 +282,11 @@ class AccountSessionTest {
         assertEquals(AccountState.SignedIn("Sam", "sam@example.com"), session.state.value)
         assertEquals("refresh-1", store.saved?.refreshToken)
 
+        assertEquals(listOf("refresh-1", "refresh-1"), server.refreshed)
+        assertEquals(listOf("load"), store.events)
         server.onRefresh = { grant() }
         assertEquals("access-2", session.accessToken())
-        assertEquals(listOf("refresh-1", "refresh-1"), server.refreshed)
+        assertEquals(3, server.refreshed.size)
     }
 
     @Test
@@ -258,7 +404,10 @@ class AccountSessionTest {
         val session = session()
         session.load()
 
-        session.updateName("Sam Jensen")
+        lateinit var login: Login
+        session.observe { login = checkNotNull(it) }
+        session.identify(login, "person", "Sam Jensen")
+        assertEquals("person", StoredAccount.fromJson(store.saved!!.toJson()).personId)
 
         assertEquals(AccountState.SignedIn("Sam Jensen", "sam@example.com"), session.state.value)
         assertEquals("Sam Jensen", store.saved?.name)

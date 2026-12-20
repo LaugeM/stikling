@@ -20,6 +20,9 @@ import kotlinx.coroutines.sync.withLock
  * so a failure keeps nothing.
  */
 class MemoryRecordStore : RecordStore {
+    private val pullLock = Mutex()
+
+    override suspend fun <T> withPullLock(block: suspend () -> T): T = pullLock.withLock { block() }
 
     private val mutex = Mutex()
     private var records = emptyMap<RecordKey, RawRecord>()
@@ -80,7 +83,10 @@ class MemoryRecordStore : RecordStore {
         marks = newMarks
     }
 
-    override suspend fun saveFromServer(copies: List<ServerCopy>): Set<RecordKey> = mutex.withLock {
+    override suspend fun saveFromServer(copies: List<ServerCopy>): Set<RecordKey> =
+        withPullLock { applyCopies(copies) }
+
+    private suspend fun applyCopies(copies: List<ServerCopy>): Set<RecordKey> = mutex.withLock {
         requireOneSpace(copies.map { it.record.key.space })
         var newRecords = records
         var newMarks = marks

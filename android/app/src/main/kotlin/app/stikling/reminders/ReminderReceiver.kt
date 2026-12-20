@@ -6,6 +6,7 @@ import android.content.Intent
 import android.util.Log
 import androidx.core.app.NotificationManagerCompat
 import app.stikling.R
+import app.stikling.StiklingApplication
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
@@ -48,13 +49,15 @@ internal suspend fun handleReminderAlarm(context: Context, clock: Clock = remind
     if (!preferences.on) return
     var failed = false
     try {
-        val due = dailyReminders(app).due(
+        val sync = (app as StiklingApplication).sync
+        val active = sync.cachedForReminder() ?: return DailyReminderScheduler.retryLater(app, clock)
+        val due = dailyReminders(app, active).due(
             clock.now(),
             TimeZone.currentSystemDefault(),
             preferences.handledOn,
             app.resources.getString(R.string.today_language),
         )
-        if (due != null) {
+        if (due != null) sync.ifCurrent(active) {
             val text = due.text
             if (text != null && NotificationManagerCompat.from(app).areNotificationsEnabled()) {
                 ReminderNotification.show(app, text)

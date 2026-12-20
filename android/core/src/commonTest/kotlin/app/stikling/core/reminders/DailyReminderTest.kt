@@ -20,6 +20,8 @@ import kotlinx.serialization.json.*
 
 /** Records in memory, read as often as asked. Only what the reminder uses. */
 private class ReminderStore : RecordStore {
+    override suspend fun <T> withPullLock(block: suspend () -> T): T = block()
+
     val records = mutableMapOf<RecordKey, RawRecord>()
     val saved = mutableListOf<RecordKey>()
 
@@ -57,7 +59,7 @@ class DailyReminderTest {
     private val utc = TimeZone.UTC
     private val eight = LocalTime(8, 0)
     private val day = LocalDate(2026, 11, 2) // a Monday
-    private val person = RecordSpace(RecordOwner.Person, "person")
+    private val person = MainSpaces.person
     private val collection = RecordSpace(RecordOwner.Collection, "collection")
 
     @Test
@@ -154,7 +156,8 @@ class DailyReminderTest {
         assertEquals(buildJsonObject { put("kept", true) }, saved["futureField"])
         assertEquals("Picked", saved["notifyOn"]!!.jsonPrimitive.content)
         assertEquals(JsonArray(listOf(JsonPrimitive("Monday"), JsonPrimitive("Friday"))), saved["notifyWeekdays"])
-        assertEquals("2026-11-02T10:00:00.0000000+00:00", saved["updatedAt"]!!.jsonPrimitive.content)
+        // The second edit in the same tick advances the stamp, as on the web.
+        assertEquals("2026-11-02T10:00:00.0000001+00:00", saved["updatedAt"]!!.jsonPrimitive.content)
         assertNull(saved["createdAt"])
 
         reminders.setWeekdays(emptyList(), now)

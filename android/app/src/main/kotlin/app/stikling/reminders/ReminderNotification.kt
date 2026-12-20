@@ -20,6 +20,8 @@ internal object ReminderNotification {
     // One id, so a new day's notification replaces yesterday's.
     private const val NOTIFICATION_ID = 1
 
+    fun clear(context: Context) = NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
+
     fun createChannel(context: Context) {
         val channel = NotificationChannel(
             CHANNEL_ID,

@@ -17,7 +17,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.stikling.CollectionView
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.model.PropagationType
@@ -31,9 +31,8 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
 @Composable
-internal fun PropagationRoute(empty: @Composable () -> Unit) {
+internal fun PropagationRoute(view: CollectionView, empty: @Composable () -> Unit) {
     val app = LocalContext.current.applicationContext as StiklingApplication
-    val view by app.collectionView.collectAsStateWithLifecycle()
     // Discard the selection, search, loaded records and decoded images together on a switch.
     key(view.space.id) {
         var selected by rememberSaveable { mutableStateOf<String?>(null) }
