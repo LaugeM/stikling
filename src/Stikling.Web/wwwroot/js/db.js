@@ -548,15 +548,56 @@ export async function saveSettingsBase(personId, serverCopy) {
     await run("syncState", "readwrite", store => store.put({ id: "settings/base", personId, data: serverCopy }));
 }
 
-// Who a settings edit that was waiting at sign-out belongs to. The mark says which edit: a later edit
-// has a new mark and belongs to whoever is signed in then.
+// Who a settings edit that was waiting at sign-out belongs to, and the record as it was then. The
+// mark says which edit: a later edit has a new mark and belongs to whoever is signed in then.
 export async function getSettingsEditOwner() {
     const owner = await run("syncState", "readonly", store => store.get("settings/owner"));
-    return owner ? { personId: owner.personId, mark: owner.mark } : null;
+    return owner ? { personId: owner.personId, mark: owner.mark, data: owner.data ?? null } : null;
 }
 
-export async function saveSettingsEditOwner(personId, mark) {
-    await run("syncState", "readwrite", store => store.put({ id: "settings/owner", personId, mark }));
+export async function saveSettingsEditOwner(personId, mark, data) {
+    await run("syncState", "readwrite", store => store.put({ id: "settings/owner", personId, mark, data }));
+}
+
+// Notes the owner of the settings edit waiting in the named database, which may not be the one open.
+// Does nothing when none is waiting.
+export async function noteSettingsEditOwnerIn(name, personId) {
+    const inUse = openDatabaseName() === name;
+    const db = inUse ? await openDb() : await openNamed(name);
+    try {
+        await new Promise((resolve, reject) => {
+            const tx = db.transaction(["changes", "settings", "syncState"], "readwrite");
+            const changes = tx.objectStore("changes").getAll();
+            changes.onsuccess = () => {
+                const change = changes.result.find(c => c.kind === "settings");
+                if (!change) return;
+                const record = tx.objectStore("settings").get(change.id);
+                record.onsuccess = () => {
+                    if (record.result) {
+                        tx.objectStore("syncState").put({ id: "settings/owner", personId, mark: change.mark, data: record.result });
+                    }
+                };
+            };
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error ?? new Error("IndexedDB transaction failed"));
+            tx.onabort = () => reject(tx.error ?? new Error("IndexedDB transaction aborted"));
+        });
+    } finally {
+        if (!inUse) db.close();
+    }
+}
+
+// The person the last sync with the server said was signed in. Stays on this device only.
+export async function getSignedInPerson() {
+    return (await run("syncState", "readonly", store => store.get("person")))?.personId ?? null;
+}
+
+export async function saveSignedInPerson(personId) {
+    await run("syncState", "readwrite", store => store.put({ id: "person", personId }));
+}
+
+export async function forgetSignedInPerson() {
+    await run("syncState", "readwrite", store => store.delete("person"));
 }
 
 // Saves the record and its base together, if the record is still as it was read. The edit comes off

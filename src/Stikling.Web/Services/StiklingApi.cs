@@ -135,10 +135,10 @@ public sealed class StiklingApi(AccountSettings settings, AccountService account
     /// and their own collection on the server.
     /// </summary>
     /// <exception cref="HttpRequestException">The API couldn't be reached or turned the request away.</exception>
-    public async Task<Me> GetMeAsync()
+    public async Task<Me> GetMeAsync(CancellationToken cancellationToken = default)
     {
-        using var request = await RequestAsync(HttpMethod.Get, "me");
-        return await SendAsync<Me>(request);
+        using var request = await RequestAsync(HttpMethod.Get, "me", cancellationToken);
+        return await SendAsync<Me>(request, cancellationToken);
     }
 
     /// <summary>A collection and the people in it, who have left it too. Any member can ask.</summary>
@@ -295,30 +295,30 @@ public sealed class StiklingApi(AccountSettings settings, AccountService account
         return await SendAsync<PushResponse>(request);
     }
 
-    public async Task<JsonElement?> GetSettingsAsync()
+    public async Task<JsonElement?> GetSettingsAsync(CancellationToken cancellationToken = default)
     {
-        using var request = await RequestAsync(HttpMethod.Get, "me/settings");
-        using var response = await http.SendAsync(request);
+        using var request = await RequestAsync(HttpMethod.Get, "me/settings", cancellationToken);
+        using var response = await http.SendAsync(request, cancellationToken);
         response.EnsureSuccessStatusCode();
         return response.StatusCode == HttpStatusCode.NoContent
             ? null
-            : await response.Content.ReadFromJsonAsync<JsonElement>();
+            : await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
     }
 
-    public async Task<JsonElement?> PutSettingsAsync(JsonElement settings, bool first)
+    public async Task<JsonElement?> PutSettingsAsync(JsonElement settings, bool first, CancellationToken cancellationToken = default)
     {
-        using var request = await RequestAsync(HttpMethod.Put, "me/settings");
+        using var request = await RequestAsync(HttpMethod.Put, "me/settings", cancellationToken);
         if (first)
             request.Headers.IfNoneMatch.Add(EntityTagHeaderValue.Any);
         request.Content = JsonContent.Create(settings);
-        using var response = await http.SendAsync(request);
+        using var response = await http.SendAsync(request, cancellationToken);
 
         // The server didn't take them, e.g. dated too far ahead by a clock that is wrong
         if (response.StatusCode == HttpStatusCode.BadRequest)
             return null;
 
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<JsonElement>();
+        return await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
     }
 
     // The daily notification. A failure to reach the server or a refusal throws, except where the
@@ -774,23 +774,26 @@ public sealed class StiklingApi(AccountSettings settings, AccountService account
             ? new HttpRequestException("The API couldn't be reached.")
             : new HttpRequestException($"The API answered {status}.", null, (HttpStatusCode)status);
 
-    private async Task<T> SendAsync<T>(HttpRequestMessage request)
+    private async Task<T> SendAsync<T>(HttpRequestMessage request, CancellationToken cancellationToken = default)
     {
-        using var response = await http.SendAsync(request);
+        using var response = await http.SendAsync(request, cancellationToken);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<T>()
+        return await response.Content.ReadFromJsonAsync<T>(cancellationToken)
             ?? throw new HttpRequestException($"The API sent an empty answer to {request.RequestUri}.");
     }
 
-    private async Task<HttpRequestMessage> RequestAsync(HttpMethod method, string path)
+    private async Task<HttpRequestMessage> RequestAsync(HttpMethod method, string path, CancellationToken cancellationToken = default)
     {
         var request = new HttpRequestMessage(method, path);
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await TokenAsync());
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await TokenAsync(cancellationToken));
+
+        // A token that arrives after the request was given up on is never used
+        cancellationToken.ThrowIfCancellationRequested();
         return request;
     }
 
     // Answered like the API would answer a request without a sign-in
-    private async Task<string> TokenAsync() =>
-        await account.GetTokenAsync()
+    private async Task<string> TokenAsync(CancellationToken cancellationToken = default) =>
+        await account.GetTokenAsync(cancellationToken)
             ?? throw new HttpRequestException("Nobody is signed in.", null, HttpStatusCode.Unauthorized);
 }

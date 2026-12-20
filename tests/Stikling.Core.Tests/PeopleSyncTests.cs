@@ -237,7 +237,7 @@ public class PeopleSyncTests
         public Task<SettingsBase?> GetSettingsBaseAsync() => inner.GetSettingsBaseAsync();
         public Task SaveSettingsBaseAsync(Guid personId, JsonElement? serverCopy) => inner.SaveSettingsBaseAsync(personId, serverCopy);
         public Task<SettingsEditOwner?> GetSettingsEditOwnerAsync() => inner.GetSettingsEditOwnerAsync();
-        public Task SaveSettingsEditOwnerAsync(Guid personId, string mark) => inner.SaveSettingsEditOwnerAsync(personId, mark);
+        public Task SaveSettingsEditOwnerAsync(Guid personId, string mark, JsonElement? data) => inner.SaveSettingsEditOwnerAsync(personId, mark, data);
         public Task SaveSettingsAsync(Guid personId, JsonElement? serverCopy, ServerCopy localCopy, bool keepEdit = false) =>
             inner.SaveSettingsAsync(personId, serverCopy, localCopy, keepEdit);
         public Task<SyncState?> GetStateAsync() => inner.GetStateAsync();
