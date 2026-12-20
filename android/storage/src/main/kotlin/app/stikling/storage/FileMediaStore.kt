@@ -6,25 +6,38 @@ import app.stikling.core.media.SpaceLocks
 import app.stikling.core.media.checkMediaKey
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
+import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.RestoreBatch
 import app.stikling.core.sync.PhotoSize
 import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
+import java.nio.file.DirectoryIteratorException
+import java.nio.file.FileVisitResult
 import java.nio.file.Files
 import java.nio.file.NoSuchFileException
 import java.nio.file.Path
+import java.nio.file.SimpleFileVisitor
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import java.nio.file.StandardOpenOption.CREATE_NEW
 import java.nio.file.StandardOpenOption.READ
 import java.nio.file.StandardOpenOption.WRITE
+import java.nio.file.attribute.BasicFileAttributes
 import java.util.UUID
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+
+/** The records of a restore committed, but moving its media into place failed. A restart finishes it. */
+class RestoreCleanupException(cause: IOException) : IOException(cause)
+
+/** An earlier restore's media is still being moved into place, so a new restore can't start yet. */
+class EarlierRestoreUnfinishedException(cause: IOException) : IOException(cause)
 
 /**
  * A [MediaStore] kept as files under [root], which the app puts in its private files directory.
@@ -48,6 +61,106 @@ class FileMediaStore(
     private val tmp = root.resolve("tmp")
     private var tmpCleared = false
     private val spaceLocks = SpaceLocks()
+
+    // Staged files live beside the collection, outside tmp. The database receipt determines
+    // whether a fresh process installs them or discards them before allowing sync to run.
+    private val restoring = mutableMapOf<Path, Path>()
+    private val committed = mutableMapOf<Path, Path>()
+
+    suspend fun recoverRestores(store: RecordStore) {
+        for (id in withContext(dispatcher) { names(root) }) {
+            if (id == "tmp" || !DIRECTORY_NAME.matches(id)) continue
+            val space = RecordSpace(RecordOwner.Collection, id)
+            val dir = directory(space)
+            withSpaceLock(space) {
+                val batches = dir.resolve(RESTORE)
+                val ids = locked { names(batches) }
+                if (ids.isNotEmpty()) {
+                    val receipt = store.committedRestore(space)
+                    locked {
+                        for (batch in ids) {
+                            val staged = batches.resolve(batch)
+                            if (batch == receipt) install(dir, staged) else deleteTree(staged)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    override suspend fun <T> duringRestore(space: RecordSpace, block: suspend (RestoreBatch?) -> T): T {
+        val dir = directory(space)
+        val batch = RestoreBatch(space, UUID.randomUUID().toString())
+        val staged = dir.resolve(RESTORE).resolve(batch.id)
+        var saved = false
+        try {
+            try {
+                locked { restoring[dir] = staged }
+            } catch (e: RestoreCleanupException) {
+                // Nothing of this restore has started. The earlier one has to finish first.
+                throw EarlierRestoreUnfinishedException(e)
+            }
+            return block(batch).also { saved = true }
+        } finally {
+            withContext(NonCancellable) {
+                mutex.withLock {
+                    withContext(dispatcher) {
+                        restoring.remove(dir)
+                        if (saved) {
+                            committed[dir] = staged
+                            finishCommitted()
+                        } else {
+                            // A leftover is discarded on the next start, as no receipt names it.
+                            try { deleteTree(staged) } catch (_: IOException) { }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Retry an interrupted install before another write can touch the same targets.
+    private fun finishCommitted() {
+        val remaining = committed.iterator()
+        while (remaining.hasNext()) {
+            val (dir, staged) = remaining.next()
+            try {
+                install(dir, staged)
+            } catch (e: IOException) {
+                throw RestoreCleanupException(e)
+            }
+            remaining.remove()
+        }
+    }
+
+    // Moving consumes each staged file. Repeating the remaining moves and deletes is safe.
+    private fun install(dir: Path, staged: Path) {
+        for (group in listOf(PHOTO_UPLOADS, FILE_UPLOADS, PHOTOS, FILES)) {
+            val source = staged.resolve(group)
+            for (name in names(source)) {
+                val target = dir.resolve(group).resolve(name)
+                Files.move(source.resolve(name), target, ATOMIC_MOVE, REPLACE_EXISTING)
+            }
+        }
+        for (id in names(staged.resolve(DELETED))) {
+            Files.deleteIfExists(dir.file(id))
+            Files.deleteIfExists(dir.fileUpload(id))
+        }
+        deleteTree(staged)
+    }
+
+    override suspend fun photoBytes(space: RecordSpace, id: String, size: PhotoSize) =
+        length(directory(space, id).photo(id, size))
+
+    override suspend fun fileBytes(space: RecordSpace, id: String) = length(directory(space, id).file(id))
+
+    private suspend fun length(path: Path): Long? = withContext(dispatcher) {
+        try {
+            Files.size(path)
+        } catch (_: NoSuchFileException) {
+            null
+        }
+    }
 
     override suspend fun photo(space: RecordSpace, id: String, size: PhotoSize): ByteArray? {
         val path = directory(space, id).photo(id, size)
@@ -145,8 +258,13 @@ class FileMediaStore(
     override suspend fun removeFile(space: RecordSpace, id: String) {
         val directory = directory(space, id)
         locked {
-            Files.deleteIfExists(directory.file(id))
-            Files.deleteIfExists(directory.fileUpload(id))
+            val staged = restoring[directory]
+            if (staged != null) {
+                write(staged.resolve(DELETED).resolve(id), byteArrayOf())
+            } else {
+                Files.deleteIfExists(directory.file(id))
+                Files.deleteIfExists(directory.fileUpload(id))
+            }
         }
     }
 
@@ -211,7 +329,12 @@ class FileMediaStore(
 
     private fun Path.fileUpload(id: String): Path = resolve(FILE_UPLOADS).resolve(id)
 
-    private suspend fun <T> locked(block: () -> T): T = mutex.withLock { withContext(dispatcher) { block() } }
+    private suspend fun <T> locked(block: () -> T): T = mutex.withLock {
+        withContext(dispatcher) {
+            finishCommitted()
+            block()
+        }
+    }
 
     private fun read(path: Path): ByteArray? = try {
         Files.readAllBytes(path)
@@ -219,15 +342,23 @@ class FileMediaStore(
         null
     }
 
-    /** Writes to a new file in `tmp`, then moves it over the target. Only called under the lock. */
-    private fun write(target: Path, bytes: ByteArray) {
+    private fun prepareTmp() {
         if (!tmpCleared) {
             // Whatever is here was left by a write that never finished.
             deleteTree(tmp)
             tmpCleared = true
         }
         Files.createDirectories(tmp)
-        Files.createDirectories(target.parent)
+    }
+
+    /** Writes to a new file in `tmp`, then moves it over the target. Only called under the lock. */
+    private fun write(path: Path, bytes: ByteArray) {
+        prepareTmp()
+        // Create the destination directory now, so the commit only needs atomic moves.
+        Files.createDirectories(path.parent)
+        val staged = restoring[path.parent.parent]
+        val target = staged?.resolve(path.parent.fileName)?.resolve(path.fileName) ?: path
+        if (staged != null) Files.createDirectories(target.parent)
         val temporary = tmp.resolve(UUID.randomUUID().toString())
         try {
             FileChannel.open(temporary, CREATE_NEW, WRITE).use { channel ->
@@ -293,19 +424,34 @@ class FileMediaStore(
         Files.newDirectoryStream(directory).use { paths -> paths.map { it.fileName.toString() } }
     } catch (_: NoSuchFileException) {
         emptyList()
+    } catch (e: DirectoryIteratorException) {
+        // The iterator can't throw a checked exception. Hand it on as the IOException it holds.
+        throw checkNotNull(e.cause)
     }
 
     private fun idsEndingWith(directory: Path, suffix: String): Set<String> =
         names(directory).filter { it.endsWith(suffix) }.map { it.removeSuffix(suffix) }.toSet()
 
+    // Not Files.walk, which wraps a failure in an unchecked exception that callers don't expect.
     private fun deleteTree(directory: Path) {
         if (!Files.exists(directory)) return
-        Files.walk(directory).use { paths ->
-            paths.sorted(reverseOrder()).forEach { Files.delete(it) }
-        }
+        Files.walkFileTree(directory, object : SimpleFileVisitor<Path>() {
+            override fun visitFile(file: Path, attributes: BasicFileAttributes): FileVisitResult {
+                Files.delete(file)
+                return FileVisitResult.CONTINUE
+            }
+
+            override fun postVisitDirectory(dir: Path, failure: IOException?): FileVisitResult {
+                if (failure != null) throw failure
+                Files.delete(dir)
+                return FileVisitResult.CONTINUE
+            }
+        })
     }
 
     private companion object {
+        const val RESTORE = "restore"
+        const val DELETED = "deleted-files"
         const val PHOTOS = "photos"
         const val FILES = "files"
         const val PHOTO_UPLOADS = "photo-uploads"
