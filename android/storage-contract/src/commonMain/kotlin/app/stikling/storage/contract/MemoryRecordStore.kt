@@ -8,19 +8,24 @@ import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.RestoreBatch
 import app.stikling.core.storage.ServerCopy
+import app.stikling.core.storage.SignInStore
+import app.stikling.core.storage.checkMove
+import app.stikling.core.storage.forSignIn
+import app.stikling.core.storage.hasMedia
 import app.stikling.core.storage.storedUpdatedAt
 import app.stikling.core.sync.CollectionDirectory
 import app.stikling.core.sync.SyncState
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.datetime.TimeZone
 
 /**
  * A [RecordStore] held in memory, for tests and for the web spike; it never persists anything.
  * Each write works on copies of the maps and replaces them only when the whole call succeeded,
  * so a failure keeps nothing.
  */
-class MemoryRecordStore : RecordStore {
+class MemoryRecordStore : SignInStore {
     private val pullLock = Mutex()
 
     override suspend fun <T> withPullLock(block: suspend () -> T): T = pullLock.withLock { block() }
@@ -70,6 +75,30 @@ class MemoryRecordStore : RecordStore {
             marks = marks + (changed.key to newMark())
         }
         changed
+    }
+
+    override suspend fun readableKeys(space: RecordSpace, kinds: Set<String>): List<RecordKey> = mutex.withLock {
+        records.keys.filter { it.space == space && it.kind in kinds }.sortedWith(compareBy({ it.kind }, { it.id }))
+    }
+
+    override suspend fun moveSignedOut(source: RecordSpace, target: RecordSpace, zone: TimeZone, discard: Boolean) = mutex.withLock {
+        checkMove(source, target)
+        val next = records.toMutableMap()
+        val changes = marks.toMutableMap()
+        for ((key, record) in records) {
+            if (key.space != source) continue
+            if (!discard) {
+                record.forSignIn(target, records[key.copy(space = target)], zone)?.let {
+                    next[it.key] = it
+                    changes[it.key] = newMark()
+                }
+            }
+            next.remove(key)
+            if (key.hasMedia) changes[key] = newMark() else changes.remove(key)
+        }
+        records = next
+        marks = changes
+        0
     }
 
     private val restoreIds = mutableMapOf<RecordSpace, String>()
