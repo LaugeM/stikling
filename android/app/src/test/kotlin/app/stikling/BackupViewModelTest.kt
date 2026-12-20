@@ -1,0 +1,92 @@
+package app.stikling
+
+import android.net.Uri
+import android.os.Looper
+import app.stikling.core.storage.MainSpaces
+import app.stikling.today.TodayRecords.id
+import app.stikling.today.TodayRecords.put
+import java.io.File
+import java.util.zip.ZipFile
+import kotlin.time.Clock
+import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class BackupViewModelTest {
+    private val app = RuntimeEnvironment.getApplication() as StiklingApplication
+    private val space = MainSpaces.collection
+
+    @After
+    fun closeTheStore() = runBlocking { app.records.close() }
+
+    private fun BackupViewModel.waitFor(what: (BackupState) -> Boolean): BackupState {
+        val deadline = System.currentTimeMillis() + 20_000
+        while (!what(state.value) && System.currentTimeMillis() < deadline) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(10)
+        }
+        return state.value
+    }
+
+    private fun records(photoBytes: Boolean) = runBlocking {
+        val store = app.records.open()
+        val updated = "2026-11-01T12:00:00.0000000+00:00"
+        store.put("plants", """{"id":"${id(1)}","nickname":"Fern","updatedAt":"$updated"}""")
+        store.put(
+            "photos",
+            """{"id":"${id(2)}","subjectType":"Plant","subjectId":"${id(1)}","updatedAt":"$updated"}""",
+        )
+        if (photoBytes) {
+            val image = "RIFF\u0004\u0000\u0000\u0000WEBPimage".encodeToByteArray()
+            app.media.putPhoto(space, id(2), image, image, queue = false)
+        }
+    }
+
+    // Makes a backup into a file and returns what the person is told and the ZIP that was written.
+    private fun make(): Pair<BackupOutcome?, File> {
+        val target = File.createTempFile("backup", ".zip").also { it.deleteOnExit() }
+        val active = runBlocking { app.sync.active() }
+        val model = BackupViewModel(app, active)
+        model.make()
+        val destination = model.waitFor { it is BackupState.Destination }
+        assertTrue("The backup should be ready to save, but was $destination", destination is BackupState.Destination)
+        model.picked(Uri.fromFile(target))
+        val done = model.waitFor { it is BackupState.Idle }
+        return (done as BackupState.Idle).outcome to target
+    }
+
+    @Test
+    fun aBackupMissingAPhotoIsSavedButDoesNotCountAsTheLastOne() {
+        records(photoBytes = false)
+
+        val (outcome, saved) = make()
+
+        assertEquals(BackupOutcome(R.string.backup_partial, photos = 1), outcome)
+        ZipFile(saved).use { assertTrue(it.getEntry("data.json") != null) }
+        assertNull(app.backupDays.read(space))
+    }
+
+    @Test
+    fun aCompleteBackupIsSavedAndRecordsTheDay() {
+        records(photoBytes = true)
+
+        val (outcome, saved) = make()
+
+        assertEquals(BackupOutcome(R.string.backup_saved), outcome)
+        ZipFile(saved).use { assertTrue(it.getEntry("photos/${id(2)}.webp") != null) }
+        val today = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
+        assertEquals(today, app.backupDays.read(space))
+    }
+}

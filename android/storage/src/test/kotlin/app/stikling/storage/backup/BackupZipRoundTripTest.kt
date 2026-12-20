@@ -1,5 +1,8 @@
 package app.stikling.storage.backup
 
+import app.stikling.core.media.MediaStore
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordSpace
 import app.stikling.core.sync.PhotoSize
 import app.stikling.storage.FileMediaStore
 import java.io.File
@@ -7,7 +10,11 @@ import java.util.zip.ZipFile
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.buildJsonObject
@@ -21,6 +28,9 @@ class BackupZipRoundTripTest : TempFolders() {
             put("nickname", "Monstera")
             put("future", buildJsonObject { put("keep", 1.5) })
         }
+        device.store.saveLocal(listOf(RawRecord.read(
+            collection, "futureKind", """{"id":"${uuid(11)}","updatedAt":"$BEFORE","nested":{"future":[3]}}""",
+        )))
         device.plant(2, deletedAt = LATER, updatedAt = LATER)
         device.save("propagations", uuid(3)) { put("nickname", "Cutting") }
         device.photo(4, plant = 1)
@@ -51,9 +61,26 @@ class BackupZipRoundTripTest : TempFolders() {
         restore(zip, destination)
 
         assertSameRecords(source.store, destination.store)
+        assertFalse("futureKind" in entryBytes(zip, "data.json").decodeToString())
+        assertEquals(2, destination.store.pending(collection, setOf("plants"), 10, null).size)
+        assertEquals(1, destination.store.pending(person, setOf("settings"), 10, null).size)
+        assertEquals(listOf(uuid(4), uuid(6)), destination.uploadedPhotos())
+        assertEquals(listOf(uuid(7)), destination.uploadedFiles())
         for (number in listOf(4, 6)) assertSameImages(source.media, destination.media, uuid(number))
         assertNull(destination.media.photo(collection, uuid(5), PhotoSize.Full))
         assertContentEquals(source.media.file(collection, uuid(7)), destination.media.file(collection, uuid(7)))
+    }
+
+    @Test
+    fun unknownListsAreIgnoredWithoutQueuingChangesOrReplacingLocalRecords() = runTest {
+        val zip = File(folder(), "new.zip")
+        val data = """{"plants":[{"id":"${uuid(1)}","newField":7}],"futureKind":[{"id":"${uuid(2)}"}]}"""
+        writeZip(zip, listOf("data.json" to data.encodeToByteArray()))
+        val device = Device()
+        restore(zip, device)
+        assertEquals(emptyList(), device.store.pending(collection, setOf("futureKind"), 10, null))
+        assertEquals(emptyList(), device.store.list(collection, "futureKind"))
+        assertEquals("7", device.store.list(collection, "plants").single().data["newField"].toString())
     }
 
     @Test
@@ -62,6 +89,117 @@ class BackupZipRoundTripTest : TempFolders() {
     @Test
     fun everythingComesBackIntoFiles() = runTest {
         roundTrip(Device(media = FileMediaStore(folder().toPath(), Dispatchers.IO) { restoredAt }))
+    }
+
+    @Test
+    fun fullSizeWithoutThumbnailCanBeExportedAgainButDoesNotCountAsComplete() = runTest {
+        val source = Device()
+        source.photo(2, plant = 1)
+        source.media.putFetchedPhoto(collection, uuid(2), PhotoSize.Full, jpeg("original"))
+        val into = folder()
+        val device = Device()
+        restore(File(into, export(source, into).fileNames.single()), device)
+        val saved = export(device, into)
+        assertEquals(0, saved.missingPhotos)
+        assertFalse(saved.complete)
+        assertEquals(1, saved.missingThumbnails)
+        assertContentEquals(jpeg("original"), entryBytes(File(into, saved.fileNames.single()), "photos/${uuid(2)}.jpg"))
+    }
+
+    @Test
+    fun aPhotoWithoutItsFullSizeAndAnotherWithoutItsThumbnailAreTwoMissingPhotos() = runTest {
+        val source = Device()
+        source.plant(1)
+        source.photo(2, plant = 1)
+        source.photo(3, plant = 1)
+        source.media.putFetchedPhoto(collection, uuid(2), PhotoSize.Thumbnail, webp("small 2"))
+        source.media.putFetchedPhoto(collection, uuid(3), PhotoSize.Full, webp("full 3"))
+        val into = folder()
+
+        val result = export(source, into)
+
+        assertEquals(1, result.missingPhotos)
+        assertEquals(1, result.missingThumbnails)
+        assertFalse(result.complete)
+    }
+
+    @Test
+    fun oneLargePlantSplitsAtThePickerLimitWithoutSeparatingThumbnails() = runTest {
+        val source = Device()
+        source.plant(1)
+        for (number in 2..4) {
+            source.photo(number, plant = 1)
+            source.media.putPhoto(collection, uuid(number), jpeg("x".repeat(12_000)), jpeg("thumb"))
+        }
+        val into = folder()
+        val limit = 20_000L
+        val result = BackupZipWriter(source.store, source.media).export(
+            collection, person, exportedAt, day, { File(into, it).outputStream() }, maxZipBytes = limit,
+        )
+        val parts = result.fileNames.map { File(into, it) }
+        assertEquals(3, parts.size)
+        assertTrue(parts.all { it.length() <= limit })
+        BackupZipReader.read(parts, zone)
+        val target = Device()
+        BackupZipReader.restore(parts, target.store, target.media, collection, person, restoredAt, zone)
+        for (number in 2..4) assertSameImages(source.media, target.media, uuid(number))
+    }
+
+    @Test
+    fun aWebSmallBackupWithThumbnailsOnlyRestoresItsRecords() = runTest {
+        val source = Device()
+        source.plant(1)
+        source.photo(2, plant = 1)
+        source.images(2)
+        source.file(3, plant = 1)
+        source.media.putFile(collection, uuid(3), pdf("attached"))
+        val into = folder()
+        val whole = File(into, export(source, into).fileNames.single())
+        // The web names a thumbnails-only backup with "-small" and writes no full-size photos or files.
+        val small = File(into, "stikling-backup-small-2026-12-01.zip")
+        writeZip(small, listOf(
+            "data.json" to entryBytes(whole, "data.json"),
+            "photos/${uuid(2)}-small.webp" to entryBytes(whole, "photos/${uuid(2)}-small.webp"),
+        ))
+
+        BackupZipReader.read(listOf(small), zone)
+        val device = Device()
+        val result = restore(small, device)
+
+        assertSameRecords(source.store, device.store)
+        assertEquals(0, result.photos)
+        assertEquals(0, result.files)
+        assertNull(device.media.photo(collection, uuid(2), PhotoSize.Full))
+        assertNull(device.media.file(collection, uuid(3)))
+    }
+
+    @Test
+    fun aBackupMissingAFullSizePhotoAndAFileStillRestoresWhatItHolds() = runTest {
+        val source = Device()
+        source.plant(1)
+        source.photo(2, plant = 1)
+        source.photo(3, plant = 1)
+        source.images(3)
+        source.file(4, plant = 1)
+        source.file(5, plant = 1)
+        source.media.putFile(collection, uuid(5), pdf("kept"))
+        val into = folder()
+        val made = export(source, into)
+        assertEquals(1, made.missingPhotos)
+        assertEquals(1, made.missingFiles)
+        val zip = File(into, made.fileNames.single())
+
+        BackupZipReader.read(listOf(zip), zone)
+        val device = Device()
+        val result = restore(zip, device)
+
+        assertSameRecords(source.store, device.store)
+        assertEquals(1, result.photos)
+        assertEquals(1, result.files)
+        assertSameImages(source.media, device.media, uuid(3))
+        assertContentEquals(pdf("kept"), device.media.file(collection, uuid(5)))
+        assertNull(device.media.photo(collection, uuid(2), PhotoSize.Full))
+        assertNull(device.media.file(collection, uuid(4)))
     }
 
     @Test
@@ -86,9 +224,65 @@ class BackupZipRoundTripTest : TempFolders() {
         }
 
         val destination = Device()
-        for (part in parts) assertEquals(1, restore(part, destination).photos)
+        val resultTogether = BackupZipReader.restore(
+            parts.reversed(), destination.store, destination.media, collection, person, restoredAt, zone,
+        )
+        assertEquals(3, resultTogether.photos)
+        assertEquals(6, resultTogether.counts.added)
+        val incomplete = Device()
+        assertFailsWith<IncompleteBackup> { restore(parts.first(), incomplete) }
+        assertEquals(emptyList(), incomplete.store.list(collection, "plants"))
+        assertFailsWith<IncompleteBackup> { BackupZipReader.read(parts.drop(1), zone) }
+        assertFailsWith<IncompleteBackup> { BackupZipReader.read(parts.map { parts.first() }, zone) }
+        BackupZipReader.read(parts, zone)
+        BackupZipReader.checkPartNames(parts.map { it.name.replace(".zip", " (1).zip") })
+        assertFailsWith<IncompleteBackup> { BackupZipReader.checkPartNames(listOf(parts.first().name + ".partial")) }
         assertSameRecords(source.store, destination.store)
         for (number in 11..13) assertSameImages(source.media, destination.media, uuid(number))
+    }
+
+    @Test
+    fun failureAfterWritingMediaRollsBackBytesAndBothUploadLists() = runTest {
+        val into = folder()
+        val zip = File(into, export(seeded(), into).fileNames.single())
+        for (device in listOf(Device(), Device(media = FileMediaStore(folder().toPath(), Dispatchers.IO)))) {
+            device.plant(42)
+            val original = device.store.pending(collection, setOf("plants"), 10, null)
+            device.media.putFetchedPhoto(collection, uuid(4), PhotoSize.Thumbnail, jpeg("old"))
+            val failing = object : MediaStore by device.media {
+                override suspend fun putFile(space: RecordSpace, id: String, bytes: ByteArray) {
+                    device.media.putFile(space, id, bytes)
+                    error("Storage full")
+                }
+            }
+            assertFailsWith<IllegalStateException> { restore(zip, Device(device.store, failing)) }
+            assertEquals(original, device.store.pending(collection, setOf("plants"), 10, null))
+            assertEquals(emptyList(), device.store.list(person, "settings"))
+            assertNull(device.media.photo(collection, uuid(4), PhotoSize.Full))
+            assertContentEquals(jpeg("old"), device.media.photo(collection, uuid(4), PhotoSize.Thumbnail))
+            assertNull(device.media.file(collection, uuid(7)))
+            assertEquals(emptyList(), device.uploadedPhotos())
+            assertEquals(emptyList(), device.uploadedFiles())
+        }
+    }
+
+    @Test
+    fun cancellationAtCommitUndoesEveryPart() = runTest {
+        val into = folder()
+        val parts = export(seeded(), into, maxPartBytes = 1).fileNames.map { File(into, it) }
+        val device = Device()
+        var checks = 0
+        assertFailsWith<CancellationException> {
+            BackupZipReader.restore(parts, device.store, device.media, collection, person, restoredAt, zone) {
+                if (++checks == parts.size + 2) throw CancellationException()
+            }
+        }
+        assertEquals(emptyList(), device.store.list(collection, "plants"))
+        assertEquals(emptyList(), device.store.list(person, "settings"))
+        assertEquals(emptyList(), device.uploadedPhotos())
+        assertEquals(emptyList(), device.uploadedFiles())
+        assertNull(device.media.photo(collection, uuid(4), PhotoSize.Full))
+        assertNull(device.media.file(collection, uuid(7)))
     }
 
     @Test
