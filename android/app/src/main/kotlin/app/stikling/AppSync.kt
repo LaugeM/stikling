@@ -155,7 +155,8 @@ internal class AppSync(
         return DailyReminders(store, active.person, active.space, zone) {
             val expected = checkNotNull(active.login)
             try {
-                SyncEngine(store, api(expected), zone, now = Clock.System::now).pullSettings(active.person)
+                // A record that can't be read still exists, so a new one must not be made.
+                checkNotNull(SyncEngine(store, api(expected), zone, now = Clock.System::now).pullSettings(active.person))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

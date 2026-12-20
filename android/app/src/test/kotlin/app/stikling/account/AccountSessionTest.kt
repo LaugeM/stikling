@@ -199,11 +199,54 @@ class AccountSessionTest {
     @Test
     fun aRetryThatWouldStartOutsideTheWindowIsSkipped() = runTest {
         store.saved = stored()
-        server.onRefresh = { delay(24_950); throw IOException() }
+        server.onRefresh = { delay(13_500); throw IOException() }
         val session = session()
         assertTrue(runCatching { session.accessToken() }.exceptionOrNull() is IOException)
         assertEquals(listOf("refresh-1"), server.refreshed)
         assertEquals("refresh-1", store.saved?.refreshToken)
+    }
+
+    @Test
+    fun aRequestThatNeverConnectedIsNotRetried() = runTest {
+        store.saved = stored()
+        server.onRefresh = { throw RefreshNotSentException(java.net.UnknownHostException()) }
+        val session = session()
+        assertTrue(runCatching { session.accessToken() }.exceptionOrNull() is IOException)
+        assertEquals(listOf("refresh-1"), server.refreshed)
+        assertEquals("refresh-1", store.saved?.refreshToken)
+        assertEquals(AccountState.SignedIn("Sam", "sam@example.com"), session.state.value)
+    }
+
+    @Test
+    fun afterALostAnswerRetriesThatNeverConnectKeepTryingUntilOneArrives() = runTest {
+        store.saved = stored()
+        server.onRefresh = {
+            when (server.refreshed.size) {
+                1 -> throw java.net.SocketTimeoutException()
+                2, 3 -> throw RefreshNotSentException(java.net.ConnectException())
+                else -> grant()
+            }
+        }
+        assertEquals("access-2", session().accessToken())
+        assertEquals(List(4) { "refresh-1" }, server.refreshed)
+        assertEquals("refresh-2", store.saved?.refreshToken)
+    }
+
+    @Test
+    fun retriesThatNeverConnectStopWhileTheyCanStillArriveInTheGracePeriod() = runTest {
+        store.saved = stored()
+        val started = mutableListOf<Long>()
+        server.onRefresh = {
+            started += testScheduler.currentTime
+            if (server.refreshed.size == 1) throw IOException()
+            throw RefreshNotSentException(java.net.ConnectException())
+        }
+        val session = session()
+        assertTrue(runCatching { session.accessToken() }.exceptionOrNull() is IOException)
+        assertTrue(started.size > 2)
+        assertTrue(started.last() < 15_000L)
+        assertEquals("refresh-1", store.saved?.refreshToken)
+        assertEquals(AccountState.SignedIn("Sam", "sam@example.com"), session.state.value)
     }
 
     @Test

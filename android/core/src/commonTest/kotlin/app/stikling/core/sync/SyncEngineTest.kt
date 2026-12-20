@@ -35,6 +35,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
@@ -569,6 +570,18 @@ class SyncEngineTest {
         assertEquals(SyncResult(1, 1, 0), engine().syncSettings(person))
         assertEquals(winner.json, phone.find(winner.key)?.json)
         assertTrue(phone.marks.isEmpty())
+    }
+
+    @Test
+    fun unreadableSettingsStayNotReadyWhileCollectionsStillSync() = runTest {
+        server.me = Me(person, listOf(Membership(home.id, "Home", CollectionRole.Editor, true, true)), "Sam")
+        server.settings = """{"id":"abcdef00-1234-4567-89ab-0000000000aa","updatedAt":"not a time","theme":"Dark"}"""
+        var pulled = false
+        engine().syncAll(onSettingsPulled = { pulled = true })
+        assertEquals(listOf("me", "get settings", "pull home 0"), server.calls)
+        assertFalse(pulled)
+        assertTrue(phone.list(personal, "settings").isEmpty())
+        assertNotEquals(1L, phone.states[personal]?.cursor)
     }
 
     @Test

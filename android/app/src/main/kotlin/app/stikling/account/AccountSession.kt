@@ -153,18 +153,28 @@ internal class AccountSession(
         }
     }
 
-    // Clerk accepts only one replay of the most recently rotated token. Check elapsed time
-    // after the delay in case the phone slept. Never abandon a reply that needs saving.
+    // Clerk accepts the most recently rotated token once more within its grace period. So after
+    // an attempt that may have reached Clerk, only one more such attempt is made. Attempts that
+    // never connected spend nothing and are tried again while the retry can still arrive in time.
+    // Elapsed time is checked after each wait in case the phone slept.
     private suspend fun refreshWithRetry(token: String): TokenGrant {
         val start = elapsedMs()
-        return try {
-            server.refresh(token)
-        } catch (e: IOException) {
-            if (e is RefreshHttpException || elapsedMs() - start >= RETRY_WINDOW_MS) throw e
-            delay(250)
-            withContext(io) {
+        var reachedOnce = false
+        var attempt = 0
+        while (true) {
+            try {
+                return if (attempt++ == 0) server.refresh(token) else withContext(io) { server.refresh(token) }
+            } catch (e: IOException) {
+                if (e is RefreshHttpException) throw e
+                val mayHaveReached = e !is RefreshNotSentException
+                // Nothing has reached Clerk, so the saved token is unspent and there is nothing to recover.
+                if (!reachedOnce && !mayHaveReached) throw e
+                // A second attempt that may have reached Clerk would be reuse and end the sign-in.
+                if (reachedOnce && mayHaveReached) throw e
+                reachedOnce = true
+                if (elapsedMs() - start + RETRY_WAIT_MS >= RETRY_WINDOW_MS) throw e
+                delay(RETRY_WAIT_MS)
                 if (elapsedMs() - start >= RETRY_WINDOW_MS) throw e
-                server.refresh(token)
             }
         }
     }
@@ -222,7 +232,11 @@ internal class AccountSession(
     }
 
     companion object {
-        private const val RETRY_WINDOW_MS = 25_000L
+        // Retries start early enough to reach Clerk inside a 30 second grace period, even after
+        // the 15 second connect timeout in AuthServer.
+        private const val RETRY_WINDOW_MS = 15_000L
+        // Long enough for a network switch to finish, short enough for several tries in the window.
+        private const val RETRY_WAIT_MS = 2_000L
         const val REFRESH_MARGIN_MS = 5 * 60_000L
     }
 }

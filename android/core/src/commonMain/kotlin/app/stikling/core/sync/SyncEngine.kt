@@ -132,16 +132,23 @@ class SyncEngine(
         val space = RecordSpace(SpaceOwner.Person, personId)
         val state = prepare(space)
         val received = pullSettings(space)
-        if (state.cursor != SETTINGS_PULLED) store.saveSyncState(space, state.copy(cursor = SETTINGS_PULLED))
-        onPulled()
-        return send(space, personId, CollectionRole.Viewer, received)
+        // A record that can't be read leaves the settings not ready, as before, and the collections still sync.
+        if (received != null) {
+            if (state.cursor != SETTINGS_PULLED) store.saveSyncState(space, state.copy(cursor = SETTINGS_PULLED))
+            onPulled()
+        }
+        return send(space, personId, CollectionRole.Viewer, received ?: 0)
     }
 
-    /** Also used just before creating settings. Only a 204 means there is no record. */
-    suspend fun pullSettings(space: RecordSpace): Int {
+    /**
+     * Also used just before creating settings. Only a 204 means there is no record. Null when the
+     * server's record has no stamp this app can read. The API refuses such records, so that only
+     * happens if the two stamp readers disagree.
+     */
+    suspend fun pullSettings(space: RecordSpace): Int? {
         require(space.owner == SpaceOwner.Person)
         val remote = server.getSettings() ?: return 0
-        requireNotNull(RecordStamp.read(remote, zone))
+        if (RecordStamp.read(remote, zone) == null) return null
         val received = saveSettings(space, remote)
         checkNotNull(store.latestSettings(space, zone))
         return received
