@@ -37,6 +37,10 @@ data class Membership(
     val gone: Boolean = false,
 )
 
+/** CollectionRegistry.Merge keeps the stored main while it is still in /me. */
+fun mainCollection(mine: List<Membership>, storedMain: String?): Membership? =
+    mine.firstOrNull { it.id == storedMain } ?: mine.firstOrNull { it.isOwner } ?: mine.firstOrNull()
+
 @Serializable
 data class CollectionDirectory(val personId: String, val collections: List<Membership>, val name: String? = null)
 

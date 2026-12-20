@@ -11,6 +11,8 @@ internal class StoredAccount(
     val name: String?,
     val email: String?,
     val personId: String? = null,
+    /** Set after this sign-in has dealt with the signed-out records. */
+    val mainCollectionId: String? = null,
 ) {
     fun copy(
         accessToken: String = this.accessToken,
@@ -19,7 +21,8 @@ internal class StoredAccount(
         name: String? = this.name,
         email: String? = this.email,
         personId: String? = this.personId,
-    ) = StoredAccount(accessToken, accessExpiresAt, refreshToken, name, email, personId)
+        mainCollectionId: String? = this.mainCollectionId,
+    ) = StoredAccount(accessToken, accessExpiresAt, refreshToken, name, email, personId, mainCollectionId)
 
     fun toJson(): String = JSONObject()
         .put(VERSION, 1)
@@ -29,6 +32,7 @@ internal class StoredAccount(
         .putOpt(NAME, name)
         .putOpt(EMAIL, email)
         .putOpt(PERSON, personId)
+        .putOpt(MAIN, mainCollectionId)
         .toString()
 
     // Keeps the tokens and the address out of logs and test failures.
@@ -40,6 +44,7 @@ internal class StoredAccount(
         private const val EXPIRES = "expiresAt"
         private const val REFRESH = "refresh"
         private const val NAME = "name"
+        private const val MAIN = "mainCollectionId"
         private const val PERSON = "personId"
         private const val EMAIL = "email"
 
@@ -53,6 +58,7 @@ internal class StoredAccount(
                 name = o.optString(NAME).ifEmpty { null },
                 email = o.optString(EMAIL).ifEmpty { null },
                 personId = o.optString(PERSON).ifEmpty { null },
+                mainCollectionId = o.optString(MAIN).ifEmpty { null },
             )
         }
     }

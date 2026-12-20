@@ -31,6 +31,15 @@ class SyncGoldenVectorsTest {
     }
 
     @Test
+    fun mainCollectionChoice() = cases("main-collection") { name, input, result ->
+        val mine = input.getValue("collections").jsonArray.map {
+            val member = it.jsonObject
+            Membership(member.text("id"), "", CollectionRole.Editor, isOwner = member.getValue("isOwner").jsonPrimitive.boolean)
+        }
+        assertEquals(result.string, mainCollection(mine, input["storedMain"].string)?.id, name)
+    }
+
+    @Test
     fun limitsAndNames() = cases("sync-rules") { name, _, result ->
         val expected = result.jsonObject
         assertEquals(expected.getValue("maxAheadSeconds").jsonPrimitive.long, SyncRules.maxAhead.inWholeSeconds, name)
