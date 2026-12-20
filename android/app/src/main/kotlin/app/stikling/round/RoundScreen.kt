@@ -67,15 +67,21 @@ import app.stikling.BricolageFamily
 import app.stikling.BricolageNarrow
 import app.stikling.R
 
-private val PageWidth = 600.dp
-private val Control = RoundedCornerShape(10.dp)
+internal val PageWidth = 600.dp
+internal val Control = RoundedCornerShape(10.dp)
 
 /**
  * The watering round: one plant at a time, in the web's order, with the screen kept on. It only
  * lays out what [RoundUi] already worked out and hands every tap to [actions].
  */
 @Composable
-fun RoundScreen(state: RoundUi, actions: RoundActions, onClose: () -> Unit, modifier: Modifier = Modifier) {
+fun RoundScreen(
+    state: RoundUi,
+    actions: RoundActions,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+    onOnePlant: (() -> Unit)? = null,
+) {
     KeepScreenOn()
     BackHandler(onBack = onClose)
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -110,8 +116,8 @@ fun RoundScreen(state: RoundUi, actions: RoundActions, onClose: () -> Unit, modi
                         )
                         Button(onClick = onClose, shape = Control) { Text(stringResource(R.string.round_back_today_button)) }
                     }
-                    is RoundUi.Going -> Going(state, actions)
-                    is RoundUi.Done -> Done(state, actions, onClose)
+                    is RoundUi.Going -> Going(state, actions, onOnePlant)
+                    is RoundUi.Done -> Done(state, actions, onClose, onOnePlant)
                 }
             }
         }
@@ -129,7 +135,7 @@ private fun KeepScreenOn() {
 }
 
 @Composable
-private fun Title(text: String, modifier: Modifier = Modifier) {
+internal fun Title(text: String, modifier: Modifier = Modifier) {
     Text(
         text,
         modifier.semantics { heading() },
@@ -139,7 +145,7 @@ private fun Title(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun Going(state: RoundUi.Going, actions: RoundActions) {
+private fun Going(state: RoundUi.Going, actions: RoundActions, onOnePlant: (() -> Unit)?) {
     val colors = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Title(state.title, Modifier.weight(1f))
@@ -167,6 +173,7 @@ private fun Going(state: RoundUi.Going, actions: RoundActions) {
         gapSize = 0.dp,
         drawStopIndicator = {},
     )
+    if (state.onePlant && onOnePlant != null) OnePlantLink(onOnePlant, state.busy)
     state.leaveOutHand?.let { HandSwitch(it, state.busy, actions) }
     state.heading?.let {
         Text(
@@ -284,7 +291,7 @@ private fun Card(state: RoundUi.Going, actions: RoundActions) {
 }
 
 @Composable
-private fun Answer(label: String, done: Boolean) {
+internal fun Answer(label: String, done: Boolean) {
     if (done) {
         Icon(painterResource(R.drawable.ic_check), contentDescription = null, Modifier.size(20.dp))
         Spacer(Modifier.width(6.dp))
@@ -333,6 +340,14 @@ private fun Readings(picked: Int?, enabled: Boolean, onPick: (Int) -> Unit) {
     }
 }
 
+/** A way out for a day with little energy, where a round begins. */
+@Composable
+private fun OnePlantLink(onClick: () -> Unit, busy: Boolean) {
+    TextButton(onClick = onClick, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) {
+        Text(stringResource(R.string.round_one))
+    }
+}
+
 @Composable
 private fun HandSwitch(on: Boolean, busy: Boolean, actions: RoundActions) {
     Row(
@@ -348,7 +363,7 @@ private fun HandSwitch(on: Boolean, busy: Boolean, actions: RoundActions) {
 }
 
 @Composable
-private fun Done(state: RoundUi.Done, actions: RoundActions, onClose: () -> Unit) {
+private fun Done(state: RoundUi.Done, actions: RoundActions, onClose: () -> Unit, onOnePlant: (() -> Unit)?) {
     val colors = MaterialTheme.colorScheme
     Title(state.title, Modifier.padding(top = 8.dp, bottom = 16.dp))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -381,6 +396,7 @@ private fun Done(state: RoundUi.Done, actions: RoundActions, onClose: () -> Unit
         Text(stringResource(R.string.round_everyone_needs_hand), Modifier.padding(top = 12.dp))
         HandSwitch(it, state.busy, actions)
     }
+    if (state.onePlant && onOnePlant != null) OnePlantLink(onOnePlant, state.busy)
     state.status?.let { Text(it, color = colors.error) }
     Column(Modifier.padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(onClick = onClose, shape = Control, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {

@@ -23,7 +23,6 @@ import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.model.PlantStatus
 import app.stikling.core.plants.*
-import app.stikling.round.RoundRequest
 import app.stikling.today.SubjectNames
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -36,9 +35,7 @@ private val querySaver = Saver<PlantQuery, String>(
 )
 
 @Composable
-internal fun PlantsScreen(
-    app: StiklingApplication, view: CollectionView, onStartRound: ((RoundRequest) -> Unit)? = null,
-) {
+internal fun PlantsScreen(app: StiklingApplication, view: CollectionView) {
     var query by rememberSaveable(stateSaver = querySaver) { mutableStateOf(PlantQuery()) }
     var grid by rememberSaveable { mutableStateOf(false) }
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -77,7 +74,7 @@ internal fun PlantsScreen(
                     TextButton(onClick = close) { Text(stringResource(R.string.plants_back)) }
                     Text(stringResource(R.string.plants_missing))
                 } else {
-                    PlantProfile(row, names, reader!!, app.media, view.space, close, onStartRound)
+                    PlantProfile(row, names, reader!!, app.media, view.space, close)
                 }
             }
             else -> {

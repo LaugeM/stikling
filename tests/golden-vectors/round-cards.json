@@ -118,9 +118,20 @@
             "hand": null
           }
         ],
-        "withoutHelp": [
-          "abcdef00-1234-4567-89ab-000000000003",
-          "abcdef00-1234-4567-89ab-000000000002"
+        "queue": [
+          0,
+          1,
+          2
+        ],
+        "queueWithoutHelp": [
+          0,
+          2
+        ],
+        "startsInQueueWithoutHelp": [
+          0,
+          1,
+          1,
+          2
         ]
       }
     },
@@ -241,9 +252,20 @@
             "hand": null
           }
         ],
-        "withoutHelp": [
-          "abcdef00-1234-4567-89ab-000000000003",
-          "abcdef00-1234-4567-89ab-000000000002"
+        "queue": [
+          0,
+          1,
+          2
+        ],
+        "queueWithoutHelp": [
+          0,
+          2
+        ],
+        "startsInQueueWithoutHelp": [
+          0,
+          1,
+          1,
+          2
         ]
       }
     },
@@ -370,9 +392,20 @@
             "hand": null
           }
         ],
-        "withoutHelp": [
-          "abcdef00-1234-4567-89ab-000000000003",
-          "abcdef00-1234-4567-89ab-000000000002"
+        "queue": [
+          0,
+          1,
+          2
+        ],
+        "queueWithoutHelp": [
+          0,
+          2
+        ],
+        "startsInQueueWithoutHelp": [
+          0,
+          1,
+          1,
+          2
         ]
       }
     },
@@ -468,7 +501,11 @@
       "expected": {
         "holding": false,
         "cards": [],
-        "withoutHelp": []
+        "queue": [],
+        "queueWithoutHelp": [],
+        "startsInQueueWithoutHelp": [
+          0
+        ]
       }
     },
     {
@@ -563,7 +600,11 @@
       "expected": {
         "holding": false,
         "cards": [],
-        "withoutHelp": []
+        "queue": [],
+        "queueWithoutHelp": [],
+        "startsInQueueWithoutHelp": [
+          0
+        ]
       }
     }
   ]

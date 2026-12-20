@@ -8,7 +8,6 @@ sealed interface RoundRequest {
     data object Due : RoundRequest
     data object Next : RoundRequest
     data object Back : RoundRequest
-    data class One(val plantId: String) : RoundRequest
 
     /** [daily] is set when it was started from Today's round row, so finishing it puts that row off for the day. */
     data class Room(val placeId: String, val daily: Boolean = false) : RoundRequest
@@ -18,7 +17,6 @@ sealed interface RoundRequest {
         Due -> "due"
         Next -> "next"
         Back -> "back"
-        is One -> "one:$plantId"
         is Room -> "room:$placeId:$daily"
     }
 
@@ -28,7 +26,6 @@ sealed interface RoundRequest {
             text == "due" -> Due
             text == "next" -> Next
             text == "back" -> Back
-            text.startsWith("one:") -> One(text.substringAfter(':'))
             text.startsWith("room:") -> text.split(':').let { Room(it[1], it.getOrNull(2) == "true") }
             else -> null
         }
@@ -66,6 +63,8 @@ sealed interface RoundUi {
         /** "Couldn't save that: …", or null. */
         val status: String?,
         val leaveOutHand: Boolean?,
+        /** At the start of a round: a way out for a day with little energy, as the web's round start. */
+        val onePlant: Boolean = false,
     ) : RoundUi
 
     data class Done(
@@ -80,6 +79,8 @@ sealed interface RoundUi {
         val leaveOutHand: Boolean?,
         val busy: Boolean,
         val status: String?,
+        /** Set when nobody is left in the round, so the way out is offered here too. */
+        val onePlant: Boolean = false,
     ) : RoundUi
 }
 
