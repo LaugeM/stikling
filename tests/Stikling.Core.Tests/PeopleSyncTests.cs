@@ -234,8 +234,8 @@ public class PeopleSyncTests
     /// <summary>A device whose record is changed again between reading the change list and dropping it.</summary>
     private sealed class ChangesAfterReading(FakeSyncStore inner, Plant plant) : ISyncStore
     {
-        public Task<JsonElement?> GetSettingsBaseAsync(Guid personId) => inner.GetSettingsBaseAsync(personId);
-        public Task SaveSettingsAsync(Guid personId, JsonElement serverCopy, ServerCopy localCopy) =>
+        public Task<SettingsBase?> GetSettingsBaseAsync() => inner.GetSettingsBaseAsync();
+        public Task SaveSettingsAsync(Guid personId, JsonElement? serverCopy, ServerCopy localCopy) =>
             inner.SaveSettingsAsync(personId, serverCopy, localCopy);
         public Task<SyncState?> GetStateAsync() => inner.GetStateAsync();
         public Task SaveStateAsync(SyncState state) => inner.SaveStateAsync(state);

@@ -14,6 +14,9 @@ namespace Stikling.Core.Sync;
 /// </param>
 public sealed record SyncState(Guid CollectionId, long Cursor, string Kinds);
 
+/// <summary>The server copy behind this database's settings. Data is null for an account with no settings.</summary>
+public sealed record SettingsBase(Guid PersonId, JsonElement? Data);
+
 /// <summary>A record changed on this device that the server hasn't had yet.</summary>
 /// <param name="Data">The record as it is now, or null if it is no longer on the device.</param>
 /// <param name="Mark">What the change list noted about it, so a record changed again during a sync stays on the list.</param>
@@ -33,11 +36,11 @@ public interface ISyncStore
 
     Task SaveStateAsync(SyncState state);
 
-    /// <summary>The server copy behind this person's local edits. Survives forgetting a collection cursor.</summary>
-    Task<JsonElement?> GetSettingsBaseAsync(Guid personId);
+    /// <summary>The base follows the one local record, even when a different person signs in. Survives forgetting a collection cursor.</summary>
+    Task<SettingsBase?> GetSettingsBaseAsync();
 
     /// <summary>Save the record and its base together only if the local copy is unchanged.</summary>
-    Task SaveSettingsAsync(Guid personId, JsonElement serverCopy, ServerCopy localCopy);
+    Task SaveSettingsAsync(Guid personId, JsonElement? serverCopy, ServerCopy localCopy);
 
     /// <summary>
     /// Changes made here that haven't reached the server, of the given kinds, at most <paramref name="max"/>.
@@ -249,7 +252,8 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
     private async Task<SyncResult> SyncSettingsAsync(Guid personId)
     {
         var remote = await server.GetSettingsAsync();
-        var baseline = await store.GetSettingsBaseAsync(personId);
+        var baseline = await store.GetSettingsBaseAsync();
+        var switching = baseline is not null && baseline.PersonId != personId;
         var records = await store.GetAsync(SyncKinds.Settings, [UserSettings.SettingsId]);
         JsonElement? current = records.Count == 0 ? null : records[0];
         var pending = (await store.GetPendingAsync([SyncKinds.Settings], 1)).FirstOrDefault();
@@ -259,24 +263,25 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
             pending = null;
         }
 
-        // A record saved before the change list was introduced may have no mark or base.
-        var toSend = pending?.Data;
-        if (toSend is null && baseline is null && current is { } cached &&
-            (remote is null || (RecordStamp.TryRead(cached, out var here) && RecordStamp.TryRead(remote.Value, out var there) &&
-                SyncRules.Replaces(here, cached.GetRawText(), there, remote.Value.GetRawText()))))
-            toSend = cached;
-
-        if (toSend is { } local)
+        // A cached record without a change mark could belong to the previous person.
+        if (pending?.Data is { } local)
         {
-            var kept = await SendSettingsAsync(local, baseline, remote);
+            var kept = await SendSettingsAsync(local, baseline?.Data, remote, switching);
             if (kept is null)
                 return new SyncResult(0, 0, 1);
             return await KeepSettingsAsync(personId, kept.Value, local, 1);
         }
 
+        if (switching && remote is null && current is { } previous)
+        {
+            // An empty account must not inherit the previous person's reminders.
+            var defaults = JsonSerializer.SerializeToElement(new UserSettings(), JsonSerializerOptions.Web);
+            await store.SaveSettingsAsync(personId, null, new ServerCopy(defaults, previous.GetProperty("updatedAt").GetString()));
+            return new SyncResult(1, 0, 0);
+        }
         if (remote is not { } pulled || !RecordStamp.TryRead(pulled, out _))
             return new SyncResult(0, 0, 0);
-        if (current is not null && baseline is { } known && JsonElement.DeepEquals(known, pulled))
+        if (current is not null && baseline?.PersonId == personId && baseline.Data is { } known && JsonElement.DeepEquals(known, pulled))
             return new SyncResult(0, 0, 0);
         return await KeepSettingsAsync(personId, pulled, current, 0);
     }
@@ -296,15 +301,25 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
         return new SyncResult(local is { } old && JsonElement.DeepEquals(old, data) ? 0 : 1, sent, 0);
     }
 
-    private async Task<JsonElement?> SendSettingsAsync(JsonElement local, JsonElement? baseline, JsonElement? remote)
+    private async Task<JsonElement?> SendSettingsAsync(JsonElement local, JsonElement? baseline, JsonElement? remote, bool switching)
     {
         if (remote is null)
         {
+            var first = switching || baseline is null;
             try
             {
-                return await server.PutSettingsAsync(local, first: baseline is null);
+                var record = local;
+                if (switching)
+                {
+                    var edits = ApplySettingsEdits(local, baseline, null);
+                    var updated = local.GetProperty("updatedAt").GetDateTimeOffset();
+                    edits["createdAt"] = updated;
+                    edits["updatedAt"] = updated;
+                    record = JsonSerializer.SerializeToElement(edits);
+                }
+                return await server.PutSettingsAsync(record, first);
             }
-            catch (HttpRequestException e) when (baseline is null && e.StatusCode == HttpStatusCode.PreconditionFailed)
+            catch (HttpRequestException e) when (first && e.StatusCode == HttpStatusCode.PreconditionFailed)
             {
                 remote = await server.GetSettingsAsync();
             }
@@ -313,15 +328,27 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
         if (remote is not { } current || !RecordStamp.TryRead(current, out var stamp) || !RecordStamp.TryRead(local, out var here))
             return null;
 
+        var merged = ApplySettingsEdits(local, baseline, current);
+        // A retry is an edit of both records, even if a device clock is ahead.
+        var latest = stamp.UpdatedAt > here.UpdatedAt ? stamp.UpdatedAt : here.UpdatedAt;
+        var now = (time ?? TimeProvider.System).GetUtcNow();
+        if (latest == DateTimeOffset.MaxValue)
+            return null;
+        merged["updatedAt"] = now > latest ? now : latest.ToUniversalTime().AddTicks(1);
+        return await server.PutSettingsAsync(JsonSerializer.SerializeToElement(merged), first: false);
+    }
+
+    private static JsonObject ApplySettingsEdits(JsonElement local, JsonElement? baseline, JsonElement? current)
+    {
         // A sparse base lacks some web fields. Those read as their UserSettings defaults.
         var defaults = JsonSerializer.SerializeToElement(new UserSettings(), JsonSerializerOptions.Web);
-        var merged = JsonNode.Parse(current.GetRawText())!.AsObject();
+        var merged = JsonNode.Parse((current ?? defaults).GetRawText())!.AsObject();
         foreach (var field in local.EnumerateObject())
         {
             if (field.Name is "id" or "createdAt" or "updatedAt" or "deletedAt")
                 continue;
             var known = defaults.TryGetProperty(field.Name, out var value);
-            if (!known && current.TryGetProperty(field.Name, out _))
+            if (!known && merged.ContainsKey(field.Name))
                 continue;
             if (baseline is { } original && original.TryGetProperty(field.Name, out var previous))
                 value = previous;
@@ -330,13 +357,7 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
             merged[field.Name] = JsonValue.Create(field.Value);
         }
 
-        // A retry is an edit of both records, even if a device clock is ahead.
-        var latest = stamp.UpdatedAt > here.UpdatedAt ? stamp.UpdatedAt : here.UpdatedAt;
-        var now = (time ?? TimeProvider.System).GetUtcNow();
-        if (latest == DateTimeOffset.MaxValue)
-            return null;
-        merged["updatedAt"] = now > latest ? now : latest.ToUniversalTime().AddTicks(1);
-        return await server.PutSettingsAsync(JsonSerializer.SerializeToElement(merged), first: false);
+        return merged;
     }
 
     /// <summary>Saves the records that win over the copies here, and says how many there were.</summary>

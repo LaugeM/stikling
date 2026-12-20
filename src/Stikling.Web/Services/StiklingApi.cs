@@ -101,7 +101,7 @@ public sealed record PeopleOutcome<T>(T? Value, PeopleFailure? Failure = null, i
 /// that it turns away, throws <see cref="HttpRequestException"/>. Photo images are sent and
 /// fetched through <see cref="PhotoService"/>, which keeps them in JavaScript.
 /// </summary>
-public sealed class StiklingApi(AccountSettings settings, AccountService account, PhotoService photos, AttachmentService attachments, DeviceFiles files) : ISyncServer, IPhotoServer, IFileServer, IShareLinkServer, IPublicPageServer, IFriendPageServer
+public sealed class StiklingApi(AccountSettings settings, AccountService account, PhotoService photos, AttachmentService attachments, DeviceFiles files) : ISyncServer, IPhotoServer, IFileServer, IShareLinkServer, IPublicPageServer, IFriendPageServer, INotificationServer
 {
     private readonly HttpClient http = new() { BaseAddress = settings.ApiAddress };
 
