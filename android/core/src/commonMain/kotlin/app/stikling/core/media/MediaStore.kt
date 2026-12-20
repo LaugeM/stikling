@@ -58,7 +58,7 @@ interface MediaStore {
     /** Frees both images and takes the photo off the upload list. */
     suspend fun removePhoto(space: RecordSpace, id: String)
 
-    /** Puts a photo that was put back on the upload list again, when its full image is still here. */
+    /** Puts a photo that was put back or moved on the upload list again, when an image of it is still here, as the web does. */
     suspend fun queuePhotoUpload(space: RecordSpace, id: String)
 
     /** Up to [max] entries of the photo upload list after the id [after], in id order. */

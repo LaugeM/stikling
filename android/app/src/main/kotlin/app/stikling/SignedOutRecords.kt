@@ -47,8 +47,9 @@ internal class SignedOutRecords(
      */
     suspend fun move(source: RecordSpace, target: ActiveRecords, withSettings: Boolean): Boolean {
         var complete = attempt { recover(); true }
-        if (withSettings && !attempt { moveSettings(target.person) }) complete = false
         if (target.role == CollectionRole.Editor && !attempt { moveCollection(source, target.space) }) complete = false
+        // Last, so the server's record is as fresh as possible when the signed-out fields go onto it.
+        if (withSettings && !attempt { moveSettings(target.person) }) complete = false
         return complete
     }
 
@@ -153,9 +154,13 @@ internal class SignedOutRecords(
                 journal(target, SyncKinds.PHOTOS, id)
                 media.putPhoto(target, id, full, thumb)
             } else {
-                if (thumb != null) media.putFetchedPhoto(target, id, PhotoSize.Thumbnail, thumb)
-                // A full image that is already here, or was never on this device, can only be queued.
-                if (hadFull) media.queuePhotoUpload(target, id)
+                if (thumb != null) {
+                    // Without a full image of its own here, this thumbnail is a copy the journal must know.
+                    if (!hadFull) journal(target, SyncKinds.PHOTOS, id)
+                    media.putFetchedPhoto(target, id, PhotoSize.Thumbnail, thumb)
+                }
+                // Whatever image is here goes up. The upload sends the thumbnail when there is no full one.
+                media.queuePhotoUpload(target, id)
             }
         }
     }

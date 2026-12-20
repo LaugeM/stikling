@@ -72,7 +72,7 @@ class MemoryMediaStore(private val now: () -> Instant) : MediaStore {
     override suspend fun queuePhotoUpload(space: RecordSpace, id: String) {
         val key = key(space, id)
         mutex.withLock {
-            if (key in fullImages) photoList.add(key)
+            if (key in fullImages || key in thumbnails) photoList.add(key)
         }
     }
 
