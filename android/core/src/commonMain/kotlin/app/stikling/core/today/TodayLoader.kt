@@ -21,10 +21,7 @@ class TodayLoader(private val store: RecordStore, private val person: RecordSpac
         val timeline = reader.read<TimelineEntry>(space, kinds.timeline)
         val latest = timeline.sortedWith(newestFirst).distinctBy { it.subjectId }.associateBy { it.subjectId }
         val before = today.atStartOfDayIn(zone)
-        val activity = timeline.filter {
-            it.occurredAt < before && (it.subjectType == SubjectType.Plant || it.subjectType == SubjectType.Propagation) &&
-                (it.kind != TimelineKind.Change || it.isVisit)
-        }.groupBy { it.subjectId }.mapValues { (_, entries) -> entries.maxOf { it.occurredAt } }
+        val activity = TimelineActivity.lastBefore(timeline, before)
         val changes = timeline.filter {
             it.kind == TimelineKind.Change && it.subjectType == SubjectType.Plant && !it.isVisit
         }

@@ -31,16 +31,39 @@ object GoingRound {
         return RoundCard(subject, name, heading, plant?.let { WateringForms.of(it, data.potsById) }, guess, due, subject.isDormant)
     }
 
-    fun forPlant(id: String, data: TodayData, day: LocalDate, zone: TimeZone, language: String): List<RoundCard> {
-        val plant = data.activePlants.firstOrNull { it.id == id } ?: return emptyList()
-        return listOf(card(plant, plant.displayName(language), data.places.nameOf(plant.placeId),
-            data, day, WateringRound(data, day, zone)))
+    /**
+     * The card of [subject] as it stands in [data], for a card on screen whose plant or cutting was changed since.
+     * [roomId] is the place a round of one room or spot is of, and null on the other rounds.
+     */
+    fun refreshed(
+        old: RoundCard, subject: Subject, roomId: String?, data: TodayData, day: LocalDate, zone: TimeZone, language: String,
+    ): RoundCard {
+        val places = data.places
+        val scope = roomId?.let(places::find)
+        val heading = when {
+            subject.placeId == old.subject.placeId -> old.heading
+            roomId == null -> places.nameOf(subject.placeId)
+            scope == null || scope.roomId != null -> null
+            else -> places.find(subject.placeId)?.takeIf { it.id != scope.id }?.name
+        }
+        return card(subject, subject.displayName(language, true), heading, data, day, WateringRound(data, day, zone))
+    }
+
+    /** True while [subject] is still on a round: not deleted, and in the collection or going. */
+    fun stillHere(subject: Subject?) = when (subject) {
+        is Plant -> !subject.isDeleted && subject.inCollection
+        is Propagation -> !subject.isDeleted && subject.isActive
+        null -> false
     }
 
     fun needsHand(card: RoundCard) = (card.subject as? Plant)?.needsAHand?.isNotEmpty() == true
 
+    /** The cards a round goes through, as places in [cards], without the plants that need a hand when [leaveOutHand]. */
     fun queue(cards: List<RoundCard>, leaveOutHand: Boolean) =
         cards.indices.filterNot { leaveOutHand && needsHand(cards[it]) }
+
+    /** Where in [queue] a round begins: the first card at or after [startAt], or the length of the queue. */
+    fun positionIn(queue: List<Int>, startAt: Int) = queue.count { it < startAt }
 
     fun forPlace(
         placeId: String, data: TodayData, day: LocalDate, zone: TimeZone, language: String = "en",

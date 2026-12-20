@@ -17,16 +17,8 @@ import app.stikling.StiklingTheme
 import app.stikling.core.care.AwayStretch
 import app.stikling.core.model.Attention
 import app.stikling.core.model.Plant
-import app.stikling.core.storage.MainSpaces
 import app.stikling.core.today.TodayData
-import app.stikling.core.today.TodayLoader
 import app.stikling.round.RoundRequest
-import app.stikling.storage.contract.MemoryRecordStore
-import app.stikling.today.TodayRecords.put
-import app.stikling.today.TodayRecords.wateringReminderOn
-import app.stikling.today.TodayRecords.weeklyWatering
-import kotlinx.coroutines.runBlocking
-import kotlinx.datetime.TimeZone
 import org.junit.Assert.assertEquals
 import app.stikling.today.TodayRecords.day
 import org.junit.Rule
@@ -49,21 +41,6 @@ class TodayScreenTest {
         }
     }
 
-    @Test
-    fun waterRowOpensJustThatPlant() {
-        val store = MemoryRecordStore()
-        val data = runBlocking {
-            store.wateringReminderOn()
-            store.put("plants", TodayRecords.monstera())
-            store.weeklyWatering()
-            TodayLoader(store, MainSpaces.person).load(MainSpaces.collection, TodayRecords.today, TimeZone.UTC)
-        }
-        var started: RoundRequest? = null
-        show(data) { started = it }
-        app.onNodeWithContentDescription("Monstera deliciosa, 20 days ago").performClick()
-        assertEquals(RoundRequest.One(TodayRecords.id(1)), started)
-    }
-
     private fun returned() = TodayData(
         plants = listOf(Plant("p", nickname = "Fern", attention = Attention("Leaves", day(-7)))),
         stretches = listOf(AwayStretch("trip", day(-6), day(0))),
@@ -75,6 +52,34 @@ class TodayScreenTest {
         show(returned()) { started = it }
         app.onNodeWithText("Go round these").assertIsDisplayed().performClick()
         assertEquals(RoundRequest.Back, started)
+    }
+
+    private fun showOnePlant(data: TodayData, one: (() -> Unit)?) {
+        val ui = data.ready()
+        app.activityRule.scenario.onActivity {
+            it.setContent { StiklingTheme { TodayScreen(ui, onStartRound = null, onOnePlant = one) } }
+        }
+    }
+
+    @Test
+    fun justOnePlantIsOfferedAndOpens() {
+        var opened = 0
+        showOnePlant(careData(1)) { opened++ }
+        app.onNodeWithText("One plant to look at, no list").assertIsDisplayed()
+        app.onNodeWithText("Just one plant").assertIsDisplayed().performClick()
+        assertEquals(1, opened)
+    }
+
+    @Test
+    fun justOnePlantIsNotOfferedWithoutAccessOrWhileAway() {
+        showOnePlant(careData(1), null)
+        app.onNodeWithText("Just one plant").assertDoesNotExist()
+        assertEquals(true, careData(1).ready().onePlant)
+        val away = TodayData(
+            plants = listOf(Plant("p", nickname = "Fern")),
+            stretches = listOf(AwayStretch("trip", day(-1), day(3))),
+        )
+        assertEquals(false, away.ready().onePlant)
     }
 
     @Test

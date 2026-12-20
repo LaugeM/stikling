@@ -1,6 +1,13 @@
 <resources>
     <string name="round_one">Just one plant</string>
     <string name="round_no_plant">There are no plants to look at yet.</string>
+    <string name="one_plant_hint">One plant to look at, no list</string>
+    <string name="one_plant_lead">A plant you haven\'t looked at in a while. See how it is, and log what it needs.</string>
+    <string name="one_plant_failed">Your plants couldn\'t be read. What you have saved is still on this device.</string>
+    <string name="one_plant_away">You\'re away, so there\'s nothing to look at.</string>
+    <string name="one_plant_all">That was every plant.</string>
+    <string name="one_plant_enough">That\'s enough</string>
+    <string name="one_plant_more">One more</string>
     <string name="round_go_back_list">Go round these</string>
     <string name="round_back_list">Look at these first</string>
     <string name="round_nothing_back">Nothing is left to look at first.</string>

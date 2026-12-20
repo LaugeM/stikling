@@ -342,6 +342,33 @@ public class GoingRoundTests
     }
 
     [Fact]
+    public void Leaving_out_plants_that_need_a_hand_keeps_the_order_of_the_rest()
+    {
+        var a = new Plant { Nickname = "A", NeedsAHand = ["High up"] };
+        var b = new Plant { Nickname = "B" };
+        var cutting = new Propagation { Nickname = "Cutting" };
+        var d = new Plant { Nickname = "D", NeedsAHand = ["Heavy"] };
+        var e = new Plant { Nickname = "E" };
+        RoundCard[] cards = [CardOf(a), CardOf(b), CardOf(cutting, form: null), CardOf(d), CardOf(e)];
+
+        Assert.Equal([0, 1, 2, 3, 4], GoingRound.Queue(cards, false));
+        Assert.Equal([1, 2, 4], GoingRound.Queue(cards, true));
+        Assert.Empty(GoingRound.Queue([CardOf(a)], true));
+    }
+
+    [Fact]
+    public void A_round_begins_at_the_first_card_of_the_queue_at_or_after_where_it_picks_up()
+    {
+        List<int> queue = [1, 2, 4];
+
+        Assert.Equal(0, GoingRound.PositionIn(queue, 0));
+        Assert.Equal(0, GoingRound.PositionIn(queue, 1));
+        Assert.Equal(2, GoingRound.PositionIn(queue, 3));
+        Assert.Equal(3, GoingRound.PositionIn(queue, 5));
+        Assert.Equal(0, GoingRound.PositionIn([], 0));
+    }
+
+    [Fact]
     public void The_summary_counts_what_is_logged_and_what_was_skipped()
     {
         var wateredOnly = new Plant { Nickname = "1" };

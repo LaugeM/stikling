@@ -1,6 +1,13 @@
 <resources>
     <string name="round_one">Bare én plante</string>
     <string name="round_no_plant">Der er ingen planter at se til endnu.</string>
+    <string name="one_plant_hint">Én plante at se på, ingen liste</string>
+    <string name="one_plant_lead">En plante du ikke har kigget på længe. Se hvordan den har det, og skriv ned hvad den trænger til.</string>
+    <string name="one_plant_failed">Planterne kunne ikke læses. Det du har gemt, er stadig på enheden.</string>
+    <string name="one_plant_away">Du er ude, så der er ikke noget at se til.</string>
+    <string name="one_plant_all">Det var alle planterne.</string>
+    <string name="one_plant_enough">Det er fint for nu</string>
+    <string name="one_plant_more">Én til</string>
     <string name="round_go_back_list">Gå en runde med dem</string>
     <string name="round_back_list">Se til dem først</string>
     <string name="round_nothing_back">Der er ikke mere at se på først.</string>

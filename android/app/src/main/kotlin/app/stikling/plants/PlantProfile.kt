@@ -21,7 +21,6 @@ import app.stikling.core.media.MediaStore
 import app.stikling.core.model.GrowingMedium
 import app.stikling.core.plants.*
 import app.stikling.core.storage.RecordSpace
-import app.stikling.round.RoundRequest
 import app.stikling.today.SubjectNames
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -35,7 +34,6 @@ import kotlinx.datetime.toLocalDateTime
 @Composable
 internal fun PlantProfile(
     row: PlantRow, names: SubjectNames, reader: PlantReader, media: MediaStore, space: RecordSpace, close: () -> Unit,
-    onStartRound: ((RoundRequest) -> Unit)?,
 ) {
     var history by remember { mutableStateOf<PlantHistory?>(null) }
     var failed by remember { mutableStateOf(false) }
@@ -63,12 +61,6 @@ internal fun PlantProfile(
         LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item { Identity(row, names, Modifier.fillMaxWidth(), profile = true) }
-            if (row.active && onStartRound != null) item {
-                OutlinedButton(
-                    onClick = { onStartRound(RoundRequest.One(row.plant.id)) },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                ) { Text(stringResource(R.string.round_one)) }
-            }
             if (row.cover != null) item {
                 var picked by rememberSaveable { mutableStateOf<String?>(null) }
                 val picture = row.pictures.firstOrNull { it.id == picked } ?: checkNotNull(row.cover)

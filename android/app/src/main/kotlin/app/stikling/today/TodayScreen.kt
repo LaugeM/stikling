@@ -92,7 +92,12 @@ private fun metaStyle() = MaterialTheme.typography.bodySmall.copy(
 
 /** The Today tab. It only lays out what [TodayUi] already worked out. */
 @Composable
-fun TodayScreen(state: TodayUi, onStartRound: ((RoundRequest) -> Unit)?, modifier: Modifier = Modifier) {
+fun TodayScreen(
+    state: TodayUi,
+    onStartRound: ((RoundRequest) -> Unit)?,
+    modifier: Modifier = Modifier,
+    onOnePlant: (() -> Unit)? = null,
+) {
     // Kept across reloads, so a sync or a return to the app doesn't fold a list someone opened.
     val expanded = remember { mutableStateMapOf<String, Boolean>() }
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -123,7 +128,7 @@ fun TodayScreen(state: TodayUi, onStartRound: ((RoundRequest) -> Unit)?, modifie
                         )
                     }
                 }
-                is TodayUi.Ready -> ready(state, onStartRound, expanded)
+                is TodayUi.Ready -> ready(state, onStartRound, onOnePlant, expanded)
             }
         }
     }
@@ -132,17 +137,30 @@ fun TodayScreen(state: TodayUi, onStartRound: ((RoundRequest) -> Unit)?, modifie
 private fun LazyListScope.ready(
     state: TodayUi.Ready,
     onStartRound: ((RoundRequest) -> Unit)?,
+    onOnePlant: (() -> Unit)?,
     expanded: MutableMap<String, Boolean>,
 ) {
     item(key = "heading") { Heading(state.date) }
     item(key = "counts") {
         Text(state.counts, Modifier.padding(top = 4.dp, bottom = 20.dp), style = metaStyle())
     }
+    if (state.onePlant && onOnePlant != null) item(key = "one-plant") { OnePlantEntry(onOnePlant) }
     state.upcoming?.let { item(key = "upcoming") { Reminder(it) } }
     state.away?.let { away -> item(key = "away") { AwayBlock(away) } }
     state.back?.let { back -> item(key = "back") { BackPanel(back, onStartRound) } }
     for (section in state.todo) section(section, onStartRound, expanded)
     state.worthALook?.let { section(it, onStartRound, expanded) }
+}
+
+/** A quiet way out for a day with little energy: one plant to look at, no list. */
+@Composable
+private fun OnePlantEntry(onClick: () -> Unit) {
+    Column(Modifier.padding(bottom = 16.dp)) {
+        TextButton(onClick = onClick, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.round_one))
+        }
+        Text(stringResource(R.string.one_plant_hint), style = metaStyle())
+    }
 }
 
 @Composable
@@ -264,7 +282,6 @@ private fun RoundButton(action: SectionAction, onStartRound: (RoundRequest) -> U
 /** The List Row: a tile, then the name and one meta line, on Surface with a hairline. */
 @Composable
 private fun RowCard(row: RowUi, onStartRound: ((RoundRequest) -> Unit)?, modifier: Modifier = Modifier) {
-    val action = if (row.round is RoundRequest.One) stringResource(R.string.round_one) else null
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(12.dp)
     Row(
@@ -276,7 +293,7 @@ private fun RowCard(row: RowUi, onStartRound: ((RoundRequest) -> Unit)?, modifie
             .padding(11.dp)
             .clearAndSetSemantics {
                 contentDescription = row.description
-                row.round?.takeIf { onStartRound != null }?.let { round -> onClick(label = action) { onStartRound?.invoke(round); true } }
+                row.round?.takeIf { onStartRound != null }?.let { round -> onClick { onStartRound?.invoke(round); true } }
             },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

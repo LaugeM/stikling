@@ -31,6 +31,8 @@ sealed interface TodayUi {
         val todo: List<SectionUi>,
         /** Worth a look closes the to-do column whether or not anything is due. Null while away. */
         val worthALook: SectionUi?,
+        /** Just one plant is offered, which it is unless away or quiet time is on. */
+        val onePlant: Boolean = false,
     ) : TodayUi
 }
 

@@ -64,6 +64,8 @@ import app.stikling.plants.PlantsScreen
 import app.stikling.propagations.PropagationRoute
 import app.stikling.reminders.ReminderNotification
 import app.stikling.rooms.RoomsScreen
+import app.stikling.round.OnePlantScreen
+import app.stikling.round.OnePlantViewModel
 import app.stikling.round.RoundRequest
 import app.stikling.round.RoundScreen
 import app.stikling.round.RoundViewModel
@@ -121,10 +123,24 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(active) {
                     if (open == null && (active != null || sync.signedIn && sync.failed)) round = null
                 }
-                val startRound: (RoundRequest) -> Unit = { round = "$scope|${System.nanoTime()}|${it.save()}" }
+                // Just one plant is a screen of its own, opened the same way
+                var onePlant by rememberSaveable { mutableStateOf<String?>(null) }
+                val onePlantOpen = onePlant?.takeIf { active?.canLog == true && it.startsWith("$scope|") }
+                LaunchedEffect(active) {
+                    if (onePlantOpen == null && (active != null || sync.signedIn && sync.failed)) onePlant = null
+                }
+                val startOnePlant = { onePlant = "$scope|${System.nanoTime()}" }
                 if (open != null) {
-                    RoundRoute(round!!, open, checkNotNull(active)) {
+                    RoundRoute(round!!, open, checkNotNull(active), onOnePlant = {
                         round = null
+                        startOnePlant()
+                    }) {
+                        round = null
+                        today.refresh(active)
+                    }
+                } else if (onePlantOpen != null) {
+                    OnePlantRoute(onePlantOpen, checkNotNull(active)) {
+                        onePlant = null
                         today.refresh(active)
                     }
                 } else {
@@ -135,11 +151,10 @@ class MainActivity : ComponentActivity() {
                         app.sync::refresh,
                         collection = view,
                         plants = {
-                            plants.SaveableStateProvider(view.space.id) {
-                                PlantsScreen(app, view, startRound.takeIf { active?.canRound == true })
-                            }
+                            plants.SaveableStateProvider(view.space.id) { PlantsScreen(app, view) }
                         },
-                        onStartRound = startRound,
+                        onStartRound = { round = "$scope|${System.nanoTime()}|${it.save()}" },
+                        onOnePlant = startOnePlant,
                         systemColours = systemColours,
                         systemColoursAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
                         onSystemColoursChanged = { enabled ->
@@ -187,11 +202,22 @@ private enum class Tab(val label: Int, val icon: Int, val emptyTitle: Int? = nul
 }
 
 @Composable
-private fun RoundRoute(key: String, request: RoundRequest, active: ActiveRecords, onClose: () -> Unit) {
+private fun RoundRoute(
+    key: String, request: RoundRequest, active: ActiveRecords, onOnePlant: () -> Unit, onClose: () -> Unit,
+) {
     val round: RoundViewModel = viewModel(key = key, factory = RoundViewModel.factory(request, active))
     val state by round.state.collectAsStateWithLifecycle()
     Surface(Modifier.fillMaxSize()) {
-        RoundScreen(state, round, onClose, Modifier.windowInsetsPadding(WindowInsets.safeDrawing))
+        RoundScreen(state, round, onClose, Modifier.windowInsetsPadding(WindowInsets.safeDrawing), onOnePlant)
+    }
+}
+
+@Composable
+private fun OnePlantRoute(key: String, active: ActiveRecords, onClose: () -> Unit) {
+    val one: OnePlantViewModel = viewModel(key = "one-plant-$key", factory = OnePlantViewModel.factory(active))
+    val state by one.state.collectAsStateWithLifecycle()
+    Surface(Modifier.fillMaxSize()) {
+        OnePlantScreen(state, one, onClose, Modifier.windowInsetsPadding(WindowInsets.safeDrawing))
     }
 }
 
@@ -208,6 +234,7 @@ internal fun StiklingApp(
     systemColoursAvailable: Boolean,
     onSystemColoursChanged: (Boolean) -> Unit,
     openToday: Int = 0,
+    onOnePlant: (() -> Unit)? = null,
     notificationSettings: @Composable () -> Unit = {},
 ) {
     var current by rememberSaveable { mutableStateOf(Tab.Today) }
@@ -267,12 +294,13 @@ internal fun StiklingApp(
                 when {
                     current == Tab.Today -> {
                         val start = onStartRound.takeIf { sync.active?.canRound == true }
+                        val one = onOnePlant.takeIf { sync.active?.canLog == true }
                         if (sync.signedIn) {
                             PullToRefreshBox(isRefreshing = sync.running, onRefresh = refresh) {
                                 if (sync.active == null) CollectionUnavailable(sync)
-                                else TodayScreen(todayState, start)
+                                else TodayScreen(todayState, start, onOnePlant = one)
                             }
-                        } else TodayScreen(todayState, start)
+                        } else TodayScreen(todayState, start, onOnePlant = one)
                     }
                     sync.active == null && (current != Tab.More || roomsOpen) -> CollectionUnavailable(sync)
                     current == Tab.Plants -> plants()

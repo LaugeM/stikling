@@ -49,7 +49,10 @@ public partial class GoldenVectors
                     c.Subject.Id, c.Name, c.Form, c.DueNow, c.Dormant,
                     hand = c.Subject is Plant plant ? NeedsAHand.Line(plant) : null
                 }),
-                withoutHelp = cards.Where(c => c.Subject is not Plant { NeedsAHand.Count: > 0 }).Select(c => c.Subject.Id)
+                queue = GoingRound.Queue(cards, false),
+                queueWithoutHelp = GoingRound.Queue(cards, true),
+                startsInQueueWithoutHelp = Enumerable.Range(0, cards.Count + 1)
+                    .Select(startAt => GoingRound.PositionIn(GoingRound.Queue(cards, true), startAt))
             }));
         }
         Check("round-cards.json", "Welcome back on Today, the round cards and the order without plants needing help.", cases);

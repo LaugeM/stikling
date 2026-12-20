@@ -39,7 +39,6 @@ internal class RoundUiBuilder(
 
     private fun title(snapshot: RoundSnapshot) = when (request) {
         RoundRequest.Back -> text(R.string.round_back_list)
-        is RoundRequest.One -> text(R.string.round_one)
         RoundRequest.Due -> text(R.string.round_title_due)
         RoundRequest.Next -> text(R.string.round_title_next)
         is RoundRequest.Room -> snapshot.roomName ?: text(R.string.round_going_round)
@@ -47,7 +46,6 @@ internal class RoundUiBuilder(
 
     private fun nothing(snapshot: RoundSnapshot) = when (request) {
         RoundRequest.Back -> text(R.string.round_nothing_back)
-        is RoundRequest.One -> text(R.string.round_no_plant)
         RoundRequest.Due -> text(R.string.round_nothing_due)
         RoundRequest.Next -> text(R.string.round_nothing_next)
         is RoundRequest.Room -> text(R.string.round_nothing_in_room, title(snapshot))
@@ -69,6 +67,7 @@ internal class RoundUiBuilder(
             leaveOutHand = snapshot.leaveOutHand.takeIf { snapshot.hasHand && snapshot.queue.isEmpty() },
             busy = snapshot.busy,
             status = snapshot.failure?.let { text(R.string.round_save_failed, it) },
+            onePlant = snapshot.queue.isEmpty(),
         )
     }
 
@@ -84,6 +83,7 @@ internal class RoundUiBuilder(
             total = snapshot.queue.size,
             canGoBack = snapshot.pos > 0,
             leaveOutHand = snapshot.leaveOutHand.takeIf { snapshot.hasHand && snapshot.pos == 0 },
+            onePlant = snapshot.pos == 0,
             heading = card.heading?.takeIf { snapshot.pos == 0 || previous != it },
             card = card(card, snapshot.days[index], snapshot.careLogs, snapshot.today),
             busy = snapshot.busy,

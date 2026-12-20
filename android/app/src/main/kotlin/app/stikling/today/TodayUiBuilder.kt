@@ -94,6 +94,7 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
             back = back(data, sections),
             todo = if (away == null) todo(data, sections) else emptyList(),
             worthALook = if (reminders && !sections.holding) worthALook(sections, active) else null,
+            onePlant = away == null,
         )
     }
 
@@ -419,7 +420,7 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
     }
 
     private fun waterRow(due: WateringDue, day: LocalDate): RowUi =
-        plantRow(due.plant, day, meta = waterMeta(due.guess)).copy(round = RoundRequest.One(due.plant.id))
+        plantRow(due.plant, day, meta = waterMeta(due.guess))
 
     /** The line under a plant due for water, on Today and on the round's card. */
     fun waterMeta(guess: WateringGuess): String =
