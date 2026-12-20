@@ -12,14 +12,18 @@ import app.stikling.core.sync.PhotoSize
 import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
+import java.nio.file.DirectoryIteratorException
+import java.nio.file.FileVisitResult
 import java.nio.file.Files
 import java.nio.file.NoSuchFileException
 import java.nio.file.Path
+import java.nio.file.SimpleFileVisitor
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import java.nio.file.StandardOpenOption.CREATE_NEW
 import java.nio.file.StandardOpenOption.READ
 import java.nio.file.StandardOpenOption.WRITE
+import java.nio.file.attribute.BasicFileAttributes
 import java.util.UUID
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -29,7 +33,11 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
+/** The records of a restore committed, but moving its media into place failed. A restart finishes it. */
 class RestoreCleanupException(cause: IOException) : IOException(cause)
+
+/** An earlier restore's media is still being moved into place, so a new restore can't start yet. */
+class EarlierRestoreUnfinishedException(cause: IOException) : IOException(cause)
 
 /**
  * A [MediaStore] kept as files under [root], which the app puts in its private files directory.
@@ -86,7 +94,12 @@ class FileMediaStore(
         val staged = dir.resolve(RESTORE).resolve(batch.id)
         var saved = false
         try {
-            locked { restoring[dir] = staged }
+            try {
+                locked { restoring[dir] = staged }
+            } catch (e: RestoreCleanupException) {
+                // Nothing of this restore has started. The earlier one has to finish first.
+                throw EarlierRestoreUnfinishedException(e)
+            }
             return block(batch).also { saved = true }
         } finally {
             withContext(NonCancellable) {
@@ -97,7 +110,8 @@ class FileMediaStore(
                             committed[dir] = staged
                             finishCommitted()
                         } else {
-                            deleteTree(staged)
+                            // A leftover is discarded on the next start, as no receipt names it.
+                            try { deleteTree(staged) } catch (_: IOException) { }
                         }
                     }
                 }
@@ -410,16 +424,29 @@ class FileMediaStore(
         Files.newDirectoryStream(directory).use { paths -> paths.map { it.fileName.toString() } }
     } catch (_: NoSuchFileException) {
         emptyList()
+    } catch (e: DirectoryIteratorException) {
+        // The iterator can't throw a checked exception. Hand it on as the IOException it holds.
+        throw checkNotNull(e.cause)
     }
 
     private fun idsEndingWith(directory: Path, suffix: String): Set<String> =
         names(directory).filter { it.endsWith(suffix) }.map { it.removeSuffix(suffix) }.toSet()
 
+    // Not Files.walk, which wraps a failure in an unchecked exception that callers don't expect.
     private fun deleteTree(directory: Path) {
         if (!Files.exists(directory)) return
-        Files.walk(directory).use { paths ->
-            paths.sorted(reverseOrder()).forEach { Files.delete(it) }
-        }
+        Files.walkFileTree(directory, object : SimpleFileVisitor<Path>() {
+            override fun visitFile(file: Path, attributes: BasicFileAttributes): FileVisitResult {
+                Files.delete(file)
+                return FileVisitResult.CONTINUE
+            }
+
+            override fun postVisitDirectory(dir: Path, failure: IOException?): FileVisitResult {
+                if (failure != null) throw failure
+                Files.delete(dir)
+                return FileVisitResult.CONTINUE
+            }
+        })
     }
 
     private companion object {

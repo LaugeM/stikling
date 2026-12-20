@@ -8,8 +8,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.Membership
+import app.stikling.storage.backup.BackupWriteResult
 import kotlinx.datetime.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -54,6 +57,31 @@ class BackupSettingsTest {
         assertEquals(0, confirmed)
         app.onNodeWithText("Restore").performClick()
         assertEquals(1, confirmed)
+    }
+
+    @Test
+    fun anIncompleteBackupIsSavedButIsNotTheLastOneAndSaysWhatIsMissing() {
+        val missing = BackupWriteResult(listOf("a.zip"), missingPhotos = 1, missingFiles = 2)
+        assertFalse(missing.complete)
+        assertEquals(BackupOutcome(R.string.backup_partial, 1, 2), missing.outcome())
+        assertEquals(BackupOutcome(R.string.backup_thumbnails), BackupWriteResult(listOf("a.zip"), 0, 0, 3).outcome())
+        assertTrue(BackupWriteResult(listOf("a.zip"), 0, 0).complete)
+        assertEquals(BackupOutcome(R.string.backup_saved), BackupWriteResult(listOf("a.zip"), 0, 0).outcome())
+        app.activityRule.scenario.onActivity { it.setContent { StiklingTheme { Outcome(missing.outcome()) } } }
+        app.onNodeWithText("isn't complete", substring = true).assertIsDisplayed()
+        app.onNodeWithText("1 photo couldn't be found", substring = true).assertIsDisplayed()
+        app.onNodeWithText("2 files couldn't be found", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "da-rDK-w412dp-h907dp")
+    fun theDanishBackupMessageUsesTheWebWording() {
+        app.activityRule.scenario.onActivity {
+            it.setContent { StiklingTheme { Outcome(BackupOutcome(R.string.backup_partial, 2, 1)) } }
+        }
+        app.onNodeWithText("er ikke komplet", substring = true).assertIsDisplayed()
+        app.onNodeWithText("2 billeder blev ikke fundet", substring = true).assertIsDisplayed()
+        app.onNodeWithText("1 fil blev ikke fundet", substring = true).assertIsDisplayed()
     }
 
     @Test

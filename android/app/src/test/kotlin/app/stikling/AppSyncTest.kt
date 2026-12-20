@@ -109,6 +109,22 @@ class AppSyncTest {
 
     private suspend fun AppSync.finished() = state.first { !it.running && (it.failed || it.lastSuccess != null) }
 
+    // A run can start and end between two looks at the state, so waiting for it to be running can
+    // wait forever. Hold the run at its first request until it has been seen, then let it finish.
+    private suspend fun AppSync.refreshed(): SyncStatus {
+        val seen = CompletableDeferred<Unit>()
+        val inner = before
+        before = { call ->
+            seen.await()
+            inner(call)
+        }
+        refresh()
+        state.first { it.running }
+        before = inner
+        seen.complete(Unit)
+        return state.first { !it.running }
+    }
+
     @Test
     fun switchingChangesTheViewAndRefreshKeepsTheChoiceForThisPersonOnly() = exercise {
         start()
@@ -123,8 +139,7 @@ class AppSyncTest {
         assertFalse(active().canEdit)
         choose(initial, home)
         assertEquals(shared, active().collectionId)
-        refresh()
-        state.first { it.running }
+        refreshed()
         assertEquals(shared, finished().active?.collectionId)
         assertTrue(runCatching { restore(initial, emptyList()) }.exceptionOrNull() is IllegalStateException)
     }
@@ -237,9 +252,9 @@ class AppSyncTest {
         assertEquals(1, failed.pending)
         assertFalse(failed.unreachable)
         before = { if (it.contains(shared)) HttpStatusCode.Forbidden else null }
-        refresh()
-        state.first { it.running }
-        assertEquals(0, state.first { it.failed }.pending)
+        val again = refreshed()
+        assertTrue(again.failed)
+        assertEquals(0, again.pending)
         assertEquals(123L, last[person])
         before = { null }
         refresh()

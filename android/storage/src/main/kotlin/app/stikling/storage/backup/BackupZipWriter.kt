@@ -32,12 +32,13 @@ data class BackupWriteResult(
     val fileNames: List<String>,
     val missingPhotos: Int,
     val missingFiles: Int,
-    val missingThumbnailsOnly: Int = 0,
+    val missingThumbnails: Int = 0,
 ) {
-    val hasOriginals: Boolean get() = missingPhotos == missingThumbnailsOnly && missingFiles == 0
-
-    /** False when an image or file wasn't on this device, so the backup can't bring everything back. */
-    val complete: Boolean get() = missingPhotos == 0 && missingFiles == 0
+    /**
+     * False when a full-size photo, a thumbnail or a file wasn't on this device, so the backup can't
+     * bring everything back. [missingPhotos] counts photos without a full-size image.
+     */
+    val complete: Boolean get() = missingPhotos == 0 && missingFiles == 0 && missingThumbnails == 0
 }
 
 /**
@@ -138,7 +139,6 @@ class BackupZipWriter(private val store: RecordStore, private val media: MediaSt
                     if (full == null) missingPhotos += id else zip.putImage(id, thumbnail = false, full)
                     val thumb = media.photo(collection, id, PhotoSize.Thumbnail)
                     if (thumb == null) {
-                        missingPhotos += id
                         if (full != null) thumbnailsOnly += id
                     } else zip.putImage(id, thumbnail = true, thumb)
                 }
