@@ -19,6 +19,8 @@ private val directoryJson = Json { ignoreUnknownKeys = true }
 
 internal interface RecordReader {
 
+    fun kinds(space: RecordSpace): Set<String>
+
     fun state(space: RecordSpace): SyncState?
 
     fun readDirectory(personId: String): CollectionDirectory?
@@ -80,6 +82,9 @@ internal class RecordTransactions(
     private open class Reader(database: RecordDatabase) : RecordReader {
 
         protected val queries = database.rawRecordsQueries
+
+        override fun kinds(space: RecordSpace) =
+            queries.selectKinds(space.owner.storedKey, space.id).executeAsList().toSet()
 
         override fun state(space: RecordSpace) =
             queries.selectState(space.owner.storedKey, space.id, ::SyncState).executeAsOneOrNull()

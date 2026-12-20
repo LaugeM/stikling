@@ -60,6 +60,7 @@ class AppSyncTest {
     private val session = AccountSession(tokens, auth)
     private val view = MutableStateFlow(CollectionView())
     private val requests = CopyOnWriteArrayList<String>()
+    private val choices = mutableMapOf<String, String?>()
     private val last = mutableMapOf<String, Long>()
     private var alarms = 0
     private var settings: String? = null
@@ -91,6 +92,7 @@ class AppSyncTest {
             val sync = AppSync(
                 this, session, { store }, { media }, { Accounts.api(session, it, client) }, view,
                 last::get, { key, time -> last[key] = time }, {}, { alarms++ },
+                choices::get, { who, id -> choices[who] = id },
             )
             try {
                 sync.block()
@@ -102,6 +104,44 @@ class AppSyncTest {
     }
 
     private suspend fun AppSync.finished() = state.first { !it.running && (it.failed || it.lastSuccess != null) }
+
+    @Test
+    fun switchingChangesTheViewAndRefreshKeepsTheChoiceForThisPersonOnly() = exercise {
+        start()
+        val initial = checkNotNull(finished().active)
+        val revision = view.value.revision
+        assertEquals(own, initial.space)
+        choose(initial, shared)
+        assertEquals(shared, choices[person])
+        assertNull(choices[other])
+        assertEquals(collectionSpace(person, shared), view.value.space)
+        assertTrue(view.value.revision > revision)
+        assertFalse(active().canEdit)
+        choose(initial, home)
+        assertEquals(shared, active().collectionId)
+        refresh()
+        state.first { it.running }
+        assertEquals(shared, finished().active?.collectionId)
+        assertTrue(runCatching { restore(initial, emptyList()) }.exceptionOrNull() is IllegalStateException)
+    }
+
+    @Test
+    fun cachedHelperCannotRestoreAndAGoneChoiceFallsBackToTheOwner() = exercise {
+        tokens.saved = tokens.saved!!.copy(personId = person)
+        choices[person] = shared
+        store.saveDirectory(CollectionDirectory(person, listOf(
+            Membership(home, "Home", CollectionRole.Editor, isOwner = true),
+            Membership(shared, "Work", CollectionRole.Helper),
+        )))
+        val helper = active()
+        assertEquals(shared, helper.collectionId)
+        assertFalse(helper.canEdit)
+        assertTrue(runCatching { restore(helper, emptyList()) }.exceptionOrNull() is IllegalStateException)
+        choices[person] = id(99)
+        start()
+        assertEquals(own, finished().active?.space)
+        assertNull(choices[person])
+    }
 
     @Test
     fun alarmOnlyStartupWithAnOlderSignInDoesNotWaitForSync() = exercise {

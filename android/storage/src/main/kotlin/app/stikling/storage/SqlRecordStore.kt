@@ -56,6 +56,19 @@ class SqlRecordStore(
         }
     }
 
+    override suspend fun kinds(space: RecordSpace) = transactions.read { kinds(space) }
+
+    override suspend fun saveRestore(
+        records: List<RawRecord>, originals: Map<RecordKey, RawRecord?>, checkActive: () -> Unit,
+    ) = transactions.write {
+        for (record in records) {
+            check(find(record.key) == originals.getValue(record.key))
+            put(record)
+            putMark(record.key, newMark())
+        }
+        checkActive()
+    }
+
     override suspend fun saveLocal(records: List<RawRecord>) = transactions.write {
         requireOneSpace(records.map { it.key.space })
         records.forEach {

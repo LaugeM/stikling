@@ -1,0 +1,32 @@
+<resources>
+    <string name="backup_title">Backup</string>
+    <string name="backup_intro">A backup is a ZIP file with your plants and photos in it, which you can keep in cloud storage or move to another phone.</string>
+    <string name="backup_intro_local">Everything you add stays on this device. A backup is a ZIP file with your plants and photos in it, which you can keep in cloud storage or move to another phone.</string>
+    <string name="backup_restore">Restore a backup</string>
+    <string name="backup_none">No backup taken on this device yet.</string>
+    <string name="backup_explain">Restoring adds what\'s missing here and brings back anything you\'ve deleted since. Where the backup has a newer version of something, it replaces the one here. Anything you\'ve changed here since the backup stays.</string>
+    <string name="backup_confirm">Restore</string>
+    <string name="backup_packing">Packing your plants and photos…</string>
+    <string name="backup_reading">Reading the backup…</string>
+    <string name="backup_restoring">Restoring…</string>
+    <string name="backup_save_failed">Couldn\'t save the backup. Check that the device has room, then try again.</string>
+    <string name="backup_read_failed">Couldn\'t read that file. It may not be a Stikling backup, or it may be damaged.</string>
+    <string name="backup_helper">Can log care</string>
+    <string name="backup_viewer">Can view</string>
+    <string name="backup_editor">Can edit</string>
+    <string name="backup_manager">Can edit and add people</string>
+    <string name="backup_make">Make a backup</string>
+    <string name="backup_collection">Collection</string>
+    <string name="backup_owner">Owner</string>
+    <string name="backup_last">Last backup on this device: %1$s</string>
+    <string name="backup_date">Made %1$s</string>
+    <string name="backup_counts">Plants: %1$d\nPropagations: %2$d\nPhotos: %3$d\nFiles: %4$d</string>
+    <string name="backup_parts">If your backup has several ZIP files, select them all to restore all photos and files.</string>
+    <string name="backup_target">Restore into %1$s</string>
+    <string name="backup_saving">Saving the backup…</string>
+    <string name="backup_saved">Backup saved.</string>
+    <string name="backup_restored">Backup restored.</string>
+    <string name="backup_missing">Some photos or files were unavailable. No backup was saved. Check your connection and try again.</string>
+    <string name="backup_restore_failed">Couldn\'t restore that backup. Nothing was changed.</string>
+    <string name="backup_newer">This backup was made with a newer version of Stikling. Update the app and try again.</string>
+</resources>

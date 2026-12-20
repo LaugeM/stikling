@@ -1,6 +1,11 @@
 package app.stikling.storage.backup
 
+import app.stikling.core.media.MediaStore
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordSpace
 import app.stikling.core.sync.PhotoSize
+import kotlin.test.assertFailsWith
+import kotlinx.coroutines.CancellationException
 import app.stikling.storage.FileMediaStore
 import java.io.File
 import java.util.zip.ZipFile
@@ -21,6 +26,9 @@ class BackupZipRoundTripTest : TempFolders() {
             put("nickname", "Monstera")
             put("future", buildJsonObject { put("keep", 1.5) })
         }
+        device.store.saveLocal(listOf(RawRecord.read(
+            collection, "futureKind", """{"id":"${uuid(11)}","updatedAt":"$BEFORE","nested":{"future":[3]}}""",
+        )))
         device.plant(2, deletedAt = LATER, updatedAt = LATER)
         device.save("propagations", uuid(3)) { put("nickname", "Cutting") }
         device.photo(4, plant = 1)
@@ -51,6 +59,11 @@ class BackupZipRoundTripTest : TempFolders() {
         restore(zip, destination)
 
         assertSameRecords(source.store, destination.store)
+        assertEquals(source.store.list(collection, "futureKind"), destination.store.list(collection, "futureKind"))
+        assertEquals(3, destination.store.pending(collection, setOf("plants", "futureKind"), 10, null).size)
+        assertEquals(1, destination.store.pending(person, setOf("settings"), 10, null).size)
+        assertEquals(listOf(uuid(4), uuid(6)), destination.uploadedPhotos())
+        assertEquals(listOf(uuid(7)), destination.uploadedFiles())
         for (number in listOf(4, 6)) assertSameImages(source.media, destination.media, uuid(number))
         assertNull(destination.media.photo(collection, uuid(5), PhotoSize.Full))
         assertContentEquals(source.media.file(collection, uuid(7)), destination.media.file(collection, uuid(7)))
@@ -86,9 +99,59 @@ class BackupZipRoundTripTest : TempFolders() {
         }
 
         val destination = Device()
-        for (part in parts) assertEquals(1, restore(part, destination).photos)
+        val resultTogether = BackupZipReader.restore(
+            parts.reversed(), destination.store, destination.media, collection, person, restoredAt, zone,
+        )
+        assertEquals(3, resultTogether.photos)
+        assertEquals(6, resultTogether.counts.added)
+        val oneAtATime = Device()
+        for (part in parts) assertEquals(1, restore(part, oneAtATime).photos)
         assertSameRecords(source.store, destination.store)
         for (number in 11..13) assertSameImages(source.media, destination.media, uuid(number))
+    }
+
+    @Test
+    fun failureAfterWritingMediaRollsBackBytesAndBothUploadLists() = runTest {
+        val into = folder()
+        val zip = File(into, export(seeded(), into).fileNames.single())
+        for (device in listOf(Device(), Device(media = FileMediaStore(folder().toPath(), Dispatchers.IO)))) {
+            device.plant(42)
+            val original = device.store.pending(collection, setOf("plants"), 10, null)
+            device.media.putFetchedPhoto(collection, uuid(4), PhotoSize.Thumbnail, jpeg("old"))
+            val failing = object : MediaStore by device.media {
+                override suspend fun putFile(space: RecordSpace, id: String, bytes: ByteArray) {
+                    device.media.putFile(space, id, bytes)
+                    error("Storage full")
+                }
+            }
+            assertFailsWith<IllegalStateException> { restore(zip, Device(device.store, failing)) }
+            assertEquals(original, device.store.pending(collection, setOf("plants"), 10, null))
+            assertEquals(emptyList(), device.store.list(person, "settings"))
+            assertNull(device.media.photo(collection, uuid(4), PhotoSize.Full))
+            assertContentEquals(jpeg("old"), device.media.photo(collection, uuid(4), PhotoSize.Thumbnail))
+            assertNull(device.media.file(collection, uuid(7)))
+            assertEquals(emptyList(), device.uploadedPhotos())
+            assertEquals(emptyList(), device.uploadedFiles())
+        }
+    }
+
+    @Test
+    fun cancellationAtCommitUndoesEveryPart() = runTest {
+        val into = folder()
+        val parts = export(seeded(), into, maxPartBytes = 1).fileNames.map { File(into, it) }
+        val device = Device()
+        var checks = 0
+        assertFailsWith<CancellationException> {
+            BackupZipReader.restore(parts, device.store, device.media, collection, person, restoredAt, zone) {
+                if (++checks == parts.size + 2) throw CancellationException()
+            }
+        }
+        assertEquals(emptySet(), device.store.kinds(collection))
+        assertEquals(emptySet(), device.store.kinds(person))
+        assertEquals(emptyList(), device.uploadedPhotos())
+        assertEquals(emptyList(), device.uploadedFiles())
+        assertNull(device.media.photo(collection, uuid(4), PhotoSize.Full))
+        assertNull(device.media.file(collection, uuid(7)))
     }
 
     @Test

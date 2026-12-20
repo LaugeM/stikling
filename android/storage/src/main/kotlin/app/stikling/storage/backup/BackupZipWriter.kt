@@ -60,6 +60,7 @@ class BackupZipWriter(private val store: RecordStore, private val media: MediaSt
         maxPartBytes: Long = BackupParts.MaxPartBytes,
         fetchFullPhoto: suspend (photoId: String) -> Unit = {},
         fetchFile: suspend (fileId: String) -> Unit = {},
+        fetchThumbnail: suspend (photoId: String) -> Unit = {},
     ): BackupWriteResult {
         val file = BackupExport.export(store, collection, person, exportedAt)
         val plan = BackupParts.plan(file, maxPartBytes)
@@ -72,7 +73,7 @@ class BackupZipWriter(private val store: RecordStore, private val media: MediaSt
             val name = BackupParts.fileName(prefix, day, part.number, plan.count)
             writeZip(open(name)) { zip ->
                 zip.putData(data)
-                writePhotos(zip, collection, file, part, missingPhotos, fetchFullPhoto)
+                writePhotos(zip, collection, file, part, missingPhotos, fetchFullPhoto, fetchThumbnail)
                 writeFiles(zip, collection, file, part, missingFiles, fetchFile)
             }
             names += name
@@ -87,6 +88,7 @@ class BackupZipWriter(private val store: RecordStore, private val media: MediaSt
         part: BackupPart,
         missing: MutableSet<String>,
         fetchFullPhoto: suspend (String) -> Unit,
+        fetchThumbnail: suspend (String) -> Unit,
     ) {
         for (id in liveIds(file, BackupLists.photos, part.photoIds)) {
             var full = media.photo(collection, id, PhotoSize.Full)
@@ -96,7 +98,11 @@ class BackupZipWriter(private val store: RecordStore, private val media: MediaSt
             }
             if (full == null) missing += id else zip.putImage(id, thumbnail = false, full)
 
-            val thumbnail = media.photo(collection, id, PhotoSize.Thumbnail)
+            var thumbnail = media.photo(collection, id, PhotoSize.Thumbnail)
+            if (thumbnail == null) {
+                fetchThumbnail(id)
+                thumbnail = media.photo(collection, id, PhotoSize.Thumbnail)
+            }
             if (thumbnail == null) missing += id else zip.putImage(id, thumbnail = true, thumbnail)
         }
     }
