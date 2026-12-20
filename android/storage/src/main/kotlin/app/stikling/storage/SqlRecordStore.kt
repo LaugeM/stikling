@@ -6,7 +6,12 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.RestoreBatch
 import app.stikling.core.storage.ServerCopy
+import app.stikling.core.storage.SignInStore
+import app.stikling.core.storage.checkMove
+import app.stikling.core.storage.forSignIn
+import app.stikling.core.storage.hasMedia
 import app.stikling.core.storage.storedUpdatedAt
 import app.stikling.core.sync.CollectionDirectory
 import app.stikling.core.sync.SyncState
@@ -15,6 +20,7 @@ import kotlin.uuid.Uuid
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.datetime.TimeZone
 
 /**
  * A [RecordStore] in a caller-owned SQLite database, through SQLDelight. Every write call is
@@ -23,7 +29,7 @@ import kotlinx.coroutines.sync.withLock
 class SqlRecordStore(
     database: RecordDatabase,
     dispatcher: CoroutineDispatcher,
-) : RecordStore {
+) : SignInStore {
     private val pullLock = Mutex()
 
     override suspend fun <T> withPullLock(block: suspend () -> T): T = pullLock.withLock { block() }
@@ -59,6 +65,73 @@ class SqlRecordStore(
                 }
             }
         }
+    }
+
+    override suspend fun readableKeys(space: RecordSpace, kinds: Set<String>): List<RecordKey> = transactions.read {
+        val keys = mutableListOf<RecordKey>()
+        var after: StoredRow? = null
+        while (true) {
+            val batch = firstRows(space, after)
+            if (batch.isEmpty()) break
+            after = batch.last()
+            for (row in batch) {
+                if (row.kind !in kinds) continue
+                try {
+                    keys += row.read(space).key
+                } catch (_: IllegalArgumentException) {
+                } catch (_: IllegalStateException) {
+                }
+            }
+        }
+        keys
+    }
+
+    override suspend fun moveSignedOut(source: RecordSpace, target: RecordSpace, zone: TimeZone, discard: Boolean) =
+        transactions.write {
+            checkMove(source, target)
+            var left = 0
+            var after: StoredRow? = null
+            while (true) {
+                val batch = firstRows(source, after)
+                if (batch.isEmpty()) break
+                after = batch.last()
+                for (row in batch) {
+                    val record = try {
+                        row.read(source)
+                    } catch (_: IllegalArgumentException) {
+                        left++
+                        continue
+                    } catch (_: IllegalStateException) {
+                        left++
+                        continue
+                    }
+                    val key = record.key
+                    if (!discard) {
+                        record.forSignIn(target, find(key.copy(space = target)), zone)?.let {
+                            put(it)
+                            putMark(it.key, newMark())
+                        }
+                    }
+                    deleteRaw(key)
+                    if (key.hasMedia) putMark(key, newMark()) else deleteMark(key)
+                }
+            }
+            left
+        }
+
+    override suspend fun committedRestore(space: RecordSpace) = transactions.read { restoreId(space) }
+
+    override suspend fun saveRestore(
+        records: List<RawRecord>, originals: Map<RecordKey, RawRecord?>,
+        batch: RestoreBatch?, checkActive: () -> Unit,
+    ) = transactions.write {
+        for (record in records) {
+            check(find(record.key) == originals.getValue(record.key))
+            put(record)
+            putMark(record.key, newMark())
+        }
+        if (batch != null) putRestore(batch)
+        checkActive()
     }
 
     override suspend fun saveLocal(records: List<RawRecord>) = transactions.write {

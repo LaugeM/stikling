@@ -1,0 +1,93 @@
+{
+  "description": "The main collection chosen by CollectionRegistry.Merge.",
+  "cases": [
+    {
+      "name": "nothing to open",
+      "input": {
+        "storedMain": null,
+        "collections": []
+      },
+      "expected": null
+    },
+    {
+      "name": "empty response with stored main",
+      "input": {
+        "storedMain": "abcdef00-1234-4567-89ab-000000000001",
+        "collections": []
+      },
+      "expected": null
+    },
+    {
+      "name": "first owned",
+      "input": {
+        "storedMain": null,
+        "collections": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "isOwner": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "isOwner": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "isOwner": true
+          }
+        ]
+      },
+      "expected": "abcdef00-1234-4567-89ab-000000000002"
+    },
+    {
+      "name": "first without an owner",
+      "input": {
+        "storedMain": null,
+        "collections": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "isOwner": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "isOwner": false
+          }
+        ]
+      },
+      "expected": "abcdef00-1234-4567-89ab-000000000001"
+    },
+    {
+      "name": "still in the stored collection",
+      "input": {
+        "storedMain": "abcdef00-1234-4567-89ab-000000000001",
+        "collections": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "isOwner": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "isOwner": false
+          }
+        ]
+      },
+      "expected": "abcdef00-1234-4567-89ab-000000000001"
+    },
+    {
+      "name": "stored collection gone",
+      "input": {
+        "storedMain": "abcdef00-1234-4567-89ab-000000000004",
+        "collections": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "isOwner": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "isOwner": true
+          }
+        ]
+      },
+      "expected": "abcdef00-1234-4567-89ab-000000000002"
+    }
+  ]
+}

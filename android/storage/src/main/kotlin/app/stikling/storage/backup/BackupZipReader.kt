@@ -6,6 +6,7 @@ import app.stikling.core.backup.BackupList
 import app.stikling.core.backup.BackupLists
 import app.stikling.core.backup.BackupRestore
 import app.stikling.core.backup.MergeCounts
+import app.stikling.core.backup.RestoreResult
 import app.stikling.core.media.MediaStore
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
@@ -16,11 +17,18 @@ import app.stikling.core.sync.PhotoSize
 import java.io.ByteArrayOutputStream
 import java.io.EOFException
 import java.io.File
+import java.util.zip.CRC32
 import java.util.zip.ZipEntry
 import java.util.zip.ZipException
 import java.util.zip.ZipFile
 import kotlin.time.Instant
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
+
+class IncompleteBackup : Exception()
 
 /**
  * What a restore did. [photos] and [files] count the images and attached files put back because
@@ -51,13 +59,7 @@ object BackupZipReader {
      * and things deleted here since the backup was made come back. Images and files missing here are
      * put back and listed to be sent to the server.
      *
-     * Every entry it could read is checked before anything is written, so a damaged or oversized one
-     * doesn't leave half a restore behind.
-     *
-     * The app runs this inside [app.stikling.core.sync.SyncEngine.exclusive], and it takes
-     * [MediaStore.withSpaceLock] for the collection itself. Each part of a backup
-     * in several files is restored on its own, as each holds all of data.json and the images of its
-     * part.
+     * Each part holds the same data.json. Merge it once and restore all selected media together.
      */
     suspend fun restore(
         zip: File,
@@ -67,38 +69,102 @@ object BackupZipReader {
         person: RecordSpace,
         now: Instant,
         zone: TimeZone,
-    ): ZipRestoreResult = open(zip).use { archive ->
-        val file = readData(archive, zone)
-        val photoIds = liveNewest(file, BackupLists.photos, zone)
-        val fileIds = liveNewest(file, BackupLists.files, zone)
-        checkSizes(archive, photoIds, fileIds)
-        media.withSpaceLock(collection) {
-            restoreLocked(archive, file, photoIds, fileIds, store, media, collection, person, now, zone)
+    ) = restore(listOf(zip), store, media, collection, person, now, zone)
+
+    // The web writes the part number and count in the filename only. A provider may add
+    // a duplicate suffix such as " (1)" or return a temporary name after a failed export.
+    // Only these marks say parts are missing. A backup can lack full-size photos or files on purpose,
+    // like the web's small backup with thumbnails only, so an absent entry never makes it incomplete.
+    private val marker = Regex("""-part-([0-9]+)-of-([0-9]+)""", RegexOption.IGNORE_CASE)
+
+    fun checkPartNames(names: List<String>) {
+        val marks = names.mapNotNull { marker.find(it) }
+        if (marks.isEmpty()) return
+        val numbers = mutableSetOf<Int>()
+        if (marks.size != names.size) throw IncompleteBackup()
+        for (match in marks) {
+            val part = match.groupValues[1].toIntOrNull() ?: throw IncompleteBackup()
+            val count = match.groupValues[2].toIntOrNull()
+            if (count != names.size || part !in 1..names.size || !numbers.add(part)) throw IncompleteBackup()
         }
     }
 
-    // Under the collection's lock, so sync can't free the images of a photo this brings back
-    private suspend fun restoreLocked(
-        archive: ZipFile,
-        file: BackupFile,
-        photoIds: List<String>,
-        fileIds: List<String>,
+    /** Read the selected parts before showing the confirmation. Never mix two backups. */
+    fun read(parts: List<File>, zone: TimeZone): BackupFile {
+        checkPartNames(parts.map { it.name })
+        val first = read(parts.first(), zone)
+        for (part in parts.drop(1)) {
+            val other = read(part, zone)
+            if (other.exportedAt != first.exportedAt || other.lists != first.lists || other.unknown != first.unknown) {
+                throw BackupFormatException("The selected files belong to different backups.")
+            }
+        }
+        return first
+    }
+
+    suspend fun restore(
+        parts: List<File>,
         store: RecordStore,
         media: MediaStore,
         collection: RecordSpace,
         person: RecordSpace,
         now: Instant,
         zone: TimeZone,
+        checkActive: () -> Unit = {},
     ): ZipRestoreResult {
-        val merged = BackupRestore.restore(store, file, collection, person, now, zone)
-        freeDeletedFiles(file, store, media, collection)
+        checkActive()
+        val file = read(parts, zone)
+        val photoIds = liveNewest(file, BackupLists.photos, zone)
+        val fileIds = liveNewest(file, BackupLists.files, zone)
+        return media.withSpaceLock(collection) {
+            val plan = BackupRestore.plan(store, file, collection, person, now, zone)
+            media.duringRestore(collection) { batch ->
+                var photos = 0
+                var files = 0
+                for (part in parts) {
+                    currentCoroutineContext().ensureActive()
+                    checkActive()
+                    open(part).use { archive ->
+                        checkSizes(archive, photoIds, fileIds)
+                        val result = restoreMedia(archive, plan.result, photoIds, fileIds, media, collection)
+                        photos += result.photos
+                        files += result.files
+                    }
+                }
+                for (record in plan.records) {
+                    if (record.key.kind == BackupLists.files.kind.name && record.data.isDeleted) {
+                        media.removeFile(collection, record.key.id)
+                    }
+                }
+                // Cancellation after a successful SQLite commit must never roll back just the media.
+                val caller = currentCoroutineContext()
+                caller.ensureActive()
+                withContext(NonCancellable) {
+                    plan.commit(store, batch) {
+                        caller.ensureActive()
+                        checkActive()
+                    }
+                }
+                ZipRestoreResult(plan.result.counts, photos, files)
+            }
+        }
+    }
 
+    private suspend fun restoreMedia(
+        archive: ZipFile,
+        merged: RestoreResult,
+        photoIds: List<String>,
+        fileIds: List<String>,
+        media: MediaStore,
+        collection: RecordSpace,
+    ): ZipRestoreResult {
         // Every photo in the backup gets its image back when it's missing here, not only the ones saved
         // just now. A restore that stopped halfway has already saved the records, so restoring again
         // would otherwise leave those photos blank.
         val broughtBack = merged.restoredPhotoIds.toSet()
         var photos = 0
         for (id in photoIds) {
+            currentCoroutineContext().ensureActive()
             if (media.hasPhoto(collection, id, PhotoSize.Full)) {
                 // A photo deleted here kept its bytes, while the server dropped its copy
                 if (id in broughtBack) media.queuePhotoUpload(collection, id)
@@ -120,6 +186,7 @@ object BackupZipReader {
         val filesBroughtBack = merged.restoredFileIds.toSet()
         var files = 0
         for (id in fileIds) {
+            currentCoroutineContext().ensureActive()
             if (media.hasFile(collection, id)) {
                 if (id in filesBroughtBack) media.queueFileUpload(collection, id)
                 continue
@@ -158,14 +225,6 @@ object BackupZipReader {
         }
     }
 
-    /** A file the merge wrote deleted frees its bytes, as db.js does when such a record is written. */
-    private suspend fun freeDeletedFiles(file: BackupFile, store: RecordStore, media: MediaStore, collection: RecordSpace) {
-        val ids = file.records(BackupLists.files).map { it.mediaId }.distinct()
-        for (record in store.findMany(collection, BackupLists.files.kind.name, ids)) {
-            if (record.data.isDeleted) media.removeFile(collection, record.key.id)
-        }
-    }
-
     private fun ZipFile.photo(id: String, thumbnail: Boolean): ByteArray? =
         photoFormats.firstNotNullOfOrNull { bytes(photoEntry(id, thumbnail, it), PHOTO_MAX_BYTES) }
 
@@ -190,14 +249,17 @@ object BackupZipReader {
         undamaged {
             getInputStream(entry).use { stream ->
                 val chunk = ByteArray(64 * 1024)
+                val crc = CRC32()
                 var total = 0L
                 while (true) {
                     val count = stream.read(chunk)
                     if (count < 0) break
                     total += count
                     if (total > maxBytes) throw tooBig(entry)
+                    crc.update(chunk, 0, count)
                     take(chunk, count)
                 }
+                if (total != entry.size || crc.value != entry.crc) throw damaged()
             }
         }
     }

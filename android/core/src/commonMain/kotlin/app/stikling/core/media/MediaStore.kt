@@ -2,6 +2,7 @@ package app.stikling.core.media
 
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
+import app.stikling.core.storage.RestoreBatch
 import app.stikling.core.sync.PhotoSize
 import kotlin.time.Instant
 import kotlinx.coroutines.sync.Mutex
@@ -39,6 +40,15 @@ data class MediaUpload(val id: String, val queuedAt: Instant, val mark: String)
  * deleted, and Put back and a backup restore write the record and queue its upload inside it.
  */
 interface MediaStore {
+    /** Under withSpaceLock and with sync paused. Undo the media and upload changes if the restore fails. */
+    suspend fun <T> duringRestore(space: RecordSpace, block: suspend (RestoreBatch?) -> T): T
+
+    /** Used to check actual ZIP sizes before writing. Disk stores can avoid loading the bytes. */
+    suspend fun photoBytes(space: RecordSpace, id: String, size: PhotoSize): Long? =
+        photo(space, id, size)?.size?.toLong()
+
+    suspend fun fileBytes(space: RecordSpace, id: String): Long? = file(space, id)?.size?.toLong()
+
     /** The image, or null when it isn't on this device. */
     suspend fun photo(space: RecordSpace, id: String, size: PhotoSize): ByteArray?
 

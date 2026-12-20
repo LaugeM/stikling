@@ -5,6 +5,7 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
+import app.stikling.core.storage.RestoreBatch
 import app.stikling.core.sync.CollectionDirectory
 import app.stikling.core.sync.SyncState
 import app.stikling.storage.db.RecordDatabase
@@ -17,13 +18,24 @@ import kotlinx.serialization.json.Json
 
 private val directoryJson = Json { ignoreUnknownKeys = true }
 
+/** A row as stored. [read] fails with IllegalArgumentException or IllegalStateException when it can't be read. */
+internal class StoredRow(val kind: String, val id: String, val body: String) {
+    fun read(space: RecordSpace): RawRecord =
+        RawRecord.read(space, kind, body).also { check(it.key.id == id) { "A stored record does not match its key." } }
+}
+
 internal interface RecordReader {
+
+    fun restoreId(space: RecordSpace): String?
 
     fun state(space: RecordSpace): SyncState?
 
     fun readDirectory(personId: String): CollectionDirectory?
 
     fun many(space: RecordSpace, kind: String, ids: Collection<String>): List<RawRecord>
+
+    /** Up to 250 stored rows of the space after the given one, in key order, read or not. */
+    fun firstRows(space: RecordSpace, after: StoredRow?): List<StoredRow>
 
     fun find(key: RecordKey): RawRecord?
 
@@ -39,6 +51,8 @@ internal interface RecordWriter : RecordReader {
     /** Replace one raw snapshot without stamping it or filtering its data. */
     fun put(record: RawRecord)
 
+    fun putRestore(batch: RestoreBatch)
+
     fun putState(space: RecordSpace, state: SyncState)
 
     fun putDirectory(directory: CollectionDirectory)
@@ -46,6 +60,8 @@ internal interface RecordWriter : RecordReader {
     fun queueSpace(space: RecordSpace)
 
     fun putMark(key: RecordKey, mark: String)
+
+    fun deleteRaw(key: RecordKey)
 
     fun deleteMark(key: RecordKey)
 
@@ -81,6 +97,10 @@ internal class RecordTransactions(
 
         protected val queries = database.rawRecordsQueries
 
+        // A separate owner key keeps the local restore receipt out of person and collection cursors.
+        override fun restoreId(space: RecordSpace) =
+            queries.selectState("restore", space.id) { _, id -> id }.executeAsOneOrNull()
+
         override fun state(space: RecordSpace) =
             queries.selectState(space.owner.storedKey, space.id, ::SyncState).executeAsOneOrNull()
 
@@ -99,6 +119,15 @@ internal class RecordTransactions(
                     checked(RecordKey(space, kind, it.record_id), it.body)
                 }
             }
+
+        override fun firstRows(space: RecordSpace, after: StoredRow?): List<StoredRow> {
+            val owner = space.owner.storedKey
+            return if (after == null) {
+                queries.firstRecords(owner, space.id, ::StoredRow).executeAsList()
+            } else {
+                queries.firstRecordsAfter(owner, space.id, after.kind, after.id, ::StoredRow).executeAsList()
+            }
+        }
 
         override fun find(key: RecordKey): RawRecord? =
             queries.selectRaw(key.space.owner.storedKey, key.space.id, key.kind, key.id)
@@ -141,6 +170,10 @@ internal class RecordTransactions(
 
     private class Writer(database: RecordDatabase) : Reader(database), RecordWriter {
 
+        override fun putRestore(batch: RestoreBatch) {
+            queries.putState("restore", batch.space.id, 0, batch.id)
+        }
+
         override fun putState(space: RecordSpace, state: SyncState) {
             queries.putState(space.owner.storedKey, space.id, state.cursor, state.kinds)
         }
@@ -160,6 +193,10 @@ internal class RecordTransactions(
 
         override fun putMark(key: RecordKey, mark: String) {
             queries.putMark(key.space.owner.storedKey, key.space.id, key.kind, key.id, mark)
+        }
+
+        override fun deleteRaw(key: RecordKey) {
+            queries.deleteRaw(key.space.owner.storedKey, key.space.id, key.kind, key.id)
         }
 
         override fun deleteMark(key: RecordKey) {

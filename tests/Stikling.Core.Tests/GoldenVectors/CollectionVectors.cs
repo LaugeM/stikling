@@ -11,6 +11,29 @@ namespace Stikling.Core.Tests.GoldenVectors;
 public partial class GoldenVectors
 {
     [Fact]
+    public void MainCollection()
+    {
+        var cases = new List<Case>();
+        var shared = new RegisteredCollection(Id(1), "Shared", CollectionRole.Editor, false, false);
+        var home = new RegisteredCollection(Id(2), "Home", CollectionRole.Editor, true, true);
+
+        void Add(string name, Guid? storedMain, params RegisteredCollection[] mine)
+        {
+            var update = CollectionRegistry.Merge(null, Id(3), null, mine, storedMain);
+            var collections = mine.Select(c => new { c.Id, c.IsOwner });
+            cases.Add(new(name, new { storedMain, collections }, update.Registry.MainCollectionId));
+        }
+
+        Add("nothing to open", null);
+        Add("empty response with stored main", shared.Id);
+        Add("first owned", null, shared, home, home with { Id = Id(4) });
+        Add("first without an owner", null, shared, shared with { Id = Id(4) });
+        Add("still in the stored collection", shared.Id, home, shared);
+        Add("stored collection gone", Id(4), shared, home);
+        Check("main-collection.json", "The main collection chosen by CollectionRegistry.Merge.", cases);
+    }
+
+    [Fact]
     public void MaySend()
     {
         var personId = Id(2);

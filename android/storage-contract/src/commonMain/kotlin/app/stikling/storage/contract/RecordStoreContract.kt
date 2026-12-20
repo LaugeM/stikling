@@ -2,21 +2,27 @@ package app.stikling.storage.contract
 
 import app.stikling.core.storage.JsonEdit
 import app.stikling.core.storage.JsonStep
+import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.PendingChange
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.RestoreBatch
 import app.stikling.core.storage.ServerCopy
+import app.stikling.core.storage.SignInStore
+import app.stikling.core.storage.adoptSettings
 import app.stikling.core.sync.CollectionDirectory
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.Membership
 import app.stikling.core.sync.SyncState
+import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -33,7 +39,7 @@ import kotlin.test.assertTrue
  */
 abstract class RecordStoreContract {
 
-    protected abstract fun newStore(): RecordStore
+    protected abstract fun newStore(): SignInStore
 
     private val collection = RecordSpace(RecordOwner.Collection, "local")
     private val otherCollection = RecordSpace(RecordOwner.Collection, "elsewhere")
@@ -59,6 +65,34 @@ abstract class RecordStoreContract {
         JsonEdit.Set(listOf(JsonStep.Field(field)), JsonPrimitive(value))
 
     @Test
+    fun aFailedRestoreKeepsTheOriginalRecordsAndChangeMarksInBothSpaces() = runTest {
+        val store = newStore()
+        val plant = record(collection)
+        val settings = record(person, "settings")
+        store.saveAll(listOf(plant, settings, record(otherCollection, "elsewhere")))
+        val before = store.pending(collection, setOf("plants"), 10, null)
+        val personal = store.pending(person, setOf("settings"), 10, null)
+        val newKind = record(collection, "photos")
+        val changes = listOf(plant.edit(listOf(set("nickname", "New"))), newKind, settings)
+        val batch = RestoreBatch(collection, "test-batch")
+        val originals = mapOf(plant.key to plant, newKind.key to null, settings.key to settings)
+        assertFailsWith<IllegalStateException> {
+            store.saveRestore(changes, originals, batch) { error("Signed out") }
+        }
+        assertEquals(before, store.pending(collection, setOf("plants"), 10, null))
+        assertEquals(personal, store.pending(person, setOf("settings"), 10, null))
+        assertNull(store.find(newKind.key))
+        assertNull(store.committedRestore(collection))
+        store.saveRestore(changes, originals, batch) {}
+        assertEquals(batch.id, store.committedRestore(collection))
+        assertNull(store.committedRestore(otherCollection))
+        assertNull(store.syncState(collection))
+        assertEquals(newKind, store.find(newKind.key))
+        assertNotEquals(personal, store.pending(person, setOf("settings"), 10, null))
+        assertFailsWith<IllegalStateException> { store.saveRestore(changes, originals) {} }
+    }
+
+    @Test
     fun aPullBetweenTheRecheckAndTheWriteWaitsAndChecksTheNewStamp() = runTest {
         val store = newStore()
         val incoming = record(collection, "careLogs")
@@ -75,6 +109,113 @@ abstract class RecordStoreContract {
         assertTrue(pull.await().isEmpty())
         assertEquals(listOf(local), store.list(collection, "careLogs"))
         assertEquals(local, store.pending(collection, setOf("careLogs"), 2, null).single().record)
+    }
+
+    @Test
+    fun signInMovesRawRecordsAndMarksOnlyTheWinners() = runTest {
+        val store = newStore()
+        val source = MainSpaces.collection
+        val older = ""","updatedAt":"2026-03-16T18:24:09Z""""
+        val newer = ""","updatedAt":"2026-03-17T18:24:09Z""""
+        val local = record(source, extra = newer)
+        val remote = record(collection, id = secondId, extra = newer)
+        val unknown = record(source, "future", extra = """, "extra" : [1, 2]""")
+        val photo = record(source, "photos", extra = newer)
+        val unrelated = record(otherCollection)
+        val settings = record(MainSpaces.person, "settings")
+        store.saveAll(listOf(local, record(source, id = secondId, extra = older), photo, settings, unrelated))
+        store.saveFromServer(listOf(ServerCopy(unknown, null)))
+        store.saveFromServer(listOf(remote, record(collection, extra = older)).map { ServerCopy(it, null) })
+
+        store.moveSignedOut(source, collection, TimeZone.UTC)
+        val kinds = setOf("plants", "photos", "future")
+        val moved = store.pending(collection, kinds, 10, null)
+        assertEquals(setOf(local.json, unknown.json, photo.json), moved.map { it.record!!.json }.toSet())
+        assertEquals(remote, store.find(remote.key))
+        assertEquals(unrelated, store.find(unrelated.key))
+        assertEquals(settings, store.find(settings.key))
+        for (kind in kinds) assertTrue(store.list(source, kind).isEmpty())
+        val cleanup = store.pending(source, kinds, 10, null).single()
+        assertEquals(photo.key, cleanup.key)
+        assertNull(cleanup.record)
+        store.moveSignedOut(source, collection, TimeZone.UTC)
+        assertEquals(moved, store.pending(collection, kinds, 10, null))
+        assertEquals(cleanup, store.pending(source, kinds, 10, null).single())
+
+        store.moveSignedOut(MainSpaces.person, person, TimeZone.UTC)
+        assertEquals(settings.json, store.pending(person, setOf("settings"), 1, null).single().record?.json)
+        assertNull(store.find(settings.key))
+        assertFailsWith<IllegalArgumentException> { store.moveSignedOut(source, source, TimeZone.UTC) }
+    }
+
+    @Test
+    fun aSyncedSpaceMovesIntoAnotherAndDiscardOnlyRemoves() = runTest {
+        val store = newStore()
+        val old = otherCollection
+        val sent = record(old)
+        val photo = record(old, "photos", id = secondId)
+        store.saveFromServer(listOf(ServerCopy(sent, null), ServerCopy(photo, null)))
+        store.saveLocal(listOf(record(old, id = secondId)))
+
+        assertEquals(listOf(photo.key), store.readableKeys(old, setOf("photos")))
+        assertEquals(0, store.moveSignedOut(old, collection, TimeZone.UTC))
+        assertEquals(setOf(firstId, secondId), store.pending(collection, setOf("plants", "photos"), 10, null).map { it.key.id }.toSet())
+        assertEquals(photo.key, store.pending(old, setOf("photos"), 10, null).single().key)
+        assertTrue(store.list(old, "plants").isEmpty())
+
+        val again = record(old, "plants", id = thirdId)
+        store.saveLocal(listOf(again))
+        assertEquals(0, store.moveSignedOut(old, collection, TimeZone.UTC, discard = true))
+        assertNull(store.find(again.key.copy(space = collection)))
+        assertTrue(store.list(old, "plants").isEmpty())
+        assertTrue(store.pending(old, setOf("plants"), 10, null).isEmpty())
+    }
+
+    private fun settings(space: RecordSpace, at: String, fields: String) =
+        RawRecord.read(space, "settings", """{"id":"$firstId","updatedAt":"$at"$fields}""")
+
+    private fun RawRecord.field(name: String) = data[name]?.jsonPrimitive?.content
+
+    @Test
+    fun anOlderSignedOutSettingIsDiscardedAndANewerOneOnlyPatches() = runTest {
+        val store = newStore()
+        val zone = TimeZone.UTC
+        val now = Instant.parse("2026-12-20T12:00:00Z")
+        // Each side holds a value the other lacks and one they disagree on.
+        val own = settings(person, "2026-12-10T07:00:00Z", ""","notifyAt":"07:00","theme":"dark"""")
+        store.saveFromServer(listOf(ServerCopy(own, null)))
+        store.saveLocal(listOf(settings(MainSpaces.person, "2026-12-01T09:00:00Z", ""","notifyAt":"09:00","sort":"name"""")))
+
+        assertEquals(0, store.adoptSettings(person, zone, now))
+        assertEquals(own, store.find(own.key))
+        assertTrue(store.pending(person, setOf("settings"), 10, null).isEmpty())
+        assertTrue(store.list(MainSpaces.person, "settings").isEmpty())
+
+        store.saveLocal(listOf(settings(MainSpaces.person, "2026-12-15T09:00:00Z", ""","notifyAt":"09:30","sort":"name"""")))
+        assertEquals(0, store.adoptSettings(person, zone, now))
+        val mine = store.find(own.key)!!
+        assertEquals("09:30", mine.field("notifyAt"))
+        assertEquals("dark", mine.field("theme"))
+        assertEquals("name", mine.field("sort"))
+        assertEquals(now.toString().removeSuffix("Z"), mine.field("updatedAt")!!.take(19))
+        assertEquals(1, store.pending(person, setOf("settings"), 10, null).size)
+        assertTrue(store.list(MainSpaces.person, "settings").isEmpty())
+    }
+
+    @Test
+    fun aSlowClockStillGivesAPatchedSettingTheNewestStamp() = runTest {
+        val store = newStore()
+        val zone = TimeZone.UTC
+        val own = settings(person, "2026-12-20T12:00:00Z", ""","theme":"dark"""")
+        store.saveFromServer(listOf(ServerCopy(own, null)))
+        store.saveLocal(listOf(settings(MainSpaces.person, "2026-12-20T12:04:00Z", ""","notifyAt":"09:30"""")))
+
+        // The phone's clock reads 11:50, ten minutes behind the person's record and fourteen behind the signed-out one.
+        assertEquals(0, store.adoptSettings(person, zone, Instant.parse("2026-12-20T11:50:00Z")))
+        val mine = store.find(own.key)!!
+        assertEquals("09:30", mine.field("notifyAt"))
+        val stamp = Instant.parse(mine.field("updatedAt")!!)
+        assertTrue(stamp > Instant.parse("2026-12-20T12:04:00Z"))
     }
 
     @Test
