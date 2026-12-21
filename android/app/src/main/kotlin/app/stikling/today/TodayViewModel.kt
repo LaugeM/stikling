@@ -10,13 +10,10 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.ActiveRecords
-import app.stikling.core.today.TodayLoader
-import app.stikling.core.today.TodaySections
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -43,21 +40,18 @@ class TodayViewModel(application: Application, private val clock: Clock = Clock.
             val builder = TodayUiBuilder(app.resources, language)
             val zone = TimeZone.currentSystemDefault()
             val now = clock.now()
-            val today = now.toLocalDateTime(zone).date
             val result = try {
                 val owner = active ?: app.sync.active()
                 val store = app.records.open()
                 withContext(Dispatchers.Default) {
-                    val data = TodayLoader(store, owner.person).load(owner.space, today, zone)
-                    ensureActive()
-                    builder.build(data, TodaySections.forDay(data, today, zone, now, language))
+                    builder.load(store, owner, zone, now)
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 // Only the type and where it was thrown: a message can quote a record.
                 Log.e(TAG, "Today could not be read: ${e.javaClass.name}\n${e.stackTrace.joinToString("\n")}")
-                TodayUi.Failed(builder.date(today), e.javaClass.name)
+                TodayUi.Failed(builder.date(now.toLocalDateTime(zone).date), e.javaClass.name)
             }
             mutableState.value = result
         }

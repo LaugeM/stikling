@@ -53,6 +53,8 @@ dependencies {
     implementation(libs.sqldelight.android.driver)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
+    implementation(libs.glance.appwidget)
+    implementation(libs.glance.material3)
     implementation(libs.core.ktx)
     implementation(libs.activity.compose)
     implementation(libs.lifecycle.runtime.compose)

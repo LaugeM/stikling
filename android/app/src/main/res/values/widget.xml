@@ -1,0 +1,5 @@
+<resources>
+    <string name="widget_description">See how many plants and propagations you have and open Today.</string>
+    <string name="widget_start_round">Start watering round</string>
+    <string name="widget_open">Open Stikling</string>
+</resources>

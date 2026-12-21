@@ -1,0 +1,5 @@
+<resources>
+    <string name="widget_description">Se hvor mange planter og stiklinger du har, og åbn I dag.</string>
+    <string name="widget_start_round">Start vandingsrunden</string>
+    <string name="widget_open">Åbn Stikling</string>
+</resources>

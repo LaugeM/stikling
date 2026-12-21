@@ -32,6 +32,7 @@ import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.yield
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.datetime.LocalTime
@@ -62,6 +63,7 @@ class AppSyncTest {
     private val requests = CopyOnWriteArrayList<String>()
     private val last = mutableMapOf<String, Long>()
     private var alarms = 0
+    private var widgetUpdates = 0
     private var settings: String? = null
     private var before: suspend (String) -> HttpStatusCode? = { null }
     private val client = HttpClient(MockEngine { request ->
@@ -90,7 +92,7 @@ class AppSyncTest {
         withTimeout(15_000) {
             val sync = AppSync(
                 this, session, { store }, { media }, { Accounts.api(session, it, client) }, view,
-                last::get, { key, time -> last[key] = time }, {}, { alarms++ },
+                last::get, { key, time -> last[key] = time }, {}, { alarms++ }, { widgetUpdates++ },
             )
             try {
                 sync.block()
@@ -122,6 +124,23 @@ class AppSyncTest {
         store.saveDirectory(CollectionDirectory(person, listOf(Membership(home, "Home", CollectionRole.Editor))))
         assertEquals(own, cachedActive()?.space)
         assertTrue(requests.isEmpty())
+    }
+
+    @Test
+    fun widgetsRefreshAfterSyncAndWritesButNotOnCacheReads() = exercise {
+        tokens.saved = tokens.saved!!.copy(personId = person)
+        store.saveDirectory(CollectionDirectory(person, listOf(Membership(home, "Home", CollectionRole.Editor))))
+        cachedForReminder()
+        yield()
+        assertEquals(0, widgetUpdates)
+        start()
+        finished()
+        yield()
+        assertTrue(widgetUpdates > 0)
+        val afterSync = widgetUpdates
+        localWrite(active())
+        yield()
+        assertEquals(afterSync + 1, widgetUpdates)
     }
 
     @Test

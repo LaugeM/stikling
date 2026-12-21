@@ -14,8 +14,12 @@ import app.stikling.R
 internal object ReminderNotification {
     const val CHANNEL_ID = "daily"
 
-    /** Set on the intent that opens the app from the notification, so the app can open on Today. */
+    /** The notification and the home-screen widget both open Today. */
     const val EXTRA_OPEN_TODAY = "app.stikling.OPEN_TODAY"
+
+    fun todayIntent(context: Context) = Intent(context, MainActivity::class.java)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        .putExtra(EXTRA_OPEN_TODAY, true)
 
     // One id, so a new day's notification replaces yesterday's.
     private const val NOTIFICATION_ID = 1
@@ -36,9 +40,7 @@ internal object ReminderNotification {
     fun show(context: Context, text: String) {
         val app = context.applicationContext
         createChannel(app)
-        val open = Intent(app, MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            .putExtra(EXTRA_OPEN_TODAY, true)
+        val open = todayIntent(app)
         val notification = NotificationCompat.Builder(app, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(app.getString(R.string.reminder_title))

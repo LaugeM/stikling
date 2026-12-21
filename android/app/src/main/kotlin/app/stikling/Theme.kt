@@ -19,7 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
-private val Light = lightColorScheme(
+internal val Light = lightColorScheme(
     primary = Color(0xFF2F7D4F),
     onPrimary = Color.White,
     primaryContainer = Color(0xFFE6F2EA),
@@ -46,7 +46,7 @@ private val Light = lightColorScheme(
     surfaceContainer = Color.White,
 )
 
-private val Dark = darkColorScheme(
+internal val Dark = darkColorScheme(
     primary = Color(0xFF5FB883),
     onPrimary = Color(0xFF121814),
     primaryContainer = Color(0xFF1F3327),

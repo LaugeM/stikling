@@ -72,7 +72,7 @@ import app.stikling.today.TodayUi
 import app.stikling.today.TodayViewModel
 
 class MainActivity : ComponentActivity() {
-    // Counts taps on the daily notification, so each one brings Today to the front.
+    // Counts taps on the daily notification or widget, so each one brings Today to the front.
     private val openToday = mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -116,6 +116,9 @@ class MainActivity : ComponentActivity() {
                 // The open round, saved as text so it survives the activity being recreated. The number makes
                 // each start a fresh view model, so a round opened again reads the records again.
                 var round by rememberSaveable { mutableStateOf<String?>(null) }
+                LaunchedEffect(openToday.intValue) {
+                    if (openToday.intValue > 0) round = null
+                }
                 val open = round?.takeIf { active?.canRound == true && it.startsWith("$scope|") }
                     ?.substringAfterLast('|')?.let(RoundRequest::restore)
                 LaunchedEffect(active) {

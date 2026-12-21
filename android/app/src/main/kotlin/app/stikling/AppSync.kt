@@ -71,6 +71,7 @@ internal class AppSync(
     private val saveLast: (String, Long) -> Unit,
     private val clearNotification: () -> Unit,
     private val reschedule: suspend () -> Unit,
+    private val refreshWidgets: () -> Unit = {},
 ) {
     private val status = MutableStateFlow(SyncStatus())
     val state = status.asStateFlow()
@@ -178,6 +179,8 @@ internal class AppSync(
     private fun bump(active: ActiveRecords?) {
         val space = active?.space ?: RecordSpace(RecordOwner.Collection, "waiting")
         view.value = CollectionView(space, view.value.revision + 1)
+        // A widget can start the process itself. Reading the cache mustn't trigger another update.
+        if (started) scope.launch { refreshWidgets() }
     }
 
     private fun publish(next: SyncStatus) {
