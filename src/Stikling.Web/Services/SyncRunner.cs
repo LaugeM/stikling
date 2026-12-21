@@ -44,9 +44,6 @@ public sealed class SyncRunner(
     /// <summary>How long to wait after a change, so a few changes in a row go in one sync.</summary>
     private static readonly TimeSpan AfterChange = TimeSpan.FromSeconds(2);
 
-    /// <summary>How long signing out waits to send a settings edit that is still waiting.</summary>
-    public TimeSpan SignOutSettingsWait { get; set; } = TimeSpan.FromSeconds(5);
-
     private DotNetObjectReference<SyncRunner>? self;
     private bool started;
     private bool signedIn;
@@ -403,7 +400,6 @@ public sealed class SyncRunner(
     {
         signedIn = false;
         await HaltAsync();
-        await SettleSettingsAsync();
 
         try
         {
@@ -422,52 +418,6 @@ public sealed class SyncRunner(
 
         await ForgetAsync();
         await LeaveSharedAsync(keepData);
-    }
-
-    /// <summary>
-    /// Before the session ends: tries once to send a settings edit that is still waiting, so it reaches the
-    /// person's own account, and then notes whose edit is left. The send has its own time limit, and
-    /// nothing is sent after it ends. Whatever goes wrong, signing out carries on.
-    /// </summary>
-    private async Task SettleSettingsAsync()
-    {
-        using var limit = new CancellationTokenSource(SignOutSettingsWait);
-        try
-        {
-            if (await store.GetPendingAsync([SyncKinds.Settings], 1) is [{ Data: not null }])
-            {
-                var me = await api.GetMeAsync(limit.Token);
-                await new SyncService(store, api, time).SyncSettingsOnlyAsync(me.PersonId, limit.Token);
-            }
-        }
-        catch (Exception e)
-        {
-            logger.LogWarning(e, "Sending the waiting settings before signing out failed");
-        }
-
-        await NoteSettingsOwnerAsync();
-    }
-
-    /// <summary>
-    /// A settings edit still waiting stays with the person it was made by, not whoever signs in next. With a
-    /// shared collection open, the main database may hold one too. When nobody is known to have been signed
-    /// in, nothing is noted and the edit goes to whoever signs in next.
-    /// </summary>
-    private async Task NoteSettingsOwnerAsync()
-    {
-        try
-        {
-            if (await store.GetSignedInPersonAsync() is not { } person)
-                return;
-
-            await new SyncService(store, api, time).NoteSettingsEditOwnerAsync(person);
-            if (collections.IsSharedOpen)
-                await store.NoteMainSettingsEditOwnerAsync(person);
-        }
-        catch (JSException e)
-        {
-            logger.LogWarning(e, "Noting whose settings edit is waiting failed");
-        }
     }
 
     /// <summary>
@@ -598,7 +548,6 @@ public sealed class SyncRunner(
             }
 
             var me = await api.GetMeAsync();
-            await store.SaveSignedInPersonAsync(me.PersonId);
             if (me.Collections.Count == 0)
                 return;
 
@@ -812,8 +761,6 @@ public sealed class SyncRunner(
 
     private async Task ForgetAsync()
     {
-        await NoteSettingsOwnerAsync();
-        await store.ForgetSignedInPersonAsync();
         await store.ForgetStateAsync();
         await files.SetAsync(await files.KeyForOpenAsync(LastSyncKey, collections.OpenId), null);
         LastSynced = null;

@@ -632,49 +632,6 @@ internal sealed class FakeSyncStore : ISyncStore
     public Dictionary<(string Kind, Guid Id), string> Pending { get; } = [];
 
     public SyncState? State { get; set; }
-    private SettingsBase? settingsBase;
-
-    public Task<SettingsBase?> GetSettingsBaseAsync() =>
-        Task.FromResult(settingsBase);
-
-    /// <summary>A device from before the base existed.</summary>
-    public void ForgetSettingsBase() => settingsBase = null;
-
-    public Task SaveSettingsBaseAsync(Guid personId, JsonElement? serverCopy)
-    {
-        settingsBase = new SettingsBase(personId, serverCopy);
-        return Task.CompletedTask;
-    }
-
-    /// <summary>Whose edit was waiting at sign-out, as the browser database keeps it.</summary>
-    public SettingsEditOwner? EditOwner { get; private set; }
-
-    public Task<SettingsEditOwner?> GetSettingsEditOwnerAsync() =>
-        Task.FromResult(EditOwner);
-
-    public Task SaveSettingsEditOwnerAsync(Guid personId, string mark, JsonElement? data)
-    {
-        EditOwner = new SettingsEditOwner(personId, mark, data);
-        return Task.CompletedTask;
-    }
-
-    public Task SaveSettingsAsync(Guid personId, JsonElement? serverCopy, ServerCopy localCopy, bool keepEdit = false)
-    {
-        BeforeSavingFromServer?.Invoke();
-        var key = (SyncKinds.Settings, localCopy.Data.GetProperty("id").GetGuid());
-        var here = Records.TryGetValue(key, out var current) ? UpdatedAt(current) : null;
-        if (here == localCopy.Replaces)
-        {
-            Records[key] = localCopy.Data;
-            settingsBase = new SettingsBase(personId, serverCopy);
-            if (!keepEdit)
-            {
-                Pending.Remove(key);
-                EditOwner = null;
-            }
-        }
-        return Task.CompletedTask;
-    }
 
     /// <summary>Runs just before records from the server are saved, to change something mid-sync.</summary>
     public Action? BeforeSavingFromServer { get; set; }
@@ -723,11 +680,10 @@ internal sealed class FakeSyncStore : ISyncStore
 
     public Task DropPendingAsync(IReadOnlyList<PendingRecord> dropped) => MarkSentAsync(dropped);
 
-    public Task QueueCollectionAsync()
+    public Task QueueAllAsync()
     {
         foreach (var (key, data) in Records)
-            if (SyncKinds.IsCollection(key.Kind))
-                Pending[key] = UpdatedAt(data)!;
+            Pending[key] = UpdatedAt(data)!;
         return Task.CompletedTask;
     }
 
@@ -750,8 +706,7 @@ internal sealed class FakeSyncStore : ISyncStore
             Records[key] = copy.Data;
 
             // The change here lost to a newer one, so there's nothing left to send
-            if (Pending.TryGetValue(key, out var mark) && mark == copy.Replaces)
-                Pending.Remove(key);
+            Pending.Remove(key);
         }
         return Task.CompletedTask;
     }
@@ -796,14 +751,8 @@ internal sealed class FakeSyncServer : ISyncServer
         lastVersion = 0;
     }
 
-    /// <summary>Makes pulls fail as if the connection dropped.</summary>
-    public bool FailPulls { get; set; }
-
     public Task<PullResponse> PullAsync(Guid collectionId, long after)
     {
-        if (FailPulls)
-            throw new HttpRequestException("The connection dropped.");
-
         if (after > lastVersion)
             return Task.FromResult(new PullResponse([], 0, More: false, StartOver: true));
 
@@ -862,37 +811,23 @@ internal sealed class FakeSyncServer : ISyncServer
         return Task.FromResult(new PushResponse(newer, refused));
     }
 
-    public Task<JsonElement?> GetSettingsAsync(CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        return Task.FromResult(settings);
-    }
+    public Task<JsonElement?> GetSettingsAsync() => Task.FromResult(settings);
 
+    /// <summary>Whether each upload of the settings said it was the first.</summary>
     public List<bool> FirstSettingsPuts { get; } = [];
-    public JsonElement? SettingsCreatedBeforeFirstPut { get; set; }
 
-    /// <summary>Makes settings uploads fail as if the connection dropped.</summary>
-    public bool FailSettingsPuts { get; set; }
+    /// <summary>Runs as settings arrive, for a change landing at that moment.</summary>
+    public Action? BeforePutSettings { get; set; }
 
-    /// <summary>Makes the server turn settings uploads away.</summary>
-    public bool RefuseSettingsPuts { get; set; }
-
-    public Task<JsonElement?> PutSettingsAsync(JsonElement sent, bool first = false, CancellationToken cancellationToken = default)
+    public Task<JsonElement?> PutSettingsAsync(JsonElement sent, bool first = false)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-        if (FailSettingsPuts)
-            throw new HttpRequestException("The connection dropped.");
-        if (RefuseSettingsPuts)
-            return Task.FromResult<JsonElement?>(null);
-
+        BeforePutSettings?.Invoke();
         FirstSettingsPuts.Add(first);
-        if (first)
-            settings ??= SettingsCreatedBeforeFirstPut;
-        if (first && settings is not null)
-            throw new HttpRequestException(null, null, System.Net.HttpStatusCode.PreconditionFailed);
-
         if (SyncRules.Problem(sent, Now) is not null)
             return Task.FromResult<JsonElement?>(null);
+
+        if (first && settings is not null)
+            throw new HttpRequestException(null, null, System.Net.HttpStatusCode.PreconditionFailed);
 
         RecordStamp.TryRead(sent, out var stamp);
         if (settings is not { } current
