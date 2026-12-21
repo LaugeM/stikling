@@ -18,40 +18,6 @@ public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.M
     public async Task SaveStateAsync(SyncState state) =>
         await (await Module).InvokeVoidAsync("saveSyncState", state);
 
-    public async Task<SettingsBase?> GetSettingsBaseAsync() =>
-        await (await Module).InvokeAsync<SettingsBase?>("getSettingsBase");
-
-    public async Task SaveSettingsBaseAsync(Guid personId, JsonElement? serverCopy) =>
-        await (await Module).InvokeVoidAsync("saveSettingsBase", personId, serverCopy);
-
-    public async Task<SettingsEditOwner?> GetSettingsEditOwnerAsync() =>
-        await (await Module).InvokeAsync<SettingsEditOwner?>("getSettingsEditOwner");
-
-    public async Task SaveSettingsEditOwnerAsync(Guid personId, string mark, JsonElement? data) =>
-        await (await Module).InvokeVoidAsync("saveSettingsEditOwner", personId, mark, data);
-
-    /// <summary>Who was signed in, as the last sync with the server learned. Cleared by <see cref="ForgetSignedInPersonAsync"/>.</summary>
-    public async Task<Guid?> GetSignedInPersonAsync() =>
-        await (await Module).InvokeAsync<Guid?>("getSignedInPerson");
-
-    public async Task SaveSignedInPersonAsync(Guid personId) =>
-        await (await Module).InvokeVoidAsync("saveSignedInPerson", personId);
-
-    public async Task ForgetSignedInPersonAsync() =>
-        await (await Module).InvokeVoidAsync("forgetSignedInPerson");
-
-    /// <summary>
-    /// Notes whose settings edit is waiting in the main database, which a shared collection being open
-    /// leaves out of the sign-out. Does nothing when no edit is waiting there.
-    /// </summary>
-    public async Task NoteMainSettingsEditOwnerAsync(Guid personId) =>
-        await (await Module).InvokeVoidAsync("noteSettingsEditOwnerIn", MainDatabase, personId);
-
-    internal const string MainDatabase = "stikling";
-
-    public async Task SaveSettingsAsync(Guid personId, JsonElement? serverCopy, ServerCopy localCopy, bool keepEdit = false) =>
-        await (await Module).InvokeVoidAsync("saveSettings", personId, serverCopy, localCopy, keepEdit);
-
     /// <summary>Forgets how far this device got, so the next sign-in starts over and merges.</summary>
     public async Task ForgetStateAsync() =>
         await (await Module).InvokeVoidAsync("forgetSyncState");
@@ -76,8 +42,8 @@ public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.M
             await (await Module).InvokeVoidAsync("markSent", dropped.Select(p => new { p.Kind, p.Id, p.Mark }));
     }
 
-    public async Task QueueCollectionAsync() =>
-        await (await Module).InvokeVoidAsync("queueAll", SyncKinds.Collection);
+    public async Task QueueAllAsync() =>
+        await (await Module).InvokeVoidAsync("queueAll", SyncKinds.All);
 
     public async Task<IReadOnlyList<JsonElement>> GetAsync(string kind, IReadOnlyCollection<Guid> ids) =>
         ids.Count == 0 ? [] : await (await Module).InvokeAsync<List<JsonElement>>("getMany", kind, ids);
