@@ -77,6 +77,9 @@ jobs:
 
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       # The whole history, for the check of who the commits are by
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -86,9 +89,20 @@ jobs:
 
       # Only for my own pull requests, so other people keep the credit for theirs. It is in this job because
       # main can't be merged to without it. The checkout is the merge commit, and its parents are main and the branch.
+      # The label other-authors skips it, for when I have someone else's work in my own pull request. The label is
+      # looked up here and not read from the event, so it is enough to add it and run the failed job again.
       - name: Check who the commits are by
         if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'LaugeM'
-        run: python3 .github/scripts/check-commit-authors.py HEAD^1 HEAD^2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LABELS: repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/labels
+        run: |
+          labels=$(gh api "$LABELS" --jq '.[].name')
+          if grep -qx other-authors <<< "$labels"; then
+            echo "The label other-authors is on, so the authors aren't checked."
+          else
+            python3 .github/scripts/check-commit-authors.py HEAD^1 HEAD^2
+          fi
 
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
