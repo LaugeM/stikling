@@ -72,7 +72,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.stikling.ActiveRecords
@@ -1105,7 +1104,8 @@ private fun SelectableChip(
     role: Role = Role.Button,
 ) {
     val colors = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(999.dp)
+    // A pill on one line, and still tidy when large text takes two
+    val shape = RoundedCornerShape(24.dp)
     Row(
         Modifier.clip(shape)
             .background(if (selected) colors.primaryContainer else colors.surface)
@@ -1130,8 +1130,6 @@ private fun SelectableChip(
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             ),
             color = if (selected) colors.onPrimaryContainer else colors.onSurface,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }

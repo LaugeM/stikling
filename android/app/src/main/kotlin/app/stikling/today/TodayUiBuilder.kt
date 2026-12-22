@@ -511,7 +511,9 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
                 else -> text(R.string.today_card_due_in, days)
             }
         }
-        return plantRow(item.plant, day, key = "${item.interval.id}:${item.plant.id}", meta = joined(group.label, due, last))
+        val row = plantRow(item.plant, day, key = "${item.interval.id}:${item.plant.id}", meta = joined(due, last))
+        // The card's title says what is due, as on the web. A screen reader on the row alone still hears it.
+        return row.copy(description = listOf(row.name, joined(group.label, due, last)).joinToString(", "))
     }
 
     private fun worthALook(sections: TodaySections, active: Int): SectionUi {

@@ -13,6 +13,13 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import app.stikling.MainActivity
+import app.stikling.StiklingApplication
+import app.stikling.core.storage.MainSpaces
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.sync.RecordKinds
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonNull
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -69,5 +76,40 @@ class CareIntervalsTurnedTest {
         waitFor("Every 5 weeks · All plants (0)")
         turn()
         waitFor("Every 5 weeks · All plants (0)")
+    }
+
+    @Test
+    fun loggingFromTodaySavesQueuesAndStaysDoneUntilItIsUndone() {
+        val application = app.activity.application as StiklingApplication
+        val space = MainSpaces.collection
+        val store = runBlocking { application.records.open() }
+        fun id(n: Int) = "abcdef00-1234-4567-89ab-${n.toString().padStart(12, '0')}"
+        val old = "2020-01-01T10:00:00Z"
+        runBlocking {
+            store.saveLocal(
+                listOf(
+                    "plants" to """{"id":"${id(1)}","nickname":"Fern","createdAt":"$old"}""",
+                    "plants" to """{"id":"${id(2)}","nickname":"Fig","createdAt":"$old"}""",
+                    "careIntervals" to """{"id":"${id(60)}","kind":"Pruned","every":2,"unit":"Weeks",""" +
+                        """"scope":"Everywhere","startsOn":"2020-01-01","createdAt":"$old"}""",
+                ).map { (kind, json) -> RawRecord.read(space, kind, json) },
+            )
+        }
+        fun logs() = runBlocking { store.list(space, RecordKinds.careLogs.name) }
+        fun live() = logs().count { it.data["deletedAt"].let { at -> at == null || at is JsonNull } }
+        turn()
+
+        tap("Done for all", scroll = false)
+        waitFor("Done for 2 plants")
+        // The reload that saving starts must leave the card done, and so must turning the phone
+        turn()
+        waitFor("Done for 2 plants")
+        assertEquals(2, live())
+        val queued = runBlocking { store.pending(space, setOf(RecordKinds.careLogs.name), 10, null) }
+        assertEquals(2, queued.size)
+
+        tap("Undo")
+        app.waitUntil(10_000) { live() == 0 }
+        waitFor("Done for all")
     }
 }

@@ -30,8 +30,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -43,7 +47,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.stikling.R
@@ -330,16 +333,12 @@ private fun DuePlantRow(
                         MaterialTheme.typography.titleMedium
                     },
                     color = colors.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
                 )
                 if (row.meta.isNotEmpty()) {
                     Text(
                         row.meta,
                         style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
                         color = colors.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -406,12 +405,21 @@ private fun DonePlantRow(
     }
 }
 
+/** One piece of a card's outline. A side that isn't an edge runs on into the next piece. */
 private fun Modifier.cardEdgeBorder(color: Color, top: Boolean, bottom: Boolean) = drawBehind {
     val stroke = 1.dp.toPx()
     val half = stroke / 2f
-    // Left and right hairlines
-    drawLine(color, Offset(half, 0f), Offset(half, size.height), strokeWidth = stroke)
-    drawLine(color, Offset(size.width - half, 0f), Offset(size.width - half, size.height), strokeWidth = stroke)
-    if (top) drawLine(color, Offset(0f, half), Offset(size.width, half), strokeWidth = stroke)
-    if (bottom) drawLine(color, Offset(0f, size.height - half), Offset(size.width, size.height - half), strokeWidth = stroke)
+    val radius = CardRadius.toPx()
+    // Past the piece's own bounds, the corners are cut away and only the straight sides are left
+    val from = if (top) half else -2 * radius
+    val to = if (bottom) size.height - half else size.height + 2 * radius
+    clipRect {
+        drawRoundRect(
+            color,
+            topLeft = Offset(half, from),
+            size = Size(size.width - stroke, to - from),
+            cornerRadius = CornerRadius(radius - half),
+            style = Stroke(stroke),
+        )
+    }
 }
