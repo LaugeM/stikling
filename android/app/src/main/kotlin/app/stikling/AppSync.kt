@@ -16,6 +16,7 @@ import app.stikling.core.sync.HttpSyncServer
 import app.stikling.core.sync.MediaSync
 import app.stikling.core.sync.Membership
 import app.stikling.core.sync.PhotoSize
+import app.stikling.core.sync.RefusedUploads
 import app.stikling.core.sync.SyncEngine
 import app.stikling.core.sync.SyncKinds
 import app.stikling.core.sync.SyncRun
@@ -81,6 +82,8 @@ internal data class SyncStatus(
     val pending: Int? = null,
     /** Records saved before signing in that should have moved into the collection and are still here. */
     val signedOutLeft: Boolean = false,
+    /** Photos and files the server won't take. They are among the [pending] ones. */
+    val refusedMedia: Int = 0,
 )
 
 /** Asks Android to run [AppSync.runJob] when there is a connection, also after the process has stopped. */
@@ -140,6 +143,7 @@ internal class AppSync(
     private val operations = Mutex()
     // A restore takes over the writes to its collection's media, so no photo is fetched during one.
     private val fetches = Mutex()
+    private val refusals = RefusedUploads()
 
     init {
         bump(null)
@@ -404,7 +408,7 @@ internal class AppSync(
         val day = now.toLocalDateTime(zone).date
         val files = media()
         val images = active.login?.let { login ->
-            MediaSync(store, files, api(login), zone, { active.space }, Clock.System::now)
+            MediaSync(store, files, api(login), zone, { active.space }, now = Clock.System::now)
         }
         val id = active.collectionId
         val caller = currentCoroutineContext()
@@ -474,7 +478,7 @@ internal class AppSync(
         val collection = active.collectionId ?: return false
         return try {
             fetches.withLock {
-                MediaSync(open(), media(), api(expected), TimeZone.currentSystemDefault(), { space }, Clock.System::now)
+                MediaSync(open(), media(), api(expected), TimeZone.currentSystemDefault(), { space }, now = Clock.System::now)
                     .fetchPhoto(collection, id, PhotoSize.Full)
             }
         } catch (e: CancellationException) {
@@ -519,7 +523,7 @@ internal class AppSync(
                 store.saveDirectory(CollectionDirectory(person, gone, me.name))
             }
             val space = { id: String -> collectionSpace(me.personId, id) }
-            val images = MediaSync(store, media(), server, zone, space, Clock.System::now)
+            val images = MediaSync(store, media(), server, zone, space, refusals, Clock.System::now)
             val identified = object : SyncServer by server {
                 override suspend fun getMe() = me
             }
@@ -529,6 +533,8 @@ internal class AppSync(
             }
             if (run.complete()) success = run.syncedAt.toEpochMilliseconds()
             done = run.settled()
+            val refused = run.collections.values.sumOf { it.media?.refused ?: 0 }
+            update(expected) { it.copy(refusedMedia = refused) }
             changed = moving || !done || run.received()
         } catch (e: CancellationException) {
             throw e
@@ -623,10 +629,10 @@ private suspend fun RecordStore.pendingCount(space: RecordSpace, kinds: Set<Stri
     return count
 }
 
-// Refused records and a full collection stay as they are until someone changes something.
+// What the server refused and a full collection stay as they are until someone changes something.
 private fun SyncRun.settled() = failed.isEmpty() && collections.values.all {
     val media = it.media
-    media != null && !media.photos.failed && !media.files.failed
+    !it.more && media != null && !media.photos.failed && !media.files.failed
 }
 
 private fun SyncRun.received() = settings.received > 0 || collections.values.any {
@@ -635,5 +641,6 @@ private fun SyncRun.received() = settings.received > 0 || collections.values.any
 
 private fun SyncRun.complete() = settings.refused == 0 && failed.isEmpty() && collections.values.all {
     val media = it.media
-    it.refused == 0 && media != null && !media.collectionFull && !media.photos.failed && !media.files.failed
+    it.refused == 0 && !it.more && media != null && media.refused == 0 && !media.collectionFull &&
+        !media.photos.failed && !media.files.failed
 }
