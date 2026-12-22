@@ -59,6 +59,28 @@ public class GuideBookTests
         }
     }
 
+    [Theory]
+    [InlineData("Guides.resx")]
+    [InlineData("Guides.da.resx")]
+    public void Every_guide_has_its_own_description_for_search_results_that_is_not_cut_off(string file)
+    {
+        var texts = Read(file);
+        var descriptions = GuideBook.All.Select(g => texts[g.StaticDescriptionKey]).ToList();
+        Assert.Equal(descriptions.Count, descriptions.Distinct().Count());
+        Assert.All(descriptions, d => Assert.InRange(d.Length, 80, 160));
+    }
+
+    [Fact]
+    public void Every_guide_to_one_pest_links_to_the_guide_that_tells_the_pests_apart()
+    {
+        foreach (var guide in GuideBook.All.Where(g => g.Group == GuideBook.Pests && g.Id != GuideBook.CheckingForPests))
+        {
+            var links = guide.Blocks.OfType<GuideSection>().SelectMany(s => s.Blocks)
+                .SelectMany(b => b is GuidePestLinks pests ? pests.GuideIds : b is GuideSeeAlso seeAlso ? [seeAlso.GuideId] : []);
+            Assert.True(links.Contains(GuideBook.CheckingForPests), $"{guide.Id} doesn't link to Checking for pests");
+        }
+    }
+
     [Fact]
     public void Every_text_in_the_resource_file_is_used_or_is_a_shared_label()
     {

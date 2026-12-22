@@ -66,7 +66,8 @@ public sealed record GuidePhotos(IReadOnlyList<GuidePhoto> Photos) : GuideBlock;
 public sealed record GuideSeeAlso(string TextKey, string GuideId) : GuideBlock;
 
 /// <summary>
-/// The problems of a plant group guide: a paragraph, then "Guides:" and a link to the guide of each pest it names.
+/// A paragraph, then "Guides:" and a link to the guide of each pest it names: the problems of a plant group guide, and
+/// what a pest is mistaken for.
 /// </summary>
 /// <param name="TextKey">The paragraph.</param>
 /// <param name="GuideIds">The pest guides the links open, in the order shown.</param>
@@ -108,6 +109,12 @@ public sealed record Guide(
     /// </summary>
     public string StaticTitleKey => "Static" + TitleKey;
 
+    /// <summary>
+    /// What search results show under that title, and link previews. Short enough not to be cut off, so it is a text of
+    /// its own and not the first paragraph.
+    /// </summary>
+    public string StaticDescriptionKey => "StaticDescription" + TitleKey["Title".Length..];
+
     /// <summary>Every key of text this guide uses, so a test can check each has an English and a Danish text.</summary>
     public IEnumerable<string> Keys
     {
@@ -115,6 +122,7 @@ public sealed record Guide(
         {
             yield return TitleKey;
             yield return StaticTitleKey;
+            yield return StaticDescriptionKey;
             yield return RowKey;
             yield return LeadKey;
             yield return LinkKey;
