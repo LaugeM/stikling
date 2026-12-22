@@ -185,6 +185,12 @@ private class Benchmark(private val folder: Path) {
             page(plant)
         }
 
+        val kept = ReadRecords()
+        val before = used()
+        TodayLoader(store, made.personSpace, kept).load(space, today, zone)
+        val keeps = (used() - before) / 1_000_000
+        kept.clear()
+
         val server = PullServer(made.toSyncRecords(), made.personRecords.single().json)
         var number = 0
         val drivers = mutableListOf(driver)
@@ -197,7 +203,13 @@ private class Benchmark(private val folder: Path) {
             do { val more = engine.syncAll().collections.values.single().more } while (more)
         }
         store = opened
+        println("Today keeps $keeps MB of decoded records in memory.")
         drivers.forEach { it.close() }
+    }
+
+    private fun used(): Long {
+        repeat(3) { System.gc() }
+        return Runtime.getRuntime().run { totalMemory() - freeMemory() }
     }
 
     private suspend fun page(id: String) =

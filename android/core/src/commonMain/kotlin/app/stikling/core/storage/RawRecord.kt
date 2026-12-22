@@ -31,10 +31,15 @@ private fun recordId(value: String): String? =
 
 /**
  * A raw snapshot, not a decoded model. Unedited JSON is kept verbatim. [data] is the same JSON
- * as it was parsed when the record was read, and an edit copies the touched path instead of reflecting a typed model
- * back into JSON. This keeps fields the current client doesn't understand.
+ * parsed, kept from when the record was read unless it is [textOnly]. An edit copies the touched
+ * path instead of reflecting a typed model back into JSON. This keeps fields the current client doesn't understand.
  */
-class RawRecord private constructor(val key: RecordKey, val json: String, val data: JsonObject) {
+class RawRecord private constructor(val key: RecordKey, val json: String, private val parsed: JsonObject?) {
+    val data: JsonObject get() = parsed ?: Json.parseToJsonElement(json) as JsonObject
+
+    /** The same record without its parsed JSON, which takes several times the room, for holding a whole collection. */
+    internal fun textOnly(): RawRecord = if (parsed == null) this else RawRecord(key, json, null)
+
     override fun equals(other: Any?): Boolean =
         this === other || other is RawRecord && key == other.key && json == other.json
 

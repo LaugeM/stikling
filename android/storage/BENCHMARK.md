@@ -14,4 +14,6 @@ For each step it prints:
 - **MB**: the memory allocated along the way, which follows how much JSON was read and decoded.
 - **ms**: the median time on this computer. A phone is several times slower, and its flash and garbage collector behave differently. Use it to compare two versions on one machine, never as the time on a phone.
 
+The last line is how much memory the decoded records take that Today, the rounds and the widget share.
+
 The steps repeat what the screens do with the same code from `:core`. Drawing isn't part of it. The code is in `src/test/kotlin/app/stikling/storage/perf`.
