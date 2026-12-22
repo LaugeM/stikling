@@ -95,3 +95,42 @@ test("remove revokes the cached URLs of the photo", async () => {
     assert.ok(fake.urls.revoked.includes(thumb));
     assert.equal(await db.hasBlob("gone"), false);
 });
+
+test("putBytes with only a thumbnail keeps it, lists it to send and leaves the full size as missing", async () => {
+    install();
+    const db = await import(DB);
+    const photos = await import(PHOTOS);
+    const before = await db.countPhotoUploads();
+
+    await photos.putBytes("small-only", null, new Uint8Array([0xFF, 0xD8, 0xFF, 1]));
+
+    assert.equal(await photos.hasBytes("small-only"), false);
+    assert.equal(await photos.getBytes("small-only", false), null);
+    assert.deepEqual([...await photos.getBytes("small-only", true)], [0xFF, 0xD8, 0xFF, 1]);
+    assert.equal(await db.countPhotoUploads(), before + 1);
+});
+
+test("putBytes without a thumbnail keeps the one that is here", async () => {
+    install();
+    await import(DB);
+    const photos = await import(PHOTOS);
+
+    await photos.putBytes("both", null, new Uint8Array([0xFF, 0xD8, 0xFF, 1]));
+    await photos.putBytes("both", new Uint8Array([0xFF, 0xD8, 0xFF, 2]), null);
+
+    assert.deepEqual([...await photos.getBytes("both", true)], [0xFF, 0xD8, 0xFF, 1]);
+    assert.deepEqual([...await photos.getBytes("both", false)], [0xFF, 0xD8, 0xFF, 2]);
+});
+
+test("queueUpload lists a photo that only has its thumbnail here, and not one with no images", async () => {
+    install();
+    const db = await import(DB);
+    const photos = await import(PHOTOS);
+    await db.putPhotoImages("thumb-only", null, new Blob(["t"]), false);
+    const before = await db.countPhotoUploads();
+
+    await photos.queueUpload("thumb-only");
+    await photos.queueUpload("nothing-here");
+
+    assert.equal(await db.countPhotoUploads(), before + 1);
+});

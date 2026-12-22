@@ -22,13 +22,13 @@
     <value>Uden billeder i fuld størrelse</value>
   </data>
   <data name="OptionSmallWarning" xml:space="preserve">
-    <value>Den her sikkerhedskopi er til at gemme eller sende de læsbare sider. Gendanner du den, får du dine data tilbage, men ingen billeder.</value>
+    <value>Den her sikkerhedskopi er til at gemme eller sende de læsbare sider. Gendanner du den, får du dine data tilbage, men kun billederne i lille størrelse.</value>
   </data>
   <data name="OptionSmallNotLast" xml:space="preserve">
     <value>Den tæller ikke som din seneste sikkerhedskopi, så påmindelsen tæller videre fra den seneste fulde.</value>
   </data>
   <data name="SavedSmall" xml:space="preserve">
-    <value>Den har kun billederne i lille størrelse, så den giver ingen billeder tilbage ved gendannelse, og den tæller ikke som din seneste sikkerhedskopi.</value>
+    <value>Den har kun billederne i lille størrelse, så du får kun de små udgaver tilbage hvis du gendanner den, og den tæller ikke som din seneste sikkerhedskopi.</value>
   </data>
   <data name="SavedParts" xml:space="preserve">
     <value>Den er stor, så den er delt i {0} filer. Hver af dem er en hel sikkerhedskopi af det der er i den.</value>

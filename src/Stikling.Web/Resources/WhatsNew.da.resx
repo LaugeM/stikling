@@ -468,4 +468,10 @@
   <data name="Dec2026HelpTopics" xml:space="preserve">
     <value>Hjælp har en side for hvert emne, en søgning der viser de bedste svar først, og et par svar at starte med. På en stor skærm åbner svaret ved siden af spørgsmålene.</value>
   </data>
+  <data name="Dec2026SmallPhotosBack" xml:space="preserve">
+    <value>Gendanner du en sikkerhedskopi uden billeder i fuld størrelse, får du nu de små udgaver af dine billeder tilbage. Før fik du slet ingen billeder.</value>
+  </data>
+  <data name="Dec2026RefusedMedia" xml:space="preserve">
+    <value>Kan serveren ikke tage imod et billede eller en fil, står det nu på siden Konto, og det bliver på din enhed.</value>
+  </data>
 </root>

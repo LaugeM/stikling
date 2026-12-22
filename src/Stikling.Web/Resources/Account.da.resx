@@ -591,6 +591,12 @@
   <data name="AccountPhotosFull" xml:space="preserve">
     <value>Dine billeder har brugt al den plads de har på serveren, så nye bliver på denne enhed indtil videre. Sletter du billeder du ikke har brug for, bliver der plads.</value>
   </data>
+  <data name="AccountRefusedMedia_One" xml:space="preserve">
+    <value>{0} billede eller fil kan ikke sendes, fordi serveren ikke tager imod formatet eller størrelsen. Det bliver på denne enhed.</value>
+  </data>
+  <data name="AccountRefusedMedia_Other" xml:space="preserve">
+    <value>{0} billeder eller filer kan ikke sendes, fordi serveren ikke tager imod formatet eller størrelsen. De bliver på denne enhed.</value>
+  </data>
   <data name="AccountDownloadFailed" xml:space="preserve">
     <value>Dine data kunne ikke downloades. Tjek at du er online, og prøv igen.</value>
   </data>
@@ -635,6 +641,9 @@
   </data>
   <data name="SyncTooMany" xml:space="preserve">
     <value>Kontoen har sendt meget til Stikling-serveren på kort tid. Synkroniseringen fortsætter om et par minutter.</value>
+  </data>
+  <data name="SyncNotFinished" xml:space="preserve">
+    <value>Ikke alt er synkroniseret endnu. Den næste synkronisering fortsætter herfra.</value>
   </data>
   <data name="SyncUnreachable" xml:space="preserve">
     <value>Stikling-serveren kan ikke nås lige nu. Dine ændringer bliver gemt her og sendt når den er tilbage.</value>

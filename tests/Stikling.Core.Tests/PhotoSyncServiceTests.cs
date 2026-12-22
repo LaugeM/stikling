@@ -8,6 +8,7 @@ public class PhotoSyncServiceTests
     private readonly Guid collectionId = Guid.NewGuid();
     private readonly FakePhotoSyncStore phone = new();
     private readonly FakePhotoServer server;
+    private readonly RefusedUploads refusals = new();
 
     public PhotoSyncServiceTests() => server = new FakePhotoServer(phone);
 
@@ -17,7 +18,7 @@ public class PhotoSyncServiceTests
     private Task<PhotoSyncResult> Sync(bool canEdit = true) => Sync(canEdit ? Editor : Viewer);
 
     private Task<PhotoSyncResult> Sync(MemberAccess me) =>
-        new PhotoSyncService(phone, server).SyncAsync(collectionId, me);
+        new PhotoSyncService(phone, server, refusals).SyncAsync(collectionId, me);
 
     /// <summary>A photo taken on the phone whose record has already reached the server.</summary>
     private Guid Take()
@@ -60,6 +61,119 @@ public class PhotoSyncServiceTests
 
         Assert.Equal(0, result.Uploaded);
         Assert.Contains(id, phone.Uploads);
+    }
+
+    [Fact]
+    public async Task A_photo_with_only_its_thumbnail_here_sends_that_and_comes_off_the_list()
+    {
+        var id = Take();
+        phone.Images.Remove((id, PhotoSize.Full));
+
+        await Sync();
+
+        Assert.Equal([(id, PhotoSize.Thumbnail)], server.Sent);
+        Assert.Empty(phone.Uploads);
+    }
+
+    [Theory]
+    [InlineData(PhotoSize.Thumbnail)]
+    [InlineData(PhotoSize.Full)]
+    public async Task A_photo_the_server_will_never_take_stays_on_the_list_and_is_counted_but_only_tried_once(PhotoSize size)
+    {
+        var id = Take();
+        server.Refuses.Add((id, size));
+
+        Assert.Equal(1, (await Sync()).Refused);
+        Assert.Equal(1, (await Sync()).Refused);
+
+        Assert.Single(server.Tried, (id, size));
+        Assert.Contains(id, phone.Uploads);
+    }
+
+    [Fact]
+    public async Task A_refused_photo_doesnt_hold_up_the_others()
+    {
+        server.Refuses.Add((Take(), PhotoSize.Full));
+        var ok = Take();
+
+        var result = await Sync();
+
+        Assert.Contains((ok, PhotoSize.Full), server.Sent);
+        Assert.Equal(1, result.Refused);
+        Assert.Single(phone.Uploads);
+    }
+
+    [Fact]
+    public async Task A_refused_photo_comes_off_the_list_once_it_is_deleted()
+    {
+        var id = Take();
+        server.Refuses.Add((id, PhotoSize.Full));
+        await Sync();
+        phone.Deleted.Add(id);
+        server.Deleted.Add(id);
+
+        Assert.Equal(0, (await Sync()).Refused);
+        Assert.Empty(phone.Uploads);
+    }
+
+    [Fact]
+    public async Task A_photo_deleted_here_isnt_sent_while_its_delete_waits()
+    {
+        var id = Take();
+        phone.Deleted.Add(id);
+
+        await Sync();
+
+        Assert.Empty(server.Tried);
+        Assert.Empty(phone.Uploads);
+    }
+
+    [Fact]
+    public async Task A_refused_photo_that_was_deleted_and_put_back_sends_its_thumbnail_again()
+    {
+        var id = Take();
+        server.Refuses.Add((id, PhotoSize.Full));
+        await Sync();
+        phone.Deleted.Add(id);
+        await Sync();
+        server.Images.Clear();
+        server.Sent.Clear();
+
+        phone.Deleted.Clear();
+        phone.Uploads.Add(id);
+        var result = await Sync();
+
+        Assert.Equal([(id, PhotoSize.Thumbnail)], server.Sent);
+        Assert.Equal(1, result.Refused);
+    }
+
+    [Fact]
+    public async Task A_refused_thumbnail_isnt_counted_once_another_device_has_sent_one()
+    {
+        var id = Take();
+        phone.Images.Remove((id, PhotoSize.Full));
+        server.Refuses.Add((id, PhotoSize.Thumbnail));
+        Assert.Equal(1, (await Sync()).Refused);
+
+        server.Images.Add((id, PhotoSize.Thumbnail));
+        var result = await Sync();
+
+        Assert.Equal(0, result.Refused);
+        Assert.Empty(phone.Uploads);
+    }
+
+    [Fact]
+    public async Task A_photo_refused_in_one_collection_is_still_tried_in_another()
+    {
+        var id = Take();
+        server.Refuses.Add((id, PhotoSize.Full));
+        await Sync();
+        server.Refuses.Clear();
+
+        await new PhotoSyncService(phone, server, refusals).SyncAsync(Guid.NewGuid(), Editor);
+
+        Assert.Contains((id, PhotoSize.Full), server.Sent);
+        Assert.Empty(phone.Uploads);
     }
 
     [Fact]
