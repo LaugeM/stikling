@@ -247,6 +247,356 @@
         [],
         []
       ]
+    },
+    {
+      "name": "Danish searches, blank names and favourites",
+      "input": {
+        "collection": {
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "name": "Kitchen"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "name": "Shelf",
+              "roomId": "abcdef00-1234-4567-89ab-000000000020"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000023",
+              "name": "Old room",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000040",
+              "nickname": "Æbleø",
+              "placeId": "abcdef00-1234-4567-89ab-000000000021",
+              "quarantinedSince": "2026-11-01",
+              "tags": [
+                "blå"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000041",
+              "nickname": "Zebra",
+              "favourite": true
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000042",
+              "nickname": "",
+              "genus": "Ficus",
+              "placeId": "abcdef00-1234-4567-89ab-000000000023"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000043",
+              "tags": [
+                "blå"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000044",
+              "nickname": "Pilea",
+              "status": "Sold",
+              "placeId": "abcdef00-1234-4567-89ab-000000000020"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000045",
+              "nickname": "Lilje",
+              "status": "Died",
+              "placeId": "abcdef00-1234-4567-89ab-000000000020"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000046",
+              "nickname": "Kiwi",
+              "dormantSince": "2026-11-01",
+              "quarantinedSince": "2026-11-01",
+              "placeId": "abcdef00-1234-4567-89ab-000000000020"
+            }
+          ],
+          "problems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000047",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000040"
+            }
+          ]
+        },
+        "queries": [
+          {
+            "status": "Active",
+            "search": null,
+            "room": null,
+            "dormant": false,
+            "quarantine": false,
+            "problem": false,
+            "goneAs": null
+          },
+          {
+            "status": "All",
+            "search": null,
+            "room": null,
+            "dormant": false,
+            "quarantine": false,
+            "problem": false,
+            "goneAs": null
+          },
+          {
+            "status": "Active",
+            "search": "  BLÅ   ÆBLEØ ",
+            "room": null,
+            "dormant": false,
+            "quarantine": false,
+            "problem": false,
+            "goneAs": null
+          },
+          {
+            "status": "Active",
+            "search": "BLÅ",
+            "room": null,
+            "dormant": false,
+            "quarantine": false,
+            "problem": false,
+            "goneAs": null
+          },
+          {
+            "status": "Active",
+            "search": "ficus",
+            "room": null,
+            "dormant": false,
+            "quarantine": false,
+            "problem": false,
+            "goneAs": null
+          },
+          {
+            "status": "Active",
+            "search": "unnamed",
+            "room": null,
+            "dormant": false,
+            "quarantine": false,
+            "problem": false,
+            "goneAs": null
+          },
+          {
+            "status": "Active",
+            "search": "blå zebra",
+            "room": null,
+            "dormant": false,
+            "quarantine": false,
+            "problem": false,
+            "goneAs": null
+          },
+          {
+            "status": "All",
+            "search": null,
+            "room": null,
+            "dormant": false,
+            "quarantine": false,
+            "problem": false,
+            "goneAs": "Sold"
+          }
+        ]
+      },
+      "expected": [
+        [
+          "abcdef00-1234-4567-89ab-000000000041",
+          "abcdef00-1234-4567-89ab-000000000040",
+          "abcdef00-1234-4567-89ab-000000000042",
+          "abcdef00-1234-4567-89ab-000000000046",
+          "abcdef00-1234-4567-89ab-000000000043"
+        ],
+        [
+          "abcdef00-1234-4567-89ab-000000000041",
+          "abcdef00-1234-4567-89ab-000000000040",
+          "abcdef00-1234-4567-89ab-000000000042",
+          "abcdef00-1234-4567-89ab-000000000046",
+          "abcdef00-1234-4567-89ab-000000000045",
+          "abcdef00-1234-4567-89ab-000000000044",
+          "abcdef00-1234-4567-89ab-000000000043"
+        ],
+        [
+          "abcdef00-1234-4567-89ab-000000000040"
+        ],
+        [
+          "abcdef00-1234-4567-89ab-000000000040",
+          "abcdef00-1234-4567-89ab-000000000043"
+        ],
+        [
+          "abcdef00-1234-4567-89ab-000000000042"
+        ],
+        [],
+        [],
+        [
+          "abcdef00-1234-4567-89ab-000000000041",
+          "abcdef00-1234-4567-89ab-000000000040",
+          "abcdef00-1234-4567-89ab-000000000042",
+          "abcdef00-1234-4567-89ab-000000000046",
+          "abcdef00-1234-4567-89ab-000000000045",
+          "abcdef00-1234-4567-89ab-000000000044",
+          "abcdef00-1234-4567-89ab-000000000043"
+        ]
+      ]
+    },
+    {
+      "name": "A deleted room, no place and intersecting filters",
+      "input": {
+        "collection": {
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "name": "Kitchen"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "name": "Shelf",
+              "roomId": "abcdef00-1234-4567-89ab-000000000020"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000023",
+              "name": "Old room",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000040",
+              "nickname": "Æbleø",
+              "placeId": "abcdef00-1234-4567-89ab-000000000021",
+              "quarantinedSince": "2026-11-01",
+              "tags": [
+                "blå"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000041",
+              "nickname": "Zebra",
+              "favourite": true
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000042",
+              "nickname": "",
+              "genus": "Ficus",
+              "placeId": "abcdef00-1234-4567-89ab-000000000023"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000043",
+              "tags": [
+                "blå"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000044",
+              "nickname": "Pilea",
+              "status": "Sold",
+              "placeId": "abcdef00-1234-4567-89ab-000000000020"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000045",
+              "nickname": "Lilje",
+              "status": "Died",
+              "placeId": "abcdef00-1234-4567-89ab-000000000020"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000046",
+              "nickname": "Kiwi",
+              "dormantSince": "2026-11-01",
+              "quarantinedSince": "2026-11-01",
+              "placeId": "abcdef00-1234-4567-89ab-000000000020"
+            }
+          ],
+          "problems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000047",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000040"
+            }
+          ]
+        },
+        "queries": [
+          {
+            "status": "All",
+            "search": null,
+            "room": "abcdef00-1234-4567-89ab-000000000020",
+            "dormant": false,
+            "quarantine": false,
+            "problem": false,
+            "goneAs": null
+          },
+          {
+            "status": "All",
+            "search": null,
+            "room": "abcdef00-1234-4567-89ab-000000000023",
+            "dormant": false,
+            "quarantine": false,
+            "problem": false,
+            "goneAs": null
+          },
+          {
+            "status": "All",
+            "search": null,
+            "room": "abcdef00-1234-4567-89ab-000000000999",
+            "dormant": false,
+            "quarantine": false,
+            "problem": false,
+            "goneAs": null
+          },
+          {
+            "status": "Active",
+            "search": null,
+            "room": "abcdef00-1234-4567-89ab-000000000020",
+            "dormant": true,
+            "quarantine": true,
+            "problem": false,
+            "goneAs": null
+          },
+          {
+            "status": "Active",
+            "search": null,
+            "room": "abcdef00-1234-4567-89ab-000000000020",
+            "dormant": false,
+            "quarantine": true,
+            "problem": true,
+            "goneAs": null
+          },
+          {
+            "status": "Active",
+            "search": null,
+            "room": "abcdef00-1234-4567-89ab-000000000020",
+            "dormant": true,
+            "quarantine": false,
+            "problem": true,
+            "goneAs": null
+          },
+          {
+            "status": "Gone",
+            "search": null,
+            "room": "abcdef00-1234-4567-89ab-000000000020",
+            "dormant": false,
+            "quarantine": false,
+            "problem": false,
+            "goneAs": "Sold"
+          }
+        ]
+      },
+      "expected": [
+        [
+          "abcdef00-1234-4567-89ab-000000000040",
+          "abcdef00-1234-4567-89ab-000000000046",
+          "abcdef00-1234-4567-89ab-000000000045",
+          "abcdef00-1234-4567-89ab-000000000044"
+        ],
+        [],
+        [],
+        [
+          "abcdef00-1234-4567-89ab-000000000046"
+        ],
+        [
+          "abcdef00-1234-4567-89ab-000000000040"
+        ],
+        [],
+        [
+          "abcdef00-1234-4567-89ab-000000000044"
+        ]
+      ]
     }
   ]
 }

@@ -589,6 +589,254 @@
           "abcdef00-1234-4567-89ab-000000000020"
         ]
       }
+    },
+    {
+      "name": "Equal start days and stage groups",
+      "input": {
+        "today": "2026-11-01",
+        "batches": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000070",
+            "nickname": "Zulu",
+            "startedOn": "2026-11-01"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000071",
+            "nickname": "Alfa",
+            "startedOn": "2026-11-01"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000072",
+            "nickname": "Older",
+            "startedOn": "2026-10-29",
+            "stage": "Rooted"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000073",
+            "nickname": "Hidden",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "startedOn": "2026-10-22"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000074",
+            "nickname": "Ended",
+            "stage": "Done",
+            "startedOn": "2026-11-01",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "pottedUpCount": 1
+          }
+        ],
+        "photos": [],
+        "timeline": [],
+        "search": ""
+      },
+      "expected": {
+        "active": [
+          "abcdef00-1234-4567-89ab-000000000071",
+          "abcdef00-1234-4567-89ab-000000000070",
+          "abcdef00-1234-4567-89ab-000000000072"
+        ],
+        "finished": [
+          "abcdef00-1234-4567-89ab-000000000074"
+        ],
+        "found": [
+          "abcdef00-1234-4567-89ab-000000000071",
+          "abcdef00-1234-4567-89ab-000000000070",
+          "abcdef00-1234-4567-89ab-000000000072"
+        ],
+        "all": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000072",
+            "displayName": "Older",
+            "startedCount": 1,
+            "remainingCount": 1,
+            "spareAvailable": 0,
+            "days": 3,
+            "daysToRoot": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000071",
+            "displayName": "Alfa",
+            "startedCount": 1,
+            "remainingCount": 1,
+            "spareAvailable": 0,
+            "days": 0,
+            "daysToRoot": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000070",
+            "displayName": "Zulu",
+            "startedCount": 1,
+            "remainingCount": 1,
+            "spareAvailable": 0,
+            "days": 0,
+            "daysToRoot": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000074",
+            "displayName": "Ended",
+            "startedCount": 1,
+            "remainingCount": 0,
+            "spareAvailable": 0,
+            "days": 0,
+            "daysToRoot": null
+          }
+        ],
+        "photos": [],
+        "cover": null,
+        "timeline": []
+      }
+    },
+    {
+      "name": "Finished batches with tied update times",
+      "input": {
+        "today": "2026-11-01",
+        "batches": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000075",
+            "nickname": "Zulu",
+            "stage": "Done",
+            "startedOn": "2026-10-22",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "pottedUpCount": 1
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000076",
+            "nickname": "Alfa",
+            "stage": "Failed",
+            "startedOn": "2026-10-29",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "failedCount": 1
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000077",
+            "nickname": "Third",
+            "stage": "Done",
+            "startedOn": "2026-10-31",
+            "updatedAt": "2026-10-31T12:00:00.1234567+00:00",
+            "pottedUpCount": 1
+          }
+        ],
+        "photos": [],
+        "timeline": [],
+        "search": ""
+      },
+      "expected": {
+        "active": [],
+        "finished": [
+          "abcdef00-1234-4567-89ab-000000000076",
+          "abcdef00-1234-4567-89ab-000000000075",
+          "abcdef00-1234-4567-89ab-000000000077"
+        ],
+        "found": [],
+        "all": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000076",
+            "displayName": "Alfa",
+            "startedCount": 1,
+            "remainingCount": 0,
+            "spareAvailable": 0,
+            "days": 3,
+            "daysToRoot": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000075",
+            "displayName": "Zulu",
+            "startedCount": 1,
+            "remainingCount": 0,
+            "spareAvailable": 0,
+            "days": 10,
+            "daysToRoot": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000077",
+            "displayName": "Third",
+            "startedCount": 1,
+            "remainingCount": 0,
+            "spareAvailable": 0,
+            "days": 1,
+            "daysToRoot": null
+          }
+        ],
+        "photos": [],
+        "cover": null,
+        "timeline": []
+      }
+    },
+    {
+      "name": "Danish search across fields and blank names",
+      "input": {
+        "today": "2026-11-01",
+        "batches": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000078",
+            "nickname": "",
+            "genus": "Ficus",
+            "source": "Frø fra en blå æske",
+            "startedOn": "2026-11-01"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000079",
+            "source": "Øst",
+            "startedOn": "2026-10-31"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000080",
+            "nickname": "Frø",
+            "source": "Blå æske",
+            "stage": "Done",
+            "pottedUpCount": 1,
+            "startedOn": "2026-11-01"
+          }
+        ],
+        "photos": [],
+        "timeline": [],
+        "search": "  ÆSKE   FRØ BLÅ "
+      },
+      "expected": {
+        "active": [
+          "abcdef00-1234-4567-89ab-000000000079",
+          "abcdef00-1234-4567-89ab-000000000078"
+        ],
+        "finished": [
+          "abcdef00-1234-4567-89ab-000000000080"
+        ],
+        "found": [
+          "abcdef00-1234-4567-89ab-000000000078"
+        ],
+        "all": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000079",
+            "displayName": "Unnamed propagation",
+            "startedCount": 1,
+            "remainingCount": 1,
+            "spareAvailable": 0,
+            "days": 1,
+            "daysToRoot": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000078",
+            "displayName": "Ficus",
+            "startedCount": 1,
+            "remainingCount": 1,
+            "spareAvailable": 0,
+            "days": 0,
+            "daysToRoot": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000080",
+            "displayName": "Frø",
+            "startedCount": 1,
+            "remainingCount": 0,
+            "spareAvailable": 0,
+            "days": 0,
+            "daysToRoot": null
+          }
+        ],
+        "photos": [],
+        "cover": null,
+        "timeline": []
+      }
     }
   ]
 }
