@@ -109,6 +109,42 @@ class DailyReminderTest {
     }
 
     @Test
+    fun aLateEveningTimeIsStillDueAfterMidnight() {
+        val late = LocalTime(23, 45)
+        val before = LocalDate(2026, 11, 1)
+        val at = Instant.parse("2026-11-02T23:45:00Z")
+        assertEquals(day, DailyReminder.dueDay(at + 20.minutes, utc, late, before))
+        assertEquals(at, DailyReminder.nextAt(at + 20.minutes, utc, late, before))
+        assertNull(DailyReminder.dueDay(at + 2.hours, utc, late, before))
+        assertEquals(at + 24.hours, DailyReminder.nextAt(at + 2.hours, utc, late, before))
+        // Handled before midnight, or turned on for the first time after it
+        assertNull(DailyReminder.dueDay(at + 20.minutes, utc, late, day))
+        assertNull(DailyReminder.dueDay(at + 20.minutes, utc, late, null))
+        assertEquals(at + 24.hours, DailyReminder.nextAt(at + 20.minutes, utc, late, null))
+    }
+
+    @Test
+    fun aTextShownAfterMidnightIsForTheDayItWasDue() = runTest {
+        val store = ReminderStore()
+        store.put(person, "settings", buildJsonObject {
+            put("id", SETTINGS_ID)
+            put("notifyAt", "23:45:00")
+            put("notifyOn", "Picked")
+            putJsonArray("notifyWeekdays") { add("Monday") }
+        })
+        store.put(collection, "plants", buildJsonObject {
+            put("id", "550e8400-e29b-41d4-a716-446655440000")
+            put("nickname", "Fern")
+            put("quarantinedSince", "2026-10-01")
+        })
+        val reminders = DailyReminders(store, person, collection)
+        val before = LocalDate(2026, 11, 1)
+        val onTime = reminders.due(Instant.parse("2026-11-02T23:45:00Z"), utc, before, "en")
+        assertNotNull(onTime?.text)
+        assertEquals(onTime, reminders.due(Instant.parse("2026-11-03T00:05:00Z"), utc, before, "en"))
+    }
+
+    @Test
     fun aLongTextIsCutAsForTheServer() {
         assertEquals("short", DailyReminder.fit("short"))
         val cut = DailyReminder.fit("a".repeat(500))
