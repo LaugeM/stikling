@@ -79,6 +79,7 @@ public partial class GoldenVectors
             new { id = Id(44), nickname = "Pilea", status = "Sold", placeId = Id(20) },
             new { id = Id(45), nickname = "Lilje", status = "Died", placeId = Id(20) },
             new { id = Id(48), nickname = "Bla\u030Aregn" },
+            new { id = Id(49), nickname = "\u01F0ana" },
             new { id = Id(46), nickname = "Kiwi", dormantSince = Today, quarantinedSince = Today, placeId = Id(20) }
         };
         var edgeProblems = new object[] { new { id = Id(47), subjectId = Id(40) } };
@@ -94,6 +95,8 @@ public partial class GoldenVectors
         Query(search: "BLÅ");
         // An a followed by a ring is the same letter as å, in the search and in the name
         Query(search: "BLA\u030A");
+        // This letter is only one character in lower case
+        Query(search: "J\u030CANA");
         Query(search: "blåregn");
         Query(search: "bla");
         Query(search: "ficus");
