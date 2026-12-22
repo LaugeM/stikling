@@ -342,6 +342,54 @@ class DailyReminderTest {
     }
 
     @Test
+    fun turningItOnAgainJustAfterMidnightDoesNotShowYesterdays() {
+        aQuarantinedPlant()
+        runBlocking { controller.setTime(LocalTime(23, 45)) }
+        preferences.handledOn = LocalDate(2026, 12, 14)
+        // Ten past midnight on the 18th in Copenhagen
+        now = Instant.parse("2026-12-17T23:10:00Z")
+
+        runBlocking {
+            controller.turnOn()
+            handleReminderAlarm(app, clock)
+        }
+
+        assertTrue(shown().isEmpty())
+        assertEquals(listOf(wake("2026-12-18T22:45:00Z")), alarmTimes())
+    }
+
+    @Test
+    fun aLateTimePickedJustAfterMidnightDoesNotShowYesterdays() {
+        aQuarantinedPlant()
+        runBlocking { controller.turnOn() }
+        preferences.handledOn = LocalDate(2026, 12, 14)
+        now = Instant.parse("2026-12-17T23:10:00Z")
+
+        runBlocking {
+            controller.setTime(LocalTime(23, 45))
+            handleReminderAlarm(app, clock)
+        }
+
+        assertTrue(shown().isEmpty())
+        assertEquals(listOf(wake("2026-12-18T22:45:00Z")), alarmTimes())
+    }
+
+    @Test
+    fun theFirstLateEveningIsShownWhenTheAlarmComesAfterMidnight() {
+        aQuarantinedPlant()
+        runBlocking {
+            controller.setTime(LocalTime(23, 45))
+            controller.turnOn()
+        }
+        now = Instant.parse("2026-12-17T23:10:00Z")
+
+        runBlocking { handleReminderAlarm(app, clock) }
+
+        assertEquals(1, shown().size)
+        assertEquals(LocalDate(2026, 12, 17), preferences.handledOn)
+    }
+
+    @Test
     fun turningOffCancelsTheAlarmAndKeepsTheHandledDay() {
         turnOnAndWaitForTheAlarm()
         runBlocking { handleReminderAlarm(app, clock) }
