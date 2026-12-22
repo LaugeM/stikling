@@ -38,6 +38,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.stikling.ActiveRecords
 import app.stikling.R
 import app.stikling.StiklingApplication
+import app.stikling.core.care.SubjectType
 import app.stikling.largeText
 import app.stikling.core.care.CareKind
 import app.stikling.core.care.WateringForm
@@ -47,6 +48,8 @@ import app.stikling.core.model.PlantStatus
 import app.stikling.core.plants.*
 import app.stikling.core.propagations.Batch
 import app.stikling.core.today.WateringForms
+import app.stikling.photos.AddPhoto
+import app.stikling.photos.PhotoTarget
 import app.stikling.propagations.PropagationText
 import app.stikling.today.SubjectNames
 import kotlinx.coroutines.delay
@@ -72,7 +75,9 @@ internal fun PlantPageRoute(app: StiklingApplication, plantId: String, active: A
     }
     val state by model.state.collectAsStateWithLifecycle()
     val photos = remember(active) { PagePhotos(app.media, active.space) { app.sync.fetchFullPhoto(active.space, it) } }
-    PlantPageScreen(state, active.canLog, language, photos, model, links)
+    PlantPageScreen(state, active.canLog, language, photos, model, links) {
+        AddPhoto(PhotoTarget(active.space, SubjectType.Plant, plantId), it)
+    }
 }
 
 private inline fun <reified T : Any> jsonSaver() = Saver<T, String>({ Json.encodeToString(it) }, { Json.decodeFromString(it) })
@@ -80,6 +85,7 @@ private inline fun <reified T : Any> jsonSaver() = Saver<T, String>({ Json.encod
 @Composable
 internal fun PlantPageScreen(
     state: PlantPageState, canLog: Boolean, language: String, photos: PagePhotos, actions: PlantPageActions, links: PlantLinks,
+    addPhoto: @Composable (Modifier) -> Unit = {},
 ) {
     val page = state.page
     when {
@@ -89,7 +95,7 @@ internal fun PlantPageScreen(
         }
         state.phase == PlantPagePhase.Failed || page == null && state.phase == PlantPagePhase.Ready -> Message(R.string.plant_page_failed, links, actions::retry)
         page == null -> Message(R.string.plants_missing, links, null)
-        else -> Ready(page, state, canLog, language, photos, actions, links)
+        else -> Ready(page, state, canLog, language, photos, actions, links, addPhoto)
     }
 }
 
@@ -107,6 +113,7 @@ private fun Message(message: Int, links: PlantLinks, retry: (() -> Unit)?) {
 @Composable
 private fun Ready(
     page: PlantPage, state: PlantPageState, canLog: Boolean, language: String, photos: PagePhotos, actions: PlantPageActions, links: PlantLinks,
+    addPhoto: @Composable (Modifier) -> Unit,
 ) {
     val resources = LocalResources.current
     val text = remember(resources, language) { DiaryText(resources, language) }
@@ -155,7 +162,7 @@ private fun Ready(
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         if (maxWidth >= 720.dp) Row(Modifier.widthIn(max = 1240.dp).fillMaxSize().padding(horizontal = 12.dp)) {
             LazyColumn(Modifier.weight(0.42f), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 32.dp)) {
-                profile(page, today, text, names, photos, links, bar, large, wide = true) { viewer = it }
+                profile(page, today, text, names, photos, links, bar, large, wide = true, addPhoto) { viewer = it }
             }
             LazyColumn(Modifier.weight(0.58f), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 32.dp)) {
                 if (canLog) item(key = "actions") {
@@ -169,7 +176,7 @@ private fun Ready(
             }
         } else Column(Modifier.widthIn(max = 660.dp).fillMaxSize()) {
             LazyColumn(Modifier.weight(1f), rememberLazyListState(), PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
-                profile(page, today, text, names, photos, links, bar, large, wide = false) { viewer = it }
+                profile(page, today, text, names, photos, links, bar, large, wide = false, addPhoto) { viewer = it }
                 item(key = "diary") { DiaryHeading() }
                 diary(page, today, text, name, photos, diaryActions, canLog)
             }
@@ -305,7 +312,7 @@ private fun BackRow(row: PlantRow?, links: PlantLinks) {
 
 private fun LazyListScope.profile(
     page: PlantPage, today: LocalDate, text: DiaryText, names: SubjectNames, photos: PagePhotos, links: PlantLinks, bar: Bar,
-    large: Boolean, wide: Boolean,
+    large: Boolean, wide: Boolean, addPhoto: @Composable (Modifier) -> Unit,
     openPhoto: (String) -> Unit,
 ) {
     val row = page.row
@@ -319,6 +326,7 @@ private fun LazyListScope.profile(
         val cover = row.cover
         if (cover != null) Hero(row.pictures, cover, names.plant(row.plant).text, text, today, photos, openPhoto) else NoPhoto()
     }
+    if (bar.canLog) item(key = "add-photo") { addPhoto(Modifier.padding(top = 10.dp).fillMaxWidth()) }
     if (row.active) item(key = "water") { WaterLine(page, today, text, Modifier.padding(top = 10.dp)) }
     if (large && !wide && bar.canLog && bar.canCare) item(key = "water-button") {
         WaterButton(bar, page, text, Modifier.padding(top = 16.dp).fillMaxWidth())

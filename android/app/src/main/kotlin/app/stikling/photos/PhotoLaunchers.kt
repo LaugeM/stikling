@@ -1,0 +1,113 @@
+package app.stikling.photos
+
+import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia
+import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
+import androidx.activity.result.contract.ActivityResultContracts.TakePicture
+import androidx.core.content.FileProvider
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import app.stikling.StiklingApplication
+import app.stikling.core.care.SubjectType
+import app.stikling.core.storage.RecordOwner
+import app.stikling.core.storage.RecordSpace
+import java.io.File
+import java.io.IOException
+
+/**
+ * Opens the phone's camera app and photo picker for [activity] and hands what comes back to [Photos]. What the photos
+ * are for is saved with the activity, since Android can stop Stikling while the camera is open. The activity makes
+ * this when it is itself made, so an answer to an earlier process still finds its way.
+ */
+internal class PhotoLaunchers(private val activity: ComponentActivity) {
+    private val app get() = activity.application as StiklingApplication
+    private var pictureFile: String? = null
+    private var pictureTarget: PhotoTarget? = null
+    private var pickTarget: PhotoTarget? = null
+
+    /** The address the camera app gets for one file. A test on Windows needs another one. */
+    internal var addressOf: (File) -> Uri = { FileProvider.getUriForFile(activity, PhotoInbox.authority(activity), it) }
+
+    private val camera = activity.registerForActivityResult(TakeOnePicture()) { saved ->
+        val file = pictureFile?.let(::File) ?: return@registerForActivityResult
+        pictureFile = null
+        if (saved && file.length() > 0) app.photos.taken(file, pictureTarget) else app.photos.notTaken(file)
+    }
+
+    private val picker = activity.registerForActivityResult(PickMultipleVisualMedia()) { app.photos.add(it, pickTarget) }
+
+    init {
+        activity.savedStateRegistry.registerSavedStateProvider(KEY) {
+            Bundle().apply {
+                putString("file", pictureFile)
+                putString("picture", pictureTarget?.save())
+                putString("pick", pickTarget?.save())
+            }
+        }
+        activity.lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onCreate(owner: LifecycleOwner) {
+                val state = activity.savedStateRegistry.consumeRestoredStateForKey(KEY)
+                if (state == null) app.photos.recoverCamera() else restore(state)
+            }
+        })
+    }
+
+    private fun restore(state: Bundle) {
+        pictureFile = state.getString("file")
+        pictureTarget = state.getString("picture")?.let(::target)
+        pickTarget = state.getString("pick")?.let(::target)
+    }
+
+    /** With no [target] the photo waits on the Add photos page. */
+    fun takePhoto(target: PhotoTarget?) {
+        try {
+            val file = app.photos.newCameraFile()
+            pictureFile = file.path
+            pictureTarget = target
+            try {
+                camera.launch(addressOf(file))
+            } catch (_: ActivityNotFoundException) {
+                pictureFile = null
+                app.photos.notTaken(file)
+                app.photos.noApp(target)
+            }
+        } catch (_: IOException) {
+            app.photos.noRoom(target)
+        }
+    }
+
+    fun chooseFromGallery(target: PhotoTarget?) {
+        pickTarget = target
+        try {
+            picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
+        } catch (_: ActivityNotFoundException) {
+            app.photos.noApp(target)
+        }
+    }
+
+    private fun PhotoTarget.save() = "$type|$id|${space.id}"
+
+    private fun target(text: String): PhotoTarget {
+        val (type, id, space) = text.split('|', limit = 3)
+        return PhotoTarget(RecordSpace(RecordOwner.Collection, space), SubjectType.valueOf(type), id)
+    }
+
+    private companion object {
+        const val KEY = "photos"
+    }
+}
+
+/** Newer versions of Android no longer let the camera write to the file unless the intent says so. */
+private class TakeOnePicture : TakePicture() {
+    override fun createIntent(context: Context, input: Uri): Intent = super.createIntent(context, input).apply {
+        clipData = ClipData.newRawUri(null, input)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+    }
+}

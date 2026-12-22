@@ -1,0 +1,322 @@
+package app.stikling.propagations
+
+import android.app.Application
+import android.util.Log
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import app.stikling.ActiveRecords
+import app.stikling.R
+import app.stikling.StiklingApplication
+import app.stikling.core.model.GrowingMedium
+import app.stikling.core.model.NameQualifier
+import app.stikling.core.model.PropagationCareKind
+import app.stikling.core.model.PropagationStage
+import app.stikling.core.model.PropagationType
+import app.stikling.core.propagations.*
+import app.stikling.core.storage.RecordSpace
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Clock
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+
+internal enum class SheetKind { Stage, Note, Care }
+
+internal enum class PotMode { Each, OnePot, Into }
+
+internal enum class ActionError { Save, NeedName, Gone }
+
+internal enum class MomentKind { Root, Leaf, Seedling }
+
+internal data class Moment(val kind: MomentKind, val day: Int)
+
+/** The line the profile shows after something worth telling, as the web does. */
+internal data class Notice(val batchId: String, val moment: Moment? = null, val potted: PottedUp? = null)
+
+internal class NoteInput {
+    var text by mutableStateOf("")
+    var earlier by mutableStateOf(false)
+    var day by mutableStateOf<LocalDate?>(null)
+}
+
+internal class StageInput {
+    var help by mutableStateOf(false)
+    var editing by mutableStateOf<PropagationDate?>(null)
+    var draft by mutableStateOf<LocalDate?>(null)
+}
+
+internal class CareInput {
+    var feedId by mutableStateOf<String?>(null)
+    var anotherDay by mutableStateOf(false)
+    var day by mutableStateOf<LocalDate?>(null)
+}
+
+internal class PotUpInput(start: PotUpStart, today: LocalDate) {
+    var mode by mutableStateOf(PotMode.Each)
+    var count by mutableStateOf("1")
+    var nickname by mutableStateOf(start.nickname.orEmpty())
+    var changeMedium by mutableStateOf(false)
+    var medium by mutableStateOf(start.medium)
+        private set
+    private var mediumChosen = start.mediumChosen
+    var soilMixId by mutableStateOf(start.soilMixId)
+    var soilBatchId by mutableStateOf(start.soilBatchId)
+    var potId by mutableStateOf<String?>(null)
+        private set
+    var date by mutableStateOf(today)
+
+    /** "Kitchen / Window", as the web's room picker holds it. */
+    var place by mutableStateOf(start.place)
+    var typingRoom by mutableStateOf(false)
+    var typingSpot by mutableStateOf(false)
+    var draft by mutableStateOf("")
+    var intoPlantId by mutableStateOf<String?>(null)
+
+    fun pickMedium(value: GrowingMedium) {
+        medium = value
+        mediumChosen = true
+    }
+
+    fun pickPot(pot: PotChoice?) {
+        potId = pot?.id
+        medium = PotUpSheetRules.mediumAfterPicking(pot?.selfWatering == true, medium, mediumChosen)
+    }
+
+    /** One left can't go in one pot together, so it is a pot of its own. */
+    fun effectiveMode(remaining: Int) = if (mode == PotMode.OnePot && remaining < 2) PotMode.Each else mode
+
+    fun countIn(remaining: Int) = count.trim().toIntOrNull()?.takeIf { it in 1..remaining }
+}
+
+/** One open sheet and what has been typed in it. It belongs to the collection it was opened in. */
+internal class SheetState(val kind: SheetKind, val batchId: String, val owner: ActiveRecords) {
+    var session: PropagationSession? = null
+    var data by mutableStateOf<PropagationSheetData?>(null)
+    var loadFailed by mutableStateOf(false)
+    var error by mutableStateOf<ActionError?>(null)
+    val note = NoteInput()
+    val stage = StageInput()
+    val care = CareInput()
+
+    /** Set while the Stage sheet shows Pot up. */
+    var potUp by mutableStateOf<PotUpInput?>(null)
+}
+
+/**
+ * Holds the open sheet through a turn of the phone. The writing is in [PropagationSession]; this connects it
+ * to the screen. One save runs at a time, so a second tap does nothing.
+ */
+internal class PropagationActionsViewModel(application: Application) : AndroidViewModel(application) {
+    private val app get() = getApplication<StiklingApplication>()
+
+    var clock: Clock = Clock.System
+
+    var sheet by mutableStateOf<SheetState?>(null)
+        private set
+    var busy by mutableStateOf(false)
+        private set
+    var notice by mutableStateOf<Notice?>(null)
+        private set
+
+    init {
+        // Watched here, since the screen isn't drawn while another collection is being opened
+        viewModelScope.launch {
+            app.collectionView.collect { view ->
+                if (sheet?.let { it.owner.space != view.space } == true) sheet = null
+            }
+        }
+        viewModelScope.launch {
+            app.sync.state.collect { status ->
+                val active = status.active ?: return@collect
+                if (sheet?.let { it.owner != active } == true) {
+                    sheet = null
+                    notice = null
+                }
+            }
+        }
+    }
+
+    fun today(): LocalDate = clock.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
+
+    fun open(kind: SheetKind, batchId: String, space: RecordSpace) {
+        if (busy) return
+        val owner = app.sync.state.value.active?.takeIf { it.space == space } ?: return
+        notice = null
+        val opened = SheetState(kind, batchId, owner)
+        sheet = opened
+        load(opened)
+    }
+
+    fun close() {
+        if (!busy) sheet = null
+    }
+
+    fun dismissNotice() {
+        notice = null
+    }
+
+    fun reload() {
+        sheet?.let(::load)
+    }
+
+    private fun load(open: SheetState) {
+        viewModelScope.launch {
+            try {
+                val session = open.session ?: session(open.owner).also { open.session = it }
+                open.data = withContext(Dispatchers.Default) { session.load(open.batchId) }
+                open.loadFailed = false
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: BatchGoneException) {
+                open.data = null
+                open.error = ActionError.Gone
+            } catch (error: Exception) {
+                log(error)
+                // Choices read before stay, since the writes read the records again anyway
+                open.loadFailed = open.data == null
+            }
+        }
+    }
+
+    private suspend fun session(owner: ActiveRecords): PropagationSession {
+        val store = app.records.open()
+        return PropagationSession(
+            store, owner, clock, TimeZone.currentSystemDefault(), app.getString(R.string.today_language),
+            isCurrent = { app.sync.state.value.active == owner },
+            saved = { app.sync.localWrite(owner) },
+        )
+    }
+
+    fun setStage(stage: PropagationStage) = act({ setStage(it, stage) }) { open, stored ->
+        sheet = null
+        // A first root is the only thing setting a stage notes by itself
+        stored.firstRootDay?.let {
+            val seed = open.data?.batch?.type == PropagationType.Seed
+            notice = Notice(open.batchId, Moment(if (seed) MomentKind.Seedling else MomentKind.Root, it))
+        }
+    }
+
+    fun saveDate(date: PropagationDate) {
+        val day = sheet?.stage?.draft ?: return
+        act({ saveDate(it, date, day) }) { open, stored ->
+            open.stage.editing = null
+            val moment = when (date) {
+                PropagationDate.FirstRoot -> stored.firstRootDay?.let { Moment(MomentKind.Root, it) }
+                PropagationDate.FirstLeaf -> stored.firstLeafDay?.let { Moment(MomentKind.Leaf, it) }
+                PropagationDate.FirstGerminated -> stored.firstSeedlingDay?.let { Moment(MomentKind.Seedling, it) }
+            }
+            if (moment != null) notice = Notice(open.batchId, moment)
+            load(open)
+        }
+    }
+
+    fun removeDate(date: PropagationDate) = act({ removeDate(it, date) }) { open, _ ->
+        open.stage.editing = null
+        notice = null
+        load(open)
+    }
+
+    fun addNote() {
+        val input = sheet?.note ?: return
+        val text = input.text
+        if (text.isBlank()) return
+        val day = input.day.takeIf { input.earlier }
+        act({ addNote(it, text, day) }) { _, _ -> sheet = null }
+    }
+
+    fun logCare(kind: PropagationCareKind, moisture: Int? = null) {
+        val input = sheet?.care ?: return
+        val day = input.day ?: today()
+        val feed = input.feedId.takeIf { PropagationCareWrites.takesFeed(kind) }
+        act({ logCare(it, kind, day, moisture, feed) }) { _, _ -> sheet = null }
+    }
+
+    fun removeCare(entryId: String) = act({ removeCare(entryId) }) { open, _ -> load(open) }
+
+    fun startPotUp() {
+        val open = sheet ?: return
+        val data = open.data ?: return
+        if (busy) return
+        open.error = null
+        open.potUp = PotUpInput(data.start, today())
+    }
+
+    fun backFromPotUp() {
+        if (busy) return
+        sheet?.let {
+            it.error = null
+            it.potUp = null
+        }
+    }
+
+    fun potUp() {
+        val open = sheet ?: return
+        val input = open.potUp ?: return
+        val batch = open.data?.batch ?: return
+        val mode = input.effectiveMode(batch.remainingCount)
+        val count = input.countIn(batch.remainingCount) ?: return
+        val into = input.intoPlantId.takeIf { mode == PotMode.Into }
+        if (mode == PotMode.Into && into == null) return
+        // The web asks for a name also when they go in with a plant
+        if (input.nickname.isBlank() && batch.genus.isNullOrBlank() &&
+            batch.nameQualifier != NameQualifier.Unknown
+        ) {
+            open.error = ActionError.NeedName
+            return
+        }
+        val soil = input.medium == GrowingMedium.Soil
+        val request = PotUpRequest(
+            count = count, date = input.date, nickname = input.nickname, medium = input.medium, potId = input.potId,
+            soilMixId = input.soilMixId.takeIf { soil }, onePot = mode == PotMode.OnePot, intoPlantId = into,
+            soilBatchId = input.soilBatchId.takeIf { soil },
+        )
+        val place = input.place
+        act({ potUp(it, request, place) }) { opened, made ->
+            sheet = null
+            notice = Notice(opened.batchId, potted = made)
+        }
+    }
+
+    private fun <T> act(work: suspend PropagationSession.(String) -> T, then: (SheetState, T) -> Unit) {
+        val open = sheet ?: return
+        val session = open.session ?: return
+        if (busy) return
+        busy = true
+        open.error = null
+        viewModelScope.launch {
+            try {
+                val result = withContext(Dispatchers.Default) { session.work(open.batchId) }
+                if (sheet === open) then(open, result)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: BatchGoneException) {
+                open.error = ActionError.Gone
+            } catch (error: Exception) {
+                log(error)
+                open.error = ActionError.Save
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    // Only the type and where it was thrown: a message can quote a record.
+    private fun log(error: Exception) {
+        Log.e("Propagation", "A sheet failed: ${error.javaClass.name}\n${error.stackTrace.joinToString("\n")}")
+    }
+
+    companion object {
+        val Factory = viewModelFactory {
+            initializer { PropagationActionsViewModel(checkNotNull(this[APPLICATION_KEY])) }
+        }
+    }
+}
