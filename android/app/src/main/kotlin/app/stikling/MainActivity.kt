@@ -62,6 +62,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stikling.account.AccountSession
 import app.stikling.account.AccountState
 import app.stikling.account.rememberSignIn
+import app.stikling.careintervals.CareIntervalsScreen
+import app.stikling.careintervals.DoneCareAction
+import app.stikling.careintervals.TodayCareActions
 import app.stikling.plants.PlantsScreen
 import app.stikling.propagations.PropagationRoute
 import app.stikling.reminders.ReminderNotification
@@ -97,6 +100,16 @@ class MainActivity : ComponentActivity() {
             var systemColours by remember { mutableStateOf(appearance.systemColours) }
             val today: TodayViewModel = viewModel(key = "today-$scope", factory = TodayViewModel.Factory)
             val todayState by key(scope) { today.state.collectAsStateWithLifecycle() }
+            val todayCareState by key(scope) { today.careState.collectAsStateWithLifecycle() }
+            val todayCareActions = active?.let { owner ->
+                object : TodayCareActions {
+                    override val canLog = owner.canLog
+                    override val careState = todayCareState
+                    override fun logCare(group: app.stikling.today.CareGroupUi, items: List<app.stikling.today.CareItemUi>, all: Boolean) =
+                        today.logCare(owner, group, items, all)
+                    override fun undoCare(action: DoneCareAction) = today.undoCare(owner, action)
+                }
+            }
             val notifications = active?.takeIf { sync.settingsReady }?.let {
                 viewModel<NotificationSettingsViewModel>(key = "notifications-$scope-${it.hashCode()}") {
                     NotificationSettingsViewModel(app, it)
@@ -162,6 +175,7 @@ class MainActivity : ComponentActivity() {
                         },
                         onStartRound = { round = "$scope|${System.nanoTime()}|${it.save()}" },
                         onOnePlant = startOnePlant,
+                        careActions = todayCareActions,
                         systemColours = systemColours,
                         systemColoursAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
                         onSystemColoursChanged = { enabled ->
@@ -270,11 +284,13 @@ internal fun StiklingApp(
     collections: @Composable (() -> Unit) -> Unit = {},
     backup: @Composable (() -> Unit) -> Unit = {},
     onOnePlant: (() -> Unit)? = null,
+    careActions: TodayCareActions? = null,
 
     notificationSettings: @Composable () -> Unit = {},
 ) {
     var current by rememberSaveable { mutableStateOf(Tab.Today) }
     var roomsOpen by rememberSaveable { mutableStateOf(false) }
+    var careIntervalsOpen by rememberSaveable { mutableStateOf(false) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var help by rememberSaveable { mutableStateOf<MoreHelp?>(null) }
     var backupOpen by rememberSaveable { mutableStateOf(false) }
@@ -283,6 +299,7 @@ internal fun StiklingApp(
     fun selectTab(tab: Tab) {
         help = null
         roomsOpen = false
+        careIntervalsOpen = false
         backupOpen = false
         settingsOpen = false
         current = tab
@@ -295,6 +312,7 @@ internal fun StiklingApp(
             help != null -> help = null
             backupOpen -> backupOpen = false
             roomsOpen -> roomsOpen = false
+            careIntervalsOpen -> careIntervalsOpen = false
             settingsOpen -> settingsOpen = false
             else -> current = Tab.Today
         }
@@ -339,19 +357,22 @@ internal fun StiklingApp(
                         if (sync.signedIn) {
                             PullToRefreshBox(isRefreshing = sync.running, onRefresh = refresh) {
                                 if (sync.active == null) CollectionUnavailable(sync)
-                                else TodayScreen(todayState, start, onOnePlant = one)
+                                else TodayScreen(todayState, start, onOnePlant = one, careActions = careActions)
                             }
                         } else TodayScreen(todayState, start, onOnePlant = one, onBackup = {
                             current = Tab.More
                             settingsOpen = true
                             backupOpen = true
-                        }, signInEnded = signIn.takeIf { signedOut?.ended == true })
+                        }, signInEnded = signIn.takeIf { signedOut?.ended == true }, careActions = careActions)
                     }
-                    sync.active == null && (current != Tab.More || roomsOpen) -> CollectionUnavailable(sync)
+                    sync.active == null && (current != Tab.More || roomsOpen || careIntervalsOpen) -> CollectionUnavailable(sync)
                     current == Tab.Plants -> plants()
                     current == Tab.Propagate -> PropagationRoute(collection) { EmptyPage(current) }
                     current != Tab.More -> EmptyPage(current)
                     roomsOpen -> key(sync.active?.space) { RoomsScreen(collection, onBack = { roomsOpen = false }) }
+                    careIntervalsOpen -> key(sync.active?.space) {
+                        CareIntervalsScreen(collection, checkNotNull(sync.active), onBack = { careIntervalsOpen = false })
+                    }
                     help == MoreHelp.Migration -> MigrationGuide { help = null }
                     help == MoreHelp.Report -> ReportProblemPage { help = null }
                     backupOpen -> backup { backupOpen = false }
@@ -368,6 +389,7 @@ internal fun StiklingApp(
                         onOpenRooms = { roomsOpen = true },
                         onOpenSettings = { settingsOpen = true },
                         onHelp = { help = it },
+                        onOpenCareIntervals = { careIntervalsOpen = true },
                     )
                 }
             }

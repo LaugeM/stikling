@@ -1,0 +1,5869 @@
+{
+  "description": "Care interval create, edit, delete, due-group logging, undo and first-due calculations.",
+  "cases": [
+    {
+      "name": "Create a fertilising interval with a feed and trimmed notes",
+      "input": {
+        "action": "create",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110"
+        ],
+        "source": null,
+        "draft": {
+          "kind": "Fertilised",
+          "feedId": "abcdef00-1234-4567-89ab-000000000020",
+          "every": 2,
+          "unit": "Weeks",
+          "scope": "Everywhere",
+          "notes": "  Half strength  "
+        },
+        "ownCareKinds": [
+          {
+            "name": "  Root tonic ",
+            "countsAs": "Fertilised",
+            "onHistory": true,
+            "logKind": "Fertilised",
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Misted",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bottom water",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "logKind": "Watered",
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old mist",
+            "countsAs": null,
+            "onHistory": true,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": true,
+        "writes": [
+          {
+            "kind": "careIntervals",
+            "record": {
+              "kind": "Fertilised",
+              "ownKindId": null,
+              "feedId": "abcdef00-1234-4567-89ab-000000000020",
+              "every": 2,
+              "unit": "Weeks",
+              "fromMonth": null,
+              "toMonth": null,
+              "scope": "Everywhere",
+              "onlySemiHydro": false,
+              "placeId": null,
+              "tag": null,
+              "plantIds": [],
+              "startsOn": "2026-12-18",
+              "notes": "Half strength",
+              "id": "abcdef00-1234-4567-89ab-000000000110",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Create a semi-hydro flush interval",
+      "input": {
+        "action": "create",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110"
+        ],
+        "source": null,
+        "draft": {
+          "kind": "Flushed",
+          "every": 1,
+          "unit": "Months",
+          "scope": "Everywhere",
+          "onlySemiHydro": true
+        },
+        "ownCareKinds": [
+          {
+            "name": "  Root tonic ",
+            "countsAs": "Fertilised",
+            "onHistory": true,
+            "logKind": "Fertilised",
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Misted",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bottom water",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "logKind": "Watered",
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old mist",
+            "countsAs": null,
+            "onHistory": true,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": true,
+        "writes": [
+          {
+            "kind": "careIntervals",
+            "record": {
+              "kind": "Flushed",
+              "ownKindId": null,
+              "feedId": null,
+              "every": 1,
+              "unit": "Months",
+              "fromMonth": null,
+              "toMonth": null,
+              "scope": "Everywhere",
+              "onlySemiHydro": true,
+              "placeId": null,
+              "tag": null,
+              "plantIds": [],
+              "startsOn": "2026-12-18",
+              "notes": null,
+              "id": "abcdef00-1234-4567-89ab-000000000110",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Create a repot interval every two years",
+      "input": {
+        "action": "create",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110"
+        ],
+        "source": null,
+        "draft": {
+          "kind": "Repotted",
+          "every": 2,
+          "unit": "Years",
+          "scope": "Everywhere"
+        },
+        "ownCareKinds": [
+          {
+            "name": "  Root tonic ",
+            "countsAs": "Fertilised",
+            "onHistory": true,
+            "logKind": "Fertilised",
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Misted",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bottom water",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "logKind": "Watered",
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old mist",
+            "countsAs": null,
+            "onHistory": true,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": true,
+        "writes": [
+          {
+            "kind": "careIntervals",
+            "record": {
+              "kind": "Repotted",
+              "ownKindId": null,
+              "feedId": null,
+              "every": 2,
+              "unit": "Years",
+              "fromMonth": null,
+              "toMonth": null,
+              "scope": "Everywhere",
+              "onlySemiHydro": false,
+              "placeId": null,
+              "tag": null,
+              "plantIds": [],
+              "startsOn": "2026-12-18",
+              "notes": null,
+              "id": "abcdef00-1234-4567-89ab-000000000110",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Create a seasonal pruning interval",
+      "input": {
+        "action": "create",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110"
+        ],
+        "source": null,
+        "draft": {
+          "kind": "Pruned",
+          "every": 3,
+          "unit": "Weeks",
+          "fromMonth": 4,
+          "toMonth": 10,
+          "scope": "Everywhere"
+        },
+        "ownCareKinds": [
+          {
+            "name": "  Root tonic ",
+            "countsAs": "Fertilised",
+            "onHistory": true,
+            "logKind": "Fertilised",
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Misted",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bottom water",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "logKind": "Watered",
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old mist",
+            "countsAs": null,
+            "onHistory": true,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": true,
+        "writes": [
+          {
+            "kind": "careIntervals",
+            "record": {
+              "kind": "Pruned",
+              "ownKindId": null,
+              "feedId": null,
+              "every": 3,
+              "unit": "Weeks",
+              "fromMonth": 4,
+              "toMonth": 10,
+              "scope": "Everywhere",
+              "onlySemiHydro": false,
+              "placeId": null,
+              "tag": null,
+              "plantIds": [],
+              "startsOn": "2026-12-18",
+              "notes": null,
+              "id": "abcdef00-1234-4567-89ab-000000000110",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Create a rotating interval wrapping over the new year",
+      "input": {
+        "action": "create",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110"
+        ],
+        "source": null,
+        "draft": {
+          "kind": "Rotated",
+          "every": 10,
+          "unit": "Days",
+          "fromMonth": 11,
+          "toMonth": 2,
+          "scope": "Everywhere"
+        },
+        "ownCareKinds": [
+          {
+            "name": "  Root tonic ",
+            "countsAs": "Fertilised",
+            "onHistory": true,
+            "logKind": "Fertilised",
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Misted",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bottom water",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "logKind": "Watered",
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old mist",
+            "countsAs": null,
+            "onHistory": true,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": true,
+        "writes": [
+          {
+            "kind": "careIntervals",
+            "record": {
+              "kind": "Rotated",
+              "ownKindId": null,
+              "feedId": null,
+              "every": 10,
+              "unit": "Days",
+              "fromMonth": 11,
+              "toMonth": 2,
+              "scope": "Everywhere",
+              "onlySemiHydro": false,
+              "placeId": null,
+              "tag": null,
+              "plantIds": [],
+              "startsOn": "2026-12-18",
+              "notes": null,
+              "id": "abcdef00-1234-4567-89ab-000000000110",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Create a room interval for cleaning leaves",
+      "input": {
+        "action": "create",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110"
+        ],
+        "source": null,
+        "draft": {
+          "kind": "LeavesCleaned",
+          "every": 1,
+          "unit": "Months",
+          "scope": "Room",
+          "placeId": "abcdef00-1234-4567-89ab-000000000050"
+        },
+        "ownCareKinds": [
+          {
+            "name": "  Root tonic ",
+            "countsAs": "Fertilised",
+            "onHistory": true,
+            "logKind": "Fertilised",
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Misted",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bottom water",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "logKind": "Watered",
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old mist",
+            "countsAs": null,
+            "onHistory": true,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": true,
+        "writes": [
+          {
+            "kind": "careIntervals",
+            "record": {
+              "kind": "LeavesCleaned",
+              "ownKindId": null,
+              "feedId": null,
+              "every": 1,
+              "unit": "Months",
+              "fromMonth": null,
+              "toMonth": null,
+              "scope": "Room",
+              "onlySemiHydro": false,
+              "placeId": "abcdef00-1234-4567-89ab-000000000050",
+              "tag": null,
+              "plantIds": [],
+              "startsOn": "2026-12-18",
+              "notes": null,
+              "id": "abcdef00-1234-4567-89ab-000000000110",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Create a tag interval that tidies spacing",
+      "input": {
+        "action": "create",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110"
+        ],
+        "source": null,
+        "draft": {
+          "kind": "Harvested",
+          "every": 5,
+          "unit": "Days",
+          "scope": "Tag",
+          "tag": "  Semi   hydro\u0085  "
+        },
+        "ownCareKinds": [
+          {
+            "name": "  Root tonic ",
+            "countsAs": "Fertilised",
+            "onHistory": true,
+            "logKind": "Fertilised",
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Misted",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bottom water",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "logKind": "Watered",
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old mist",
+            "countsAs": null,
+            "onHistory": true,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": true,
+        "writes": [
+          {
+            "kind": "careIntervals",
+            "record": {
+              "kind": "Harvested",
+              "ownKindId": null,
+              "feedId": null,
+              "every": 5,
+              "unit": "Days",
+              "fromMonth": null,
+              "toMonth": null,
+              "scope": "Tag",
+              "onlySemiHydro": false,
+              "placeId": null,
+              "tag": "Semi hydro",
+              "plantIds": [],
+              "startsOn": "2026-12-18",
+              "notes": null,
+              "id": "abcdef00-1234-4567-89ab-000000000110",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Create a picked plants interval that deduplicates ids",
+      "input": {
+        "action": "create",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110"
+        ],
+        "source": null,
+        "draft": {
+          "kind": "Fertilised",
+          "every": 2,
+          "unit": "Weeks",
+          "scope": "PickedPlants",
+          "plantIds": [
+            "abcdef00-1234-4567-89ab-000000000001",
+            "abcdef00-1234-4567-89ab-000000000002",
+            "abcdef00-1234-4567-89ab-000000000001"
+          ]
+        },
+        "ownCareKinds": [
+          {
+            "name": "  Root tonic ",
+            "countsAs": "Fertilised",
+            "onHistory": true,
+            "logKind": "Fertilised",
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Misted",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bottom water",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "logKind": "Watered",
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old mist",
+            "countsAs": null,
+            "onHistory": true,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": true,
+        "writes": [
+          {
+            "kind": "careIntervals",
+            "record": {
+              "kind": "Fertilised",
+              "ownKindId": null,
+              "feedId": null,
+              "every": 2,
+              "unit": "Weeks",
+              "fromMonth": null,
+              "toMonth": null,
+              "scope": "PickedPlants",
+              "onlySemiHydro": false,
+              "placeId": null,
+              "tag": null,
+              "plantIds": [
+                "abcdef00-1234-4567-89ab-000000000001",
+                "abcdef00-1234-4567-89ab-000000000002"
+              ],
+              "startsOn": "2026-12-18",
+              "notes": null,
+              "id": "abcdef00-1234-4567-89ab-000000000110",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Create an own feed interval",
+      "input": {
+        "action": "create",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110"
+        ],
+        "source": null,
+        "draft": {
+          "kind": "Fertilised",
+          "ownKindId": "abcdef00-1234-4567-89ab-000000000040",
+          "feedId": "abcdef00-1234-4567-89ab-000000000020",
+          "every": 2,
+          "unit": "Weeks",
+          "scope": "Everywhere"
+        },
+        "ownCareKinds": [
+          {
+            "name": "  Root tonic ",
+            "countsAs": "Fertilised",
+            "onHistory": true,
+            "logKind": "Fertilised",
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Misted",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bottom water",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "logKind": "Watered",
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old mist",
+            "countsAs": null,
+            "onHistory": true,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": true,
+        "writes": [
+          {
+            "kind": "careIntervals",
+            "record": {
+              "kind": "Fertilised",
+              "ownKindId": "abcdef00-1234-4567-89ab-000000000040",
+              "feedId": "abcdef00-1234-4567-89ab-000000000020",
+              "every": 2,
+              "unit": "Weeks",
+              "fromMonth": null,
+              "toMonth": null,
+              "scope": "Everywhere",
+              "onlySemiHydro": false,
+              "placeId": null,
+              "tag": null,
+              "plantIds": [],
+              "startsOn": "2026-12-18",
+              "notes": null,
+              "id": "abcdef00-1234-4567-89ab-000000000110",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Create an own kind interval clearing feed and unused scope fields",
+      "input": {
+        "action": "create",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110"
+        ],
+        "source": null,
+        "draft": {
+          "kind": "Rotated",
+          "ownKindId": "abcdef00-1234-4567-89ab-000000000041",
+          "feedId": "abcdef00-1234-4567-89ab-000000000020",
+          "every": 1,
+          "unit": "Weeks",
+          "scope": "Everywhere",
+          "placeId": "abcdef00-1234-4567-89ab-000000000050",
+          "tag": "Unused",
+          "plantIds": [
+            "abcdef00-1234-4567-89ab-000000000001"
+          ],
+          "notes": "\u0085"
+        },
+        "ownCareKinds": [
+          {
+            "name": "  Root tonic ",
+            "countsAs": "Fertilised",
+            "onHistory": true,
+            "logKind": "Fertilised",
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Misted",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bottom water",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "logKind": "Watered",
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old mist",
+            "countsAs": null,
+            "onHistory": true,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": true,
+        "writes": [
+          {
+            "kind": "careIntervals",
+            "record": {
+              "kind": "Rotated",
+              "ownKindId": "abcdef00-1234-4567-89ab-000000000041",
+              "feedId": null,
+              "every": 1,
+              "unit": "Weeks",
+              "fromMonth": null,
+              "toMonth": null,
+              "scope": "Everywhere",
+              "onlySemiHydro": false,
+              "placeId": null,
+              "tag": null,
+              "plantIds": [],
+              "startsOn": "2026-12-18",
+              "notes": null,
+              "id": "abcdef00-1234-4567-89ab-000000000110",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Create keeps a file separator in notes",
+      "input": {
+        "action": "create",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110"
+        ],
+        "source": null,
+        "draft": {
+          "kind": "Fertilised",
+          "every": 2,
+          "unit": "Weeks",
+          "scope": "Everywhere",
+          "notes": "\u001C"
+        },
+        "ownCareKinds": [
+          {
+            "name": "  Root tonic ",
+            "countsAs": "Fertilised",
+            "onHistory": true,
+            "logKind": "Fertilised",
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Misted",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bottom water",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "logKind": "Watered",
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old mist",
+            "countsAs": null,
+            "onHistory": true,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": true,
+        "writes": [
+          {
+            "kind": "careIntervals",
+            "record": {
+              "kind": "Fertilised",
+              "ownKindId": null,
+              "feedId": null,
+              "every": 2,
+              "unit": "Weeks",
+              "fromMonth": null,
+              "toMonth": null,
+              "scope": "Everywhere",
+              "onlySemiHydro": false,
+              "placeId": null,
+              "tag": null,
+              "plantIds": [],
+              "startsOn": "2026-12-18",
+              "notes": "\u001C",
+              "id": "abcdef00-1234-4567-89ab-000000000110",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Refuse watering as an interval kind",
+      "input": {
+        "action": "create",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110"
+        ],
+        "source": null,
+        "draft": {
+          "kind": "Watered",
+          "every": 1,
+          "unit": "Weeks",
+          "scope": "Everywhere"
+        },
+        "ownCareKinds": [
+          {
+            "name": "  Root tonic ",
+            "countsAs": "Fertilised",
+            "onHistory": true,
+            "logKind": "Fertilised",
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Misted",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bottom water",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "logKind": "Watered",
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old mist",
+            "countsAs": null,
+            "onHistory": true,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "Refuse topping up as an interval kind",
+      "input": {
+        "action": "create",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110"
+        ],
+        "source": null,
+        "draft": {
+          "kind": "ToppedUp",
+          "every": 1,
+          "unit": "Weeks",
+          "scope": "Everywhere"
+        },
+        "ownCareKinds": [
+          {
+            "name": "  Root tonic ",
+            "countsAs": "Fertilised",
+            "onHistory": true,
+            "logKind": "Fertilised",
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Misted",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bottom water",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "logKind": "Watered",
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old mist",
+            "countsAs": null,
+            "onHistory": true,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "Refuse moisture reading as an interval kind",
+      "input": {
+        "action": "create",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110"
+        ],
+        "source": null,
+        "draft": {
+          "kind": "MoistureReading",
+          "every": 1,
+          "unit": "Weeks",
+          "scope": "Everywhere"
+        },
+        "ownCareKinds": [
+          {
+            "name": "  Root tonic ",
+            "countsAs": "Fertilised",
+            "onHistory": true,
+            "logKind": "Fertilised",
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Misted",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bottom water",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "logKind": "Watered",
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old mist",
+            "countsAs": null,
+            "onHistory": true,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "Refuse an own kind with a pruned log kind",
+      "input": {
+        "action": "create",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110"
+        ],
+        "source": null,
+        "draft": {
+          "kind": "Pruned",
+          "ownKindId": "abcdef00-1234-4567-89ab-000000000041",
+          "every": 1,
+          "unit": "Weeks",
+          "scope": "Everywhere"
+        },
+        "ownCareKinds": [
+          {
+            "name": "  Root tonic ",
+            "countsAs": "Fertilised",
+            "onHistory": true,
+            "logKind": "Fertilised",
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Misted",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bottom water",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "logKind": "Watered",
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old mist",
+            "countsAs": null,
+            "onHistory": true,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "Refuse an own kind that counts as watering",
+      "input": {
+        "action": "create",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110"
+        ],
+        "source": null,
+        "draft": {
+          "kind": "Rotated",
+          "ownKindId": "abcdef00-1234-4567-89ab-000000000042",
+          "every": 1,
+          "unit": "Weeks",
+          "scope": "Everywhere"
+        },
+        "ownCareKinds": [
+          {
+            "name": "  Root tonic ",
+            "countsAs": "Fertilised",
+            "onHistory": true,
+            "logKind": "Fertilised",
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Misted",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bottom water",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "logKind": "Watered",
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old mist",
+            "countsAs": null,
+            "onHistory": true,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "Refuse every less than one",
+      "input": {
+        "action": "create",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110"
+        ],
+        "source": null,
+        "draft": {
+          "kind": "Fertilised",
+          "every": 0,
+          "unit": "Weeks",
+          "scope": "Everywhere"
+        },
+        "ownCareKinds": [
+          {
+            "name": "  Root tonic ",
+            "countsAs": "Fertilised",
+            "onHistory": true,
+            "logKind": "Fertilised",
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Misted",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bottom water",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "logKind": "Watered",
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old mist",
+            "countsAs": null,
+            "onHistory": true,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "Refuse only fromMonth set",
+      "input": {
+        "action": "create",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110"
+        ],
+        "source": null,
+        "draft": {
+          "kind": "Fertilised",
+          "every": 2,
+          "unit": "Weeks",
+          "fromMonth": 4,
+          "scope": "Everywhere"
+        },
+        "ownCareKinds": [
+          {
+            "name": "  Root tonic ",
+            "countsAs": "Fertilised",
+            "onHistory": true,
+            "logKind": "Fertilised",
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Misted",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bottom water",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "logKind": "Watered",
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old mist",
+            "countsAs": null,
+            "onHistory": true,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "Refuse only toMonth set",
+      "input": {
+        "action": "create",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110"
+        ],
+        "source": null,
+        "draft": {
+          "kind": "Fertilised",
+          "every": 2,
+          "unit": "Weeks",
+          "toMonth": 10,
+          "scope": "Everywhere"
+        },
+        "ownCareKinds": [
+          {
+            "name": "  Root tonic ",
+            "countsAs": "Fertilised",
+            "onHistory": true,
+            "logKind": "Fertilised",
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Misted",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bottom water",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "logKind": "Watered",
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old mist",
+            "countsAs": null,
+            "onHistory": true,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "Refuse month out of range",
+      "input": {
+        "action": "create",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110"
+        ],
+        "source": null,
+        "draft": {
+          "kind": "Fertilised",
+          "every": 2,
+          "unit": "Weeks",
+          "fromMonth": 1,
+          "toMonth": 13,
+          "scope": "Everywhere"
+        },
+        "ownCareKinds": [
+          {
+            "name": "  Root tonic ",
+            "countsAs": "Fertilised",
+            "onHistory": true,
+            "logKind": "Fertilised",
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Misted",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bottom water",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "logKind": "Watered",
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old mist",
+            "countsAs": null,
+            "onHistory": true,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "Refuse semi-hydro on a room scope",
+      "input": {
+        "action": "create",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110"
+        ],
+        "source": null,
+        "draft": {
+          "kind": "Flushed",
+          "every": 2,
+          "unit": "Weeks",
+          "scope": "Room",
+          "placeId": "abcdef00-1234-4567-89ab-000000000050",
+          "onlySemiHydro": true
+        },
+        "ownCareKinds": [
+          {
+            "name": "  Root tonic ",
+            "countsAs": "Fertilised",
+            "onHistory": true,
+            "logKind": "Fertilised",
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Misted",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bottom water",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "logKind": "Watered",
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old mist",
+            "countsAs": null,
+            "onHistory": true,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "Refuse room scope without a room",
+      "input": {
+        "action": "create",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110"
+        ],
+        "source": null,
+        "draft": {
+          "kind": "Fertilised",
+          "every": 2,
+          "unit": "Weeks",
+          "scope": "Room"
+        },
+        "ownCareKinds": [
+          {
+            "name": "  Root tonic ",
+            "countsAs": "Fertilised",
+            "onHistory": true,
+            "logKind": "Fertilised",
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Misted",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bottom water",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "logKind": "Watered",
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old mist",
+            "countsAs": null,
+            "onHistory": true,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "Refuse tag scope with blank tag",
+      "input": {
+        "action": "create",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110"
+        ],
+        "source": null,
+        "draft": {
+          "kind": "Fertilised",
+          "every": 2,
+          "unit": "Weeks",
+          "scope": "Tag",
+          "tag": "  \u0085  "
+        },
+        "ownCareKinds": [
+          {
+            "name": "  Root tonic ",
+            "countsAs": "Fertilised",
+            "onHistory": true,
+            "logKind": "Fertilised",
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Misted",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bottom water",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "logKind": "Watered",
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old mist",
+            "countsAs": null,
+            "onHistory": true,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "Refuse picked plants scope with no plants",
+      "input": {
+        "action": "create",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110"
+        ],
+        "source": null,
+        "draft": {
+          "kind": "Fertilised",
+          "every": 2,
+          "unit": "Weeks",
+          "scope": "PickedPlants",
+          "plantIds": []
+        },
+        "ownCareKinds": [
+          {
+            "name": "  Root tonic ",
+            "countsAs": "Fertilised",
+            "onHistory": true,
+            "logKind": "Fertilised",
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Misted",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bottom water",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "logKind": "Watered",
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old mist",
+            "countsAs": null,
+            "onHistory": true,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "Edit changes fields while keeping startsOn and unknown fields",
+      "input": {
+        "action": "edit",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "source": {
+          "kind": "Fertilised",
+          "ownKindId": null,
+          "feedId": "abcdef00-1234-4567-89ab-000000000020",
+          "every": 2,
+          "unit": "Weeks",
+          "fromMonth": 4,
+          "toMonth": 10,
+          "scope": "Everywhere",
+          "onlySemiHydro": false,
+          "placeId": null,
+          "tag": null,
+          "plantIds": [],
+          "startsOn": "2026-11-18",
+          "notes": "Old note",
+          "id": "abcdef00-1234-4567-89ab-000000000060",
+          "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "nested": [
+              3,
+              {
+                "note": "kept"
+              }
+            ]
+          }
+        },
+        "draft": {
+          "kind": "Pruned",
+          "feedId": "abcdef00-1234-4567-89ab-000000000020",
+          "every": 3,
+          "unit": "Months",
+          "scope": "Tag",
+          "tag": "  Tropical  ",
+          "notes": "  Spring cut "
+        },
+        "ownCareKinds": [
+          {
+            "name": "  Root tonic ",
+            "countsAs": "Fertilised",
+            "onHistory": true,
+            "logKind": "Fertilised",
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Misted",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bottom water",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "logKind": "Watered",
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old mist",
+            "countsAs": null,
+            "onHistory": true,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": true,
+        "writes": [
+          {
+            "kind": "careIntervals",
+            "record": {
+              "kind": "Pruned",
+              "ownKindId": null,
+              "feedId": null,
+              "every": 3,
+              "unit": "Months",
+              "fromMonth": null,
+              "toMonth": null,
+              "scope": "Tag",
+              "onlySemiHydro": false,
+              "placeId": null,
+              "tag": "Tropical",
+              "plantIds": [],
+              "startsOn": "2026-11-18",
+              "notes": "Spring cut",
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "nested": [
+                  3,
+                  {
+                    "note": "kept"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Edit advances a slightly ahead updatedAt by one tick and keeps its offset",
+      "input": {
+        "action": "edit",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "source": {
+          "kind": "Fertilised",
+          "ownKindId": null,
+          "feedId": null,
+          "every": 2,
+          "unit": "Weeks",
+          "fromMonth": null,
+          "toMonth": null,
+          "scope": "Everywhere",
+          "onlySemiHydro": false,
+          "placeId": null,
+          "tag": null,
+          "plantIds": [],
+          "startsOn": "2026-12-08",
+          "notes": null,
+          "id": "abcdef00-1234-4567-89ab-000000000060",
+          "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T09:16:12.1234567+02:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "nested": [
+              3,
+              {
+                "note": "kept"
+              }
+            ]
+          }
+        },
+        "draft": {
+          "kind": "Fertilised",
+          "every": 1,
+          "unit": "Weeks",
+          "scope": "Everywhere"
+        },
+        "ownCareKinds": [
+          {
+            "name": "  Root tonic ",
+            "countsAs": "Fertilised",
+            "onHistory": true,
+            "logKind": "Fertilised",
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Misted",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bottom water",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "logKind": "Watered",
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old mist",
+            "countsAs": null,
+            "onHistory": true,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": true,
+        "writes": [
+          {
+            "kind": "careIntervals",
+            "record": {
+              "kind": "Fertilised",
+              "ownKindId": null,
+              "feedId": null,
+              "every": 1,
+              "unit": "Weeks",
+              "fromMonth": null,
+              "toMonth": null,
+              "scope": "Everywhere",
+              "onlySemiHydro": false,
+              "placeId": null,
+              "tag": null,
+              "plantIds": [],
+              "startsOn": "2026-12-08",
+              "notes": null,
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T09:16:12.1234568+02:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "nested": [
+                  3,
+                  {
+                    "note": "kept"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Edit replaces an updatedAt far ahead of the clock",
+      "input": {
+        "action": "edit",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "source": {
+          "kind": "Fertilised",
+          "ownKindId": null,
+          "feedId": null,
+          "every": 2,
+          "unit": "Weeks",
+          "fromMonth": null,
+          "toMonth": null,
+          "scope": "Everywhere",
+          "onlySemiHydro": false,
+          "placeId": null,
+          "tag": null,
+          "plantIds": [],
+          "startsOn": "2026-12-08",
+          "notes": null,
+          "id": "abcdef00-1234-4567-89ab-000000000060",
+          "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:25:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "nested": [
+              3,
+              {
+                "note": "kept"
+              }
+            ]
+          }
+        },
+        "draft": {
+          "kind": "Fertilised",
+          "every": 1,
+          "unit": "Weeks",
+          "scope": "Everywhere"
+        },
+        "ownCareKinds": [
+          {
+            "name": "  Root tonic ",
+            "countsAs": "Fertilised",
+            "onHistory": true,
+            "logKind": "Fertilised",
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Misted",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bottom water",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "logKind": "Watered",
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old mist",
+            "countsAs": null,
+            "onHistory": true,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": true,
+        "writes": [
+          {
+            "kind": "careIntervals",
+            "record": {
+              "kind": "Fertilised",
+              "ownKindId": null,
+              "feedId": null,
+              "every": 1,
+              "unit": "Weeks",
+              "fromMonth": null,
+              "toMonth": null,
+              "scope": "Everywhere",
+              "onlySemiHydro": false,
+              "placeId": null,
+              "tag": null,
+              "plantIds": [],
+              "startsOn": "2026-12-08",
+              "notes": null,
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "nested": [
+                  3,
+                  {
+                    "note": "kept"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Edit stamps an unstamped legacy interval",
+      "input": {
+        "action": "edit",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "source": {
+          "kind": "Fertilised",
+          "ownKindId": null,
+          "feedId": null,
+          "every": 2,
+          "unit": "Weeks",
+          "fromMonth": null,
+          "toMonth": null,
+          "scope": "Everywhere",
+          "onlySemiHydro": false,
+          "placeId": null,
+          "tag": null,
+          "plantIds": [],
+          "startsOn": "2026-12-08",
+          "notes": null,
+          "id": "abcdef00-1234-4567-89ab-000000000060",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "nested": [
+              3,
+              {
+                "note": "kept"
+              }
+            ]
+          }
+        },
+        "draft": {
+          "kind": "Fertilised",
+          "every": 1,
+          "unit": "Weeks",
+          "scope": "Everywhere"
+        },
+        "ownCareKinds": [
+          {
+            "name": "  Root tonic ",
+            "countsAs": "Fertilised",
+            "onHistory": true,
+            "logKind": "Fertilised",
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Misted",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bottom water",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "logKind": "Watered",
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old mist",
+            "countsAs": null,
+            "onHistory": true,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": true,
+        "writes": [
+          {
+            "kind": "careIntervals",
+            "record": {
+              "kind": "Fertilised",
+              "ownKindId": null,
+              "feedId": null,
+              "every": 1,
+              "unit": "Weeks",
+              "fromMonth": null,
+              "toMonth": null,
+              "scope": "Everywhere",
+              "onlySemiHydro": false,
+              "placeId": null,
+              "tag": null,
+              "plantIds": [],
+              "startsOn": "2026-12-08",
+              "notes": null,
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "nested": [
+                  3,
+                  {
+                    "note": "kept"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Refuse editing a deleted interval",
+      "input": {
+        "action": "edit",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "source": {
+          "kind": "Fertilised",
+          "ownKindId": null,
+          "feedId": null,
+          "every": 2,
+          "unit": "Weeks",
+          "fromMonth": null,
+          "toMonth": null,
+          "scope": "Everywhere",
+          "onlySemiHydro": false,
+          "placeId": null,
+          "tag": null,
+          "plantIds": [],
+          "startsOn": "2026-12-08",
+          "notes": null,
+          "id": "abcdef00-1234-4567-89ab-000000000060",
+          "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+          "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+          "futureInfo": {
+            "nested": [
+              3,
+              {
+                "note": "kept"
+              }
+            ]
+          }
+        },
+        "draft": {
+          "kind": "Fertilised",
+          "every": 1,
+          "unit": "Weeks",
+          "scope": "Everywhere"
+        },
+        "ownCareKinds": [
+          {
+            "name": "  Root tonic ",
+            "countsAs": "Fertilised",
+            "onHistory": true,
+            "logKind": "Fertilised",
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Misted",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bottom water",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "logKind": "Watered",
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old mist",
+            "countsAs": null,
+            "onHistory": true,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "Refuse editing an interval whose own kind now counts as watering",
+      "input": {
+        "action": "edit",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "source": {
+          "kind": "Rotated",
+          "ownKindId": "abcdef00-1234-4567-89ab-000000000042",
+          "feedId": null,
+          "every": 1,
+          "unit": "Weeks",
+          "fromMonth": null,
+          "toMonth": null,
+          "scope": "Everywhere",
+          "onlySemiHydro": false,
+          "placeId": null,
+          "tag": null,
+          "plantIds": [],
+          "startsOn": "2026-12-08",
+          "notes": null,
+          "id": "abcdef00-1234-4567-89ab-000000000061",
+          "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "nested": [
+              3,
+              {
+                "note": "kept"
+              }
+            ]
+          }
+        },
+        "draft": {
+          "kind": "Fertilised",
+          "every": 1,
+          "unit": "Weeks",
+          "scope": "Everywhere"
+        },
+        "ownCareKinds": [
+          {
+            "name": "  Root tonic ",
+            "countsAs": "Fertilised",
+            "onHistory": true,
+            "logKind": "Fertilised",
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Misted",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bottom water",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "logKind": "Watered",
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old mist",
+            "countsAs": null,
+            "onHistory": true,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "Delete an interval soft-deletes and keeps unknown fields",
+      "input": {
+        "action": "delete",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "source": {
+          "kind": "Fertilised",
+          "ownKindId": null,
+          "feedId": "abcdef00-1234-4567-89ab-000000000020",
+          "every": 2,
+          "unit": "Weeks",
+          "fromMonth": 4,
+          "toMonth": 10,
+          "scope": "Everywhere",
+          "onlySemiHydro": false,
+          "placeId": null,
+          "tag": null,
+          "plantIds": [],
+          "startsOn": "2026-11-18",
+          "notes": "Old note",
+          "id": "abcdef00-1234-4567-89ab-000000000060",
+          "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "nested": [
+              3,
+              {
+                "note": "kept"
+              }
+            ]
+          }
+        },
+        "draft": null,
+        "ownCareKinds": [
+          {
+            "name": "  Root tonic ",
+            "countsAs": "Fertilised",
+            "onHistory": true,
+            "logKind": "Fertilised",
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Misted",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bottom water",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "logKind": "Watered",
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old mist",
+            "countsAs": null,
+            "onHistory": true,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": true,
+        "writes": [
+          {
+            "kind": "careIntervals",
+            "record": {
+              "kind": "Fertilised",
+              "ownKindId": null,
+              "feedId": "abcdef00-1234-4567-89ab-000000000020",
+              "every": 2,
+              "unit": "Weeks",
+              "fromMonth": 4,
+              "toMonth": 10,
+              "scope": "Everywhere",
+              "onlySemiHydro": false,
+              "placeId": null,
+              "tag": null,
+              "plantIds": [],
+              "startsOn": "2026-11-18",
+              "notes": "Old note",
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "futureInfo": {
+                "nested": [
+                  3,
+                  {
+                    "note": "kept"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Delete an interval turned off by a watering kind succeeds",
+      "input": {
+        "action": "delete",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "source": {
+          "kind": "Rotated",
+          "ownKindId": "abcdef00-1234-4567-89ab-000000000042",
+          "feedId": null,
+          "every": 1,
+          "unit": "Weeks",
+          "fromMonth": null,
+          "toMonth": null,
+          "scope": "Everywhere",
+          "onlySemiHydro": false,
+          "placeId": null,
+          "tag": null,
+          "plantIds": [],
+          "startsOn": "2026-12-08",
+          "notes": null,
+          "id": "abcdef00-1234-4567-89ab-000000000061",
+          "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "nested": [
+              3,
+              {
+                "note": "kept"
+              }
+            ]
+          }
+        },
+        "draft": null,
+        "ownCareKinds": [
+          {
+            "name": "  Root tonic ",
+            "countsAs": "Fertilised",
+            "onHistory": true,
+            "logKind": "Fertilised",
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Misted",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bottom water",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "logKind": "Watered",
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old mist",
+            "countsAs": null,
+            "onHistory": true,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": true,
+        "writes": [
+          {
+            "kind": "careIntervals",
+            "record": {
+              "kind": "Rotated",
+              "ownKindId": "abcdef00-1234-4567-89ab-000000000042",
+              "feedId": null,
+              "every": 1,
+              "unit": "Weeks",
+              "fromMonth": null,
+              "toMonth": null,
+              "scope": "Everywhere",
+              "onlySemiHydro": false,
+              "placeId": null,
+              "tag": null,
+              "plantIds": [],
+              "startsOn": "2026-12-08",
+              "notes": null,
+              "id": "abcdef00-1234-4567-89ab-000000000061",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "futureInfo": {
+                "nested": [
+                  3,
+                  {
+                    "note": "kept"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Delete an already deleted interval writes nothing",
+      "input": {
+        "action": "delete",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "source": {
+          "kind": "Fertilised",
+          "ownKindId": null,
+          "feedId": null,
+          "every": 2,
+          "unit": "Weeks",
+          "fromMonth": null,
+          "toMonth": null,
+          "scope": "Everywhere",
+          "onlySemiHydro": false,
+          "placeId": null,
+          "tag": null,
+          "plantIds": [],
+          "startsOn": "2026-12-08",
+          "notes": null,
+          "id": "abcdef00-1234-4567-89ab-000000000060",
+          "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+          "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+          "futureInfo": {
+            "nested": [
+              3,
+              {
+                "note": "kept"
+              }
+            ]
+          }
+        },
+        "draft": null,
+        "ownCareKinds": [
+          {
+            "name": "  Root tonic ",
+            "countsAs": "Fertilised",
+            "onHistory": true,
+            "logKind": "Fertilised",
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Misted",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bottom water",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "logKind": "Watered",
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old mist",
+            "countsAs": null,
+            "onHistory": true,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "A Helper cannot create a care interval",
+      "input": {
+        "action": "create",
+        "role": "Helper",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110"
+        ],
+        "source": null,
+        "draft": {
+          "kind": "Fertilised",
+          "every": 2,
+          "unit": "Weeks",
+          "scope": "Everywhere"
+        },
+        "ownCareKinds": [
+          {
+            "name": "  Root tonic ",
+            "countsAs": "Fertilised",
+            "onHistory": true,
+            "logKind": "Fertilised",
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Misted",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bottom water",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "logKind": "Watered",
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old mist",
+            "countsAs": null,
+            "onHistory": true,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "A Helper cannot edit a care interval",
+      "input": {
+        "action": "edit",
+        "role": "Helper",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "source": {
+          "kind": "Fertilised",
+          "ownKindId": null,
+          "feedId": "abcdef00-1234-4567-89ab-000000000020",
+          "every": 2,
+          "unit": "Weeks",
+          "fromMonth": 4,
+          "toMonth": 10,
+          "scope": "Everywhere",
+          "onlySemiHydro": false,
+          "placeId": null,
+          "tag": null,
+          "plantIds": [],
+          "startsOn": "2026-11-18",
+          "notes": "Old note",
+          "id": "abcdef00-1234-4567-89ab-000000000060",
+          "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "nested": [
+              3,
+              {
+                "note": "kept"
+              }
+            ]
+          }
+        },
+        "draft": {
+          "kind": "Fertilised",
+          "every": 1,
+          "unit": "Weeks",
+          "scope": "Everywhere"
+        },
+        "ownCareKinds": [
+          {
+            "name": "  Root tonic ",
+            "countsAs": "Fertilised",
+            "onHistory": true,
+            "logKind": "Fertilised",
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Misted",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bottom water",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "logKind": "Watered",
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old mist",
+            "countsAs": null,
+            "onHistory": true,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "A Helper cannot delete a care interval",
+      "input": {
+        "action": "delete",
+        "role": "Helper",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "source": {
+          "kind": "Fertilised",
+          "ownKindId": null,
+          "feedId": "abcdef00-1234-4567-89ab-000000000020",
+          "every": 2,
+          "unit": "Weeks",
+          "fromMonth": 4,
+          "toMonth": 10,
+          "scope": "Everywhere",
+          "onlySemiHydro": false,
+          "placeId": null,
+          "tag": null,
+          "plantIds": [],
+          "startsOn": "2026-11-18",
+          "notes": "Old note",
+          "id": "abcdef00-1234-4567-89ab-000000000060",
+          "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "nested": [
+              3,
+              {
+                "note": "kept"
+              }
+            ]
+          }
+        },
+        "draft": null,
+        "ownCareKinds": [
+          {
+            "name": "  Root tonic ",
+            "countsAs": "Fertilised",
+            "onHistory": true,
+            "logKind": "Fertilised",
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Misted",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bottom water",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "logKind": "Watered",
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old mist",
+            "countsAs": null,
+            "onHistory": true,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "A Viewer cannot create a care interval",
+      "input": {
+        "action": "create",
+        "role": "Viewer",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110"
+        ],
+        "source": null,
+        "draft": {
+          "kind": "Fertilised",
+          "every": 2,
+          "unit": "Weeks",
+          "scope": "Everywhere"
+        },
+        "ownCareKinds": [
+          {
+            "name": "  Root tonic ",
+            "countsAs": "Fertilised",
+            "onHistory": true,
+            "logKind": "Fertilised",
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Misted",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bottom water",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "logKind": "Watered",
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old mist",
+            "countsAs": null,
+            "onHistory": true,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "A Viewer cannot edit a care interval",
+      "input": {
+        "action": "edit",
+        "role": "Viewer",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "source": {
+          "kind": "Fertilised",
+          "ownKindId": null,
+          "feedId": "abcdef00-1234-4567-89ab-000000000020",
+          "every": 2,
+          "unit": "Weeks",
+          "fromMonth": 4,
+          "toMonth": 10,
+          "scope": "Everywhere",
+          "onlySemiHydro": false,
+          "placeId": null,
+          "tag": null,
+          "plantIds": [],
+          "startsOn": "2026-11-18",
+          "notes": "Old note",
+          "id": "abcdef00-1234-4567-89ab-000000000060",
+          "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "nested": [
+              3,
+              {
+                "note": "kept"
+              }
+            ]
+          }
+        },
+        "draft": {
+          "kind": "Fertilised",
+          "every": 1,
+          "unit": "Weeks",
+          "scope": "Everywhere"
+        },
+        "ownCareKinds": [
+          {
+            "name": "  Root tonic ",
+            "countsAs": "Fertilised",
+            "onHistory": true,
+            "logKind": "Fertilised",
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Misted",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bottom water",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "logKind": "Watered",
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old mist",
+            "countsAs": null,
+            "onHistory": true,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "A Viewer cannot delete a care interval",
+      "input": {
+        "action": "delete",
+        "role": "Viewer",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "source": {
+          "kind": "Fertilised",
+          "ownKindId": null,
+          "feedId": "abcdef00-1234-4567-89ab-000000000020",
+          "every": 2,
+          "unit": "Weeks",
+          "fromMonth": 4,
+          "toMonth": 10,
+          "scope": "Everywhere",
+          "onlySemiHydro": false,
+          "placeId": null,
+          "tag": null,
+          "plantIds": [],
+          "startsOn": "2026-11-18",
+          "notes": "Old note",
+          "id": "abcdef00-1234-4567-89ab-000000000060",
+          "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "nested": [
+              3,
+              {
+                "note": "kept"
+              }
+            ]
+          }
+        },
+        "draft": null,
+        "ownCareKinds": [
+          {
+            "name": "  Root tonic ",
+            "countsAs": "Fertilised",
+            "onHistory": true,
+            "logKind": "Fertilised",
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Misted",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bottom water",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "logKind": "Watered",
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old mist",
+            "countsAs": null,
+            "onHistory": true,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "accepted": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "Log a feeding group with a live feed deduplicates plants and renames products",
+      "input": {
+        "action": "log",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202"
+        ],
+        "group": {
+          "kind": "Fertilised",
+          "ownKindId": null,
+          "feedId": "abcdef00-1234-4567-89ab-000000000020"
+        },
+        "plantIds": [
+          "abcdef00-1234-4567-89ab-000000000001",
+          "abcdef00-1234-4567-89ab-000000000002",
+          "abcdef00-1234-4567-89ab-000000000001"
+        ],
+        "stored": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Fig"
+            }
+          ],
+          "feeds": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "name": "  Aroid feed ",
+              "createdAt": "2026-11-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-11-18T07:15:42.1234567+00:00",
+              "products": [
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000030",
+                  "name": "Old name",
+                  "amount": 2,
+                  "unit": "Millilitres",
+                  "per": 1,
+                  "perUnit": "Litres",
+                  "futureDose": {
+                    "a": 1
+                  }
+                },
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000031",
+                  "name": "Kept name",
+                  "amount": 1.5,
+                  "unit": "Grams",
+                  "per": 2,
+                  "perUnit": "Litres"
+                },
+                {
+                  "name": "Silica",
+                  "amount": 0.5
+                }
+              ]
+            }
+          ],
+          "products": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "name": " Hydro fertiliser ",
+              "createdAt": "2026-11-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-11-08T07:15:42.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "name": "Gone",
+              "createdAt": "2026-11-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-11-09T07:15:42.1234567+00:00",
+              "deletedAt": "2026-11-09T07:15:42.1234567+00:00"
+            }
+          ],
+          "ownCareKinds": [
+            {
+              "name": "  Root tonic ",
+              "countsAs": "Fertilised",
+              "onHistory": true,
+              "logKind": "Fertilised",
+              "id": "abcdef00-1234-4567-89ab-000000000040",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "name": "Misted",
+              "countsAs": null,
+              "onHistory": false,
+              "logKind": "Rotated",
+              "id": "abcdef00-1234-4567-89ab-000000000041",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "name": "Old mist",
+              "countsAs": null,
+              "onHistory": true,
+              "logKind": "Rotated",
+              "id": "abcdef00-1234-4567-89ab-000000000043",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "accepted": true,
+        "entryIds": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202"
+        ],
+        "writes": [
+          {
+            "kind": "careLogs",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-12-18",
+              "kind": "Fertilised",
+              "moisture": null,
+              "products": [
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000030",
+                  "name": "Hydro fertiliser",
+                  "amount": 2,
+                  "unit": "Millilitres",
+                  "per": 1,
+                  "perUnit": "Litres",
+                  "futureDose": {
+                    "a": 1
+                  }
+                },
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000031",
+                  "name": "Kept name",
+                  "amount": 1.5,
+                  "unit": "Grams",
+                  "per": 2,
+                  "perUnit": "Litres"
+                },
+                {
+                  "productId": null,
+                  "name": "Silica",
+                  "amount": 0.5,
+                  "unit": "Millilitres",
+                  "per": 1,
+                  "perUnit": "Litres"
+                }
+              ],
+              "feedId": "abcdef00-1234-4567-89ab-000000000020",
+              "feedName": "Aroid feed",
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "reservoirLevel": null,
+              "harvestAmount": null,
+              "harvestUnit": null,
+              "notes": null,
+              "outerPotEmptiedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "careLogs",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "occurredOn": "2026-12-18",
+              "kind": "Fertilised",
+              "moisture": null,
+              "products": [
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000030",
+                  "name": "Hydro fertiliser",
+                  "amount": 2,
+                  "unit": "Millilitres",
+                  "per": 1,
+                  "perUnit": "Litres",
+                  "futureDose": {
+                    "a": 1
+                  }
+                },
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000031",
+                  "name": "Kept name",
+                  "amount": 1.5,
+                  "unit": "Grams",
+                  "per": 2,
+                  "perUnit": "Litres"
+                },
+                {
+                  "productId": null,
+                  "name": "Silica",
+                  "amount": 0.5,
+                  "unit": "Millilitres",
+                  "per": 1,
+                  "perUnit": "Litres"
+                }
+              ],
+              "feedId": "abcdef00-1234-4567-89ab-000000000020",
+              "feedName": "Aroid feed",
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "reservoirLevel": null,
+              "harvestAmount": null,
+              "harvestUnit": null,
+              "notes": null,
+              "outerPotEmptiedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000202",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Log a feeding group whose feed was deleted saves without feed or doses",
+      "input": {
+        "action": "log",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000201"
+        ],
+        "group": {
+          "kind": "Fertilised",
+          "ownKindId": null,
+          "feedId": "abcdef00-1234-4567-89ab-000000000020"
+        },
+        "plantIds": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ],
+        "stored": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Fig"
+            }
+          ],
+          "feeds": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "name": "Gone",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "products": [
+                {
+                  "name": "A"
+                }
+              ]
+            }
+          ],
+          "products": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "name": " Hydro fertiliser ",
+              "createdAt": "2026-11-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-11-08T07:15:42.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "name": "Gone",
+              "createdAt": "2026-11-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-11-09T07:15:42.1234567+00:00",
+              "deletedAt": "2026-11-09T07:15:42.1234567+00:00"
+            }
+          ],
+          "ownCareKinds": [
+            {
+              "name": "  Root tonic ",
+              "countsAs": "Fertilised",
+              "onHistory": true,
+              "logKind": "Fertilised",
+              "id": "abcdef00-1234-4567-89ab-000000000040",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "name": "Misted",
+              "countsAs": null,
+              "onHistory": false,
+              "logKind": "Rotated",
+              "id": "abcdef00-1234-4567-89ab-000000000041",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "name": "Old mist",
+              "countsAs": null,
+              "onHistory": true,
+              "logKind": "Rotated",
+              "id": "abcdef00-1234-4567-89ab-000000000043",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "accepted": true,
+        "entryIds": [
+          "abcdef00-1234-4567-89ab-000000000201"
+        ],
+        "writes": [
+          {
+            "kind": "careLogs",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-12-18",
+              "kind": "Fertilised",
+              "moisture": null,
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "reservoirLevel": null,
+              "harvestAmount": null,
+              "harvestUnit": null,
+              "notes": null,
+              "outerPotEmptiedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Log a repotting group as editor adds care logs and history lines",
+      "input": {
+        "action": "log",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202",
+          "abcdef00-1234-4567-89ab-000000000203",
+          "abcdef00-1234-4567-89ab-000000000204"
+        ],
+        "group": {
+          "kind": "Repotted",
+          "ownKindId": null,
+          "feedId": null
+        },
+        "plantIds": [
+          "abcdef00-1234-4567-89ab-000000000001",
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "stored": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Fig"
+            }
+          ],
+          "feeds": [],
+          "products": [],
+          "ownCareKinds": [
+            {
+              "name": "  Root tonic ",
+              "countsAs": "Fertilised",
+              "onHistory": true,
+              "logKind": "Fertilised",
+              "id": "abcdef00-1234-4567-89ab-000000000040",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "name": "Misted",
+              "countsAs": null,
+              "onHistory": false,
+              "logKind": "Rotated",
+              "id": "abcdef00-1234-4567-89ab-000000000041",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "name": "Old mist",
+              "countsAs": null,
+              "onHistory": true,
+              "logKind": "Rotated",
+              "id": "abcdef00-1234-4567-89ab-000000000043",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "accepted": true,
+        "entryIds": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000203"
+        ],
+        "writes": [
+          {
+            "kind": "careLogs",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-12-18",
+              "kind": "Repotted",
+              "moisture": null,
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "reservoirLevel": null,
+              "harvestAmount": null,
+              "harvestUnit": null,
+              "notes": null,
+              "outerPotEmptiedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-18T08:15:42.1234567+01:00",
+              "kind": "Change",
+              "text": "Repotted",
+              "lines": [
+                {
+                  "key": "Care",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "CareKind.Repotted",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    },
+                    {
+                      "text": null,
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    },
+                    {
+                      "text": null,
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    },
+                    {
+                      "text": null,
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    },
+                    {
+                      "text": null,
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    },
+                    {
+                      "text": null,
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    },
+                    {
+                      "text": null,
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    },
+                    {
+                      "text": null,
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": null,
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000202",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "careLogs",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "occurredOn": "2026-12-18",
+              "kind": "Repotted",
+              "moisture": null,
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "reservoirLevel": null,
+              "harvestAmount": null,
+              "harvestUnit": null,
+              "notes": null,
+              "outerPotEmptiedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000203",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+              "occurredAt": "2026-12-18T08:15:42.1234567+01:00",
+              "kind": "Change",
+              "text": "Repotted",
+              "lines": [
+                {
+                  "key": "Care",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "CareKind.Repotted",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    },
+                    {
+                      "text": null,
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    },
+                    {
+                      "text": null,
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    },
+                    {
+                      "text": null,
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    },
+                    {
+                      "text": null,
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    },
+                    {
+                      "text": null,
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    },
+                    {
+                      "text": null,
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    },
+                    {
+                      "text": null,
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": null,
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000204",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Log a flush group as helper writes care logs without history",
+      "input": {
+        "action": "log",
+        "role": "Helper",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202"
+        ],
+        "group": {
+          "kind": "Flushed",
+          "ownKindId": null,
+          "feedId": null
+        },
+        "plantIds": [
+          "abcdef00-1234-4567-89ab-000000000001",
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "stored": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Fig"
+            }
+          ],
+          "feeds": [],
+          "products": [],
+          "ownCareKinds": [
+            {
+              "name": "  Root tonic ",
+              "countsAs": "Fertilised",
+              "onHistory": true,
+              "logKind": "Fertilised",
+              "id": "abcdef00-1234-4567-89ab-000000000040",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "name": "Misted",
+              "countsAs": null,
+              "onHistory": false,
+              "logKind": "Rotated",
+              "id": "abcdef00-1234-4567-89ab-000000000041",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "name": "Old mist",
+              "countsAs": null,
+              "onHistory": true,
+              "logKind": "Rotated",
+              "id": "abcdef00-1234-4567-89ab-000000000043",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "accepted": true,
+        "entryIds": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202"
+        ],
+        "writes": [
+          {
+            "kind": "careLogs",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-12-18",
+              "kind": "Flushed",
+              "moisture": null,
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "reservoirLevel": null,
+              "harvestAmount": null,
+              "harvestUnit": null,
+              "notes": null,
+              "outerPotEmptiedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "careLogs",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "occurredOn": "2026-12-18",
+              "kind": "Flushed",
+              "moisture": null,
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "reservoirLevel": null,
+              "harvestAmount": null,
+              "harvestUnit": null,
+              "notes": null,
+              "outerPotEmptiedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000202",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Log an own feed group with history writes care logs and English history lines",
+      "input": {
+        "action": "log",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202"
+        ],
+        "group": {
+          "kind": "Fertilised",
+          "ownKindId": "abcdef00-1234-4567-89ab-000000000040",
+          "feedId": "abcdef00-1234-4567-89ab-000000000020"
+        },
+        "plantIds": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ],
+        "stored": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Fig"
+            }
+          ],
+          "feeds": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "name": "  Aroid feed ",
+              "createdAt": "2026-11-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-11-18T07:15:42.1234567+00:00",
+              "products": [
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000030",
+                  "name": "Old name",
+                  "amount": 2,
+                  "unit": "Millilitres",
+                  "per": 1,
+                  "perUnit": "Litres",
+                  "futureDose": {
+                    "a": 1
+                  }
+                },
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000031",
+                  "name": "Kept name",
+                  "amount": 1.5,
+                  "unit": "Grams",
+                  "per": 2,
+                  "perUnit": "Litres"
+                },
+                {
+                  "name": "Silica",
+                  "amount": 0.5
+                }
+              ]
+            }
+          ],
+          "products": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "name": " Hydro fertiliser ",
+              "createdAt": "2026-11-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-11-08T07:15:42.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "name": "Gone",
+              "createdAt": "2026-11-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-11-09T07:15:42.1234567+00:00",
+              "deletedAt": "2026-11-09T07:15:42.1234567+00:00"
+            }
+          ],
+          "ownCareKinds": [
+            {
+              "name": "  Root tonic ",
+              "countsAs": "Fertilised",
+              "onHistory": true,
+              "logKind": "Fertilised",
+              "id": "abcdef00-1234-4567-89ab-000000000040",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "name": "Misted",
+              "countsAs": null,
+              "onHistory": false,
+              "logKind": "Rotated",
+              "id": "abcdef00-1234-4567-89ab-000000000041",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "name": "Old mist",
+              "countsAs": null,
+              "onHistory": true,
+              "logKind": "Rotated",
+              "id": "abcdef00-1234-4567-89ab-000000000043",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "accepted": true,
+        "entryIds": [
+          "abcdef00-1234-4567-89ab-000000000201"
+        ],
+        "writes": [
+          {
+            "kind": "careLogs",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-12-18",
+              "kind": "Fertilised",
+              "moisture": null,
+              "products": [
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000030",
+                  "name": "Hydro fertiliser",
+                  "amount": 2,
+                  "unit": "Millilitres",
+                  "per": 1,
+                  "perUnit": "Litres",
+                  "futureDose": {
+                    "a": 1
+                  }
+                },
+                {
+                  "productId": "abcdef00-1234-4567-89ab-000000000031",
+                  "name": "Kept name",
+                  "amount": 1.5,
+                  "unit": "Grams",
+                  "per": 2,
+                  "perUnit": "Litres"
+                },
+                {
+                  "productId": null,
+                  "name": "Silica",
+                  "amount": 0.5,
+                  "unit": "Millilitres",
+                  "per": 1,
+                  "perUnit": "Litres"
+                }
+              ],
+              "feedId": "abcdef00-1234-4567-89ab-000000000020",
+              "feedName": "Aroid feed",
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "ownKindId": "abcdef00-1234-4567-89ab-000000000040",
+              "ownKindName": "Root tonic",
+              "reservoirLevel": null,
+              "harvestAmount": null,
+              "harvestUnit": null,
+              "notes": null,
+              "outerPotEmptiedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-18T08:15:42.1234567+01:00",
+              "kind": "Change",
+              "text": "Root tonic with Aroid feed: Hydro fertiliser, 2 ml/L + Kept name, 1.5 g per 2 L + Silica, 0.5 ml/L",
+              "lines": [
+                {
+                  "key": "Care",
+                  "args": [
+                    {
+                      "text": "Root tonic",
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    },
+                    {
+                      "text": null,
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    },
+                    {
+                      "text": "Aroid feed",
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    },
+                    {
+                      "text": null,
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    },
+                    {
+                      "text": "Hydro fertiliser, 2 ml/L + Kept name, 1.5 g per 2 L + Silica, 0.5 ml/L",
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    },
+                    {
+                      "text": null,
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    },
+                    {
+                      "text": null,
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    },
+                    {
+                      "text": null,
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": null,
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000202",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Log an own kind group whose own kind was deleted is refused",
+      "input": {
+        "action": "log",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "group": {
+          "kind": "Rotated",
+          "ownKindId": "abcdef00-1234-4567-89ab-000000000043",
+          "feedId": null
+        },
+        "plantIds": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ],
+        "stored": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Fig"
+            }
+          ],
+          "feeds": [],
+          "products": [],
+          "ownCareKinds": [
+            {
+              "name": "  Root tonic ",
+              "countsAs": "Fertilised",
+              "onHistory": true,
+              "logKind": "Fertilised",
+              "id": "abcdef00-1234-4567-89ab-000000000040",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "name": "Misted",
+              "countsAs": null,
+              "onHistory": false,
+              "logKind": "Rotated",
+              "id": "abcdef00-1234-4567-89ab-000000000041",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "name": "Old mist",
+              "countsAs": null,
+              "onHistory": true,
+              "logKind": "Rotated",
+              "id": "abcdef00-1234-4567-89ab-000000000043",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "entryIds": [],
+        "writes": []
+      }
+    },
+    {
+      "name": "Log with no plants writes nothing",
+      "input": {
+        "action": "log",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "group": {
+          "kind": "Fertilised",
+          "ownKindId": null,
+          "feedId": null
+        },
+        "plantIds": [],
+        "stored": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Fig"
+            }
+          ],
+          "feeds": [],
+          "products": [],
+          "ownCareKinds": [
+            {
+              "name": "  Root tonic ",
+              "countsAs": "Fertilised",
+              "onHistory": true,
+              "logKind": "Fertilised",
+              "id": "abcdef00-1234-4567-89ab-000000000040",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "name": "Misted",
+              "countsAs": null,
+              "onHistory": false,
+              "logKind": "Rotated",
+              "id": "abcdef00-1234-4567-89ab-000000000041",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "name": "Old mist",
+              "countsAs": null,
+              "onHistory": true,
+              "logKind": "Rotated",
+              "id": "abcdef00-1234-4567-89ab-000000000043",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "accepted": true,
+        "entryIds": [],
+        "writes": []
+      }
+    },
+    {
+      "name": "A viewer cannot log a care interval group",
+      "input": {
+        "action": "log",
+        "role": "Viewer",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "group": {
+          "kind": "Fertilised",
+          "ownKindId": null,
+          "feedId": null
+        },
+        "plantIds": [
+          "abcdef00-1234-4567-89ab-000000000001"
+        ],
+        "stored": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Fig"
+            }
+          ],
+          "feeds": [],
+          "products": [],
+          "ownCareKinds": [
+            {
+              "name": "  Root tonic ",
+              "countsAs": "Fertilised",
+              "onHistory": true,
+              "logKind": "Fertilised",
+              "id": "abcdef00-1234-4567-89ab-000000000040",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "name": "Misted",
+              "countsAs": null,
+              "onHistory": false,
+              "logKind": "Rotated",
+              "id": "abcdef00-1234-4567-89ab-000000000041",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "name": "Old mist",
+              "countsAs": null,
+              "onHistory": true,
+              "logKind": "Rotated",
+              "id": "abcdef00-1234-4567-89ab-000000000043",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "entryIds": [],
+        "writes": []
+      }
+    },
+    {
+      "name": "A viewer cannot log even an empty selection",
+      "input": {
+        "action": "log",
+        "role": "Viewer",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "group": {
+          "kind": "Fertilised",
+          "ownKindId": null,
+          "feedId": null
+        },
+        "plantIds": [],
+        "stored": {
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "nickname": "Fern"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "nickname": "Fig"
+            }
+          ],
+          "feeds": [],
+          "products": [],
+          "ownCareKinds": [
+            {
+              "name": "  Root tonic ",
+              "countsAs": "Fertilised",
+              "onHistory": true,
+              "logKind": "Fertilised",
+              "id": "abcdef00-1234-4567-89ab-000000000040",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "name": "Misted",
+              "countsAs": null,
+              "onHistory": false,
+              "logKind": "Rotated",
+              "id": "abcdef00-1234-4567-89ab-000000000041",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "name": "Old mist",
+              "countsAs": null,
+              "onHistory": true,
+              "logKind": "Rotated",
+              "id": "abcdef00-1234-4567-89ab-000000000043",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "entryIds": [],
+        "writes": []
+      }
+    },
+    {
+      "name": "Undo deletes multiple logged entries and keeps unknown fields",
+      "input": {
+        "action": "undo",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "entryIds": [
+          "abcdef00-1234-4567-89ab-000000000081",
+          "abcdef00-1234-4567-89ab-000000000082",
+          "abcdef00-1234-4567-89ab-000000000081"
+        ],
+        "stored": {
+          "careLogs": [
+            {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-12-18",
+              "kind": "Fertilised",
+              "moisture": null,
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "reservoirLevel": null,
+              "harvestAmount": null,
+              "harvestUnit": null,
+              "notes": null,
+              "outerPotEmptiedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000081",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "nested": [
+                  3,
+                  {
+                    "note": "kept"
+                  }
+                ]
+              }
+            },
+            {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-12-18",
+              "kind": "Fertilised",
+              "moisture": null,
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "reservoirLevel": null,
+              "harvestAmount": null,
+              "harvestUnit": null,
+              "notes": null,
+              "outerPotEmptiedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000082",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "nested": [
+                  3,
+                  {
+                    "note": "kept"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected": {
+        "accepted": true,
+        "writes": [
+          {
+            "kind": "careLogs",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-12-18",
+              "kind": "Fertilised",
+              "moisture": null,
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "reservoirLevel": null,
+              "harvestAmount": null,
+              "harvestUnit": null,
+              "notes": null,
+              "outerPotEmptiedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000081",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "futureInfo": {
+                "nested": [
+                  3,
+                  {
+                    "note": "kept"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "kind": "careLogs",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-12-18",
+              "kind": "Fertilised",
+              "moisture": null,
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "reservoirLevel": null,
+              "harvestAmount": null,
+              "harvestUnit": null,
+              "notes": null,
+              "outerPotEmptiedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000082",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "futureInfo": {
+                "nested": [
+                  3,
+                  {
+                    "note": "kept"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Undo skips missing and already deleted entries",
+      "input": {
+        "action": "undo",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "entryIds": [
+          "abcdef00-1234-4567-89ab-000000000081",
+          "abcdef00-1234-4567-89ab-000000000082",
+          "abcdef00-1234-4567-89ab-000000000099"
+        ],
+        "stored": {
+          "careLogs": [
+            {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-12-18",
+              "kind": "Fertilised",
+              "moisture": null,
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "reservoirLevel": null,
+              "harvestAmount": null,
+              "harvestUnit": null,
+              "notes": null,
+              "outerPotEmptiedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000081",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "nested": [
+                  3,
+                  {
+                    "note": "kept"
+                  }
+                ]
+              }
+            },
+            {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-12-18",
+              "kind": "Fertilised",
+              "moisture": null,
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "reservoirLevel": null,
+              "harvestAmount": null,
+              "harvestUnit": null,
+              "notes": null,
+              "outerPotEmptiedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000082",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureInfo": {
+                "nested": [
+                  3,
+                  {
+                    "note": "kept"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected": {
+        "accepted": true,
+        "writes": [
+          {
+            "kind": "careLogs",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-12-18",
+              "kind": "Fertilised",
+              "moisture": null,
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "reservoirLevel": null,
+              "harvestAmount": null,
+              "harvestUnit": null,
+              "notes": null,
+              "outerPotEmptiedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000081",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "futureInfo": {
+                "nested": [
+                  3,
+                  {
+                    "note": "kept"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A helper can undo their own logged entries",
+      "input": {
+        "action": "undo",
+        "role": "Helper",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "entryIds": [
+          "abcdef00-1234-4567-89ab-000000000081"
+        ],
+        "stored": {
+          "careLogs": [
+            {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-12-18",
+              "kind": "Fertilised",
+              "moisture": null,
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "reservoirLevel": null,
+              "harvestAmount": null,
+              "harvestUnit": null,
+              "notes": null,
+              "outerPotEmptiedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000081",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "nested": [
+                  3,
+                  {
+                    "note": "kept"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected": {
+        "accepted": true,
+        "writes": [
+          {
+            "kind": "careLogs",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-12-18",
+              "kind": "Fertilised",
+              "moisture": null,
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "reservoirLevel": null,
+              "harvestAmount": null,
+              "harvestUnit": null,
+              "notes": null,
+              "outerPotEmptiedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000081",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "futureInfo": {
+                "nested": [
+                  3,
+                  {
+                    "note": "kept"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A helper cannot undo another person's logged entry",
+      "input": {
+        "action": "undo",
+        "role": "Helper",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "entryIds": [
+          "abcdef00-1234-4567-89ab-000000000081"
+        ],
+        "stored": {
+          "careLogs": [
+            {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000009",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-12-18",
+              "kind": "Fertilised",
+              "moisture": null,
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "reservoirLevel": null,
+              "harvestAmount": null,
+              "harvestUnit": null,
+              "notes": null,
+              "outerPotEmptiedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000081",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "nested": [
+                  3,
+                  {
+                    "note": "kept"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "A viewer cannot undo logged entries",
+      "input": {
+        "action": "undo",
+        "role": "Viewer",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "entryIds": [
+          "abcdef00-1234-4567-89ab-000000000081"
+        ],
+        "stored": {
+          "careLogs": [
+            {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "plantId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredOn": "2026-12-18",
+              "kind": "Fertilised",
+              "moisture": null,
+              "products": [],
+              "feedId": null,
+              "feedName": null,
+              "waterLitres": null,
+              "ec": null,
+              "ph": null,
+              "ownKindId": null,
+              "ownKindName": null,
+              "reservoirLevel": null,
+              "harvestAmount": null,
+              "harvestUnit": null,
+              "notes": null,
+              "outerPotEmptiedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000081",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "nested": [
+                  3,
+                  {
+                    "note": "kept"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "First due skips dormant plants for a feeding and returns a range",
+      "input": {
+        "action": "firstDue",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "interval": {
+          "kind": "Fertilised",
+          "ownKindId": null,
+          "feedId": null,
+          "every": 2,
+          "unit": "Weeks",
+          "fromMonth": null,
+          "toMonth": null,
+          "scope": "Everywhere",
+          "onlySemiHydro": false,
+          "placeId": null,
+          "tag": null,
+          "plantIds": [],
+          "startsOn": "2026-12-13",
+          "notes": null,
+          "id": "abcdef00-1234-4567-89ab-000000000071",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        },
+        "plants": [
+          {
+            "nickname": "Fern",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": null,
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-11-28T07:15:42.1234567+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "nickname": "Bulb",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": null,
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": "2026-12-13",
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-11-28T07:15:42.1234567+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          },
+          {
+            "nickname": "Aloe",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": null,
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "createdAt": "2026-12-16T07:15:42.1234567+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "careLogs": [
+          {
+            "createdBy": null,
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredOn": "2026-12-08",
+            "kind": "Fertilised",
+            "moisture": null,
+            "products": [],
+            "feedId": null,
+            "feedName": null,
+            "waterLitres": null,
+            "ec": null,
+            "ph": null,
+            "ownKindId": null,
+            "ownKindName": null,
+            "reservoirLevel": null,
+            "harvestAmount": null,
+            "harvestUnit": null,
+            "notes": null,
+            "outerPotEmptiedAt": null,
+            "id": "abcdef00-1234-4567-89ab-000000000090",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": {
+        "earliest": "2026-12-22",
+        "latest": "2026-12-30"
+      }
+    },
+    {
+      "name": "First due includes dormant plants for a non-feeding interval",
+      "input": {
+        "action": "firstDue",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "interval": {
+          "kind": "Rotated",
+          "ownKindId": null,
+          "feedId": null,
+          "every": 1,
+          "unit": "Weeks",
+          "fromMonth": null,
+          "toMonth": null,
+          "scope": "Everywhere",
+          "onlySemiHydro": false,
+          "placeId": null,
+          "tag": null,
+          "plantIds": [],
+          "startsOn": "2026-12-18",
+          "notes": null,
+          "id": "abcdef00-1234-4567-89ab-000000000072",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        },
+        "plants": [
+          {
+            "nickname": "Bulb",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": null,
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": "2026-12-13",
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-11-28T07:15:42.1234567+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "careLogs": []
+      },
+      "expected": {
+        "earliest": "2026-12-25",
+        "latest": "2026-12-25"
+      }
+    },
+    {
+      "name": "First due moves into the seasonal window",
+      "input": {
+        "action": "firstDue",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "interval": {
+          "kind": "Pruned",
+          "ownKindId": null,
+          "feedId": null,
+          "every": 1,
+          "unit": "Months",
+          "fromMonth": 4,
+          "toMonth": 10,
+          "scope": "Everywhere",
+          "onlySemiHydro": false,
+          "placeId": null,
+          "tag": null,
+          "plantIds": [],
+          "startsOn": "2026-12-18",
+          "notes": null,
+          "id": "abcdef00-1234-4567-89ab-000000000073",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        },
+        "plants": [
+          {
+            "nickname": "Fern",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": null,
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-11-28T07:15:42.1234567+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "careLogs": []
+      },
+      "expected": {
+        "earliest": "2027-04-01",
+        "latest": "2027-04-01"
+      }
+    },
+    {
+      "name": "First due is null when only dormant plants are covered by a feeding",
+      "input": {
+        "action": "firstDue",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "interval": {
+          "kind": "Fertilised",
+          "ownKindId": null,
+          "feedId": null,
+          "every": 2,
+          "unit": "Weeks",
+          "fromMonth": null,
+          "toMonth": null,
+          "scope": "Everywhere",
+          "onlySemiHydro": false,
+          "placeId": null,
+          "tag": null,
+          "plantIds": [],
+          "startsOn": "2026-12-18",
+          "notes": null,
+          "id": "abcdef00-1234-4567-89ab-000000000074",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        },
+        "plants": [
+          {
+            "nickname": "Bulb",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": null,
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": "2026-12-13",
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-11-28T07:15:42.1234567+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "careLogs": []
+      },
+      "expected": null
+    }
+  ]
+}

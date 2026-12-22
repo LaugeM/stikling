@@ -1,7 +1,9 @@
 package app.stikling.today
 
 import androidx.compose.runtime.Immutable
+import app.stikling.core.care.CareKind
 import app.stikling.round.RoundRequest
+import kotlinx.datetime.LocalDate
 
 /**
  * What the Today tab shows, with every text already worked out. It is built once per load off
@@ -88,9 +90,29 @@ data class SectionUi(
     val action: SectionAction? = null,
 )
 
+/** One plant due inside a care interval group on Today. */
+@Immutable
+data class CareItemUi(
+    val intervalId: String,
+    val plantId: String,
+    val plantName: String,
+    val last: LocalDate?,
+    val row: RowUi,
+)
+
 /** Each kind of care has its own preview, both now and under Coming up. */
 @Immutable
-data class CareGroupUi(val key: String, val rows: List<RowUi>) {
+data class CareGroupUi(
+    val key: String,
+    val rows: List<RowUi>,
+    val label: String = "",
+    val every: String = "",
+    val kind: CareKind = CareKind.Fertilised,
+    val ownKindId: String? = null,
+    val feedId: String? = null,
+    val items: List<CareItemUi> = emptyList(),
+    val coming: Boolean = false,
+) {
     fun shown(expanded: Boolean) = if (expanded) rows else rows.take(PREVIEW)
     val hasMore get() = rows.size > PREVIEW
 

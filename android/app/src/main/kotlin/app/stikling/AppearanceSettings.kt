@@ -29,6 +29,7 @@ import app.stikling.account.SignIn
 internal fun MorePage(
     account: AccountSession, signIn: SignIn, sync: SyncStatus, refresh: () -> Unit,
     onOpenRooms: () -> Unit, onOpenSettings: () -> Unit, onHelp: (MoreHelp) -> Unit,
+    onOpenCareIntervals: () -> Unit = {},
 ) {
     SettingsPage {
         SettingsTitle(R.string.more)
@@ -36,6 +37,9 @@ internal fun MorePage(
         if (sync.signedIn) SyncSection(sync, refresh)
         ListItem(modifier = Modifier.clickable(role = Role.Button, onClick = onOpenRooms)) {
             Text(stringResource(R.string.rooms_title))
+        }
+        ListItem(modifier = Modifier.clickable(role = Role.Button, onClick = onOpenCareIntervals)) {
+            Text(stringResource(R.string.ci_title))
         }
         ListItem(modifier = Modifier.clickable(role = Role.Button, onClick = onOpenSettings)) {
             Text(stringResource(R.string.settings))

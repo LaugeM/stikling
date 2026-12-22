@@ -3,6 +3,7 @@ package app.stikling.today
 import android.content.res.Resources
 import app.stikling.ActiveRecords
 import app.stikling.R
+import app.stikling.careintervals.CareIntervalTexts
 import app.stikling.core.care.AwayKind
 import app.stikling.core.care.AwaySpan
 import app.stikling.core.care.AwayTime
@@ -458,9 +459,20 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
         val lead = sections.careNextRound?.let { nextRound(it, R.plurals.today_next_round_plants, day) }
         if (sections.careNow.isEmpty() && sections.careComing.isEmpty() && lead == null) return null
         fun groups(intervals: List<IntervalGroup>, coming: Boolean) = intervals.map { group ->
+            val items = group.items.map { item ->
+                val row = careRow(group, item, day, coming)
+                CareItemUi(item.interval.id, item.plant.id, row.name, item.last, row)
+            }
             CareGroupUi(
                 key = "${group.kind}:${group.ownKindId}:${group.feedId}",
-                rows = group.items.map { careRow(group, it, day, coming) },
+                rows = items.map { it.row },
+                label = group.label,
+                every = CareIntervalTexts.everyText(resources, group.interval.every, group.interval.unit),
+                kind = group.kind,
+                ownKindId = group.ownKindId,
+                feedId = group.feedId,
+                items = items,
+                coming = coming,
             )
         }
         return SectionUi(

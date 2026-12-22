@@ -1,0 +1,126 @@
+<resources>
+    <!-- Care intervals: list, form and Today logging. Wording matches the web app's .resx files. -->
+    <string name="ci_title">Care intervals</string>
+    <string name="ci_hint">Care that comes back on Today. Watering isn\'t here: the watering reminder learns that from each plant.</string>
+    <string name="ci_empty_title">No intervals yet.</string>
+    <string name="ci_empty_text">An interval is care that comes back by itself, like fertilise every 2 weeks from April to October, or repot every 2 years. Today lists what is due, and one tap logs it. Watering stays with the watering reminder.</string>
+    <string name="ci_add">Add an interval</string>
+    <string name="ci_edit_title">Edit interval</string>
+    <string name="ci_not_found">That interval doesn\'t exist.</string>
+    <string name="ci_removed_kind">Removed kind of care</string>
+    <string name="ci_off_counts_as_watering">Off: %1$s now counts as a watering</string>
+    <string name="ci_off_edit">Off: %1$s now counts as a watering. Watering stays with the watering reminder, so this interval does nothing. You can delete it.</string>
+    <string name="ci_covers_all">All plants (%1$d)</string>
+    <string name="ci_covers_semi_hydro">Plants in LECA or PON (%1$d)</string>
+    <string name="ci_covers_a_room">A room</string>
+    <string name="ci_covers_room">%1$s (%2$d)</string>
+    <string name="ci_covers_tag">%1$s tag (%2$s)</string>
+    <plurals name="ci_plants">
+        <item quantity="one">%1$d plant</item>
+        <item quantity="other">%1$d plants</item>
+    </plurals>
+    <plurals name="ci_every_days">
+        <item quantity="one">every day</item>
+        <item quantity="other">every %1$d days</item>
+    </plurals>
+    <plurals name="ci_every_weeks">
+        <item quantity="one">every week</item>
+        <item quantity="other">every %1$d weeks</item>
+    </plurals>
+    <plurals name="ci_every_months">
+        <item quantity="one">every month</item>
+        <item quantity="other">every %1$d months</item>
+    </plurals>
+    <plurals name="ci_every_years">
+        <item quantity="one">every year</item>
+        <item quantity="other">every %1$d years</item>
+    </plurals>
+    <string name="ci_months_from_to">%1$s to %2$s</string>
+    <string name="ci_months_over_new_year">%1$s to %2$s, over the new year</string>
+
+    <string name="ci_what">What</string>
+    <string name="ci_what_comes_back">What comes back</string>
+    <string name="ci_kind_fertilised">Fertilised</string>
+    <string name="ci_kind_flushed">Flushed</string>
+    <string name="ci_kind_repotted">Repotted</string>
+    <string name="ci_kind_pruned">Pruned</string>
+    <string name="ci_kind_rotated">Rotated</string>
+    <string name="ci_kind_leaves_cleaned">Leaves cleaned</string>
+    <string name="ci_kind_harvested">Harvested</string>
+    <string name="ci_no_watering">Watering isn\'t here. The watering reminder learns that from each plant.</string>
+    <string name="ci_feed">Feed</string>
+    <string name="ci_any_feed">Any feed</string>
+
+    <string name="ci_how_often">How often</string>
+    <string name="ci_every">Every</string>
+    <string name="ci_unit">Unit</string>
+    <string name="ci_unit_days">Days</string>
+    <string name="ci_unit_weeks">Weeks</string>
+    <string name="ci_unit_months">Months</string>
+    <string name="ci_unit_years">Years</string>
+
+    <string name="ci_when_in_year">When in the year</string>
+    <string name="ci_part_of_year">Only part of the year</string>
+    <string name="ci_from">From</string>
+    <string name="ci_to">To</string>
+    <string name="ci_all_year">It comes back all year.</string>
+
+    <string name="ci_covers">Covers</string>
+    <string name="ci_what_it_covers">What it covers</string>
+    <string name="ci_scope_pick">Pick plants</string>
+    <string name="ci_scope_room">A room</string>
+    <string name="ci_scope_tag">A tag</string>
+    <string name="ci_scope_semi_hydro">Plants in LECA or PON</string>
+    <string name="ci_scope_all">All plants</string>
+    <string name="ci_room">Room</string>
+    <string name="ci_room_no_room">No room</string>
+    <string name="ci_room_new">+ New room</string>
+    <string name="ci_room_new_label">New room</string>
+    <string name="ci_room_placeholder">e.g. Living room</string>
+    <string name="ci_spot_anywhere">Anywhere in %1$s</string>
+    <string name="ci_spot_new">+ New spot</string>
+    <string name="ci_spot_new_label">New spot</string>
+    <string name="ci_spot_placeholder">e.g. On top of the PC</string>
+    <string name="ci_spot_hint">A spot is a place inside a room, like a windowsill or the top of a desk.</string>
+    <string name="ci_no_tags">No plant has a tag yet. Add tags on a plant\'s page.</string>
+    <string name="ci_no_plants">No plants in the collection yet.</string>
+    <string name="ci_every_plant">Every plant in the collection, including ones added later.</string>
+    <string name="ci_semi_hydro_hint">Every plant in LECA or PON, including ones moved there later.</string>
+    <string name="ci_covers_now">%1$s now</string>
+
+    <string name="ci_notes">Notes</string>
+    <string name="ci_first_due">First due %1$s</string>
+    <string name="ci_first_due_same_month">First due between %1$d and %2$s</string>
+    <string name="ci_first_due_range">First due between %1$s and %2$s</string>
+    <string name="ci_day_month_long">d MMMM</string>
+    <string name="ci_day_month_year_long">d MMMM yyyy</string>
+
+    <string name="ci_add_button">Add interval</string>
+    <string name="ci_save">Save</string>
+    <string name="ci_delete">Delete</string>
+    <string name="ci_delete_confirm">Delete this interval? Nothing logged is changed.</string>
+
+    <string name="ci_error_not_watering">Watering stays with the watering reminder, so pick another kind of care.</string>
+    <string name="ci_error_feed_only">Only a feeding can have a feed.</string>
+    <string name="ci_error_every">Repeat at least every 1, so the number has to be 1 or more.</string>
+    <string name="ci_error_both_months">Pick both the first and the last month, or neither.</string>
+    <string name="ci_error_month_range">The months go from 1 to 12.</string>
+    <string name="ci_error_semi_hydro">Plants in LECA or PON can only be chosen on its own.</string>
+    <string name="ci_error_pick_room">Pick the room it covers.</string>
+    <string name="ci_error_pick_tag">Pick the tag it covers.</string>
+    <string name="ci_error_pick_plant">Pick at least one plant.</string>
+
+    <string name="ci_load_failed">Care intervals couldn\'t be read. What you have saved is still on this device.</string>
+    <string name="ci_try_again">Try again</string>
+    <string name="ci_save_failed">Couldn\'t save the interval. What you typed is still here.</string>
+    <string name="ci_delete_failed">Couldn\'t delete the interval. Try again.</string>
+
+    <string name="ci_card_done_for">Done for %1$s</string>
+    <string name="ci_card_done_for_all">Done for all</string>
+    <string name="ci_card_done">Done</string>
+    <string name="ci_card_undo">Undo</string>
+    <string name="ci_card_undo_for">Undo %1$s for %2$s</string>
+    <string name="ci_card_done_for_plant">%1$s done for %2$s</string>
+    <string name="ci_card_log_failed">Couldn\'t log that. Try again.</string>
+    <string name="ci_card_undo_failed">Couldn\'t undo that. Try again.</string>
+</resources>

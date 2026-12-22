@@ -1,0 +1,412 @@
+package app.stikling.careintervals
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
+import app.stikling.ActiveRecords
+import app.stikling.CollectionView
+import app.stikling.StiklingTheme
+import app.stikling.account.Login
+import app.stikling.core.model.Plant
+import app.stikling.core.storage.MainSpaces
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordKey
+import app.stikling.core.storage.RecordStore
+import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.RecordKinds
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import app.stikling.storage.contract.MemoryRecordStore
+import app.stikling.today.CareGroupUi
+import app.stikling.today.CareItemUi
+import app.stikling.today.TodayRecords
+import app.stikling.today.TodayScreen
+import app.stikling.today.careData
+import app.stikling.today.ready
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.TimeZone
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "en-rGB-w412dp-h907dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class CareIntervalsScreenTest {
+    @get:Rule val app = createAndroidComposeRule<MainActivity>()
+
+    private val space = MainSpaces.collection
+    private val clock = object : Clock {
+        override fun now(): Instant = TodayRecords.now
+    }
+    private val plant1 = TodayRecords.id(1)
+    private val plant2 = TodayRecords.id(2)
+    private val feed1 = TodayRecords.id(20)
+    private val interval1 = TodayRecords.id(60)
+    private val ownWater = TodayRecords.id(42)
+
+    private fun JsonObject.hasValue(key: String) = this[key].let { it != null && it !is JsonNull }
+    private val kotlinx.serialization.json.JsonElement?.string: String?
+        get() = (this as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
+
+    private fun store(vararg rows: Pair<String, String>): MemoryRecordStore {
+        val s = MemoryRecordStore()
+        runBlocking {
+            s.saveLocal(rows.map { (kind, json) -> RawRecord.read(space, kind, json) })
+        }
+        return s
+    }
+
+    private fun waitFor(text: String) {
+        app.waitUntil(5_000) { app.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    fun emptyListAndReadOnlyRoles() {
+        val empty = MemoryRecordStore()
+        // Editor sees Add button
+        app.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    CareIntervalsScreen(
+                        collection = CollectionView(space),
+                        active = ActiveRecords(),
+                        openStore = { empty },
+                        language = "en",
+                        isCurrent = { true },
+                        saved = {},
+                        onBack = {},
+                        clock = clock,
+                        zone = TimeZone.UTC,
+                    )
+                }
+            }
+        }
+        waitFor("No intervals yet.")
+        app.onNodeWithText("Add an interval").assertIsDisplayed()
+
+        // Helper sees read-only list without Add button and cannot open edit form
+        val populated = store(
+            "plants" to """{"id":"$plant1","nickname":"Fern"}""",
+            "careIntervals" to """{"id":"$interval1","kind":"Fertilised","every":2,"unit":"Weeks","scope":"Everywhere","startsOn":"2026-12-01","createdAt":"2026-12-01T10:00:00Z"}""",
+        )
+        val helper = ActiveRecords(Login(TodayRecords.id(7), "c"), TodayRecords.id(7), "c", CollectionRole.Helper)
+        val helperStore = MemoryRecordStore().also { s ->
+            runBlocking {
+                s.saveLocal(populated.list(space, "plants").map { RawRecord.read(helper.space, "plants", it.json) })
+                s.saveLocal(populated.list(space, "careIntervals").map { RawRecord.read(helper.space, "careIntervals", it.json) })
+            }
+        }
+        app.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    CareIntervalsScreen(
+                        collection = CollectionView(helper.space),
+                        active = helper,
+                        openStore = { helperStore },
+                        language = "en",
+                        isCurrent = { true },
+                        saved = {},
+                        onBack = {},
+                        clock = clock,
+                        zone = TimeZone.UTC,
+                    )
+                }
+            }
+        }
+        waitFor("Fertilise")
+        app.onNodeWithText("Every 2 weeks · All plants (1)").assertIsDisplayed()
+        app.onNodeWithText("Add an interval").assertDoesNotExist()
+        app.onNodeWithText("Fertilise").performClick()
+        app.onNodeWithText("Edit interval").assertDoesNotExist()
+    }
+
+    @Test
+    fun createEditAndDeleteIntervalThroughTheForm() {
+        val s = store(
+            "plants" to """{"id":"$plant1","nickname":"Fern","tags":["Tropical"]}""",
+            "plants" to """{"id":"$plant2","nickname":"Fig","tags":["Tropical"]}""",
+            "feeds" to """{"id":"$feed1","name":"Aroid feed","products":[]}""",
+        )
+        var syncCalls = 0
+        app.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    CareIntervalsScreen(
+                        collection = CollectionView(space),
+                        active = ActiveRecords(),
+                        openStore = { s },
+                        language = "en",
+                        isCurrent = { true },
+                        saved = { syncCalls++ },
+                        onBack = {},
+                        clock = clock,
+                        zone = TimeZone.UTC,
+                    )
+                }
+            }
+        }
+        waitFor("Add an interval")
+        app.onNodeWithText("Add an interval").performClick()
+        waitFor("What")
+
+        // Pick Pruned, change Every to 3, pick Tag -> Tropical, type Notes, save.
+        app.onNodeWithText("Pruned").performScrollTo().performClick()
+        app.onNodeWithText("Every").performScrollTo().performTextClearance()
+        app.onNodeWithText("Every").performTextInput("3")
+        app.onNodeWithText("A tag").performScrollTo().performClick()
+        app.onNodeWithText("Tropical").performScrollTo().performClick()
+        app.onNodeWithText("Notes").performScrollTo().performTextInput("Sharp shears")
+        app.onNodeWithText("Add interval").performScrollTo().performClick()
+
+        waitFor("Prune")
+        app.onNodeWithText("Every 3 weeks · Tropical tag (2 plants)").assertIsDisplayed()
+        assertTrue(syncCalls >= 1)
+        val saved = runBlocking { s.list(space, RecordKinds.careIntervals.name).single() }
+        assertEquals("Pruned", saved.data["kind"].string)
+        assertEquals("Tropical", saved.data["tag"].string)
+        assertEquals("Sharp shears", saved.data["notes"].string)
+
+        // Open to edit and delete with confirmation.
+        app.onNodeWithText("Prune").performClick()
+        waitFor("Edit interval")
+        app.onNodeWithText("Delete").performScrollTo().performClick()
+        waitFor("Delete this interval? Nothing logged is changed.")
+        app.onNodeWithText("Delete").performScrollTo().performClick()
+
+        waitFor("No intervals yet.")
+        val afterDelete = runBlocking { s.find(RecordKey(space, RecordKinds.careIntervals.name, saved.key.id))!! }
+        assertTrue(afterDelete.data.hasValue("deletedAt"))
+    }
+
+    @Test
+    fun typedFormFieldsSurviveTurningThePhone() {
+        val s = store(
+            "plants" to """{"id":"$plant1","nickname":"Fern","tags":["Rare"]}""",
+        )
+        val tester = StateRestorationTester(app)
+        tester.setContent {
+            StiklingTheme {
+                CareIntervalsScreen(
+                    collection = CollectionView(space),
+                    active = ActiveRecords(),
+                    openStore = { s },
+                    language = "en",
+                    isCurrent = { true },
+                    saved = {},
+                    onBack = {},
+                    clock = clock,
+                    zone = TimeZone.UTC,
+                )
+            }
+        }
+        waitFor("Add an interval")
+        app.onNodeWithText("Add an interval").performClick()
+        waitFor("What")
+
+        app.onNodeWithText("Pruned").performScrollTo().performClick()
+        app.onNodeWithText("Every").performScrollTo().performTextClearance()
+        app.onNodeWithText("Every").performTextInput("5")
+        app.onNodeWithText("Notes").performScrollTo().performTextInput("Keep after rotation")
+
+        // Simulate activity recreation / turning the phone.
+        tester.emulateSavedInstanceStateRestore()
+
+        waitFor("Add an interval")
+        app.onNodeWithText("Keep after rotation").performScrollTo().assertIsDisplayed()
+        app.onNodeWithText("5").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun databaseErrorOnSaveKeepsWhatWasTypedAndShowsOrdinaryError() {
+        val backing = store("plants" to """{"id":"$plant1","nickname":"Fern"}""")
+        val failingSave = object : RecordStore by backing {
+            override suspend fun saveLocal(records: List<RawRecord>) {
+                throw IllegalStateException("disk full")
+            }
+        }
+        app.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    CareIntervalsScreen(
+                        collection = CollectionView(space),
+                        active = ActiveRecords(),
+                        openStore = { failingSave },
+                        language = "en",
+                        isCurrent = { true },
+                        saved = {},
+                        onBack = {},
+                        clock = clock,
+                        zone = TimeZone.UTC,
+                    )
+                }
+            }
+        }
+        waitFor("Add an interval")
+        app.onNodeWithText("Add an interval").performClick()
+        waitFor("What")
+        app.onNodeWithText("Notes").performScrollTo().performTextInput("Do not lose this")
+        app.onNodeWithText("Add interval").performScrollTo().performClick()
+
+        waitFor("Couldn't save the interval. What you typed is still here.")
+        app.onNodeWithText("Do not lose this").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun unreadableRecordShowsOrdinaryErrorOnList() {
+        val corrupt = store("careIntervals" to """{"id":"$interval1","scope":"UnknownScope"}""")
+        app.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    CareIntervalsScreen(
+                        collection = CollectionView(space),
+                        active = ActiveRecords(),
+                        openStore = { corrupt },
+                        language = "en",
+                        isCurrent = { true },
+                        saved = {},
+                        onBack = {},
+                        clock = clock,
+                        zone = TimeZone.UTC,
+                    )
+                }
+            }
+        }
+        waitFor("Care intervals couldn't be read.")
+        app.onNodeWithText("Try again").assertIsDisplayed()
+    }
+
+    @Test
+    fun offIntervalOnlyOffersDelete() {
+        val s = store(
+            "ownCareKinds" to """{"id":"$ownWater","name":"Bottom water","countsAs":"Watered"}""",
+            "careIntervals" to """{"id":"$interval1","kind":"Rotated","ownKindId":"$ownWater","every":1,"unit":"Weeks","scope":"Everywhere","startsOn":"2026-12-01"}""",
+        )
+        app.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    CareIntervalsScreen(
+                        collection = CollectionView(space),
+                        active = ActiveRecords(),
+                        openStore = { s },
+                        language = "en",
+                        isCurrent = { true },
+                        saved = {},
+                        onBack = {},
+                        clock = clock,
+                        zone = TimeZone.UTC,
+                    )
+                }
+            }
+        }
+        waitFor("Off: Bottom water now counts as a watering")
+        app.onNodeWithText("Bottom water").performClick()
+        waitFor("Watering stays with the watering reminder, so this interval does nothing. You can delete it.")
+        app.onNodeWithText("Save").assertDoesNotExist()
+        app.onNodeWithText("Delete").assertIsDisplayed()
+    }
+
+    @Test
+    fun todayCareGroupLogsOnePlantLogsAllAndUndoes() {
+        val s = store(
+            "plants" to """{"id":"$plant1","nickname":"Fern 1"}""",
+            "plants" to """{"id":"$plant2","nickname":"Fern 2"}""",
+        )
+        val ui = careData(2).copy(
+            plants = listOf(
+                Plant(plant1, nickname = "Fern 1"),
+                Plant(plant2, nickname = "Fern 2"),
+            ),
+        ).ready()
+        val session = TodayCareSession({ s }, clock, TimeZone.UTC)
+
+        app.activityRule.scenario.onActivity {
+            it.setContent {
+                val scope = rememberCoroutineScope()
+                var careState by remember { mutableStateOf(TodayCareState()) }
+                val actions = remember(careState) {
+                    object : TodayCareActions {
+                        override val canLog = true
+                        override val careState = careState
+                        override fun logCare(group: CareGroupUi, items: List<CareItemUi>, all: Boolean) {
+                            scope.launch {
+                                session.log(ActiveRecords(), group, items, all, isCurrent = { true }, saved = {}) { careState = it }
+                            }
+                        }
+                        override fun undoCare(action: DoneCareAction) {
+                            scope.launch {
+                                session.undo(ActiveRecords(), action, isCurrent = { true }, saved = {}) { careState = it }
+                            }
+                        }
+                    }
+                }
+                StiklingTheme { TodayScreen(ui, onStartRound = null, careActions = actions) }
+            }
+        }
+
+        // Tick single plant -> Done + Undo -> Undo restores it.
+        app.onNodeWithContentDescription("Fertilise done for Fern 1").assertIsDisplayed().performClick()
+        waitFor("Done")
+        assertEquals(1, runBlocking { s.list(space, RecordKinds.careLogs.name).count { !it.data.hasValue("deletedAt") } })
+        app.onNodeWithContentDescription("Undo Fertilise for Fern 1").performClick()
+        app.waitUntil(5_000) {
+            runBlocking { s.list(space, RecordKinds.careLogs.name).none { !it.data.hasValue("deletedAt") } }
+        }
+
+        // Done for all -> collapses card -> Undo restores both plants.
+        app.onNodeWithText("Done for all").assertIsDisplayed().performClick()
+        waitFor("Done for 2 plants")
+        assertEquals(2, runBlocking { s.list(space, RecordKinds.careLogs.name).count { !it.data.hasValue("deletedAt") } })
+        app.onNodeWithText("Undo").performClick()
+        waitFor("Done for all")
+        assertEquals(0, runBlocking { s.list(space, RecordKinds.careLogs.name).count { !it.data.hasValue("deletedAt") } })
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "da-rDK-w360dp-h720dp-night")
+    fun danishDarkNarrowScreenShowsCareIntervals() {
+        val s = store(
+            "plants" to """{"id":"$plant1","nickname":"Bregne"}""",
+            "careIntervals" to """{"id":"$interval1","kind":"Fertilised","every":2,"unit":"Weeks","fromMonth":4,"toMonth":10,"scope":"Everywhere","startsOn":"2026-12-01"}""",
+        )
+        app.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme(dark = true) {
+                    CareIntervalsScreen(
+                        collection = CollectionView(space),
+                        active = ActiveRecords(),
+                        openStore = { s },
+                        language = "da",
+                        isCurrent = { true },
+                        saved = {},
+                        onBack = {},
+                        clock = clock,
+                        zone = TimeZone.UTC,
+                    )
+                }
+            }
+        }
+        waitFor("Plejeintervaller")
+        app.onNodeWithText("Gød").assertIsDisplayed()
+        app.onNodeWithText("Hver 2. uge · april til oktober · Alle planter (1)").assertIsDisplayed()
+    }
+}
