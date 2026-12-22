@@ -8,6 +8,7 @@ import app.stikling.core.sync.wireJson
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.asTimeZone
 import kotlinx.serialization.json.*
@@ -15,6 +16,87 @@ import kotlin.test.*
 import kotlin.time.Instant
 
 class PropagationWritesGoldenVectorsTest {
+    private val space = RecordSpace(RecordOwner.Collection, "synthetic-collection")
+    private val zone = UtcOffset(hours = 1).asTimeZone()
+
+    private fun context(now: String, zone: TimeZone = this.zone) =
+        WriteContext(space, Instant.parse(now), zone, "abcdef00-1234-4567-89ab-000000000007") {
+            "abcdef00-1234-4567-89ab-000000000101"
+        }
+
+    private fun batch(vararg extra: Pair<String, String>): RawRecord {
+        val base = JsonObject(mapOf(
+            "id" to JsonPrimitive("abcdef00-1234-4567-89ab-000000000201"),
+            "nickname" to JsonPrimitive("Paper cutting"),
+            "initialCount" to JsonPrimitive(3),
+            "startedOn" to JsonPrimitive("2026-01-03"),
+            "stage" to JsonPrimitive("Started"),
+            "type" to JsonPrimitive("Cutting"),
+            "medium" to JsonPrimitive("Water"),
+            "createdAt" to JsonPrimitive("2026-01-03T09:00:00+00:00"),
+            "updatedAt" to JsonPrimitive("2026-01-10T09:00:00+00:00"),
+            "deletedAt" to JsonNull,
+        ))
+        val fields = extra.fold(base) { obj, (key, value) -> JsonObject(obj + (key to JsonPrimitive(value))) }
+        return RawRecord.read(space, "propagations", fields.toString())
+    }
+
+    private fun edited(record: RawRecord, writes: List<RecordWrite>) =
+        record.edit(writes.filterIsInstance<RecordWrite.Edit>().single().edits).data
+
+    @Test
+    fun aStageInAnotherLetterCaseMovesTheBatch() {
+        val record = batch("stage" to "started")
+        val after = edited(record, PropagationWrites.setStage(record, PropagationStage.Rooting, false,
+            CollectionRole.Editor, context("2026-01-15T09:00:00Z")))
+        assertEquals(JsonPrimitive("Rooting"), after["stage"])
+    }
+
+    @Test
+    fun aMediumInAnotherLetterCaseKeepsTheSoilMix() {
+        val mix = "abcdef00-1234-4567-89ab-000000000081"
+        val batchId = "abcdef00-1234-4567-89ab-000000000082"
+        val record = batch("medium" to "soil", "soilMixId" to mix, "soilBatchId" to batchId)
+        val after = edited(record, PropagationWrites.setStage(record, PropagationStage.Rooted, false,
+            CollectionRole.Editor, context("2026-01-15T09:00:00Z")))
+        assertEquals(JsonPrimitive(mix), after["soilMixId"])
+        assertEquals(JsonPrimitive(batchId), after["soilBatchId"])
+    }
+
+    @Test
+    fun aTypeInAnotherLetterCaseRecordsGermination() {
+        val record = batch("type" to "seed")
+        val after = edited(record, PropagationWrites.setStage(record, PropagationStage.Rooting, true,
+            CollectionRole.Editor, context("2026-01-15T09:00:00Z")))
+        assertEquals(JsonPrimitive("2026-01-15"), after["firstGerminatedOn"])
+        assertFalse(after.containsKey("firstRootOn"))
+    }
+
+    @Test
+    fun aNumberedQualifierIsReadAsItsEnum() {
+        // "0" is Cf, which needs a species, so the save is refused where the text "0" matched nothing.
+        val record = RawRecord.read(space, "propagations", """{"id":"abcdef00-1234-4567-89ab-000000000201",
+            "genus":"Hoya","nameQualifier":"0","initialCount":3,"startedOn":"2026-01-03","stage":"Started",
+            "type":"Cutting","medium":"Water","createdAt":"2026-01-03T09:00:00+00:00",
+            "updatedAt":"2026-01-10T09:00:00+00:00","deletedAt":null}""")
+        assertFailsWith<IllegalArgumentException> {
+            PropagationWrites.setStage(record, PropagationStage.Rooting, false,
+                CollectionRole.Editor, context("2026-01-15T09:00:00Z"))
+        }
+    }
+
+    @Test
+    fun anOffsetLessStampIsReadInTheContextZone() {
+        // Copenhagen is an hour ahead of UTC in January, so the stored text reads as 09:00 there.
+        // The clock is two minutes before the UTC reading, inside the five-minute skew, so without
+        // the zone the stamp would advance one tick past 10:00 instead of taking the clock.
+        val record = batch("updatedAt" to "2026-01-15T10:00:00")
+        val copenhagen = context("2026-01-15T09:58:00Z", TimeZone.of("+01:00"))
+        val after = edited(record, PropagationWrites.setStage(record, PropagationStage.Rooting, false,
+            CollectionRole.Editor, copenhagen))
+        assertEquals(JsonPrimitive("2026-01-15T09:58:00+00:00"), after["updatedAt"])
+    }
+
     @Test
     fun noActionWritesPropagationDataToAPersonPartition() {
         val space = RecordSpace(RecordOwner.Person, "synthetic-person")

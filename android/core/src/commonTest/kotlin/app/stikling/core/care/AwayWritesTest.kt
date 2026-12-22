@@ -13,6 +13,7 @@ import app.stikling.core.today.WriteContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
@@ -152,5 +153,21 @@ class AwayWritesTest {
         assertFailsWith<IllegalArgumentException> {
             AwayWrites.delete(raw, context, CollectionRole.Editor)
         }
+    }
+
+    @Test
+    fun anOffsetLessStampIsReadInTheContextZone() {
+        // Copenhagen is an hour ahead of UTC in January, so the stored text reads as 09:00 there.
+        // The clock is two minutes before the UTC reading, inside the five-minute skew, so without
+        // the zone the stamp would advance one tick past 10:00 instead of taking the clock.
+        val raw = RawRecord.read(space, kind,
+            """{"id":"abcdef00-1234-4567-89ab-000000000031","from":"2026-01-10","until":"2026-01-20","kind":"Away",
+                "createdAt":"2026-01-08T09:00:00+00:00","updatedAt":"2026-01-15T10:00:00","deletedAt":null}""")
+        val copenhagen = WriteContext(space, Instant.parse("2026-01-15T09:58:00Z"), TimeZone.of("+01:00"),
+            "abcdef00-1234-4567-89ab-000000000007") { error("A delete allocates no id.") }
+        val edit = AwayWrites.delete(raw, copenhagen, CollectionRole.Editor).single() as RecordWrite.Edit
+        val after = raw.edit(edit.edits).data
+        assertEquals(JsonPrimitive("2026-01-15T09:58:00.0000000+00:00"), after["updatedAt"])
+        assertEquals(after["updatedAt"], after["deletedAt"])
     }
 }

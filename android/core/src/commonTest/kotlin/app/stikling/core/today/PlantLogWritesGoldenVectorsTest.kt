@@ -5,6 +5,7 @@ import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.wireJson
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.asTimeZone
 import kotlinx.serialization.json.*
@@ -68,6 +69,40 @@ class PlantLogWritesGoldenVectorsTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun aReadingKindInAnotherLetterCaseCanBeCorrected() {
+        val plant = "abcdef00-1234-4567-89ab-000000000001"
+        val stored = RawRecord.read(space, "careLogs", """{"id":"abcdef00-1234-4567-89ab-000000000203",
+            "plantId":"$plant","kind":"moisturereading","moisture":2,"occurredOn":"2026-01-14",
+            "createdAt":"2026-01-14T09:00:00+00:00","updatedAt":"2026-01-14T09:00:00+00:00","deletedAt":null}""")
+        val writer = PlantLogWrites(WriteContext(space, Instant.parse("2026-01-15T09:00:00Z"), zone, null) {
+            "abcdef00-1234-4567-89ab-000000000101"
+        }, CollectionRole.Editor)
+        val edit = writer.correctReading(plant, stored, LocalDate(2026, 1, 15), 7, "again")
+        val after = stored.edit(edit.edits).data
+        assertEquals(JsonPrimitive(7), after["moisture"])
+        assertEquals(JsonPrimitive("2026-01-15"), after["occurredOn"])
+    }
+
+    @Test
+    fun anOffsetLessStampIsReadInTheContextZone() {
+        // Copenhagen is an hour ahead of UTC in January, so the stored text reads as 09:00 there.
+        // The clock is two minutes before the UTC reading, inside the five-minute skew, so without
+        // the zone the stamp would advance one tick past 10:00 instead of taking the clock.
+        val plant = "abcdef00-1234-4567-89ab-000000000001"
+        val stored = RawRecord.read(space, "careLogs", """{"id":"abcdef00-1234-4567-89ab-000000000203",
+            "plantId":"$plant","kind":"Watered","occurredOn":"2026-01-14",
+            "createdAt":"2026-01-14T09:00:00+00:00","updatedAt":"2026-01-15T10:00:00","deletedAt":null}""")
+        val copenhagen = WriteContext(space, Instant.parse("2026-01-15T09:58:00Z"), TimeZone.of("+01:00"), null) {
+            "abcdef00-1234-4567-89ab-000000000101"
+        }
+        val writer = PlantLogWrites(copenhagen, CollectionRole.Editor)
+        val edit = writer.deleteCare(plant, stored).single() as RecordWrite.Edit
+        val after = stored.edit(edit.edits).data
+        assertEquals(JsonPrimitive("2026-01-15T09:58:00+00:00"), after["updatedAt"])
+        assertEquals(after["updatedAt"], after["deletedAt"])
     }
 
     @Test

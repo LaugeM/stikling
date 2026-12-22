@@ -418,7 +418,7 @@ internal class RoundSession(
 
     private suspend fun remove(key: RecordKey) {
         val stored = store.find(key) ?: throw RecordGoneException()
-        write(RoundWrites.delete(stored, clock.now()))
+        write(RoundWrites.delete(stored, context()))
     }
 
     private suspend fun write(writes: List<RecordWrite>) {

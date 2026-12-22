@@ -173,10 +173,10 @@ object WishWrites {
     }
 
     // Entity.TouchUpdatedAt: one tick past the stored text through small clock skew, the clock when it is far ahead.
-    private fun updatedAt(data: JsonObject, now: Instant): String {
+    private fun updatedAt(data: JsonObject, now: Instant, zone: TimeZone): String {
         val raw = data.text("updatedAt")
         val previous = if (raw == null) MIN_INSTANT
-        else requireNotNull(timestamp(raw, TimeZone.UTC)) { "The record's updatedAt cannot be read." }
+        else requireNotNull(timestamp(raw, zone)) { "The record's updatedAt cannot be read." }
         return stamp(SyncRules.nextUpdatedAt(previous, now))
     }
 
@@ -184,17 +184,17 @@ object WishWrites {
         add(JsonEdit.Set(listOf(JsonStep.Field(key)), value))
     }
 
-    private fun MutableList<JsonEdit>.putUpdatedAt(data: JsonObject, now: Instant) {
-        set("updatedAt", JsonPrimitive(updatedAt(data, now)))
+    private fun MutableList<JsonEdit>.putUpdatedAt(data: JsonObject, now: Instant, zone: TimeZone) {
+        set("updatedAt", JsonPrimitive(updatedAt(data, now, zone)))
     }
 
     // IndexedDbEntityRepository.SaveAsync gives a record with no creation time the clock's.
-    private fun MutableList<JsonEdit>.putCreatedAt(data: JsonObject, now: Instant) {
+    private fun MutableList<JsonEdit>.putCreatedAt(data: JsonObject, now: Instant, zone: TimeZone) {
         val raw = data.text("createdAt") ?: run {
             set("createdAt", JsonPrimitive(stamp(now)))
             return
         }
-        val parsed = requireNotNull(timestamp(raw, TimeZone.UTC)) { "The record's createdAt cannot be read." }
+        val parsed = requireNotNull(timestamp(raw, zone)) { "The record's createdAt cannot be read." }
         if (parsed == MIN_INSTANT) set("createdAt", JsonPrimitive(stamp(now)))
     }
 
@@ -259,8 +259,8 @@ object WishWrites {
         if (botanicalName(data) != afterBotanical) edits.set("botanicalName", afterBotanical.json())
         val afterDisplay = displayName(form, qualifier)
         if (displayName(data) != afterDisplay) edits.set("displayName", afterDisplay.json())
-        edits.putCreatedAt(data, context.now)
-        edits.putUpdatedAt(data, context.now)
+        edits.putCreatedAt(data, context.now, context.zone)
+        edits.putUpdatedAt(data, context.now, context.zone)
         return RecordWrite.Edit(wish.key, edits)
     }
 
@@ -290,8 +290,8 @@ object WishWrites {
         }
 
     // IndexedDbEntityRepository.DeleteAsync and IndexedDbPhotoRepository.DeleteAsync: one stamp for both dates.
-    private fun softDelete(data: JsonObject, now: Instant): List<JsonEdit> {
-        val moment = JsonPrimitive(updatedAt(data, now))
+    private fun softDelete(data: JsonObject, now: Instant, zone: TimeZone): List<JsonEdit> {
+        val moment = JsonPrimitive(updatedAt(data, now, zone))
         return listOf(
             JsonEdit.Set(listOf(JsonStep.Field("updatedAt")), moment),
             JsonEdit.Set(listOf(JsonStep.Field("deletedAt")), moment))
@@ -303,9 +303,9 @@ object WishWrites {
         val own = livePhotos(wish, photos, context.zone)
         val writes = mutableListOf<RecordWrite>()
         for (photo in own)
-            writes.add(RecordWrite.Edit(photo.key, softDelete(photo.data, context.now)))
+            writes.add(RecordWrite.Edit(photo.key, softDelete(photo.data, context.now, context.zone)))
         if (!wish.data.hasValue("deletedAt"))
-            writes.add(RecordWrite.Edit(wish.key, softDelete(wish.data, context.now)))
+            writes.add(RecordWrite.Edit(wish.key, softDelete(wish.data, context.now, context.zone)))
         return WishDelete(writes, own.map { it.key.id })
     }
 
@@ -322,26 +322,26 @@ object WishWrites {
         if (guid(data.text("plantId")) != plant) edits.set("plantId", plant.json())
         if (guid(data.text("propagationId")) != propagation) edits.set("propagationId", propagation.json())
         edits.set("isGot", JsonPrimitive(true))
-        edits.putCreatedAt(data, context.now)
-        edits.putUpdatedAt(data, context.now)
+        edits.putCreatedAt(data, context.now, context.zone)
+        edits.putUpdatedAt(data, context.now, context.zone)
         val writes = mutableListOf<RecordWrite>(RecordWrite.Edit(wish.key, edits))
         // The photos were of the plant before it was bought, so they go with it as reference photos.
         val subject = plant ?: propagation
         if (subject != null) {
             val type = if (plant != null) "Plant" else "Propagation"
             for (photo in livePhotos(wish, photos, context.zone))
-                writes.add(movePhoto(photo, type, subject, context.now))
+                writes.add(movePhoto(photo, type, subject, context.now, context.zone))
         }
         return WishGot(writes, true)
     }
 
-    private fun movePhoto(photo: RawRecord, type: String, subject: String, now: Instant): RecordWrite.Edit {
+    private fun movePhoto(photo: RawRecord, type: String, subject: String, now: Instant, zone: TimeZone): RecordWrite.Edit {
         val data = photo.data
         val edits = mutableListOf<JsonEdit>()
         if (data.text("subjectType") != type) edits.set("subjectType", JsonPrimitive(type))
         if (guid(data.text("subjectId")) != subject) edits.set("subjectId", JsonPrimitive(subject))
         if ((data["isReference"] as? JsonPrimitive)?.booleanOrNull != true) edits.set("isReference", JsonPrimitive(true))
-        edits.putUpdatedAt(data, now)
+        edits.putUpdatedAt(data, now, zone)
         return RecordWrite.Edit(photo.key, edits)
     }
 
@@ -355,8 +355,8 @@ object WishWrites {
         if (guid(data.text("plantId")) != null) edits.set("plantId", JsonNull)
         if (guid(data.text("propagationId")) != null) edits.set("propagationId", JsonNull)
         edits.set("isGot", JsonPrimitive(false))
-        edits.putCreatedAt(data, context.now)
-        edits.putUpdatedAt(data, context.now)
+        edits.putCreatedAt(data, context.now, context.zone)
+        edits.putUpdatedAt(data, context.now, context.zone)
         return listOf(RecordWrite.Edit(wish.key, edits))
     }
 }

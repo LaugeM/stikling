@@ -7,6 +7,7 @@ import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.wireJson
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.asTimeZone
 import kotlinx.serialization.json.*
@@ -102,5 +103,22 @@ class ProblemWritesGoldenVectorsTest {
         assertFailsWith<IllegalArgumentException> {
             ProblemWrites.log(parent, context, CollectionRole.Editor, CaseLogKind.Checked, LocalDate(2026, 1, 3))
         }
+    }
+
+    @Test
+    fun anOffsetLessStampIsReadInTheContextZone() {
+        // Copenhagen is an hour ahead of UTC in January, so the stored text reads as 09:00 there.
+        // The clock is two minutes before the UTC reading, inside the five-minute skew, so without
+        // the zone the stamp would advance one tick past 10:00 instead of taking the clock.
+        val source = RawRecord.read(space, "problems", """{"id":"abcdef00-1234-4567-89ab-000000000022",
+            "subjectId":"abcdef00-1234-4567-89ab-000000000001","subjectType":"Plant","startedOn":"2026-01-03",
+            "signs":["YellowLeaves"],"createdAt":"2026-01-03T09:00:00+00:00",
+            "updatedAt":"2026-01-15T10:00:00","deletedAt":null}""")
+        val copenhagen = WriteContext(space, Instant.parse("2026-01-15T09:58:00Z"), TimeZone.of("+01:00"),
+            "abcdef00-1234-4567-89ab-000000000007") { "abcdef00-1234-4567-89ab-000000000101" }
+        val writes = ProblemWrites.close(source, copenhagen, CollectionRole.Editor, LocalDate(2026, 1, 15), CloseOutcome.GotBetter)
+        val edit = writes.filterIsInstance<RecordWrite.Edit>().single()
+        val after = source.edit(edit.edits).data
+        assertEquals(JsonPrimitive("2026-01-15T09:58:00+00:00"), after["updatedAt"])
     }
 }
