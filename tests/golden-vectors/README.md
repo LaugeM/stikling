@@ -27,6 +27,7 @@ In `replaces.json` and `problem.json` the record fields are **strings containing
 | File | What to check |
 | --- | --- |
 | `sync-rules.json` | Read the constants with no input. The time limit is in seconds and the length limit counts UTF-16 code units. The two lists give the fields kept on deletion and the kinds that can merge. |
+| `first-settings.json` | Start two devices without settings. Merge `local`, a record with every field, onto `theirs` as `SyncService` does after a 412. Compare every field but `updatedAt`. The first case also lists the default of each setting. |
 | `replaces.json` | Read both stamps and pass the original `incoming` and `current` strings to the equivalent of `SyncRules.Replaces`. True means the incoming version wins. Ties include nested objects, arrays, escapes and repeated keys. |
 | `problem.json` | Check `data` at `now` with `SyncRules.Problem`. The result is the exact refusal text or null. The two long strings exercise the size limit and one character beyond it. |
 | `as-stored.json` | Apply `SyncRules.AsStored` to `kind` and `data`. Compare the server's stored record, including any fields left on a merged place or seller. |

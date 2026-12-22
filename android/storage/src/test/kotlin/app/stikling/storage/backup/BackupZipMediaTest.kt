@@ -69,10 +69,11 @@ class BackupZipMediaTest : TempFolders() {
         assertEquals(4, ImageIO.read(ByteArrayInputStream(archived)).width)
 
         val target = device()
-        restore(zip, target)
+        // As on the web, a photo that only got its thumbnail back counts and is sent to the server.
+        assertEquals(1, restore(zip, target).photos)
         assertSameRecords(source.store, target.store)
         assertNull(target.media.photo(collection, uuid(2), PhotoSize.Full))
-        assertTrue(target.uploadedPhotos().isEmpty())
+        assertEquals(listOf(uuid(2)), target.uploadedPhotos())
         assertContentEquals(archived, target.media.photo(collection, uuid(2), PhotoSize.Thumbnail))
     }
 
@@ -122,10 +123,114 @@ class BackupZipMediaTest : TempFolders() {
         assertEquals(1, built.missingPhotos)
         assertFalse(built.complete)
 
+        assertEquals(listOf("data.json", "photos/${uuid(2)}-small.jpg"), entryNames(zip))
+
         val target = device()
-        assertEquals(0, restore(zip, target).photos)
+        assertEquals(1, restore(zip, target).photos)
         assertNull(target.media.photo(collection, uuid(2), PhotoSize.Full))
         assertContentEquals(image, target.media.photo(collection, uuid(2), PhotoSize.Thumbnail))
-        assertTrue(target.uploadedPhotos().isEmpty())
+        assertEquals(listOf(uuid(2)), target.uploadedPhotos())
+    }
+
+    @Test
+    fun aDeletedPhotoWithOnlyAThumbnailHereIsSentWhenItComesBack() = runTest {
+        val device = device()
+        device.plant(1)
+        device.photo(2, 1)
+        val (_, zip) = backUp(device)
+        device.media.putFetchedPhoto(collection, uuid(2), PhotoSize.Thumbnail, smallPicture())
+        device.photo(2, 1, deletedAt = LATER, updatedAt = LATER)
+
+        val result = restore(zip, device)
+
+        assertEquals(1, result.counts.broughtBack)
+        assertEquals(0, result.photos)
+        assertEquals(listOf(uuid(2)), device.uploadedPhotos())
+    }
+
+    @Test
+    fun damagedBytesHereAreFetchedAgainForABackup() = runTest {
+        val source = device()
+        source.plant(1)
+        source.photo(2, 1)
+        source.file(3, 1)
+        for (size in PhotoSize.entries) source.media.putFetchedPhoto(collection, uuid(2), size, byteArrayOf())
+        source.media.putFetchedFile(collection, uuid(3), "cut".encodeToByteArray())
+        val image = smallPicture()
+        val output = folder()
+
+        val result = BackupZipWriter(source.store, source.media).export(
+            collection, person, exportedAt, day, { File(output, it).outputStream() },
+            fetchFullPhoto = { source.media.putFetchedPhoto(collection, it, PhotoSize.Full, image) },
+            fetchThumbnail = { source.media.putFetchedPhoto(collection, it, PhotoSize.Thumbnail, image) },
+            fetchFile = { source.media.putFetchedFile(collection, it, pdf("whole")) },
+        )
+
+        assertTrue(result.complete)
+        val zip = File(output, result.fileNames.single())
+        assertContentEquals(image, entryBytes(zip, "photos/${uuid(2)}.jpg"))
+        assertContentEquals(pdf("whole"), entryBytes(zip, "files/${uuid(3)}.pdf"))
+    }
+
+    @Test
+    fun damagedBytesThatCannotBeFetchedAreLeftOutOfTheBackupAndStayHere() = runTest {
+        val source = device()
+        source.plant(1)
+        source.photo(2, 1)
+        source.file(3, 1)
+        val damaged = "not an image".encodeToByteArray()
+        for (size in PhotoSize.entries) source.media.putFetchedPhoto(collection, uuid(2), size, damaged)
+        source.media.putFetchedFile(collection, uuid(3), damaged)
+
+        val (built, zip) = backUp(source)
+
+        assertEquals(listOf("data.json"), entryNames(zip))
+        assertEquals(listOf(1, 1), listOf(built.missingPhotos, built.missingFiles))
+        assertContentEquals(damaged, source.media.photo(collection, uuid(2), PhotoSize.Full))
+        assertContentEquals(damaged, source.media.file(collection, uuid(3)))
+    }
+
+    @Test
+    fun damagedBytesHereAreReplacedByTheOnesInABackup() = runTest {
+        val source = device()
+        source.plant(1)
+        source.photo(2, 1)
+        source.photo(4, 1)
+        source.file(3, 1)
+        for (n in listOf(2, 4)) source.media.putPhoto(collection, uuid(n), webp("full"), webp("small"))
+        source.media.putFile(collection, uuid(3), pdf("whole"))
+        val (_, zip) = backUp(source)
+        val target = device()
+        for (size in PhotoSize.entries) target.media.putFetchedPhoto(collection, uuid(2), size, byteArrayOf())
+        target.media.putFetchedPhoto(collection, uuid(4), PhotoSize.Full, webp("full"))
+        target.media.putFetchedPhoto(collection, uuid(4), PhotoSize.Thumbnail, byteArrayOf())
+        target.media.putFetchedFile(collection, uuid(3), byteArrayOf())
+
+        val result = restore(zip, target)
+
+        assertEquals(listOf(1, 1), listOf(result.photos, result.files))
+        for (n in listOf(2, 4)) assertSameImages(source.media, target.media, uuid(n))
+        assertContentEquals(pdf("whole"), target.media.file(collection, uuid(3)))
+        assertEquals(listOf(uuid(2)), target.uploadedPhotos())
+        assertEquals(listOf(uuid(3)), target.uploadedFiles())
+    }
+
+    @Test
+    fun aThumbnailCutOffInABackupDoesNotReplaceAWholeOneHere() = runTest {
+        val source = device()
+        source.plant(1)
+        source.photo(2, 1)
+        // The header says 100 bytes, but only the start is there.
+        val cut = "RIFF\u0064\u0000\u0000\u0000WEBPsmall".encodeToByteArray()
+        source.media.putPhoto(collection, uuid(2), webp("full"), cut)
+        val (_, zip) = backUp(source)
+        assertContentEquals(cut, entryBytes(zip, "photos/${uuid(2)}-small.webp"))
+        val target = device()
+        target.media.putFetchedPhoto(collection, uuid(2), PhotoSize.Thumbnail, webp("small"))
+
+        assertEquals(1, restore(zip, target).photos)
+
+        assertContentEquals(webp("small"), target.media.photo(collection, uuid(2), PhotoSize.Thumbnail))
+        assertContentEquals(webp("full"), target.media.photo(collection, uuid(2), PhotoSize.Full))
     }
 }

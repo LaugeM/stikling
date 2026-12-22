@@ -132,4 +132,21 @@ class BackupViewModelTest {
         val today = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
         assertEquals(today, app.backupDays.read(space))
     }
+
+    @Test
+    fun workLeftByAProcessThatDiedIsClearedAtTheNextStartAndNothingElseIs() {
+        val old = File(app.cacheDir, "backup-old").also { it.mkdirs() }
+        File(old, "0.zip").writeText("half a backup")
+        val image = File(app.cacheDir, "image").also { it.writeText("another cache") }
+        for (file in listOf(old, image)) assertTrue(file.setLastModified(System.currentTimeMillis() - 60_000))
+
+        // What a new process does. A backup that has begun since then must be left alone.
+        val started = System.currentTimeMillis() - 30_000
+        val running = File(app.cacheDir, "backup-running").also { it.mkdirs() }
+        clearOldBackupWork(app.cacheDir, started)
+
+        assertFalse(old.exists())
+        assertTrue(running.exists())
+        assertTrue(image.exists())
+    }
 }

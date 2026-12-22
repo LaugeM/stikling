@@ -313,7 +313,7 @@ class PhotosTest {
         photos().add(listOf(photo("a")), null)!!.join()
         val id = inbox.list().single().id
         inbox.startPlacing(MainSpaces.collection.id, listOf(id))
-        images.putPhoto(MainSpaces.collection, id, byteArrayOf(1), byteArrayOf(1))
+        images.putPhoto(MainSpaces.collection, id, TestPhotos.jpeg(), TestPhotos.jpeg())
 
         val restarted = photos()
         restarted.load().join()
@@ -328,7 +328,7 @@ class PhotosTest {
         photos().add(listOf(photo("a")), null)!!.join()
         val id = inbox.list().single().id
         inbox.startPlacing(MainSpaces.collection.id, listOf(id))
-        images.putPhoto(MainSpaces.collection, id, byteArrayOf(1), byteArrayOf(1))
+        images.putPhoto(MainSpaces.collection, id, TestPhotos.jpeg(), TestPhotos.jpeg())
         records.saveLocal(listOf(RawRecord.read(MainSpaces.collection, "photos", """{"id":"$id"}""")))
 
         val restarted = photos()

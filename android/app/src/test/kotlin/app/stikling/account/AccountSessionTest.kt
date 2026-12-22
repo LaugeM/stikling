@@ -197,9 +197,85 @@ class AccountSessionTest {
     }
 
     @Test
+    fun anAnswerThatTimesOutIsAskedForAgainInsideTheGracePeriod() = runTest {
+        store.saved = stored()
+        // The slowest first attempt: the connection just makes it, then the answer never comes.
+        val slowest = AppAuthServer.CONNECT_TIMEOUT_MS + AppAuthServer.READ_TIMEOUT_MS
+        server.onRefresh = {
+            if (server.refreshed.size == 1) {
+                delay(slowest.toLong())
+                throw java.net.SocketTimeoutException()
+            }
+            grant()
+        }
+        assertEquals("access-2", session().accessToken())
+        assertEquals(listOf("refresh-1", "refresh-1"), server.refreshed)
+        // Even when that one also needs its whole connect timeout, it arrives within 30 seconds.
+        assertTrue(testScheduler.currentTime + AppAuthServer.CONNECT_TIMEOUT_MS < 30_000L)
+    }
+
+    @Test
+    fun callersThatWaitedDoNotSendATokenAgainWhenBothAnswersWereLost() = runTest {
+        store.saved = stored()
+        // Like Clerk: a token sent a third time ends the sign-in.
+        server.onRefresh = {
+            delay(1_000)
+            if (server.refreshed.size > 2) throw RefreshRefusedException()
+            throw java.net.SocketTimeoutException()
+        }
+        val session = session()
+        val results = List(6) { async { runCatching { session.accessToken() }.exceptionOrNull() } }
+        for (result in results) assertTrue(result.await() is IOException)
+        assertTrue(runCatching { session.accessToken() }.exceptionOrNull() is IOException)
+        assertEquals(listOf("refresh-1", "refresh-1"), server.refreshed)
+        assertEquals(AccountState.SignedIn("Sam", "sam@example.com"), session.state.value)
+
+        // Neither may have reached Clerk, so the token gets another chance once the grace period is over.
+        delay(35_000)
+        server.onRefresh = { grant() }
+        assertEquals("access-2", session.accessToken())
+    }
+
+    @Test
+    fun aCallerAfterOneLostAnswerSharesItsSecondTry() = runTest {
+        store.saved = stored()
+        // Too late for the first caller to try again, but not for the next one.
+        server.onRefresh = { delay(if (server.refreshed.size == 1) 19_500 else 1_000); throw IOException() }
+        val session = session()
+        val results = List(3) { async { runCatching { session.accessToken() }.exceptionOrNull() } }
+        for (result in results) assertTrue(result.await() is IOException)
+        assertEquals(listOf("refresh-1", "refresh-1"), server.refreshed)
+    }
+
+    @Test
+    fun aServerErrorAfterALostAnswerCountsAsTheSecondTry() = runTest {
+        store.saved = stored()
+        server.onRefresh = { throw if (server.refreshed.size == 1) IOException() else RefreshHttpException(503) }
+        val session = session()
+        repeat(2) { assertTrue(runCatching { session.accessToken() }.exceptionOrNull() is IOException) }
+        assertEquals(listOf("refresh-1", "refresh-1"), server.refreshed)
+    }
+
+    @Test
+    fun aSlowConnectionDoesNotUseUpTheTimeForAnotherTry() = runTest {
+        store.saved = stored()
+        // Clerk's grace period starts when it gets the token, not when the phone starts to look for it.
+        server.connecting = { if (server.refreshed.size == 1) delay(12_000) }
+        server.onRefresh = {
+            if (server.refreshed.size == 1) {
+                delay(AppAuthServer.READ_TIMEOUT_MS.toLong())
+                throw java.net.SocketTimeoutException()
+            }
+            grant()
+        }
+        assertEquals("access-2", session().accessToken())
+        assertEquals(listOf("refresh-1", "refresh-1"), server.refreshed)
+    }
+
+    @Test
     fun aRetryThatWouldStartOutsideTheWindowIsSkipped() = runTest {
         store.saved = stored()
-        server.onRefresh = { delay(13_500); throw IOException() }
+        server.onRefresh = { delay(19_500); throw IOException() }
         val session = session()
         assertTrue(runCatching { session.accessToken() }.exceptionOrNull() is IOException)
         assertEquals(listOf("refresh-1"), server.refreshed)
@@ -259,7 +335,7 @@ class AccountSessionTest {
         val session = session()
         assertTrue(runCatching { session.accessToken() }.exceptionOrNull() is IOException)
         assertTrue(started.size > 2)
-        assertTrue(started.last() < 15_000L)
+        assertTrue(started.last() < 21_000L)
         assertEquals("refresh-1", store.saved?.refreshToken)
         assertEquals(AccountState.SignedIn("Sam", "sam@example.com"), session.state.value)
     }
@@ -284,6 +360,7 @@ class AccountSessionTest {
 
         assertEquals(listOf("refresh-1", "refresh-1"), server.refreshed)
         assertEquals(listOf("load"), store.events)
+        delay(35_000)
         server.onRefresh = { grant() }
         assertEquals("access-2", session.accessToken())
         assertEquals(3, server.refreshed.size)
@@ -453,7 +530,7 @@ class AccountSessionTest {
                 RuntimeEnvironment.getApplication(),
                 now = { NOW },
                 tokenCall = { error("A refresh must not go through AppAuth.") },
-                post = { _, form ->
+                post = { _, form, _ ->
                     server.refreshed += form.getValue("refresh_token")
                     HttpAnswer(200, """{"access_token":"access-2","expires_in":86400,"refresh_token":"refresh-2","id_token":"x.y.z"}""")
                 },

@@ -25,12 +25,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.stikling.Announced
 import app.stikling.CollectionView
 import app.stikling.FirstRunCard
 import app.stikling.Loading
 import app.stikling.PickedItem
 import app.stikling.R
+import app.stikling.SignedOutLeftCard
 import app.stikling.StiklingApplication
 import app.stikling.largeText
 import app.stikling.core.model.PlantStatus
@@ -56,6 +58,8 @@ internal fun PlantsScreen(app: StiklingApplication, view: CollectionView) {
     val scroll = rememberLazyGridState()
     val language = stringResource(R.string.today_language)
     val names = remember(language) { SubjectNames(app.resources) }
+    val sync = app.sync.state.collectAsStateWithLifecycle()
+    val signedOutLeft by remember { derivedStateOf { sync.value.signedOutLeft } }
     var attempt by remember { mutableIntStateOf(0) }
 
     // A changed space or revision discards the old load, including its images, before drawing again.
@@ -116,6 +120,7 @@ internal fun PlantsScreen(app: StiklingApplication, view: CollectionView) {
                             }
                         }
                     }
+                    if (signedOutLeft) item(span = { GridItemSpan(maxLineSpan) }) { SignedOutLeftCard() }
                     if (list.rows.isEmpty()) {
                         item(span = { GridItemSpan(maxLineSpan) }) {
                             FirstRunCard(stringResource(R.string.plants_title), stringResource(R.string.plants_text))

@@ -32,7 +32,7 @@ internal class LocalPhotos(
     private val media: MediaStore,
     private val space: RecordSpace,
     private val zone: TimeZone,
-    /** Gets the full size of a photo that only has its thumbnail here. */
+    /** Gets the full size of a photo whose full image is missing or damaged here. */
     private val fetchFull: suspend (String) -> Boolean = { false },
 ) {
     private val slots = Semaphore(2)
@@ -47,7 +47,7 @@ internal class LocalPhotos(
             LaunchedEffect(Unit) {
                 image = load(photo.id, thumbnail)
                 loaded = image != null
-                if (!thumbnail && !media.hasPhoto(space, photo.id, PhotoSize.Full) && fetchFull(photo.id)) {
+                if (!thumbnail && !media.readsPhoto(space, photo.id, PhotoSize.Full) && fetchFull(photo.id)) {
                     load(photo.id, thumbnail = false)?.let { image = it }
                 }
                 loaded = true
