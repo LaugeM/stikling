@@ -1,0 +1,1844 @@
+{
+  "description": "Synthetic wishes and their photos. create and edit save the form's ten fields as the page leaves them, delete soft-deletes the wish's live photos newest first and then the wish, markGot moves a wish to Got with a plant id, a propagation id or neither and moves its photos as reference photos, putBack returns it to the open wishes, and display gives the display name, null where Core takes the text from a resource, and whether it is got. Writes are in service order; an edit is the stored record with the fields the save changed, so fields and values a version doesn't know stay.",
+  "cases": [
+    {
+      "name": "Create a wish with every field filled in",
+      "input": {
+        "action": "create",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000301"
+        ],
+        "form": {
+          "genus": "monstera",
+          "species": "Deliciosa",
+          "cultivar": "Thai Constellation",
+          "nameQualifier": null,
+          "priority": "MustHave",
+          "nameNote": "Sumatra EPC 123",
+          "name": "the one",
+          "foundAt": "Plant fair",
+          "notes": "Big leaves",
+          "mostToPay": 150.5
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "wishes",
+            "record": {
+              "genus": "monstera",
+              "species": "Deliciosa",
+              "cultivar": "Thai Constellation",
+              "nameQualifier": null,
+              "priority": "MustHave",
+              "nameNote": "Sumatra EPC 123",
+              "name": "the one",
+              "foundAt": "Plant fair",
+              "notes": "Big leaves",
+              "mostToPay": 150.5,
+              "gotOn": null,
+              "plantId": null,
+              "propagationId": null,
+              "isGot": false,
+              "botanicalName": "Monstera deliciosa 'Thai Constellation' Sumatra EPC 123",
+              "displayName": "Monstera deliciosa 'Thai Constellation' Sumatra EPC 123",
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Create a wish with only a name",
+      "input": {
+        "action": "create",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000302"
+        ],
+        "form": {
+          "genus": null,
+          "species": null,
+          "cultivar": null,
+          "nameQualifier": null,
+          "priority": null,
+          "nameNote": null,
+          "name": "that pink syngonium",
+          "foundAt": null,
+          "notes": null,
+          "mostToPay": null
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "wishes",
+            "record": {
+              "genus": null,
+              "species": null,
+              "cultivar": null,
+              "nameQualifier": null,
+              "priority": null,
+              "nameNote": null,
+              "name": "that pink syngonium",
+              "foundAt": null,
+              "notes": null,
+              "mostToPay": null,
+              "gotOn": null,
+              "plantId": null,
+              "propagationId": null,
+              "isGot": false,
+              "botanicalName": null,
+              "displayName": "that pink syngonium",
+              "id": "abcdef00-1234-4567-89ab-000000000302",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Create a wish with only a genus",
+      "input": {
+        "action": "create",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000303"
+        ],
+        "form": {
+          "genus": "Hoya",
+          "species": null,
+          "cultivar": null,
+          "nameQualifier": null,
+          "priority": null,
+          "nameNote": null,
+          "name": null,
+          "foundAt": null,
+          "notes": null,
+          "mostToPay": null
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "wishes",
+            "record": {
+              "genus": "Hoya",
+              "species": null,
+              "cultivar": null,
+              "nameQualifier": null,
+              "priority": null,
+              "nameNote": null,
+              "name": null,
+              "foundAt": null,
+              "notes": null,
+              "mostToPay": null,
+              "gotOn": null,
+              "plantId": null,
+              "propagationId": null,
+              "isGot": false,
+              "botanicalName": "Hoya",
+              "displayName": "Hoya",
+              "id": "abcdef00-1234-4567-89ab-000000000303",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Create a wish with no name at all is refused",
+      "input": {
+        "action": "create",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000304"
+        ],
+        "form": {
+          "genus": null,
+          "species": null,
+          "cultivar": null,
+          "nameQualifier": null,
+          "priority": null,
+          "nameNote": null,
+          "name": null,
+          "foundAt": null,
+          "notes": null,
+          "mostToPay": null
+        }
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Create a wish with a negative price is refused",
+      "input": {
+        "action": "create",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000305"
+        ],
+        "form": {
+          "genus": null,
+          "species": null,
+          "cultivar": null,
+          "nameQualifier": null,
+          "priority": null,
+          "nameNote": null,
+          "name": "x",
+          "foundAt": null,
+          "notes": null,
+          "mostToPay": -5
+        }
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Create a wish with a decimal price",
+      "input": {
+        "action": "create",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000306"
+        ],
+        "form": {
+          "genus": null,
+          "species": null,
+          "cultivar": null,
+          "nameQualifier": null,
+          "priority": null,
+          "nameNote": null,
+          "name": "x",
+          "foundAt": null,
+          "notes": null,
+          "mostToPay": 19.99
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "wishes",
+            "record": {
+              "genus": null,
+              "species": null,
+              "cultivar": null,
+              "nameQualifier": null,
+              "priority": null,
+              "nameNote": null,
+              "name": "x",
+              "foundAt": null,
+              "notes": null,
+              "mostToPay": 19.99,
+              "gotOn": null,
+              "plantId": null,
+              "propagationId": null,
+              "isGot": false,
+              "botanicalName": null,
+              "displayName": "x",
+              "id": "abcdef00-1234-4567-89ab-000000000306",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Create a wish with a name with spaces around it",
+      "input": {
+        "action": "create",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000307"
+        ],
+        "form": {
+          "genus": null,
+          "species": null,
+          "cultivar": null,
+          "nameQualifier": null,
+          "priority": null,
+          "nameNote": null,
+          "name": "  Pink one  ",
+          "foundAt": null,
+          "notes": null,
+          "mostToPay": null
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "wishes",
+            "record": {
+              "genus": null,
+              "species": null,
+              "cultivar": null,
+              "nameQualifier": null,
+              "priority": null,
+              "nameNote": null,
+              "name": "  Pink one  ",
+              "foundAt": null,
+              "notes": null,
+              "mostToPay": null,
+              "gotOn": null,
+              "plantId": null,
+              "propagationId": null,
+              "isGot": false,
+              "botanicalName": null,
+              "displayName": "Pink one",
+              "id": "abcdef00-1234-4567-89ab-000000000307",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Create a wish with an unsure name",
+      "input": {
+        "action": "create",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000308"
+        ],
+        "form": {
+          "genus": "Hoya",
+          "species": "carnosa",
+          "cultivar": null,
+          "nameQualifier": "Cf",
+          "priority": null,
+          "nameNote": null,
+          "name": null,
+          "foundAt": null,
+          "notes": null,
+          "mostToPay": null
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "wishes",
+            "record": {
+              "genus": "Hoya",
+              "species": "carnosa",
+              "cultivar": null,
+              "nameQualifier": "Cf",
+              "priority": null,
+              "nameNote": null,
+              "name": null,
+              "foundAt": null,
+              "notes": null,
+              "mostToPay": null,
+              "gotOn": null,
+              "plantId": null,
+              "propagationId": null,
+              "isGot": false,
+              "botanicalName": "Hoya cf. carnosa",
+              "displayName": "Hoya cf. carnosa",
+              "id": "abcdef00-1234-4567-89ab-000000000308",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Create a wish with a lost name and a genus",
+      "input": {
+        "action": "create",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000309"
+        ],
+        "form": {
+          "genus": "Hoya",
+          "species": null,
+          "cultivar": null,
+          "nameQualifier": "Unknown",
+          "priority": null,
+          "nameNote": null,
+          "name": null,
+          "foundAt": null,
+          "notes": null,
+          "mostToPay": null
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "wishes",
+            "record": {
+              "genus": "Hoya",
+              "species": null,
+              "cultivar": null,
+              "nameQualifier": "Unknown",
+              "priority": null,
+              "nameNote": null,
+              "name": null,
+              "foundAt": null,
+              "notes": null,
+              "mostToPay": null,
+              "gotOn": null,
+              "plantId": null,
+              "propagationId": null,
+              "isGot": false,
+              "botanicalName": "Hoya",
+              "displayName": "Hoya",
+              "id": "abcdef00-1234-4567-89ab-000000000309",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Create a sp. wish with no genus is refused",
+      "input": {
+        "action": "create",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000310"
+        ],
+        "form": {
+          "genus": null,
+          "species": null,
+          "cultivar": null,
+          "nameQualifier": "Sp",
+          "priority": null,
+          "nameNote": null,
+          "name": "x",
+          "foundAt": null,
+          "notes": null,
+          "mostToPay": null
+        }
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Create a cf. wish with no species is refused",
+      "input": {
+        "action": "create",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000311"
+        ],
+        "form": {
+          "genus": "Hoya",
+          "species": null,
+          "cultivar": null,
+          "nameQualifier": "Cf",
+          "priority": null,
+          "nameNote": null,
+          "name": null,
+          "foundAt": null,
+          "notes": null,
+          "mostToPay": null
+        }
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A helper cannot create a wish",
+      "input": {
+        "action": "create",
+        "role": "Helper",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000312"
+        ],
+        "form": {
+          "genus": null,
+          "species": null,
+          "cultivar": null,
+          "nameQualifier": null,
+          "priority": null,
+          "nameNote": null,
+          "name": "x",
+          "foundAt": null,
+          "notes": null,
+          "mostToPay": null
+        }
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A viewer cannot create a wish",
+      "input": {
+        "action": "create",
+        "role": "Viewer",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000313"
+        ],
+        "form": {
+          "genus": null,
+          "species": null,
+          "cultivar": null,
+          "nameQualifier": null,
+          "priority": null,
+          "nameNote": null,
+          "name": "x",
+          "foundAt": null,
+          "notes": null,
+          "mostToPay": null
+        }
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Edit the notes of a wish keeps what a version doesn't know",
+      "input": {
+        "action": "edit",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "wishId": "abcdef00-1234-4567-89ab-000000000320",
+        "stored": {
+          "wishes": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000320",
+              "genus": "Hoya",
+              "notes": "old note",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "futureInfo": {
+                "keep": true
+              }
+            }
+          ]
+        },
+        "form": {
+          "genus": "Hoya",
+          "species": null,
+          "cultivar": null,
+          "nameQualifier": null,
+          "priority": null,
+          "nameNote": null,
+          "name": null,
+          "foundAt": null,
+          "notes": "new note",
+          "mostToPay": null
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "wishes",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000320",
+              "genus": "Hoya",
+              "notes": "new note",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "futureInfo": {
+                "keep": true
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "An unknown priority survives an edit of the notes",
+      "input": {
+        "action": "edit",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "wishId": "abcdef00-1234-4567-89ab-000000000321",
+        "stored": {
+          "wishes": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000321",
+              "genus": "Hoya",
+              "priority": "MustHaveItNow",
+              "notes": "old note",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ]
+        },
+        "form": {
+          "genus": "Hoya",
+          "species": null,
+          "cultivar": null,
+          "nameQualifier": null,
+          "priority": null,
+          "nameNote": null,
+          "name": null,
+          "foundAt": null,
+          "notes": "new note",
+          "mostToPay": null
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "wishes",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000321",
+              "genus": "Hoya",
+              "priority": "MustHaveItNow",
+              "notes": "new note",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "An edit that changes the name writes the computed names too",
+      "input": {
+        "action": "edit",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "wishId": "abcdef00-1234-4567-89ab-000000000322",
+        "stored": {
+          "wishes": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000322",
+              "genus": "Hoya",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ]
+        },
+        "form": {
+          "genus": "Hoya",
+          "species": "carnosa",
+          "cultivar": null,
+          "nameQualifier": null,
+          "priority": null,
+          "nameNote": null,
+          "name": null,
+          "foundAt": null,
+          "notes": null,
+          "mostToPay": null
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "wishes",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000322",
+              "genus": "Hoya",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "species": "carnosa",
+              "botanicalName": "Hoya carnosa",
+              "displayName": "Hoya carnosa"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "An edit of an older wish with no creation time gives it one",
+      "input": {
+        "action": "edit",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "wishId": "abcdef00-1234-4567-89ab-000000000323",
+        "stored": {
+          "wishes": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000323",
+              "genus": "Hoya",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ]
+        },
+        "form": {
+          "genus": "Hoya",
+          "species": null,
+          "cultivar": null,
+          "nameQualifier": null,
+          "priority": null,
+          "nameNote": null,
+          "name": null,
+          "foundAt": null,
+          "notes": "note",
+          "mostToPay": null
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "wishes",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000323",
+              "genus": "Hoya",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "notes": "note",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A helper cannot edit a wish",
+      "input": {
+        "action": "edit",
+        "role": "Helper",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "wishId": "abcdef00-1234-4567-89ab-000000000324",
+        "stored": {
+          "wishes": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000324",
+              "genus": "Hoya",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ]
+        },
+        "form": {
+          "genus": "Hoya",
+          "species": null,
+          "cultivar": null,
+          "nameQualifier": null,
+          "priority": null,
+          "nameNote": null,
+          "name": null,
+          "foundAt": null,
+          "notes": "x",
+          "mostToPay": null
+        }
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A viewer cannot edit a wish",
+      "input": {
+        "action": "edit",
+        "role": "Viewer",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "wishId": "abcdef00-1234-4567-89ab-000000000325",
+        "stored": {
+          "wishes": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000325",
+              "genus": "Hoya",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ]
+        },
+        "form": {
+          "genus": "Hoya",
+          "species": null,
+          "cultivar": null,
+          "nameQualifier": null,
+          "priority": null,
+          "nameNote": null,
+          "name": null,
+          "foundAt": null,
+          "notes": "x",
+          "mostToPay": null
+        }
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Delete a wish with two photos, one already deleted",
+      "input": {
+        "action": "delete",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "wishId": "abcdef00-1234-4567-89ab-000000000330",
+        "stored": {
+          "wishes": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000330",
+              "genus": "Hoya",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "photos": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000401",
+              "subjectType": "Wish",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000330",
+              "takenAt": "2026-12-18T05:15:42.1234567+00:00",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000402",
+              "subjectType": "Wish",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000330",
+              "takenAt": "2026-12-18T06:15:42.1234567+00:00",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": {
+          "photoIds": [
+            "abcdef00-1234-4567-89ab-000000000401"
+          ]
+        },
+        "writes": [
+          {
+            "kind": "photos",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000401",
+              "subjectType": "Wish",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000330",
+              "takenAt": "2026-12-18T05:15:42.1234567+00:00",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          },
+          {
+            "kind": "wishes",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000330",
+              "genus": "Hoya",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Delete a wish with two live photos, newest first",
+      "input": {
+        "action": "delete",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "wishId": "abcdef00-1234-4567-89ab-000000000331",
+        "stored": {
+          "wishes": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000331",
+              "genus": "Hoya",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "photos": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000403",
+              "subjectType": "Wish",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000331",
+              "takenAt": "2026-12-18T06:15:42.1234567+00:00",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000404",
+              "subjectType": "Wish",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000331",
+              "takenAt": "2026-12-18T04:15:42.1234567+00:00",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": {
+          "photoIds": [
+            "abcdef00-1234-4567-89ab-000000000403",
+            "abcdef00-1234-4567-89ab-000000000404"
+          ]
+        },
+        "writes": [
+          {
+            "kind": "photos",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000403",
+              "subjectType": "Wish",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000331",
+              "takenAt": "2026-12-18T06:15:42.1234567+00:00",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          },
+          {
+            "kind": "photos",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000404",
+              "subjectType": "Wish",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000331",
+              "takenAt": "2026-12-18T04:15:42.1234567+00:00",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          },
+          {
+            "kind": "wishes",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000331",
+              "genus": "Hoya",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Delete a wish with no photos",
+      "input": {
+        "action": "delete",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "wishId": "abcdef00-1234-4567-89ab-000000000332",
+        "stored": {
+          "wishes": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000332",
+              "genus": "Hoya",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "photos": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": {
+          "photoIds": []
+        },
+        "writes": [
+          {
+            "kind": "wishes",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000332",
+              "genus": "Hoya",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Delete a wish saved a little ahead of the clock moves on by one tick",
+      "input": {
+        "action": "delete",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "wishId": "abcdef00-1234-4567-89ab-000000000333",
+        "stored": {
+          "wishes": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000333",
+              "genus": "Hoya",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:16:12.1234567+00:00"
+            }
+          ],
+          "photos": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": {
+          "photoIds": []
+        },
+        "writes": [
+          {
+            "kind": "wishes",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000333",
+              "genus": "Hoya",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:16:12.1234568+00:00",
+              "deletedAt": "2026-12-18T07:16:12.1234568+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A helper cannot delete a wish",
+      "input": {
+        "action": "delete",
+        "role": "Helper",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "wishId": "abcdef00-1234-4567-89ab-000000000334",
+        "stored": {
+          "wishes": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000334",
+              "genus": "Hoya",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "photos": []
+        }
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A viewer cannot delete a wish",
+      "input": {
+        "action": "delete",
+        "role": "Viewer",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "wishId": "abcdef00-1234-4567-89ab-000000000335",
+        "stored": {
+          "wishes": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000335",
+              "genus": "Hoya",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "photos": []
+        }
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Mark got with a plant moves the photos to it as reference photos",
+      "input": {
+        "action": "markGot",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "wishId": "abcdef00-1234-4567-89ab-000000000340",
+        "plantId": "abcdef00-1234-4567-89ab-000000000501",
+        "propagationId": null,
+        "stored": {
+          "wishes": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000340",
+              "genus": "Hoya",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "photos": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000411",
+              "subjectType": "Wish",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000340",
+              "takenAt": "2026-12-18T06:15:42.1234567+00:00",
+              "isReference": false,
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": {
+          "marked": true
+        },
+        "writes": [
+          {
+            "kind": "wishes",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000340",
+              "genus": "Hoya",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "gotOn": "2026-12-18",
+              "plantId": "abcdef00-1234-4567-89ab-000000000501",
+              "isGot": true
+            }
+          },
+          {
+            "kind": "photos",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000411",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000501",
+              "takenAt": "2026-12-18T06:15:42.1234567+00:00",
+              "isReference": true,
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Mark got with a propagation moves the photos to it",
+      "input": {
+        "action": "markGot",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "wishId": "abcdef00-1234-4567-89ab-000000000341",
+        "plantId": null,
+        "propagationId": "abcdef00-1234-4567-89ab-000000000502",
+        "stored": {
+          "wishes": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000341",
+              "genus": "Hoya",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "photos": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000412",
+              "subjectType": "Wish",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000341",
+              "takenAt": "2026-12-18T06:15:42.1234567+00:00",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": {
+          "marked": true
+        },
+        "writes": [
+          {
+            "kind": "wishes",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000341",
+              "genus": "Hoya",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "gotOn": "2026-12-18",
+              "propagationId": "abcdef00-1234-4567-89ab-000000000502",
+              "isGot": true
+            }
+          },
+          {
+            "kind": "photos",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000412",
+              "subjectType": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000502",
+              "takenAt": "2026-12-18T06:15:42.1234567+00:00",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "isReference": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Mark got with neither leaves the photos where they are",
+      "input": {
+        "action": "markGot",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "wishId": "abcdef00-1234-4567-89ab-000000000342",
+        "plantId": null,
+        "propagationId": null,
+        "stored": {
+          "wishes": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000342",
+              "genus": "Hoya",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "photos": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000413",
+              "subjectType": "Wish",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000342",
+              "takenAt": "2026-12-18T06:15:42.1234567+00:00",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": {
+          "marked": true
+        },
+        "writes": [
+          {
+            "kind": "wishes",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000342",
+              "genus": "Hoya",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "gotOn": "2026-12-18",
+              "isGot": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Mark got on a wish already got gives no writes",
+      "input": {
+        "action": "markGot",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "wishId": "abcdef00-1234-4567-89ab-000000000343",
+        "plantId": "abcdef00-1234-4567-89ab-000000000501",
+        "propagationId": null,
+        "stored": {
+          "wishes": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000343",
+              "genus": "Hoya",
+              "gotOn": "2026-12-16",
+              "plantId": "abcdef00-1234-4567-89ab-000000000501",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "photos": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": {
+          "marked": false
+        },
+        "writes": []
+      }
+    },
+    {
+      "name": "Mark got twice keeps the first plant",
+      "input": {
+        "action": "markGot",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "wishId": "abcdef00-1234-4567-89ab-000000000344",
+        "plantId": "abcdef00-1234-4567-89ab-000000000503",
+        "propagationId": null,
+        "stored": {
+          "wishes": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000344",
+              "genus": "Hoya",
+              "gotOn": "2026-12-16",
+              "plantId": "abcdef00-1234-4567-89ab-000000000501",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "photos": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": {
+          "marked": false
+        },
+        "writes": []
+      }
+    },
+    {
+      "name": "Mark got on a deleted wish gives no writes",
+      "input": {
+        "action": "markGot",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "wishId": "abcdef00-1234-4567-89ab-000000000345",
+        "plantId": "abcdef00-1234-4567-89ab-000000000501",
+        "propagationId": null,
+        "stored": {
+          "wishes": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000345",
+              "genus": "Hoya",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "photos": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": {
+          "marked": false
+        },
+        "writes": []
+      }
+    },
+    {
+      "name": "A helper cannot mark got",
+      "input": {
+        "action": "markGot",
+        "role": "Helper",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "wishId": "abcdef00-1234-4567-89ab-000000000346",
+        "plantId": "abcdef00-1234-4567-89ab-000000000501",
+        "propagationId": null,
+        "stored": {
+          "wishes": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000346",
+              "genus": "Hoya",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "photos": []
+        }
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A viewer cannot mark got",
+      "input": {
+        "action": "markGot",
+        "role": "Viewer",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "wishId": "abcdef00-1234-4567-89ab-000000000347",
+        "plantId": "abcdef00-1234-4567-89ab-000000000501",
+        "propagationId": null,
+        "stored": {
+          "wishes": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000347",
+              "genus": "Hoya",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "photos": []
+        }
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Put back a got wish clears what it became and leaves the photos",
+      "input": {
+        "action": "putBack",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "wishId": "abcdef00-1234-4567-89ab-000000000350",
+        "stored": {
+          "wishes": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000350",
+              "genus": "Hoya",
+              "gotOn": "2026-12-16",
+              "plantId": "abcdef00-1234-4567-89ab-000000000501",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "photos": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000421",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000501",
+              "takenAt": "2026-12-18T06:15:42.1234567+00:00",
+              "isReference": true,
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "wishes",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000350",
+              "genus": "Hoya",
+              "gotOn": null,
+              "plantId": null,
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "isGot": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Put back a wish got as a cutting clears the propagation",
+      "input": {
+        "action": "putBack",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "wishId": "abcdef00-1234-4567-89ab-000000000351",
+        "stored": {
+          "wishes": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000351",
+              "genus": "Hoya",
+              "gotOn": "2026-12-16",
+              "propagationId": "abcdef00-1234-4567-89ab-000000000502",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "photos": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "wishes",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000351",
+              "genus": "Hoya",
+              "gotOn": null,
+              "propagationId": null,
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "isGot": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Put back an open wish writes nothing",
+      "input": {
+        "action": "putBack",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "wishId": "abcdef00-1234-4567-89ab-000000000352",
+        "stored": {
+          "wishes": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000352",
+              "genus": "Hoya",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "photos": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Put back a deleted wish writes nothing",
+      "input": {
+        "action": "putBack",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "wishId": "abcdef00-1234-4567-89ab-000000000353",
+        "stored": {
+          "wishes": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000353",
+              "genus": "Hoya",
+              "gotOn": "2026-12-16",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "photos": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A helper cannot put back",
+      "input": {
+        "action": "putBack",
+        "role": "Helper",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "wishId": "abcdef00-1234-4567-89ab-000000000354",
+        "stored": {
+          "wishes": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000354",
+              "genus": "Hoya",
+              "gotOn": "2026-12-16",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "photos": []
+        }
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A viewer cannot put back",
+      "input": {
+        "action": "putBack",
+        "role": "Viewer",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "wishId": "abcdef00-1234-4567-89ab-000000000355",
+        "stored": {
+          "wishes": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000355",
+              "genus": "Hoya",
+              "gotOn": "2026-12-16",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "photos": []
+        }
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Display a botanical name",
+      "input": {
+        "action": "display",
+        "wish": {
+          "id": "abcdef00-1234-4567-89ab-000000000360",
+          "genus": "monstera",
+          "species": "Deliciosa",
+          "cultivar": "Thai Constellation"
+        }
+      },
+      "expected": {
+        "displayName": "Monstera deliciosa 'Thai Constellation'",
+        "isGot": false
+      }
+    },
+    {
+      "name": "Display an own name with spaces around it",
+      "input": {
+        "action": "display",
+        "wish": {
+          "id": "abcdef00-1234-4567-89ab-000000000361",
+          "name": "  Pink one  "
+        }
+      },
+      "expected": {
+        "displayName": "Pink one",
+        "isGot": false
+      }
+    },
+    {
+      "name": "Display only a genus",
+      "input": {
+        "action": "display",
+        "wish": {
+          "id": "abcdef00-1234-4567-89ab-000000000362",
+          "genus": "Hoya"
+        }
+      },
+      "expected": {
+        "displayName": "Hoya",
+        "isGot": false
+      }
+    },
+    {
+      "name": "Display a lost name with no name gives no text",
+      "input": {
+        "action": "display",
+        "wish": {
+          "id": "abcdef00-1234-4567-89ab-000000000363",
+          "nameQualifier": "Unknown"
+        }
+      },
+      "expected": {
+        "displayName": null,
+        "isGot": false
+      }
+    },
+    {
+      "name": "Display nothing at all gives no text",
+      "input": {
+        "action": "display",
+        "wish": {
+          "id": "abcdef00-1234-4567-89ab-000000000364"
+        }
+      },
+      "expected": {
+        "displayName": null,
+        "isGot": false
+      }
+    },
+    {
+      "name": "Display an unsure name with cf.",
+      "input": {
+        "action": "display",
+        "wish": {
+          "id": "abcdef00-1234-4567-89ab-000000000365",
+          "genus": "Hoya",
+          "species": "carnosa",
+          "nameQualifier": "Cf"
+        }
+      },
+      "expected": {
+        "displayName": "Hoya cf. carnosa",
+        "isGot": false
+      }
+    },
+    {
+      "name": "Display an unsure name with aff.",
+      "input": {
+        "action": "display",
+        "wish": {
+          "id": "abcdef00-1234-4567-89ab-000000000366",
+          "genus": "Hoya",
+          "species": "carnosa",
+          "nameQualifier": "Aff"
+        }
+      },
+      "expected": {
+        "displayName": "Hoya aff. carnosa",
+        "isGot": false
+      }
+    },
+    {
+      "name": "Display sp. with a locality note",
+      "input": {
+        "action": "display",
+        "wish": {
+          "id": "abcdef00-1234-4567-89ab-000000000367",
+          "genus": "Hoya",
+          "nameQualifier": "Sp",
+          "nameNote": "Sumatra EPC 123"
+        }
+      },
+      "expected": {
+        "displayName": "Hoya sp. Sumatra EPC 123",
+        "isGot": false
+      }
+    },
+    {
+      "name": "Display a cultivar with the quotes typed in",
+      "input": {
+        "action": "display",
+        "wish": {
+          "id": "abcdef00-1234-4567-89ab-000000000368",
+          "genus": "Hoya",
+          "cultivar": "'Krimson Queen'"
+        }
+      },
+      "expected": {
+        "displayName": "Hoya 'Krimson Queen'",
+        "isGot": false
+      }
+    },
+    {
+      "name": "Display a got wish",
+      "input": {
+        "action": "display",
+        "wish": {
+          "id": "abcdef00-1234-4567-89ab-000000000369",
+          "genus": "Hoya",
+          "gotOn": "2026-12-17"
+        }
+      },
+      "expected": {
+        "displayName": "Hoya",
+        "isGot": true
+      }
+    }
+  ]
+}
