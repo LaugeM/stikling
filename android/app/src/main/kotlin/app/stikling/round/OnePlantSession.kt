@@ -68,7 +68,7 @@ internal data class OnePlantSnapshot(
 internal class OnePlantSession(
     private val store: RecordStore,
     private val clock: Clock,
-    private val zone: TimeZone,
+    private val zones: () -> TimeZone,
     private val language: String,
     private val newId: () -> String = { Uuid.random().toString() },
     private val failed: (Exception) -> Unit = {},
@@ -88,6 +88,9 @@ internal class OnePlantSession(
     // The plants shown in this visit, held here and nowhere else
     private val seen = mutableSetOf<String>()
 
+    // Read every time, as the phone can change zone while the page is open
+    private val zone get() = zones()
+
     private fun today() = clock.now().toLocalDateTime(zone).date
 
     private fun update(change: (OnePlantSnapshot) -> OnePlantSnapshot) {
@@ -97,14 +100,7 @@ internal class OnePlantSession(
 
     suspend fun load() {
         try {
-            withContext(Dispatchers.Default) {
-                data = loader.load(space, today(), zone)
-                if (AwayTime.current(data.stretches, today()) != null) {
-                    update { it.copy(phase = OnePlantPhase.Away) }
-                } else {
-                    pick()
-                }
-            }
+            withContext(Dispatchers.Default) { readAndPick() }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -114,7 +110,7 @@ internal class OnePlantSession(
     }
 
     /** Picks another plant. Looks over made in this visit count, so a plant just seen goes to the back. */
-    suspend fun oneMore() = alone { pick() }
+    suspend fun oneMore() = alone { readAndPick() }
 
     /** Looked over. It can't be taken back here, and the plant stays on screen. */
     suspend fun lookedOver() = onPlant { plant ->
@@ -134,6 +130,16 @@ internal class OnePlantSession(
         val now = data.copy(careLogs = loader.careLogs(space, zone))
         write(RoundWrites.water(plant, form, today(), now, products, context()))
         update { it.copy(watered = true) }
+    }
+
+    // Read again for every plant, as a sync may have deleted one or started away time since the last
+    private suspend fun readAndPick() {
+        data = loader.load(space, today(), zone)
+        if (AwayTime.current(data.stretches, today()) != null) {
+            update { it.copy(phase = OnePlantPhase.Away, plant = null) }
+        } else {
+            pick()
+        }
     }
 
     private suspend fun pick() {

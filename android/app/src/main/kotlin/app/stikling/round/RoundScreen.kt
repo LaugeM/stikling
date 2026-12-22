@@ -4,6 +4,7 @@ import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -13,12 +14,15 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,6 +32,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -40,32 +46,41 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
+import app.stikling.Announced
 import app.stikling.BricolageFamily
 import app.stikling.BricolageNarrow
 import app.stikling.R
+import app.stikling.largeText
+import app.stikling.movedOn
+import app.stikling.takesFocus
 
 internal val PageWidth = 600.dp
 internal val Control = RoundedCornerShape(10.dp)
@@ -84,12 +99,24 @@ fun RoundScreen(
 ) {
     KeepScreenOn()
     BackHandler(onBack = onClose)
+    val moved = movedOn(
+        when (state) {
+            is RoundUi.Going -> state.card.key to state.step
+            is RoundUi.Done -> "done"
+            else -> null
+        },
+    )
+    val back = stringResource(R.string.round_back_today_button)
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier.widthIn(max = PageWidth).fillMaxWidth().verticalScroll(rememberScrollState())
                 .padding(start = 8.dp, end = 16.dp, top = 4.dp, bottom = 32.dp),
         ) {
-            TextButton(onClick = onClose, contentPadding = ButtonDefaults.TextButtonContentPadding) {
+            TextButton(
+                onClick = onClose,
+                modifier = Modifier.semantics { contentDescription = back },
+                contentPadding = ButtonDefaults.TextButtonContentPadding,
+            ) {
                 Icon(painterResource(R.drawable.ic_chevron_left), contentDescription = null, Modifier.size(18.dp))
                 Spacer(Modifier.width(4.dp))
                 Text(stringResource(R.string.round_back_today))
@@ -116,8 +143,8 @@ fun RoundScreen(
                         )
                         Button(onClick = onClose, shape = Control) { Text(stringResource(R.string.round_back_today_button)) }
                     }
-                    is RoundUi.Going -> Going(state, actions, onOnePlant)
-                    is RoundUi.Done -> Done(state, actions, onClose, onOnePlant)
+                    is RoundUi.Going -> Going(state, actions, onOnePlant, moved)
+                    is RoundUi.Done -> Done(state, actions, onClose, onOnePlant, moved)
                 }
             }
         }
@@ -145,13 +172,11 @@ internal fun Title(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun Going(state: RoundUi.Going, actions: RoundActions, onOnePlant: (() -> Unit)?) {
+private fun Going(state: RoundUi.Going, actions: RoundActions, onOnePlant: (() -> Unit)?, moved: Boolean) {
     val colors = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Title(state.title, Modifier.weight(1f))
+    val where: @Composable RowScope.() -> Unit = {
         Text(
             state.position,
-            Modifier.padding(start = 12.dp),
             style = MaterialTheme.typography.titleMedium.copy(fontFamily = BricolageFamily),
             color = colors.onSurfaceVariant,
         )
@@ -160,12 +185,22 @@ private fun Going(state: RoundUi.Going, actions: RoundActions, onOnePlant: (() -
             Text(stringResource(R.string.back))
         }
     }
+    if (largeText()) {
+        Title(state.title)
+        Row(verticalAlignment = Alignment.CenterVertically, content = where)
+    } else {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Title(state.title, Modifier.weight(1f).padding(end = 12.dp))
+            where()
+        }
+    }
     val description = stringResource(R.string.round_progress)
     LinearProgressIndicator(
         progress = { if (state.total == 0) 0f else state.step.toFloat() / state.total },
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 16.dp).clip(RoundedCornerShape(50))
             .semantics {
                 contentDescription = description
+                stateDescription = state.position
                 progressBarRangeInfo = ProgressBarRangeInfo(state.step.toFloat(), 0f..state.total.toFloat())
             },
         color = colors.primary,
@@ -195,11 +230,41 @@ private fun Going(state: RoundUi.Going, actions: RoundActions, onOnePlant: (() -
                 .togetherWith(slideOutHorizontally(tween(160)) { -sign * it / 4 } + fadeOut(tween(160)))
         },
         label = "round card",
-    ) { shown -> Card(shown, actions) }
+    ) { shown ->
+        val settled = {
+            transition.currentState == EnterExitState.Visible && transition.targetState == EnterExitState.Visible
+        }
+        Card(shown, actions.onlyWhen(settled), moved)
+    }
+}
+
+/**
+ * The answers of one card. A card that is still sliding in or out drops them, so the second tap of a double tap
+ * never answers for a plant that hasn't been seen.
+ */
+private fun RoundActions.onlyWhen(settled: () -> Boolean): RoundActions {
+    val actions = this
+    return object : RoundActions by actions {
+        override fun reading(value: Int) {
+            if (settled()) actions.reading(value)
+        }
+
+        override fun water() {
+            if (settled()) actions.water()
+        }
+
+        override fun lookedOver() {
+            if (settled()) actions.lookedOver()
+        }
+
+        override fun skip() {
+            if (settled()) actions.skip()
+        }
+    }
 }
 
 @Composable
-private fun Card(state: RoundUi.Going, actions: RoundActions) {
+private fun Card(state: RoundUi.Going, actions: RoundActions, moved: Boolean) {
     val card = state.card
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(14.dp)
@@ -220,33 +285,39 @@ private fun Card(state: RoundUi.Going, actions: RoundActions) {
             )
         }
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                card.name,
-                Modifier.semantics { contentDescription = card.description },
-                style = if (card.italicName) {
-                    // Bricolage has no italic, so a botanical name is set in the system font.
-                    MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = null, fontStyle = FontStyle.Italic, fontWeight = FontWeight.SemiBold,
-                    )
-                } else {
-                    MaterialTheme.typography.titleLarge.copy(fontFamily = BricolageNarrow, fontSize = 26.sp, lineHeight = 30.sp)
-                },
-                color = colors.onSurface,
-            )
-            card.species?.let {
-                Text(it, style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic), color = colors.onSurfaceVariant)
-            }
-            for (line in card.lines) {
-                Text(line, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp), color = colors.onSurfaceVariant)
-            }
-            if (card.dormant && card.dormantLabel != null) {
+            // One sentence for a screen reader, and where focus goes when an answer brings up the next card
+            Column(
+                Modifier.fillMaxWidth().takesFocus(moved)
+                    .clearAndSetSemantics { contentDescription = card.description },
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 Text(
-                    card.dormantLabel,
-                    Modifier.padding(top = 2.dp).clip(RoundedCornerShape(6.dp)).background(colors.primaryContainer)
-                        .padding(horizontal = 6.dp, vertical = 1.dp),
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = colors.onPrimaryContainer,
+                    card.name,
+                    style = if (card.italicName) {
+                        // Bricolage has no italic, so a botanical name is set in the system font.
+                        MaterialTheme.typography.titleLarge.copy(
+                            fontFamily = null, fontStyle = FontStyle.Italic, fontWeight = FontWeight.SemiBold,
+                        )
+                    } else {
+                        MaterialTheme.typography.titleLarge.copy(fontFamily = BricolageNarrow, fontSize = 26.sp, lineHeight = 30.sp)
+                    },
+                    color = colors.onSurface,
                 )
+                card.species?.let {
+                    Text(it, style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic), color = colors.onSurfaceVariant)
+                }
+                for (line in card.lines) {
+                    Text(line, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp), color = colors.onSurfaceVariant)
+                }
+                if (card.dormant && card.dormantLabel != null) {
+                    Text(
+                        card.dormantLabel,
+                        Modifier.padding(top = 2.dp).clip(RoundedCornerShape(6.dp)).background(colors.primaryContainer)
+                            .padding(horizontal = 6.dp, vertical = 1.dp),
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = colors.onPrimaryContainer,
+                    )
+                }
             }
 
             if (card.showReadings) Readings(card.reading, enabled = !state.busy, onPick = actions::reading)
@@ -278,13 +349,8 @@ private fun Card(state: RoundUi.Going, actions: RoundActions) {
                     Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, Modifier.size(18.dp))
                 }
             }
-            state.status?.let {
-                Text(
-                    it,
-                    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.error,
-                )
+            Announced {
+                state.status?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.error) }
             }
         }
     }
@@ -310,34 +376,47 @@ private fun Readings(picked: Int?, enabled: Boolean, onPick: (Int) -> Unit) {
         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.03.em),
         color = colors.onSurfaceVariant,
     )
-    FlowRow(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-        maxItemsInEachRow = 6,
-    ) {
+    // The gap between the chips is part of each chip's touch target, so six still fit on a narrow phone.
+    FlowRow(Modifier.fillMaxWidth().bleed(3.dp).selectableGroup(), maxItemsInEachRow = 6) {
         for (n in 0..10) {
             val on = picked == n
             val shape = RoundedCornerShape(50)
+            val press = remember { MutableInteractionSource() }
+            val label = stringResource(R.string.round_reading_chip, n)
             Box(
-                Modifier.weight(1f).heightIn(min = 44.dp).clip(shape)
-                    .background(if (on) colors.primaryContainer else colors.surface)
-                    .border(if (on) 1.5.dp else 1.dp, if (on) colors.primary else colors.outlineVariant, shape)
-                    .toggleable(value = on, enabled = enabled, role = Role.Button) { onPick(n) },
+                Modifier.weight(1f)
+                    .selectable(on, press, indication = null, enabled = enabled, role = Role.RadioButton) { onPick(n) }
+                    .semantics { contentDescription = label }
+                    .padding(3.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    n.toString(),
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = BricolageFamily, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
-                    ),
-                    color = if (on) colors.onPrimaryContainer else colors.onSurface,
-                )
+                Box(
+                    Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(shape)
+                        .background(if (on) colors.primaryContainer else colors.surface)
+                        .border(if (on) 1.5.dp else 1.dp, if (on) colors.primary else colors.outlineVariant, shape)
+                        .indication(press, ripple()),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        n.toString(),
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = BricolageFamily, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
+                        ),
+                        color = if (on) colors.onPrimaryContainer else colors.onSurface,
+                    )
+                }
             }
         }
         // The last row keeps six columns, so 6 to 10 line up with 0 to 5.
         Spacer(Modifier.weight(1f))
     }
+}
+
+/** Lets a row reach [by] past each side of its parent, to make up for the padding inside its items. */
+private fun Modifier.bleed(by: Dp) = layout { measurable, constraints ->
+    val extra = by.roundToPx()
+    val placeable = measurable.measure(constraints.offset(horizontal = extra * 2))
+    layout(placeable.width - extra * 2, placeable.height) { placeable.place(-extra, 0) }
 }
 
 /** A way out for a day with little energy, where a round begins. */
@@ -363,30 +442,19 @@ private fun HandSwitch(on: Boolean, busy: Boolean, actions: RoundActions) {
 }
 
 @Composable
-private fun Done(state: RoundUi.Done, actions: RoundActions, onClose: () -> Unit, onOnePlant: (() -> Unit)?) {
+private fun Done(
+    state: RoundUi.Done, actions: RoundActions, onClose: () -> Unit, onOnePlant: (() -> Unit)?, moved: Boolean,
+) {
     val colors = MaterialTheme.colorScheme
-    Title(state.title, Modifier.padding(top = 8.dp, bottom = 16.dp))
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        for (tile in state.tiles) {
-            val shape = RoundedCornerShape(14.dp)
-            Column(
-                Modifier.weight(1f).clip(shape).background(colors.primaryContainer)
-                    .semantics(mergeDescendants = true) {}
-                    .padding(vertical = 16.dp, horizontal = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    tile.count.toString(),
-                    style = MaterialTheme.typography.headlineLarge.copy(fontFamily = BricolageNarrow, fontSize = 40.sp),
-                    color = colors.onPrimaryContainer,
-                )
-                Text(
-                    tile.label,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onPrimaryContainer,
-                    textAlign = TextAlign.Center,
-                )
-            }
+    Title(state.title, Modifier.padding(top = 8.dp, bottom = 16.dp).takesFocus(moved))
+    // Three tiles side by side break words apart when the text is large, so then they stack.
+    if (largeText()) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            for (tile in state.tiles) Tile(tile, Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            for (tile in state.tiles) Tile(tile, Modifier.weight(1f))
         }
     }
     state.meta?.let {
@@ -397,7 +465,7 @@ private fun Done(state: RoundUi.Done, actions: RoundActions, onClose: () -> Unit
         HandSwitch(it, state.busy, actions)
     }
     if (state.onePlant && onOnePlant != null) OnePlantLink(onOnePlant, state.busy)
-    state.status?.let { Text(it, color = colors.error) }
+    Announced { state.status?.let { Text(it, color = colors.error) } }
     Column(Modifier.padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(onClick = onClose, shape = Control, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(stringResource(R.string.round_back_today_button), style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp))
@@ -412,5 +480,30 @@ private fun Done(state: RoundUi.Done, actions: RoundActions, onClose: () -> Unit
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
             ) { Text(it, style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp)) }
         }
+    }
+}
+
+@Composable
+private fun Tile(tile: RoundTile, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier.clip(RoundedCornerShape(14.dp)).background(colors.primaryContainer)
+            .semantics(mergeDescendants = true) {}
+            .padding(vertical = 16.dp, horizontal = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            tile.count.toString(),
+            style = MaterialTheme.typography.headlineLarge.copy(
+                fontFamily = BricolageNarrow, fontSize = 40.sp, lineHeight = 44.sp,
+            ),
+            color = colors.onPrimaryContainer,
+        )
+        Text(
+            tile.label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.onPrimaryContainer,
+            textAlign = TextAlign.Center,
+        )
     }
 }

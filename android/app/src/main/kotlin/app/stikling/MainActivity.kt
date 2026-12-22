@@ -7,10 +7,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -20,10 +24,14 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -44,6 +52,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.PathEffect
@@ -55,6 +64,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -62,6 +72,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stikling.account.AccountSession
 import app.stikling.account.AccountState
 import app.stikling.account.rememberSignIn
+import app.stikling.photos.AddPhotosRoute
+import app.stikling.photos.AddPhotosRow
+import app.stikling.photos.PhotoLaunchers
+import app.stikling.photos.ShareActivity
 import app.stikling.plants.PlantsScreen
 import app.stikling.propagations.PropagationRoute
 import app.stikling.reminders.ReminderNotification
@@ -71,6 +85,7 @@ import app.stikling.round.OnePlantViewModel
 import app.stikling.round.RoundRequest
 import app.stikling.round.RoundScreen
 import app.stikling.round.RoundViewModel
+import app.stikling.search.SearchScreen
 import app.stikling.today.TodayScreen
 import app.stikling.today.TodayUi
 import app.stikling.today.TodayViewModel
@@ -79,12 +94,18 @@ class MainActivity : ComponentActivity() {
     // Counts taps on the daily notification or widget, so each one brings Today to the front.
     private val openToday = mutableIntStateOf(0)
 
+    // The same for photos sent here from the share menu, which open Add photos.
+    private val openPhotos = mutableIntStateOf(0)
+
+    internal val photoLaunchers = PhotoLaunchers(this)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val app = application as StiklingApplication
         // Only the first start: a recreated activity keeps the tab the person was on.
         if (savedInstanceState == null && opensToday(intent)) openToday.intValue++
+        if (savedInstanceState == null && opensPhotos(intent)) openPhotos.intValue++
         val appearance = DeviceAppearancePreferences(applicationContext)
         val account = app.account
         setContent {
@@ -116,6 +137,8 @@ class MainActivity : ComponentActivity() {
             }
             StiklingTheme(dynamicColor = systemColours) {
                 val plants = rememberSaveableStateHolder()
+                // Keeps the open tab while a page covers it, so Add photos goes back to More
+                val tabs = rememberSaveableStateHolder()
                 // The open round, saved as text so it survives the activity being recreated. The number makes
                 // each start a fresh view model, so a round opened again reads the records again.
                 var round by rememberSaveable { mutableStateOf<String?>(null) }
@@ -126,18 +149,23 @@ class MainActivity : ComponentActivity() {
                 }
                 // Just one plant is a screen of its own, opened the same way
                 var onePlant by rememberSaveable { mutableStateOf<String?>(null) }
+                var addPhotos by rememberSaveable { mutableStateOf(false) }
                 LaunchedEffect(openToday.intValue) {
                     if (openToday.intValue > 0) {
                         round = null
                         onePlant = null
+                        addPhotos = false
                     }
                 }
+                LaunchedEffect(openPhotos.intValue) { if (openPhotos.intValue > 0) addPhotos = true }
                 val onePlantOpen = onePlant?.takeIf { active?.canLog == true && it.startsWith("$scope|") }
                 LaunchedEffect(active) {
                     if (onePlantOpen == null && (active != null || sync.signedIn && sync.failed)) onePlant = null
                 }
                 val startOnePlant = { onePlant = "$scope|${System.nanoTime()}" }
-                if (open != null) {
+                if (addPhotos) {
+                    AddPhotosRoute(app, sync, view, photoLaunchers) { addPhotos = false }
+                } else if (open != null) {
                     RoundRoute(round!!, open, checkNotNull(active), onOnePlant = {
                         round = null
                         startOnePlant()
@@ -150,7 +178,7 @@ class MainActivity : ComponentActivity() {
                         onePlant = null
                         today.refresh(active)
                     }
-                } else {
+                } else tabs.SaveableStateProvider("tabs") {
                     StiklingApp(
                         account,
                         if (active == null) TodayUi.Loading else todayState,
@@ -162,6 +190,7 @@ class MainActivity : ComponentActivity() {
                         },
                         onStartRound = { round = "$scope|${System.nanoTime()}|${it.save()}" },
                         onOnePlant = startOnePlant,
+                        photos = { AddPhotosRow(app, active) { addPhotos = true } },
                         systemColours = systemColours,
                         systemColoursAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
                         onSystemColoursChanged = { enabled ->
@@ -187,7 +216,7 @@ class MainActivity : ComponentActivity() {
                     ) {
                         if (!sync.settingsReady) {
                             if (sync.failed) Text(stringResource(sync.failureMessage))
-                            else CircularProgressIndicator()
+                            else Loading()
                         } else if (notifications != null) key(active) {
                             val state = notifications.state.collectAsStateWithLifecycle().value
                             if (state != null) NotificationSettings(
@@ -196,7 +225,7 @@ class MainActivity : ComponentActivity() {
                                 onTurnOff = notifications::turnOff,
                                 onTime = notifications::setTime,
                                 onDays = notifications::setDays,
-                                onWeekdays = notifications::setWeekdays,
+                                onWeekday = notifications::setWeekday,
                                 onAllowedChanged = { allowed = notificationsAllowed(applicationContext) },
                             )
                         }
@@ -221,7 +250,11 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         if (opensToday(intent)) openToday.intValue++
+        if (opensPhotos(intent)) openPhotos.intValue++
     }
+
+    private fun opensPhotos(intent: Intent?) =
+        intent?.getBooleanExtra(ShareActivity.EXTRA_OPEN_PHOTOS, false) == true
 
     private fun opensToday(intent: Intent?) =
         intent?.getBooleanExtra(ReminderNotification.EXTRA_OPEN_TODAY, false) == true
@@ -270,17 +303,21 @@ internal fun StiklingApp(
     collections: @Composable (() -> Unit) -> Unit = {},
     backup: @Composable (() -> Unit) -> Unit = {},
     onOnePlant: (() -> Unit)? = null,
+    photos: @Composable () -> Unit = {},
 
     notificationSettings: @Composable () -> Unit = {},
 ) {
     var current by rememberSaveable { mutableStateOf(Tab.Today) }
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
     var roomsOpen by rememberSaveable { mutableStateOf(false) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var help by rememberSaveable { mutableStateOf<MoreHelp?>(null) }
     var backupOpen by rememberSaveable { mutableStateOf(false) }
     val signIn = rememberSignIn(account)
     val signedOut = account.state.collectAsStateWithLifecycle().value as? AccountState.SignedOut
+    var seenToday by rememberSaveable { mutableIntStateOf(0) }
     fun selectTab(tab: Tab) {
+        searchOpen = false
         help = null
         roomsOpen = false
         backupOpen = false
@@ -288,10 +325,14 @@ internal fun StiklingApp(
         current = tab
     }
     LaunchedEffect(openToday) {
-        if (openToday > 0) selectTab(Tab.Today)
+        // Coming back from a page that covered the tabs is not another tap
+        val tapped = openToday > 0 && openToday != seenToday
+        seenToday = openToday
+        if (tapped) selectTab(Tab.Today)
     }
-    BackHandler(enabled = current != Tab.Today) {
+    BackHandler(enabled = searchOpen || current != Tab.Today) {
         when {
+            searchOpen -> searchOpen = false
             help != null -> help = null
             backupOpen -> backupOpen = false
             roomsOpen -> roomsOpen = false
@@ -305,7 +346,7 @@ internal fun StiklingApp(
                 Row(
                     Modifier.fillMaxWidth()
                         .windowInsetsPadding(WindowInsets.statusBars)
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -319,6 +360,20 @@ internal fun StiklingApp(
                         fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
+                    Spacer(Modifier.weight(1f))
+                    val colors = MaterialTheme.colorScheme
+                    IconButton(
+                        onClick = { searchOpen = !searchOpen },
+                        modifier = Modifier.size(48.dp)
+                            .clip(CircleShape)
+                            .background(if (searchOpen) colors.primaryContainer else colors.surface),
+                    ) {
+                        Icon(
+                            painterResource(R.drawable.ic_search),
+                            contentDescription = stringResource(if (searchOpen) R.string.search_close else R.string.search_open),
+                            tint = if (searchOpen) colors.onPrimaryContainer else colors.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         },
@@ -327,12 +382,15 @@ internal fun StiklingApp(
         },
     ) { insets ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(insets),
+            // A page that makes room for the keyboard then leaves out the bar at the bottom, which the keyboard covers
+            modifier = Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             HorizontalDivider()
-            key(current) {
+            key(current, searchOpen) {
                 when {
+                    searchOpen -> if (sync.active == null) CollectionUnavailable(sync)
+                    else SearchScreen(collection, onClose = { searchOpen = false })
                     current == Tab.Today -> {
                         val start = onStartRound.takeIf { sync.active?.canRound == true }
                         val one = onOnePlant.takeIf { sync.active?.canLog == true }
@@ -367,6 +425,7 @@ internal fun StiklingApp(
                         account, signIn, sync, refresh,
                         onOpenRooms = { roomsOpen = true },
                         onOpenSettings = { settingsOpen = true },
+                        photos = photos,
                         onHelp = { help = it },
                     )
                 }
@@ -381,10 +440,14 @@ internal fun CollectionUnavailable(sync: SyncStatus) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        when {
-            sync.failed -> Text(stringResource(sync.failureMessage))
-            sync.running || !sync.localLoaded || sync.lastSuccess == null -> CircularProgressIndicator()
-            else -> Text(stringResource(R.string.sync_no_collection))
+        Announced {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                when {
+                    sync.failed -> Text(stringResource(sync.failureMessage))
+                    sync.running || !sync.localLoaded || sync.lastSuccess == null -> Loading()
+                    else -> Text(stringResource(R.string.sync_no_collection))
+                }
+            }
         }
     }
 }
@@ -401,12 +464,18 @@ private fun BottomNavigation(current: Tab, select: (Tab) -> Unit) {
                     selected = selected,
                     onClick = { select(tab) },
                     icon = { Icon(painterResource(tab.icon), contentDescription = null) },
+                    // A tab is narrow, so a long word shrinks to fit instead of being broken in two.
                     label = {
-                        Text(
+                        BasicText(
                             stringResource(tab.label),
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                            style = MaterialTheme.typography.labelMedium,
-                            textAlign = TextAlign.Center,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                color = LocalContentColor.current,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                textAlign = TextAlign.Center,
+                            ),
+                            maxLines = 1,
+                            softWrap = false,
+                            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 12.sp, stepSize = 0.5.sp),
                         )
                     },
                     colors = NavigationBarItemDefaults.colors(

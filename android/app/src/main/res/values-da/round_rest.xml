@@ -14,4 +14,16 @@
     <string name="round_leave_out_hand">Spring over planter der kræver en ekstra hånd</string>
     <string name="round_everyone_needs_hand">Alle planterne her kræver en ekstra hånd, så der er ingen tilbage i runden.</string>
     <string name="round_hand_line">Kræver en ekstra hånd: %1$s</string>
+    <string name="round_every_day">hver dag</string>
+    <string name="round_every_days">hver %1$s. dag</string>
+    <string name="round_usual_top">Vandes som regel %1$s, nu er der gået %2$s</string>
+    <string name="round_usual_reservoir">Reservoiret holder som regel %1$s, nu er der gået %2$s</string>
+    <string name="round_usual_in_water">Vandet fyldes som regel op %1$s, nu er der gået %2$s</string>
+    <string name="round_dry_now">Er nok tør nu, tjek med fugtmåleren</string>
+    <string name="round_dry_now_reading">Er nok tør nu, tjek med fugtmåleren, seneste måling %1$s, %2$s</string>
+    <string name="round_dry_tomorrow">Er nok tør i morgen</string>
+    <string name="round_dry_tomorrow_reading">Er nok tør i morgen, seneste måling %1$s, %2$s</string>
+    <string name="round_dry_in">Er nok tør om %1$s dage</string>
+    <string name="round_dry_in_reading">Er nok tør om %1$s dage, seneste måling %2$s, %3$s</string>
+    <string name="round_longer">Længere nu hvor dagene er kortere.</string>
 </resources>

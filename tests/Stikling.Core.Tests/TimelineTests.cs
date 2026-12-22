@@ -379,6 +379,32 @@ public class TimelineCorrectionTests
         Assert.Equal(TimelineKind.Photo, entry.Kind);
     }
 
+    [Theory]
+    [InlineData("Blurry", 20)]
+    [InlineData(null, 12)]
+    public async Task A_helpers_note_with_photos_stays_a_note_without_text(string? text, int day)
+    {
+        var entry = Note(text, Photo());
+        entry.Kind = TimelineKind.Note;
+
+        Assert.True(await service.CorrectAsync(entry, " ", new DateOnly(2026, 9, day), asNotes: true));
+
+        Assert.Null(entry.Text);
+        Assert.Equal(TimelineKind.Note, entry.Kind);
+    }
+
+    [Fact]
+    public async Task A_helper_cant_empty_a_note_that_only_has_measurements_left()
+    {
+        var entry = Note("Looking good");
+
+        await Assert.ThrowsAsync<ArgumentException>(
+            () => service.CorrectAsync(entry, "", new DateOnly(2026, 9, 20), keepsMeasurements: true, asNotes: true));
+
+        Assert.Equal("Looking good", entry.Text);
+        Assert.Equal(TimelineKind.Note, entry.Kind);
+    }
+
     [Fact]
     public async Task Writing_on_a_photo_entry_makes_it_a_note()
     {

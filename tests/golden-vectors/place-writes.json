@@ -1,0 +1,5964 @@
+{
+  "description": "What RoomService writes when a room or spot is renamed, merged, changed or removed. Writes are the whole stored records after it, in the order first written.",
+  "cases": [
+    {
+      "name": "Rename a room.",
+      "input": {
+        "action": {
+          "kind": "rename",
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "name": "  Study  "
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": [
+          {
+            "name": "Study",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "The same name is still saved.",
+      "input": {
+        "action": {
+          "kind": "rename",
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "name": "Office"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Only the case changes.",
+      "input": {
+        "action": {
+          "kind": "rename",
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "name": "OFFICE"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": [
+          {
+            "name": "OFFICE",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "A room may not contain a slash.",
+      "input": {
+        "action": {
+          "kind": "rename",
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "name": "One / two"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": "name",
+        "twin": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A spot may contain a slash.",
+      "input": {
+        "action": {
+          "kind": "rename",
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "name": "Near/the lamp"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": [
+          {
+            "name": "Near / the lamp",
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "A blank name.",
+      "input": {
+        "action": {
+          "kind": "rename",
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "name": " / "
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": "name",
+        "twin": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A place that is gone.",
+      "input": {
+        "action": {
+          "kind": "rename",
+          "id": "abcdef00-1234-4567-89ab-000000000009",
+          "name": "Study"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": "gone",
+        "twin": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A left-behind room is no twin.",
+      "input": {
+        "action": {
+          "kind": "rename",
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "name": "Old"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": "2026-02-01",
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": [
+          {
+            "name": "Old",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "A record written with a clock a little ahead is stamped one tick later.",
+      "input": {
+        "action": {
+          "kind": "rename",
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "name": "Study"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:01:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": [
+          {
+            "name": "Study",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:01:00.1234568+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "A record written with a clock far ahead takes the time now.",
+      "input": {
+        "action": {
+          "kind": "rename",
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "name": "Study"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-03T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": [
+          {
+            "name": "Study",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Merge two rooms and keep what the one that stays has not.",
+      "input": {
+        "action": {
+          "kind": "rename",
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "name": "living ROOM"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Stue",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": true,
+            "frostFree": true,
+            "notes": "Draught",
+            "windows": [
+              "South"
+            ],
+            "sunHours": "OverFour",
+            "fromWindow": "AtWindow",
+            "inTheWay": "Some",
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-03T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-03T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Living room",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "createdAt": "2026-10-04T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-04T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Sill",
+            "roomId": "abcdef00-1234-4567-89ab-000000000002",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "createdAt": "2026-10-05T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-05T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Desk",
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "createdAt": "2026-10-06T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-06T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "desk",
+            "roomId": "abcdef00-1234-4567-89ab-000000000002",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": "Warm",
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "createdAt": "2026-10-07T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-07T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": "abcdef00-1234-4567-89ab-000000000002",
+        "writes": [
+          {
+            "name": "Desk",
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000006",
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "createdAt": "2026-10-06T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234568+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234568+00:00"
+          },
+          {
+            "name": "Living room",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": "Draught",
+            "windows": [
+              "South"
+            ],
+            "sunHours": "OverFour",
+            "fromWindow": "AtWindow",
+            "inTheWay": "Some",
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Stue",
+            "roomId": null,
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000002",
+            "outdoors": true,
+            "frostFree": true,
+            "notes": "Draught",
+            "windows": [
+              "South"
+            ],
+            "sunHours": "OverFour",
+            "fromWindow": "AtWindow",
+            "inTheWay": "Some",
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-03T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234568+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234568+00:00"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Notes on both rooms are kept, one after the other.",
+      "input": {
+        "action": {
+          "kind": "rename",
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "name": "Bedroom"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Den",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": "From the den",
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-03T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-03T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bedroom",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": "Already here",
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": "abcdef00-1234-4567-89ab-000000000002",
+        "writes": [
+          {
+            "name": "Bedroom",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": "Already here\n\nFrom the den",
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Den",
+            "roomId": null,
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000002",
+            "outdoors": false,
+            "frostFree": false,
+            "notes": "From the den",
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-03T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234568+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234568+00:00"
+          }
+        ]
+      }
+    },
+    {
+      "name": "The same note on both is kept once.",
+      "input": {
+        "action": {
+          "kind": "rename",
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "name": "Bedroom"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Den",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": " Same ",
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-03T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-03T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bedroom",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": "Same",
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": "abcdef00-1234-4567-89ab-000000000002",
+        "writes": [
+          {
+            "name": "Den",
+            "roomId": null,
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000002",
+            "outdoors": false,
+            "frostFree": false,
+            "notes": " Same ",
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-03T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234568+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234568+00:00"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Windows and answers the one that stays has are kept.",
+      "input": {
+        "action": {
+          "kind": "rename",
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "name": "Bedroom"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Den",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [
+              "North"
+            ],
+            "sunHours": "None",
+            "fromWindow": "OverTwoMetres",
+            "inTheWay": "Lots",
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-03T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-03T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bedroom",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [
+              "East"
+            ],
+            "sunHours": "UnderTwo",
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": "abcdef00-1234-4567-89ab-000000000002",
+        "writes": [
+          {
+            "name": "Den",
+            "roomId": null,
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000002",
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [
+              "North"
+            ],
+            "sunHours": "None",
+            "fromWindow": "OverTwoMetres",
+            "inTheWay": "Lots",
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-03T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234568+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234568+00:00"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Two spots with one name go into the same twin.",
+      "input": {
+        "action": {
+          "kind": "rename",
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "name": "Bedroom"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Den",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-03T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-03T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bedroom",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000002",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "createdAt": "2026-10-04T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-04T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": "First",
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "createdAt": "2026-10-05T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-05T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": "Second",
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "createdAt": "2026-10-06T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-06T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": "abcdef00-1234-4567-89ab-000000000002",
+        "writes": [
+          {
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000002",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": "First\n\nSecond",
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "createdAt": "2026-10-04T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234568+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000003",
+            "outdoors": false,
+            "frostFree": false,
+            "notes": "First",
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "createdAt": "2026-10-05T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234568+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234568+00:00"
+          },
+          {
+            "name": "shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000003",
+            "outdoors": false,
+            "frostFree": false,
+            "notes": "Second",
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "createdAt": "2026-10-06T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234568+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234568+00:00"
+          },
+          {
+            "name": "Den",
+            "roomId": null,
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000002",
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-03T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234568+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234568+00:00"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Merge two spots.",
+      "input": {
+        "action": {
+          "kind": "rename",
+          "id": "abcdef00-1234-4567-89ab-000000000004",
+          "name": "Shelf"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Bedroom",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "createdAt": "2026-10-04T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-04T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Ledge",
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": "Low",
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "createdAt": "2026-10-05T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-05T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": "abcdef00-1234-4567-89ab-000000000003",
+        "writes": [
+          {
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": "Low",
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "createdAt": "2026-10-04T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Ledge",
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000003",
+            "outdoors": false,
+            "frostFree": false,
+            "notes": "Low",
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "createdAt": "2026-10-05T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234568+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234568+00:00"
+          }
+        ]
+      }
+    },
+    {
+      "name": "The one that stays takes the whole map it lacks.",
+      "input": {
+        "action": {
+          "kind": "rename",
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "name": "Bedroom"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Den",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": {
+              "width": 3.5,
+              "depth": 2,
+              "height": null,
+              "kind": null,
+              "wall": null,
+              "x": null,
+              "y": null,
+              "raised": null,
+              "levels": null,
+              "homeRow": 1,
+              "homeColumn": 2,
+              "homeTurn": 1,
+              "floor": "Wood"
+            },
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-03T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-03T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bedroom",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": "abcdef00-1234-4567-89ab-000000000002",
+        "writes": [
+          {
+            "name": "Bedroom",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": {
+              "width": 3.5,
+              "depth": 2,
+              "height": null,
+              "kind": null,
+              "wall": null,
+              "x": null,
+              "y": null,
+              "raised": null,
+              "levels": null,
+              "homeRow": 1,
+              "homeColumn": 2,
+              "homeTurn": 1,
+              "floor": "Wood"
+            },
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Den",
+            "roomId": null,
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000002",
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": {
+              "width": 3.5,
+              "depth": 2,
+              "height": null,
+              "kind": null,
+              "wall": null,
+              "x": null,
+              "y": null,
+              "raised": null,
+              "levels": null,
+              "homeRow": 1,
+              "homeColumn": 2,
+              "homeTurn": 1,
+              "floor": "Wood"
+            },
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-03T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234568+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234568+00:00"
+          }
+        ]
+      }
+    },
+    {
+      "name": "An arranged map stays and only gets what a newer version added.",
+      "input": {
+        "action": {
+          "kind": "rename",
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "name": "Bedroom"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Den",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": {
+              "width": 3,
+              "depth": null,
+              "height": null,
+              "kind": null,
+              "wall": null,
+              "x": null,
+              "y": null,
+              "raised": null,
+              "levels": null,
+              "homeRow": null,
+              "homeColumn": null,
+              "homeTurn": null,
+              "floor": "Wood"
+            },
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-03T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-03T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bedroom",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": {
+              "width": 4.2,
+              "depth": null,
+              "height": null,
+              "kind": null,
+              "wall": null,
+              "x": null,
+              "y": null,
+              "raised": null,
+              "levels": null,
+              "homeRow": 0,
+              "homeColumn": 0,
+              "homeTurn": null
+            },
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": "abcdef00-1234-4567-89ab-000000000002",
+        "writes": [
+          {
+            "name": "Bedroom",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": {
+              "width": 4.2,
+              "depth": null,
+              "height": null,
+              "kind": null,
+              "wall": null,
+              "x": null,
+              "y": null,
+              "raised": null,
+              "levels": null,
+              "homeRow": 0,
+              "homeColumn": 0,
+              "homeTurn": null,
+              "floor": "Wood"
+            },
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Den",
+            "roomId": null,
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000002",
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": {
+              "width": 3,
+              "depth": null,
+              "height": null,
+              "kind": null,
+              "wall": null,
+              "x": null,
+              "y": null,
+              "raised": null,
+              "levels": null,
+              "homeRow": null,
+              "homeColumn": null,
+              "homeTurn": null,
+              "floor": "Wood"
+            },
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-03T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234568+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234568+00:00"
+          }
+        ]
+      }
+    },
+    {
+      "name": "A map that is not arranged gives way, and keeps its own height and place in the home.",
+      "input": {
+        "action": {
+          "kind": "rename",
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "name": "Bedroom"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Den",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": {
+              "width": 3,
+              "depth": 3,
+              "height": 2.5,
+              "kind": null,
+              "wall": null,
+              "x": null,
+              "y": null,
+              "raised": null,
+              "levels": null,
+              "homeRow": null,
+              "homeColumn": null,
+              "homeTurn": null
+            },
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-03T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-03T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bedroom",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": {
+              "width": null,
+              "depth": null,
+              "height": 2.8,
+              "kind": null,
+              "wall": null,
+              "x": null,
+              "y": null,
+              "raised": null,
+              "levels": null,
+              "homeRow": 2,
+              "homeColumn": 1,
+              "homeTurn": null,
+              "own": 1
+            },
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": "abcdef00-1234-4567-89ab-000000000002",
+        "writes": [
+          {
+            "name": "Bedroom",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": {
+              "width": 3,
+              "depth": 3,
+              "height": 2.8,
+              "kind": null,
+              "wall": null,
+              "x": null,
+              "y": null,
+              "raised": null,
+              "levels": null,
+              "homeRow": 2,
+              "homeColumn": 1,
+              "homeTurn": null,
+              "own": 1
+            },
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Den",
+            "roomId": null,
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000002",
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": {
+              "width": 3,
+              "depth": 3,
+              "height": 2.5,
+              "kind": null,
+              "wall": null,
+              "x": null,
+              "y": null,
+              "raised": null,
+              "levels": null,
+              "homeRow": null,
+              "homeColumn": null,
+              "homeTurn": null
+            },
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-03T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234568+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234568+00:00"
+          }
+        ]
+      }
+    },
+    {
+      "name": "A place in the home alone is taken.",
+      "input": {
+        "action": {
+          "kind": "rename",
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "name": "Bedroom"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Den",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": {
+              "width": null,
+              "depth": null,
+              "height": null,
+              "kind": null,
+              "wall": null,
+              "x": null,
+              "y": null,
+              "raised": null,
+              "levels": null,
+              "homeRow": 1,
+              "homeColumn": 3,
+              "homeTurn": null
+            },
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-03T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-03T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bedroom",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": {
+              "width": 4,
+              "depth": null,
+              "height": null,
+              "kind": null,
+              "wall": null,
+              "x": null,
+              "y": null,
+              "raised": null,
+              "levels": null,
+              "homeRow": null,
+              "homeColumn": null,
+              "homeTurn": null
+            },
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": "abcdef00-1234-4567-89ab-000000000002",
+        "writes": [
+          {
+            "name": "Bedroom",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": {
+              "width": 4,
+              "depth": null,
+              "height": null,
+              "kind": null,
+              "wall": null,
+              "x": null,
+              "y": null,
+              "raised": null,
+              "levels": null,
+              "homeRow": 1,
+              "homeColumn": 3,
+              "homeTurn": null
+            },
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Den",
+            "roomId": null,
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000002",
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": {
+              "width": null,
+              "depth": null,
+              "height": null,
+              "kind": null,
+              "wall": null,
+              "x": null,
+              "y": null,
+              "raised": null,
+              "levels": null,
+              "homeRow": 1,
+              "homeColumn": 3,
+              "homeTurn": null
+            },
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-03T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234568+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234568+00:00"
+          }
+        ]
+      }
+    },
+    {
+      "name": "A spot takes what the other spot is drawn as.",
+      "input": {
+        "action": {
+          "kind": "rename",
+          "id": "abcdef00-1234-4567-89ab-000000000004",
+          "name": "Shelf"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Bedroom",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "createdAt": "2026-10-04T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-04T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Ledge",
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": {
+              "width": null,
+              "depth": null,
+              "height": null,
+              "kind": "WallShelf",
+              "wall": null,
+              "x": null,
+              "y": null,
+              "raised": 1.2,
+              "levels": null,
+              "homeRow": null,
+              "homeColumn": null,
+              "homeTurn": null
+            },
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "createdAt": "2026-10-05T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-05T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": "abcdef00-1234-4567-89ab-000000000003",
+        "writes": [
+          {
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": {
+              "width": null,
+              "depth": null,
+              "height": null,
+              "kind": "WallShelf",
+              "wall": null,
+              "x": null,
+              "y": null,
+              "raised": 1.2,
+              "levels": null,
+              "homeRow": null,
+              "homeColumn": null,
+              "homeTurn": null
+            },
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "createdAt": "2026-10-04T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Ledge",
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000003",
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": {
+              "width": null,
+              "depth": null,
+              "height": null,
+              "kind": "WallShelf",
+              "wall": null,
+              "x": null,
+              "y": null,
+              "raised": 1.2,
+              "levels": null,
+              "homeRow": null,
+              "homeColumn": null,
+              "homeTurn": null
+            },
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "createdAt": "2026-10-05T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234568+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234568+00:00"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Merging into a room that was merged before.",
+      "input": {
+        "action": {
+          "kind": "rename",
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "name": "Bedroom"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Den",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-04T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-04T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bedroom",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-03T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-03T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old bedroom",
+            "roomId": null,
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000002",
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": "2026-10-29T12:00:00.1234567+00:00"
+          },
+          {
+            "name": "Sill",
+            "roomId": "abcdef00-1234-4567-89ab-000000000003",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "createdAt": "2026-10-05T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-05T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": "abcdef00-1234-4567-89ab-000000000002",
+        "writes": [
+          {
+            "name": "Den",
+            "roomId": null,
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000002",
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-04T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234568+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234568+00:00"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Outdoors True on an empty room.",
+      "input": {
+        "action": {
+          "kind": "outdoors",
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "on": true
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": true,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Frost free True on an empty room.",
+      "input": {
+        "action": {
+          "kind": "frostFree",
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "on": true
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": true,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Outdoors False on an empty room.",
+      "input": {
+        "action": {
+          "kind": "outdoors",
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "on": false
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Frost free False on an empty room.",
+      "input": {
+        "action": {
+          "kind": "frostFree",
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "on": false
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Set a note on an empty room.",
+      "input": {
+        "action": {
+          "kind": "notes",
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "text": "  By the window \n"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": "By the window",
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Set the same note on an empty room.",
+      "input": {
+        "action": {
+          "kind": "notes",
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "text": "Windy"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": "Windy",
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Set a blank note on an empty room.",
+      "input": {
+        "action": {
+          "kind": "notes",
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "text": "  "
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Set no note on an empty room.",
+      "input": {
+        "action": {
+          "kind": "notes",
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "text": null
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Set new windows on an empty room.",
+      "input": {
+        "action": {
+          "kind": "windows",
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "windows": [
+            "Roof",
+            "South",
+            "Roof"
+          ]
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [
+              "South",
+              "Roof"
+            ],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Set the same windows on an empty room.",
+      "input": {
+        "action": {
+          "kind": "windows",
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "windows": [
+            "North",
+            "West"
+          ]
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [
+              "North",
+              "West"
+            ],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Set no windows on an empty room.",
+      "input": {
+        "action": {
+          "kind": "windows",
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "windows": []
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Set new answers on an empty room.",
+      "input": {
+        "action": {
+          "kind": "lightCheck",
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "sun": "None",
+          "distance": "OneToTwoMetres",
+          "shade": "Lots"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": "None",
+            "fromWindow": "OneToTwoMetres",
+            "inTheWay": "Lots",
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Set the same answers on an empty room.",
+      "input": {
+        "action": {
+          "kind": "lightCheck",
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "sun": "TwoToFour",
+          "distance": "UnderOneMetre",
+          "shade": "Nothing"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": "TwoToFour",
+            "fromWindow": "UnderOneMetre",
+            "inTheWay": "Nothing",
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Set one answer on an empty room.",
+      "input": {
+        "action": {
+          "kind": "lightCheck",
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "sun": "OverFour",
+          "distance": null,
+          "shade": null
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": "OverFour",
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Set no answers on an empty room.",
+      "input": {
+        "action": {
+          "kind": "lightCheck",
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "sun": null,
+          "distance": null,
+          "shade": null
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Outdoors True on a filled in room.",
+      "input": {
+        "action": {
+          "kind": "outdoors",
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "on": true
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Balcony",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": true,
+            "frostFree": true,
+            "notes": "Windy",
+            "windows": [
+              "West",
+              "North"
+            ],
+            "sunHours": "TwoToFour",
+            "fromWindow": "UnderOneMetre",
+            "inTheWay": "Nothing",
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Frost free True on a filled in room.",
+      "input": {
+        "action": {
+          "kind": "frostFree",
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "on": true
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Balcony",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": true,
+            "frostFree": true,
+            "notes": "Windy",
+            "windows": [
+              "West",
+              "North"
+            ],
+            "sunHours": "TwoToFour",
+            "fromWindow": "UnderOneMetre",
+            "inTheWay": "Nothing",
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Outdoors False on a filled in room.",
+      "input": {
+        "action": {
+          "kind": "outdoors",
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "on": false
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Balcony",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": true,
+            "frostFree": true,
+            "notes": "Windy",
+            "windows": [
+              "West",
+              "North"
+            ],
+            "sunHours": "TwoToFour",
+            "fromWindow": "UnderOneMetre",
+            "inTheWay": "Nothing",
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": [
+          {
+            "name": "Balcony",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": true,
+            "notes": "Windy",
+            "windows": [
+              "West",
+              "North"
+            ],
+            "sunHours": "TwoToFour",
+            "fromWindow": "UnderOneMetre",
+            "inTheWay": "Nothing",
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Frost free False on a filled in room.",
+      "input": {
+        "action": {
+          "kind": "frostFree",
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "on": false
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Balcony",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": true,
+            "frostFree": true,
+            "notes": "Windy",
+            "windows": [
+              "West",
+              "North"
+            ],
+            "sunHours": "TwoToFour",
+            "fromWindow": "UnderOneMetre",
+            "inTheWay": "Nothing",
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": [
+          {
+            "name": "Balcony",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": true,
+            "frostFree": false,
+            "notes": "Windy",
+            "windows": [
+              "West",
+              "North"
+            ],
+            "sunHours": "TwoToFour",
+            "fromWindow": "UnderOneMetre",
+            "inTheWay": "Nothing",
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Set a note on a filled in room.",
+      "input": {
+        "action": {
+          "kind": "notes",
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "text": "  By the window \n"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Balcony",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": true,
+            "frostFree": true,
+            "notes": "Windy",
+            "windows": [
+              "West",
+              "North"
+            ],
+            "sunHours": "TwoToFour",
+            "fromWindow": "UnderOneMetre",
+            "inTheWay": "Nothing",
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": [
+          {
+            "name": "Balcony",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": true,
+            "frostFree": true,
+            "notes": "By the window",
+            "windows": [
+              "West",
+              "North"
+            ],
+            "sunHours": "TwoToFour",
+            "fromWindow": "UnderOneMetre",
+            "inTheWay": "Nothing",
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Set the same note on a filled in room.",
+      "input": {
+        "action": {
+          "kind": "notes",
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "text": "Windy"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Balcony",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": true,
+            "frostFree": true,
+            "notes": "Windy",
+            "windows": [
+              "West",
+              "North"
+            ],
+            "sunHours": "TwoToFour",
+            "fromWindow": "UnderOneMetre",
+            "inTheWay": "Nothing",
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Set a blank note on a filled in room.",
+      "input": {
+        "action": {
+          "kind": "notes",
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "text": "  "
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Balcony",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": true,
+            "frostFree": true,
+            "notes": "Windy",
+            "windows": [
+              "West",
+              "North"
+            ],
+            "sunHours": "TwoToFour",
+            "fromWindow": "UnderOneMetre",
+            "inTheWay": "Nothing",
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": [
+          {
+            "name": "Balcony",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": true,
+            "frostFree": true,
+            "notes": null,
+            "windows": [
+              "West",
+              "North"
+            ],
+            "sunHours": "TwoToFour",
+            "fromWindow": "UnderOneMetre",
+            "inTheWay": "Nothing",
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Set no note on a filled in room.",
+      "input": {
+        "action": {
+          "kind": "notes",
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "text": null
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Balcony",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": true,
+            "frostFree": true,
+            "notes": "Windy",
+            "windows": [
+              "West",
+              "North"
+            ],
+            "sunHours": "TwoToFour",
+            "fromWindow": "UnderOneMetre",
+            "inTheWay": "Nothing",
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": [
+          {
+            "name": "Balcony",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": true,
+            "frostFree": true,
+            "notes": null,
+            "windows": [
+              "West",
+              "North"
+            ],
+            "sunHours": "TwoToFour",
+            "fromWindow": "UnderOneMetre",
+            "inTheWay": "Nothing",
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Set new windows on a filled in room.",
+      "input": {
+        "action": {
+          "kind": "windows",
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "windows": [
+            "Roof",
+            "South",
+            "Roof"
+          ]
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Balcony",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": true,
+            "frostFree": true,
+            "notes": "Windy",
+            "windows": [
+              "West",
+              "North"
+            ],
+            "sunHours": "TwoToFour",
+            "fromWindow": "UnderOneMetre",
+            "inTheWay": "Nothing",
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": [
+          {
+            "name": "Balcony",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": true,
+            "frostFree": true,
+            "notes": "Windy",
+            "windows": [
+              "South",
+              "Roof"
+            ],
+            "sunHours": "TwoToFour",
+            "fromWindow": "UnderOneMetre",
+            "inTheWay": "Nothing",
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Set the same windows on a filled in room.",
+      "input": {
+        "action": {
+          "kind": "windows",
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "windows": [
+            "North",
+            "West"
+          ]
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Balcony",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": true,
+            "frostFree": true,
+            "notes": "Windy",
+            "windows": [
+              "West",
+              "North"
+            ],
+            "sunHours": "TwoToFour",
+            "fromWindow": "UnderOneMetre",
+            "inTheWay": "Nothing",
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Set no windows on a filled in room.",
+      "input": {
+        "action": {
+          "kind": "windows",
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "windows": []
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Balcony",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": true,
+            "frostFree": true,
+            "notes": "Windy",
+            "windows": [
+              "West",
+              "North"
+            ],
+            "sunHours": "TwoToFour",
+            "fromWindow": "UnderOneMetre",
+            "inTheWay": "Nothing",
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": [
+          {
+            "name": "Balcony",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": true,
+            "frostFree": true,
+            "notes": "Windy",
+            "windows": [],
+            "sunHours": "TwoToFour",
+            "fromWindow": "UnderOneMetre",
+            "inTheWay": "Nothing",
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Set new answers on a filled in room.",
+      "input": {
+        "action": {
+          "kind": "lightCheck",
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "sun": "None",
+          "distance": "OneToTwoMetres",
+          "shade": "Lots"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Balcony",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": true,
+            "frostFree": true,
+            "notes": "Windy",
+            "windows": [
+              "West",
+              "North"
+            ],
+            "sunHours": "TwoToFour",
+            "fromWindow": "UnderOneMetre",
+            "inTheWay": "Nothing",
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": [
+          {
+            "name": "Balcony",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": true,
+            "frostFree": true,
+            "notes": "Windy",
+            "windows": [
+              "West",
+              "North"
+            ],
+            "sunHours": "None",
+            "fromWindow": "OneToTwoMetres",
+            "inTheWay": "Lots",
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Set the same answers on a filled in room.",
+      "input": {
+        "action": {
+          "kind": "lightCheck",
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "sun": "TwoToFour",
+          "distance": "UnderOneMetre",
+          "shade": "Nothing"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Balcony",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": true,
+            "frostFree": true,
+            "notes": "Windy",
+            "windows": [
+              "West",
+              "North"
+            ],
+            "sunHours": "TwoToFour",
+            "fromWindow": "UnderOneMetre",
+            "inTheWay": "Nothing",
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Set one answer on a filled in room.",
+      "input": {
+        "action": {
+          "kind": "lightCheck",
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "sun": "OverFour",
+          "distance": null,
+          "shade": null
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Balcony",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": true,
+            "frostFree": true,
+            "notes": "Windy",
+            "windows": [
+              "West",
+              "North"
+            ],
+            "sunHours": "TwoToFour",
+            "fromWindow": "UnderOneMetre",
+            "inTheWay": "Nothing",
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": [
+          {
+            "name": "Balcony",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": true,
+            "frostFree": true,
+            "notes": "Windy",
+            "windows": [
+              "West",
+              "North"
+            ],
+            "sunHours": "OverFour",
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Set no answers on a filled in room.",
+      "input": {
+        "action": {
+          "kind": "lightCheck",
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "sun": null,
+          "distance": null,
+          "shade": null
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Balcony",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": true,
+            "frostFree": true,
+            "notes": "Windy",
+            "windows": [
+              "West",
+              "North"
+            ],
+            "sunHours": "TwoToFour",
+            "fromWindow": "UnderOneMetre",
+            "inTheWay": "Nothing",
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": [
+          {
+            "name": "Balcony",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": true,
+            "frostFree": true,
+            "notes": "Windy",
+            "windows": [
+              "West",
+              "North"
+            ],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "A switch on a place that is gone.",
+      "input": {
+        "action": {
+          "kind": "outdoors",
+          "id": "abcdef00-1234-4567-89ab-000000000009",
+          "on": true
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": "gone",
+        "twin": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A note on a merged id goes to where it went.",
+      "input": {
+        "action": {
+          "kind": "notes",
+          "id": "abcdef00-1234-4567-89ab-000000000003",
+          "text": "Here"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old",
+            "roomId": null,
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000001",
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": "2026-10-29T12:00:00.1234567+00:00"
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": "Here",
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Set an order, with a repeat.",
+      "input": {
+        "action": {
+          "kind": "order",
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "order": [
+            "abcdef00-1234-4567-89ab-000000000012",
+            "abcdef00-1234-4567-89ab-000000000011",
+            "abcdef00-1234-4567-89ab-000000000012"
+          ]
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": [
+              "abcdef00-1234-4567-89ab-000000000012",
+              "abcdef00-1234-4567-89ab-000000000011"
+            ],
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "The same order writes nothing.",
+      "input": {
+        "action": {
+          "kind": "order",
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "order": [
+            "abcdef00-1234-4567-89ab-000000000011",
+            "abcdef00-1234-4567-89ab-000000000012"
+          ]
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": [
+              "abcdef00-1234-4567-89ab-000000000011",
+              "abcdef00-1234-4567-89ab-000000000012"
+            ],
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Go back to the usual order.",
+      "input": {
+        "action": {
+          "kind": "order",
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "order": null
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": [
+              "abcdef00-1234-4567-89ab-000000000011",
+              "abcdef00-1234-4567-89ab-000000000012"
+            ],
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "An empty order is the usual order.",
+      "input": {
+        "action": {
+          "kind": "order",
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "order": []
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": [
+              "abcdef00-1234-4567-89ab-000000000011",
+              "abcdef00-1234-4567-89ab-000000000012"
+            ],
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "No order to go back from.",
+      "input": {
+        "action": {
+          "kind": "order",
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "order": null
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A spot has no order.",
+      "input": {
+        "action": {
+          "kind": "order",
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "order": [
+            "abcdef00-1234-4567-89ab-000000000011"
+          ]
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": "gone",
+        "twin": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Remove an empty spot.",
+      "input": {
+        "action": {
+          "kind": "remove",
+          "id": "abcdef00-1234-4567-89ab-000000000002"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-03T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-03T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Sill",
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "createdAt": "2026-10-04T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-04T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bedroom",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "createdAt": "2026-10-05T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-05T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": [
+          {
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-03T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Remove a room with its empty spots.",
+      "input": {
+        "action": {
+          "kind": "remove",
+          "id": "abcdef00-1234-4567-89ab-000000000001"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-03T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-03T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Sill",
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "createdAt": "2026-10-04T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-04T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bedroom",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "createdAt": "2026-10-05T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-05T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "nickname": "Fern",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": "abcdef00-1234-4567-89ab-000000000004",
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": [
+          {
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-03T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "name": "Sill",
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "createdAt": "2026-10-04T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          }
+        ]
+      }
+    },
+    {
+      "name": "A plant in the room refuses.",
+      "input": {
+        "action": {
+          "kind": "remove",
+          "id": "abcdef00-1234-4567-89ab-000000000001"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-03T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-03T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Sill",
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "createdAt": "2026-10-04T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-04T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bedroom",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "createdAt": "2026-10-05T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-05T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "nickname": "Fern",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": "abcdef00-1234-4567-89ab-000000000001",
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "propagations": []
+      },
+      "expected": {
+        "refused": "notEmpty",
+        "twin": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A plant in a spot refuses the room.",
+      "input": {
+        "action": {
+          "kind": "remove",
+          "id": "abcdef00-1234-4567-89ab-000000000001"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-03T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-03T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Sill",
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "createdAt": "2026-10-04T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-04T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bedroom",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "createdAt": "2026-10-05T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-05T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "nickname": "Fern",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": "abcdef00-1234-4567-89ab-000000000003",
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "propagations": []
+      },
+      "expected": {
+        "refused": "notEmpty",
+        "twin": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A plant that died still refuses.",
+      "input": {
+        "action": {
+          "kind": "remove",
+          "id": "abcdef00-1234-4567-89ab-000000000002"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-03T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-03T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Sill",
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "createdAt": "2026-10-04T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-04T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bedroom",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "createdAt": "2026-10-05T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-05T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "nickname": "Fern",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": "abcdef00-1234-4567-89ab-000000000002",
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Died",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "propagations": []
+      },
+      "expected": {
+        "refused": "notEmpty",
+        "twin": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A finished propagation still refuses.",
+      "input": {
+        "action": {
+          "kind": "remove",
+          "id": "abcdef00-1234-4567-89ab-000000000002"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-03T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-03T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Sill",
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "createdAt": "2026-10-04T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-04T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bedroom",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "createdAt": "2026-10-05T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-05T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": [
+          {
+            "nickname": "Cutting",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "parentPlantId": null,
+            "seedLotId": null,
+            "parentIsGuess": false,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "type": "Cutting",
+            "medium": "Water",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "container": null,
+            "containerPotId": null,
+            "placeId": "abcdef00-1234-4567-89ab-000000000002",
+            "experiment": null,
+            "startedOn": "0001-01-01",
+            "rootedOn": null,
+            "finishedOn": null,
+            "firstRootOn": null,
+            "firstLeafOn": null,
+            "seedsGerminated": null,
+            "firstGerminatedOn": null,
+            "cormSizeMm": null,
+            "rootingAids": [],
+            "driedForHours": null,
+            "waterChangeDays": null,
+            "initialCount": 1,
+            "pottedUpCount": 0,
+            "failedCount": 0,
+            "givenAwayCount": 0,
+            "splitOffCount": 0,
+            "splitFromId": null,
+            "stage": "Failed",
+            "notes": null,
+            "traits": [],
+            "sitterNote": null,
+            "coverPhotoId": null,
+            "hiddenFromPublicPage": false,
+            "dormantSince": null,
+            "attention": null,
+            "attentionLater": null,
+            "spareCount": null,
+            "inPlantMedium": false,
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": {
+        "refused": "notEmpty",
+        "twin": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A deleted plant does not count.",
+      "input": {
+        "action": {
+          "kind": "remove",
+          "id": "abcdef00-1234-4567-89ab-000000000002"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-03T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-03T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Sill",
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "createdAt": "2026-10-04T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-04T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bedroom",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "createdAt": "2026-10-05T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-05T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [
+          {
+            "nickname": "Fern",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": "abcdef00-1234-4567-89ab-000000000002",
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          }
+        ],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": [
+          {
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-03T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Remove a place that is gone.",
+      "input": {
+        "action": {
+          "kind": "remove",
+          "id": "abcdef00-1234-4567-89ab-000000000009"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Shelf",
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-10-03T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-03T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Sill",
+            "roomId": "abcdef00-1234-4567-89ab-000000000001",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "createdAt": "2026-10-04T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-04T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bedroom",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "createdAt": "2026-10-05T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-05T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": "gone",
+        "twin": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A room that others were merged into goes with their spots.",
+      "input": {
+        "action": {
+          "kind": "remove",
+          "id": "abcdef00-1234-4567-89ab-000000000001"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Den",
+            "roomId": null,
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000001",
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "createdAt": "2026-10-03T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-03T12:00:00.1234567+00:00",
+            "deletedAt": "2026-10-29T12:00:00.1234567+00:00"
+          },
+          {
+            "name": "Nook",
+            "roomId": "abcdef00-1234-4567-89ab-000000000005",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "createdAt": "2026-10-04T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-04T12:00:00.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": null,
+        "twin": null,
+        "writes": [
+          {
+            "name": "Nook",
+            "roomId": "abcdef00-1234-4567-89ab-000000000005",
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "createdAt": "2026-10-04T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          }
+        ]
+      }
+    },
+    {
+      "name": "A plant on a merged id counts.",
+      "input": {
+        "action": {
+          "kind": "remove",
+          "id": "abcdef00-1234-4567-89ab-000000000001"
+        },
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "places": [
+          {
+            "name": "Office",
+            "roomId": null,
+            "mergedIntoId": null,
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-02T12:00:00.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Den",
+            "roomId": null,
+            "mergedIntoId": "abcdef00-1234-4567-89ab-000000000001",
+            "outdoors": false,
+            "frostFree": false,
+            "notes": null,
+            "windows": [],
+            "sunHours": null,
+            "fromWindow": null,
+            "inTheWay": null,
+            "leftOn": null,
+            "roundOrder": null,
+            "map": null,
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "createdAt": "2026-10-03T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-03T12:00:00.1234567+00:00",
+            "deletedAt": "2026-10-29T12:00:00.1234567+00:00"
+          }
+        ],
+        "plants": [
+          {
+            "nickname": "Fern",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": "abcdef00-1234-4567-89ab-000000000005",
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "0001-01-01T00:00:00+00:00",
+            "deletedAt": null
+          }
+        ],
+        "propagations": []
+      },
+      "expected": {
+        "refused": "notEmpty",
+        "twin": null,
+        "writes": []
+      }
+    }
+  ]
+}

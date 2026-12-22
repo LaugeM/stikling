@@ -14,4 +14,17 @@
     <string name="round_leave_out_hand">Leave out plants that need a hand</string>
     <string name="round_everyone_needs_hand">Every plant here needs a hand, so none is left in the round.</string>
     <string name="round_hand_line">Needs a hand: %1$s</string>
+    <!-- Why a plant is due, in the words of the web app's Care.resx (WateringRow and WateringDry). -->
+    <string name="round_every_day">every day</string>
+    <string name="round_every_days">every %1$s days</string>
+    <string name="round_usual_top">Usually watered about %1$s, it\'s been %2$s</string>
+    <string name="round_usual_reservoir">The reservoir usually lasts about %1$s, it\'s been %2$s</string>
+    <string name="round_usual_in_water">The water is usually topped up about %1$s, it\'s been %2$s</string>
+    <string name="round_dry_now">Probably dry by now, check with the meter</string>
+    <string name="round_dry_now_reading">Probably dry by now, check with the meter, last reading %1$s, %2$s</string>
+    <string name="round_dry_tomorrow">Probably dry tomorrow</string>
+    <string name="round_dry_tomorrow_reading">Probably dry tomorrow, last reading %1$s, %2$s</string>
+    <string name="round_dry_in">Probably dry in %1$s days</string>
+    <string name="round_dry_in_reading">Probably dry in %1$s days, last reading %2$s, %3$s</string>
+    <string name="round_longer">Longer now the days are shorter.</string>
 </resources>

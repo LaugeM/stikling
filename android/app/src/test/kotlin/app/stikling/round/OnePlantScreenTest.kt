@@ -3,6 +3,7 @@ package app.stikling.round
 import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import app.stikling.MainActivity
@@ -54,7 +55,7 @@ class OnePlantScreenTest {
     fun aHelperIsNotOfferedLookedOverButCanStillWater() {
         show(showing(canLookOver = false))
 
-        app.onNodeWithText("Fern").assertIsDisplayed()
+        app.onNodeWithContentDescription("Fern, Kitchen").assertIsDisplayed()
         app.onNodeWithText("Looked over").assertDoesNotExist()
         app.onNodeWithText("Watered").assertIsDisplayed().performClick()
         assertEquals(listOf("water"), calls)

@@ -19,6 +19,12 @@ open class StiklingApplication : Application() {
     internal val records by lazy { AndroidRecordStorage(this, recover = media::recoverRestores) }
     internal val media by lazy { app.stikling.storage.FileMediaStore(filesDir.toPath().resolve("media"), Dispatchers.IO) }
     internal val collectionView = kotlinx.coroutines.flow.MutableStateFlow(CollectionView())
+    internal val photos by lazy {
+        app.stikling.photos.Photos(
+            reminderScope, app.stikling.photos.PhotoInbox(this), records::open, { media },
+            active = { sync.state.value.active }, saved = { sync.localWrite(it) },
+        )
+    }
     internal val backupDays by lazy { BackupDays(this) }
     internal val sync by lazy {
         val times = getSharedPreferences("sync", MODE_PRIVATE)

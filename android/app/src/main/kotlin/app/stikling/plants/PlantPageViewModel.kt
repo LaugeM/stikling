@@ -1,0 +1,100 @@
+package app.stikling.plants
+
+import android.util.Log
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import app.stikling.ActiveRecords
+import app.stikling.StiklingApplication
+import app.stikling.core.care.CareKind
+import app.stikling.core.plants.DiaryEntry
+import app.stikling.core.today.PlantCareEntry
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Clock
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+
+/** Keeps one plant's page while the phone is turned. The work is in [PlantPageSession]. */
+internal class PlantPageViewModel(
+    private val app: StiklingApplication,
+    private val plantId: String,
+    private val active: ActiveRecords,
+    private val language: String,
+    private val clock: Clock = Clock.System,
+) : ViewModel(), PlantPageActions {
+    private val zone = TimeZone.currentSystemDefault()
+    private val mutableState = MutableStateFlow(PlantPageState(today = clock.now().toLocalDateTime(zone).date))
+    val state: StateFlow<PlantPageState> = mutableState.asStateFlow()
+
+    private var session: PlantPageSession? = null
+    private var loading: Job? = null
+
+    /** Reads the page again, for a new revision of the collection or after an error. */
+    fun refresh() {
+        loading?.cancel()
+        loading = viewModelScope.launch {
+            try {
+                session().load()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log(e)
+                mutableState.value = mutableState.value.copy(phase = PlantPagePhase.Failed)
+            }
+        }
+    }
+
+    private suspend fun session() = session ?: PlantPageSession(
+        app.records.open(), clock, zone, language, plantId, active,
+        isCurrent = { app.sync.state.value.active == active },
+        saved = { app.sync.localWrite(active) },
+        changed = ::publish, failed = ::log,
+    ).also { session = it }
+
+    // Changes come from the thread that made them, so the newest state is set one at a time
+    @Synchronized
+    private fun publish() {
+        mutableState.value = session?.state ?: return
+    }
+
+    private fun log(e: Exception) {
+        // Only the type and where it was thrown: a message can quote a record.
+        Log.e("PlantPage", "The plant page failed: ${e.javaClass.name}\n${e.stackTrace.joinToString("\n")}")
+    }
+
+    // A write starts on the main thread and takes the session before it first waits, so a second tap finds it busy
+    private fun write(action: suspend PlantPageSession.() -> Unit) {
+        val page = session ?: return
+        viewModelScope.launch { page.action() }
+    }
+
+    override fun retry() = refresh()
+    override fun messageSeen() { session?.messageSeen() }
+    override fun water(kind: CareKind) = write { water(kind) }
+    override fun undoWatering(logId: String) = write { undoWatering(logId) }
+    override fun addNote(text: String, day: LocalDate) = write { addNote(text, day) }
+    override fun logCare(entry: PlantCareEntry) = write { logCare(entry) }
+    override fun logReservoir(level: Int, day: LocalDate, notes: String?) = write { logReservoir(level, day, notes) }
+    override fun correctCare(logId: String, entry: PlantCareEntry) = write { correctCare(logId, entry) }
+    override fun correctNote(entryId: String, text: String?, day: LocalDate) = write { correctNote(entryId, text, day) }
+    override fun delete(entry: DiaryEntry) = write { delete(entry) }
+}
+
+/** What the page can ask for. */
+internal interface PlantPageActions {
+    fun retry()
+    fun messageSeen()
+    fun water(kind: CareKind)
+    fun undoWatering(logId: String)
+    fun addNote(text: String, day: LocalDate)
+    fun logCare(entry: PlantCareEntry)
+    fun logReservoir(level: Int, day: LocalDate, notes: String?)
+    fun correctCare(logId: String, entry: PlantCareEntry)
+    fun correctNote(entryId: String, text: String?, day: LocalDate)
+    fun delete(entry: DiaryEntry)
+}

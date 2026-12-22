@@ -13,6 +13,7 @@ import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.storage.contract.MemoryRecordStore
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -36,11 +37,11 @@ class RoomsScreenTest {
         return store
     }
 
-    private fun show(store: MemoryRecordStore, language: String) {
+    private fun show(store: MemoryRecordStore, language: String, onBack: () -> Unit = {}) {
         app.activityRule.scenario.onActivity {
             it.setContent {
                 StiklingTheme {
-                    RoomsScreen(CollectionView(space), openStore = { store }, language = language, onBack = {})
+                    RoomsScreen(CollectionView(space), openStore = { store }, language = language, onBack = onBack)
                 }
             }
         }
@@ -67,6 +68,16 @@ class RoomsScreenTest {
         app.onNodeWithText("2 plants").assertExists()
         app.onNodeWithText("1 plant").assertExists()
         app.onNodeWithText("empty").assertExists()
+    }
+
+    @Test
+    fun theListHasAWayBack() {
+        var back = 0
+        show(store("places" to livingRoom), "en") { back++ }
+
+        waitFor("Living room")
+        app.onNodeWithText("Back").performClick()
+        assertEquals(1, back)
     }
 
     @Test

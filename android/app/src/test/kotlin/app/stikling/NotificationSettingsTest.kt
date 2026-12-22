@@ -35,7 +35,7 @@ class NotificationSettingsTest {
                         NotificationSettings(
                             NotificationSettingsUi(needsSync = true), allowed = true,
                             onTurnOn = {}, onTurnOff = {}, onTime = {}, onDays = {},
-                            onWeekdays = {}, onAllowedChanged = {},
+                            onWeekday = { _, _ -> }, onAllowedChanged = {},
                         )
                     }
                 }

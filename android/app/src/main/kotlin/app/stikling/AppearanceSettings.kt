@@ -1,6 +1,5 @@
 package app.stikling
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,18 +28,16 @@ import app.stikling.account.SignIn
 internal fun MorePage(
     account: AccountSession, signIn: SignIn, sync: SyncStatus, refresh: () -> Unit,
     onOpenRooms: () -> Unit, onOpenSettings: () -> Unit, onHelp: (MoreHelp) -> Unit,
+    photos: @Composable () -> Unit = {},
 ) {
     SettingsPage {
         SettingsTitle(R.string.more)
         Account(account, signIn)
         if (sync.signedIn) SyncSection(sync, refresh)
-        ListItem(modifier = Modifier.clickable(role = Role.Button, onClick = onOpenRooms)) {
-            Text(stringResource(R.string.rooms_title))
-        }
-        ListItem(modifier = Modifier.clickable(role = Role.Button, onClick = onOpenSettings)) {
-            Text(stringResource(R.string.settings))
-        }
-        MoreHelpRows(onHelp)
+        HelpRow(R.string.rooms_title, onOpenRooms)
+        photos()
+        HelpRow(R.string.settings, onOpenSettings)
+        MoreHelpRows(onHelp, signedIn = sync.signedIn)
     }
 }
 

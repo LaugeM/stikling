@@ -642,7 +642,7 @@ else
         if (card.Form is not { } form)
             return Task.CompletedTask;
         if (day.WateredId is { } watered)
-            return RunAsync(() => Care.DeleteAsync(watered), advance: false, announce: F(Strings.Care.WaterUndone, card.Name));
+            return RunAsync(() => Care.UndoWateringAsync(watered), advance: false, announce: F(Strings.Care.WaterUndone, card.Name));
         return RunAsync(() => Answers.WaterAsync(card.Subject.Id, form, Labels.For), advance: true,
             announce: F(Strings.Care.WaterWateredAnnounce, card.Name, WateringText.DoneLabel(form).ToLowerInvariant()));
     }

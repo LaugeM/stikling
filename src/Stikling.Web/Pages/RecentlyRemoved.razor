@@ -3,6 +3,7 @@
 @inject RecentlyRemovedService Removed
 @inject TimeProvider Time
 @inject ILogger<RecentlyRemoved> Logger
+@inject CoverPhotos Covers
 
 <PageTitle>@Strings.Tidy.RemovedPageTitle</PageTitle>
 <ReloadOnSync Reload="LoadAsync" />
@@ -132,6 +133,7 @@ else
         {
             if (await Removed.PutBackAsync(item))
             {
+                await Covers.RefreshAsync();
                 message = item.Kind switch
                 {
                     RemovedKind.Photo => F(Strings.Tidy.PutBackDonePhoto, item.Owner?.Name ?? ""),

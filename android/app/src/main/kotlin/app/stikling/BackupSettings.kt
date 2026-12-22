@@ -29,10 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -116,9 +114,17 @@ internal fun BackupSettings(app: StiklingApplication, active: ActiveRecords, nam
         if (name != null) Text(name, style = MaterialTheme.typography.titleMedium)
         Text(stringResource(if (active.login == null) R.string.backup_intro_local else R.string.backup_intro))
         Text(lastBackup(app.backupDays.read(active.space)), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        // What is going on and how it ended, in one place that stays, so each change is read out
+        Announced {
+            when (val current = state) {
+                is BackupState.Idle -> current.outcome?.let { Outcome(it) }
+                is BackupState.Destination -> Text(stringResource(R.string.backup_saving))
+                is BackupState.Busy -> Text(stringResource(current.message))
+                is BackupState.Confirm -> Unit
+            }
+        }
         when (val current = state) {
             is BackupState.Idle -> {
-                current.outcome?.let { Outcome(it) }
                 Button(onClick = model::make, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.backup_make))
                 }
@@ -139,9 +145,8 @@ internal fun BackupSettings(app: StiklingApplication, active: ActiveRecords, nam
             is BackupState.Confirm -> RestoreConfirmation(
                 current.summary, name, onConfirm = { current.confirmed.complete(Unit) }, onDismiss = model::cancel,
             )
-            is BackupState.Destination -> Text(stringResource(R.string.backup_saving))
+            is BackupState.Destination -> Unit
             is BackupState.Busy -> {
-                Status(current.message)
                 LinearProgressIndicator(Modifier.fillMaxWidth())
                 TextButton(onClick = model::cancel) { Text(stringResource(R.string.cancel)) }
             }
@@ -151,7 +156,7 @@ internal fun BackupSettings(app: StiklingApplication, active: ActiveRecords, nam
 
 @Composable
 internal fun Outcome(outcome: BackupOutcome) {
-    Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(outcome.message))
         if (outcome.photos > 0) {
             Text(pluralStringResource(R.plurals.backup_photos_left_out, outcome.photos, outcome.photos))
@@ -164,15 +169,16 @@ internal fun Outcome(outcome: BackupOutcome) {
 }
 
 @Composable
-private fun Status(message: Int) {
-    Text(stringResource(message), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-}
-
-@Composable
 internal fun RestoreConfirmation(summary: BackupSummary, name: String?, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.backup_restore), Modifier.semantics { heading() }) },
+        title = {
+            Text(
+                stringResource(R.string.backup_restore),
+                Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleLarge,
+            )
+        },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (name != null) Text(stringResource(R.string.backup_target, name), style = MaterialTheme.typography.titleMedium)

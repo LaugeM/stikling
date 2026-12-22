@@ -1,0 +1,5 @@
+<resources>
+    <string name="loading">Loading…</string>
+    <string name="signing_in">Signing in…</string>
+    <string name="round_reading_chip">Meter reading %1$d</string>
+</resources>

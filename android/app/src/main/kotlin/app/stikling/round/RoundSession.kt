@@ -7,8 +7,11 @@ import app.stikling.core.model.Subject
 import app.stikling.ActiveRecords
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKinds
+import app.stikling.core.sync.RecordStamp
 import app.stikling.core.today.GoingRound
+import app.stikling.core.today.PlantCareWrites
 import app.stikling.core.today.PutOffs
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.RoundCard
@@ -21,6 +24,7 @@ import app.stikling.core.today.WateringAnswers
 import app.stikling.core.today.WriteContext
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -30,6 +34,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.json.JsonPrimitive
 
 internal enum class RoundPhase {
     Loading,
@@ -110,7 +115,7 @@ internal class RoundSession(
     private val store: RecordStore,
     private val request: RoundRequest,
     private val clock: Clock,
-    private val zone: TimeZone,
+    private val zones: () -> TimeZone,
     private val language: String,
     private val newId: () -> String = { Uuid.random().toString() },
     private val failed: (Exception) -> Unit = {},
@@ -133,6 +138,9 @@ internal class RoundSession(
     private val lookedOverWaits = mutableMapOf<String, String>()
     private var endHandled = false
 
+    // Read every time, as the phone can change zone while the round is open
+    private val zone get() = zones()
+
     private fun today() = clock.now().toLocalDateTime(zone).date
 
     private fun update(change: (RoundSnapshot) -> RoundSnapshot) {
@@ -145,6 +153,8 @@ internal class RoundSession(
      * when it is still there.
      */
     suspend fun load(keep: String? = null) {
+        // A new day has an end of its own, so finishing it puts its round off too
+        endHandled = false
         try {
             withContext(Dispatchers.Default) {
                 val day = today()
@@ -211,7 +221,11 @@ internal class RoundSession(
         val form = card.form ?: return
         val watered = day.wateredId
         if (watered != null) {
-            act { remove(RecordKey(space, RecordKinds.careLogs.name, watered)) }
+            act {
+                // The feed logged with the watering is taken back with it, as CareService.UndoWateringAsync does
+                val logs = store.list(space, RecordKinds.careLogs.name)
+                write(PlantCareWrites(context(), active.role ?: CollectionRole.Editor, logs).undoWatering(watered))
+            }
             return
         }
         act(step = 1) {
@@ -232,9 +246,11 @@ internal class RoundSession(
         val looked = day.lookedOverId
         if (looked != null) {
             act {
+                // The entry is read before it is gone, to find the wait it started
+                val entry = loader.timeline(space, zone).find { it.id == looked }
                 remove(RecordKey(space, RecordKinds.timeline.name, looked))
                 // Taking it back also takes back the wait it started, so the plant is due on Today again
-                lookedOverWaits.remove(looked)?.let { putOff(it, today()) }
+                (lookedOverWaits.remove(looked) ?: entry?.let { waitStartedBy(card, it) })?.let { putOff(it, today()) }
             }
             return
         }
@@ -256,9 +272,10 @@ internal class RoundSession(
         }
     }
 
+    /** Writes nothing, but looks at the day and the stored card first, as the answers do. */
     suspend fun skip() {
         if (current() == null) return
-        act(refresh = false, step = 1) {}
+        act(step = 1) {}
     }
 
     suspend fun back() {
@@ -366,13 +383,14 @@ internal class RoundSession(
         val loaded = loader.load(space, day, zone)
         data = loaded
         val old = snapshot.cards[index]
-        if (current == null || !GoingRound.stillHere(current)) {
+        val room = (request as? RoundRequest.Room)?.placeId
+        val movedOut = room != null && current != null && !loaded.places.isIn(current.placeId, room)
+        if (current == null || !GoingRound.stillHere(current) || movedOut) {
             update { it.without(index) }
             if (snapshot.phase == RoundPhase.Round) refreshDays()
             checkEnd()
             return
         }
-        val room = (request as? RoundRequest.Room)?.placeId
         val card = GoingRound.refreshed(old, current, room, loaded, day, zone, language, keepDue = request == RoundRequest.Due || request == RoundRequest.Next)
         update { it.copy(cards = it.cards.toMutableList().also { cards -> cards[index] = card }, today = day) }
         // Marked as needing a hand now, with those left out: the card goes, the round stays where it is
@@ -410,6 +428,21 @@ internal class RoundSession(
         }
     }
 
+    /**
+     * The wait a Looked over from an earlier visit or another device started, when nothing in this visit remembers it.
+     * The entry and the wait are saved together, so a wait saved at another moment is left alone.
+     */
+    private suspend fun waitStartedBy(card: RoundCard, entry: TimelineEntry): String? {
+        val plant = card.subject as? Plant ?: return null
+        val guess = card.guess ?: return null
+        val key = PutOffs.water(plant.id, guess.lastWatered)
+        val saved = existingPutOff(key) ?: return null
+        val stamp = RecordStamp.read(saved.json, zone) ?: return null
+        val until = (saved.data["until"] as? JsonPrimitive)?.content ?: return null
+        val together = (stamp.updatedAt - entry.createdAt).absoluteValue <= 5.seconds
+        return key.takeIf { stamp.deletedAt == null && together && until > today().toString() }
+    }
+
     private suspend fun putOff(key: String, until: LocalDate) =
         write(listOf(RoundWrites.putOff(key, until, existingPutOff(key), context())))
 
@@ -418,7 +451,7 @@ internal class RoundSession(
 
     private suspend fun remove(key: RecordKey) {
         val stored = store.find(key) ?: throw RecordGoneException()
-        write(RoundWrites.delete(stored, clock.now()))
+        write(RoundWrites.delete(stored, context()))
     }
 
     private suspend fun write(writes: List<RecordWrite>) {
