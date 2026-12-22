@@ -11,11 +11,14 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -80,7 +83,12 @@ internal fun Page(modifier: Modifier = Modifier, content: @Composable ColumnScop
 
 @Composable
 internal fun BackButton(label: String, onClick: () -> Unit) {
-    TextButton(onClick = onClick, modifier = Modifier.heightIn(min = 48.dp)) { Text(label) }
+    // Moved out so the arrow lines up with the text below
+    TextButton(onClick, Modifier.offset(x = (-12).dp).heightIn(min = 48.dp), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+        Icon(painterResource(R.drawable.ic_chevron_left), contentDescription = null, Modifier.size(18.dp))
+        Spacer(Modifier.width(4.dp))
+        Text(label)
+    }
 }
 
 @Composable
@@ -308,9 +316,12 @@ internal fun DateButton(
     min: LocalDate? = null, max: LocalDate? = null,
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
-    Column {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Label(label)
-        OutlinedButton({ open = true }, Modifier.heightIn(min = 48.dp), shape = ButtonShape) { Text(shown) }
+        OutlinedButton(
+            { open = true }, Modifier.heightIn(min = 48.dp), shape = ButtonShape,
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+        ) { Text(shown) }
     }
     if (!open) return
     val first = min?.toEpochDays()

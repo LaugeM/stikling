@@ -128,6 +128,27 @@ class ProblemsEntryTest {
     }
 
     @Test
+    fun theRowsOnAPlantsPageOpenItsProblemAndItsCase() {
+        seed()
+        app.onNodeWithText("Plants").performClick()
+        waitFor("Fern")
+        app.onNodeWithText("Fern").performClick()
+        waitFor("Yellow leaves")
+        app.onNodeWithText("Yellow leaves").performClick()
+        waitFor("What happened")
+
+        // The plant's page opened from the problem leads on to the case, and Back goes the same way again
+        tap("Fern")
+        waitFor("Thrips")
+        app.onNodeWithText("Thrips").performClick()
+        waitFor("Delete case")
+        tap("Back")
+        waitFor("Thrips")
+        app.onNodeWithContentDescription("Back").performClick()
+        waitFor("What happened")
+    }
+
+    @Test
     fun aProblemsPlantNameOpensThePlantAndBackReturnsToTheProblem() {
         seed()
         app.onNodeWithText("More").performClick()

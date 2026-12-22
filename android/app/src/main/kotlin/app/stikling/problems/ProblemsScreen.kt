@@ -121,7 +121,7 @@ internal fun ProblemsScreen(
     holder.SaveableStateProvider(page) {
         if (plantPage != null && page.startsWith("plant:")) {
             val report: (String) -> Unit = { open(Pages.report(it)) }
-            CompositionLocalProvider(LocalReportProblem provides report.takeIf { ui.canEdit }) {
+            CompositionLocalProvider(LocalReportProblem provides report.takeIf { ui.canEdit }, LocalOpenProblem provides ::open) {
                 plantPage(page.substringAfter(':'), nav.back)
             }
         } else Page(modifier) {
