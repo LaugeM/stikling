@@ -1,0 +1,161 @@
+package app.stikling.propagations
+
+import app.stikling.ActiveRecords
+import app.stikling.core.model.PropagationCareKind
+import app.stikling.core.model.PropagationStage
+import app.stikling.core.plantform.PlaceFormWrites
+import app.stikling.core.propagations.*
+import app.stikling.core.storage.*
+import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.RecordKinds
+import app.stikling.core.today.RecordWrite
+import app.stikling.core.today.WriteContext
+import kotlin.time.Clock
+import kotlin.uuid.Uuid
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+
+/** A record a sheet was going to change is not stored any more. */
+internal class BatchGoneException : Exception()
+
+/** The first root, leaf or seedling a change noted, as days after the start. */
+internal data class Stored(val firstRootDay: Int? = null, val firstLeafDay: Int? = null, val firstSeedlingDay: Int? = null)
+
+/** What a pot up made, for the line on the profile afterwards. */
+internal data class PottedUp(val plants: List<Pair<String, String>>, val first: Boolean, val days: Int)
+
+/**
+ * The writes of one propagation's sheets for one collection. Every write reads the records again, builds the
+ * web's records with the rules in `:core` and saves them all in one go, under the pull lock, only while the same
+ * sign-in and collection are still open. It holds no Android and no texts, so it is tested with the in-memory store.
+ */
+internal class PropagationSession(
+    private val store: RecordStore,
+    private val active: ActiveRecords,
+    private val clock: Clock,
+    private val zone: TimeZone,
+    private val language: String,
+    private val isCurrent: () -> Boolean,
+    private val saved: () -> Unit,
+    private val newId: () -> String = { Uuid.random().toString() },
+) {
+    private val space = active.space
+    private val role = if (active.canEdit) CollectionRole.Editor else active.role ?: CollectionRole.Viewer
+    private val loader = PropagationSheetLoader(store, space, active.person, zone)
+
+    private fun today() = clock.now().toLocalDateTime(zone).date
+
+    private fun context() = WriteContext(space, clock.now(), zone, createdBy = active.personId, newId = newId)
+
+    suspend fun load(batchId: String): PropagationSheetData =
+        loader.load(batchId, role, active.personId, language) ?: throw BatchGoneException()
+
+    suspend fun setStage(batchId: String, stage: PropagationStage): Stored = write {
+        val record = batch(batchId)
+        PropagationWrites.setStage(record, stage, seenToday = true, role, context()) to
+            (record.data.hasNo("firstRootOn"))
+    }.let { (writes, hadNoRoot) -> stored(batchId, writes, hadNoRoot) }
+
+    /** The web records a first root or leaf as a milestone, and a first seedling as the date alone. */
+    suspend fun saveDate(batchId: String, date: PropagationDate, day: LocalDate): Stored = write {
+        val record = batch(batchId)
+        val had = !record.data.hasNo(date.field)
+        val writes = when (date) {
+            PropagationDate.FirstGerminated -> PropagationWrites.saveDate(record, date, day, role, context())
+            PropagationDate.FirstRoot ->
+                PropagationWrites.recordMilestone(record, PropagationMilestone.FirstRoot, day, role, context())
+            PropagationDate.FirstLeaf ->
+                PropagationWrites.recordMilestone(record, PropagationMilestone.FirstLeaf, day, role, context())
+        }
+        writes to !had
+    }.let { (writes, first) -> stored(batchId, writes, first) }
+
+    suspend fun removeDate(batchId: String, date: PropagationDate) {
+        write { PropagationWrites.saveDate(batch(batchId), date, null, role, context()) to Unit }
+    }
+
+    suspend fun addNote(batchId: String, text: String, day: LocalDate?) {
+        write { listOf(PotUpWrites(context(), role).addNote(batch(batchId), text, day)) to Unit }
+    }
+
+    suspend fun logCare(batchId: String, kind: PropagationCareKind, day: LocalDate, moisture: Int?, feedId: String?) {
+        write {
+            val feed = feedId?.let { store.find(RecordKey(space, RecordKinds.feeds.name, it)) ?: throw BatchGoneException() }
+            listOf(
+                PropagationCareWrites.log(batch(batchId), kind, day, moisture, feed,
+                    list(RecordKinds.products.name), role, context()),
+            ) to Unit
+        }
+    }
+
+    suspend fun removeCare(entryId: String) {
+        write {
+            val entry = store.find(RecordKey(space, RecordKinds.propagationCareLogs.name, entryId))
+                ?: throw BatchGoneException()
+            PropagationCareWrites.delete(entry, role, context()) to Unit
+        }
+    }
+
+    /** [place] is what the sheet's room picker holds. A room or spot that isn't there yet is made with the plants. */
+    suspend fun potUp(batchId: String, request: PotUpRequest, place: String?): PottedUp = write {
+        val record = batch(batchId)
+        val before = loader.batch(record)
+        val context = context()
+        // Potting in with a plant takes its room, so nothing is made for a room that was picked before
+        val resolved = if (request.intoPlantId != null) null
+            else PlaceFormWrites.placeId(place, null, loader.places(), role, context)
+        val writes = PotUpWrites(context, role).potUp(
+            record, request.copy(placeId = resolved?.id),
+            list(RecordKinds.plants.name), list(RecordKinds.photos.name),
+            list(RecordKinds.propagationCareLogs.name), emptyList(),
+        )
+        val made = writes.filterIsInstance<RecordWrite.New>().map { it.record }
+            .filter { it.key.kind == RecordKinds.plants.name }
+            .map { it.key.id to loader.plantName(it, language) }
+        (resolved?.writes.orEmpty() + writes) to
+            PottedUp(made, before.pottedUpCount == 0, PropagationSheetLoader.daysSinceStart(before, today()))
+    }.second
+
+    private suspend fun list(kind: String) = store.list(space, kind)
+
+    private suspend fun batch(id: String) =
+        store.find(RecordKey(space, RecordKinds.propagations.name, id)) ?: throw BatchGoneException()
+
+    /** What a stage or date change left behind, for the short line the web shows. */
+    private suspend fun stored(batchId: String, writes: List<RecordWrite>, wasMissing: Boolean): Stored {
+        if (writes.isEmpty() || !wasMissing) return Stored()
+        val after = batch(batchId)
+        return Stored(
+            loader.daysTo(after, "firstRootOn"), loader.daysTo(after, "firstLeafOn"),
+            loader.daysTo(after, "firstGerminatedOn"),
+        )
+    }
+
+    /**
+     * Builds the writes from what is stored now and saves them in one transaction, so a failure leaves
+     * nothing half done and the sheet can simply be tried again.
+     */
+    private suspend fun <T> write(build: suspend () -> Pair<List<RecordWrite>, T>): Pair<List<RecordWrite>, T> {
+        val result = store.withPullLock {
+            check(isCurrent()) { "The collection was closed." }
+            val result = build()
+            val changed = linkedMapOf<RecordKey, RawRecord>()
+            for (write in result.first) when (write) {
+                is RecordWrite.New -> changed[write.record.key] = write.record
+                is RecordWrite.Edit -> {
+                    val base = changed[write.key] ?: store.find(write.key) ?: throw BatchGoneException()
+                    changed[write.key] = base.edit(write.edits)
+                }
+            }
+            check(isCurrent()) { "The collection was closed." }
+            if (changed.isNotEmpty()) store.saveLocal(changed.values.toList())
+            result
+        }
+        if (result.first.isNotEmpty()) saved()
+        return result
+    }
+}
+
+private fun kotlinx.serialization.json.JsonObject.hasNo(key: String) =
+    this[key].let { it == null || it is kotlinx.serialization.json.JsonNull }

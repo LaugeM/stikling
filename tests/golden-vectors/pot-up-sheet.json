@@ -1,0 +1,934 @@
+{
+  "description": "What PotUpForm starts with, the medium a picked pot suggests, the soil batches MixPicker offers and the kinds of care by medium.",
+  "cases": [
+    {
+      "name": "A cutting in water starts in soil with its nickname.",
+      "input": {
+        "action": "start",
+        "batch": {
+          "nickname": "Sprig",
+          "collectionNumber": null,
+          "genus": null,
+          "species": null,
+          "cultivar": null,
+          "nameQualifier": null,
+          "nameNote": null,
+          "parentPlantId": null,
+          "seedLotId": null,
+          "parentIsGuess": false,
+          "source": null,
+          "sellerId": null,
+          "arrivedIn": null,
+          "verdict": null,
+          "verdictReason": null,
+          "verdictRating": null,
+          "arrivalProblems": [],
+          "arrivalNote": null,
+          "type": "Cutting",
+          "medium": "Water",
+          "soilMixId": null,
+          "soilBatchId": null,
+          "container": null,
+          "containerPotId": null,
+          "placeId": null,
+          "experiment": null,
+          "startedOn": "0001-01-01",
+          "rootedOn": null,
+          "finishedOn": null,
+          "firstRootOn": null,
+          "firstLeafOn": null,
+          "seedsGerminated": null,
+          "firstGerminatedOn": null,
+          "cormSizeMm": null,
+          "rootingAids": [],
+          "driedForHours": null,
+          "waterChangeDays": null,
+          "initialCount": 1,
+          "pottedUpCount": 0,
+          "failedCount": 0,
+          "givenAwayCount": 0,
+          "splitOffCount": 0,
+          "splitFromId": null,
+          "stage": "Started",
+          "notes": null,
+          "traits": [],
+          "sitterNote": null,
+          "coverPhotoId": null,
+          "hiddenFromPublicPage": false,
+          "dormantSince": null,
+          "attention": null,
+          "attentionLater": null,
+          "spareCount": null,
+          "inPlantMedium": false,
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "nickname": "Sprig",
+        "medium": "Soil",
+        "soilMixId": null,
+        "soilBatchId": null,
+        "location": null
+      }
+    },
+    {
+      "name": "A cutting with a genus keeps the name for the plant empty.",
+      "input": {
+        "action": "start",
+        "batch": {
+          "nickname": "Sprig",
+          "collectionNumber": null,
+          "genus": "Ficta",
+          "species": null,
+          "cultivar": null,
+          "nameQualifier": null,
+          "nameNote": null,
+          "parentPlantId": null,
+          "seedLotId": null,
+          "parentIsGuess": false,
+          "source": null,
+          "sellerId": null,
+          "arrivedIn": null,
+          "verdict": null,
+          "verdictReason": null,
+          "verdictRating": null,
+          "arrivalProblems": [],
+          "arrivalNote": null,
+          "type": "Cutting",
+          "medium": "Water",
+          "soilMixId": null,
+          "soilBatchId": null,
+          "container": null,
+          "containerPotId": null,
+          "placeId": null,
+          "experiment": null,
+          "startedOn": "0001-01-01",
+          "rootedOn": null,
+          "finishedOn": null,
+          "firstRootOn": null,
+          "firstLeafOn": null,
+          "seedsGerminated": null,
+          "firstGerminatedOn": null,
+          "cormSizeMm": null,
+          "rootingAids": [],
+          "driedForHours": null,
+          "waterChangeDays": null,
+          "initialCount": 1,
+          "pottedUpCount": 0,
+          "failedCount": 0,
+          "givenAwayCount": 0,
+          "splitOffCount": 0,
+          "splitFromId": null,
+          "stage": "Started",
+          "notes": null,
+          "traits": [],
+          "sitterNote": null,
+          "coverPhotoId": null,
+          "hiddenFromPublicPage": false,
+          "dormantSince": null,
+          "attention": null,
+          "attentionLater": null,
+          "spareCount": null,
+          "inPlantMedium": false,
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "nickname": null,
+        "medium": "Soil",
+        "soilMixId": null,
+        "soilBatchId": null,
+        "location": null
+      }
+    },
+    {
+      "name": "A cutting in LECA stays in LECA.",
+      "input": {
+        "action": "start",
+        "batch": {
+          "nickname": null,
+          "collectionNumber": null,
+          "genus": "Ficta",
+          "species": null,
+          "cultivar": null,
+          "nameQualifier": null,
+          "nameNote": null,
+          "parentPlantId": null,
+          "seedLotId": null,
+          "parentIsGuess": false,
+          "source": null,
+          "sellerId": null,
+          "arrivedIn": null,
+          "verdict": null,
+          "verdictReason": null,
+          "verdictRating": null,
+          "arrivalProblems": [],
+          "arrivalNote": null,
+          "type": "Cutting",
+          "medium": "Leca",
+          "soilMixId": "abcdef00-1234-4567-89ab-000000000075",
+          "soilBatchId": null,
+          "container": null,
+          "containerPotId": null,
+          "placeId": null,
+          "experiment": null,
+          "startedOn": "0001-01-01",
+          "rootedOn": null,
+          "finishedOn": null,
+          "firstRootOn": null,
+          "firstLeafOn": null,
+          "seedsGerminated": null,
+          "firstGerminatedOn": null,
+          "cormSizeMm": null,
+          "rootingAids": [],
+          "driedForHours": null,
+          "waterChangeDays": null,
+          "initialCount": 1,
+          "pottedUpCount": 0,
+          "failedCount": 0,
+          "givenAwayCount": 0,
+          "splitOffCount": 0,
+          "splitFromId": null,
+          "stage": "Started",
+          "notes": null,
+          "traits": [],
+          "sitterNote": null,
+          "coverPhotoId": null,
+          "hiddenFromPublicPage": false,
+          "dormantSince": null,
+          "attention": null,
+          "attentionLater": null,
+          "spareCount": null,
+          "inPlantMedium": true,
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "nickname": null,
+        "medium": "Leca",
+        "soilMixId": null,
+        "soilBatchId": null,
+        "location": null
+      }
+    },
+    {
+      "name": "A cutting in soil keeps its mix and batch.",
+      "input": {
+        "action": "start",
+        "batch": {
+          "nickname": null,
+          "collectionNumber": null,
+          "genus": "Ficta",
+          "species": null,
+          "cultivar": null,
+          "nameQualifier": null,
+          "nameNote": null,
+          "parentPlantId": null,
+          "seedLotId": null,
+          "parentIsGuess": false,
+          "source": null,
+          "sellerId": null,
+          "arrivedIn": null,
+          "verdict": null,
+          "verdictReason": null,
+          "verdictRating": null,
+          "arrivalProblems": [],
+          "arrivalNote": null,
+          "type": "Cutting",
+          "medium": "Soil",
+          "soilMixId": "abcdef00-1234-4567-89ab-000000000075",
+          "soilBatchId": "abcdef00-1234-4567-89ab-000000000076",
+          "container": null,
+          "containerPotId": null,
+          "placeId": "abcdef00-1234-4567-89ab-000000000071",
+          "experiment": null,
+          "startedOn": "0001-01-01",
+          "rootedOn": null,
+          "finishedOn": null,
+          "firstRootOn": null,
+          "firstLeafOn": null,
+          "seedsGerminated": null,
+          "firstGerminatedOn": null,
+          "cormSizeMm": null,
+          "rootingAids": [],
+          "driedForHours": null,
+          "waterChangeDays": null,
+          "initialCount": 1,
+          "pottedUpCount": 0,
+          "failedCount": 0,
+          "givenAwayCount": 0,
+          "splitOffCount": 0,
+          "splitFromId": null,
+          "stage": "Started",
+          "notes": null,
+          "traits": [],
+          "sitterNote": null,
+          "coverPhotoId": null,
+          "hiddenFromPublicPage": false,
+          "dormantSince": null,
+          "attention": null,
+          "attentionLater": null,
+          "spareCount": null,
+          "inPlantMedium": true,
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "nickname": null,
+        "medium": "Soil",
+        "soilMixId": "abcdef00-1234-4567-89ab-000000000075",
+        "soilBatchId": "abcdef00-1234-4567-89ab-000000000076",
+        "location": "Kitchen / Window"
+      }
+    },
+    {
+      "name": "A mix left on a cutting in water is not carried.",
+      "input": {
+        "action": "start",
+        "batch": {
+          "nickname": null,
+          "collectionNumber": null,
+          "genus": "Ficta",
+          "species": null,
+          "cultivar": null,
+          "nameQualifier": null,
+          "nameNote": null,
+          "parentPlantId": null,
+          "seedLotId": null,
+          "parentIsGuess": false,
+          "source": null,
+          "sellerId": null,
+          "arrivedIn": null,
+          "verdict": null,
+          "verdictReason": null,
+          "verdictRating": null,
+          "arrivalProblems": [],
+          "arrivalNote": null,
+          "type": "Cutting",
+          "medium": "Water",
+          "soilMixId": "abcdef00-1234-4567-89ab-000000000075",
+          "soilBatchId": "abcdef00-1234-4567-89ab-000000000076",
+          "container": null,
+          "containerPotId": null,
+          "placeId": "abcdef00-1234-4567-89ab-000000000070",
+          "experiment": null,
+          "startedOn": "0001-01-01",
+          "rootedOn": null,
+          "finishedOn": null,
+          "firstRootOn": null,
+          "firstLeafOn": null,
+          "seedsGerminated": null,
+          "firstGerminatedOn": null,
+          "cormSizeMm": null,
+          "rootingAids": [],
+          "driedForHours": null,
+          "waterChangeDays": null,
+          "initialCount": 1,
+          "pottedUpCount": 0,
+          "failedCount": 0,
+          "givenAwayCount": 0,
+          "splitOffCount": 0,
+          "splitFromId": null,
+          "stage": "Started",
+          "notes": null,
+          "traits": [],
+          "sitterNote": null,
+          "coverPhotoId": null,
+          "hiddenFromPublicPage": false,
+          "dormantSince": null,
+          "attention": null,
+          "attentionLater": null,
+          "spareCount": null,
+          "inPlantMedium": false,
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        }
+      },
+      "expected": {
+        "nickname": null,
+        "medium": "Soil",
+        "soilMixId": null,
+        "soilBatchId": null,
+        "location": "Kitchen"
+      }
+    },
+    {
+      "name": "A self-watering pot suggests LECA and the next pot keeps it.",
+      "input": {
+        "action": "pickPot",
+        "batch": {
+          "nickname": null,
+          "collectionNumber": null,
+          "genus": "Ficta",
+          "species": null,
+          "cultivar": null,
+          "nameQualifier": null,
+          "nameNote": null,
+          "parentPlantId": null,
+          "seedLotId": null,
+          "parentIsGuess": false,
+          "source": null,
+          "sellerId": null,
+          "arrivedIn": null,
+          "verdict": null,
+          "verdictReason": null,
+          "verdictRating": null,
+          "arrivalProblems": [],
+          "arrivalNote": null,
+          "type": "Cutting",
+          "medium": "Water",
+          "soilMixId": null,
+          "soilBatchId": null,
+          "container": null,
+          "containerPotId": null,
+          "placeId": null,
+          "experiment": null,
+          "startedOn": "0001-01-01",
+          "rootedOn": null,
+          "finishedOn": null,
+          "firstRootOn": null,
+          "firstLeafOn": null,
+          "seedsGerminated": null,
+          "firstGerminatedOn": null,
+          "cormSizeMm": null,
+          "rootingAids": [],
+          "driedForHours": null,
+          "waterChangeDays": null,
+          "initialCount": 1,
+          "pottedUpCount": 0,
+          "failedCount": 0,
+          "givenAwayCount": 0,
+          "splitOffCount": 0,
+          "splitFromId": null,
+          "stage": "Started",
+          "notes": null,
+          "traits": [],
+          "sitterNote": null,
+          "coverPhotoId": null,
+          "hiddenFromPublicPage": false,
+          "dormantSince": null,
+          "attention": null,
+          "attentionLater": null,
+          "spareCount": null,
+          "inPlantMedium": false,
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        },
+        "chosen": null,
+        "pots": [
+          "plain",
+          "self",
+          "plain",
+          "none"
+        ]
+      },
+      "expected": {
+        "mediums": [
+          "Soil",
+          "Leca",
+          "Leca",
+          "Leca"
+        ]
+      }
+    },
+    {
+      "name": "A medium the person picked stays.",
+      "input": {
+        "action": "pickPot",
+        "batch": {
+          "nickname": null,
+          "collectionNumber": null,
+          "genus": "Ficta",
+          "species": null,
+          "cultivar": null,
+          "nameQualifier": null,
+          "nameNote": null,
+          "parentPlantId": null,
+          "seedLotId": null,
+          "parentIsGuess": false,
+          "source": null,
+          "sellerId": null,
+          "arrivedIn": null,
+          "verdict": null,
+          "verdictReason": null,
+          "verdictRating": null,
+          "arrivalProblems": [],
+          "arrivalNote": null,
+          "type": "Cutting",
+          "medium": "Water",
+          "soilMixId": null,
+          "soilBatchId": null,
+          "container": null,
+          "containerPotId": null,
+          "placeId": null,
+          "experiment": null,
+          "startedOn": "0001-01-01",
+          "rootedOn": null,
+          "finishedOn": null,
+          "firstRootOn": null,
+          "firstLeafOn": null,
+          "seedsGerminated": null,
+          "firstGerminatedOn": null,
+          "cormSizeMm": null,
+          "rootingAids": [],
+          "driedForHours": null,
+          "waterChangeDays": null,
+          "initialCount": 1,
+          "pottedUpCount": 0,
+          "failedCount": 0,
+          "givenAwayCount": 0,
+          "splitOffCount": 0,
+          "splitFromId": null,
+          "stage": "Started",
+          "notes": null,
+          "traits": [],
+          "sitterNote": null,
+          "coverPhotoId": null,
+          "hiddenFromPublicPage": false,
+          "dormantSince": null,
+          "attention": null,
+          "attentionLater": null,
+          "spareCount": null,
+          "inPlantMedium": false,
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        },
+        "chosen": "Soil",
+        "pots": [
+          "self"
+        ]
+      },
+      "expected": {
+        "mediums": [
+          "Soil"
+        ]
+      }
+    },
+    {
+      "name": "A cutting already in a medium keeps it.",
+      "input": {
+        "action": "pickPot",
+        "batch": {
+          "nickname": null,
+          "collectionNumber": null,
+          "genus": "Ficta",
+          "species": null,
+          "cultivar": null,
+          "nameQualifier": null,
+          "nameNote": null,
+          "parentPlantId": null,
+          "seedLotId": null,
+          "parentIsGuess": false,
+          "source": null,
+          "sellerId": null,
+          "arrivedIn": null,
+          "verdict": null,
+          "verdictReason": null,
+          "verdictRating": null,
+          "arrivalProblems": [],
+          "arrivalNote": null,
+          "type": "Cutting",
+          "medium": "Sphagnum",
+          "soilMixId": null,
+          "soilBatchId": null,
+          "container": null,
+          "containerPotId": null,
+          "placeId": null,
+          "experiment": null,
+          "startedOn": "0001-01-01",
+          "rootedOn": null,
+          "finishedOn": null,
+          "firstRootOn": null,
+          "firstLeafOn": null,
+          "seedsGerminated": null,
+          "firstGerminatedOn": null,
+          "cormSizeMm": null,
+          "rootingAids": [],
+          "driedForHours": null,
+          "waterChangeDays": null,
+          "initialCount": 1,
+          "pottedUpCount": 0,
+          "failedCount": 0,
+          "givenAwayCount": 0,
+          "splitOffCount": 0,
+          "splitFromId": null,
+          "stage": "Started",
+          "notes": null,
+          "traits": [],
+          "sitterNote": null,
+          "coverPhotoId": null,
+          "hiddenFromPublicPage": false,
+          "dormantSince": null,
+          "attention": null,
+          "attentionLater": null,
+          "spareCount": null,
+          "inPlantMedium": false,
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "0001-01-01T00:00:00+00:00",
+          "deletedAt": null
+        },
+        "chosen": null,
+        "pots": [
+          "self"
+        ]
+      },
+      "expected": {
+        "mediums": [
+          "Leca"
+        ]
+      }
+    },
+    {
+      "name": "The newest batch that is not used up.",
+      "input": {
+        "action": "batches",
+        "mixId": "abcdef00-1234-4567-89ab-000000000075",
+        "current": null,
+        "batches": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000061",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000075",
+            "mixedOn": "2026-12-15",
+            "usedUpOn": null,
+            "deletedAt": null,
+            "createdAt": "2026-11-18T07:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000062",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000075",
+            "mixedOn": "2026-12-17",
+            "usedUpOn": "2026-12-18",
+            "deletedAt": null,
+            "createdAt": "2026-11-18T07:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000063",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000075",
+            "mixedOn": "2026-12-16",
+            "usedUpOn": null,
+            "deletedAt": null,
+            "createdAt": "2026-11-18T07:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000064",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000077",
+            "mixedOn": "2026-12-17",
+            "usedUpOn": null,
+            "deletedAt": null,
+            "createdAt": "2026-11-18T07:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000065",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000075",
+            "mixedOn": "2026-12-18",
+            "usedUpOn": null,
+            "deletedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "createdAt": "2026-11-18T07:15:42.1234567+00:00"
+          }
+        ],
+        "mixings": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000091",
+            "batchId": "abcdef00-1234-4567-89ab-000000000061",
+            "litres": 1.5,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000092",
+            "batchId": "abcdef00-1234-4567-89ab-000000000061",
+            "litres": 2,
+            "deletedAt": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000093",
+            "batchId": "abcdef00-1234-4567-89ab-000000000061",
+            "litres": 9,
+            "deletedAt": "2026-12-18T07:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000094",
+            "batchId": "abcdef00-1234-4567-89ab-000000000063",
+            "litres": 0.25,
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": {
+        "choices": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000063",
+            "litres": 0.25,
+            "usedUp": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000061",
+            "litres": 3.5,
+            "usedUp": false
+          }
+        ],
+        "newest": "abcdef00-1234-4567-89ab-000000000063"
+      }
+    },
+    {
+      "name": "A used up batch is offered when it is the one picked.",
+      "input": {
+        "action": "batches",
+        "mixId": "abcdef00-1234-4567-89ab-000000000075",
+        "current": "abcdef00-1234-4567-89ab-000000000062",
+        "batches": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000061",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000075",
+            "mixedOn": "2026-12-15",
+            "usedUpOn": null,
+            "deletedAt": null,
+            "createdAt": "2026-11-18T07:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000062",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000075",
+            "mixedOn": "2026-12-17",
+            "usedUpOn": "2026-12-18",
+            "deletedAt": null,
+            "createdAt": "2026-11-18T07:15:42.1234567+00:00"
+          }
+        ],
+        "mixings": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000091",
+            "batchId": "abcdef00-1234-4567-89ab-000000000062",
+            "litres": 3,
+            "deletedAt": null
+          }
+        ]
+      },
+      "expected": {
+        "choices": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000062",
+            "litres": 3,
+            "usedUp": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000061",
+            "litres": 0,
+            "usedUp": false
+          }
+        ],
+        "newest": "abcdef00-1234-4567-89ab-000000000061"
+      }
+    },
+    {
+      "name": "Two batches of one day go by when they were made.",
+      "input": {
+        "action": "batches",
+        "mixId": "abcdef00-1234-4567-89ab-000000000075",
+        "current": null,
+        "batches": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000061",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000075",
+            "mixedOn": "2026-12-17",
+            "usedUpOn": null,
+            "deletedAt": null,
+            "createdAt": "2026-11-18T07:16:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000062",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000075",
+            "mixedOn": "2026-12-17",
+            "usedUpOn": null,
+            "deletedAt": null,
+            "createdAt": "2026-11-18T07:20:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000063",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000075",
+            "mixedOn": "2026-12-17",
+            "usedUpOn": null,
+            "deletedAt": null,
+            "createdAt": "2026-11-18T07:20:42.1234567+00:00"
+          }
+        ],
+        "mixings": []
+      },
+      "expected": {
+        "choices": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000062",
+            "litres": 0,
+            "usedUp": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000063",
+            "litres": 0,
+            "usedUp": false
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000061",
+            "litres": 0,
+            "usedUp": false
+          }
+        ],
+        "newest": "abcdef00-1234-4567-89ab-000000000062"
+      }
+    },
+    {
+      "name": "No batch is left to pick.",
+      "input": {
+        "action": "batches",
+        "mixId": "abcdef00-1234-4567-89ab-000000000075",
+        "current": null,
+        "batches": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000061",
+            "soilMixId": "abcdef00-1234-4567-89ab-000000000075",
+            "mixedOn": "2026-12-17",
+            "usedUpOn": "2026-12-18",
+            "deletedAt": null,
+            "createdAt": "2026-11-18T07:15:42.1234567+00:00"
+          }
+        ],
+        "mixings": []
+      },
+      "expected": {
+        "choices": [],
+        "newest": null
+      }
+    },
+    {
+      "name": "Care for a cutting in Soil.",
+      "input": {
+        "action": "kinds",
+        "medium": "Soil"
+      },
+      "expected": {
+        "kinds": [
+          "Watered",
+          "MoistureReading"
+        ]
+      }
+    },
+    {
+      "name": "Care for a cutting in OrchidBark.",
+      "input": {
+        "action": "kinds",
+        "medium": "OrchidBark"
+      },
+      "expected": {
+        "kinds": [
+          "Watered",
+          "MoistureReading"
+        ]
+      }
+    },
+    {
+      "name": "Care for a cutting in Leca.",
+      "input": {
+        "action": "kinds",
+        "medium": "Leca"
+      },
+      "expected": {
+        "kinds": [
+          "Watered",
+          "MoistureReading"
+        ]
+      }
+    },
+    {
+      "name": "Care for a cutting in Pon.",
+      "input": {
+        "action": "kinds",
+        "medium": "Pon"
+      },
+      "expected": {
+        "kinds": [
+          "Watered",
+          "MoistureReading"
+        ]
+      }
+    },
+    {
+      "name": "Care for a cutting in Perlite.",
+      "input": {
+        "action": "kinds",
+        "medium": "Perlite"
+      },
+      "expected": {
+        "kinds": [
+          "Watered",
+          "MoistureReading"
+        ]
+      }
+    },
+    {
+      "name": "Care for a cutting in Sphagnum.",
+      "input": {
+        "action": "kinds",
+        "medium": "Sphagnum"
+      },
+      "expected": {
+        "kinds": [
+          "Watered",
+          "MoistureReading"
+        ]
+      }
+    },
+    {
+      "name": "Care for a cutting in Water.",
+      "input": {
+        "action": "kinds",
+        "medium": "Water"
+      },
+      "expected": {
+        "kinds": [
+          "ChangedWater"
+        ]
+      }
+    },
+    {
+      "name": "Care for a cutting in CormRiser.",
+      "input": {
+        "action": "kinds",
+        "medium": "CormRiser"
+      },
+      "expected": {
+        "kinds": [
+          "ChangedWater"
+        ]
+      }
+    },
+    {
+      "name": "Care for a cutting in Other.",
+      "input": {
+        "action": "kinds",
+        "medium": "Other"
+      },
+      "expected": {
+        "kinds": [
+          "Watered",
+          "MoistureReading"
+        ]
+      }
+    }
+  ]
+}

@@ -48,7 +48,7 @@ internal fun OpenPages(
                     PlantLinks(back, label, { open("plant:$it") }, { open("room:$it") }, { open("propagation:$it") }))
             }
             "room" -> RoomsScreen(view, back, initialPlaceId = id, backLabel = label)
-            else -> PropagationRoute(view, start = id, onBack = back, backLabel = label) {
+            else -> PropagationRoute(view, start = id, onBack = back, backLabel = label, openPlant = { open("plant:$it") }) {
                 Text(stringResource(R.string.prop_det_not_found), Modifier.padding(16.dp))
             }
         }

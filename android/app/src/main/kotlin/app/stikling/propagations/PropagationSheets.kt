@@ -1,0 +1,393 @@
+package app.stikling.propagations
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import app.stikling.CollectionView
+import app.stikling.R
+import app.stikling.core.model.PropagationCareKind
+import app.stikling.core.model.PropagationStage
+import app.stikling.core.model.PropagationType
+import app.stikling.core.propagations.*
+import app.stikling.plants.ControlShape
+import java.time.ZoneOffset
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.toJavaLocalDate
+import kotlinx.datetime.toKotlinLocalDate
+
+/** The open sheet of a propagation. It sits outside the list, so a change from elsewhere doesn't close it. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun PropagationSheets(model: PropagationActionsViewModel, view: CollectionView, text: PropagationText) {
+    val open = model.sheet?.takeIf { it.owner.space == view.space } ?: return
+    LaunchedEffect(open, view.revision) { model.reload() }
+    val busy by rememberUpdatedState(model.busy)
+    key(open) {
+        ModalBottomSheet(
+            onDismissRequest = model::close,
+            // A sheet that is saving stays, so a failure is seen
+            sheetState = rememberModalBottomSheetState(
+                skipPartiallyExpanded = true, confirmValueChange = { !(busy && it == SheetValue.Hidden) },
+            ),
+            containerColor = MaterialTheme.colorScheme.surface,
+        ) {
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                    .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                val data = open.data
+                when (open.kind) {
+                    SheetKind.Note -> NoteSheet(model, open, text)
+                    SheetKind.Care -> {
+                        Title(stringResource(R.string.prop_care))
+                        Problem(model, open)
+                        if (data != null) CareSheet(model, open, data, text)
+                    }
+                    SheetKind.Stage -> {
+                        val input = open.potUp
+                        Title(stringResource(when {
+                            input == null -> R.string.act_how_far
+                            data != null && PotUpSheetRules.inPlantMedium(data.batch.medium) -> R.string.act_plant_now
+                            else -> R.string.act_pot_up
+                        }))
+                        Problem(model, open)
+                        if (data != null) {
+                            if (input == null) StageSheet(model, open, data, text)
+                            else PotUpSheet(model, input, data, text)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun Title(text: String) {
+    Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+}
+
+@Composable
+private fun Problem(model: PropagationActionsViewModel, open: SheetState) {
+    if (open.data == null && open.error == null) {
+        if (open.loadFailed) {
+            Warning(stringResource(R.string.prop_error))
+            TextButton(onClick = model::reload, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.prop_retry))
+            }
+        } else if (open.kind != SheetKind.Note) {
+            Text(stringResource(R.string.prop_list_loading))
+        }
+    }
+    open.error?.let {
+        Warning(stringResource(when (it) {
+            ActionError.Save -> R.string.act_save_failed
+            ActionError.NeedName -> R.string.act_potup_needs_name
+            ActionError.Gone -> R.string.prop_det_not_found
+        }))
+    }
+}
+
+@Composable
+private fun Warning(message: String) {
+    Text(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.error)
+}
+
+@Composable
+private fun NoteSheet(model: PropagationActionsViewModel, open: SheetState, text: PropagationText) {
+    val input = open.note
+    Title(stringResource(R.string.act_note_title))
+    Problem(model, open)
+    OutlinedTextField(
+        input.text, { input.text = it }, Modifier.fillMaxWidth(), minLines = 3,
+        label = { Text(stringResource(R.string.prop_tl_kind_note)) },
+        placeholder = { Text(stringResource(R.string.act_note_hint)) },
+    )
+    if (input.earlier) {
+        val today = model.today()
+        DateField(stringResource(R.string.act_note_happened_on), input.day ?: today, null, today, text) { input.day = it }
+        LinkButton(stringResource(R.string.act_note_use_today)) {
+            input.earlier = false
+            input.day = null
+        }
+    } else {
+        LinkButton(stringResource(R.string.act_note_earlier)) { input.earlier = true }
+    }
+    Actions {
+        TextButton(onClick = model::close, enabled = !model.busy, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.cancel))
+        }
+        Button(
+            shape = ControlShape,
+            onClick = model::addNote, enabled = !model.busy && input.text.isNotBlank() && open.session != null,
+            modifier = Modifier.heightIn(min = 48.dp),
+        ) { Text(stringResource(R.string.act_note_add)) }
+    }
+}
+
+@Composable
+private fun StageSheet(
+    model: PropagationActionsViewModel, open: SheetState, data: PropagationSheetData, text: PropagationText,
+) {
+    val input = open.stage
+    val batch = data.batch
+    val seed = batch.type == PropagationType.Seed
+    Text(stringResource(R.string.act_stage), style = MaterialTheme.typography.labelLarge)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (stage in listOf(PropagationStage.Started, PropagationStage.Rooting, PropagationStage.Rooted)) {
+            Chip(batch.stage == stage, text.stage(stage, seed), enabled = !model.busy) {
+                if (batch.stage != stage) model.setStage(stage)
+            }
+        }
+    }
+    LinkButton(stringResource(R.string.act_stage_what)) { input.help = !input.help }
+    if (input.help) {
+        Text(stringResource(if (seed) R.string.act_stage_help_seed else R.string.act_stage_help),
+            style = MaterialTheme.typography.bodyMedium)
+    }
+    Fact(stringResource(R.string.prop_det_started), stringResource(R.string.act_date_day,
+        text.date(batch.startedOn), PropagationSheetLoader.daysSinceStart(batch, model.today())))
+    if (seed) {
+        DateRow(model, open, data, text, PropagationDate.FirstGerminated, R.string.prop_det_first_seedling_up,
+            data.firstGerminatedOn, R.string.act_add_date)
+    } else {
+        DateRow(model, open, data, text, PropagationDate.FirstRoot, R.string.prop_first_root,
+            data.firstRootOn, R.string.act_add_date)
+    }
+    DateRow(model, open, data, text, PropagationDate.FirstLeaf, R.string.prop_first_leaf,
+        data.firstLeafOn, R.string.act_saw_leaf)
+    data.rootedOn?.let { Fact(stringResource(R.string.act_rooted_on), text.date(it)) }
+    Button(
+        shape = ControlShape,
+        onClick = model::startPotUp, enabled = !model.busy,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+    ) {
+        Text(stringResource(
+            if (PotUpSheetRules.inPlantMedium(batch.medium)) R.string.act_plant_now else R.string.act_pot_up,
+        ))
+    }
+}
+
+@Composable
+private fun Fact(label: String, value: String) {
+    Column {
+        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
+        Text(value)
+    }
+}
+
+@Composable
+private fun DateRow(
+    model: PropagationActionsViewModel, open: SheetState, data: PropagationSheetData, text: PropagationText,
+    field: PropagationDate, label: Int, day: LocalDate?, add: Int,
+) {
+    val input = open.stage
+    val name = stringResource(label)
+    val today = model.today()
+    Column {
+        Text(name, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
+        fun begin() {
+            input.draft = day ?: today
+            input.editing = field
+        }
+        when {
+            input.editing == field -> {
+                val draft = input.draft ?: today
+                val from = data.batch.startedOn
+                DateField(stringResource(R.string.act_date), draft, from, today, text) { input.draft = it }
+                Actions {
+                    Button(
+                        shape = ControlShape,
+                        onClick = { model.saveDate(field) }, enabled = !model.busy && draft in from..today,
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) { Text(stringResource(R.string.act_save)) }
+                    if (day != null) {
+                        TextButton(
+                            onClick = { model.removeDate(field) }, enabled = !model.busy,
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        ) { Text(stringResource(R.string.act_remove)) }
+                    }
+                    TextButton(onClick = { input.editing = null }, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.cancel))
+                    }
+                }
+            }
+            day != null -> {
+                val value = stringResource(
+                    R.string.act_date_day, text.date(day), PropagationSheetLoader.daysSinceStart(data.batch, day),
+                )
+                TextButton(
+                    onClick = ::begin, enabled = !model.busy,
+                    modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "$name: $value" },
+                ) { Text(value, Modifier.clearAndSetSemantics {}) }
+            }
+            else -> FlowRow(itemVerticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.act_not_yet), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                LinkButton(stringResource(add), !model.busy, ::begin)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CareSheet(
+    model: PropagationActionsViewModel, open: SheetState, data: PropagationSheetData, text: PropagationText,
+) {
+    val input = open.care
+    val today = model.today()
+    val day = input.day ?: today
+    val kinds = PropagationCareWrites.kindsFor(data.batch.medium)
+    if (data.feeds.isNotEmpty() && kinds.any(PropagationCareWrites::takesFeed)) {
+        Text(stringResource(R.string.act_care_feed), style = MaterialTheme.typography.labelLarge)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (feed in data.feeds) {
+                Chip(input.feedId == feed.id, feed.name) {
+                    input.feedId = feed.id.takeUnless { input.feedId == it }
+                }
+            }
+        }
+    }
+    for (kind in kinds) {
+        if (kind == PropagationCareKind.MoistureReading) {
+            Text(stringResource(R.string.act_care_moisture), style = MaterialTheme.typography.labelLarge)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (reading in 0..10) {
+                    AssistChip(
+                        onClick = { model.logCare(kind, reading) }, enabled = !model.busy,
+                        modifier = Modifier.heightIn(min = 48.dp).widthIn(min = 48.dp),
+                        label = { Text(reading.toString()) },
+                    )
+                }
+            }
+        } else {
+            val water = kind == PropagationCareKind.ChangedWater
+            val label = if (day == today) {
+                stringResource(if (water) R.string.act_care_changed_today else R.string.act_care_watered_today)
+            } else {
+                stringResource(if (water) R.string.act_care_changed_on else R.string.act_care_watered_on,
+                    text.date(day))
+            }
+            Button(
+                shape = ControlShape,
+                onClick = { model.logCare(kind) }, enabled = !model.busy,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) { Text(label) }
+        }
+    }
+    if (input.anotherDay) {
+        val from = data.batch.startedOn
+        DateField(stringResource(R.string.act_care_when), day, from, today, text) { input.day = it }
+    } else {
+        LinkButton(stringResource(R.string.act_care_another_day)) { input.anotherDay = true }
+    }
+    if (data.care.isNotEmpty()) {
+        Text(stringResource(R.string.prop_history), Modifier.padding(top = 8.dp).semantics { heading() },
+            style = MaterialTheme.typography.titleLarge)
+        for (row in data.care) {
+            val what = text.care(row.kind, row.feed, row.moisture)
+            val remove = stringResource(R.string.act_care_remove, "$what, ${text.date(row.day)}")
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(what)
+                    Text(text.date(row.day), style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (row.products.isNotEmpty()) {
+                        Text(row.products.joinToString(" + "), style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                if (row.mayRemove) {
+                    TextButton(
+                        onClick = { model.removeCare(row.id) }, enabled = !model.busy,
+                        modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = remove },
+                    ) { Text(stringResource(R.string.act_remove)) }
+                }
+            }
+            HorizontalDivider()
+        }
+    }
+}
+
+/** A chip that shows a tick when it is picked, so colour isn't the only sign. */
+@Composable
+internal fun Chip(selected: Boolean, label: String, enabled: Boolean = true, onClick: () -> Unit) {
+    FilterChip(
+        selected, onClick, label = { Text(label) }, enabled = enabled, modifier = Modifier.heightIn(min = 48.dp),
+        leadingIcon = if (selected) {
+            { Icon(painterResource(R.drawable.ic_check), null, Modifier.size(FilterChipDefaults.IconSize)) }
+        } else {
+            null
+        },
+    )
+}
+
+@Composable
+internal fun LinkButton(label: String, enabled: Boolean = true, onClick: () -> Unit) {
+    TextButton(onClick, Modifier.heightIn(min = 48.dp), enabled, contentPadding = PaddingValues(horizontal = 4.dp)) {
+        Text(label)
+    }
+}
+
+@Composable
+internal fun Actions(content: @Composable FlowRowScope.() -> Unit) {
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), content = content)
+}
+
+/** A day within what the record allows, picked from a calendar. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun DateField(
+    label: String, day: LocalDate, from: LocalDate?, to: LocalDate, text: PropagationText,
+    onPick: (LocalDate) -> Unit,
+) {
+    var picking by rememberSaveable { mutableStateOf(false) }
+    val shown = text.date(day)
+    Column {
+        Text(label, style = MaterialTheme.typography.labelLarge)
+        OutlinedButton(
+            shape = ControlShape,
+            onClick = { picking = true },
+            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "$label: $shown" },
+        ) { Text(shown, Modifier.clearAndSetSemantics {}) }
+    }
+    if (!picking) return
+    // A batch with no start day takes any day in this century
+    val first = maxOf(from ?: LocalDate(2000, 1, 1), LocalDate(2000, 1, 1))
+    val range = first..maxOf(to, first)
+    fun millis(value: LocalDate) = value.toJavaLocalDate().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+    fun dayOf(millis: Long) = java.time.LocalDate.ofEpochDay(millis.floorDiv(86_400_000L)).toKotlinLocalDate()
+    val state = rememberDatePickerState(
+        initialSelectedDateMillis = millis(day.coerceIn(range)),
+        yearRange = range.start.year..range.endInclusive.year,
+        selectableDates = object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long) = dayOf(utcTimeMillis) in range
+            override fun isSelectableYear(year: Int) = year in range.start.year..range.endInclusive.year
+        },
+    )
+    DatePickerDialog(
+        onDismissRequest = { picking = false },
+        confirmButton = {
+            TextButton(onClick = {
+                state.selectedDateMillis?.let { onPick(dayOf(it)) }
+                picking = false
+            }) { Text(stringResource(R.string.act_ok)) }
+        },
+        dismissButton = { TextButton(onClick = { picking = false }) { Text(stringResource(R.string.cancel)) } },
+    ) { DatePicker(state, Modifier.verticalScroll(rememberScrollState())) }
+}
