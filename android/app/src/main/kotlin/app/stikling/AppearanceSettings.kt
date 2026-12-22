@@ -28,12 +28,14 @@ import app.stikling.account.SignIn
 internal fun MorePage(
     account: AccountSession, signIn: SignIn, sync: SyncStatus, refresh: () -> Unit,
     onOpenRooms: () -> Unit, onOpenSettings: () -> Unit, onHelp: (MoreHelp) -> Unit,
+    photos: @Composable () -> Unit = {},
 ) {
     SettingsPage {
         SettingsTitle(R.string.more)
         Account(account, signIn)
         if (sync.signedIn) SyncSection(sync, refresh)
         HelpRow(R.string.rooms_title, onOpenRooms)
+        photos()
         HelpRow(R.string.settings, onOpenSettings)
         MoreHelpRows(onHelp, signedIn = sync.signedIn)
     }

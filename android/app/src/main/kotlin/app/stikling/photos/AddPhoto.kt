@@ -1,0 +1,149 @@
+package app.stikling.photos
+
+import android.content.res.Resources
+import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.stikling.MainActivity
+import app.stikling.R
+import app.stikling.StiklingApplication
+
+/**
+ * A button that adds photos to one plant or propagation, from the camera or the gallery, and says under itself how it
+ * went. The photos are saved at once with their own dates. Someone who can't add photos doesn't see it, and nor does
+ * a page that shows another collection than the open one.
+ */
+@Composable
+internal fun AddPhoto(target: PhotoTarget, modifier: Modifier = Modifier) {
+    val activity = LocalActivity.current as? MainActivity ?: return
+    val app = activity.application as StiklingApplication
+    val sync by app.sync.state.collectAsStateWithLifecycle()
+    val photos by app.photos.state.collectAsStateWithLifecycle()
+    val active = sync.active
+    if (active == null || active.space != target.space || !active.canLog) return
+    AddPhotoButton(
+        busy = target in photos.busy,
+        result = photos.button?.takeIf { it.target == target },
+        onTake = { activity.photoLaunchers.takePhoto(target) },
+        onChoose = { activity.photoLaunchers.chooseFromGallery(target) },
+        modifier,
+    )
+}
+
+@Composable
+internal fun AddPhotoButton(
+    busy: Boolean, result: PhotoResult?, onTake: () -> Unit, onChoose: () -> Unit, modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    var open by remember { mutableStateOf(false) }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box {
+            OutlinedButton(
+                onClick = { open = true },
+                enabled = !busy,
+                shape = PhotoControl,
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.primary),
+                border = BorderStroke(1.dp, if (busy) colors.outlineVariant else colors.primary),
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                Icon(painterResource(R.drawable.ic_camera), contentDescription = null, Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(if (busy) R.string.photos_adding else R.string.photos_add_one))
+            }
+            DropdownMenu(open, onDismissRequest = { open = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.photos_take), style = MaterialTheme.typography.bodyLarge) },
+                    onClick = { open = false; onTake() },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.photos_choose), style = MaterialTheme.typography.bodyLarge) },
+                    onClick = { open = false; onChoose() },
+                )
+            }
+        }
+        if (result != null) PhotoResultLines(result, name = null, collection = null, waitingHere = false)
+    }
+}
+
+internal val PhotoControl = RoundedCornerShape(12.dp)
+
+/** What a round of adding photos ended with, read out when it changes. */
+@Composable
+internal fun PhotoResultLines(
+    result: PhotoResult, name: String?, collection: String?, waitingHere: Boolean, modifier: Modifier = Modifier,
+) {
+    val resources = LocalResources.current
+    val (done, wrong) = remember(result, name, collection, resources) {
+        resources.photoDone(result, name) to resources.photoTrouble(result, collection, waitingHere)
+    }
+    if (done.isEmpty() && wrong.isEmpty()) return
+    Column(modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        for (line in done) Text(line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+        for (line in wrong) Text(line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+    }
+}
+
+internal fun Resources.photoDone(result: PhotoResult, name: String?): List<String> = buildList {
+    if (result.added > 0) add(
+        if (name == null) getQuantityString(R.plurals.photos_added_here, result.added, result.added)
+        else getQuantityString(R.plurals.photos_added, result.added, result.added, name),
+    )
+    if (result.undated > 0) add(getQuantityString(R.plurals.photos_undated, result.undated, result.undated))
+}
+
+internal fun Resources.photoTrouble(result: PhotoResult, collection: String?, waitingHere: Boolean): List<String> = buildList {
+    for ((problem, count) in result.problems) {
+        if (problem == PhotoProblem.Full && result.keptByCamera) add(getString(R.string.photos_kept_by_camera))
+        else add(getQuantityString(
+            when (problem) {
+                PhotoProblem.Full -> R.plurals.photos_full
+                PhotoProblem.Unreadable -> R.plurals.photos_unreadable
+                PhotoProblem.Unsupported -> R.plurals.photos_unsupported
+                PhotoProblem.Gone -> R.plurals.photos_gone
+            },
+            count, count,
+        ))
+    }
+    val failure = when (result.failure) {
+        null -> null
+        PhotoFailure.NotAllowed -> getString(R.string.photos_not_allowed, collection ?: getString(R.string.photos_this_collection))
+        PhotoFailure.OtherCollection -> getString(R.string.photos_other_collection)
+        PhotoFailure.SubjectGone -> getString(R.string.photos_subject_gone)
+        PhotoFailure.NoSpace -> getString(R.string.photos_no_space)
+        PhotoFailure.NotSaved -> getString(R.string.photos_not_saved)
+    }
+    if (failure != null) {
+        add("$failure ${getString(if (waitingHere) R.string.photos_still_waiting else R.string.photos_waiting_in_more)}")
+    }
+    if (result.notDiscarded) add(getString(R.string.photos_discard_failed))
+    if (result.noApp) add(getString(R.string.photos_no_app))
+    if (result.noRoom) add(getString(R.string.photos_no_room))
+}

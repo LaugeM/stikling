@@ -1,0 +1,94 @@
+<resources>
+    <string name="photos_title">Tilføj billeder</string>
+    <string name="photos_empty">Billeder fra dit galleri kan gå til en plante eller stikling herfra. Vælg dem, og vælg så hvor de hører til.</string>
+    <string name="photos_share_note">Stikling står også i delingsmenuen, så du kan sende billeder hertil direkte fra dit galleri.</string>
+    <string name="photos_add_one">Tilføj et billede</string>
+    <string name="photos_take">Tag et billede</string>
+    <string name="photos_choose">Vælg fra galleri</string>
+    <string name="photos_choose_more">Vælg flere</string>
+    <string name="photos_tile">Billede %1$d, %2$s</string>
+    <string name="photos_loading">Henter…</string>
+    <string name="photos_where">Hvor skal de hen?</string>
+    <string name="photos_search">Søg i dine planter og stiklinger</string>
+    <string name="photos_clear_search">Ryd søgningen</string>
+    <string name="photos_kind_plant">Plante</string>
+    <string name="photos_kind_propagation">Stikling</string>
+    <string name="photos_no_destinations">Du har ingen planter eller stiklinger at sende dem til endnu. Billederne bliver her så længe.</string>
+    <string name="photos_no_match">Intet passer til det. Ryd søgningen for at se dem alle.</string>
+    <string name="photos_destinations_failed">Kunne ikke læse dine planter og stiklinger. Billederne er her stadig.</string>
+    <string name="photos_retry">Prøv igen</string>
+    <string name="photos_adding">Tilføjer billeder…</string>
+    <string name="photos_working">Arbejder…</string>
+    <string name="photos_all_sorted">Alt er sorteret</string>
+    <string name="photos_done">Færdig</string>
+    <string name="photos_discard">Kassér</string>
+    <string name="photos_discard_taken">Billeder taget fra Stikling ligger ikke i dit galleri, så de er væk for altid.</string>
+    <string name="photos_note">Tilføj en note (valgfrit)</string>
+    <string name="photos_note_hint">Nyt blad, synlige rødder, ompottet…</string>
+    <string name="photos_earlier">Skete det tidligere?</string>
+    <string name="photos_happened_on">Skete den %1$s</string>
+    <string name="photos_use_dates">Brug billedernes datoer</string>
+    <string name="photos_pick_day">Vælg</string>
+    <string name="photos_taken_today">Taget i dag</string>
+    <string name="photos_taken_yesterday">Taget i går</string>
+    <string name="photos_taken_on">Taget den %1$s</string>
+    <string name="photos_taken_several">Taget på forskellige dage. Hvert billede kommer på sin egen dag.</string>
+    <string name="photos_taken_several_note">Taget på forskellige dage. Noten holder dem samlet på den nyeste, %1$s.</string>
+    <string name="photos_read_failed">Kunne ikke læse de ventende billeder.</string>
+    <string name="photos_discard_failed">Kunne ikke kassere billederne.</string>
+    <string name="photos_no_room">Der er ikke plads nok på telefonen til at tage et billede.</string>
+    <string name="photos_no_app">Der er ingen app på telefonen der kan det.</string>
+    <string name="photos_kept_by_camera">Der var ikke plads til billedet. Det er gemt, og Stikling prøver igen næste gang appen starter.</string>
+    <string name="photos_not_allowed">Du kan ikke ændre det her i %1$s. Ejeren kan give dig flere rettigheder.</string>
+    <string name="photos_this_collection">denne samling</string>
+    <string name="photos_other_collection">En anden samling blev åbnet, så billederne blev ikke tilføjet.</string>
+    <string name="photos_subject_gone">Planten eller stiklingen er her ikke længere, så billederne blev ikke tilføjet.</string>
+    <string name="photos_no_space">Der er ikke plads nok på telefonen til at tilføje billederne.</string>
+    <string name="photos_not_saved">Kunne ikke tilføje billederne.</string>
+    <string name="photos_still_waiting">De venter stadig.</string>
+    <string name="photos_waiting_in_more">De venter på siden Tilføj billeder under Mere.</string>
+    <plurals name="photos_waiting">
+        <item quantity="one">%1$d billede venter</item>
+        <item quantity="other">%1$d billeder venter</item>
+    </plurals>
+    <plurals name="photos_add">
+        <item quantity="one">Tilføj %1$d billede</item>
+        <item quantity="other">Tilføj %1$d billeder</item>
+    </plurals>
+    <plurals name="photos_added">
+        <item quantity="one">%1$d billede føjet til %2$s.</item>
+        <item quantity="other">%1$d billeder føjet til %2$s.</item>
+    </plurals>
+    <plurals name="photos_added_here">
+        <item quantity="one">%1$d billede tilføjet.</item>
+        <item quantity="other">%1$d billeder tilføjet.</item>
+    </plurals>
+    <plurals name="photos_discard_confirm">
+        <item quantity="one">Tag det afkrydsede billede af listen? Originalen ligger stadig i dit galleri.</item>
+        <item quantity="other">Tag de %1$d afkrydsede billeder af listen? Originalerne ligger stadig i dit galleri.</item>
+    </plurals>
+    <plurals name="photos_discard_confirm_taken">
+        <item quantity="one">Tag det afkrydsede billede af listen?</item>
+        <item quantity="other">Tag de %1$d afkrydsede billeder af listen?</item>
+    </plurals>
+    <plurals name="photos_unreadable">
+        <item quantity="one">%1$d fil kunne ikke læses som et billede og blev sprunget over.</item>
+        <item quantity="other">%1$d filer kunne ikke læses som billeder og blev sprunget over.</item>
+    </plurals>
+    <plurals name="photos_unsupported">
+        <item quantity="one">%1$d fil er i et format Stikling ikke kan læse og blev sprunget over.</item>
+        <item quantity="other">%1$d filer er i et format Stikling ikke kan læse og blev sprunget over.</item>
+    </plurals>
+    <plurals name="photos_gone">
+        <item quantity="one">%1$d billede kunne ikke hentes og blev sprunget over. Det er måske fjernet fra galleriet.</item>
+        <item quantity="other">%1$d billeder kunne ikke hentes og blev sprunget over. De er måske fjernet fra galleriet.</item>
+    </plurals>
+    <plurals name="photos_full">
+        <item quantity="one">%1$d billede kunne ikke gemmes her, sandsynligvis fordi telefonen mangler plads. Det ligger stadig i dit galleri.</item>
+        <item quantity="other">%1$d billeder kunne ikke gemmes her, sandsynligvis fordi telefonen mangler plads. De ligger stadig i dit galleri.</item>
+    </plurals>
+    <plurals name="photos_undated">
+        <item quantity="one">%1$d billede havde ingen dato, så dagen er gættet. Tjek at det er kommet på den rigtige dag.</item>
+        <item quantity="other">%1$d billeder havde ingen dato, så dagene er gættet. Tjek at de er kommet på de rigtige dage.</item>
+    </plurals>
+</resources>

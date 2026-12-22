@@ -1,0 +1,47 @@
+package app.stikling.core.photos
+
+import app.stikling.core.sync.wireJson
+import app.stikling.core.today.TodayStore
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonPrimitive
+
+class PhotoDestinationsTest {
+    private suspend fun load(collection: JsonObject): PhotoDestinations {
+        val store = TodayStore(collection)
+        return PhotoDestinations.load(store, store.space, vectorZone, "en")
+    }
+
+    @Test
+    fun theChoicesMatchTheAddPhotosPage() = runTest {
+        val cases = photoCases("photo-destinations")
+        assertTrue(cases.isNotEmpty())
+        for (case in cases) {
+            val input = case.obj("input")
+            val expected = case.getValue("expected").jsonArray.map { it.jsonPrimitive.content }
+            assertEquals(expected, load(input).search(input.str("search").orEmpty()).map { it.id }, case.str("name"))
+        }
+    }
+
+    @Test
+    fun aRecordThatCannotBeReadIsLeftOutAndTheCoverIsTheChosenPhotoOrTheNewest() = runTest {
+        val collection = wireJson.parseToJsonElement(
+            """{"plants":[
+                {"id":"abcdef00-1234-4567-89ab-000000000001","nickname":"A","coverPhotoId":"abcdef00-1234-4567-89ab-0000000000a1"},
+                {"id":"abcdef00-1234-4567-89ab-000000000002","nickname":"B","coverPhotoId":"abcdef00-1234-4567-89ab-0000000000ff"},
+                {"id":"abcdef00-1234-4567-89ab-000000000003","nickname":{"not":"text"}}],
+              "photos":[
+                {"id":"abcdef00-1234-4567-89ab-0000000000a1","subjectId":"abcdef00-1234-4567-89ab-000000000001","takenAt":"2026-01-01T10:00:00+00:00"},
+                {"id":"abcdef00-1234-4567-89ab-0000000000a2","subjectId":"abcdef00-1234-4567-89ab-000000000001","takenAt":"2026-02-01T10:00:00+00:00"},
+                {"id":"abcdef00-1234-4567-89ab-0000000000b1","subjectId":"abcdef00-1234-4567-89ab-000000000002","takenAt":"2026-01-01T10:00:00+00:00"},
+                {"id":"abcdef00-1234-4567-89ab-0000000000b2","subjectId":"abcdef00-1234-4567-89ab-000000000002","takenAt":"2026-02-01T10:00:00+00:00"},
+                {"id":"abcdef00-1234-4567-89ab-0000000000b3","subjectId":"abcdef00-1234-4567-89ab-000000000002","takenAt":"2026-03-01T10:00:00+00:00","isReference":true}]}""",
+        ) as JsonObject
+        assertEquals(listOf("A" to "abcdef00-1234-4567-89ab-0000000000a1", "B" to "abcdef00-1234-4567-89ab-0000000000b2"),
+            load(collection).all.map { it.subject.nickname to it.coverId })
+    }
+}
