@@ -40,7 +40,7 @@ internal fun MorePage(
         ListItem(modifier = Modifier.clickable(role = Role.Button, onClick = onOpenSettings)) {
             Text(stringResource(R.string.settings))
         }
-        MoreHelpRows(onHelp)
+        MoreHelpRows(onHelp, signedIn = sync.signedIn)
     }
 }
 
