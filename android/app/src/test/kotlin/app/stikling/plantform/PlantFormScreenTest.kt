@@ -122,6 +122,7 @@ class PlantFormScreenTest {
         seed(fern)
         openPlant()
         ui.onNodeWithContentDescription("More about this plant").performClick()
+        ui.onNodeWithText("Pot").performClick()
         ui.onNodeWithText("A new plant from it").performClick()
         await(hasSetTextAction() and hasText("Genus"))
         box("Genus").assertTextContains("Nephrolepis")
@@ -253,6 +254,7 @@ class PlantFormScreenTest {
         seed(fern)
         openPlant()
         ui.onNodeWithContentDescription("More about this plant").performClick()
+        ui.onNodeWithText("It's not here any more").performClick()
         ui.onNodeWithText("It died").performClick()
         box("What happened? (optional)").performTextInput("Too dry")
         ui.onNodeWithText("Mark as died").performClick()
@@ -262,6 +264,7 @@ class PlantFormScreenTest {
 
         ui.onNodeWithContentDescription("More about this plant").performClick()
         // A plant that is gone has no young plants made from it here
+        ui.onNodeWithText("Pot").assertDoesNotExist()
         ui.onNodeWithText("A new plant from it").assertDoesNotExist()
         ui.onNodeWithText("Back in the collection").performClick()
         ui.waitUntil(10_000) { plants().single().text("status") == "Active" }
