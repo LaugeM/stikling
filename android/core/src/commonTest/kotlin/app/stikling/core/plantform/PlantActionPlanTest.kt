@@ -1,0 +1,220 @@
+package app.stikling.core.plantform
+
+import app.stikling.core.model.PlantStatus
+import app.stikling.core.storage.*
+import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.RecordKinds
+import app.stikling.core.today.*
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.*
+import kotlin.test.*
+import kotlin.time.Instant
+
+/** What an action from the plant's page does when the plant isn't as it was when the page was read. The writes have vectors. */
+class PlantActionPlanTest {
+    private val space = RecordSpace(RecordOwner.Collection, "sample")
+    private val now = Instant.parse("2026-12-17T09:00:00Z")
+    private val today = LocalDate(2026, 12, 17)
+    private fun id(n: Int) = "00000000-0000-4000-8000-${n.toString().padStart(12, '0')}"
+    private var made = 0
+
+    private fun records(vararg plants: String, places: List<String> = emptyList()): PlantFormRecords {
+        val kinds = with(RecordKinds) { listOf(this.plants, propagations, this.places, pots, soilMixes, soilBatches, batchMixings, feeds, sellers, ownFields, growLights) }
+        return PlantFormRecords(space, TimeZone.UTC, kinds.associate { kind ->
+            kind.name to when (kind) {
+                RecordKinds.plants -> plants.map { RawRecord.read(space, "plants", it) }
+                RecordKinds.places -> places.map { RawRecord.read(space, "places", it) }
+                else -> emptyList()
+            }
+        }, null)
+    }
+
+    private fun plan(action: PlantAction, records: PlantFormRecords, role: CollectionRole = CollectionRole.Editor) =
+        PlantActionPlan.plan(action, id(1), records, role, WriteContext(space, now, TimeZone.UTC, null) { id(900 + ++made) }, danish = false) { "a pot" }
+
+    /** Plant 1 as it is stored after the action, and the lines that went in the history. */
+    private fun after(action: PlantAction, records: PlantFormRecords, plant: Int = 1): JsonObject {
+        val writes = assertIs<PlantActionOutcome.Save>(plan(action, records)).writes
+        return writes.fold(records.raw(RecordKinds.plants).first { it.key.id == id(plant) }) { row, write ->
+            when {
+                write is RecordWrite.Edit && write.key == row.key -> row.edit(write.edits)
+                write is RecordWrite.New && write.record.key == row.key -> write.record
+                else -> row
+            }
+        }.data
+    }
+
+    private fun fern(more: String = "") = """{"id":"${id(1)}","nickname":"Fern","future":{"kept":[1,null]}$more}"""
+    private fun JsonObject.text(key: String) = (this[key] as? JsonPrimitive)?.contentOrNull
+    private fun assertOnlyChanged(before: PlantFormRecords, after: JsonObject, vararg fields: String) {
+        val was = before.raw(RecordKinds.plants).first().data
+        val changed = (was.keys + after.keys).filter { was[it] != after[it] }.toSet()
+        assertEquals(fields.toSet() + setOf("updatedAt", "createdAt"), changed + setOf("updatedAt", "createdAt"))
+    }
+
+    @Test
+    fun anActionChangesItsOwnFieldsAndKeepsTheRest() {
+        val one = records(fern(""","notes":"Shade","count":3"""))
+        assertOnlyChanged(one, after(PlantAction.Quarantine(today, 21), one), "quarantinedSince", "quarantineDays")
+        assertOnlyChanged(one, after(PlantAction.Rest(today), one), "dormantSince")
+        assertOnlyChanged(one, after(PlantAction.Favourite(true), one), "favourite")
+        assertOnlyChanged(one, after(PlantAction.Hide(true), one), "hiddenFromPublicPage")
+        assertOnlyChanged(one, after(PlantAction.Spare("UpForSwap"), one), "spare")
+        assertOnlyChanged(one, after(PlantAction.SomeDied(1, today), one), "count")
+        assertOnlyChanged(one, after(PlantAction.NameNote("AB 100"), one), "nameNote")
+        assertOnlyChanged(one, after(PlantAction.Flag(null, PlantFlag("Repot soon")), one), "attention")
+        val moved = after(PlantAction.StartMove(today, "Pon", 8), one)
+        assertEquals("Pon", moved.text("transitionTo"))
+        assertEquals("8", moved.text("transitionCheckWeeks"))
+        assertEquals("Shade", moved.text("notes"))
+    }
+
+    @Test
+    fun theTypedLengthOfAQuarantineWinsOverOneThatWasLeft() {
+        val one = records(fern(""","quarantineDays":30"""))
+        val after = after(PlantAction.Quarantine(today, 21), one)
+        assertEquals("21", after.text("quarantineDays"))
+        assertEquals(today.toString(), after.text("quarantinedSince"))
+    }
+
+    @Test
+    fun whatIsAlreadyUnderWayIsNotStartedOver() {
+        val quarantined = records(fern(""","quarantinedSince":"2026-12-01","quarantineDays":14"""))
+        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Quarantine(today, 21), quarantined))
+        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Rest(today), records(fern(""","dormantSince":"2026-12-01""""))))
+        val moving = records(fern(""","transitionSince":"2026-12-01","transitionTo":"Leca","rootsWashedOn":"2026-12-02""""))
+        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.StartMove(today, "Pon", 6), moving))
+        // A settled one is over, so the next can start
+        val settled = records(fern(""","transitionSince":"2026-10-01","transitionTo":"Leca","firstWaterRootOn":"2026-11-02","firstNewLeafOn":"2026-11-03""""))
+        assertEquals(null, after(PlantAction.StartMove(today, "Pon", 6), settled).text("firstWaterRootOn"))
+        // Ending what has ended writes nothing
+        assertEquals(PlantActionOutcome.Save(emptyList()), plan(PlantAction.EndQuarantine, records(fern())))
+        assertEquals(PlantActionOutcome.Save(emptyList()), plan(PlantAction.WakeUp, records(fern())))
+        assertEquals(PlantActionOutcome.Save(emptyList()), plan(PlantAction.ClearFlag(today), records(fern())))
+    }
+
+    @Test
+    fun aStepIsOnlySetOnTheMoveAndTheDayThatWereShown() {
+        val since = LocalDate(2026, 12, 1)
+        val moving = records(fern(""","transitionSince":"$since","transitionTo":"Leca","rootsWashedOn":"2026-12-02""""))
+        assertEquals(today.toString(), after(PlantAction.SetStep(since, MoveStep.FirstWaterRoot, null, today), moving).text("firstWaterRootOn"))
+        assertEquals(null, after(PlantAction.SetStep(since, MoveStep.RootsWashed, LocalDate(2026, 12, 2), null), moving).text("rootsWashedOn"))
+        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.SetStep(since, MoveStep.RootsWashed, null, today), moving))
+        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.SetStep(today, MoveStep.FirstWaterRoot, null, today), moving))
+        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.StopMove(today), moving))
+        assertEquals(null, after(PlantAction.StopMove(since), moving).text("transitionSince"))
+    }
+
+    @Test
+    fun aFlagKeepsWhatWasNotTouchedHereAndChangedElsewhere() {
+        val stored = records(fern(""","attention":{"reason":"Look closer","since":"2026-12-10","more":7},"attentionLater":{"flagSince":"2026-12-10","from":"2027-02"}"""))
+        // It said "Repot soon", with no later, when the sheet was opened
+        val onlyWhen = after(PlantAction.Flag(PlantFlag("Repot soon", "2027-01"), PlantFlag("Repot soon", "2027-03")), stored)
+        assertEquals("Look closer", onlyWhen["attention"]!!.jsonObject.text("reason"))
+        assertEquals("2027-03", onlyWhen["attentionLater"]!!.jsonObject.text("from"))
+        assertEquals(JsonPrimitive(7), onlyWhen["attention"]!!.jsonObject["more"])
+        val onlyWhy = after(PlantAction.Flag(PlantFlag("Repot soon", "2027-01"), PlantFlag("Needs a stake", "2027-01")), stored)
+        assertEquals("Needs a stake", onlyWhy["attention"]!!.jsonObject.text("reason"))
+        assertEquals("2027-02", onlyWhy["attentionLater"]!!.jsonObject.text("from"))
+        // Done was tapped on another flag
+        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.ClearFlag(LocalDate(2026, 12, 1)), stored))
+        assertEquals(JsonNull, after(PlantAction.ClearFlag(LocalDate(2026, 12, 10)), stored)["attention"])
+        // It was marked done on another device while it was changed here
+        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Flag(PlantFlag("Repot soon"), PlantFlag("Needs a stake")), records(fern())))
+    }
+
+    @Test
+    fun aVerdictKeepsWhatWasNotTouchedHereAndChangedElsewhere() {
+        val stored = records(fern(""","verdict":"Pass","verdictReason":"Weak roots","verdictRating":2"""))
+        val was = PlantVerdict("Keep", "Dark leaves", 4)
+        val rated = after(PlantAction.Verdict(was, was.copy(rating = 5)), stored)
+        assertEquals(listOf("Pass", "Weak roots", "5"), listOf("verdict", "verdictReason", "verdictRating").map { rated.text(it) })
+        val cleared = after(PlantAction.Verdict(was, PlantVerdict()), stored)
+        assertEquals(listOf(null, null, null), listOf("verdict", "verdictReason", "verdictRating").map { cleared.text(it) })
+        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Verdict(was, was.copy(rating = 5)), records(fern())))
+    }
+
+    @Test
+    fun aMoveKeepsWhatASyncChangedAndIsRefusedWhenTheRoomIsGone() {
+        val rooms = listOf("""{"id":"${id(20)}","name":"Kitchen"}""", """{"id":"${id(21)}","name":"Hall"}""")
+        val draft = records(fern(""","placeId":"${id(20)}","tags":["Rare"]"""), places = rooms).edit(id(1))!!
+        val synced = records(fern(""","placeId":"${id(20)}","tags":["Rare","Gift"],"notes":"New note""""), places = rooms)
+        val moved = after(PlantAction.Form(draft.pickPlace(id(21))), synced)
+        assertOnlyChanged(synced, moved, "placeId")
+        val tagged = after(PlantAction.Form(draft.list("tags", listOf("Pale"))), synced)
+        assertEquals(listOf("Gift", "Pale"), tagged["tags"]!!.jsonArray.map { it.jsonPrimitive.content })
+        assertOnlyChanged(synced, tagged, "tags")
+
+        val gone = records(fern(""","placeId":"${id(20)}""""), places = rooms.take(1))
+        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Form(draft.pickPlace(id(21))), gone))
+        assertEquals(PlantActionOutcome.Save(emptyList()), plan(PlantAction.Form(draft), synced))
+    }
+
+    @Test
+    fun someCanOnlyLeaveWhileOneIsLeft() {
+        val two = records(fern(""","count":2"""))
+        assertEquals(JsonNull, after(PlantAction.GaveSome(1, "A friend", today), two)["count"])
+        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.SomeDied(2, today), two))
+        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.GaveSome(1, null, today), records(fern())))
+        assertFailsWith<IllegalArgumentException> { plan(PlantAction.SomeDied(0, today), two) }
+    }
+
+    @Test
+    fun potsAreOnlySharedWithPlantsThatAreStillHere() {
+        val ivy = """{"id":"${id(2)}","nickname":"Ivy","count":2}"""
+        val both = records(fern(), ivy)
+        assertEquals(id(2), after(PlantAction.PotTogether(id(2), today), both).text("pottedWithPlantId"))
+        assertEquals("3", after(PlantAction.PotTogether(id(2), today), both, plant = 2).text("count"))
+        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.PotTogether(id(2), today), records(fern(), """{"id":"${id(2)}","nickname":"Ivy","status":"Died"}""")))
+        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.PotTogether(id(3), today), both))
+
+        val potted = records(fern(""","pottedWithPlantId":"${id(2)}""""), ivy)
+        assertEquals(JsonNull, after(PlantAction.TakeOut(id(2), today, null), potted)["pottedWithPlantId"])
+        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.TakeOut(id(3), today, null), potted))
+        // It isn't in the collection on its own, so the rest of the menu has nothing to do
+        assertEquals(PlantActionOutcome.Changed, plan(PlantAction.Rest(today), potted))
+    }
+
+    @Test
+    fun aPlantThatCannotBeReadIsAnErrorAndNotARefusal() {
+        val odd = """{"id":"${id(2)}","nickname":"Ivy","medium":"FromTheFuture"}"""
+        assertFailsWith<IllegalStateException> { plan(PlantAction.Delete, records(fern(), odd)) }
+        assertFailsWith<IllegalStateException> { plan(PlantAction.Rest(today), records(fern(""","medium":"FromTheFuture""""))) }
+        // One that isn't part of it doesn't stop the others
+        assertEquals(today.toString(), after(PlantAction.Rest(today), records(fern(), odd)).text("dormantSince"))
+    }
+
+    @Test
+    fun onlySomeoneWhoCanChangePlantsMayUseThem() {
+        for (role in listOf(CollectionRole.Helper, CollectionRole.Viewer)) for (action in listOf(PlantAction.Favourite(true), PlantAction.Delete, PlantAction.Rest(today)))
+            assertFailsWith<IllegalArgumentException> { plan(action, records(fern()), role) }
+        assertEquals(PlantActionOutcome.Gone, plan(PlantAction.Rest(today), records()))
+        assertEquals(PlantActionOutcome.Gone, plan(PlantAction.Rest(today), records(fern(""","deletedAt":"2026-12-16T09:00:00Z""""))))
+    }
+
+    @Test
+    fun theStandingSaysWhatThePageShows() {
+        val rows = records(fern(""","origin":"GrownFromSeed","count":4,"quarantinedSince":"2026-12-10","transitionSince":"2026-11-01","transitionTo":"Leca",
+            "firstWaterRootOn":"2026-12-02","firstNewLeafOn":"2026-12-11","attention":{"reason":"Repot soon","since":"2026-12-01"},
+            "attentionLater":{"flagSince":"2026-11-01","from":"2027-02"}"""), """{"id":"${id(2)}","pottedWithPlantId":"${id(1)}"}""",
+            """{"id":"${id(3)}","pottedWithPlantId":"${id(1)}","deletedAt":"2026-12-16T09:00:00Z"}""").raw(RecordKinds.plants)
+        val standing = PlantStanding.read(rows.first(), rows, TimeZone.UTC)!!
+
+        assertEquals(PlantStatus.Active, standing.status)
+        assertEquals(4, standing.count)
+        assertEquals(7, standing.quarantineDay(today))
+        assertTrue(standing.asksVerdict)
+        assertEquals(listOf(id(2)), standing.pottedHere.map { it.id })
+        // The later was set for an earlier flag
+        assertEquals(PlantFlag("Repot soon"), standing.flag)
+        assertNull(standing.waitsFor(today))
+        val move = standing.move!!
+        assertEquals(LocalDate(2026, 12, 11), move.settledOn)
+        assertEquals(5, move.weeksToSettle)
+        assertFalse(standing.isMoving)
+        assertTrue(move.showsCard(LocalDate(2026, 12, 18)))
+        assertFalse(move.showsCard(LocalDate(2026, 12, 19)))
+        assertNull(PlantStanding.read(records(fern(""","medium":"FromTheFuture"""")).raw(RecordKinds.plants).first(), emptyList(), TimeZone.UTC))
+    }
+}
