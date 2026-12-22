@@ -8,6 +8,7 @@ import app.stikling.reminders.ReminderNotification
 import app.stikling.reminders.ReminderPreferences
 import app.stikling.reminders.reminderScope
 import app.stikling.storage.AndroidRecordStorage
+import app.stikling.widget.TodayWidgetReceiver
 
 /** Owns what lives as long as the process: the record store, opened when first asked for. */
 open class StiklingApplication : Application() {
@@ -28,6 +29,7 @@ open class StiklingApplication : Application() {
             clearNotification = { ReminderNotification.clear(this) },
             reschedule = { if (ReminderPreferences(this).on) DailyReminderScheduler.rescheduleOrRetry(this) },
             jobs = SyncWork(this),
+            refreshWidgets = { clear -> TodayWidgetReceiver.refresh(this, clear) },
         )
     }
 
