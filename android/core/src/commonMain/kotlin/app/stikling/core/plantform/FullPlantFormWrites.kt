@@ -126,7 +126,7 @@ object FullPlantFormWrites {
     }
 
     /** `PlantService.UpdateAsync`: the rules in its order, the repository's check and the history. */
-    private fun update(record: RawRecord, after: MutableMap<String, JsonElement>, lookups: PlantLookups,
+    internal fun update(record: RawRecord, after: MutableMap<String, JsonElement>, lookups: PlantLookups,
                        ctx: WriteContext): List<RecordWrite> {
         val before = PlantRow(record.data)
         val today = today(ctx)
