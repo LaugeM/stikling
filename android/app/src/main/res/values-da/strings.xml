@@ -313,4 +313,27 @@
     <string name="notify_days_group">Dage med notifikation</string>
     <string name="notify_no_day_picked">Vælger du ingen dage, bliver der ikke sendt noget.</string>
     <string name="notify_your_round_days">Dine rundedage: %1$s.</string>
+    <string name="more_migrate">Flyt fra webappen</string>
+    <string name="more_report">Meld en fejl</string>
+    <string name="more_delete">Slet konto</string>
+    <string name="more_delete_hint">Åbner vejledningen på stikling.app i din browser. Android-appen sletter ikke noget.</string>
+    <string name="more_no_browser">Browseren åbnede ikke. Du kan selv gå til %1$s.</string>
+    <string name="more_report_hint">Fortæl hvad du gjorde, og hvad du forventede. Undlad personlige oplysninger. Stikling vedhæfter hverken filer, billeder eller data fra din samling.</string>
+    <string name="more_description">Hvad skete der?</string>
+    <string name="more_open_draft">Åbn mailkladde</string>
+    <string name="more_draft_hint">Din mailapp åbner en kladde til %1$s. Den har også versionen af Android og Stikling og appens sprog med. Du bestemmer selv om du vil sende den.</string>
+    <string name="more_no_email">Mailappen åbnede ikke. Din tekst står her stadig. Du kan selv skrive til %1$s.</string>
+    <string name="more_mail_subject">Fejl i Stikling til Android</string>
+    <string name="more_guide_intro">Behold webappen og dine data indtil du har tjekket at alt er kommet med. På telefonen finder du Indstillinger under Mere i webappen.</string>
+    <string name="more_guide_account">Hvis du synkroniserer med en konto</string>
+    <string name="more_guide_sync_web">1. Åbn Indstillinger i webappen, og vælg Konto. Tryk på din mailadresse og derefter på Synkronisér nu. Vent til synkroniseringen er færdig.</string>
+    <string name="more_guide_sync_phone">2. Åbn Mere i Android-appen, og tryk på Log ind. Brug samme konto. Vent til appen er færdig med at synkronisere.</string>
+    <string name="more_guide_collection">3. Har du flere samlinger, så åbn Indstillinger under Mere. Vælg den rigtige samling under Samling.</string>
+    <string name="more_guide_local">Hvis din samling kun ligger i browseren</string>
+    <string name="more_guide_backup">1. Åbn Indstillinger i webappen på den enhed hvor dine planter ligger. Vælg Dine data og derefter Sikkerhedskopi og lager.</string>
+    <string name="more_guide_save">2. Tjek at der ikke er flueben ved “Uden billeder i fuld størrelse”. Tryk på Gem en sikkerhedskopi. Kopiér alle ZIP-filerne til telefonen.</string>
+    <string name="more_guide_restore">3. Åbn Mere i Android-appen, og vælg Indstillinger. Tryk på Sikkerhedskopi og derefter på Gendan en sikkerhedskopi. Vælg alle ZIP-filerne på én gang.</string>
+    <string name="more_guide_confirm">4. Tjek datoen og se hvor mange planter, stiklinger, billeder og filer der er med. Appen fletter sikkerhedskopien ind i den åbne samling. Planter du har slettet, kan dukke op igen. Tryk på Gendan hvis du vil fortsætte.</string>
+    <string name="more_guide_check">Tjek din samling</string>
+    <string name="more_guide_compare">Åbn Planter i Android-appen, og vælg en plante du kender. Sammenlign den seneste pleje og et billede med det du ser i webappen.</string>
 </resources>
