@@ -82,8 +82,10 @@ foreach (var language in ready)
             id = guide.Id,
             title = GuideLinks.Text(guide.StaticTitleKey),
             headline = GuideLinks.Text(guide.TitleKey),
-            description = GuideLinks.Text(guide.LeadKey),
-            image = guide.Photos.FirstOrDefault() is { } photo ? $"img/guides/{photo.File}" : null
+            description = GuideLinks.Text(guide.StaticDescriptionKey),
+            image = guide.Photos.FirstOrDefault() is { } photo
+                ? new { file = $"img/guides/{photo.File}", width = photo.Width, height = photo.Height, alt = GuideLinks.Text(photo.CaptionKey) }
+                : null
         }),
         new JsonSerializerOptions { WriteIndented = true }));
     File.WriteAllText(Path.Combine(folder, "text.json"), JsonSerializer.Serialize(StaticPageText.Current(), new JsonSerializerOptions { WriteIndented = true }));
