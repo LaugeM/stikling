@@ -2,6 +2,7 @@ package app.stikling.core.reminders
 
 import app.stikling.core.care.plusDays
 import app.stikling.core.model.NotifyDays
+import app.stikling.core.model.RecordReader
 import app.stikling.core.model.SETTINGS_ID
 import app.stikling.core.model.UserSettings
 import app.stikling.core.model.Weekday
@@ -194,6 +195,10 @@ class DailyReminders(
 
     /** As on the web: in weekday order, and null when none is picked. */
     suspend fun setWeekdays(days: Collection<Weekday>, now: Instant) = change {
+        // The days are picked from the ones shown, which are none when the record can't be read.
+        it?.let { record ->
+            val _ = RecordReader(zone).decode<UserSettings>(record.data)
+        }
         val chosen = days.distinct().sorted()
         write(it, now, "notifyWeekdays", if (chosen.isEmpty()) JsonNull else JsonArray(chosen.map { JsonPrimitive(it.name) }))
     }

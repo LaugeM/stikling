@@ -44,6 +44,8 @@ private val Light = lightColorScheme(
     outline = Color(0xFF5F6B63),
     outlineVariant = Color(0xFFDDE3DC),
     surfaceContainer = Color.White,
+    // Dialogs. Material's own shade leaves green button text under 4.5 to 1.
+    surfaceContainerHigh = Color.White,
 )
 
 private val Dark = darkColorScheme(
@@ -71,6 +73,7 @@ private val Dark = darkColorScheme(
     outline = Color(0xFF9AA89F),
     outlineVariant = Color(0xFF2C3830),
     surfaceContainer = Color(0xFF1A221D),
+    surfaceContainerHigh = Color(0xFF1A221D),
 )
 
 private fun bricolage(weight: FontWeight, width: Float = 100f) = Font(

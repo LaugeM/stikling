@@ -669,7 +669,8 @@ else
             }
 
             await MeasureService.CheckAsync(entry, values);
-            await TimelineService.CorrectAsync(entry, editText, editDay, keepsMeasurements: values.Count > 0, mentions: editPicked);
+            await TimelineService.CorrectAsync(
+                entry, editText, editDay, keepsMeasurements: values.Count > 0, mentions: editPicked, asNotes: !Access.CanEdit);
             await MeasureService.SetForEntryAsync(entry, values);
             if (entry.Kind == TimelineKind.Note || entry.ComesBackOn is not null)
                 await TimelineService.SetComesBackAsync(entry, editBringBack.Resolve(editDay, Today));

@@ -70,7 +70,7 @@ class RoundWritesGoldenVectorsTest {
                     else stored.models<Propagation>("propagations", zone).first { it.id == id }
                     listOf(RoundWrites.lookedOver(subject, context))
                 }
-                "delete" -> RoundWrites.delete(byId(input.text("kind"), input.text("id"))!!, now)
+                "delete" -> RoundWrites.delete(byId(input.text("kind"), input.text("id"))!!, context)
                 "putOff" -> {
                     val key = input.text("key")
                     listOf(RoundWrites.putOff(key, LocalDate.parse(input.text("until")), byId("putOffs", PutOffs.id(key)), context))

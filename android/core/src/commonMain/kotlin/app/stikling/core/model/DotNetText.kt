@@ -54,12 +54,13 @@ internal object DotNetEnum {
     /**
      * What Core accepts: a name (case sensitive), a whole number, or several names joined by commas, which
      * combine their numbers bit by bit. Surrounding spaces are allowed. Only enums numbered from 0 in order
-     * are read this way, as every enum Core stores as text is.
+     * are read this way, as every enum Core stores as text is. With [ignoreCase] the names match in any
+     * letter case, as the strict converter Core puts on an enum type reads them.
      */
-    fun <T : Enum<T>> parse(text: String, entries: List<T>): T? {
+    fun <T : Enum<T>> parse(text: String, entries: List<T>, ignoreCase: Boolean = false): T? {
         val value = DotNetText.trimStart(text)
         val first = value.firstOrNull() ?: return null
-        val number = if (first in '0'..'9' || first == '-' || first == '+') parseNumber(value) else parseNames(value, entries)
+        val number = if (first in '0'..'9' || first == '-' || first == '+') parseNumber(value) else parseNames(value, entries, ignoreCase)
         return number?.let { entries.getOrNull(it) }
     }
 
@@ -80,10 +81,13 @@ internal object DotNetEnum {
         return if (negative && number != 0) null else number
     }
 
-    private fun <T : Enum<T>> parseNames(value: String, entries: List<T>): Int? {
+    private fun <T : Enum<T>> parseNames(value: String, entries: List<T>, ignoreCase: Boolean): Int? {
         var number = 0
         for (token in value.split(',')) {
-            val entry = entries.firstOrNull { it.name == DotNetText.trim(token) } ?: return null
+            val name = DotNetText.trim(token)
+            val entry = entries.firstOrNull {
+                if (ignoreCase) it.name.equals(name, ignoreCase = true) else it.name == name
+            } ?: return null
             number = number or entry.ordinal
         }
         return number

@@ -1,6 +1,8 @@
 package app.stikling.core.today
 
+import app.stikling.core.care.CareKind
 import app.stikling.core.care.SubjectType
+import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.DotNetText
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
@@ -8,10 +10,13 @@ import app.stikling.core.sync.HelperSync
 import app.stikling.core.sync.RecordStamp
 import app.stikling.core.sync.SyncRules
 import app.stikling.core.sync.guid
+import app.stikling.core.sync.string
 import app.stikling.core.sync.timestamp
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
 import kotlinx.datetime.UtcOffset
+import kotlinx.datetime.atTime
+import kotlinx.datetime.offsetAt
+import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.*
 import kotlin.time.Instant
@@ -75,7 +80,9 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
     /** Changes only the date, number and note of a plain moisture reading; future fields stay untouched. */
     fun correctReading(plantId: String, stored: RawRecord, day: LocalDate, value: Int, notes: String?): RecordWrite.Edit {
         checkCare(plantId, stored)
-        require(stored.data["kind"] == JsonPrimitive("MoistureReading") && !stored.set("deletedAt"))
+        val kind = (stored.data["kind"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+            ?.let { DotNetEnum.parse(it, CareKind.entries, ignoreCase = true) }
+        require(kind == CareKind.MoistureReading && !stored.set("deletedAt"))
         require(!stored.set("ownKindId") && !stored.set("feedName") && !stored.set("reservoirLevel") && !stored.set("waterLitres") &&
             !stored.set("ec") && !stored.set("ph") && !stored.set("harvestAmount") && !stored.set("harvestUnit") &&
             (stored.data["products"] as? JsonArray).orEmpty().isEmpty())
@@ -83,7 +90,7 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
         val edits = mutableListOf(set("occurredOn", JsonPrimitive(day.toString())),
             set("moisture", JsonPrimitive(value)), set("notes", JsonPrimitive(clean(notes))),
             set("updatedAt", nextStamp(stored)))
-        val created = timestamp(stored.data["createdAt"]?.jsonPrimitive?.contentOrNull, TimeZone.UTC)
+        val created = timestamp(stored.data["createdAt"]?.jsonPrimitive?.contentOrNull, context.zone)
         if (created == null || created == minStamp) {
             edits += set("createdAt", JsonPrimitive(PlantLogMoment(context.now).wire()))
             if (!stored.set("createdBy") && context.createdBy != null) edits += set("createdBy", JsonPrimitive(validId(context.createdBy)))
@@ -101,6 +108,109 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
         return listOf(RecordWrite.Edit(stored.key, listOf(set("updatedAt", stamp), set("deletedAt", stamp))))
     }
 
+    /**
+     * TimelineService.CorrectAsync: changes the text and the day of a note or a photo and keeps the version it
+     * replaces. Photos and measurements move to a new day with the entry. Empty when nothing changed. An entry of
+     * measurements only changes its day. [stored] is a fresh read of the collection's photos and measurements.
+     */
+    fun correctEntry(plantId: String, entry: RawRecord, text: String?, day: LocalDate, stored: List<RawRecord>): List<RecordWrite> {
+        val data = entry.data
+        checkEntry(plantId, entry)
+        val kind = data["kind"].string
+        val measured = kind == "Change" && data["event"].string == "Measured"
+        require(!entry.set("deletedAt") && (measured || kind == "Note" || kind == "Photo"))
+        val today = context.now.toLocalDateTime(context.zone).date
+        require(day <= today)
+
+        val photos = photosOf(data, stored)
+        val old = data["text"].string
+        val clean = if (measured) old else clean(text)
+        require(measured || clean != null || photos.isNotEmpty())
+
+        val happened = requireNotNull(timestamp(data["occurredAt"].string, context.zone))
+        // The same day keeps the time it was recorded at
+        val sameDay = happened.toLocalDateTime(context.zone).date == day
+        val at = JsonPrimitive(momentOn(day, today).wire())
+        val before = (data["mentions"] as? JsonArray).orEmpty().map { it.jsonObject }
+        val kept = if (measured) emptyList() else Mentions.keep(clean, before)
+        if (clean == old && sameDay && kept == before) return emptyList()
+
+        val edits = mutableListOf(set("updatedAt", nextStamp(entry)))
+        if (!sameDay) edits += set("occurredAt", at)
+        if (!measured) {
+            edits += set("text", JsonPrimitive(clean))
+            // A helper may only save notes, also when only the photos are left
+            edits += set("kind", JsonPrimitive(if (clean == null && role == CollectionRole.Editor) "Photo" else "Note"))
+            if (kept != before) edits += set("mentions", if (kept.isEmpty()) JsonNull else JsonArray(kept))
+            edits += set("edits", JsonArray((data["edits"] as? JsonArray).orEmpty() + buildJsonObject {
+                put("text", JsonPrimitive(old))
+                put("occurredAt", data.getValue("occurredAt"))
+                put("replacedAt", PlantLogMoment(context.now).wire())
+            }))
+        }
+        val writes = mutableListOf(RecordWrite.Edit(entry.key, edits))
+        if (!sameDay) {
+            writes += photos.map { RecordWrite.Edit(it.key, listOf(set("takenAt", at), set("updatedAt", nextStamp(it)))) }
+            writes += measurementsOf(entry, stored).map {
+                RecordWrite.Edit(it.key, listOf(set("measuredAt", at), set("updatedAt", nextStamp(it))))
+            }
+        }
+        return writes
+    }
+
+    /**
+     * Deletes an entry with its photos and measurements, as the web's timeline does, and takes the photo off as the
+     * plant's cover. [stored] is a fresh read of the collection's photos and measurements and the plant.
+     */
+    fun deleteEntry(plantId: String, entry: RawRecord?, stored: List<RawRecord>): List<RecordWrite> {
+        require(role != CollectionRole.Viewer)
+        if (entry == null) return emptyList()
+        checkEntry(plantId, entry)
+        if (entry.set("deletedAt")) return emptyList()
+        val photos = photosOf(entry.data, stored)
+        val plant = stored.firstOrNull { it.key.kind == "plants" && it.key.id == validId(plantId) }
+        val cover = guid(plant?.data?.get("coverPhotoId").string)
+        return buildList {
+            for (row in photos + entry + measurementsOf(entry, stored)) {
+                val stamp = nextStamp(row)
+                add(RecordWrite.Edit(row.key, listOf(set("updatedAt", stamp), set("deletedAt", stamp))))
+            }
+            // A plant without the photo shows the newest one, so a helper doesn't need to change it
+            if (plant != null && role == CollectionRole.Editor && photos.any { it.key.id == cover }) {
+                add(RecordWrite.Edit(plant.key, listOf(set("coverPhotoId", JsonNull), set("updatedAt", nextStamp(plant)))))
+            }
+        }
+    }
+
+    private fun checkEntry(plantId: String, entry: RawRecord) {
+        require(entry.key.space == context.space && entry.key.kind == "timeline")
+        require(guid(entry.data["subjectId"].string) == validId(plantId) && (entry.data["subjectType"].string ?: "Plant") == "Plant")
+        require(HelperSync.maySend("timeline", entry.json, context.createdBy.orEmpty(), role))
+    }
+
+    private fun photosOf(entry: JsonObject, stored: List<RawRecord>): List<RawRecord> {
+        val ids = (entry["photoIds"] as? JsonArray).orEmpty().mapNotNull { guid(it.string) }
+        val live = stored.filter { it.key.kind == "photos" && it.key.space == context.space && !it.set("deletedAt") &&
+            HelperSync.maySend("photos", it.json, context.createdBy.orEmpty(), role) }.associateBy { it.key.id }
+        return ids.distinct().mapNotNull(live::get)
+    }
+
+    private fun measurementsOf(entry: RawRecord, stored: List<RawRecord>) =
+        // A helper can't save measurements
+        if (role != CollectionRole.Editor) emptyList() else stored.filter {
+            it.key.kind == "measurements" && it.key.space == context.space && !it.set("deletedAt") &&
+                guid(it.data["entryId"].string) == entry.key.id
+        }
+
+    /** The time now for today, and noon for an earlier day, which has no time of day. */
+    private fun momentOn(day: LocalDate, today: LocalDate): PlantLogMoment {
+        val at = if (day == today) context.now else day.atTime(12, 0).toInstant(context.zone)
+        return PlantLogMoment(at, context.zone.offsetAt(at))
+    }
+
+    /** When to date a note written about [day]. */
+    fun moment(day: LocalDate): PlantLogMoment = momentOn(day, context.now.toLocalDateTime(context.zone).date)
+
     private fun clean(text: String?) = text?.let(DotNetText::trim)?.takeIf(String::isNotEmpty)
 
     private val minStamp = Instant.parse("0001-01-01T00:00:00Z")
@@ -108,7 +218,7 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
 
     private fun nextStamp(row: RawRecord): JsonPrimitive {
         val old = row.data["updatedAt"]?.jsonPrimitive?.contentOrNull
-        val next = SyncRules.nextUpdatedAt(timestamp(old, TimeZone.UTC) ?: minStamp, context.now)
+        val next = SyncRules.nextUpdatedAt(timestamp(old, context.zone) ?: minStamp, context.now)
         val offset = if (next > context.now && old != null) offsetSuffix.find(old)?.value?.let(UtcOffset::parse) else null
         return JsonPrimitive(PlantLogMoment(next, offset ?: UtcOffset.ZERO).wire())
     }

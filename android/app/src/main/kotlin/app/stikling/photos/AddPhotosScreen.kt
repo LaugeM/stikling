@@ -149,7 +149,7 @@ internal fun AddPhotosRow(app: StiklingApplication, active: ActiveRecords?, onOp
         supportingContent = if (count == 0) null else {
             { Text(pluralStringResource(R.plurals.photos_waiting, count, count)) }
         },
-    ) { Text(stringResource(R.string.photos_title)) }
+    ) { Text(stringResource(R.string.photos_title), style = MaterialTheme.typography.titleMedium) }
 }
 
 /** What can be sent to, as far as it has been read. */

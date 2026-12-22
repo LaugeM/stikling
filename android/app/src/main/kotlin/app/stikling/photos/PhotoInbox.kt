@@ -55,7 +55,8 @@ internal class PhotoInbox(private val context: Context, private val clock: Clock
     /** Copies the photo behind [uri] first, since the right to read it can end at any moment. */
     fun add(id: String, uri: Uri) {
         // Only what another app hands over. A file path or our own provider would let it point at Stikling's files.
-        if (uri.scheme != ContentResolver.SCHEME_CONTENT || uri.authority == authority(context)) {
+        // Android also reads an authority with a user in front, like "0@app.stikling.photos".
+        if (uri.scheme != ContentResolver.SCHEME_CONTENT || uri.authority?.substringAfterLast('@') == authority(context)) {
             throw PhotoException(PhotoProblem.Gone)
         }
         val about = about(uri)

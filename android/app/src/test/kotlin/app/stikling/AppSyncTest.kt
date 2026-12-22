@@ -95,6 +95,7 @@ class AppSyncTest {
     private val session = AccountSession(tokens, auth, elapsedMs = { System.nanoTime() / 1_000_000 })
     private val view = MutableStateFlow(CollectionView())
     private val requests = CopyOnWriteArrayList<String>()
+    private val versions = CopyOnWriteArrayList<String?>()
     private val choices = mutableMapOf<String, String?>()
     private val last = mutableMapOf<String, Long>()
     /** What was asked of WorkManager, in order. */
@@ -111,6 +112,7 @@ class AppSyncTest {
         val path = request.url.encodedPath
         val call = "$token ${request.method.value} $path"
         requests.add(call)
+        versions.add(request.headers["X-Stikling-Android"])
         if (path == "/me/settings" && request.method == HttpMethod.Put) {
             settingsConditions.add(request.headers[HttpHeaders.IfNoneMatch])
         }
@@ -1450,5 +1452,121 @@ class AppSyncTest {
             assertTrue(restore.await().isFailure)
         }
         assertTrue(media.hasPhoto(own, id(7), PhotoSize.Full))
+    }
+
+    private suspend fun signedInWithARecordAPhotoAndAFile() {
+        signedInWithAWrite()
+        store.saveLocal(listOf(record("files", raw, own), record("photos", raw, own)))
+        media.putFile(own, id(7), byteArrayOf(2))
+        media.putPhoto(own, id(7), byteArrayOf(1), byteArrayOf(3))
+    }
+
+    private suspend fun waitingRecords() = store.pending(own, setOf("plants", "files", "photos"), 10, null).size
+
+    private suspend fun waitingUploads() =
+        media.photoUploads(own, null, 10).size + media.fileUploads(own, null, 10).size
+
+    private fun tooOldAt(call: String) {
+        before = { if (call in it) HttpStatusCode.UpgradeRequired else null }
+    }
+
+    private suspend fun AppSync.tooOldRun(): SyncStatus {
+        shown()
+        val result = state.first { it.failed && !it.running }
+        assertTrue(result.tooOld)
+        assertNull(result.lastSuccess)
+        assertTrue(last.isEmpty())
+        // No job is asked to try again, and the one that is queued for a change asks for no retry either.
+        assertTrue(jobs.isEmpty())
+        assertTrue(runJob())
+        assertTrue(jobs.isEmpty())
+        assertTrue(state.value.tooOld)
+        return state.value
+    }
+
+    @Test
+    fun everyRequestSaysTheAppsVersionCode() = exercise {
+        shown()
+        finished()
+        assertTrue(versions.isNotEmpty())
+        assertTrue(versions.all { it == BuildConfig.VERSION_CODE.toString() })
+    }
+
+    @Test
+    fun tooOldAtTheFirstRequestKeepsEverythingWaiting() = exercise {
+        signedInWithARecordAPhotoAndAFile()
+        tooOldAt("GET /me")
+        tooOldRun()
+        assertEquals(3, waitingRecords())
+        assertEquals(2, waitingUploads())
+        assertTrue(requests.all { it.endsWith("GET /me") })
+    }
+
+    @Test
+    fun tooOldWhenSendingRecordsKeepsEverythingWaitingAndEndsTheRun() = exercise {
+        signedInWithARecordAPhotoAndAFile()
+        tooOldAt("POST /collections/$home/records")
+        tooOldRun()
+        assertEquals(3, waitingRecords())
+        assertEquals(2, waitingUploads())
+        assertTrue(requests.none { "/photos/" in it || "/files/" in it })
+    }
+
+    @Test
+    fun tooOldAtOneCollectionLeavesTheNextOneAlone() = exercise {
+        signedInWithARecordAPhotoAndAFile()
+        tooOldAt("GET /collections/$shared/records")
+        tooOldRun()
+        assertEquals(3, waitingRecords())
+        assertTrue(requests.none { "/collections/$home/" in it })
+    }
+
+    @Test
+    fun tooOldWhenSendingAPhotoKeepsTheUploadsAndEndsTheRun() = exercise {
+        signedInWithARecordAPhotoAndAFile()
+        tooOldAt("PUT /collections/$home/photos/")
+        val result = tooOldRun()
+        // The server took the records before it turned the photo away.
+        assertEquals(0, waitingRecords())
+        assertEquals(2, waitingUploads())
+        assertEquals(2, result.pending)
+        assertEquals(0, result.refusedMedia)
+        assertTrue(requests.none { "/files/" in it })
+    }
+
+    @Test
+    fun tooOldWhenSendingAFileKeepsItOnTheList() = exercise {
+        signedInWithARecordAPhotoAndAFile()
+        tooOldAt("PUT /collections/$home/files/")
+        val result = tooOldRun()
+        assertEquals(1, media.fileUploads(own, null, 10).size)
+        assertEquals(0, result.refusedMedia)
+    }
+
+    @Test
+    fun aLaterTryStillRunsAndSendsOnceTheServerTakesTheVersion() = exercise {
+        signedInWithARecordAPhotoAndAFile()
+        tooOldAt("GET /me")
+        tooOldRun()
+        // Without a connection it is not known to be new enough, so it still says too old.
+        before = { throw IOException() }
+        assertFalse(runJob())
+        assertTrue(state.value.tooOld)
+        before = { null }
+        assertTrue(runJob())
+        assertFalse(state.value.tooOld)
+        assertFalse(state.value.failed)
+        assertEquals(0, waitingRecords())
+        assertEquals(0, waitingUploads())
+    }
+
+    @Test
+    fun anUpdateOfTheAppQueuesAJobOnlyWhenSomeoneIsSignedIn() = exercise {
+        appUpdated()
+        assertEquals(listOf("queue"), jobs)
+        session.signOut()
+        jobs.clear()
+        appUpdated()
+        assertTrue(jobs.isEmpty())
     }
 }

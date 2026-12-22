@@ -1,0 +1,245 @@
+package app.stikling.core.rooms
+
+import app.stikling.core.goldenVectors
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordOwner
+import app.stikling.core.storage.RecordSpace
+import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.wireJson
+import app.stikling.core.today.WriteContext
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+
+class PlaceWritesTest {
+    private val space = RecordSpace(RecordOwner.Collection, "synthetic")
+    private val now = Instant.parse("2026-11-01T12:00:00.1234567+00:00")
+
+    private fun context(newId: String = id(81)) = WriteContext(space, now, TimeZone.UTC, null) { newId }
+
+    private fun id(n: Int) = "abcdef00-1234-4567-89ab-${n.toString().padStart(12, '0')}"
+
+    private fun record(kind: String, json: String) = RawRecord.read(space, kind, json)
+
+    private fun place(n: Int, name: String, extra: String = "") =
+        record("places", """{"id":"${id(n)}","name":"$name"$extra,"updatedAt":"2026-10-01T12:00:00+00:00"}""")
+
+    private fun writes(places: List<RawRecord>, role: CollectionRole = CollectionRole.Editor) =
+        PlaceWrites(places, role, context())
+
+    @Test
+    fun eachChangeAndRemovalMatchesTheRecordsCoreWrites() {
+        val cases = wireJson.parseToJsonElement(goldenVectors("place-writes")).jsonObject.getValue("cases").jsonArray
+        assertTrue(cases.size >= 70)
+        for (case in cases.map { it.jsonObject }) {
+            val label = case.getValue("name").jsonPrimitive.content
+            val input = case.getValue("input").jsonObject
+            val expected = case.getValue("expected").jsonObject
+            val action = input.getValue("action").jsonObject
+            fun JsonObject.text(name: String) = this[name]?.jsonPrimitive?.contentOrNull
+            fun records(name: String) =
+                input.getValue(name).jsonArray.map { record(name, it.jsonObject.toString()) }
+
+            val places = writes(records("places"))
+            val target = action.text("id")!!
+            val twin = if (action.text("kind") == "rename") places.mergesWith(target, action.text("name"))?.id else null
+            assertEquals(expected.text("twin"), twin, label)
+
+            fun perform(): List<RawRecord> = when (action.text("kind")) {
+                "rename" -> places.rename(target, action.text("name"))
+                "outdoors" -> places.setOutdoors(target, action.getValue("on").jsonPrimitive.booleanOrNull!!)
+                "frostFree" -> places.setFrostFree(target, action.getValue("on").jsonPrimitive.booleanOrNull!!)
+                "notes" -> places.setNotes(target, action.text("text"))
+                "windows" -> places.setWindows(
+                    target,
+                    action.getValue("windows").jsonArray.map { WindowDirection.valueOf(it.jsonPrimitive.content) },
+                )
+                "lightCheck" -> places.setLightCheck(
+                    target,
+                    action.text("sun")?.let(SunHours::valueOf),
+                    action.text("distance")?.let(WindowDistance::valueOf),
+                    action.text("shade")?.let(Shade::valueOf),
+                )
+                "order" -> places.setRoundOrder(
+                    target,
+                    (action["order"] as? JsonArray)?.map { it.jsonPrimitive.content },
+                )
+                "remove" -> places.remove(target, records("plants"), records("propagations"))
+                else -> error("Unknown action")
+            }
+
+            val refused = expected.text("refused")
+            if (refused != null) {
+                val reason = assertFailsWith<PlaceRefused>(label) { perform() }.reason
+                val name = when (reason) {
+                    PlaceRefusal.NeedsName, PlaceRefusal.Slash -> "name"
+                    PlaceRefusal.Gone -> "gone"
+                    PlaceRefusal.NotEmpty -> "notEmpty"
+                    else -> reason.name
+                }
+                assertEquals(refused, name, label)
+                continue
+            }
+            assertEquals(
+                expected.getValue("writes").jsonArray.map { it.jsonObject },
+                perform().map { it.data },
+                label,
+            )
+        }
+    }
+
+    @Test
+    fun fieldsThisVersionDoesNotKnowStayThroughAMergeAndAnEdit() {
+        val from = place(1, "Den", ""","future":{"deep":[1,2]},"notes":"Mine"""")
+        val into = place(2, "Office", ""","later":"kept","windows":["North","Skylight"]""")
+
+        val merged = writes(listOf(from, into)).rename(id(1), "Office")
+
+        assertEquals("""{"deep":[1,2]}""", merged.single { it.key.id == id(1) }.data["future"].toString())
+        val kept = merged.single { it.key.id == id(2) }.data
+        assertEquals("kept", kept.getValue("later").jsonPrimitive.content)
+        // A window a newer version added stays as long as the windows themselves are not changed
+        assertEquals("""["North","Skylight"]""", kept["windows"].toString())
+        assertEquals("Mine", kept.getValue("notes").jsonPrimitive.content)
+    }
+
+    @Test
+    fun onlyAnEditorMayChangeARoom() {
+        val places = listOf(place(1, "Office"))
+        for (role in listOf(CollectionRole.Helper, CollectionRole.Viewer)) {
+            val actions = listOf<PlaceWrites.() -> Unit>(
+                { add("Study", null) },
+                { rename(id(1), "Study") },
+                { setOutdoors(id(1), true) },
+                { setFrostFree(id(1), true) },
+                { setNotes(id(1), "Here") },
+                { setWindows(id(1), listOf(WindowDirection.South)) },
+                { setLightCheck(id(1), SunHours.None, null, null) },
+                { setRoundOrder(id(1), listOf(id(11))) },
+                { remove(id(1), emptyList(), emptyList()) },
+            )
+            for (action in actions) {
+                assertEquals(PlaceRefusal.Role, assertFailsWith<PlaceRefused> { writes(places, role).action() }.reason)
+            }
+        }
+    }
+
+    @Test
+    fun aRoomThatCannotBeReadStopsWhatIsFoundByNameOrCounted() {
+        val places = listOf(place(1, "Office"), record("places", """{"id":"${id(2)}","name":{"no":"text"}}"""))
+        val actions = listOf<PlaceWrites.() -> Unit>(
+            { add("Study", null) },
+            { rename(id(1), "Study") },
+            { remove(id(1), emptyList(), emptyList()) },
+        )
+        for (action in actions) {
+            assertEquals(PlaceRefusal.Unreadable, assertFailsWith<PlaceRefused> { writes(places).action() }.reason)
+        }
+        // A switch on a room that can be read computes nothing from the others
+        assertEquals(1, writes(places).setOutdoors(id(1), true).size)
+    }
+
+    @Test
+    fun aPlantThatCannotBeReadStillKeepsItsRoom() {
+        val plant = record("plants", """{"id":"${id(11)}","placeId":"${id(1).uppercase()}","status":{"no":"text"}}""")
+
+        val refused = assertFailsWith<PlaceRefused> {
+            writes(listOf(place(1, "Office"))).remove(id(1), listOf(plant), emptyList())
+        }
+
+        assertEquals(PlaceRefusal.NotEmpty, refused.reason)
+        assertEquals("Office", refused.name)
+    }
+
+    @Test
+    fun aRoomIsAddedOnceAndANameInUseIsSaidSo() {
+        val added = writes(emptyList()).add("  Study ", null)
+        assertEquals(id(81), added.id)
+        assertTrue(!added.existed)
+        assertEquals("Study", added.writes.single().data.getValue("name").jsonPrimitive.content)
+        assertEquals(JsonNull, added.writes.single().data["roomId"])
+
+        val again = writes(added.writes).add("study", null)
+        assertTrue(again.existed)
+        assertEquals(id(81), again.id)
+        assertEquals("Study", again.name)
+        assertTrue(again.writes.isEmpty())
+
+        val spot = writes(added.writes).add("Sill", id(81))
+        assertEquals(id(81), spot.writes.single().data.getValue("roomId").jsonPrimitive.content)
+    }
+
+    @Test
+    fun aSpotThatIsThereAlreadyIsNamedWithItsRoom() {
+        val places = listOf(place(1, "Office"), place(2, "Sill", ""","roomId":"${id(1)}""""))
+
+        val again = writes(places).add("sill", id(1))
+
+        assertTrue(again.existed)
+        assertEquals("Office / Sill", again.name)
+    }
+
+    @Test
+    fun aNameThatCannotBeUsedSaysWhy() {
+        val places = listOf(place(1, "Office"))
+        fun refused(name: String, roomId: String?) =
+            assertFailsWith<PlaceRefused> { writes(places).add(name, roomId) }
+
+        assertEquals(PlaceRefusal.NeedsName, refused("  ", null).reason)
+        assertTrue(!refused(" / ", null).isSpot)
+        assertTrue(refused("", id(1)).isSpot)
+        assertEquals(PlaceRefusal.Slash, refused("One / two", null).reason)
+        assertEquals(PlaceRefusal.Gone, refused("Sill", id(9)).reason)
+    }
+
+    @Test
+    fun theLightGuessIsTheOneTheWebMakes() {
+        assertEquals(LightGuess.DirectSun, LightChecks.guess(SunHours.OverFour, WindowDistance.AtWindow, Shade.Nothing))
+        assertEquals(LightGuess.Low, LightChecks.guess(SunHours.None, WindowDistance.OverTwoMetres, Shade.Lots))
+        assertEquals(
+            LightGuess.Medium,
+            LightChecks.guess(SunHours.UnderTwo, WindowDistance.UnderOneMetre, Shade.Some),
+        )
+        assertNull(LightChecks.guess(SunHours.UnderTwo, null, Shade.Some))
+
+        val room = PlaceDetails(sunHours = SunHours.None, fromWindow = WindowDistance.AtWindow, inTheWay = Shade.Nothing)
+        assertEquals(LightGuess.Medium to true, LightChecks.of(PlaceDetails(), room))
+        assertNull(LightChecks.of(PlaceDetails(), null))
+    }
+
+    @Test
+    fun namesThisVersionDoesNotKnowReadAsNotSet() {
+        val details = PlaceDetails.of(
+            wireJson.parseToJsonElement(
+                """{"windows":["South","Cellar","South",4],"sunHours":"Forever","fromWindow":"1","notes":null}""",
+            ).jsonObject,
+        )
+
+        assertEquals(listOf(WindowDirection.South), details.windows)
+        assertNull(details.sunHours)
+        assertEquals(WindowDistance.UnderOneMetre, details.fromWindow)
+        assertNull(details.notes)
+    }
+
+    @Test
+    fun theOrderForARoomPutsWhatIsNewAfterItsNeighbour() {
+        val items = listOf("a" to "shelf", "b" to "shelf", "c" to "sill", "d" to "shelf")
+
+        val ordered = RoundOrders.apply(items, listOf("c", "b", "a", "gone"), { it.first }, { it.second })
+
+        assertEquals(listOf("c", "b", "a", "d"), ordered.map { it.first })
+    }
+}

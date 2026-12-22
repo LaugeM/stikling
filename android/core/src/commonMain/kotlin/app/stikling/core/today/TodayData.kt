@@ -36,6 +36,8 @@ data class TodayData(
     val crosses: List<Cross> = emptyList(),
     val promises: List<Promise> = emptyList(),
     val sitterSheet: SitterSheet = SitterSheet(),
+    /** How many live records were left out because this version can't decode them. */
+    val unreadable: Int = 0,
 ) {
     val index by lazy { TodayIndex(careLogs, plantChanges) }
     val propagationCareDays by lazy {

@@ -85,7 +85,7 @@ class SyncEngine(
                 throw e
             } catch (e: SyncHttpException) {
                 failed[member.id] = e.status
-                if (e.status == 401) break
+                if (e.endsRun) break
             } catch (_: Exception) {
                 failed[member.id] = 0
             }
@@ -128,7 +128,7 @@ class SyncEngine(
         } catch (e: CancellationException) {
             throw e
         } catch (e: SyncHttpException) {
-            if (e.status == 401) throw e
+            if (e.endsRun) throw e
             result
         } catch (_: Exception) {
             result

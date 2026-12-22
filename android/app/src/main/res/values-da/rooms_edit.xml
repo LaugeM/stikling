@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rooms_add_room">Tilføj et rum</string>
+    <string name="rooms_new_room">Nyt rum</string>
+    <string name="rooms_add_spot">Tilføj en plads</string>
+    <string name="rooms_new_spot_in">Ny plads i %1$s</string>
+    <string name="rooms_already_there">%1$s findes allerede.</string>
+    <string name="rooms_add_spot_hint">Et sted i rummet, fx en vindueskarm</string>
+    <string name="rooms_more_about">Mere om %1$s</string>
+    <string name="rooms_rename">Omdøb</string>
+    <string name="rooms_rename_hint">Giv stedet et nyt navn</string>
+    <string name="rooms_new_name">Nyt navn til %1$s</string>
+    <string name="rooms_merge_ask">Der er allerede et sted der hedder %1$s. Skal de slås sammen? Så kommer alt fra %2$s til at stå i %1$s.</string>
+    <string name="rooms_merge">Slå sammen</string>
+    <string name="rooms_remove_room">Fjern rummet</string>
+    <string name="rooms_remove_spot">Fjern pladsen</string>
+    <string name="rooms_remove_hint">Kun så længe der ikke står noget der</string>
+    <string name="rooms_remove_ask">Fjern %1$s?</string>
+    <string name="rooms_remove">Fjern</string>
+    <string name="rooms_save">Gem</string>
+    <string name="rooms_cancel">Annuller</string>
+    <string name="rooms_edit">Rediger</string>
+
+    <string name="rooms_needs_name_room">Giv rummet et navn.</string>
+    <string name="rooms_needs_name_spot">Giv pladsen et navn.</string>
+    <string name="rooms_name_slash">Et rum kan ikke have / i navnet, for det tegn står mellem rum og plads.</string>
+    <string name="rooms_not_empty">Der er stadig noget i %1$s.</string>
+    <string name="rooms_gone_refusal">Det rum findes ikke mere.</string>
+    <string name="rooms_rename_error">Kunne ikke omdøbe: %1$s</string>
+    <string name="rooms_remove_error">Kunne ikke fjerne det: %1$s</string>
+    <string name="rooms_save_error">Kunne ikke gemme det: %1$s</string>
+    <string name="rooms_try_later">Noget gik galt. Prøv igen.</string>
+    <string name="rooms_unreadable">Nogle rum kan ikke læses.</string>
+
+    <string name="rooms_about_room">Om rummet</string>
+    <string name="rooms_about_spot">Om pladsen</string>
+    <string name="rooms_about_nothing">Note, lys, vinduer, udendørs</string>
+    <string name="rooms_open">Åben</string>
+    <string name="rooms_closed">Lukket</string>
+    <string name="rooms_note">Note</string>
+    <string name="rooms_note_for">Note om %1$s</string>
+    <string name="rooms_add_note">Tilføj en note</string>
+    <string name="rooms_note_hint">Hvordan stedet er: hvilket vindue, træk om vinteren, hvor varmt der bliver.</string>
+    <string name="rooms_part_light">Lys</string>
+    <string name="rooms_windows">Vinduer</string>
+    <string name="rooms_windows_hint">Hvilken vej de vender. Sæt kryds ved alle der passer.</string>
+    <string name="rooms_windows_from_room">%1$s. Rummets vinduer.</string>
+    <string name="rooms_window_north">Nord</string>
+    <string name="rooms_window_east">Øst</string>
+    <string name="rooms_window_south">Syd</string>
+    <string name="rooms_window_west">Vest</string>
+    <string name="rooms_window_roof">Tag</string>
+    <string name="rooms_list_and">%1$s og %2$s</string>
+    <plurals name="rooms_windows_list">
+        <item quantity="one">Vindue mod %1$s</item>
+        <item quantity="other">Vinduer mod %1$s</item>
+    </plurals>
+    <bool name="rooms_windows_capital">false</bool>
+
+    <string name="rooms_light_check">Lystjek</string>
+    <string name="rooms_light_summary">Lystjek: nok %1$s.</string>
+    <string name="rooms_light_rough">Et groft bud ud fra dine svar.</string>
+    <string name="rooms_light_from_room">Fra rummet.</string>
+    <string name="rooms_light_change">Ret</string>
+    <string name="rooms_light_none">Svar på tre spørgsmål for at få et groft bud på lyset her.</string>
+    <string name="rooms_light_answer">Lav lystjekket</string>
+    <string name="rooms_light_intro">Tre spørgsmål om %1$s. Svaret er et groft bud, og det ændrer ikke noget på nogen plante.</string>
+    <string name="rooms_light_sun">Hvor meget direkte sol får stedet?</string>
+    <string name="rooms_light_distance">Hvor langt er der til vinduet?</string>
+    <string name="rooms_light_shade">Står der noget i vejen for lyset?</string>
+    <string name="rooms_light_clear">Ryd svarene</string>
+    <string name="rooms_sun_none">Ingen</string>
+    <string name="rooms_sun_under_two">Under 2 timer</string>
+    <string name="rooms_sun_two_to_four">2 til 4 timer</string>
+    <string name="rooms_sun_over_four">Over 4 timer</string>
+    <string name="rooms_distance_at_window">Ved vinduet</string>
+    <string name="rooms_distance_under_one">Under 1 m</string>
+    <string name="rooms_distance_one_to_two">1 til 2 m</string>
+    <string name="rooms_distance_over_two">Over 2 m</string>
+    <string name="rooms_shade_nothing">Ingenting</string>
+    <string name="rooms_shade_some">Lidt</string>
+    <string name="rooms_shade_lots">Meget</string>
+    <string name="rooms_shade_some_example">Et tyndt gardin eller et træ udenfor</string>
+    <string name="rooms_shade_lots_example">En bygning tæt på eller en altan ovenover</string>
+    <string name="rooms_level_low">lidt lys</string>
+    <string name="rooms_level_medium">moderat lys</string>
+    <string name="rooms_level_bright_indirect">lyst uden direkte sol</string>
+    <string name="rooms_level_direct_sun">direkte sol</string>
+
+    <string name="rooms_outdoors">Udendørs</string>
+    <string name="rooms_outdoors_because_room">%1$s er udendørs fordi rummet er det</string>
+    <string name="rooms_frost_free">Frostfrit</string>
+
+    <string name="rooms_order">Rækkefølge på runden</string>
+    <string name="rooms_order_hint">Rækkefølgen du tjekker dem i</string>
+    <string name="rooms_order_intro">Sådan går du rundt i %1$s på runden. Brug pilene.</string>
+    <string name="rooms_order_up">Flyt %1$s op</string>
+    <string name="rooms_order_down">Flyt %1$s ned</string>
+    <string name="rooms_order_usual">Brug den sædvanlige rækkefølge</string>
+    <string name="rooms_order_saved">Rækkefølgen er gemt.</string>
+    <string name="rooms_order_usual_done">Tilbage til den sædvanlige rækkefølge.</string>
+    <string name="rooms_nothing">Der står ikke noget her endnu.</string>
+    <string name="rooms_order_empty">Der står ikke noget i dette rum endnu.</string>
+    <string name="rooms_order_propagation">Stikling</string>
+    <string name="rooms_order_propagation_in">Stikling · %1$s</string>
+</resources>

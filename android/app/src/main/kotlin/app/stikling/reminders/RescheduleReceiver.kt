@@ -3,11 +3,13 @@ package app.stikling.reminders
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import app.stikling.StiklingApplication
 import app.stikling.widget.TodayWidgetReceiver
 import kotlinx.coroutines.launch
 
 /**
- * Reset the daily reminder and the widget after a restart, an update or a clock change.
+ * Reset the daily reminder and the widget after a restart, an update or a clock change. After an
+ * update, changes that wait are also given a sync job.
  */
 class RescheduleReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -16,6 +18,7 @@ class RescheduleReceiver : BroadcastReceiver() {
         val app = context.applicationContext
         reminderScope.launch {
             try {
+                if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) (app as StiklingApplication).sync.appUpdated()
                 TodayWidgetReceiver.refresh(app, clear = false)
                 DailyReminderScheduler.rescheduleOrRetry(app)
             } finally {
