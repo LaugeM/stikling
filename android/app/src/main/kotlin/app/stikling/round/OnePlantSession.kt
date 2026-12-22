@@ -128,6 +128,7 @@ internal class OnePlantSession(
     suspend fun water() = onPlant { plant ->
         if (snapshot.watered) return@onPlant
         val form = checkNotNull(snapshot.form)
+        loader.checkWatering(space, plant, zone)
         val products = store.list(space, RecordKinds.products.name)
         // The feed is due or not by the care logs now, not by the ones read when the page opened
         val now = data.copy(careLogs = loader.careLogs(space, zone))

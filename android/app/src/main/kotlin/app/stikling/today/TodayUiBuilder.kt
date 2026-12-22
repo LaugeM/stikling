@@ -93,7 +93,11 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
         val day = sections.day
         val plants = data.plants.filterNot { it.isDeleted }
         val propagations = data.propagations.filterNot { it.isDeleted }
-        if (plants.isEmpty() && propagations.isEmpty()) return TodayUi.FirstRun(date(day))
+        if (plants.isEmpty() && propagations.isEmpty()) {
+            // What can't be read may be the plants, so the app mustn't look empty
+            return if (data.unreadable == 0) TodayUi.FirstRun(date(day))
+            else TodayUi.Failed(date(day), "Unreadable records: ${data.unreadable}")
+        }
 
         val active = propagations.count { it.isActive }
         val month = TodayBoard.finishedThisMonth(propagations, day)
@@ -107,6 +111,7 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
         return TodayUi.Ready(
             date = date(day),
             counts = counts,
+            unreadable = data.unreadable.takeIf { it > 0 }?.let { plural(R.plurals.today_unreadable, it) },
             backup = if (reminders) TodayReminders.backup(data, lastBackup, signedIn, day)?.let {
                 TodayReminders.backupText(it, language)
             } else null,

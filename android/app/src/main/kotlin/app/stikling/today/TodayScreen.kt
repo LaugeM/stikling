@@ -66,6 +66,7 @@ import app.stikling.BricolageFamily
 import app.stikling.BricolageNarrow
 import app.stikling.FirstRunCard
 import app.stikling.R
+import app.stikling.TooOldCard
 import app.stikling.account.SignIn
 import app.stikling.account.SignInEndedCard
 import app.stikling.round.RoundRequest
@@ -102,6 +103,8 @@ internal fun TodayScreen(
     onBackup: () -> Unit = {},
     /** Set when the sign-in ended by itself. The card takes the place of the first-run card. */
     signInEnded: SignIn? = null,
+    /** This version is too old to sync. The sign-in notice goes before it. */
+    tooOld: Boolean = false,
 ) {
     // Kept across reloads, so a sync or a return to the app doesn't fold a list someone opened.
     val expanded = remember { mutableStateMapOf<String, Boolean>() }
@@ -114,8 +117,8 @@ internal fun TodayScreen(
                 TodayUi.Loading -> item(key = "heading") { Heading(date = null) }
                 is TodayUi.FirstRun -> {
                     item(key = "heading") { Heading(state.date) }
-                    if (signInEnded != null) signInEnded(signInEnded)
-                    else item(key = "first-run") {
+                    notice(signInEnded, tooOld)
+                    if (signInEnded == null) item(key = "first-run") {
                         FirstRunCard(
                             stringResource(R.string.today_title),
                             stringResource(R.string.today_text),
@@ -125,7 +128,7 @@ internal fun TodayScreen(
                 }
                 is TodayUi.Failed -> {
                     item(key = "heading") { Heading(state.date) }
-                    if (signInEnded != null) signInEnded(signInEnded)
+                    notice(signInEnded, tooOld)
                     item(key = "failed") {
                         Text(
                             stringResource(R.string.today_failed),
@@ -135,14 +138,16 @@ internal fun TodayScreen(
                         )
                     }
                 }
-                is TodayUi.Ready -> ready(state, onStartRound, onOnePlant, expanded, onBackup, signInEnded)
+                is TodayUi.Ready -> ready(state, onStartRound, onOnePlant, expanded, onBackup, signInEnded, tooOld)
             }
         }
     }
 }
 
-private fun LazyListScope.signInEnded(signIn: SignIn) = item(key = "sign-in-ended") {
-    SignInEndedCard(signIn, Modifier.padding(top = 16.dp, bottom = 16.dp))
+private fun LazyListScope.notice(signInEnded: SignIn?, tooOld: Boolean) {
+    val space = Modifier.padding(top = 16.dp, bottom = 16.dp)
+    if (signInEnded != null) item(key = "sign-in-ended") { SignInEndedCard(signInEnded, space) }
+    else if (tooOld) item(key = "too-old") { TooOldCard(space) }
 }
 
 private fun LazyListScope.ready(
@@ -152,11 +157,15 @@ private fun LazyListScope.ready(
     expanded: MutableMap<String, Boolean>,
     onBackup: () -> Unit,
     signInEnded: SignIn?,
+    tooOld: Boolean,
 ) {
     item(key = "heading") { Heading(state.date) }
-    if (signInEnded != null) signInEnded(signInEnded)
+    notice(signInEnded, tooOld)
     item(key = "counts") {
         Text(state.counts, Modifier.padding(top = 4.dp, bottom = 20.dp), style = metaStyle())
+    }
+    state.unreadable?.let { line ->
+        item(key = "unreadable") { Text(line, Modifier.padding(bottom = 20.dp), style = metaStyle()) }
     }
     if (state.onePlant && onOnePlant != null) item(key = "one-plant") { OnePlantEntry(onOnePlant) }
     state.backup?.let { message ->

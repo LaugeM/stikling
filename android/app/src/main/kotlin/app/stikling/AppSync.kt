@@ -78,6 +78,8 @@ internal data class SyncStatus(
     val running: Boolean = false,
     val failed: Boolean = false,
     val unreachable: Boolean = false,
+    /** The API takes no more from this version of the app. Nothing is sent before an update. */
+    val tooOld: Boolean = false,
     val lastSuccess: Long? = null,
     val pending: Int? = null,
     /** Records saved before signing in that should have moved into the collection and are still here. */
@@ -102,7 +104,7 @@ private class Run {
     var job = false
 }
 
-private enum class RunEnd { Done, Failed, SignedOut }
+private enum class RunEnd { Done, Failed, TooOld, SignedOut }
 
 /**
  * One queue per sign-in. A write during a slow run always gets another turn. After /me, before
@@ -201,13 +203,14 @@ internal class AppSync(
     }
 
     @Synchronized
-    private fun end(expected: Login, run: Run, done: Boolean) {
+    private fun end(expected: Login, run: Run, end: RunEnd) {
         if (login === expected) {
             current = null
-            settled = done
-            if (!done && !run.job) jobs.queue()
+            settled = end == RunEnd.Done
+            // A run the app was too old for gets no job, since another try can't succeed.
+            if (end == RunEnd.Failed && !run.job) jobs.queue()
         }
-        run.end.complete(if (done) RunEnd.Done else RunEnd.Failed)
+        run.end.complete(end)
     }
 
     /**
@@ -220,7 +223,7 @@ internal class AppSync(
         val (expected, running) = join() ?: return true
         when (running?.end?.await()) {
             RunEnd.Failed -> return false
-            RunEnd.SignedOut -> return true
+            RunEnd.TooOld, RunEnd.SignedOut -> return true
             RunEnd.Done, null -> Unit
         }
         if (!waiting(expected)) return true
@@ -351,6 +354,12 @@ internal class AppSync(
             count(expected, person)
             request(expected)
         }
+    }
+
+    /** The app was updated, so what an older version couldn't send gets a job, as after a change. */
+    suspend fun appUpdated() {
+        state.first { it.localLoaded }
+        synchronized(this) { if (login != null) jobs.queue() }
     }
 
     @Synchronized
@@ -498,8 +507,8 @@ internal class AppSync(
         }
     }
 
-    /** True unless the run stopped on something that another try soon could get past. */
-    private suspend fun sync(expected: Login): Boolean {
+    /** Done unless the run stopped on something that another try soon could get past, or on the app's age. */
+    private suspend fun sync(expected: Login): RunEnd {
         update(expected) { it.copy(running = true, failed = false, unreachable = false) }
         var person = state.value.active?.personId ?: expected.savedPersonId
         var members: List<Membership>? = null
@@ -563,14 +572,21 @@ internal class AppSync(
             if (changed) bump(it.active)
             // Even a pull with no records can make the first settings available.
             refreshWidgets(false)
+            val unreachable = server?.unreachable == true
             it.copy(
-                running = false, failed = success == null, unreachable = server?.unreachable == true,
+                running = false, failed = success == null, unreachable = unreachable,
+                // A run that didn't reach the server says nothing new about the app's age.
+                tooOld = server?.tooOld == true || it.tooOld && unreachable,
                 lastSuccess = success ?: it.lastSuccess,
             )
         }
         // Settings and some records may have arrived even when a later collection failed.
         if (state.value.active != null) reschedule()
-        return done
+        return when {
+            server?.tooOld == true -> RunEnd.TooOld
+            done -> RunEnd.Done
+            else -> RunEnd.Failed
+        }
     }
 
     /**
