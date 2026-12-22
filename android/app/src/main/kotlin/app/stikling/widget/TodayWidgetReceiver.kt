@@ -7,6 +7,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
 import android.util.Log
 import app.stikling.StiklingApplication
 import app.stikling.reminders.reminderScope
@@ -37,8 +38,8 @@ class TodayWidgetReceiver : AppWidgetProvider() {
         reminderScope.launch {
             try {
                 withTimeoutOrNull(9_000) {
-                    updateTodayWidgets(app) { manager.updateAppWidget(ids, it.views(app)) }
-                } ?: manager.updateAppWidget(ids, app.emptyWidget().views(app))
+                    updateTodayWidgets(app) { it.show(app, manager, ids) }
+                } ?: app.emptyWidget().show(app, manager, ids)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -47,6 +48,10 @@ class TodayWidgetReceiver : AppWidgetProvider() {
                 result?.finish()
             }
         }
+    }
+
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) {
+        onUpdate(context, manager, intArrayOf(id))
     }
 
     override fun onDisabled(context: Context) {
@@ -67,7 +72,7 @@ class TodayWidgetReceiver : AppWidgetProvider() {
                 val manager = AppWidgetManager.getInstance(context)
                 val ids = manager.getAppWidgetIds(receiver)
                 if (ids.isEmpty()) return
-                if (clear) manager.updateAppWidget(ids, context.emptyWidget().views(context))
+                if (clear) context.emptyWidget().show(context, manager, ids)
                 context.sendBroadcast(
                     Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE).setComponent(receiver)
                         .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids),

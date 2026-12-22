@@ -7,6 +7,7 @@
 
     <string name="widget_description">Se hvor mange planter og stiklinger du har, og åbn I dag.</string>
     <string name="widget_open">Åbn Stikling</string>
+    <string name="widget_format_short_day">EEE d. MMM</string>
     <plurals name="widget_check">
         <item quantity="one">Tjek %1$d plante</item>
         <item quantity="other">Tjek %1$d planter</item>
