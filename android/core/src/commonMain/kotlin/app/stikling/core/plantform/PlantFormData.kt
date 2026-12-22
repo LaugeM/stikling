@@ -58,6 +58,8 @@ class FormField internal constructor(val id: String, val name: String, val kind:
 data class PlantFormSettings(
     val quarantineNew: Boolean = false, val quarantineDays: Int = 14, val wateringReminder: Boolean = false,
     val units: PlantFormUnits = PlantFormUnits(),
+    /** How many centimetres wider a new pot can be before the form says so: `PotSizeChange.WarnLimit`. */
+    val potUpWarnCm: Double = 5.0,
 )
 
 /**
@@ -104,7 +106,8 @@ class PlantFormRecords internal constructor(
         val data = settingsRecord?.data?.takeUnless { it.hasValue("deletedAt") } ?: JsonObject(emptyMap())
         fun flag(name: String) = (data[name] as? JsonPrimitive)?.booleanOrNull == true
         PlantFormSettings(flag("quarantineNewPlants"), (data["quarantineDays"] as? JsonPrimitive)?.intOrNull?.takeIf { it > 0 } ?: 14,
-            flag("wateringReminder"), PlantFormUnits(data["lengths"].string == "Inches", data["temperatures"].string == "Fahrenheit"))
+            flag("wateringReminder"), PlantFormUnits(data["lengths"].string == "Inches", data["temperatures"].string == "Fahrenheit"),
+            (data["potUpWarnCm"] as? JsonPrimitive)?.doubleOrNull ?: 5.0)
     }
 
     internal fun sellers(ctx: WriteContext) = SellerWrites(raw(RecordKinds.sellers), ctx, CollectionRole.Editor)
