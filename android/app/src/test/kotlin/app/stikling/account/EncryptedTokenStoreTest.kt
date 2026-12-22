@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeFalse
 import org.junit.Rule
 import org.junit.Test
@@ -106,6 +107,27 @@ class EncryptedTokenStoreTest {
         store().save(account)
 
         assertNull(store(newKey()).load())
+    }
+
+    @Test
+    fun aSignInThatCannotBeReadCountsAsEndedAndOneSignedOutByHandDoesNot() {
+        assertFalse(store().hasEnded())
+        store().save(account)
+        assertNull(store(newKey()).load())
+        assertTrue(store(newKey()).hasEnded())
+        store().clear()
+        assertFalse(store().hasEnded())
+    }
+
+    @Test
+    fun anEndedSignInIsRememberedOnDiskUntilItIsCleared() {
+        store().markEnded(true)
+        store().markEnded(true)
+        assertTrue(store().hasEnded())
+        assertFalse(file.exists())
+        store().markEnded(false)
+        store().markEnded(false)
+        assertFalse(store().hasEnded())
     }
 
     @Test

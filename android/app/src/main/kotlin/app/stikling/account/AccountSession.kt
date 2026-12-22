@@ -28,7 +28,8 @@ internal sealed interface AccountState {
     /** The saved sign-in hasn't been read yet. */
     data object Loading : AccountState
 
-    data object SignedOut : AccountState
+    /** [ended] is true when Clerk or the phone ended the sign-in, and false when the person signed out or never signed in. */
+    data class SignedOut(val ended: Boolean = false) : AccountState
 
     data class SignedIn(val name: String?, val email: String?) : AccountState
 }
@@ -48,9 +49,10 @@ internal class AccountSession(
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val elapsedMs: () -> Long = android.os.SystemClock::elapsedRealtime,
 ) {
-    // Guards account, loaded, every store write and every refresh.
+    // Guards account, ended, loaded, every store write and every refresh.
     private val lock = Mutex()
     private var account: StoredAccount? = null
+    private var ended = false
     private var loaded = false
     private var login: Login? = null
     private var changed: (Login?) -> Unit = {}
@@ -86,6 +88,7 @@ internal class AccountSession(
                     throw AccountStorageException(e)
                 }
                 account = next
+                endedLocked(false)
                 publish()
             }
         }
@@ -112,7 +115,7 @@ internal class AccountSession(
         if (current.accessToken != rejected) return current.accessToken
         withContext(NonCancellable) {
             if (retried) {
-                forgetLocked()
+                forgetLocked(ended = true)
                 null
             } else refreshLocked(current)
         }
@@ -123,7 +126,7 @@ internal class AccountSession(
         if (login !== expected) throw CancellationException()
         val current = checkNotNull(account)
         if (current.personId != null && current.personId != personId) {
-            withContext(NonCancellable) { forgetLocked() }
+            withContext(NonCancellable) { forgetLocked(ended = true) }
             throw CancellationException()
         }
         val display = name?.takeIf { it.isNotBlank() } ?: current.name
@@ -156,7 +159,7 @@ internal class AccountSession(
         val refreshToken = withContext(NonCancellable) {
             lock.withLock {
                 ensureLoaded()
-                account?.refreshToken.also { forgetLocked() }
+                account?.refreshToken.also { forgetLocked(ended = false) }
             }
         } ?: return
         withContext(NonCancellable) {
@@ -198,7 +201,7 @@ internal class AccountSession(
         val grant = try {
             refreshWithRetry(current.refreshToken)
         } catch (_: RefreshRefusedException) {
-            forgetLocked()
+            forgetLocked(ended = true)
             return null
         }
         val next = current.copy(
@@ -211,7 +214,7 @@ internal class AccountSession(
         } catch (e: Exception) {
             // The saved refresh token is spent, and the new one would die with this process.
             // Using the old one again would end the sign-in everywhere, so sign out here.
-            forgetLocked()
+            forgetLocked(ended = true)
             throw AccountStorageException(e)
         }
         account = next
@@ -220,20 +223,37 @@ internal class AccountSession(
 
     private suspend fun ensureLoaded() {
         if (loaded) return
-        account = withContext(io) { store.load() }
+        withContext(io) {
+            account = store.load()
+            ended = account == null && store.hasEnded()
+        }
         loaded = true
         publish()
     }
 
-    private suspend fun forgetLocked() {
+    // Written down before the sign-in is forgotten, so a process that stops in between still says it ended.
+    private suspend fun forgetLocked(ended: Boolean) {
         account = null
         loaded = true
+        val written = endedLocked(ended)
         try {
             withContext(io) { store.clear() }
         } catch (_: Exception) {
             // A file left behind reads as a sign-in Clerk refuses, which signs out again.
         }
+        // A full disk may have room now that the account is gone.
+        if (!written) endedLocked(ended)
         publish()
+    }
+
+    private suspend fun endedLocked(value: Boolean): Boolean {
+        ended = value
+        return try {
+            withContext(io) { store.markEnded(value) }
+            true
+        } catch (_: Exception) {
+            false
+        }
     }
 
     private fun publish() {
@@ -243,7 +263,7 @@ internal class AccountSession(
     }
 
     private fun publishName() {
-        mutableState.value = account?.let { AccountState.SignedIn(it.name, it.email) } ?: AccountState.SignedOut
+        mutableState.value = account?.let { AccountState.SignedIn(it.name, it.email) } ?: AccountState.SignedOut(ended)
     }
 
     companion object {

@@ -32,6 +32,8 @@ data class PhotoSyncResult(
     val collectionFull: Boolean,
     /** True when the photos stopped on an error. The counts are then zero. */
     val failed: Boolean = false,
+    /** Photos with an image the server won't take. They stay on the upload list. */
+    val refused: Int = 0,
 )
 
 /**
@@ -41,12 +43,31 @@ data class PhotoSyncResult(
 data class FileSyncResult(
     val uploaded: Int,
     val collectionFull: Boolean,
-    /** True when the files stopped on an error. The count is then zero. */
+    /** True when the files stopped on an error. The counts are then zero. */
     val failed: Boolean = false,
+    /** Files the server won't take. They stay on the upload list. */
+    val refused: Int = 0,
 )
 
 data class MediaSyncResult(val photos: PhotoSyncResult, val files: FileSyncResult) {
     val collectionFull: Boolean get() = photos.collectionFull || files.collectionFull
+    val refused: Int get() = photos.refused + files.refused
+}
+
+/**
+ * The photos and files the server has said it will never take, by the mark they had on the upload
+ * list. They stay on the list, since this device has the only copy, but the same bytes aren't sent
+ * over and over. Pass the same one to every [MediaSync] of a server. It is only kept in memory, so
+ * each is tried once more after a restart, when a newer server may take it.
+ */
+class RefusedUploads {
+    private val marks = mutableSetOf<Triple<RecordSpace, String, String>>()
+
+    internal fun add(space: RecordSpace, entry: MediaUpload) {
+        marks += Triple(space, entry.id, entry.mark)
+    }
+
+    internal fun has(space: RecordSpace, entry: MediaUpload) = Triple(space, entry.id, entry.mark) in marks
 }
 
 /**
@@ -65,6 +86,7 @@ class MediaSync(
     private val server: MediaServer,
     private val zone: TimeZone,
     private val space: (String) -> RecordSpace = { RecordSpace(SpaceOwner.Collection, it) },
+    private val refusals: RefusedUploads = RefusedUploads(),
     private val now: () -> Instant,
 ) {
     private data class Fetch(val collectionId: String, val id: String, val size: PhotoSize?)
@@ -104,9 +126,10 @@ class MediaSync(
     /** An editor sends every photo's images, a helper only those of the photos they added, and a viewer none. They all fetch. */
     suspend fun syncPhotos(collectionId: String, personId: String, role: CollectionRole): PhotoSyncResult {
         val space = space(collectionId)
-        val (uploaded, full) =
-            if (role == CollectionRole.Viewer) 0 to false else uploadPhotos(collectionId, space, personId, role)
-        return PhotoSyncResult(uploaded, downloadThumbnails(collectionId, space), full)
+        val sent =
+            if (role == CollectionRole.Viewer) PhotoSyncResult(0, 0, false)
+            else uploadPhotos(collectionId, space, personId, role)
+        return sent.copy(downloaded = downloadThumbnails(collectionId, space))
     }
 
     /** Only an editor adds files, so only an editor sends them. There is no list of files to fetch. */
@@ -115,6 +138,7 @@ class MediaSync(
 
         val space = space(collectionId)
         var uploaded = 0
+        var refused = 0
         var after: String? = null
         while (true) {
             currentCoroutineContext().ensureActive()
@@ -137,24 +161,34 @@ class MediaSync(
             ours.filterTo(mutableListOf()) { it in stored }.mapTo(done) { entries.getValue(it) }
             for (id in ours) {
                 if (id in stored) continue
+                val entry = entries.getValue(id)
+                val live = !found.getValue(id).data.hasValue("deletedAt")
+                if (live && refusals.has(space, entry)) {
+                    refused++
+                    continue
+                }
                 val bytes = media.file(space, id)
                 val outcome =
                     if (bytes == null) UploadOutcome.NotHere else server.uploadFile(collectionId, id, bytes)
                 if (outcome == UploadOutcome.Full) {
                     media.unlistFileUploads(space, done)
-                    return FileSyncResult(uploaded, true)
+                    return FileSyncResult(uploaded, true, refused = refused)
                 }
 
-                // Not there yet stays on the list until its record has reached the server. Everything
-                // else is final: sent, gone from this device, deleted, or never going to be taken.
-                if (outcome != UploadOutcome.NotYet) done += entries.getValue(id)
+                // Not there yet stays on the list until its record has reached the server, and so does
+                // a file the server won't take, unless it is deleted. Everything else is final: sent,
+                // gone from this device or deleted.
+                if (outcome == UploadOutcome.Refused && live) {
+                    refusals.add(space, entry)
+                    refused++
+                } else if (outcome != UploadOutcome.NotYet) done += entry
                 if (outcome == UploadOutcome.Uploaded) uploaded++
             }
 
             media.unlistFileUploads(space, done)
             if (batch.size < FileRules.BATCH_SIZE) break
         }
-        return FileSyncResult(uploaded, false)
+        return FileSyncResult(uploaded, false, refused = refused)
     }
 
     /** One image on demand, e.g. the full size when a photo is opened. False when the server doesn't have it or the photo is gone here. Never throws for HTTP or network trouble. */
@@ -220,14 +254,15 @@ class MediaSync(
     /** Sync starts over with the collection: everything here goes on the upload lists. */
     suspend fun queueAll(space: RecordSpace) = media.queueAll(space)
 
-    /** How many photos reached the server, and true when uploads stopped because the collection is full. */
+    /** Sends the images on the upload list. Nothing is fetched yet, so that count is zero. */
     private suspend fun uploadPhotos(
         collectionId: String,
         space: RecordSpace,
         personId: String,
         role: CollectionRole,
-    ): Pair<Int, Boolean> {
+    ): PhotoSyncResult {
         var uploaded = 0
+        var refused = 0
         val person = guid(personId)
         var after: String? = null
         while (true) {
@@ -261,8 +296,16 @@ class MediaSync(
                 else server.storedPhotos(collectionId, ours).associateBy { it.id }
             for (id in ours) {
                 val there = stored[id]
+                val entry = entries.getValue(id)
+                val live = !found.getValue(id).data.hasValue("deletedAt")
+                val complete = there?.thumbnail == true && there.full
+                if (live && !complete && refusals.has(space, entry)) {
+                    refused++
+                    continue
+                }
                 var keep = false
                 var sent = false
+                var turnedAway = false
 
                 // The thumbnail first, since that's what the other devices fetch straight away.
                 for (size in listOf(PhotoSize.Thumbnail, PhotoSize.Full)) {
@@ -275,9 +318,12 @@ class MediaSync(
                         else server.uploadPhoto(collectionId, id, size, bytes)
                     if (outcome == UploadOutcome.Full) {
                         media.unlistPhotoUploads(space, done)
-                        return uploaded to true
+                        return PhotoSyncResult(uploaded, 0, true, refused = refused)
                     }
-                    if (outcome == UploadOutcome.Gone || outcome == UploadOutcome.Forbidden) break
+                    if (outcome == UploadOutcome.Gone || outcome == UploadOutcome.Forbidden) {
+                        turnedAway = false
+                        break
+                    }
                     if (outcome == UploadOutcome.NotYet) {
                         keep = true
                         // The server takes the record before the images, so while it doesn't have the
@@ -285,17 +331,23 @@ class MediaSync(
                         if (size == PhotoSize.Thumbnail) break
                     } else if (outcome == UploadOutcome.Uploaded) {
                         sent = true
+                    } else if (outcome == UploadOutcome.Refused) {
+                        turnedAway = live
                     }
                 }
 
-                if (!keep) done += entries.getValue(id)
+                if (turnedAway) {
+                    refused++
+                    // While the other size waits for the record, the photo is tried again next time.
+                    if (!keep) refusals.add(space, entry)
+                } else if (!keep) done += entry
                 if (sent) uploaded++
             }
 
             media.unlistPhotoUploads(space, done)
             if (batch.size < PhotoRules.BATCH_SIZE) break
         }
-        return uploaded to false
+        return PhotoSyncResult(uploaded, 0, false, refused = refused)
     }
 
     // One not on the server yet is asked for again next sync, when the device it was taken on may
