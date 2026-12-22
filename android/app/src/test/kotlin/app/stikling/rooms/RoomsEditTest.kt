@@ -205,6 +205,20 @@ class RoomsEditTest {
     }
 
     @Test
+    fun typingInTheRenameBoxGoesOnAfterTheName() {
+        show(room(1, "Office"))
+        openPage("Office")
+        openMenu("Office")
+        app.onNodeWithText("Rename").performClick()
+        field("New name for Office").performTextInput(" two")
+        field("New name for Office").performTextInput("!")
+        app.onNodeWithText("Save").performClick()
+
+        waitForGone("New name for Office")
+        assertEquals("Office two!", places().single().text("name"))
+    }
+
+    @Test
     fun twoRoomsBecomeOneOnlyAfterTheQuestion() {
         show(room(1, "Office", ""","notes":"Mine""""), room(2, "Study"), record("plants", """{"id":"${id(11)}","nickname":"Fern","placeId":"${id(1)}"}"""))
         openPage("Office")
@@ -335,11 +349,14 @@ class RoomsEditTest {
 
         waitFor("The order you walk through Office when you go round it. Use the arrows.")
         app.onNodeWithText("Save").assertIsNotEnabled()
+        app.onNodeWithText("Back").assertExists()
         app.onNodeWithContentDescription("Move Basil up").performClick()
+        app.onNodeWithText("Cancel").assertExists()
         app.onNodeWithText("Save").assertIsEnabled()
         app.onNodeWithText("Save").performClick()
 
         waitFor("The order is saved.")
+        app.onNodeWithText("Back").assertExists()
         assertEquals("""["${id(12)}","${id(11)}"]""", named("Office")["roundOrder"].toString())
 
         waitFor("Use the usual order")

@@ -83,8 +83,9 @@ internal fun MoreHelpRows(onHelp: (MoreHelp) -> Unit, signedIn: Boolean = false)
     if (noBrowser) HelpMessage(stringResource(R.string.more_no_browser, DeletionPage))
 }
 
+/** A row on the More page. */
 @Composable
-private fun HelpRow(@StringRes title: Int, click: () -> Unit, @StringRes hint: Int? = null) {
+internal fun HelpRow(@StringRes title: Int, click: () -> Unit, @StringRes hint: Int? = null) {
     ListItem(
         modifier = Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = click),
         supportingContent = hint?.let { { Text(stringResource(it)) } },

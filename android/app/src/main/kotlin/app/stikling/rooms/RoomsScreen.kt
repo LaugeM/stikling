@@ -302,6 +302,7 @@ internal fun RoomsScreen(
             when {
                 open == null -> list(
                     listState,
+                    onBack = onBack,
                     onOpen = { stack = stack + it },
                     onRetry = { retry++ },
                     onAdd = access?.let {
@@ -522,7 +523,21 @@ private fun refusalText(resources: android.content.res.Resources, refused: Place
     PlaceRefusal.Role -> resources.getString(R.string.rooms_try_later)
 }
 
-private fun LazyListScope.list(state: ListState, onOpen: (String) -> Unit, onRetry: () -> Unit, onAdd: (() -> Unit)?) {
+@Composable
+private fun BackButton(label: Int, onBack: () -> Unit) {
+    TextButton(onClick = onBack, contentPadding = ButtonDefaults.TextButtonContentPadding) {
+        Text(stringResource(label))
+    }
+}
+
+private fun LazyListScope.list(
+    state: ListState,
+    onBack: () -> Unit,
+    onOpen: (String) -> Unit,
+    onRetry: () -> Unit,
+    onAdd: (() -> Unit)?,
+) {
+    item(key = "back") { BackButton(R.string.back, onBack) }
     item(key = "heading") {
         Text(
             stringResource(R.string.rooms_title),
@@ -584,11 +599,7 @@ private fun LazyListScope.page(
     message: String?,
     busy: Boolean,
 ) {
-    item(key = "back") {
-        TextButton(onClick = onBack, contentPadding = ButtonDefaults.TextButtonContentPadding) {
-            Text(stringResource(backLabel))
-        }
-    }
+    item(key = "back") { BackButton(backLabel, onBack) }
     when {
         state is PageState.Ready && state.id == open && state.view == null ->
             item(key = "gone") {

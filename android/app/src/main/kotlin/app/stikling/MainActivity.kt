@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -354,7 +355,8 @@ internal fun StiklingApp(
         },
     ) { insets ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(insets),
+            // A page that makes room for the keyboard then leaves out the bar at the bottom, which the keyboard covers
+            modifier = Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             HorizontalDivider()
