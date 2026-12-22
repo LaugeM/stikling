@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -41,6 +42,7 @@ import app.stikling.today.TodayRecords
 import app.stikling.today.TodayScreen
 import app.stikling.today.careData
 import app.stikling.today.ready
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
@@ -238,6 +240,51 @@ class CareIntervalsScreenTest {
 
         waitFor("Couldn't save the interval. What you typed is still here.")
         app.onNodeWithText("Do not lose this").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun turningThePhoneWhileSavingAddsOneIntervalAndClosesTheForm() {
+        val backing = store("plants" to """{"id":"$plant1","nickname":"Fern"}""")
+        val gate = CompletableDeferred<Unit>()
+        val slowSave = object : RecordStore by backing {
+            override suspend fun saveLocal(records: List<RawRecord>) {
+                gate.await()
+                backing.saveLocal(records)
+            }
+        }
+        fun show() = app.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    CareIntervalsScreen(
+                        collection = CollectionView(space),
+                        active = ActiveRecords(),
+                        openStore = { slowSave },
+                        language = "en",
+                        isCurrent = { true },
+                        saved = {},
+                        onBack = {},
+                        clock = clock,
+                        zone = TimeZone.UTC,
+                    )
+                }
+            }
+        }
+        show()
+        waitFor("Add an interval")
+        app.onNodeWithText("Add an interval").performClick()
+        waitFor("What")
+        app.onNodeWithText("Add interval").performScrollTo().performClick()
+
+        app.activityRule.scenario.recreate()
+        show()
+        waitFor("What")
+        // The first save still runs, so a second tap has nothing to press
+        app.onNodeWithText("Add interval").performScrollTo().assertIsNotEnabled()
+
+        gate.complete(Unit)
+        waitFor("All plants (1)")
+        app.onNodeWithText("Edit interval").assertDoesNotExist()
+        assertEquals(1, runBlocking { backing.list(space, RecordKinds.careIntervals.name).size })
     }
 
     @Test

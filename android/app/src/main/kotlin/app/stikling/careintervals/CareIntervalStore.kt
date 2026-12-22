@@ -1,5 +1,10 @@
 package app.stikling.careintervals
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import app.stikling.ActiveRecords
 import app.stikling.core.care.CareIntervalData
 import app.stikling.core.care.CareIntervalProblem
@@ -15,23 +20,56 @@ import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
 
-internal sealed interface SaveIntervalResult {
+/** How a save or a delete ended. */
+internal sealed interface IntervalResult
+
+internal sealed interface SaveIntervalResult : IntervalResult {
     data object Saved : SaveIntervalResult
     data object Busy : SaveIntervalResult
     data class Invalid(val problems: List<CareIntervalProblem>) : SaveIntervalResult
     data object Failed : SaveIntervalResult
 }
 
-internal sealed interface DeleteIntervalResult {
+internal sealed interface DeleteIntervalResult : IntervalResult {
     data object Deleted : DeleteIntervalResult
     data object Busy : DeleteIntervalResult
     data object Failed : DeleteIntervalResult
+}
+
+/** A write that has ended, for the form that asked for it. */
+internal data class IntervalDone(val request: String, val result: IntervalResult)
+
+/**
+ * Runs one save or delete at a time. It outlives the screen being turned, so a write that was started is finished, its
+ * answer reaches the form, and a second tap can't add the same interval twice.
+ */
+internal class CareIntervalWriter : ViewModel() {
+    var busy by mutableStateOf(false)
+        private set
+    var done by mutableStateOf<IntervalDone?>(null)
+        private set
+
+    fun run(request: String, write: suspend () -> IntervalResult) {
+        if (busy) return
+        busy = true
+        done = null
+        viewModelScope.launch {
+            val result = write()
+            busy = false
+            done = IntervalDone(request, result)
+        }
+    }
+
+    fun taken() {
+        done = null
+    }
 }
 
 /**

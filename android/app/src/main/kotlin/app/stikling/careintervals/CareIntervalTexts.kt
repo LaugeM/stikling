@@ -152,7 +152,7 @@ internal object CareIntervalTexts {
         return when {
             earliest == latest -> resources.getString(R.string.ci_first_due, formatDay(earliest))
             earliest.month == latest.month && earliest.year == latest.year ->
-                resources.getString(R.string.ci_first_due_same_month, earliest.day, formatDay(latest))
+                resources.getString(R.string.ci_first_due_same_month, earliest.day.toString(), formatDay(latest))
             else -> resources.getString(R.string.ci_first_due_range, formatDay(earliest), formatDay(latest))
         }
     }

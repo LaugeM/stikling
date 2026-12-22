@@ -89,7 +89,7 @@
 
     <string name="ci_notes">Noter</string>
     <string name="ci_first_due">Første gang %1$s</string>
-    <string name="ci_first_due_same_month">Første gang mellem %1$d. og %2$s</string>
+    <string name="ci_first_due_same_month">Første gang mellem %1$s. og %2$s</string>
     <string name="ci_first_due_range">Første gang mellem %1$s og %2$s</string>
     <string name="ci_day_month_long">d. MMMM</string>
     <string name="ci_day_month_year_long">d. MMMM yyyy</string>

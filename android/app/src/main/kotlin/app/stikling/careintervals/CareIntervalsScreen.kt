@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -49,7 +50,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -74,6 +74,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stikling.ActiveRecords
 import app.stikling.CollectionView
 import app.stikling.R
@@ -86,10 +87,10 @@ import app.stikling.core.storage.RecordStore
 import app.stikling.core.today.CareIntervals
 import app.stikling.today.SubjectNames
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
+import kotlin.uuid.Uuid
 
 private val PageWidth = 600.dp
 private val ControlShape = RoundedCornerShape(10.dp)
@@ -150,6 +151,7 @@ internal fun CareIntervalsScreen(
     }
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     var draft by rememberSaveable(editing, stateSaver = CareIntervalDraft.Saver) { mutableStateOf(null) }
+    val writer = viewModel<CareIntervalWriter>(key = "care-intervals:${active.space.owner}:${active.space.id}")
     var retry by remember { mutableIntStateOf(0) }
     var state by remember { mutableStateOf<LoadState>(LoadState.Loading) }
 
@@ -205,6 +207,7 @@ internal fun CareIntervalsScreen(
             draft = draft,
             onDraftChange = { draft = it },
             controller = controller,
+            writer = writer,
             language = language,
             clock = clock,
             zone = zone,
@@ -423,6 +426,7 @@ private fun CareIntervalEditScreen(
     draft: CareIntervalDraft?,
     onDraftChange: (CareIntervalDraft) -> Unit,
     controller: CareIntervalController,
+    writer: CareIntervalWriter,
     language: String,
     clock: Clock,
     zone: TimeZone,
@@ -435,11 +439,39 @@ private fun CareIntervalEditScreen(
     val locale = remember(language) { CareIntervalTexts.locale(language) }
     val names = remember(resources) { SubjectNames(resources) }
     val colors = MaterialTheme.colorScheme
-    val scope = rememberCoroutineScope()
 
-    var saving by remember { mutableStateOf(false) }
+    val saving = writer.busy
+    // The write this form asked for, kept when the phone is turned
+    var sent by rememberSaveable(editingId) { mutableStateOf<String?>(null) }
     var errors by remember { mutableStateOf<List<String>>(emptyList()) }
     var pickingMonthFor by remember { mutableStateOf<String?>(null) }
+
+    fun send(write: suspend () -> IntervalResult) {
+        if (writer.busy) return
+        errors = emptyList()
+        val request = Uuid.random().toString()
+        sent = request
+        writer.run(request, write)
+    }
+
+    LaunchedEffect(writer.done) {
+        val done = writer.done ?: return@LaunchedEffect
+        if (done.request != sent) return@LaunchedEffect
+        writer.taken()
+        sent = null
+        when (val result = done.result) {
+            SaveIntervalResult.Saved, DeleteIntervalResult.Deleted -> onDone()
+            SaveIntervalResult.Busy, DeleteIntervalResult.Busy -> Unit
+            is SaveIntervalResult.Invalid -> {
+                errors = result.problems.map { CareIntervalTexts.problemText(resources, it) }
+            }
+            SaveIntervalResult.Failed -> errors = listOf(resources.getString(R.string.ci_save_failed))
+            DeleteIntervalResult.Failed -> {
+                errors = listOf(resources.getString(R.string.ci_delete_failed))
+                draft?.let { onDraftChange(it.copy(confirmingDelete = false)) }
+            }
+        }
+    }
 
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
@@ -501,6 +533,7 @@ private fun CareIntervalEditScreen(
                             // 1. What
                             FormCard(stringResource(R.string.ci_what)) {
                                 FlowRow(
+                                    Modifier.group(stringResource(R.string.ci_what_comes_back)),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
@@ -572,6 +605,7 @@ private fun CareIntervalEditScreen(
                                     modifier = Modifier.widthIn(min = 96.dp, max = 140.dp),
                                 )
                                 FlowRow(
+                                    Modifier.group(stringResource(R.string.ci_unit)),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
@@ -648,6 +682,7 @@ private fun CareIntervalEditScreen(
                                     Triple(CareScope.Everywhere, false, stringResource(R.string.ci_scope_all)),
                                 )
                                 FlowRow(
+                                    Modifier.group(stringResource(R.string.ci_what_it_covers)),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
@@ -821,23 +856,7 @@ private fun CareIntervalEditScreen(
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
                                     Button(
-                                        onClick = {
-                                            if (saving || editingId == null) return@Button
-                                            saving = true
-                                            errors = emptyList()
-                                            scope.launch {
-                                                val result = controller.delete(editingId)
-                                                saving = false
-                                                when (result) {
-                                                    DeleteIntervalResult.Deleted -> onDone()
-                                                    DeleteIntervalResult.Busy -> Unit
-                                                    DeleteIntervalResult.Failed -> {
-                                                        errors = listOf(resources.getString(R.string.ci_delete_failed))
-                                                        onDraftChange(draft.copy(confirmingDelete = false))
-                                                    }
-                                                }
-                                            }
-                                        },
+                                        onClick = { editingId?.let { id -> send { controller.delete(id) } } },
                                         enabled = !saving,
                                         shape = ControlShape,
                                         colors = ButtonDefaults.buttonColors(
@@ -865,25 +884,7 @@ private fun CareIntervalEditScreen(
                             ) {
                                 if (offReason == null) {
                                     Button(
-                                        onClick = {
-                                            if (saving) return@Button
-                                            saving = true
-                                            errors = emptyList()
-                                            scope.launch {
-                                                val result = controller.save(editingId, draft, language)
-                                                saving = false
-                                                when (result) {
-                                                    SaveIntervalResult.Saved -> onDone()
-                                                    SaveIntervalResult.Busy -> Unit
-                                                    is SaveIntervalResult.Invalid -> {
-                                                        errors = result.problems.map { CareIntervalTexts.problemText(resources, it) }
-                                                    }
-                                                    SaveIntervalResult.Failed -> {
-                                                        errors = listOf(resources.getString(R.string.ci_save_failed))
-                                                    }
-                                                }
-                                            }
-                                        },
+                                        onClick = { send { controller.save(editingId, draft, language) } },
                                         enabled = !saving,
                                         shape = ControlShape,
                                         modifier = Modifier.heightIn(min = 48.dp),
@@ -1073,6 +1074,10 @@ private fun RoomScopePicker(
         )
     }
 }
+
+/** A set of choices a screen reader names before reading them. */
+private fun Modifier.group(label: String): Modifier =
+    selectableGroup().semantics { contentDescription = label }
 
 @Composable
 private fun FormCard(title: String, content: @Composable () -> Unit) {
