@@ -1,5 +1,6 @@
 package app.stikling.core.today
 
+import app.stikling.core.care.SubjectType
 import app.stikling.core.model.DotNetText
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
@@ -42,9 +43,14 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
     /**
      * Adds the already-saved photos selected for this plant on their capture dates. With a note,
      * the newest photo dates the entire group. A helper's attachments must use Note, never Photo.
-     * This overload does not reschedule photos or resolve mentions.
+     * This overload does not reschedule photos or resolve mentions. Photos on a propagation follow
+     * the same rules, with its id and [subjectType].
      */
-    fun addPhotos(plantId: String, photos: List<PlantLogPhoto>, note: String? = null, asNotes: Boolean = false): List<RecordWrite> {
+    fun addPhotos(
+        plantId: String, photos: List<PlantLogPhoto>, note: String? = null, asNotes: Boolean = false,
+        subjectType: SubjectType = SubjectType.Plant,
+    ): List<RecordWrite> {
+        require(subjectType == SubjectType.Plant || subjectType == SubjectType.Propagation)
         val id = validId(plantId)
         val text = clean(note)
         val kind = if (text != null || asNotes || role == CollectionRole.Helper) "Note" else "Photo"
@@ -52,7 +58,7 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
         photos.forEach { validId(it.id) }
         val groups = if (text == null) photos.groupBy { it.takenAt.instant.toLocalDateTime(context.zone).date }.values
                      else listOf(photos).filter(List<PlantLogPhoto>::isNotEmpty)
-        return groups.map { group -> timeline(id, kind, text, group.maxBy { it.takenAt.instant }.takenAt, group.map { validId(it.id) }) }
+        return groups.map { group -> timeline(id, kind, text, group.maxBy { it.takenAt.instant }.takenAt, group.map { validId(it.id) }, subjectType) }
     }
 
     /** Logs a standalone manual moisture reading, not a replacement of an earlier reading on the round. */
@@ -130,10 +136,13 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
 
     private fun set(name: String, value: JsonElement) = JsonEdit.Set(listOf(JsonStep.Field(name)), value)
 
-    private fun timeline(plantId: String, kind: String, text: String?, at: PlantLogMoment, photos: List<String>): RecordWrite.New {
+    private fun timeline(
+        subjectId: String, kind: String, text: String?, at: PlantLogMoment, photos: List<String>,
+        subjectType: SubjectType = SubjectType.Plant,
+    ): RecordWrite.New {
         val stamp = PlantLogMoment(context.now).wire()
         val body = buildJsonObject {
-            put("createdBy", JsonPrimitive(context.createdBy?.let(::validId))); put("subjectType", "Plant"); put("subjectId", plantId)
+            put("createdBy", JsonPrimitive(context.createdBy?.let(::validId))); put("subjectType", subjectType.name); put("subjectId", subjectId)
             put("occurredAt", at.wire()); put("kind", kind); put("text", JsonPrimitive(text))
             for (key in listOf("lines", "event", "failReason", "count", "price")) put(key, JsonNull)
             put("photoIds", JsonArray(photos.map(::JsonPrimitive)))

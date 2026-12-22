@@ -28,7 +28,7 @@ import app.stikling.account.SignIn
 @Composable
 internal fun MorePage(
     account: AccountSession, signIn: SignIn, sync: SyncStatus, refresh: () -> Unit,
-    onOpenRooms: () -> Unit, onOpenSettings: () -> Unit,
+    onOpenRooms: () -> Unit, onOpenSettings: () -> Unit, photos: @Composable () -> Unit = {},
 ) {
     SettingsPage {
         SettingsTitle(R.string.more)
@@ -37,6 +37,7 @@ internal fun MorePage(
         ListItem(modifier = Modifier.clickable(role = Role.Button, onClick = onOpenRooms)) {
             Text(stringResource(R.string.rooms_title))
         }
+        photos()
         ListItem(modifier = Modifier.clickable(role = Role.Button, onClick = onOpenSettings)) {
             Text(stringResource(R.string.settings))
         }

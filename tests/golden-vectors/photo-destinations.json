@@ -1,0 +1,1195 @@
+{
+  "description": "The plants and propagations photos can be added to, for each search.",
+  "cases": [
+    {
+      "name": "Plants in the collection and propagations still going come in one list by name.",
+      "input": {
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nickname": "Zebra",
+            "collectionNumber": "12a"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "nickname": "fern",
+            "genus": "nephrolepis",
+            "tags": [
+              "shade"
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "nickname": "Café",
+            "genus": "coffea",
+            "species": "arabica"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "nickname": "Blåbær",
+            "collectionNumber": "#120"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "genus": "monstera",
+            "species": "deliciosa",
+            "cultivar": "Thai Constellation"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "nickname": "Died",
+            "status": "Died"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "nickname": "Elsewhere",
+            "livesElsewhere": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "nickname": "Same pot",
+            "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000001"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "nickname": "Deleted",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "nickname": "Fern"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000021",
+            "genus": "monstera",
+            "type": "Cutting"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "nickname": "Rooted",
+            "stage": "Rooted"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "nickname": "Done",
+            "stage": "Done"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "nickname": "Failed",
+            "stage": "Failed"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000025",
+            "type": "Seed",
+            "source": "A friend"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000026",
+            "nickname": "Rød",
+            "nameNote": "from the red one",
+            "collectionNumber": "120-a"
+          }
+        ],
+        "search": null
+      },
+      "expected": [
+        "abcdef00-1234-4567-89ab-000000000004",
+        "abcdef00-1234-4567-89ab-000000000003",
+        "abcdef00-1234-4567-89ab-000000000021",
+        "abcdef00-1234-4567-89ab-000000000002",
+        "abcdef00-1234-4567-89ab-000000000011",
+        "abcdef00-1234-4567-89ab-000000000005",
+        "abcdef00-1234-4567-89ab-000000000026",
+        "abcdef00-1234-4567-89ab-000000000022",
+        "abcdef00-1234-4567-89ab-000000000025",
+        "abcdef00-1234-4567-89ab-000000000001"
+      ]
+    },
+    {
+      "name": "A blank search lists everything.",
+      "input": {
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nickname": "Zebra",
+            "collectionNumber": "12a"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "nickname": "fern",
+            "genus": "nephrolepis",
+            "tags": [
+              "shade"
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "nickname": "Café",
+            "genus": "coffea",
+            "species": "arabica"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "nickname": "Blåbær",
+            "collectionNumber": "#120"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "genus": "monstera",
+            "species": "deliciosa",
+            "cultivar": "Thai Constellation"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "nickname": "Died",
+            "status": "Died"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "nickname": "Elsewhere",
+            "livesElsewhere": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "nickname": "Same pot",
+            "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000001"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "nickname": "Deleted",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "nickname": "Fern"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000021",
+            "genus": "monstera",
+            "type": "Cutting"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "nickname": "Rooted",
+            "stage": "Rooted"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "nickname": "Done",
+            "stage": "Done"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "nickname": "Failed",
+            "stage": "Failed"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000025",
+            "type": "Seed",
+            "source": "A friend"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000026",
+            "nickname": "Rød",
+            "nameNote": "from the red one",
+            "collectionNumber": "120-a"
+          }
+        ],
+        "search": " \t "
+      },
+      "expected": [
+        "abcdef00-1234-4567-89ab-000000000004",
+        "abcdef00-1234-4567-89ab-000000000003",
+        "abcdef00-1234-4567-89ab-000000000021",
+        "abcdef00-1234-4567-89ab-000000000002",
+        "abcdef00-1234-4567-89ab-000000000011",
+        "abcdef00-1234-4567-89ab-000000000005",
+        "abcdef00-1234-4567-89ab-000000000026",
+        "abcdef00-1234-4567-89ab-000000000022",
+        "abcdef00-1234-4567-89ab-000000000025",
+        "abcdef00-1234-4567-89ab-000000000001"
+      ]
+    },
+    {
+      "name": "Every word has to match.",
+      "input": {
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nickname": "Zebra",
+            "collectionNumber": "12a"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "nickname": "fern",
+            "genus": "nephrolepis",
+            "tags": [
+              "shade"
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "nickname": "Café",
+            "genus": "coffea",
+            "species": "arabica"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "nickname": "Blåbær",
+            "collectionNumber": "#120"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "genus": "monstera",
+            "species": "deliciosa",
+            "cultivar": "Thai Constellation"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "nickname": "Died",
+            "status": "Died"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "nickname": "Elsewhere",
+            "livesElsewhere": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "nickname": "Same pot",
+            "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000001"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "nickname": "Deleted",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "nickname": "Fern"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000021",
+            "genus": "monstera",
+            "type": "Cutting"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "nickname": "Rooted",
+            "stage": "Rooted"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "nickname": "Done",
+            "stage": "Done"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "nickname": "Failed",
+            "stage": "Failed"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000025",
+            "type": "Seed",
+            "source": "A friend"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000026",
+            "nickname": "Rød",
+            "nameNote": "from the red one",
+            "collectionNumber": "120-a"
+          }
+        ],
+        "search": "THAI monstera"
+      },
+      "expected": [
+        "abcdef00-1234-4567-89ab-000000000005"
+      ]
+    },
+    {
+      "name": "A word that is nowhere leaves nothing.",
+      "input": {
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nickname": "Zebra",
+            "collectionNumber": "12a"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "nickname": "fern",
+            "genus": "nephrolepis",
+            "tags": [
+              "shade"
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "nickname": "Café",
+            "genus": "coffea",
+            "species": "arabica"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "nickname": "Blåbær",
+            "collectionNumber": "#120"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "genus": "monstera",
+            "species": "deliciosa",
+            "cultivar": "Thai Constellation"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "nickname": "Died",
+            "status": "Died"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "nickname": "Elsewhere",
+            "livesElsewhere": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "nickname": "Same pot",
+            "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000001"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "nickname": "Deleted",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "nickname": "Fern"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000021",
+            "genus": "monstera",
+            "type": "Cutting"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "nickname": "Rooted",
+            "stage": "Rooted"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "nickname": "Done",
+            "stage": "Done"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "nickname": "Failed",
+            "stage": "Failed"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000025",
+            "type": "Seed",
+            "source": "A friend"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000026",
+            "nickname": "Rød",
+            "nameNote": "from the red one",
+            "collectionNumber": "120-a"
+          }
+        ],
+        "search": "thai pothos"
+      },
+      "expected": []
+    },
+    {
+      "name": "Accents don't count.",
+      "input": {
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nickname": "Zebra",
+            "collectionNumber": "12a"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "nickname": "fern",
+            "genus": "nephrolepis",
+            "tags": [
+              "shade"
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "nickname": "Café",
+            "genus": "coffea",
+            "species": "arabica"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "nickname": "Blåbær",
+            "collectionNumber": "#120"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "genus": "monstera",
+            "species": "deliciosa",
+            "cultivar": "Thai Constellation"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "nickname": "Died",
+            "status": "Died"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "nickname": "Elsewhere",
+            "livesElsewhere": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "nickname": "Same pot",
+            "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000001"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "nickname": "Deleted",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "nickname": "Fern"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000021",
+            "genus": "monstera",
+            "type": "Cutting"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "nickname": "Rooted",
+            "stage": "Rooted"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "nickname": "Done",
+            "stage": "Done"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "nickname": "Failed",
+            "stage": "Failed"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000025",
+            "type": "Seed",
+            "source": "A friend"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000026",
+            "nickname": "Rød",
+            "nameNote": "from the red one",
+            "collectionNumber": "120-a"
+          }
+        ],
+        "search": "cafe"
+      },
+      "expected": [
+        "abcdef00-1234-4567-89ab-000000000003"
+      ]
+    },
+    {
+      "name": "Danish letters are found without them.",
+      "input": {
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nickname": "Zebra",
+            "collectionNumber": "12a"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "nickname": "fern",
+            "genus": "nephrolepis",
+            "tags": [
+              "shade"
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "nickname": "Café",
+            "genus": "coffea",
+            "species": "arabica"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "nickname": "Blåbær",
+            "collectionNumber": "#120"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "genus": "monstera",
+            "species": "deliciosa",
+            "cultivar": "Thai Constellation"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "nickname": "Died",
+            "status": "Died"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "nickname": "Elsewhere",
+            "livesElsewhere": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "nickname": "Same pot",
+            "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000001"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "nickname": "Deleted",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "nickname": "Fern"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000021",
+            "genus": "monstera",
+            "type": "Cutting"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "nickname": "Rooted",
+            "stage": "Rooted"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "nickname": "Done",
+            "stage": "Done"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "nickname": "Failed",
+            "stage": "Failed"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000025",
+            "type": "Seed",
+            "source": "A friend"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000026",
+            "nickname": "Rød",
+            "nameNote": "from the red one",
+            "collectionNumber": "120-a"
+          }
+        ],
+        "search": "blabaer"
+      },
+      "expected": [
+        "abcdef00-1234-4567-89ab-000000000004"
+      ]
+    },
+    {
+      "name": "An o finds a crossed one.",
+      "input": {
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nickname": "Zebra",
+            "collectionNumber": "12a"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "nickname": "fern",
+            "genus": "nephrolepis",
+            "tags": [
+              "shade"
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "nickname": "Café",
+            "genus": "coffea",
+            "species": "arabica"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "nickname": "Blåbær",
+            "collectionNumber": "#120"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "genus": "monstera",
+            "species": "deliciosa",
+            "cultivar": "Thai Constellation"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "nickname": "Died",
+            "status": "Died"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "nickname": "Elsewhere",
+            "livesElsewhere": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "nickname": "Same pot",
+            "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000001"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "nickname": "Deleted",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "nickname": "Fern"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000021",
+            "genus": "monstera",
+            "type": "Cutting"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "nickname": "Rooted",
+            "stage": "Rooted"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "nickname": "Done",
+            "stage": "Done"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "nickname": "Failed",
+            "stage": "Failed"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000025",
+            "type": "Seed",
+            "source": "A friend"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000026",
+            "nickname": "Rød",
+            "nameNote": "from the red one",
+            "collectionNumber": "120-a"
+          }
+        ],
+        "search": "rod"
+      },
+      "expected": [
+        "abcdef00-1234-4567-89ab-000000000026"
+      ]
+    },
+    {
+      "name": "A number finds the ones that start with it.",
+      "input": {
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nickname": "Zebra",
+            "collectionNumber": "12a"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "nickname": "fern",
+            "genus": "nephrolepis",
+            "tags": [
+              "shade"
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "nickname": "Café",
+            "genus": "coffea",
+            "species": "arabica"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "nickname": "Blåbær",
+            "collectionNumber": "#120"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "genus": "monstera",
+            "species": "deliciosa",
+            "cultivar": "Thai Constellation"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "nickname": "Died",
+            "status": "Died"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "nickname": "Elsewhere",
+            "livesElsewhere": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "nickname": "Same pot",
+            "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000001"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "nickname": "Deleted",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "nickname": "Fern"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000021",
+            "genus": "monstera",
+            "type": "Cutting"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "nickname": "Rooted",
+            "stage": "Rooted"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "nickname": "Done",
+            "stage": "Done"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "nickname": "Failed",
+            "stage": "Failed"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000025",
+            "type": "Seed",
+            "source": "A friend"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000026",
+            "nickname": "Rød",
+            "nameNote": "from the red one",
+            "collectionNumber": "120-a"
+          }
+        ],
+        "search": "#12"
+      },
+      "expected": [
+        "abcdef00-1234-4567-89ab-000000000004",
+        "abcdef00-1234-4567-89ab-000000000026",
+        "abcdef00-1234-4567-89ab-000000000001"
+      ]
+    },
+    {
+      "name": "A number with a letter finds one.",
+      "input": {
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nickname": "Zebra",
+            "collectionNumber": "12a"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "nickname": "fern",
+            "genus": "nephrolepis",
+            "tags": [
+              "shade"
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "nickname": "Café",
+            "genus": "coffea",
+            "species": "arabica"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "nickname": "Blåbær",
+            "collectionNumber": "#120"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "genus": "monstera",
+            "species": "deliciosa",
+            "cultivar": "Thai Constellation"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "nickname": "Died",
+            "status": "Died"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "nickname": "Elsewhere",
+            "livesElsewhere": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "nickname": "Same pot",
+            "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000001"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "nickname": "Deleted",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "nickname": "Fern"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000021",
+            "genus": "monstera",
+            "type": "Cutting"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "nickname": "Rooted",
+            "stage": "Rooted"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "nickname": "Done",
+            "stage": "Done"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "nickname": "Failed",
+            "stage": "Failed"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000025",
+            "type": "Seed",
+            "source": "A friend"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000026",
+            "nickname": "Rød",
+            "nameNote": "from the red one",
+            "collectionNumber": "120-a"
+          }
+        ],
+        "search": "12A"
+      },
+      "expected": [
+        "abcdef00-1234-4567-89ab-000000000001"
+      ]
+    },
+    {
+      "name": "The note on a name is searched.",
+      "input": {
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nickname": "Zebra",
+            "collectionNumber": "12a"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "nickname": "fern",
+            "genus": "nephrolepis",
+            "tags": [
+              "shade"
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "nickname": "Café",
+            "genus": "coffea",
+            "species": "arabica"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "nickname": "Blåbær",
+            "collectionNumber": "#120"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "genus": "monstera",
+            "species": "deliciosa",
+            "cultivar": "Thai Constellation"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "nickname": "Died",
+            "status": "Died"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "nickname": "Elsewhere",
+            "livesElsewhere": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "nickname": "Same pot",
+            "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000001"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "nickname": "Deleted",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "nickname": "Fern"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000021",
+            "genus": "monstera",
+            "type": "Cutting"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "nickname": "Rooted",
+            "stage": "Rooted"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "nickname": "Done",
+            "stage": "Done"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "nickname": "Failed",
+            "stage": "Failed"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000025",
+            "type": "Seed",
+            "source": "A friend"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000026",
+            "nickname": "Rød",
+            "nameNote": "from the red one",
+            "collectionNumber": "120-a"
+          }
+        ],
+        "search": "red one"
+      },
+      "expected": [
+        "abcdef00-1234-4567-89ab-000000000026"
+      ]
+    },
+    {
+      "name": "Tags and sources are not searched.",
+      "input": {
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nickname": "Zebra",
+            "collectionNumber": "12a"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "nickname": "fern",
+            "genus": "nephrolepis",
+            "tags": [
+              "shade"
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "nickname": "Café",
+            "genus": "coffea",
+            "species": "arabica"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "nickname": "Blåbær",
+            "collectionNumber": "#120"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "genus": "monstera",
+            "species": "deliciosa",
+            "cultivar": "Thai Constellation"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "nickname": "Died",
+            "status": "Died"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "nickname": "Elsewhere",
+            "livesElsewhere": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "nickname": "Same pot",
+            "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000001"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "nickname": "Deleted",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "nickname": "Fern"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000021",
+            "genus": "monstera",
+            "type": "Cutting"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "nickname": "Rooted",
+            "stage": "Rooted"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "nickname": "Done",
+            "stage": "Done"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "nickname": "Failed",
+            "stage": "Failed"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000025",
+            "type": "Seed",
+            "source": "A friend"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000026",
+            "nickname": "Rød",
+            "nameNote": "from the red one",
+            "collectionNumber": "120-a"
+          }
+        ],
+        "search": "shade"
+      },
+      "expected": []
+    },
+    {
+      "name": "The words cutting of are not part of a name.",
+      "input": {
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nickname": "Zebra",
+            "collectionNumber": "12a"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "nickname": "fern",
+            "genus": "nephrolepis",
+            "tags": [
+              "shade"
+            ]
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "nickname": "Café",
+            "genus": "coffea",
+            "species": "arabica"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "nickname": "Blåbær",
+            "collectionNumber": "#120"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "genus": "monstera",
+            "species": "deliciosa",
+            "cultivar": "Thai Constellation"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "nickname": "Died",
+            "status": "Died"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "nickname": "Elsewhere",
+            "livesElsewhere": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "nickname": "Same pot",
+            "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000001"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000009",
+            "nickname": "Deleted",
+            "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "nickname": "Fern"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000021",
+            "genus": "monstera",
+            "type": "Cutting"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "nickname": "Rooted",
+            "stage": "Rooted"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "nickname": "Done",
+            "stage": "Done"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000024",
+            "nickname": "Failed",
+            "stage": "Failed"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000025",
+            "type": "Seed",
+            "source": "A friend"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000026",
+            "nickname": "Rød",
+            "nameNote": "from the red one",
+            "collectionNumber": "120-a"
+          }
+        ],
+        "search": "cutting"
+      },
+      "expected": []
+    }
+  ]
+}

@@ -1,0 +1,209 @@
+package app.stikling.photos
+
+import android.content.ContentResolver
+import android.content.Context
+import android.database.Cursor
+import android.net.Uri
+import android.provider.OpenableColumns
+import app.stikling.core.photos.StoredPhoto
+import java.io.File
+import java.io.FileNotFoundException
+import java.io.FileOutputStream
+import java.io.IOException
+import java.io.InputStream
+import kotlin.time.Clock
+import kotlin.time.Instant
+import org.json.JSONException
+import org.json.JSONObject
+
+/** A photo that is saved on the phone and waits to be given to a plant or a propagation. */
+internal data class WaitingPhoto(
+    val photo: StoredPhoto,
+    val folder: File,
+    val addedAt: Long,
+    /** Taken from Stikling, so there is no original in the gallery. */
+    val taken: Boolean,
+) {
+    val id = photo.id
+    val full = File(folder, "full")
+    val thumbnail = File(folder, "thumbnail")
+}
+
+/**
+ * The photos that wait on this phone, as the web's `shareinbox.js`. They belong to no collection until they are given
+ * to a plant or a propagation, and a photo keeps the id it gets here.
+ *
+ * Each has a folder with its two images, already as they are to be stored, and what the original said about its date.
+ * It is written in `tmp` and then moved, so a photo is here whole or not at all. The caller makes sure only one call
+ * runs at a time, off the main thread.
+ */
+internal class PhotoInbox(private val context: Context, private val clock: Clock = Clock.System) {
+    private val root = File(context.filesDir, "photo-inbox")
+    private val waiting = File(root, "waiting")
+    private val tmp = File(root, "tmp")
+    private val placing = File(root, "placing.json")
+    private var started = false
+
+    /** Where the camera app writes. FileProvider gives out this folder and nothing else. */
+    val camera = File(context.filesDir, "photo-camera")
+
+    fun list(): List<WaitingPhoto> = waiting.listFiles().orEmpty().mapNotNull(::read)
+        .sortedWith(compareBy({ it.addedAt }, { it.id }))
+
+    fun has(id: String) = File(waiting, id).exists()
+
+    /** Copies the photo behind [uri] first, since the right to read it can end at any moment. */
+    fun add(id: String, uri: Uri) {
+        // Only what another app hands over. A file path or our own provider would let it point at Stikling's files.
+        if (uri.scheme != ContentResolver.SCHEME_CONTENT || uri.authority == authority(context)) {
+            throw PhotoException(PhotoProblem.Gone)
+        }
+        val about = about(uri)
+        val copy = File(folder(tmp), "$id.original")
+        try {
+            val stream = try {
+                context.contentResolver.openInputStream(uri)
+            } catch (e: IOException) {
+                throw PhotoException(PhotoProblem.Gone, e)
+            } catch (e: RuntimeException) {
+                throw PhotoException(PhotoProblem.Gone, e)
+            } ?: throw PhotoException(PhotoProblem.Gone)
+            stream.use { copy(it, copy) }
+            add(id, copy, about.first, about.second, taken = false)
+        } finally {
+            copy.delete()
+        }
+    }
+
+    /** Takes in a photo from Stikling's own camera button. The camera's file stays until the photo is safe here. */
+    fun addTaken(id: String, file: File) {
+        val date = file.lastModified().takeIf { it > 0 }?.let(Instant::fromEpochMilliseconds) ?: clock.now()
+        add(id, file, name = null, date, taken = true)
+        file.delete()
+    }
+
+    private fun add(id: String, source: File, name: String?, date: Instant, taken: Boolean) {
+        val made = PhotoConverter.convert(source)
+        val folder = File(tmp, id)
+        try {
+            folder.deleteRecursively()
+            folder(folder)
+            write(File(folder, "full"), made.full)
+            write(File(folder, "thumbnail"), made.thumbnail)
+            val about = JSONObject()
+                .put("width", made.width).put("height", made.height)
+                .put("cameraDate", made.cameraDate).put("fileName", name).put("fileDate", date.toString())
+                .put("addedAt", clock.now().toEpochMilliseconds()).put("taken", taken)
+            write(File(folder, ABOUT), about.toString().toByteArray())
+            folder(waiting)
+            if (!folder.renameTo(File(waiting, id))) throw IOException("The photo could not be moved into place.")
+        } catch (e: IOException) {
+            throw PhotoException(PhotoProblem.Full, e)
+        } finally {
+            folder.deleteRecursively()
+        }
+    }
+
+    fun remove(ids: Collection<String>) {
+        for (id in ids) {
+            val folder = File(waiting, id)
+            // Out of the list in one step, so a stop halfway doesn't leave half a photo waiting
+            val gone = File(folder(tmp), "$id.gone")
+            if (folder.exists() && !folder.renameTo(gone)) throw IOException("The photo could not be removed.")
+            gone.deleteRecursively()
+        }
+    }
+
+    /** The collection and photos that were being given to a plant when the app was last stopped. */
+    fun placing(): Pair<String, List<String>>? {
+        if (!started) {
+            started = true
+            tmp.deleteRecursively()
+        }
+        if (!placing.exists()) return null
+        val note = JSONObject(placing.readText())
+        val ids = note.getJSONArray("photos")
+        return note.getString("collection") to List(ids.length(), ids::getString)
+    }
+
+    fun startPlacing(collection: String, ids: List<String>) {
+        val note = File(folder(tmp), "placing.json")
+        write(note, JSONObject().put("collection", collection).put("photos", org.json.JSONArray(ids)).toString().toByteArray())
+        if (!note.renameTo(placing)) throw IOException("The note could not be moved into place.")
+    }
+
+    fun endPlacing() {
+        placing.delete()
+    }
+
+    private fun read(folder: File): WaitingPhoto? = try {
+        val about = JSONObject(File(folder, ABOUT).readText())
+        fun text(name: String) = if (about.isNull(name)) null else about.getString(name)
+        WaitingPhoto(
+            StoredPhoto(folder.name, about.getInt("width"), about.getInt("height"), text("cameraDate"), text("fileName"),
+                Instant.parse(about.getString("fileDate"))),
+            folder, about.getLong("addedAt"), about.getBoolean("taken"),
+        )
+    } catch (_: JSONException) {
+        null
+    } catch (_: IllegalArgumentException) {
+        null
+    } catch (_: FileNotFoundException) {
+        null
+    }
+
+    // The gallery, the photo picker and a file app each name the file's date in their own way.
+    private fun about(uri: Uri): Pair<String?, Instant> = try {
+        context.contentResolver.query(uri, null, null, null, null)?.use { row ->
+            if (!row.moveToFirst()) return@use null
+            val date = row.number("last_modified") ?: row.number("date_modified")?.times(1000) ?: row.number("datetaken")
+            row.text(OpenableColumns.DISPLAY_NAME) to (date?.let(Instant::fromEpochMilliseconds)?.let { minOf(it, clock.now()) } ?: clock.now())
+        }
+    } catch (_: RuntimeException) {
+        null
+    } ?: (null to clock.now())
+
+    private fun Cursor.text(name: String) = getColumnIndex(name).takeIf { it >= 0 && !isNull(it) }?.let(::getString)
+
+    private fun Cursor.number(name: String) =
+        getColumnIndex(name).takeIf { it >= 0 && !isNull(it) }?.let(::getLong)?.takeIf { it in 1..MAX_SECONDS_OR_MILLIS }
+
+    private fun copy(from: InputStream, to: File) {
+        val out = try { FileOutputStream(to) } catch (e: IOException) { throw PhotoException(PhotoProblem.Full, e) }
+        out.use {
+            val buffer = ByteArray(64 * 1024)
+            var total = 0L
+            while (true) {
+                val read = try {
+                    from.read(buffer)
+                } catch (e: IOException) {
+                    throw PhotoException(PhotoProblem.Gone, e)
+                } catch (e: RuntimeException) {
+                    throw PhotoException(PhotoProblem.Gone, e)
+                }
+                if (read < 0) return
+                total += read
+                if (total > MAX_BYTES) throw PhotoException(PhotoProblem.Unreadable)
+                try { out.write(buffer, 0, read) } catch (e: IOException) { throw PhotoException(PhotoProblem.Full, e) }
+            }
+        }
+    }
+
+    private fun write(file: File, bytes: ByteArray) = FileOutputStream(file).use {
+        it.write(bytes)
+        it.fd.sync()
+    }
+
+    private fun folder(folder: File): File {
+        if (!folder.isDirectory && !folder.mkdirs() && !folder.isDirectory) throw IOException("The folder could not be made.")
+        return folder
+    }
+
+    companion object {
+        private const val ABOUT = "photo.json"
+        private const val MAX_BYTES = 256L * 1024 * 1024
+        private const val MAX_SECONDS_OR_MILLIS = 253_402_300_799_000L
+
+        fun authority(context: Context) = "${context.packageName}.photos"
+    }
+}

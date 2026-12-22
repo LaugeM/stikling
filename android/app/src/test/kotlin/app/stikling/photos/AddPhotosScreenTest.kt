@@ -1,0 +1,241 @@
+package app.stikling.photos
+
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import android.os.Looper
+import android.provider.MediaStore
+import androidx.activity.compose.setContent
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
+import androidx.test.core.app.ActivityScenario
+import androidx.test.platform.app.InstrumentationRegistry
+import app.stikling.MainActivity
+import app.stikling.StiklingApplication
+import app.stikling.StiklingTheme
+import app.stikling.core.care.SubjectType
+import app.stikling.core.storage.MainSpaces
+import app.stikling.core.sync.PhotoSize
+import app.stikling.today.TodayRecords.id
+import app.stikling.today.TodayRecords.put
+import java.io.ByteArrayInputStream
+import java.io.File
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "en-rGB-w412dp-h907dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class AddPhotosScreenTest {
+    @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+
+    private val app = RuntimeEnvironment.getApplication() as StiklingApplication
+    private val scenario: ActivityScenario<MainActivity> get() = compose.activityRule.scenario
+
+    @After
+    fun closeTheStore() = runBlocking { app.records.close() }
+
+    private fun put(kind: String, json: String) = runBlocking { app.records.open().put(kind, json) }
+
+    private fun all(kind: String) = runBlocking { app.records.open().list(MainSpaces.collection, kind) }
+
+    private fun gallery(name: String, date: String = "2026:05:03 10:20:30"): Uri = Uri.parse("content://gallery.test/$name").also {
+        shadowOf(app.contentResolver).registerInputStreamSupplier(it) {
+            ByteArrayInputStream(TestPhotos.jpeg(exif = mapOf("DateTimeOriginal" to date)))
+        }
+    }
+
+    private fun waitUntil(done: () -> Boolean) = compose.waitUntil(10_000) {
+        shadowOf(Looper.getMainLooper()).idle()
+        done()
+    }
+
+    private fun waitFor(text: String) = compose.waitUntil(10_000) {
+        compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    // Drawn in capitals, and read out as it is written here
+    private fun waitForHeading(text: String) = compose.waitUntil(10_000) {
+        compose.onAllNodesWithContentDescription(text).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    private fun scrollTo(text: String) = compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text))
+
+    private fun openWith(vararg photos: Uri) {
+        runBlocking { app.photos.add(photos.toList(), null)?.join() }
+        waitFor("More")
+        compose.onNodeWithText("More").performClick()
+        waitFor("Add photos")
+        compose.onNodeWithText("Add photos").performScrollTo().performClick()
+    }
+
+    @Test
+    fun waitingPhotosGoToThePickedPropagationWithTheNoteAlsoAfterTurningThePhone() {
+        put("plants", """{"id":"${id(1)}","nickname":"Fern"}""")
+        put("propagations", """{"id":"${id(2)}","genus":"monstera","type":"Cutting"}""")
+        openWith(gallery("a"), gallery("b"), gallery("c"))
+        waitFor("Add 3 photos")
+        compose.onNodeWithText("Add 3 photos").assertIsNotEnabled()
+
+        val second = compose.onNodeWithContentDescription("Photo 2, taken on 3 May 2026")
+        second.assertIsOn()
+        second.performClick()
+        second.assertIsOff()
+        compose.onNodeWithText("Add a note (optional)").performTextInput("New leaf")
+        waitFor("Cutting of Monstera")
+        scrollTo("Cutting of Monstera")
+        compose.onNodeWithText("Cutting of Monstera").performClick()
+
+        scenario.recreate()
+
+        waitFor("Add 2 photos")
+        compose.onNodeWithText("New leaf").assertExists()
+        waitFor("Cutting of Monstera")
+        compose.onNodeWithText("Add 2 photos").assertIsEnabled().performClick()
+
+        waitFor("2 photos added to Cutting of Monstera.")
+        waitForHeading("1 photo waiting")
+        compose.onAllNodesWithText("New leaf").fetchSemanticsNodes().let { assertTrue(it.isEmpty()) }
+        assertEquals(2, all("photos").size)
+        assertTrue(all("photos").all { it.data["subjectId"].toString() == "\"${id(2)}\"" })
+        assertEquals("\"New leaf\"", all("timeline").single().data["text"].toString())
+
+        // The choice stays, as on the web, and the last photo is ticked again
+        compose.onNodeWithText("Add 1 photo").assertIsEnabled().performClick()
+        waitFor("All sorted")
+        compose.onNodeWithText("Done").performClick()
+        waitFor("Settings")
+        assertEquals(3, all("photos").size)
+    }
+
+    @Test
+    fun aChoiceHiddenByTheSearchDoesNotCount() {
+        put("plants", """{"id":"${id(1)}","nickname":"Fern"}""")
+        put("plants", """{"id":"${id(2)}","nickname":"Fig"}""")
+        openWith(gallery("a"))
+        waitFor("Fig")
+        compose.onNodeWithText("Fig").performClick()
+        compose.onNodeWithText("Add 1 photo").assertIsEnabled()
+        compose.onNodeWithText("Search your plants and propagations").performTextInput("fern")
+        compose.onNodeWithText("Add 1 photo").assertIsNotEnabled()
+        compose.onNodeWithText("Search your plants and propagations").performTextInput("zzz")
+        waitFor("Clear the search")
+    }
+
+    @Test
+    fun discardingAsksFirst() {
+        openWith(gallery("a"))
+        waitFor("Discard")
+        compose.onNodeWithText("Discard").performClick()
+        compose.onNodeWithText("Take the ticked photo off this list? The original is still in your gallery.").assertExists()
+        assertEquals(1, app.photos.state.value.waiting!!.size)
+        compose.onNodeWithText("Discard").performClick()
+        compose.waitUntil(10_000) { app.photos.state.value.waiting!!.isEmpty() }
+        waitFor("Choose from gallery")
+    }
+
+    private fun takePhoto(target: PhotoTarget?) = scenario.onActivity {
+        // FileProvider compares paths with "/", so on Windows it finds none of its folders
+        if (File.separatorChar == '\\') it.photoLaunchers.addressOf = { file -> Uri.parse("content://camera.test/${file.name}") }
+        it.photoLaunchers.takePhoto(target)
+    }
+
+    @Test
+    fun aPhotoComesBackFromTheCameraToAnActivityMadeAnew() {
+        put("plants", """{"id":"${id(1)}","nickname":"Fern"}""")
+        val target = PhotoTarget(MainSpaces.collection, SubjectType.Plant, id(1))
+        takePhoto(target)
+        lateinit var camera: org.robolectric.shadows.ShadowActivity.IntentForResult
+        scenario.onActivity { camera = shadowOf(it).nextStartedActivityForResult }
+        assertEquals(MediaStore.ACTION_IMAGE_CAPTURE, camera.intent.action)
+        val both = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        assertEquals(both, camera.intent.flags and both)
+        assertNotNull(camera.intent.clipData)
+
+        scenario.recreate()
+        File(app.filesDir, "photo-camera").listFiles()!!.single().writeBytes(TestPhotos.jpeg())
+        scenario.onActivity { it.activityResultRegistry.dispatchResult(camera.requestCode, Activity.RESULT_OK, null) }
+        waitUntil { app.photos.state.value.button?.added == 1 }
+
+        val photo = all("photos").single()
+        assertEquals("\"${id(1)}\"", photo.data["subjectId"].toString())
+        assertNotNull(runBlocking { app.media.photo(MainSpaces.collection, photo.key.id, PhotoSize.Full) })
+    }
+
+    @Test
+    fun aCameraClosedWithoutAPhotoLeavesNothing() {
+        takePhoto(null)
+        lateinit var camera: org.robolectric.shadows.ShadowActivity.IntentForResult
+        scenario.onActivity { camera = shadowOf(it).nextStartedActivityForResult }
+        scenario.onActivity { it.activityResultRegistry.dispatchResult(camera.requestCode, Activity.RESULT_CANCELED, null) }
+        waitUntil { File(app.filesDir, "photo-camera").list()!!.isEmpty() }
+        assertEquals(null, app.photos.state.value.page)
+    }
+
+    @Test
+    fun theButtonForOnePlantOffersBothWaysAndSaysHowItWent() {
+        put("plants", """{"id":"${id(1)}","nickname":"Fern"}""")
+        val target = PhotoTarget(MainSpaces.collection, SubjectType.Plant, id(1))
+        compose.waitUntil(10_000) { app.sync.state.value.active != null }
+        scenario.onActivity { it.setContent { StiklingTheme { AddPhoto(target) } } }
+        waitFor("Add a photo")
+        compose.onNodeWithText("Add a photo").performClick()
+        compose.onNodeWithText("Take a photo").assertExists()
+        compose.onNodeWithText("Choose from gallery").assertExists()
+
+        app.photos.add(listOf(gallery("a")), target)
+        waitFor("1 photo added.")
+        val line = compose.onNode(SemanticsMatcher("is read out") { it.config.getOrNull(SemanticsProperties.LiveRegion) != null })
+        line.assertExists()
+    }
+
+    @Test
+    fun aSharedPhotoIsKeptAndOpensTheAddPhotosPage() {
+        val share = Intent(app, ShareActivity::class.java).setAction(Intent.ACTION_SEND_MULTIPLE).setType("image/*")
+            .putParcelableArrayListExtra(Intent.EXTRA_STREAM, arrayListOf(gallery("a"), gallery("b")))
+        val controller = Robolectric.buildActivity(ShareActivity::class.java, share).setup()
+        waitUntil { controller.get().isFinishing }
+        val open = shadowOf(controller.get()).nextStartedActivity
+        assertEquals(MainActivity::class.java.name, open.component!!.className)
+        assertTrue(open.getBooleanExtra(ShareActivity.EXTRA_OPEN_PHOTOS, false))
+        assertEquals(2, app.photos.state.value.waiting!!.size)
+
+        controller.destroy()
+
+        scenario.onActivity {
+            val own = it.intent
+            InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(it, open)
+            // The scenario knows its activity by the intent, and without it waits in vain for it to close
+            it.intent = own
+        }
+        waitForHeading("2 photos waiting")
+    }
+}
