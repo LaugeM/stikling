@@ -6,6 +6,8 @@ import json
 import pathlib
 import re
 import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -22,6 +24,7 @@ def load(name, path):
 pages = load("prepare_pages", ".github/scripts/prepare-pages.py")
 merge = load("merge_keep_both", "tools/git/merge-keep-both.py")
 phone = load("phone", "tools/phone/phone.py")
+authors = load("check_commit_authors", ".github/scripts/check-commit-authors.py")
 
 # The guides llms.txt links to, which prepare-pages.py requires to be listed there
 GUIDE_IDS = re.findall(
@@ -559,6 +562,66 @@ class IndexNowKey(unittest.TestCase):
         keys = [entry for entry in wwwroot.iterdir() if re.fullmatch(r"[0-9a-f]{32}\.txt", entry.name)]
         self.assertEqual(1, len(keys))
         self.assertEqual(keys[0].name[: -len(".txt")], keys[0].read_text(encoding="utf-8"))
+
+
+class CommitAuthors(unittest.TestCase):
+    """A pull request from LaugeM may only name LaugeM and bots, or a stranger gets the credit on GitHub."""
+
+    ME = "46719124+LaugeM@users.noreply.github.com"
+    BOT = "49699333+dependabot[bot]@users.noreply.github.com"
+    STRANGER = "someone@users.noreply.github.com"
+
+    def test_lauge_and_bots_pass(self):
+        self.assertEqual([], authors.problems(self.ME, self.ME, "Add a thing"))
+        self.assertEqual([], authors.problems("LaugeM@users.noreply.github.com", self.ME, "Add a thing"))
+        self.assertEqual([], authors.problems(self.BOT, "noreply@github.com", "Bump a package"))
+
+    def test_someone_else_fails(self):
+        self.assertEqual(["author"], authors.problems(self.STRANGER, self.ME, "Add a thing"))
+        self.assertEqual(["committer"], authors.problems(self.ME, self.STRANGER, "Add a thing"))
+        self.assertEqual(["author"], authors.problems("agent@example.invalid", self.ME, "Add a thing"))
+        self.assertEqual(["author", "committer"], authors.problems("", "", "Add a thing"))
+
+    def test_github_only_commits(self):
+        self.assertEqual(["author"], authors.problems("noreply@github.com", "noreply@github.com", "Add a thing"))
+
+    def test_addresses_that_only_look_right(self):
+        for address in ("1+LaugeM@users.noreply.github.com", "dependabot[bot]@users.noreply.github.com.example.com",
+                        "x" + self.ME, "1+someone@users.noreply.github.com"):
+            self.assertEqual(["author"], authors.problems(address, self.ME, "Add a thing"), address)
+
+    def test_co_authors(self):
+        message = "Add a thing\n\nco-authored-by: Someone <{}>\n"
+        self.assertEqual([], authors.problems(self.ME, self.ME, message.format(self.ME)))
+        self.assertEqual(["co-author"], authors.problems(self.ME, self.ME, message.format(self.STRANGER)))
+        self.assertEqual(["co-author"], authors.problems(self.ME, self.ME, "Add a thing\n\nCo-Authored-By: Someone"))
+
+    def test_a_branch(self):
+        with tempfile.TemporaryDirectory() as folder:
+            def git(*args):
+                return subprocess.run(["git", "-C", folder, *args], check=True, capture_output=True, text=True).stdout.strip()
+
+            def commit(name, address):
+                git("-c", f"user.name={name}", "-c", f"user.email={address}", "commit", "--allow-empty", "-m", "Add a thing")
+                return git("rev-parse", "HEAD")
+
+            def check(base, head):
+                return subprocess.run([sys.executable, ROOT / ".github/scripts/check-commit-authors.py", base, head],
+                                      cwd=folder, capture_output=True, text=True)
+
+            git("init", "--quiet")
+            git("config", "commit.gpgsign", "false")
+            old = commit("A Stranger", self.STRANGER)  # already on main, so not this branch's problem
+            good = commit("LaugeM", self.ME)
+            bad = commit("A Stranger", self.STRANGER)
+            self.assertEqual(0, check(old, good).returncode)
+            result = check(old, bad)
+            self.assertEqual(1, result.returncode)
+            self.assertIn(bad[:8], result.stdout)
+            self.assertNotIn(good[:8], result.stdout)
+            self.assertNotIn("Stranger", result.stdout)
+            self.assertNotIn(self.STRANGER, result.stdout)
+            self.assertEqual(1, check(bad, bad).returncode)
 
 
 class PhoneSerial(unittest.TestCase):

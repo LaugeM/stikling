@@ -78,9 +78,17 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      # The whole history, for the check of who the commits are by
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
+
+      # Only for my own pull requests, so other people keep the credit for theirs. It is in this job because
+      # main can't be merged to without it. The checkout is the merge commit, and its parents are main and the branch.
+      - name: Check who the commits are by
+        if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'LaugeM'
+        run: python3 .github/scripts/check-commit-authors.py HEAD^1 HEAD^2
 
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
