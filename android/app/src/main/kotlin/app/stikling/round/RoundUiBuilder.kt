@@ -5,6 +5,8 @@ import app.stikling.R
 import app.stikling.core.care.CareKind
 import app.stikling.core.care.CareLog
 import app.stikling.core.care.WateringForm
+import app.stikling.core.care.WateringGuess
+import app.stikling.core.care.WateringMode
 import app.stikling.core.model.Plant
 import app.stikling.core.model.Propagation
 import app.stikling.core.today.GoingRound
@@ -97,7 +99,7 @@ internal class RoundUiBuilder(
         val form = card.form
         val name = card.name
         val dueLine = card.guess?.takeIf { plant != null && card.dueNow && day.wateredId == null }
-            ?.let { this.today.waterMeta(it) }
+            ?.let { dueLine(it, today) }
         val lines = listOfNotNull(
             plant?.let { NeedsAHand.line(it, language) }?.let { text(R.string.round_hand_line, it) },
             meta(card, day, logs, today)?.takeIf { it.isNotEmpty() }, dueLine,
@@ -120,6 +122,35 @@ internal class RoundUiBuilder(
             description = (listOfNotNull(name, names.botanicalUnderNickname(subject)) + lines + listOfNotNull(dormantLabel))
                 .joinToString(", "),
         )
+    }
+
+    /** Why the plant is due, as the web's `WateringText.Row`: its usual pace, or what the meter's trend says. */
+    internal fun dueLine(guess: WateringGuess, today: LocalDate): String {
+        val since = this.today.days(guess.daysSince ?: 0)
+        val usual = guess.usualDays ?: 1
+        val every = if (usual == 1) text(R.string.round_every_day) else text(R.string.round_every_days, usual)
+        val line = when {
+            guess.form == WateringForm.TopWatered && guess.mode == WateringMode.Meter -> meterLine(guess, today)
+            guess.form == WateringForm.TopWatered -> text(R.string.round_usual_top, every, since)
+            guess.form == WateringForm.Reservoir -> text(R.string.round_usual_reservoir, this.today.days(usual), since)
+            else -> text(R.string.round_usual_in_water, every, since)
+        }
+        return if (guess.seasonAdjusted && guess.daysShortening) line + SEPARATOR + text(R.string.round_longer) else line
+    }
+
+    private fun meterLine(guess: WateringGuess, today: LocalDate): String {
+        val days = today.daysUntil(guess.checkOn ?: today)
+        val reading = guess.latestReading ?: return when {
+            days <= 0 -> text(R.string.round_dry_now)
+            days == 1 -> text(R.string.round_dry_tomorrow)
+            else -> text(R.string.round_dry_in, days)
+        }
+        val ago = this.today.daysAgo(reading.daysAgo)
+        return when {
+            days <= 0 -> text(R.string.round_dry_now_reading, reading.value, ago)
+            days == 1 -> text(R.string.round_dry_tomorrow_reading, reading.value, ago)
+            else -> text(R.string.round_dry_in_reading, days, reading.value, ago)
+        }
     }
 
     // "watered 9 days ago · reads 4", or the newest reading when none is logged today

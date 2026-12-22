@@ -58,6 +58,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -287,7 +288,7 @@ private fun Card(state: RoundUi.Going, actions: RoundActions, moved: Boolean) {
             // One sentence for a screen reader, and where focus goes when an answer brings up the next card
             Column(
                 Modifier.fillMaxWidth().takesFocus(moved)
-                    .semantics(mergeDescendants = true) { contentDescription = card.description },
+                    .clearAndSetSemantics { contentDescription = card.description },
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(

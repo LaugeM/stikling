@@ -458,8 +458,8 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
     private fun waterRow(due: WateringDue, day: LocalDate): RowUi =
         plantRow(due.plant, day, meta = waterMeta(due.guess))
 
-    /** The line under a plant due for water, on Today and on the round's card. */
-    fun waterMeta(guess: WateringGuess): String =
+    /** The line under a plant due for water, as the web's `WateringText.RowShort`. */
+    private fun waterMeta(guess: WateringGuess): String =
         if (guess.form == WateringForm.TopWatered && guess.mode == WateringMode.Meter) {
             guess.latestReading?.let { text(R.string.today_row_reading, it.value) } ?: text(R.string.today_row_meter)
         } else {
@@ -649,7 +649,7 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
 
     private fun plantCount(count: Int) = plural(R.plurals.today_plants, count)
 
-    private fun days(count: Int) = plural(R.plurals.today_days, count)
+    fun days(count: Int) = plural(R.plurals.today_days, count)
 
     fun daysAgo(days: Int) = when {
         days <= 0 -> text(R.string.today_days_ago_today)
