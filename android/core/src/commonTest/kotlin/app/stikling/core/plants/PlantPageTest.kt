@@ -1,0 +1,163 @@
+package app.stikling.core.plants
+
+import app.stikling.core.care.CareKind
+import app.stikling.core.care.WateringForm
+import app.stikling.core.model.TimelineEvent
+import app.stikling.core.care.TimelineKind
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordSpace
+import app.stikling.core.storage.RecordStore
+import app.stikling.core.sync.CollectionRole
+import app.stikling.core.today.HarvestUnit
+import app.stikling.core.today.TodayStore
+import kotlin.test.*
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
+class PlantPageTest {
+    private val rows = mutableMapOf<String, MutableList<String>>()
+    private val me = id(900)
+    private fun id(n: Int) = "00000000-0000-4000-8000-${n.toString().padStart(12, '0')}"
+    private fun put(kind: String, n: Int, fields: String) {
+        rows.getOrPut(kind) { mutableListOf() } += """{"id":"${id(n)}",$fields}"""
+    }
+    private fun care(n: Int, day: String, fields: String) =
+        put("careLogs", n, """"plantId":"${id(1)}","occurredOn":"$day","createdAt":"${day}T0$n:00:00Z","createdBy":"$me",$fields""")
+    private fun entry(n: Int, at: String, fields: String) =
+        put("timeline", n, """"subjectType":"Plant","subjectId":"${id(1)}","occurredAt":"$at","createdAt":"$at","createdBy":"$me",$fields""")
+
+    private suspend fun page(role: CollectionRole = CollectionRole.Editor, person: String = me): PlantPage? {
+        val empty = TodayStore(JsonObject(emptyMap()))
+        val store = object : RecordStore by empty {
+            override suspend fun list(space: RecordSpace, kind: String) =
+                rows[kind].orEmpty().map { RawRecord.read(space, kind, it) }
+            override suspend fun findMany(space: RecordSpace, kind: String, ids: Collection<String>) =
+                list(space, kind).filter { it.key.id in ids }
+        }
+        return PlantReader(store, empty.space, TimeZone.UTC).page(id(1), "en", person, role, LocalDate(2026, 12, 17))
+    }
+
+    @Test
+    fun theDiaryGathersNotesPhotosCareAndHistoryByDate() = runTest {
+        put("plants", 1, """"nickname":"Fern"""")
+        put("photos", 30, """"subjectType":"Plant","subjectId":"${id(1)}","takenAt":"2026-12-10T09:00:00Z"""")
+        put("photos", 31, """"subjectType":"Plant","subjectId":"${id(1)}","takenAt":"2026-12-10T09:00:00Z","isReference":true""")
+        care(2, "2026-12-12", """"kind":"Watered"""")
+        care(3, "2026-12-10", """"kind":"MoistureReading","moisture":4""")
+        entry(10, "2026-12-12T08:00:00Z", """"kind":"Note","text":"New leaf","edits":[{"text":"Leaf","occurredAt":"2026-12-11T08:00:00Z"}]""")
+        entry(11, "2026-12-10T09:00:00Z", """"kind":"Photo","photoIds":["${id(30)}"]""")
+        entry(12, "2026-12-12T10:00:00Z", """"kind":"Change","text":"Moved to Hall","lines":[{"key":"MovedTo","args":[{"text":"Hall"}]}]""")
+        entry(13, "2026-12-09T10:00:00Z", """"kind":"Photo","photoIds":["${id(31)}"]""")
+        entry(14, "2026-12-08T10:00:00Z", """"kind":"Change","event":"Pest","pestCaseId":"${id(80)}","text":"Thrips found"""")
+
+        val page = page()!!
+        assertEquals(listOf("2026-12-12", "2026-12-10", "2026-12-08"), page.diary.map { it.day.toString() })
+        val (first, second, third) = page.diary
+        assertEquals(listOf(id(10), id(2)), first.entries.map { it.id })
+        assertEquals(listOf("Moved to Hall"), first.lines.map { it.saved })
+        val note = first.entries.first() as DiaryNote
+        assertEquals("Leaf", note.earlier.single().text)
+        assertTrue(note.canCorrect)
+        assertEquals(listOf(id(11), id(3)), second.entries.map { it.id })
+        assertEquals(id(30), (second.entries.first() as DiaryNote).photos.single().id)
+        val pest = third.entries.single() as DiaryNote
+        assertEquals(TimelineKind.Change to TimelineEvent.Pest, pest.kind to pest.event)
+        assertTrue(pest.canChange && !pest.canCorrect)
+        assertEquals(id(2), page.lastWatering?.id)
+        assertEquals(4, page.lastReading?.moisture)
+        assertEquals(0, page.unreadable)
+    }
+
+    @Test
+    fun anUnreadableEntryIsCountedAndTheRestIsShown() = runTest {
+        put("plants", 1, """"nickname":"Fern"""")
+        care(2, "2026-12-12", """"kind":"Sung to","notes":"From a newer version"""")
+        put("careLogs", 3, """"plantId":"${id(1)}","occurredOn":"someday","kind":"Watered"""")
+        put("careLogs", 4, """"plantId":"${id(1)}","occurredOn":"2026-12-11","kind":"Fertilised","products":[{"name":"Mix","amount":{"odd":1}}]""")
+        put("timeline", 10, """"subjectId":"${id(1)}","kind":"Note","text":"No date"""")
+        put("pots", 50, """"selfWatering":7""")
+        put("problems", 60, """"subjectId":"${id(1)}","startedOn":"then"""")
+        put("feeds", 70, """"name":"Broken","products":"none"""")
+
+        val page = page()!!
+        assertEquals(3, page.unreadable)
+        val only = page.diary.single().entries.single() as DiaryCare
+        assertNull(only.kind)
+        assertEquals("From a newer version", only.notes)
+        assertTrue(page.problems.isEmpty() && page.choices.feeds.isEmpty())
+    }
+
+    @Test
+    fun careThatIsAlsoInTheHistoryIsShownOnce() = runTest {
+        put("plants", 1, """"nickname":"Fern"""")
+        care(2, "2026-12-12", """"kind":"Repotted"""")
+        fun line(n: Int, at: String, kind: String) = entry(n, at, """"kind":"Change","text":"$kind","lines":[{"key":"Care","args":[{"enum":"CareKind.$kind"}]}]""")
+        line(10, "2026-12-12T02:00:01Z", "Repotted")
+        line(11, "2026-12-12T02:00:01Z", "Pruned")
+        line(12, "2026-12-12T03:00:00Z", "Repotted")
+
+        assertEquals(listOf(id(12), id(11)), page()!!.diary.single().lines.map { it.id })
+    }
+
+    @Test
+    fun aHelperChangesOnlyTheirOwnNotesAndCareAndAViewerNothing() = runTest {
+        put("plants", 1, """"nickname":"Fern"""")
+        care(2, "2026-12-12", """"kind":"Watered"""")
+        entry(10, "2026-12-12T08:00:00Z", """"kind":"Note","text":"Mine"""")
+        entry(11, "2026-12-12T07:00:00Z", """"kind":"Photo","text":"A photo"""")
+
+        suspend fun changeable(role: CollectionRole, person: String = me) =
+            page(role, person)!!.diary.single().entries.filter { it.canChange }.map { it.id }.toSet()
+        assertEquals(setOf(id(2), id(10)), changeable(CollectionRole.Helper))
+        assertEquals(emptySet(), changeable(CollectionRole.Helper, id(901)))
+        assertEquals(emptySet(), changeable(CollectionRole.Viewer))
+        assertEquals(setOf(id(2), id(10), id(11)), changeable(CollectionRole.Editor, id(901)))
+    }
+
+    @Test
+    fun thePageKnowsTheFamilyTheProblemsAndWhatCareCanBeGiven() = runTest {
+        put("plants", 1, """"nickname":"Fern","medium":"Leca","parentPlantId":"${id(4)}","fromPropagationId":"${id(41)}","attention":{"reason":"Drooping","since":"2026-12-01"}""")
+        put("plants", 4, """"nickname":"Mother"""")
+        put("plants", 5, """"nickname":"Child","parentPlantId":"${id(1)}"""")
+        put("propagations", 40, """"nickname":"Cutting","parentPlantId":"${id(1)}"""")
+        put("propagations", 41, """"nickname":"Origin","parentPlantId":"${id(4)}"""")
+        put("problems", 60, """"subjectId":"${id(1)}","startedOn":"2026-12-02","signs":["Drooping"]""")
+        put("problems", 61, """"subjectId":"${id(1)}","startedOn":"2026-11-02","closedOn":"2026-11-20"""")
+        put("pestCases", 80, """"pest":"Thrips","scope":"PickedPlants","plantIds":["${id(1)}"],"startedOn":"2026-12-01"""")
+        put("pestCases", 81, """"pest":"Scale","scope":"PickedPlants","plantIds":["${id(4)}"],"startedOn":"2026-12-01"""")
+        put("pestCases", 82, """"pest":"Aphids","scope":"Everywhere","status":"Resolved","startedOn":"2026-12-01"""")
+        put("pestTreatments", 90, """"caseId":"${id(82)}","occurredOn":"2026-12-10","daysBeforeEating":7""")
+        put("pestTreatments", 91, """"caseId":"${id(81)}","occurredOn":"2026-12-10","daysBeforeEating":70""")
+        put("pestTreatments", 92, """"caseId":"${id(80)}","occurredOn":"2026-12-10","daysBeforeEating":70,"skipped":true""")
+        put("products", 20, """"name":"Silica","defaultDose":0.5,"unit":"Millilitres"""")
+        put("feeds", 21, """"name":"Aroid feed","products":[{"productId":"${id(20)}","name":"Old name","amount":2}]""")
+        put("ownCareKinds", 22, """"name":"Misted"""")
+        care(2, "2026-12-12", """"kind":"Harvested","harvestAmount":3,"harvestUnit":"Pieces"""")
+
+        val page = page()!!
+        assertEquals(WateringForm.Reservoir, page.form)
+        assertEquals("Drooping", page.attention?.reason)
+        assertEquals(listOf("Mother", "Origin"), listOf(page.parent?.plant?.nickname, page.cameFrom?.propagation?.nickname))
+        assertEquals(listOf("Child"), page.youngPlants.map { it.plant.nickname })
+        assertEquals(listOf("Cutting"), page.propagations.map { it.propagation.nickname })
+        assertEquals(listOf(id(60)), page.problems.map { it.id })
+        assertEquals(listOf(id(80)), page.pests.map { it.id })
+        assertEquals("Silica", page.choices.feeds.single().doses.single()["name"]?.let { (it as JsonPrimitive).content })
+        assertEquals(CareDose("Silica", "0.5", "Millilitres", "1", "Litres"), CareDose.of(page.choices.products.single().doses.single()))
+        assertEquals("Misted", page.choices.ownKinds.single().name)
+        assertEquals(HarvestUnit.Pieces, page.lastHarvestUnit)
+        // The wait runs from the treatment until the day before it ends, also after the pests are gone
+        assertEquals(LocalDate(2026, 12, 17), page.choices.waitUntil(LocalDate(2026, 12, 16)))
+        assertNull(page.choices.waitUntil(LocalDate(2026, 12, 17)))
+        assertNull(page.choices.waitUntil(LocalDate(2026, 12, 9)))
+    }
+
+    @Test
+    fun aDeletedPlantHasNoPage() = runTest {
+        put("plants", 1, """"nickname":"Fern","deletedAt":"2026-12-01T10:00:00Z"""")
+        assertNull(page())
+    }
+}

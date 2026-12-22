@@ -8,6 +8,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -17,12 +18,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.stikling.CollectionView
 import app.stikling.FirstRunCard
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.model.PlantStatus
 import app.stikling.core.plants.*
+import app.stikling.propagations.PropagationRoute
+import app.stikling.rooms.RoomsScreen
 import app.stikling.today.SubjectNames
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -34,29 +38,38 @@ private val querySaver = Saver<PlantQuery, String>(
     save = { Json.encodeToString(it) }, restore = { Json.decodeFromString(it) },
 )
 
+private val pagesSaver = Saver<List<String>, String>(
+    save = { it.joinToString("\n") }, restore = { saved -> saved.lines().filter { it.isNotEmpty() } },
+)
+
 @Composable
 internal fun PlantsScreen(app: StiklingApplication, view: CollectionView) {
     var query by rememberSaveable(stateSaver = querySaver) { mutableStateOf(PlantQuery()) }
     var grid by rememberSaveable { mutableStateOf(false) }
     var expanded by rememberSaveable { mutableStateOf(false) }
-    var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    // The open pages, the last one shown: a plant, or the room or propagation its page led to
+    var pages by rememberSaveable(stateSaver = pagesSaver) { mutableStateOf(emptyList()) }
     val scroll = rememberLazyGridState()
     val language = stringResource(R.string.today_language)
     val names = remember(language) { SubjectNames(app.resources) }
-    val close = { selected = null }
-    BackHandler(enabled = selected != null, onBack = close)
+    // An open page keeps where it was read to and what was typed on it while another one is on top
+    val holder = rememberSaveableStateHolder()
+    val top = "${pages.size}|${pages.lastOrNull()}"
+    val back = {
+        holder.removeState(top)
+        pages = pages.dropLast(1)
+    }
+    BackHandler(enabled = pages.isNotEmpty(), onBack = back)
     var attempt by remember { mutableIntStateOf(0) }
 
     // A changed space or revision discards the old load, including its images, before drawing again.
     key(view, language, attempt) {
-        var reader by remember { mutableStateOf<PlantReader?>(null) }
         var plants by remember { mutableStateOf<PlantList?>(null) }
         var failed by remember { mutableStateOf(false) }
         LaunchedEffect(Unit) {
             try {
-                val source = PlantReader(app.records.open(), view.space, TimeZone.currentSystemDefault())
-                reader = source
-                plants = withContext(Dispatchers.Default) { source.load(language) }
+                val reader = PlantReader(app.records.open(), view.space, TimeZone.currentSystemDefault())
+                plants = withContext(Dispatchers.Default) { reader.load(language) }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -64,20 +77,11 @@ internal fun PlantsScreen(app: StiklingApplication, view: CollectionView) {
             }
         }
         val list = plants
-        val id = selected
         when {
+            // The list stays read behind an open page, so it is there on the way back
+            pages.isNotEmpty() -> Unit
             failed -> Retry(R.string.plants_failed) { attempt++ }
             list == null -> CircularProgressIndicator(Modifier.padding(32.dp))
-            id != null -> {
-                val row = list.rows.firstOrNull { it.plant.id == id }
-                if (row == null) {
-                    TextButton(onClick = close) { Text(stringResource(R.string.plants_back)) }
-                    Text(stringResource(R.string.plants_missing))
-                } else {
-                    PlantProfile(row, names, reader!!, app.media, view.space,
-                        { app.sync.fetchFullPhoto(view.space, it) }, close)
-                }
-            }
             else -> {
                 LaunchedEffect(list) {
                     if (query.room != null && list.rooms.none { it.id == query.room }) query = query.copy(room = null)
@@ -125,7 +129,7 @@ internal fun PlantsScreen(app: StiklingApplication, view: CollectionView) {
                         }
                         items(visible, key = { it.plant.id }) { row ->
                             Surface(
-                                onClick = { selected = row.plant.id },
+                                onClick = { pages = listOf("plant:${row.plant.id}") },
                                 shape = MaterialTheme.shapes.medium,
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                             ) {
@@ -149,6 +153,25 @@ internal fun PlantsScreen(app: StiklingApplication, view: CollectionView) {
                 }
             }
         }
+    }
+
+    val page = pages.lastOrNull() ?: return
+    holder.SaveableStateProvider(top) { OpenPage(app, view, page, back) { pages = pages + it } }
+}
+
+@Composable
+private fun OpenPage(app: StiklingApplication, view: CollectionView, page: String, back: () -> Unit, open: (String) -> Unit) {
+    val id = page.substringAfter(':')
+    when (page.substringBefore(':')) {
+        "plant" -> {
+            val sync by app.sync.state.collectAsStateWithLifecycle()
+            // For a moment after a change of collection the two can differ
+            val active = sync.active?.takeIf { it.space == view.space }
+            if (active == null) CircularProgressIndicator(Modifier.padding(32.dp))
+            else PlantPageRoute(app, id, active, view.revision, PlantLinks(back, { open("plant:$it") }, { open("room:$it") }, { open("propagation:$it") }))
+        }
+        "room" -> RoomsScreen(view, back, start = id)
+        else -> PropagationRoute(view, start = id, onBack = back) { Text(stringResource(R.string.prop_det_not_found), Modifier.padding(16.dp)) }
     }
 }
 
@@ -215,13 +238,11 @@ private fun Filters(
 }
 
 @Composable
-internal fun Identity(row: PlantRow, names: SubjectNames, modifier: Modifier, profile: Boolean = false) {
+private fun Identity(row: PlantRow, names: SubjectNames, modifier: Modifier) {
     val name = names.plant(row.plant)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(name.text, if (profile) Modifier.semantics { heading() } else Modifier,
-            style = if (profile) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.titleMedium,
-            fontStyle = if (name.italic) FontStyle.Italic else null,
-            maxLines = if (profile) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis)
+        Text(name.text, style = MaterialTheme.typography.titleMedium,
+            fontStyle = if (name.italic) FontStyle.Italic else null, maxLines = 2, overflow = TextOverflow.Ellipsis)
         names.botanicalUnderNickname(row.plant)?.let { Meta(it, italic = true) }
         val location = listOfNotNull(row.number?.let { stringResource(R.string.plants_number, it.removePrefix("#")) },
             row.location).joinToString(" · ")
@@ -247,8 +268,8 @@ private fun statusLabel(status: PlantStatus?) = when (status) {
 }
 
 @Composable
-internal fun Meta(text: String, italic: Boolean = false) {
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+internal fun Meta(text: String, modifier: Modifier = Modifier, italic: Boolean = false) {
+    Text(text, modifier, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
         fontStyle = if (italic) FontStyle.Italic else null)
 }
 

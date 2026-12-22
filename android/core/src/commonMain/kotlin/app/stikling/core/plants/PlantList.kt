@@ -87,8 +87,8 @@ class PlantList internal constructor(val rows: List<PlantRow>, language: String)
     }
 }
 
-/** Read the four lists once. The longer timeline and care logs wait until a profile opens. */
-class PlantReader(private val store: RecordStore, private val space: RecordSpace, private val zone: TimeZone) {
+/** Read the four lists once. The longer timeline and care logs wait until a plant page opens. */
+class PlantReader(internal val store: RecordStore, internal val space: RecordSpace, internal val zone: TimeZone) {
     init { require(space.owner == RecordOwner.Collection) }
 
     internal suspend fun <T : Any> live(kind: RecordKind, read: (String, JsonObject) -> T?): List<T> =
@@ -137,8 +137,6 @@ class PlantReader(private val store: RecordStore, private val space: RecordSpace
         }
         return PlantList(rows.sortedWith(compareBy({ !it.favourite }, { it.plant.sortName(language) })), language)
     }
-
-    suspend fun history(id: String): PlantHistory = readHistory(id, zone)
 }
 
 internal fun JsonObject.text(name: String) = this[name].string?.trim()?.ifEmpty { null }

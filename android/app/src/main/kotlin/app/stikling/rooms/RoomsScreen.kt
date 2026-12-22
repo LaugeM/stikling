@@ -74,7 +74,11 @@ private sealed interface PageState {
 
 /** The rooms and spots of the collection, read-only, under More. */
 @Composable
-internal fun RoomsScreen(collection: CollectionView, onBack: () -> Unit, modifier: Modifier = Modifier) {
+internal fun RoomsScreen(
+    collection: CollectionView, onBack: () -> Unit, modifier: Modifier = Modifier,
+    /** The room or spot to open on, and to go back from. */
+    start: String? = null,
+) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     RoomsScreen(
         collection,
@@ -82,6 +86,7 @@ internal fun RoomsScreen(collection: CollectionView, onBack: () -> Unit, modifie
         language = stringResource(R.string.today_language),
         onBack = onBack,
         modifier = modifier,
+        start = start,
     )
 }
 
@@ -92,11 +97,12 @@ internal fun RoomsScreen(
     language: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    start: String? = null,
 ) {
     val resources = LocalResources.current
     val names = remember(resources) { SubjectNames(resources) }
     // The open pages, the last one shown. Empty is the list of rooms.
-    var stack by remember { mutableStateOf(emptyList<String>()) }
+    var stack by remember { mutableStateOf(listOfNotNull(start)) }
     var retry by remember { mutableIntStateOf(0) }
     val open = stack.lastOrNull()
 
@@ -125,9 +131,8 @@ internal fun RoomsScreen(
         }
     }
 
-    BackHandler {
-        if (stack.isNotEmpty()) stack = stack.dropLast(1) else onBack()
-    }
+    val back = { if (stack.size > (if (start == null) 0 else 1)) stack = stack.dropLast(1) else onBack() }
+    BackHandler(onBack = back)
 
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
@@ -137,7 +142,7 @@ internal fun RoomsScreen(
             if (open == null) {
                 list(listState, onOpen = { stack = stack + it }, onRetry = { retry++ })
             } else {
-                page(open, pageState, names, onBack = { stack = stack.dropLast(1) }, onOpen = { stack = stack + it }, onRetry = { retry++ })
+                page(open, pageState, names, onBack = back, onOpen = { stack = stack + it }, onRetry = { retry++ })
             }
         }
     }

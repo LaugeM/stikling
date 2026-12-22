@@ -1,0 +1,285 @@
+package app.stikling.core.plants
+
+import app.stikling.core.care.*
+import app.stikling.core.model.*
+import app.stikling.core.propagations.Batch
+import app.stikling.core.propagations.PropagationLoader
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.sync.*
+import app.stikling.core.today.*
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+import kotlinx.datetime.*
+import kotlinx.serialization.json.*
+
+/** What the plant page shows, read fresh from the records on the phone. */
+class PlantPage internal constructor(
+    val row: PlantRow,
+    val attention: Attention?,
+    val form: WateringForm,
+    /** Newest day first. */
+    val diary: List<DiaryDay>,
+    /** Entries that could not be read. The rest of the diary is still shown. */
+    val unreadable: Int,
+    val problems: List<Problem>,
+    val pests: List<PestCase>,
+    val propagations: List<Batch>,
+    val youngPlants: List<PlantRow>,
+    val parent: PlantRow?,
+    val cameFrom: Batch?,
+    val pottedWith: PlantRow?,
+    val choices: CareChoices,
+) {
+    private val care = diary.asSequence().flatMap { it.entries }.filterIsInstance<DiaryCare>()
+    val lastWatering = care.firstOrNull { it.isWatering }
+    val lastReading = care.firstOrNull { it.kind == CareKind.MoistureReading && it.moisture != null }
+    val lastHarvestUnit = care.firstOrNull { it.harvestUnit != null }?.harvestUnit ?: HarvestUnit.Grams
+}
+
+/** Everything the care form can offer. */
+class CareChoices internal constructor(
+    val feeds: List<CareChoice>,
+    val products: List<CareChoice>,
+    val ownKinds: List<OwnCareKind>,
+    private val eatingWaits: List<ClosedRange<LocalDate>>,
+) {
+    /** The day a harvest on [day] has to wait until, as typed from the label of what the plant was treated with. */
+    fun waitUntil(day: LocalDate): LocalDate? =
+        eatingWaits.filter { it.start <= day && day < it.endInclusive }.maxOfOrNull { it.endInclusive }
+}
+
+/** A feed with its products, or one product at its usual dose. */
+data class CareChoice(val id: String, val name: String, val doses: List<JsonObject>)
+
+data class CareDose(val name: String, val amount: String?, val unit: String, val per: String, val perUnit: String) {
+    companion object {
+        fun of(dose: JsonObject) = CareDose(
+            dose["name"].string.orEmpty().trim(), dose.decimal("amount"), dose["unit"].string ?: "Millilitres",
+            dose.decimal("per") ?: "1", dose["perUnit"].string ?: "Litres",
+        )
+    }
+}
+
+/** One date in the diary. [lines] are what the app wrote itself. */
+data class DiaryDay(val day: LocalDate, val entries: List<DiaryEntry>, val lines: List<DiaryLine>)
+
+sealed interface DiaryEntry {
+    val id: String
+    val at: Instant
+    /** The person may correct or delete it. */
+    val canChange: Boolean
+}
+
+data class DiaryVersion(val day: LocalDate?, val text: String?)
+
+/** A note, a photo, or another entry with something of its own, such as a measurement. */
+data class DiaryNote(
+    override val id: String,
+    override val at: Instant,
+    val kind: TimelineKind?,
+    val event: TimelineEvent?,
+    val text: String?,
+    val lines: List<JsonObject>,
+    val photos: List<PlantPicture>,
+    /** The names in the text that point at other records. */
+    val names: List<String>,
+    val earlier: List<DiaryVersion>,
+    val comesBackOn: LocalDate?,
+    override val canChange: Boolean,
+) : DiaryEntry {
+    val isMeasured get() = kind == TimelineKind.Change && event == TimelineEvent.Measured
+    /** Other entries copy something stored elsewhere, so they can only be deleted. */
+    val canCorrect get() = canChange && (kind == TimelineKind.Note || kind == TimelineKind.Photo || isMeasured)
+}
+
+data class DiaryCare(
+    override val id: String,
+    override val at: Instant,
+    val day: LocalDate,
+    /** Null for a kind from a newer version. */
+    val kind: CareKind?,
+    val ownKindId: String?,
+    val ownName: String?,
+    val moisture: Int?,
+    val reservoirLevel: Int?,
+    val feed: String?,
+    val doses: List<CareDose>,
+    val waterLitres: String?,
+    val ec: String?,
+    val ph: String?,
+    val harvestAmount: String?,
+    val harvestUnit: HarvestUnit?,
+    val notes: String?,
+    override val canChange: Boolean,
+) : DiaryEntry {
+    val isReservoirReading get() = ownKindId == PlantCareEntry.RESERVOIR_ID
+    val isWatering get() = ownKindId == null && (kind == CareKind.Watered || kind == CareKind.ToppedUp)
+}
+
+/** [saved] is the English text. [lines] are the same as templates for other languages. */
+data class DiaryLine(val id: String, val at: Instant, val event: TimelineEvent?, val saved: String?, val lines: List<JsonObject>)
+
+/** Null when the plant is no longer in the collection. [person] and [role] decide which entries can be changed. */
+suspend fun PlantReader.page(id: String, language: String, person: String?, role: CollectionRole, today: LocalDate): PlantPage? {
+    val rows = load(language).rows
+    val row = rows.firstOrNull { it.plant.id == id } ?: return null
+    val stored = store.list(space, RecordKinds.plants.name).filterNot { it.data.hasValue("deletedAt") }
+    val fields = stored.first { it.key.id == id }.data
+    fun link(name: String) = guid(fields.text(name))
+    fun plant(name: String) = link(name)?.let { key -> rows.firstOrNull { it.plant.id == key } }
+    val reader = RecordReader(zone)
+    val places = Places(typed(RecordKinds.places) { reader.decode<Place>(it, keepMerges = true) })
+    val pots = typed(RecordKinds.pots) { reader.decode<Pot>(it) }.associateBy { it.id }
+    val plant = row.plant.copy(
+        medium = row.medium ?: GrowingMedium.Other,
+        waterInOuterPot = (fields["waterInOuterPot"] as? JsonPrimitive)?.booleanOrNull == true,
+        innerPotId = link("innerPotId"), outerPotId = link("outerPotId"),
+    )
+    val cases = typed(RecordKinds.pestCases) { reader.decode<PestCase>(it) }.filter { PestService.covers(it, plant, places) }
+    val batches = PropagationLoader(store, space, zone).load(today, language).all
+    val children = stored.filter { guid(it.data.text("parentPlantId")) == id }.map { it.key.id }.toSet()
+    val (diary, unreadable) = diary(row, person, role)
+    return PlantPage(
+        row = row,
+        attention = (fields["attention"] as? JsonObject)?.let { Attention(it.text("reason"), it.day("since") ?: MIN_DAY) },
+        form = WateringForms.of(plant, pots),
+        diary = diary,
+        unreadable = unreadable,
+        problems = typed(RecordKinds.problems) { reader.decode<Problem>(it) }
+            .filter { it.subjectId == id && it.closedOn == null }.sortedBy { it.startedOn },
+        pests = cases.filter { it.isOpen }.sortedBy { it.startedOn },
+        propagations = batches.filter { it.parentId == id },
+        youngPlants = rows.filter { it.plant.id in children },
+        parent = plant("parentPlantId"),
+        cameFrom = link("fromPropagationId")?.let { key -> batches.firstOrNull { it.id == key } },
+        pottedWith = plant("pottedWithPlantId"),
+        choices = careChoices(reader, language, cases.map { it.id }.toSet()),
+    )
+}
+
+/** A record this version can't read is left out, so it doesn't take the rest of the page with it. */
+private suspend fun <T : Any> PlantReader.typed(kind: RecordKind, read: (JsonObject) -> T?): List<T> =
+    store.list(space, kind.name).mapNotNull {
+        readable { read(it.data) }
+    }
+
+private suspend fun PlantReader.careChoices(reader: RecordReader, language: String, cases: Set<String>): CareChoices {
+    val products = store.list(space, RecordKinds.products.name)
+    return CareChoices(
+        feeds = typed(RecordKinds.feeds) { reader.decode<Feed>(it) }.mapNotNull { feed ->
+            CareChoice(feed.id, feed.name?.trim()?.ifEmpty { null } ?: return@mapNotNull null, FeedWithWatering.doses(feed, products))
+        }.sortedBy { it.name.sortName(language) },
+        products = products.filterNot { it.data.hasValue("deletedAt") }.mapNotNull { row ->
+            val name = row.data.text("name") ?: return@mapNotNull null
+            CareChoice(row.key.id, name, listOf(careDose(JsonObject(mapOf(
+                "productId" to JsonPrimitive(row.key.id), "name" to JsonPrimitive(name),
+                "amount" to (row.data["defaultDose"] ?: JsonNull), "unit" to (row.data["unit"] ?: JsonPrimitive("Millilitres")),
+                "per" to (row.data["per"] ?: JsonPrimitive(1)), "perUnit" to (row.data["perUnit"] ?: JsonPrimitive("Litres")),
+            )))))
+        }.sortedBy { it.name.sortName(language) },
+        ownKinds = typed(RecordKinds.ownCareKinds) { reader.decode<OwnCareKind>(it) }
+            .filter { it.id != PlantCareEntry.RESERVOIR_ID && it.name.isNotBlank() }.sortedBy { it.name.sortName(language) },
+        eatingWaits = typed(RecordKinds.pestTreatments) { reader.decode<PestTreatment>(it) }.mapNotNull {
+            val days = it.daysBeforeEating ?: 0
+            if (it.caseId !in cases || days <= 0 || it.skipped || it.kind != PestTreatmentKind.Treated) null
+            else it.occurredOn..it.occurredOn.plusDays(days)
+        },
+    )
+}
+
+private suspend fun PlantReader.diary(row: PlantRow, person: String?, role: CollectionRole): Pair<List<DiaryDay>, Int> {
+    val id = row.plant.id
+    val pictures = row.pictures.associateBy { it.id }
+    val days = mutableMapOf<LocalDate, MutableList<Any>>()
+    var unreadable = 0
+    fun add(day: LocalDate, entry: Any) { days.getOrPut(day) { mutableListOf() } += entry }
+    fun allowed(record: RawRecord) = HelperSync.maySend(record.key.kind, record.json, person.orEmpty(), role)
+
+    val careWritten = mutableListOf<Pair<Instant, String?>>()
+    for (record in store.list(space, RecordKinds.careLogs.name)) {
+        val data = record.data
+        if (data.hasValue("deletedAt") || guid(data.text("plantId")) != id) continue
+        val care = readable { readCare(record, allowed(record), zone) }
+        if (care == null) {
+            unreadable++
+            continue
+        }
+        timestamp(data.text("createdAt"), zone)?.let { careWritten += it to (care.ownName ?: care.kind?.name) }
+        add(care.day, care)
+    }
+    for (record in store.list(space, RecordKinds.timeline.name)) {
+        val data = record.data
+        if (data.hasValue("deletedAt") || data.plantId() != id) continue
+        val at = timestamp(data.text("occurredAt"), zone)
+        if (at == null) {
+            unreadable++
+            continue
+        }
+        val entry = readEntry(record.key.id, data, at, pictures, allowed(record), zone) ?: continue
+        if (entry is DiaryLine && entry.repeats(careWritten, timestamp(data.text("createdAt"), zone))) continue
+        add(at.toLocalDateTime(zone).date, entry)
+    }
+    return days.entries.sortedByDescending { it.key }.map { (day, all) ->
+        DiaryDay(day, all.filterIsInstance<DiaryEntry>().sortedByDescending { it.at },
+            all.filterIsInstance<DiaryLine>().sortedByDescending { it.at })
+    } to unreadable
+}
+
+private inline fun <T> readable(read: () -> T?): T? = try { read() } catch (_: IllegalArgumentException) { null }
+
+private fun readCare(record: RawRecord, canChange: Boolean, zone: TimeZone): DiaryCare? {
+    val data = record.data
+    val day = data.day("occurredOn") ?: return null
+    val created = timestamp(data.text("createdAt"), zone)
+    // Care only has a day. What was logged on the day itself is placed at that time.
+    val at = created?.takeIf { it.toLocalDateTime(zone).date == day } ?: day.atTime(12, 0).toInstant(zone)
+    fun whole(name: String, range: IntRange) = (data[name] as? JsonPrimitive)?.intOrNull?.takeIf { it in range }
+    fun number(name: String) = (data[name] as? JsonPrimitive)?.contentOrNull
+    val kind = data.text("kind") ?: "Watered"
+    return DiaryCare(
+        id = record.key.id, at = at, day = day,
+        kind = CareKind.entries.firstOrNull { it.name.equals(kind, true) },
+        ownKindId = guid(data.text("ownKindId")), ownName = data.text("ownKindName"),
+        moisture = whole("moisture", 0..10), reservoirLevel = whole("reservoirLevel", 0..100), feed = data.text("feedName"),
+        doses = (data["products"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>().map(CareDose::of).filter { it.name.isNotEmpty() },
+        waterLitres = number("waterLitres"), ec = number("ec"), ph = number("ph"), harvestAmount = number("harvestAmount"),
+        harvestUnit = HarvestUnit.entries.firstOrNull { it.name.equals(data.text("harvestUnit"), true) },
+        notes = data.text("notes"), canChange = canChange,
+    )
+}
+
+/** A [DiaryNote] or a [DiaryLine], or null when nothing is left to show. */
+private fun readEntry(
+    id: String, data: JsonObject, at: Instant, pictures: Map<String, PlantPicture>, canChange: Boolean, zone: TimeZone,
+): Any? {
+    val kindName = data.text("kind") ?: "Created"
+    val kind = TimelineKind.entries.firstOrNull { it.name.equals(kindName, true) }
+    val event = TimelineEvent.entries.firstOrNull { it.name.equals(data.text("event"), true) }
+    val text = data.text("text")
+    val lines = (data["lines"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
+    val ids = (data["photoIds"] as? JsonArray).orEmpty().mapNotNull { guid(it.string) }
+    val names = (data["mentions"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.text("name") }
+    val writtenByApp = (kind == TimelineKind.Change || kind == TimelineKind.Created || kind == TimelineKind.Propagated) &&
+        event != TimelineEvent.Measured && ids.isEmpty() && names.isEmpty() && !data.hasValue("relatedId") && !data.hasValue("pestCaseId")
+    if (writtenByApp) return DiaryLine(id, at, event, text, lines)
+
+    val photos = ids.distinct().mapNotNull(pictures::get)
+    // Its photos are gone or are references, which have their own place
+    if (ids.isNotEmpty() && photos.isEmpty() && text == null && lines.isEmpty()) return null
+    return DiaryNote(
+        id, at, kind, event, text, lines, photos, names,
+        earlier = (data["edits"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>().map {
+            DiaryVersion(timestamp(it.text("occurredAt"), zone)?.toLocalDateTime(zone)?.date, it.text("text"))
+        },
+        comesBackOn = data.day("comesBackOn").takeUnless { data.hasValue("cameBackDoneOn") },
+        canChange = canChange,
+    )
+}
+
+/** Repotting and pruning also write a line in the history. The care entry already says it, with more. */
+private fun DiaryLine.repeats(care: List<Pair<Instant, String?>>, created: Instant?): Boolean {
+    val line = lines.singleOrNull()?.takeIf { it.text("key") == "Care" } ?: return false
+    val first = (line["args"] as? JsonArray)?.firstOrNull() as? JsonObject ?: return false
+    val name = first.text("text") ?: first.text("enum")?.substringAfter('.')
+    return created != null && care.any { (at, what) -> what == name && (at - created).absoluteValue <= 5.seconds }
+}

@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose)
+    alias(libs.plugins.serialization)
 }
 
 // Signing comes from the environment only, so nothing about the key is in the repository. Without
