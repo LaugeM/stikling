@@ -105,7 +105,8 @@ internal class OnePlantSession(
     private var data = TodayData()
 
     // The plants shown in this visit. They are only kept for the visit, never as a record.
-    private val seen = earlier?.seen.orEmpty().toMutableSet()
+    @Volatile
+    private var seen = earlier?.seen.orEmpty()
 
     // Read every time, as the phone can change zone while the page is open
     private val zone get() = zones()
@@ -123,7 +124,7 @@ internal class OnePlantSession(
     @Synchronized
     fun visit(): OnePlantVisit? = with(snapshot) {
         if (phase == OnePlantPhase.Loading || phase == OnePlantPhase.Failed) earlier
-        else OnePlantVisit(plant?.id, seen.toSet(), lookedOver, watered, today())
+        else OnePlantVisit(plant?.id, seen, lookedOver, watered, today())
     }
 
     suspend fun load() {
@@ -266,7 +267,7 @@ internal class OnePlantSession(
     /** Runs [block] alone: a tap while it runs is ignored, and a failure shows as the status. */
     private suspend fun alone(note: Boolean = false, block: suspend () -> Unit) {
         if (snapshot.busy) return
-        update { it.copy(busy = true, failure = null, noteProblem = null) }
+        update { it.copy(busy = true, failure = null, noteProblem = null, noted = it.noted && !note) }
         try {
             withContext(Dispatchers.Default) { block() }
         } catch (e: CancellationException) {

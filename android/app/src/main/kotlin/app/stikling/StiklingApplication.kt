@@ -40,7 +40,7 @@ open class StiklingApplication : Application() {
     internal val photos by lazy {
         app.stikling.photos.Photos(
             reminderScope, app.stikling.photos.PhotoInbox(this), records::open, { media },
-            active = { sync.state.value.active }, saved = { sync.localWrite(it) },
+            active = { sync.state.value.active }, saved = { sync.localWrite(it) }, signInRead = { sync.cachedActive() },
         )
     }
     internal val backupDays by lazy { BackupDays(this) }

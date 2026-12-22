@@ -366,4 +366,23 @@ class PhotosTest {
         assertEquals(listOf(second), photos.state.value.waiting!!.map { it.id })
         assertEquals(listOf(second), File(context.filesDir, "photo-inbox/waiting").list()!!.toList())
     }
+
+    @Test
+    fun aPhotoFromTheCameraWaitsForTheSignInOfAnAppThatJustStarted() = runBlocking {
+        plant()
+        active = null
+        val read = CompletableDeferred<Unit>()
+        val photos = Photos(
+            CoroutineScope(SupervisorJob() + Dispatchers.Default), PhotoInbox(context, clock), { records }, { images },
+            { active }, { synchronized(saves) { saves += it } }, clock, { TimeZone.UTC }, signInRead = { read.await() },
+        )
+        val job = photos.taken(photos.newCameraFile().apply { writeBytes(TestPhotos.jpeg()) }, target)
+        while (inbox.list().isEmpty()) kotlinx.coroutines.delay(10)
+        active = ActiveRecords()
+        read.complete(Unit)
+        job.join()
+
+        assertNull(photos.state.value.button!!.failure)
+        assertEquals(id(1), all("photos").single().text("subjectId"))
+    }
 }
