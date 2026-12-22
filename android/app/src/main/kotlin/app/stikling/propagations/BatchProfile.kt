@@ -23,6 +23,7 @@ import app.stikling.core.care.TimelineKind
 import app.stikling.core.model.PropagationStage
 import app.stikling.core.model.PropagationType
 import app.stikling.core.propagations.*
+import app.stikling.plants.ControlShape
 
 /** What the person may do on a profile, and the line about what was just done. */
 internal class ProfileActions(
@@ -91,11 +92,11 @@ private fun Dock(batch: Batch, actions: ProfileActions) {
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).semantics { contentDescription = name },
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
-        OutlinedButton(onClick = { actions.open(SheetKind.Note) }, modifier = Modifier.heightIn(min = 48.dp)) {
+        OutlinedButton({ actions.open(SheetKind.Note) }, Modifier.heightIn(min = 48.dp), shape = ControlShape) {
             Text(stringResource(R.string.prop_tl_kind_note))
         }
         if (!active) return@FlowRow
-        OutlinedButton(onClick = { actions.open(SheetKind.Care) }, modifier = Modifier.heightIn(min = 48.dp)) {
+        OutlinedButton({ actions.open(SheetKind.Care) }, Modifier.heightIn(min = 48.dp), shape = ControlShape) {
             Text(stringResource(R.string.prop_care))
         }
         val stage = batch.stage
@@ -109,6 +110,7 @@ private fun Dock(batch: Batch, actions: ProfileActions) {
             })
             val spoken = stringResource(R.string.act_stage_button, PropagationText(LocalResources.current).stage(stage, seed))
             Button(
+                shape = ControlShape,
                 onClick = { actions.open(SheetKind.Stage) },
                 modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = spoken },
             ) { Text(next) }

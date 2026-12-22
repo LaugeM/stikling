@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -22,6 +23,7 @@ import app.stikling.core.model.PropagationCareKind
 import app.stikling.core.model.PropagationStage
 import app.stikling.core.model.PropagationType
 import app.stikling.core.propagations.*
+import app.stikling.plants.ControlShape
 import java.time.ZoneOffset
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toJavaLocalDate
@@ -41,6 +43,7 @@ internal fun PropagationSheets(model: PropagationActionsViewModel, view: Collect
             sheetState = rememberModalBottomSheetState(
                 skipPartiallyExpanded = true, confirmValueChange = { !(busy && it == SheetValue.Hidden) },
             ),
+            containerColor = MaterialTheme.colorScheme.surface,
         ) {
             Column(
                 Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
@@ -76,7 +79,7 @@ internal fun PropagationSheets(model: PropagationActionsViewModel, view: Collect
 
 @Composable
 internal fun Title(text: String) {
-    Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
+    Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
 }
 
 @Composable
@@ -130,6 +133,7 @@ private fun NoteSheet(model: PropagationActionsViewModel, open: SheetState, text
             Text(stringResource(R.string.cancel))
         }
         Button(
+            shape = ControlShape,
             onClick = model::addNote, enabled = !model.busy && input.text.isNotBlank() && open.session != null,
             modifier = Modifier.heightIn(min = 48.dp),
         ) { Text(stringResource(R.string.act_note_add)) }
@@ -169,6 +173,7 @@ private fun StageSheet(
         data.firstLeafOn, R.string.act_saw_leaf)
     data.rootedOn?.let { Fact(stringResource(R.string.act_rooted_on), text.date(it)) }
     Button(
+        shape = ControlShape,
         onClick = model::startPotUp, enabled = !model.busy,
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
     ) {
@@ -207,6 +212,7 @@ private fun DateRow(
                 DateField(stringResource(R.string.act_date), draft, from, today, text) { input.draft = it }
                 Actions {
                     Button(
+                        shape = ControlShape,
                         onClick = { model.saveDate(field) }, enabled = !model.busy && draft in from..today,
                         modifier = Modifier.heightIn(min = 48.dp),
                     ) { Text(stringResource(R.string.act_save)) }
@@ -228,7 +234,7 @@ private fun DateRow(
                 TextButton(
                     onClick = ::begin, enabled = !model.busy,
                     modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "$name: $value" },
-                ) { Text(value) }
+                ) { Text(value, Modifier.clearAndSetSemantics {}) }
             }
             else -> FlowRow(itemVerticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -278,6 +284,7 @@ private fun CareSheet(
                     text.date(day))
             }
             Button(
+                shape = ControlShape,
                 onClick = { model.logCare(kind) }, enabled = !model.busy,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             ) { Text(label) }
@@ -354,9 +361,10 @@ internal fun DateField(
     Column {
         Text(label, style = MaterialTheme.typography.labelLarge)
         OutlinedButton(
+            shape = ControlShape,
             onClick = { picking = true },
             modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "$label: $shown" },
-        ) { Text(shown) }
+        ) { Text(shown, Modifier.clearAndSetSemantics {}) }
     }
     if (!picking) return
     // A batch with no start day takes any day in this century

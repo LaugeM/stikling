@@ -11,8 +11,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -21,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import app.stikling.R
 import app.stikling.core.model.GrowingMedium
 import app.stikling.core.propagations.*
+import app.stikling.plants.ControlShape
 import app.stikling.core.rooms.Room
 
 /** Pot up, as the web's sheet asks it. What is picked stays in [input] until the sheet closes. */
@@ -96,6 +99,7 @@ internal fun PotUpSheet(
 
     val word = stringResource(if (inMedium) R.string.act_plant_now else R.string.act_pot_up)
     Button(
+        shape = ControlShape,
         onClick = model::potUp,
         enabled = !model.busy && count != null && !(mode == PotMode.Into && input.intoPlantId == null),
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -137,10 +141,15 @@ private fun Dropdown(label: String, value: String, items: @Composable ColumnScop
         Text(label, style = MaterialTheme.typography.labelLarge)
         Box {
             OutlinedButton(
+                shape = ControlShape,
                 onClick = { open = true },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     .semantics { contentDescription = "$label: $value" },
-            ) { Text(value) }
+            ) {
+                // The button already says it
+                Text(value, Modifier.weight(1f).clearAndSetSemantics {})
+                Icon(painterResource(R.drawable.ic_chevron_down), contentDescription = null, Modifier.size(20.dp))
+            }
             DropdownMenu(open, { open = false }) { items { open = false } }
         }
     }
