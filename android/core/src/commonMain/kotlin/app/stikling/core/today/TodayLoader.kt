@@ -5,9 +5,16 @@ import app.stikling.core.model.*
 import app.stikling.core.storage.*
 import app.stikling.core.sync.RecordKind
 import app.stikling.core.sync.RecordKinds
+import app.stikling.core.sync.guid
 import app.stikling.core.sync.latestSettings
+import app.stikling.core.sync.string
 import kotlinx.datetime.*
 
+/**
+ * Reads what Today, the rounds and the daily notification show. A record this version can't decode,
+ * e.g. one a newer version wrote, is left out and counted. What a saved value is worked out from is
+ * read strictly, with [checkWatering] and [checkWait].
+ */
 class TodayLoader(private val store: RecordStore, private val person: RecordSpace) {
     init {
         require(person.owner == RecordOwner.Person)
@@ -16,8 +23,8 @@ class TodayLoader(private val store: RecordStore, private val person: RecordSpac
     suspend fun load(space: RecordSpace, today: LocalDate, zone: TimeZone, days: Int = 1): TodayData {
         require(space.owner == RecordOwner.Collection)
         val kinds = RecordKinds
-        val reader = RecordReader(zone)
-        val settings = settings(store, person, zone)
+        val reader = Reading(store, zone)
+        val settings = reader.settings(person)
         val timeline = reader.read<TimelineEntry>(space, kinds.timeline)
         val latest = timeline.sortedWith(newestFirst).distinctBy { it.subjectId }.associateBy { it.subjectId }
         val before = today.atStartOfDayIn(zone)
@@ -75,6 +82,8 @@ class TodayLoader(private val store: RecordStore, private val person: RecordSpac
                 ?: SitterSheet(),
             // Promises are only read when the line is on, so a collection without any pays nothing for it
             promises = if (settings.promisesOnToday == true) reader.read(space, kinds.promises) else emptyList(),
+            // Last, so every read above is counted
+            unreadable = reader.unreadable,
         )
     }
 
@@ -91,24 +100,69 @@ class TodayLoader(private val store: RecordStore, private val person: RecordSpac
 
     /** The live care logs, read as [load] reads them, for a screen that wrote some since. */
     suspend fun careLogs(space: RecordSpace, zone: TimeZone): List<CareLog> =
-        RecordReader(zone).read(space, RecordKinds.careLogs)
+        Reading(store, zone).read(space, RecordKinds.careLogs)
 
     /** The live history entries, read as [load] reads them, for a screen that wrote some since. */
     suspend fun timeline(space: RecordSpace, zone: TimeZone): List<TimelineEntry> =
-        RecordReader(zone).read(space, RecordKinds.timeline)
+        Reading(store, zone).read(space, RecordKinds.timeline)
+
+    /**
+     * Throws when the care log of a watering, or the feed with it, would be worked out from a record
+     * that can't be read. Call it right before the write, under the pull lock.
+     */
+    suspend fun checkWatering(space: RecordSpace, plant: Plant, zone: TimeZone) {
+        val reader = RecordReader(zone)
+        reader.mustRead<Pot>(space, RecordKinds.pots) { it.key.id == plant.innerPotId || it.key.id == plant.outerPotId }
+        val feed = plant.wateringFeedId ?: return
+        reader.mustRead<Feed>(space, RecordKinds.feeds) { it.key.id == feed }
+        reader.mustRead<CareLog>(space, RecordKinds.careLogs) { guid(it.data["plantId"].string) == plant.id }
+    }
+
+    /** The same for the wait after Looked over, which is worked out from the plant's history. */
+    suspend fun checkWait(space: RecordSpace, plant: Plant, zone: TimeZone) {
+        val reader = RecordReader(zone)
+        reader.mustRead<Pot>(space, RecordKinds.pots) { it.key.id == plant.innerPotId || it.key.id == plant.outerPotId }
+        reader.mustRead<CareLog>(space, RecordKinds.careLogs) { guid(it.data["plantId"].string) == plant.id }
+        reader.mustRead<TimelineEntry>(space, RecordKinds.timeline) { guid(it.data["subjectId"].string) == plant.id }
+        reader.mustRead<AwayStretch>(space, RecordKinds.awayStretches)
+        reader.mustRead<Place>(space, RecordKinds.places, keepMerges = true)
+        reader.mustRead<GrowLight>(space, RecordKinds.growLights)
+    }
 
     companion object {
-        /** The person's settings, or the defaults when none are saved or they are deleted. */
+        /** The person's settings, or the defaults when none are saved, they are deleted or can't be read. */
         suspend fun settings(store: RecordStore, person: RecordSpace, zone: TimeZone): UserSettings =
-            store.latestSettings(person, zone)
-                ?.let { RecordReader(zone).decode<UserSettings>(it.data) } ?: UserSettings()
+            Reading(store, zone).settings(person)
     }
 
-    private suspend inline fun <reified T> RecordReader.read(
-        space: RecordSpace, kind: RecordKind, keepMerges: Boolean = false,
-    ): List<T> = store.list(space, kind.name).mapNotNull { raw ->
-        decode<T>(raw.data, keepMerges)
+    private suspend inline fun <reified T> RecordReader.mustRead(
+        space: RecordSpace, kind: RecordKind, keepMerges: Boolean = false, needed: (RawRecord) -> Boolean = { true },
+    ) {
+        for (raw in store.list(space, kind.name)) {
+            if (needed(raw)) {
+                val _ = decode<T>(raw.data, keepMerges)
+            }
+        }
     }
+}
+
+/** One read for showing. It counts what it leaves out, and only a decoding error leaves a record out. */
+private class Reading(val store: RecordStore, val zone: TimeZone) {
+    val records = RecordReader(zone)
+    var unreadable = 0
+
+    inline fun <reified T> decode(raw: RawRecord, keepMerges: Boolean = false): T? = try {
+        records.decode<T>(raw.data, keepMerges)
+    } catch (_: IllegalArgumentException) {
+        unreadable++
+        null
+    }
+
+    suspend inline fun <reified T> read(space: RecordSpace, kind: RecordKind, keepMerges: Boolean = false): List<T> =
+        store.list(space, kind.name).mapNotNull { decode<T>(it, keepMerges) }
+
+    suspend fun settings(person: RecordSpace): UserSettings =
+        store.latestSettings(person, zone)?.let { decode<UserSettings>(it) } ?: UserSettings()
 }
 
 private val TimelineEntry.isVisit get() = event == TimelineEvent.LookedOver || event == TimelineEvent.Measured

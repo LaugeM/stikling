@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.stikling.MainActivity
+import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
 import app.stikling.core.care.CareKind
@@ -72,7 +73,7 @@ class PlantPageScreenTest {
         val photos = PagePhotos(app.media, MainSpaces.collection) { false }
         ui.activityRule.scenario.onActivity {
             it.setContent {
-                StiklingTheme { PlantPageScreen(state, role != CollectionRole.Viewer, "en", photos, actions, PlantLinks({ asked += "back" }, {}, {}, {})) }
+                StiklingTheme { PlantPageScreen(state, role != CollectionRole.Viewer, "en", photos, actions, PlantLinks({ asked += "back" }, R.string.plants_back, {}, {}, {})) }
             }
         }
     }

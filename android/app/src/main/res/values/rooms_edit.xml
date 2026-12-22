@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rooms_add_room">Add a room</string>
+    <string name="rooms_new_room">New room</string>
+    <string name="rooms_add_spot">Add a spot</string>
+    <string name="rooms_new_spot_in">New spot in %1$s</string>
+    <string name="rooms_already_there">%1$s is already there.</string>
+    <string name="rooms_add_spot_hint">A place in the room, like a windowsill</string>
+    <string name="rooms_more_about">More about %1$s</string>
+    <string name="rooms_rename">Rename</string>
+    <string name="rooms_rename_hint">Give it another name</string>
+    <string name="rooms_new_name">New name for %1$s</string>
+    <string name="rooms_merge_ask">There is already a place called %1$s. Merge them? Everything in %2$s will then stand in %1$s.</string>
+    <string name="rooms_merge">Merge</string>
+    <string name="rooms_remove_room">Remove the room</string>
+    <string name="rooms_remove_spot">Remove the spot</string>
+    <string name="rooms_remove_hint">Only while nothing stands in it</string>
+    <string name="rooms_remove_ask">Remove %1$s?</string>
+    <string name="rooms_remove">Remove</string>
+    <string name="rooms_save">Save</string>
+    <string name="rooms_cancel">Cancel</string>
+    <string name="rooms_edit">Edit</string>
+
+    <string name="rooms_needs_name_room">Give the room a name.</string>
+    <string name="rooms_needs_name_spot">Give the spot a name.</string>
+    <string name="rooms_name_slash">A room\'s name can\'t have a / in it, since that\'s what goes between a room and a spot.</string>
+    <string name="rooms_not_empty">%1$s still has something in it.</string>
+    <string name="rooms_gone_refusal">That room isn\'t there any more.</string>
+    <string name="rooms_rename_error">Couldn\'t rename: %1$s</string>
+    <string name="rooms_remove_error">Couldn\'t remove it: %1$s</string>
+    <string name="rooms_save_error">Couldn\'t save that: %1$s</string>
+    <string name="rooms_try_later">Something went wrong. Try again.</string>
+    <string name="rooms_unreadable">Some rooms can\'t be read.</string>
+
+    <string name="rooms_about_room">About the room</string>
+    <string name="rooms_about_spot">About the spot</string>
+    <string name="rooms_about_nothing">Note, light, windows, outdoors</string>
+    <string name="rooms_open">Open</string>
+    <string name="rooms_closed">Closed</string>
+    <string name="rooms_note">Note</string>
+    <string name="rooms_note_for">Note about %1$s</string>
+    <string name="rooms_add_note">Add a note</string>
+    <string name="rooms_note_hint">What the place is like: which window, a draught in winter, how warm it gets.</string>
+    <string name="rooms_part_light">Light</string>
+    <string name="rooms_windows">Windows</string>
+    <string name="rooms_windows_hint">Which way they face. Tick all that apply.</string>
+    <string name="rooms_windows_from_room">%1$s. The room\'s windows.</string>
+    <string name="rooms_window_north">North</string>
+    <string name="rooms_window_east">East</string>
+    <string name="rooms_window_south">South</string>
+    <string name="rooms_window_west">West</string>
+    <string name="rooms_window_roof">Roof</string>
+    <string name="rooms_list_and">%1$s and %2$s</string>
+    <plurals name="rooms_windows_list">
+        <item quantity="one">%1$s window</item>
+        <item quantity="other">%1$s windows</item>
+    </plurals>
+    <bool name="rooms_windows_capital">true</bool>
+
+    <string name="rooms_light_check">Light check</string>
+    <string name="rooms_light_summary">Light check: looks like %1$s.</string>
+    <string name="rooms_light_rough">A rough guess from your answers.</string>
+    <string name="rooms_light_from_room">From the room.</string>
+    <string name="rooms_light_change">Change</string>
+    <string name="rooms_light_none">Answer three questions for a rough guess of the light here.</string>
+    <string name="rooms_light_answer">Do the light check</string>
+    <string name="rooms_light_intro">Three questions about %1$s. The answer is a rough guess, and nothing is changed on any plant.</string>
+    <string name="rooms_light_sun">How much direct sun does it get?</string>
+    <string name="rooms_light_distance">How far is it from the window?</string>
+    <string name="rooms_light_shade">Is anything in the way of the light?</string>
+    <string name="rooms_light_clear">Clear the answers</string>
+    <string name="rooms_sun_none">None</string>
+    <string name="rooms_sun_under_two">Under 2 hours</string>
+    <string name="rooms_sun_two_to_four">2 to 4 hours</string>
+    <string name="rooms_sun_over_four">Over 4 hours</string>
+    <string name="rooms_distance_at_window">At the window</string>
+    <string name="rooms_distance_under_one">Under 1 m</string>
+    <string name="rooms_distance_one_to_two">1 to 2 m</string>
+    <string name="rooms_distance_over_two">Over 2 m</string>
+    <string name="rooms_shade_nothing">Nothing</string>
+    <string name="rooms_shade_some">Some</string>
+    <string name="rooms_shade_lots">A lot</string>
+    <string name="rooms_shade_some_example">A sheer curtain or a tree outside</string>
+    <string name="rooms_shade_lots_example">A building close by or a balcony above</string>
+    <string name="rooms_level_low">low light</string>
+    <string name="rooms_level_medium">medium light</string>
+    <string name="rooms_level_bright_indirect">bright indirect light</string>
+    <string name="rooms_level_direct_sun">direct sun</string>
+
+    <string name="rooms_outdoors">Outdoors</string>
+    <string name="rooms_outdoors_because_room">%1$s is outdoors because the room is</string>
+    <string name="rooms_frost_free">Frost free</string>
+
+    <string name="rooms_order">Order for going round</string>
+    <string name="rooms_order_hint">The order to look them over in</string>
+    <string name="rooms_order_intro">The order you walk through %1$s when you go round it. Use the arrows.</string>
+    <string name="rooms_order_up">Move %1$s up</string>
+    <string name="rooms_order_down">Move %1$s down</string>
+    <string name="rooms_order_usual">Use the usual order</string>
+    <string name="rooms_order_saved">The order is saved.</string>
+    <string name="rooms_order_usual_done">Back to the usual order.</string>
+    <string name="rooms_nothing">Nothing stands here yet.</string>
+    <string name="rooms_order_empty">Nothing stands in this room yet.</string>
+    <string name="rooms_order_propagation">Propagation</string>
+    <string name="rooms_order_propagation_in">Propagation · %1$s</string>
+</resources>

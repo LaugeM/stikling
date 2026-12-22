@@ -35,6 +35,8 @@ internal fun LocalPhoto(
     shape: Shape = MaterialTheme.shapes.medium,
     /** Gets the full size of a large photo that only has its thumbnail here. */
     fetchFull: suspend (String) -> Boolean = { false },
+    /** In a list the name is right beside the photo, so a screen reader only hears what the photo adds. */
+    inRow: Boolean = false,
 ) {
     key(space, picture?.id, large) {
         val image by produceState<ImageBitmap?>(null) {
@@ -57,11 +59,18 @@ internal fun LocalPhoto(
             contentAlignment = Alignment.Center) {
             val photo = image
             if (photo != null) {
-                Image(photo, picture?.description ?: stringResource(R.string.plants_photo, name),
+                val named = if (inRow) null else stringResource(R.string.plants_photo, name)
+                Image(photo, picture?.description ?: named,
                     Modifier.matchParentSize(), contentScale = if (crop) ContentScale.Crop else ContentScale.Fit)
             } else {
                 Icon(painterResource(R.drawable.ic_plants),
-                    stringResource(if (picture == null) R.string.plants_no_photo else R.string.plants_missing_photo),
+                    if (picture != null) {
+                        stringResource(R.string.plants_missing_photo)
+                    } else if (inRow) {
+                        null
+                    } else {
+                        stringResource(R.string.plants_no_photo)
+                    },
                     Modifier.size(36.dp), tint = MaterialTheme.colorScheme.primary)
             }
         }

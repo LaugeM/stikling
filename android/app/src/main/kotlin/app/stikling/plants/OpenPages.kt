@@ -1,0 +1,56 @@
+package app.stikling.plants
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.stikling.CollectionView
+import app.stikling.Loading
+import app.stikling.R
+import app.stikling.StiklingApplication
+import app.stikling.propagations.PropagationRoute
+import app.stikling.rooms.RoomsScreen
+
+/** The pages opened from a list or a search, the last one shown. Each is a kind and an id, like "plant:id". */
+@Composable
+internal fun OpenPages(
+    app: StiklingApplication, view: CollectionView, pages: List<String>,
+    /** Names what the first page goes back to. The ones on top of it only say back. */
+    backLabel: Int,
+    show: (List<String>) -> Unit,
+) {
+    // A page keeps where it was read to and what was typed on it while another one is on top
+    val holder = rememberSaveableStateHolder()
+    val page = pages.lastOrNull() ?: return
+    val top = "${pages.size}|$page"
+    val back = {
+        holder.removeState(top)
+        show(pages.dropLast(1))
+    }
+    BackHandler(onBack = back)
+    val label = if (pages.size == 1) backLabel else R.string.back
+    val open = { next: String -> show(pages + next) }
+    val id = page.substringAfter(':')
+    holder.SaveableStateProvider(top) {
+        when (page.substringBefore(':')) {
+            "plant" -> {
+                val sync by app.sync.state.collectAsStateWithLifecycle()
+                // For a moment after a change of collection the two can differ
+                val active = sync.active?.takeIf { it.space == view.space }
+                if (active == null) Loading(Modifier.padding(32.dp))
+                else PlantPageRoute(app, id, active, view.revision,
+                    PlantLinks(back, label, { open("plant:$it") }, { open("room:$it") }, { open("propagation:$it") }))
+            }
+            "room" -> RoomsScreen(view, back, initialPlaceId = id, backLabel = label)
+            else -> PropagationRoute(view, start = id, onBack = back, backLabel = label) {
+                Text(stringResource(R.string.prop_det_not_found), Modifier.padding(16.dp))
+            }
+        }
+    }
+}

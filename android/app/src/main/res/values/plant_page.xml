@@ -10,6 +10,8 @@
     <string name="plant_page_photo_next">Next photo</string>
     <string name="plant_page_photo_previous">Previous photo</string>
     <string name="plant_page_place">%1$s. Open the room</string>
+    <string name="plant_page_lives_with">Lives with %1$s. Not in your collection.</string>
+    <string name="plant_page_not_mine">Not in your collection.</string>
     <string name="plant_page_left">%1$s. The diary is still here.</string>
     <string name="plant_page_watered">Watered %1$s</string>
     <string name="plant_page_refilled">Refilled %1$s</string>

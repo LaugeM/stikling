@@ -30,7 +30,10 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import kotlinx.serialization.json.putJsonArray
 
-class SyncHttpException(val status: Int) : Exception("The API answered $status.")
+class SyncHttpException(val status: Int) : Exception("The API answered $status.") {
+    /** A lost sign-in, or a version of the app the API no longer takes. No other call gets past it. */
+    val endsRun: Boolean get() = status == 401 || status == 426
+}
 
 /**
  * The caller owns the client and supplies a fresh access token for each request. [pause] and
@@ -41,6 +44,8 @@ class HttpSyncServer(
     baseUrl: String,
     private val pause: suspend (milliseconds: Long) -> Unit = { delay(it) },
     private val jitter: () -> Long = { Random.nextLong(0, 1000) },
+    /** The app's version code, so the API can turn away a version that is too old to sync. */
+    private val versionCode: Int? = null,
     /** Receives the rejected token and whether this request has already been retried. */
     private val unauthorized: (suspend (String, Boolean) -> String?)? = null,
     private val accessToken: suspend () -> String?,
@@ -50,6 +55,11 @@ class HttpSyncServer(
     /** This run lost the connection, even if the engine continued with another collection. */
     @Volatile
     var unreachable = false
+        private set
+
+    /** The API answered that this version of the app is too old to sync. */
+    @Volatile
+    var tooOld = false
         private set
 
     override suspend fun getMe(): Me {
@@ -241,12 +251,13 @@ class HttpSyncServer(
             method = verb
             expectSuccess = false
             bearerAuth(token)
+            versionCode?.let { headers.append("X-Stikling-Android", it.toString()) }
             if (first) headers.append(HttpHeaders.IfNoneMatch, "*")
             if (body != null) {
                 type?.let { contentType(it) }
                 setBody(body)
             }
-        }
+        }.also { if (it.status == HttpStatusCode.UpgradeRequired) tooOld = true }
 
     private suspend fun HttpResponse.successText(): String {
         if (!status.isSuccess()) throw SyncHttpException(status.value)

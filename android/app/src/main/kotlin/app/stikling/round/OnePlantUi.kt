@@ -85,7 +85,7 @@ internal class OnePlantUiBuilder(private val resources: Resources) {
                     busy = snapshot.busy,
                     status = snapshot.failure?.let { resources.getString(R.string.round_save_failed, it) },
                     description = listOfNotNull(
-                        name.text, snapshot.place,
+                        name.text, names.botanicalUnderNickname(plant), snapshot.place,
                         flag?.let { "${resources.getString(R.string.today_needs_attention)} $it".trim() },
                     ).joinToString(", "),
                 )

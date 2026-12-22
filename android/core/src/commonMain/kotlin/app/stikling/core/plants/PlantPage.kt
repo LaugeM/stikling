@@ -122,7 +122,7 @@ data class DiaryLine(val id: String, val at: Instant, val event: TimelineEvent?,
 /** Null when the plant is no longer in the collection. [person] and [role] decide which entries can be changed. */
 suspend fun PlantReader.page(id: String, language: String, person: String?, role: CollectionRole, today: LocalDate): PlantPage? {
     val rows = load(language).rows
-    val row = rows.firstOrNull { it.plant.id == id } ?: return null
+    val row = rows.firstOrNull { it.plant.id == id } ?: loadOne(id) ?: return null
     val stored = store.list(space, RecordKinds.plants.name).filterNot { it.data.hasValue("deletedAt") }
     val fields = stored.first { it.key.id == id }.data
     fun link(name: String) = guid(fields.text(name))

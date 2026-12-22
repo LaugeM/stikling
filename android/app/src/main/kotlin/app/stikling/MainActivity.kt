@@ -7,9 +7,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,10 +23,14 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -44,6 +51,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.PathEffect
@@ -55,6 +63,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -71,6 +80,7 @@ import app.stikling.round.OnePlantViewModel
 import app.stikling.round.RoundRequest
 import app.stikling.round.RoundScreen
 import app.stikling.round.RoundViewModel
+import app.stikling.search.SearchScreen
 import app.stikling.today.TodayScreen
 import app.stikling.today.TodayUi
 import app.stikling.today.TodayViewModel
@@ -187,7 +197,7 @@ class MainActivity : ComponentActivity() {
                     ) {
                         if (!sync.settingsReady) {
                             if (sync.failed) Text(stringResource(sync.failureMessage))
-                            else CircularProgressIndicator()
+                            else Loading()
                         } else if (notifications != null) key(active) {
                             val state = notifications.state.collectAsStateWithLifecycle().value
                             if (state != null) NotificationSettings(
@@ -274,21 +284,28 @@ internal fun StiklingApp(
     notificationSettings: @Composable () -> Unit = {},
 ) {
     var current by rememberSaveable { mutableStateOf(Tab.Today) }
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
     var roomsOpen by rememberSaveable { mutableStateOf(false) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    var help by rememberSaveable { mutableStateOf<MoreHelp?>(null) }
     var backupOpen by rememberSaveable { mutableStateOf(false) }
     val signIn = rememberSignIn(account)
     val signedOut = account.state.collectAsStateWithLifecycle().value as? AccountState.SignedOut
-    LaunchedEffect(openToday) {
-        if (openToday > 0) {
-            roomsOpen = false
-            backupOpen = false
-            settingsOpen = false
-            current = Tab.Today
-        }
+    fun selectTab(tab: Tab) {
+        searchOpen = false
+        help = null
+        roomsOpen = false
+        backupOpen = false
+        settingsOpen = false
+        current = tab
     }
-    BackHandler(enabled = current != Tab.Today) {
+    LaunchedEffect(openToday) {
+        if (openToday > 0) selectTab(Tab.Today)
+    }
+    BackHandler(enabled = searchOpen || current != Tab.Today) {
         when {
+            searchOpen -> searchOpen = false
+            help != null -> help = null
             backupOpen -> backupOpen = false
             roomsOpen -> roomsOpen = false
             settingsOpen -> settingsOpen = false
@@ -301,7 +318,7 @@ internal fun StiklingApp(
                 Row(
                     Modifier.fillMaxWidth()
                         .windowInsetsPadding(WindowInsets.statusBars)
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -315,16 +332,25 @@ internal fun StiklingApp(
                         fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
+                    Spacer(Modifier.weight(1f))
+                    val colors = MaterialTheme.colorScheme
+                    IconButton(
+                        onClick = { searchOpen = !searchOpen },
+                        modifier = Modifier.size(48.dp)
+                            .clip(CircleShape)
+                            .background(if (searchOpen) colors.primaryContainer else colors.surface),
+                    ) {
+                        Icon(
+                            painterResource(R.drawable.ic_search),
+                            contentDescription = stringResource(if (searchOpen) R.string.search_close else R.string.search_open),
+                            tint = if (searchOpen) colors.onPrimaryContainer else colors.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         },
         bottomBar = {
-            BottomNavigation(current) {
-                roomsOpen = false
-                backupOpen = false
-                settingsOpen = false
-                current = it
-            }
+            BottomNavigation(current, ::selectTab)
         },
     ) { insets ->
         Column(
@@ -332,15 +358,17 @@ internal fun StiklingApp(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             HorizontalDivider()
-            key(current) {
+            key(current, searchOpen) {
                 when {
+                    searchOpen -> if (sync.active == null) CollectionUnavailable(sync)
+                    else SearchScreen(collection, onClose = { searchOpen = false })
                     current == Tab.Today -> {
                         val start = onStartRound.takeIf { sync.active?.canRound == true }
                         val one = onOnePlant.takeIf { sync.active?.canLog == true }
                         if (sync.signedIn) {
                             PullToRefreshBox(isRefreshing = sync.running, onRefresh = refresh) {
                                 if (sync.active == null) CollectionUnavailable(sync)
-                                else TodayScreen(todayState, start, onOnePlant = one)
+                                else TodayScreen(todayState, start, onOnePlant = one, tooOld = sync.tooOld)
                             }
                         } else TodayScreen(todayState, start, onOnePlant = one, onBackup = {
                             current = Tab.More
@@ -353,6 +381,8 @@ internal fun StiklingApp(
                     current == Tab.Propagate -> PropagationRoute(collection) { EmptyPage(current) }
                     current != Tab.More -> EmptyPage(current)
                     roomsOpen -> key(sync.active?.space) { RoomsScreen(collection, onBack = { roomsOpen = false }) }
+                    help == MoreHelp.Migration -> MigrationGuide { help = null }
+                    help == MoreHelp.Report -> ReportProblemPage { help = null }
                     backupOpen -> backup { backupOpen = false }
                     settingsOpen -> AppearanceSettings(
                         systemColours,
@@ -366,6 +396,7 @@ internal fun StiklingApp(
                         account, signIn, sync, refresh,
                         onOpenRooms = { roomsOpen = true },
                         onOpenSettings = { settingsOpen = true },
+                        onHelp = { help = it },
                     )
                 }
             }
@@ -379,10 +410,14 @@ internal fun CollectionUnavailable(sync: SyncStatus) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        when {
-            sync.failed -> Text(stringResource(sync.failureMessage))
-            sync.running || !sync.localLoaded || sync.lastSuccess == null -> CircularProgressIndicator()
-            else -> Text(stringResource(R.string.sync_no_collection))
+        Announced {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                when {
+                    sync.failed -> Text(stringResource(sync.failureMessage))
+                    sync.running || !sync.localLoaded || sync.lastSuccess == null -> Loading()
+                    else -> Text(stringResource(R.string.sync_no_collection))
+                }
+            }
         }
     }
 }
@@ -399,12 +434,18 @@ private fun BottomNavigation(current: Tab, select: (Tab) -> Unit) {
                     selected = selected,
                     onClick = { select(tab) },
                     icon = { Icon(painterResource(tab.icon), contentDescription = null) },
+                    // A tab is narrow, so a long word shrinks to fit instead of being broken in two.
                     label = {
-                        Text(
+                        BasicText(
                             stringResource(tab.label),
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                            style = MaterialTheme.typography.labelMedium,
-                            textAlign = TextAlign.Center,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                color = LocalContentColor.current,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                textAlign = TextAlign.Center,
+                            ),
+                            maxLines = 1,
+                            softWrap = false,
+                            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 12.sp, stepSize = 0.5.sp),
                         )
                     },
                     colors = NavigationBarItemDefaults.colors(

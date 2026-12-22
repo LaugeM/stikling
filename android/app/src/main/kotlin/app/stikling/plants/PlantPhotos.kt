@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import app.stikling.R
+import app.stikling.largeText
 import app.stikling.core.media.MediaStore
 import app.stikling.core.plants.PlantPicture
 import app.stikling.core.storage.RecordSpace

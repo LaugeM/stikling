@@ -4,7 +4,6 @@ import app.stikling.core.care.*
 import app.stikling.core.model.*
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.*
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.*
 import kotlin.test.*
 import kotlin.time.Duration.Companion.days
@@ -374,9 +373,22 @@ class TodayRulesTest {
     }
 
     @Test
-    fun ordinaryEnumsRejectUnknownValues() = runTest {
-        val store = TodayStore(Json.parseToJsonElement("""{"plants":[{"id":"${id(1)}","status":"Future"}]}""").jsonObject)
-        assertFailsWith<SerializationException> { TodayLoader(store, store.person).load(store.space, today, zone) }
+    fun aRecordWithAnUnknownEnumValueIsLeftOutAndCounted() = runTest {
+        val store = TodayStore(Json.parseToJsonElement("""{
+              "settings":{"id":"$SETTINGS_ID","wateringReminder":true,"notifyOn":"Future"},
+              "plants":[{"id":"${id(1)}","nickname":"Fern"},{"id":"${id(2)}","status":"Future"},
+                        {"id":"${id(3)}","status":"Future","deletedAt":"$now"}],
+              "careLogs":[{"id":"${id(4)}","plantId":"${id(1)}","occurredOn":"$today","kind":"Watered"},
+                          {"id":"${id(5)}","plantId":"${id(1)}","occurredOn":"$today","kind":"Future"}]
+            }""").jsonObject)
+
+        val data = TodayLoader(store, store.person).load(store.space, today, zone)
+
+        assertEquals(listOf(id(1)), data.plants.map { it.id })
+        assertEquals(listOf(id(4)), data.careLogs.map { it.id })
+        assertEquals(UserSettings(), data.settings)
+        // The deleted one is never decoded, so it is not counted
+        assertEquals(3, data.unreadable)
     }
 
     @Test

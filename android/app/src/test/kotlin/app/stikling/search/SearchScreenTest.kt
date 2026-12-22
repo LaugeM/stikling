@@ -1,0 +1,284 @@
+package app.stikling.search
+
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.unit.dp
+import app.stikling.CollectionView
+import app.stikling.MainActivity
+import app.stikling.StiklingApplication
+import app.stikling.StiklingTheme
+import app.stikling.core.storage.MainSpaces
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordOwner
+import app.stikling.core.storage.RecordSpace
+import app.stikling.core.storage.RecordStore
+import app.stikling.storage.contract.MemoryRecordStore
+import app.stikling.today.TodayRecords.id
+import app.stikling.today.TodayRecords.record
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "en-rGB-w412dp-h907dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class SearchScreenTest {
+    @get:Rule val ui = createAndroidComposeRule<MainActivity>()
+    private val app get() = ui.activity.application as StiklingApplication
+    private val heading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
+
+    @After
+    fun closeStore() = runBlocking { app.records.close() }
+
+    private fun await(text: String, substring: Boolean = false) {
+        ui.waitUntil("Shows $text", 10_000) {
+            ui.onAllNodesWithText(text, substring = substring).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    private fun awaitDescription(text: String) {
+        ui.waitUntil("Shows $text", 10_000) {
+            ui.onAllNodesWithContentDescription(text).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    private fun seedCollection(space: RecordSpace = MainSpaces.collection) = runBlocking {
+        app.records.open().saveLocal(listOf(
+            record("places", """{"id":"${id(1)}","name":"Aroid room","createdAt":"2026-10-01T12:00:00Z"}""", space),
+            record("places", """{"id":"${id(2)}","name":"Aroid shelf","roomId":"${id(1)}","createdAt":"2026-10-02T12:00:00Z"}""", space),
+            record("plants", """{"id":"${id(10)}","nickname":"Monstera Thai","genus":"Monstera","species":"deliciosa","placeId":"${id(1)}","notes":"Bought at market","tags":["Rare"]}""", space),
+            record("plants", """{"id":"${id(11)}","nickname":"Dead monstera","status":"Died"}""", space),
+            record("plants", """{"id":"${id(12)}","nickname":"Grandma's fern","livesElsewhere":true,"livesWith":"Grandma"}""", space),
+            record("plants", """{"id":"${id(13)}","nickname":"Blåbær"}""", space),
+            record("propagations", """{"id":"${id(20)}","nickname":"Pothos new","medium":"Leca","startedOn":"2026-10-01"}""", space),
+            record("propagations", """{"id":"${id(21)}","nickname":"Pothos cutting","stage":"Done","startedOn":"2026-09-01"}""", space),
+            record("timeline", """{"id":"${id(30)}","subjectType":"Plant","subjectId":"${id(10)}","kind":"Note","occurredAt":"2026-10-10T12:00:00Z","text":"Saw mealybugs on the stem"}""", space),
+            record("careLogs", """{"id":"${id(31)}","plantId":"${id(10)}","kind":"Watered","occurredOn":"2026-10-12","notes":"Root rot check clear"}""", space),
+            record("propagationCareLogs", """{"id":"${id(32)}","propagationId":"${id(20)}","kind":"ChangedWater","occurredOn":"2026-10-11","notes":"Fresh water change"}""", space),
+        ))
+    }
+
+    @Test
+    fun reachedFromTopBarAndOpensPlantsPropagationsPlacesAndNotes() {
+        seedCollection()
+        // Reached from the top of Plants as well as any other tab.
+        ui.onNodeWithText("Plants").performClick()
+        await("Monstera Thai")
+        ui.onNodeWithContentDescription("Search")
+            .assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(48.dp)
+            .performClick()
+
+        await("Search everything")
+        ui.onNodeWithText("Search").assert(heading)
+        ui.onNodeWithText("Search your plants, propagations, notes, rooms and spots.").assertIsDisplayed()
+
+        // Search plants and open one, then go back and keep the query.
+        ui.onNode(hasSetTextAction()).performTextInput("monstera")
+        await("PLANTS · 2")
+        ui.onNodeWithText("PLANTS · 2").assert(heading)
+        ui.onNodeWithText("Monstera Thai").assertIsDisplayed()
+        ui.onNodeWithText("Dead monstera").assertIsDisplayed()
+        ui.onNodeWithText("Gone").assertIsDisplayed()
+
+        ui.onNodeWithText("Monstera Thai").performClick()
+        awaitDescription("Back to search")
+        await("Monstera Thai")
+        // The page leads on to the plant's room, and back to the plant and then the results.
+        ui.onNodeWithContentDescription("Aroid room. Open the room").performClick()
+        await("Aroid shelf")
+        ui.onNodeWithText("Back").performClick()
+        awaitDescription("Back to search")
+        ui.onNodeWithContentDescription("Back to search").performClick()
+        await("PLANTS · 2")
+        ui.onNodeWithText("monstera").assertExists()
+
+        // Danish letter folding finds Blåbær from blabaer.
+        ui.onNode(hasSetTextAction()).performTextReplacement("blabaer")
+        await("Blåbær")
+
+        // Search propagations and open one.
+        ui.onNode(hasSetTextAction()).performTextReplacement("pothos")
+        await("PROPAGATIONS · 2")
+        ui.onNodeWithText("Done").assertIsDisplayed()
+        ui.onNodeWithText("Pothos new").performClick()
+        await("Back to search")
+        await("Pothos new")
+        ui.onNodeWithText("Back to search").performClick()
+        await("PROPAGATIONS · 2")
+
+        // Search places and open a room page.
+        ui.onNode(hasSetTextAction()).performTextReplacement("aroid")
+        await("ROOMS AND SPOTS · 2")
+        ui.onNodeWithText("Aroid room").performClick()
+        await("Aroid shelf")
+        ui.onNodeWithText("Back to search").performClick()
+        await("ROOMS AND SPOTS · 2")
+
+        // Search a note and open its plant.
+        ui.onNode(hasSetTextAction()).performTextReplacement("mealybugs")
+        await("NOTES · 1")
+        ui.onNodeWithText("Saw mealybugs on the stem").performClick()
+        awaitDescription("Back to search")
+        ui.onNodeWithContentDescription("Back to search").performClick()
+        await("NOTES · 1")
+
+        // Lives elsewhere plant can also be opened.
+        ui.onNode(hasSetTextAction()).performTextReplacement("grandma")
+        await("Grandma's fern")
+        ui.onNodeWithText("lives with Grandma").assertIsDisplayed()
+        ui.onNodeWithText("Grandma's fern").performClick()
+        await("Lives with Grandma. Not in your collection.")
+        ui.onNodeWithText("Potted with other", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun keepsTypedTextAndResultsWhenPhoneIsTurned() {
+        seedCollection()
+        ui.onNodeWithContentDescription("Search").performClick()
+        await("Search everything")
+        ui.onNode(hasSetTextAction()).performTextInput("monstera")
+        await("Monstera Thai")
+
+        ui.activityRule.scenario.recreate()
+        await("Monstera Thai")
+        ui.onNodeWithText("monstera").assertExists()
+        ui.onNodeWithText("PLANTS · 2").assertExists()
+    }
+
+    @Test
+    fun groupsShowFiveItemsUntilShowAllIsTapped() {
+        runBlocking {
+            val records = (1..7).map { n ->
+                record("plants", """{"id":"${id(50 + n)}","nickname":"Fern $n"}""")
+            }
+            app.records.open().saveLocal(records)
+        }
+        ui.onNodeWithContentDescription("Search").performClick()
+        await("Search everything")
+        ui.onNode(hasSetTextAction()).performTextInput("fern")
+        await("PLANTS · 7")
+        ui.onNodeWithText("Fern 1").assertExists()
+        ui.onNodeWithText("Fern 5").assertExists()
+        ui.onNodeWithText("Fern 6").assertDoesNotExist()
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Show all 7"))
+        ui.onNodeWithText("Show all 7").performClick()
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Fern 7"))
+        ui.onNodeWithText("Fern 7").assertIsDisplayed()
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Show fewer"))
+        ui.onNodeWithText("Show fewer").performClick()
+        ui.onNodeWithText("Fern 7").assertDoesNotExist()
+    }
+
+    @Test
+    fun databaseErrorKeepsTypedTextAndRecoversOnRetry() {
+        val space = RecordSpace(RecordOwner.Collection, "error-space")
+        val backing = MemoryRecordStore()
+        runBlocking {
+            backing.saveLocal(listOf(RawRecord.read(space, "plants", """{"id":"${id(1)}","nickname":"Aloe"}""")))
+        }
+        var shouldFail = true
+        val openStore: suspend () -> RecordStore = {
+            if (shouldFail) throw IllegalStateException("storage failed") else backing
+        }
+        ui.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    SearchScreen(
+                        collection = CollectionView(space),
+                        openStore = openStore,
+                        media = app.media,
+                        onClose = {},
+                    ) { _, _ -> }
+                }
+            }
+        }
+        await("Search couldn't be read.", substring = true)
+        ui.onNode(hasSetTextAction()).performTextInput("aloe")
+        ui.onNodeWithText("aloe").assertExists()
+        shouldFail = false
+        ui.onNodeWithText("Try again").performClick()
+        await("Aloe")
+        ui.onNodeWithText("PLANTS · 1").assertExists()
+    }
+
+    @Test
+    fun switchingCollectionsClearsThePreviousQueryAndHits() {
+        val spaceA = RecordSpace(RecordOwner.Collection, "space-a")
+        val spaceB = RecordSpace(RecordOwner.Collection, "space-b")
+        val store = MemoryRecordStore()
+        runBlocking {
+            store.saveLocal(listOf(RawRecord.read(spaceA, "plants", """{"id":"${id(1)}","nickname":"Aloe"}""")))
+            store.saveLocal(listOf(RawRecord.read(spaceB, "plants", """{"id":"${id(2)}","nickname":"Basil"}""")))
+        }
+        var current by mutableStateOf(CollectionView(spaceA, 1))
+        ui.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    SearchScreen(
+                        collection = current,
+                        openStore = { store },
+                        media = app.media,
+                        onClose = {},
+                    ) { _, _ -> }
+                }
+            }
+        }
+        await("Search everything")
+        ui.onNode(hasSetTextAction()).performTextInput("aloe")
+        await("Aloe")
+
+        current = CollectionView(spaceB, 2)
+        ui.waitUntil(5_000) { ui.onAllNodesWithText("Aloe").fetchSemanticsNodes().isEmpty() }
+        ui.onNodeWithText("Search your plants, propagations, notes, rooms and spots.").assertExists()
+        ui.onNode(hasSetTextAction()).performTextInput("basil")
+        await("Basil")
+    }
+
+    @Test
+    @Config(qualifiers = "da-rDK-w840dp-h900dp-night")
+    fun danishDarkWideAtDoubleTextSizeShowsAllGroupsAndEmptyState() {
+        RuntimeEnvironment.setFontScale(2f)
+        ui.activityRule.scenario.recreate()
+        seedCollection()
+        ui.onNodeWithContentDescription("Søg").performClick()
+        await("Søg i det hele")
+        ui.onNodeWithText("Søg").assert(heading)
+
+        ui.onNode(hasSetTextAction()).performTextInput("aroid")
+        await("RUM OG PLADSER · 2")
+        ui.onNodeWithText("Aroid room").assertIsDisplayed()
+
+        ui.onNode(hasSetTextAction()).performTextReplacement("ukendt")
+        await("Ingen resultater for 'ukendt'.")
+        ui.onNodeWithText("Tjek stavningen, eller prøv med færre ord.").assertIsDisplayed()
+        assertTrue(ui.activity.resources.configuration.fontScale == 2f)
+    }
+}

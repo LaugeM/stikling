@@ -72,6 +72,18 @@ class PlantPageTest {
     }
 
     @Test
+    fun aPlantThatLivesWithSomeoneElseHasAPageWithoutBeingInTheList() = runTest {
+        put("plants", 1, """"nickname":"Fern","livesElsewhere":true,"livesWith":" Grandma """")
+        entry(10, "2026-12-12T08:00:00Z", """"kind":"Note","text":"New leaf"""")
+
+        val page = page()!!
+        assertEquals("Grandma", page.row.livesWith)
+        assertFalse(page.row.active)
+        assertEquals(listOf(id(10)), page.diary.single().entries.map { it.id })
+        assertTrue(page.youngPlants.isEmpty())
+    }
+
+    @Test
     fun anUnreadableEntryIsCountedAndTheRestIsShown() = runTest {
         put("plants", 1, """"nickname":"Fern"""")
         care(2, "2026-12-12", """"kind":"Sung to","notes":"From a newer version"""")

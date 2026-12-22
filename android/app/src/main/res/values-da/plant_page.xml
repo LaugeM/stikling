@@ -10,6 +10,8 @@
     <string name="plant_page_photo_next">Næste billede</string>
     <string name="plant_page_photo_previous">Forrige billede</string>
     <string name="plant_page_place">%1$s. Åbn rummet</string>
+    <string name="plant_page_lives_with">Bor hos %1$s. Ikke i din samling.</string>
+    <string name="plant_page_not_mine">Ikke i din samling.</string>
     <string name="plant_page_left">%1$s. Dagbogen er her stadig.</string>
     <string name="plant_page_watered">Vandet %1$s</string>
     <string name="plant_page_refilled">Fyldt på %1$s</string>

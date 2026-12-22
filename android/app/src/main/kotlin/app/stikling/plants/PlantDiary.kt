@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.stikling.R
+import app.stikling.largeText
 import app.stikling.core.plants.*
 import app.stikling.core.today.Mentions
 import kotlinx.datetime.LocalDate
@@ -54,10 +55,6 @@ internal fun LazyListScope.diary(
         item(key = "day-${day.day}", contentType = "day") { Day(day, page, today, text, name, photos, actions) }
     }
 }
-
-/** With large text the date has no room beside the entries, so it stands above them. */
-@Composable
-internal fun largeText() = LocalDensity.current.fontScale > 1.3f
 
 /** An icon beside words grows with them, up to half again its size. */
 @Composable

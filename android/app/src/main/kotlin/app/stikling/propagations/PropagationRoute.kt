@@ -34,7 +34,7 @@ import kotlinx.datetime.toLocalDateTime
 internal fun PropagationRoute(
     view: CollectionView,
     /** The propagation to show without the list, from another page that [onBack] goes back to. */
-    start: String? = null, onBack: () -> Unit = {},
+    start: String? = null, onBack: () -> Unit = {}, backLabel: Int = R.string.back,
     empty: @Composable () -> Unit,
 ) {
     val app = LocalContext.current.applicationContext as StiklingApplication
@@ -85,7 +85,7 @@ internal fun PropagationRoute(
                             key(selected) {
                                 Column(Modifier.weight(1.2f)) {
                                     TextButton(onClick = back, modifier = Modifier.heightIn(min = 48.dp)) {
-                                        Text(stringResource(R.string.back))
+                                        Text(stringResource(backLabel))
                                     }
                                     if (batch == null) {
                                         Text(stringResource(R.string.prop_det_not_found), Modifier.padding(16.dp))

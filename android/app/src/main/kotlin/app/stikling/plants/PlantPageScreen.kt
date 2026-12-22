@@ -38,6 +38,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.stikling.ActiveRecords
 import app.stikling.R
 import app.stikling.StiklingApplication
+import app.stikling.largeText
 import app.stikling.core.care.CareKind
 import app.stikling.core.care.WateringForm
 import app.stikling.core.model.Pest
@@ -55,7 +56,7 @@ import kotlinx.serialization.json.Json
 
 /** Where the page leads. */
 internal class PlantLinks(
-    val back: () -> Unit, val plant: (String) -> Unit, val room: (String) -> Unit, val propagation: (String) -> Unit,
+    val back: () -> Unit, val backLabel: Int, val plant: (String) -> Unit, val room: (String) -> Unit, val propagation: (String) -> Unit,
 )
 
 @Composable
@@ -284,7 +285,7 @@ private fun rememberDrafts(): Drafts {
 private fun BackRow(row: PlantRow?, links: PlantLinks) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(links.back, Modifier.offset(x = (-12).dp)) {
-            Icon(painterResource(R.drawable.ic_chevron_left), stringResource(R.string.plants_back), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(painterResource(R.drawable.ic_chevron_left), stringResource(links.backLabel), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         val place = row?.location ?: return@Row
         val spoken = stringResource(R.string.plant_page_place, place)
@@ -341,6 +342,12 @@ private fun Name(row: PlantRow, names: SubjectNames) {
     val under = listOfNotNull(names.botanicalUnderNickname(row.plant))
     for (line in under) Text(line, Modifier.padding(top = 4.dp), fontStyle = FontStyle.Italic,
         style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    if (row.plant.livesElsewhere) {
+        val owner = row.livesWith
+        Text(if (owner == null) stringResource(R.string.plant_page_not_mine) else stringResource(R.string.plant_page_lives_with, owner),
+            Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        return
+    }
     val status = when (row.status) {
         PlantStatus.Died -> R.string.plants_status_died
         PlantStatus.GivenAway -> R.string.plants_status_given_away
