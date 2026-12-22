@@ -477,6 +477,19 @@ public partial class GoldenVectors
                 new CareInterval { Id = Id(74), Kind = CareKind.Fertilised, Every = 2, Unit = IntervalUnit.Weeks, StartsOn = RoundDay },
                 [pDormant], []);
 
+            // A date past the last one there is becomes the last one
+            void LastDayCase(string name, int n, IntervalUnit unit, int every, int? from = null, int? to = null) =>
+                FirstDueCase(name,
+                    new CareInterval { Id = Id(n), Kind = CareKind.Repotted, Every = every, Unit = unit, FromMonth = from, ToMonth = to, StartsOn = RoundDay },
+                    [pActive], []);
+
+            LastDayCase("First due stops at the last date for years", 75, IntervalUnit.Years, 9999);
+            LastDayCase("First due stops at the last date for months", 76, IntervalUnit.Months, int.MaxValue);
+            LastDayCase("First due stops at the last date for weeks", 77, IntervalUnit.Weeks, int.MaxValue);
+            LastDayCase("First due stops at the last date for days", 78, IntervalUnit.Days, int.MaxValue);
+            LastDayCase("First due stops at the last date when the season starts after it", 79, IntervalUnit.Years, 9999, 4, 10);
+            LastDayCase("First due in the last year that fits is not cut short", 80, IntervalUnit.Years, 9999 - RoundDay.Year);
+
             Check("care-interval-writes.json",
                 "Care interval create, edit, delete, due-group logging, undo and first-due calculations.",
                 cases);

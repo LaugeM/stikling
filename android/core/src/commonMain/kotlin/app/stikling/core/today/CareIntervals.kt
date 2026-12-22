@@ -116,18 +116,26 @@ object CareIntervals {
         else -> log.kind == kind && (kind == CareKind.Fertilised || log.ownKindId == null)
     }
 
+    /** The last date C# has. A longer interval ends on it in both apps. */
+    private val lastDate = LocalDate(9999, 12, 31)
+
     private fun CareInterval.next(start: LocalDate): LocalDate {
-        val date = start.plus(every, when (unit) {
-            IntervalUnit.Days -> DateTimeUnit.DAY
-            IntervalUnit.Weeks -> DateTimeUnit.WEEK
-            IntervalUnit.Months -> DateTimeUnit.MONTH
-            IntervalUnit.Years -> DateTimeUnit.YEAR
-        })
+        val daysLeft = lastDate.toEpochDays() - start.toEpochDays()
+        val (step, left) = when (unit) {
+            IntervalUnit.Days -> DateTimeUnit.DAY to daysLeft
+            IntervalUnit.Weeks -> DateTimeUnit.WEEK to daysLeft / 7
+            IntervalUnit.Months -> DateTimeUnit.MONTH to
+                (lastDate.year - start.year) * 12 + 11 - start.month.ordinal
+            IntervalUnit.Years -> DateTimeUnit.YEAR to lastDate.year - start.year
+        }
+        val date = if (every > left.toLong()) lastDate else start.plus(every, step)
         val from = fromMonth ?: return date
         val to = toMonth ?: return date
         val m = date.month.ordinal + 1
         val inSeason = if (from <= to) m in from..to else m >= from || m <= to
-        return if (inSeason) date else LocalDate(if (m < from) date.year else date.year + 1, from, 1)
+        if (inSeason) return date
+        val year = if (m < from) date.year else date.year + 1
+        return if (year > lastDate.year) lastDate else LocalDate(year, from, 1)
     }
 
     fun plan(data: TodayData, zone: TimeZone, language: String): List<IntervalItem> {
