@@ -10,8 +10,12 @@ import app.stikling.core.propagations.PropagationLoader
 import app.stikling.core.propagations.history
 import app.stikling.core.search.SearchLoader
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.ReadRecords
+import app.stikling.core.storage.RecordChanges
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.SelectiveStore
+import app.stikling.core.storage.mentioning
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.Me
 import app.stikling.core.sync.Membership
@@ -53,7 +57,7 @@ fun main() = runBlocking {
 }
 
 /** Counts the records that lists and lookups hand over. */
-internal class CountingStore(private val store: RecordStore) : RecordStore by store {
+internal class CountingStore(private val store: SqlRecordStore) : RecordStore by store, SelectiveStore {
     var lists = 0
     var records = 0
 
@@ -66,6 +70,22 @@ internal class CountingStore(private val store: RecordStore) : RecordStore by st
 
     override suspend fun findMany(space: RecordSpace, kind: String, ids: Collection<String>) =
         count(store.findMany(space, kind, ids))
+
+    override suspend fun <T : Any> select(
+        space: RecordSpace, kind: String, mentioning: String?, read: (RawRecord) -> T?,
+    ): List<T> {
+        lists++
+        return store.select(space, kind, mentioning) { records++; read(it) }
+    }
+
+    override suspend fun <T : Any> changes(
+        space: RecordSpace, kind: String, since: Long?, read: (RawRecord) -> T,
+    ): RecordChanges<T> {
+        lists++
+        return store.changes(space, kind, since) { records++; read(it) }
+    }
+
+    override suspend fun countPending(space: RecordSpace, kinds: Set<String>) = store.countPending(space, kinds)
 }
 
 private class Benchmark(private val folder: Path) {
@@ -114,8 +134,11 @@ private class Benchmark(private val folder: Path) {
         println("| What                               | Lists | Records | MB     | ms      |")
         println("|------------------------------------|-------|---------|--------|---------|")
 
-        val loader = TodayLoader(store, made.personSpace)
-        measure("Open Today") {
+        val loader = TodayLoader(store, made.personSpace, ReadRecords())
+        measure("Open Today the first time") {
+            TodaySections.forDay(TodayLoader(store, made.personSpace).load(space, today, zone), today, zone, made.now, "en")
+        }
+        measure("Open Today again") {
             TodaySections.forDay(loader.load(space, today, zone), today, zone, made.now, "en")
         }
         measure("Open the plant list") { PlantReader(store, space, zone).load("en").filter(PlantQuery()) }
@@ -132,7 +155,7 @@ private class Benchmark(private val folder: Path) {
         measure("Search everything") { catalog.index.find("monstera") }
 
         // As RoundSession.load and RoundSession.act do.
-        measure("Start a round") {
+        measure("Start a round from Today") {
             val data = loader.load(space, today, zone)
             val cards = GoingRound.forDue(data, today, zone, "en")
             val ids = cards.map { it.subject.id }.toSet()
@@ -153,9 +176,10 @@ private class Benchmark(private val folder: Path) {
         measure("Log care on a plant and read it") {
             val context = WriteContext(space, made.now, zone, null) { Uuid.random().toString() }
             val kinds = listOf(
-                RecordKinds.plants, RecordKinds.careLogs, RecordKinds.feeds, RecordKinds.products, RecordKinds.ownCareKinds,
+                RecordKinds.plants, RecordKinds.feeds, RecordKinds.products, RecordKinds.ownCareKinds,
             )
-            val stored = kinds.flatMap { store.list(space, it.name) }
+            val stored = kinds.flatMap { store.list(space, it.name) } +
+                store.mentioning(space, RecordKinds.careLogs.name, plant)
             val writes = PlantCareWrites(context, CollectionRole.Editor, stored).logMany(listOf(plant), PlantCareEntry(today, app.stikling.core.care.CareKind.Rotated)).writes
             store.saveLocal(writes.filterIsInstance<RecordWrite.New>().map { it.record })
             page(plant)

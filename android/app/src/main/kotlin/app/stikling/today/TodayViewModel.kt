@@ -45,7 +45,7 @@ class TodayViewModel(application: Application, private val clock: Clock = Clock.
                 val owner = active ?: app.sync.active()
                 val store = app.records.open()
                 withContext(Dispatchers.Default) {
-                    builder.load(store, owner, zone, now, app.backupDays.read(owner.space))
+                    builder.load(store, owner, zone, now, app.backupDays.read(owner.space), app.readRecords)
                 }
             } catch (e: CancellationException) {
                 throw e

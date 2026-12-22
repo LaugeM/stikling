@@ -3,6 +3,7 @@ package app.stikling.core.model
 
 import app.stikling.core.sync.guid
 import app.stikling.core.sync.hasValue
+import app.stikling.core.sync.isWireTimestamp
 import app.stikling.core.sync.string
 import app.stikling.core.sync.timestamp
 import kotlin.time.Instant
@@ -34,14 +35,15 @@ internal class RecordReader(private val zone: TimeZone) {
 
     // Guid fields compare by value. Older timestamps can lack an offset or have more than seven decimals.
     private fun normalize(fields: JsonObject): JsonObject {
-        fun id(value: JsonElement) = guid(value.string)?.let { JsonPrimitive(it) } ?: value
+        fun id(value: JsonElement) = guid(value.string)?.takeIf { it != value.string }?.let { JsonPrimitive(it) } ?: value
         return JsonObject(fields.mapValues { (key, value) ->
             when {
                 key == "id" || key.endsWith("Id") -> id(value)
                 (key.endsWith("Ids") || key == "roundOrder") && value is JsonArray -> JsonArray(value.map(::id))
                 key == "planSteps" && value is JsonArray ->
                     JsonArray(value.map { if (it is JsonObject) normalize(it) else it })
-                key.endsWith("At") && value.string != null ->
+                // Decoding reads a timestamp written as Stikling does by itself.
+                key.endsWith("At") && value.string?.let(::isWireTimestamp) == false ->
                     timestamp(value.string, zone)?.let { JsonPrimitive(it.toString()) } ?: value
                 else -> value
             }

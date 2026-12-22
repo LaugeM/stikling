@@ -75,6 +75,13 @@ FROM raw_record
 WHERE owner_key = ? AND space_id = ? AND kind = ?
 ORDER BY record_id;
 
+-- LIKE doesn't mind the case of the id in the text.
+selectMentioning:
+SELECT record_id, body
+FROM raw_record
+WHERE owner_key = :ownerKey AND space_id = :spaceId AND kind = :kind AND body LIKE '%' || :id || '%'
+ORDER BY record_id;
+
 putRaw:
 INSERT OR REPLACE INTO raw_record(owner_key, space_id, kind, record_id, body)
 VALUES (?, ?, ?, ?, ?);
@@ -82,6 +89,10 @@ VALUES (?, ?, ?, ?, ?);
 putMark:
 INSERT OR REPLACE INTO record_change(owner_key, space_id, kind, record_id, mark)
 VALUES (?, ?, ?, ?, ?);
+
+countChanges:
+SELECT count(*) FROM record_change
+WHERE owner_key = :ownerKey AND space_id = :spaceId AND kind IN :kinds;
 
 selectMark:
 SELECT mark
@@ -91,6 +102,10 @@ WHERE owner_key = ? AND space_id = ? AND kind = ? AND record_id = ?;
 deleteMark:
 DELETE FROM record_change
 WHERE owner_key = ? AND space_id = ? AND kind = ? AND record_id = ?;
+
+deleteMarks:
+DELETE FROM record_change
+WHERE owner_key = :ownerKey AND space_id = :spaceId AND kind = :kind AND record_id IN :ids;
 
 deleteMarkIfMark:
 DELETE FROM record_change

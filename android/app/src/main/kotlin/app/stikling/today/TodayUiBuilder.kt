@@ -20,6 +20,7 @@ import app.stikling.core.model.Propagation
 import app.stikling.core.model.PropagationStage
 import app.stikling.core.model.PropagationType
 import app.stikling.core.model.Subject
+import app.stikling.core.storage.ReadRecords
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.today.BackReason
 import app.stikling.core.today.BackRow
@@ -82,9 +83,10 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
 
     suspend fun load(
         store: RecordStore, owner: ActiveRecords, zone: TimeZone, now: Instant, lastBackup: LocalDate?,
+        kept: ReadRecords = ReadRecords(),
     ): TodayUi {
         val today = now.toLocalDateTime(zone).date
-        val data = TodayLoader(store, owner.person).load(owner.space, today, zone)
+        val data = TodayLoader(store, owner.person, kept).load(owner.space, today, zone)
         currentCoroutineContext().ensureActive()
         val sections = TodaySections.forDay(data, today, zone, now, language).shown()
         return build(data, sections, lastBackup, owner.login != null)

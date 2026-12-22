@@ -9,7 +9,9 @@ import app.stikling.core.plants.PlantPage
 import app.stikling.core.plants.PlantReader
 import app.stikling.core.plants.page
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.mentioning
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKind
 import app.stikling.core.sync.RecordKinds
@@ -30,6 +32,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
@@ -168,9 +171,17 @@ internal class PlantPageSession(
     private suspend fun list(kind: RecordKind): List<RawRecord> = store.list(space, kind.name)
 
     private suspend fun careWrites(context: WriteContext) = PlantCareWrites(context, role,
-        listOf(RecordKinds.plants, RecordKinds.careLogs, RecordKinds.feeds, RecordKinds.products, RecordKinds.ownCareKinds).flatMap { list(it) })
+        listOf(RecordKinds.plants, RecordKinds.feeds, RecordKinds.products, RecordKinds.ownCareKinds).flatMap { list(it) } + careLogs())
 
-    private suspend fun entry(id: String) = list(RecordKinds.timeline).firstOrNull { it.key.id == id } ?: throw RecordGoneException()
+    // A feed that comes with the watering is only worked out when every care log can be read
+    private suspend fun careLogs(): List<RawRecord> {
+        val plant = store.find(RecordKey(space, RecordKinds.plants.name, plantId))
+        val feeds = plant?.data?.get("wateringFeedId").let { it != null && it !is JsonNull }
+        return if (feeds) list(RecordKinds.careLogs) else store.mentioning(space, RecordKinds.careLogs.name, plantId)
+    }
+
+    private suspend fun entry(id: String) =
+        store.find(RecordKey(space, RecordKinds.timeline.name, id)) ?: throw RecordGoneException()
 
     private suspend fun photosAndMeasurements() = list(RecordKinds.photos) + list(RecordKinds.measurements)
 
