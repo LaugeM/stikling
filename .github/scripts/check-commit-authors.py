@@ -59,6 +59,8 @@ def main(base, head):
     if failed:
         print("Set the right author on these commits and push the branch again. "
               "`git log --format=fuller` shows who they name.")
+        print("If the work really is someone else's, LaugeM can add the label other-authors to the pull request "
+              "and run this job again.")
         return 1
     if not checked:
         print("Found no commits to check, so something is wrong with the range.")
