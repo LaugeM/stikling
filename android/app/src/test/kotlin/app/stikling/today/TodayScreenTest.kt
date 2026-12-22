@@ -175,7 +175,7 @@ class TodayScreenTest {
     fun theNoticeAndTheUnreadableLineAreInDanish() {
         showNotices(tooOld = true, ui = careData(1).copy(unreadable = 2).ready())
         app.onNodeWithText(
-            "Denne version af Stikling er for gammel til at synkronisere. Opdater appen. Alt, du har gemt, " +
+            "Denne version af Stikling er for gammel til at synkronisere. Opdater appen. Alt du har gemt " +
                 "ligger stadig på telefonen, og dine ændringer bliver sendt efter opdateringen.",
         ).assertIsDisplayed()
         app.onNodeWithText(

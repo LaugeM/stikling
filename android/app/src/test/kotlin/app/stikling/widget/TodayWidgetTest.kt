@@ -4,6 +4,7 @@ import android.app.AlarmManager
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
+import android.os.Bundle
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.TextView
@@ -50,9 +51,11 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class TodayWidgetTest {
     private val app = RuntimeEnvironment.getApplication() as StiklingApplication
 
@@ -67,7 +70,7 @@ class TodayWidgetTest {
 
     @Test
     fun anEmptyCollectionShowsTodaysFirstStepAndTheDateChangesTomorrow() = runBlocking {
-        assertEquals(WidgetState("Thursday 17 December", "Start with a plant", "Open Stikling"), read())
+        assertEquals(WidgetState("Thursday 17 December", "Start with a plant", "Open Stikling", "Thu 17 Dec"), read())
         assertEquals("Friday 18 December", read(1).heading)
     }
 
@@ -75,7 +78,7 @@ class TodayWidgetTest {
     fun aRecordThatCannotBeReadLeavesTheCountsOfTheRest() = runBlocking {
         val store = app.records.open()
         store.put("plants", monstera(), """{"id":"${id(2)}","medium":"Nothing"}""")
-        assertEquals(WidgetState("Thursday 17 December", "1 plant · 0 propagations going", null), read())
+        assertEquals(WidgetState("Thursday 17 December", "1 plant · 0 propagations going", null, "Thu 17 Dec"), read())
     }
 
     @Test
@@ -141,7 +144,7 @@ class TodayWidgetTest {
             assertEquals("Today. Stikling. Open Stikling", card.contentDescription)
             assertEquals(View.GONE, card.findViewById<TextView>(R.id.widget_counts).visibility)
         }
-        assertEquals(WidgetState("Thursday 17 December", "2 plants · 0 propagations going", null), read())
+        assertEquals(WidgetState("Thursday 17 December", "2 plants · 0 propagations going", null, "Thu 17 Dec"), read())
     }
 
     @Test
@@ -154,7 +157,7 @@ class TodayWidgetTest {
         assertEquals("Check 1 plant", read().action)
         app.account.signOut()
         app.sync.ifCurrent(previous) { error("A late read cannot publish the signed-out collection.") }
-        assertEquals(WidgetState("Thursday 17 December", "2 plants · 0 propagations going", null), read())
+        assertEquals(WidgetState("Thursday 17 December", "2 plants · 0 propagations going", null, "Thu 17 Dec"), read())
     }
 
     @Test
@@ -165,7 +168,10 @@ class TodayWidgetTest {
         store.wateringReminderOn()
         store.weeklyWatering()
         store.weeklyWatering(2)
-        assertEquals(WidgetState("torsdag den 17. december", "2 planter · 0 stiklinger i gang", "Tjek 2 planter"), read())
+        val expected = WidgetState(
+            "torsdag den 17. december", "2 planter · 0 stiklinger i gang", "Tjek 2 planter", "tors. 17. dec.",
+        )
+        assertEquals(expected, read())
         store.put("awayStretches", """{"id":"${id(3)}","from":"${day(-2)}","until":"${day(5)}","kind":"Away"}""")
         assertNull(read().action)
     }
@@ -188,6 +194,95 @@ class TodayWidgetTest {
         assertTrue(shadowOf(manager).getViewFor(11).contentDescription.contains("Start with a plant"))
         receiver.onDisabled(app)
         assertTrue(alarms.scheduledAlarms.isEmpty())
+    }
+
+    private val english = WidgetState(
+        "Thursday 17 December", "2 plants · 0 propagations going", "Check 2 plants", "Thu 17 Dec",
+    )
+    private val danish = WidgetState(
+        "torsdag den 17. december", "2 planter · 0 stiklinger i gang", "Tjek 2 planter", "tors. 17. dec.",
+    )
+
+    private fun size(width: Int, height: Int) = Bundle().apply {
+        putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, width)
+        putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, width)
+        putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, height)
+        putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, height)
+    }
+
+    /** The card as a launcher would draw it at this size, after checking that no shown text is cut. */
+    private fun card(state: WidgetState, width: Int, height: Int): View {
+        val density = app.resources.displayMetrics.density
+        val wide = (width * density).toInt()
+        val high = (height * density).toInt()
+        val card = state.views(app, size(width, height)).apply(app, FrameLayout(app))
+        card.measure(
+            View.MeasureSpec.makeMeasureSpec(wide, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(high, View.MeasureSpec.EXACTLY),
+        )
+        card.layout(0, 0, wide, high)
+        for (id in intArrayOf(R.id.widget_date, R.id.widget_counts, R.id.widget_action)) {
+            val text = card.findViewById<TextView>(id)
+            if (text.visibility != View.VISIBLE) continue
+            val lines = text.layout
+            assertEquals(0, lines.getEllipsisCount(lines.lineCount - 1))
+            assertEquals(text.text.length, lines.getLineEnd(lines.lineCount - 1))
+            assertTrue(text.bottom <= high - card.paddingBottom)
+        }
+        assertEquals(
+            listOfNotNull(app.getString(R.string.today), state.heading, state.counts, state.action).joinToString(". "),
+            card.contentDescription,
+        )
+        return card
+    }
+
+    private fun View.text(id: Int) = findViewById<TextView>(id).text.toString()
+    private fun View.shows(id: Int) = findViewById<View>(id).visibility == View.VISIBLE
+
+    @Test
+    fun aNormalSizeKeepsTheLongDateAndTheCounts() {
+        val card = card(english, 320, 180)
+        assertEquals(english.heading, card.text(R.id.widget_date))
+        assertTrue(card.shows(R.id.widget_counts))
+        assertTrue(card.shows(R.id.widget_action))
+    }
+
+    @Test
+    fun aNarrowWidgetGetsTheShortDate() {
+        assertEquals("Thu 17 Dec", card(english, 180, 180).text(R.id.widget_date))
+    }
+
+    @Test
+    @Config(qualifiers = "da")
+    fun aNarrowWidgetGetsTheShortDanishDate() {
+        assertEquals("tors. 17. dec.", card(danish, 190, 180).text(R.id.widget_date))
+    }
+
+    @Test
+    @Config(qualifiers = "da", fontScale = 2f)
+    fun aLowWidgetWithLargeTextLeavesOutTheCountsAndKeepsTheAction() {
+        val card = card(danish, 236, 110)
+        assertFalse(card.shows(R.id.widget_counts))
+        assertTrue(card.shows(R.id.widget_action))
+        assertEquals("Tjek 2 planter", card.text(R.id.widget_action))
+    }
+
+    @Test
+    @Config(qualifiers = "da", fontScale = 2f)
+    fun theSmallestSizeStillShowsTheWholeActionAndDate() {
+        val card = card(danish, 180, 110)
+        assertTrue(card.shows(R.id.widget_action))
+        assertTrue(card.shows(R.id.widget_date))
+    }
+
+    @Test
+    fun noSizeShowsTheWidgetAsItIs() {
+        for (options in listOf(null, Bundle())) {
+            val card = english.views(app, options).apply(app, FrameLayout(app))
+            assertEquals(english.heading, card.text(R.id.widget_date))
+            assertTrue(card.shows(R.id.widget_counts))
+            assertEquals(1, card.findViewById<TextView>(R.id.widget_date).maxLines)
+        }
     }
 
     @Test

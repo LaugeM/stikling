@@ -107,8 +107,8 @@ class BackupSettingsTest {
 
     private val english = "This backup also holds things this version of the app doesn't know. They are left out. " +
         "Keep the file, and restore it again after you have updated the app."
-    private val danish = "Sikkerhedskopien indeholder også noget, som denne version af appen ikke kender. Det bliver " +
-        "udeladt. Behold filen, og gendan den igen, når du har opdateret appen."
+    private val danish = "Sikkerhedskopien indeholder også noget som denne version af appen ikke kender. Det bliver " +
+        "udeladt. Behold filen, og gendan den igen når du har opdateret appen."
 
     private fun showConfirm(unknown: Boolean) {
         app.activityRule.scenario.onActivity {
