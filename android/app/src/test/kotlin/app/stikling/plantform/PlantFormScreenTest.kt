@@ -134,6 +134,35 @@ class PlantFormScreenTest {
     }
 
     @Test
+    @Config(qualifiers = "da-rDK-w360dp-h720dp", fontScale = 2f)
+    fun largeTextIsNeitherSqueezedNorOnTopOfAnotherField() {
+        seed(fern.replace("}", ""","lowestTemperature":12,"acquiredOn":"2024-05-03"}"""))
+        ui.activityRule.scenario.onActivity {
+            it.setContent { StiklingTheme { OpenPages(app, CollectionView(), listOf("edit:${id(1)}|f"), R.string.plants_back) {} } }
+        }
+        await(hasSetTextAction() and hasText("Slægt"))
+        val day = ui.onNode(hasText("2024", substring = true) and hasClickAction()).performScrollTo()
+        val dayText = ui.onNode(hasText("2024", substring = true) and !hasClickAction(), useUnmergedTree = true)
+        assertTrue("The day has room for its words", dayText.getUnclippedBoundsInRoot().run { right - left } > 100.dp)
+        assertTrue(dayText.getUnclippedBoundsInRoot().right <= day.getUnclippedBoundsInRoot().right)
+
+        val label = "Laveste temperatur den tåler (°C)"
+        ui.onNode(hasSetTextAction() and hasText(label)).performScrollTo()
+        val above = ui.onNode(hasContentDescription("Vækstsæson", substring = true)).getUnclippedBoundsInRoot()
+        assertTrue("The label is under the field above", ui.onNode(hasText(label) and !hasSetTextAction(), useUnmergedTree = true)
+            .getUnclippedBoundsInRoot().top >= above.bottom)
+    }
+
+    @Test
+    fun aCollectionWithAPotIsNotToldItHasNone() {
+        seed(fern.replace("}", ""","innerPotId":"${id(10)}"}"""))
+        runBlocking { app.records.open().saveLocal(listOf(record("pots", """{"id":"${id(10)}","name":"Terracotta","topCm":12}"""))) }
+        openEdit()
+        ui.onNode(hasContentDescription("Outer pot: No outer pot")).performScrollTo().assertExists()
+        ui.onNodeWithText("No pots yet", substring = true).assertDoesNotExist()
+    }
+
+    @Test
     fun leavingWithChangesAsksFirstAndWithoutThemDoesNot() {
         seed(fern)
         openEdit()

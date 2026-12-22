@@ -284,9 +284,12 @@ internal fun DayField(name: String, shown: String, day: LocalDate, today: LocalD
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) {
         Icon(painterResource(R.drawable.ic_calendar), null, Modifier.size(iconSize(20)), tint = MaterialTheme.colorScheme.primary)
-        Text(name, Modifier.padding(start = 12.dp), style = MaterialTheme.typography.bodyLarge)
-        Spacer(Modifier.weight(1f))
-        Text(shown, Modifier.padding(start = 12.dp), style = MaterialTheme.typography.labelLarge)
+        // With large text the day goes under the name instead of being squeezed beside it
+        FlowRow(Modifier.weight(1f).padding(start = 12.dp), horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.CenterVertically) {
+            Text(name, Modifier.padding(end = 12.dp), style = MaterialTheme.typography.bodyLarge)
+            Text(shown, style = MaterialTheme.typography.labelLarge)
+        }
     }
     if (!open) return
     // The picker counts in whole days of UTC, whatever zone the phone is in

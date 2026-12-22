@@ -207,7 +207,7 @@ private fun PotBox(ui: FormUi, outer: Boolean) {
     val label = stringResource(if (outer) R.string.plant_form_outer else R.string.plant_form_pot)
     val none = stringResource(if (outer) R.string.plant_form_outer_none else R.string.plant_form_pot_none)
     PickField(label, if (current == null) none else ui.potName(current) ?: "", error = ui.error(key),
-        help = if (pots.isEmpty()) stringResource(R.string.plant_form_pots_none) else null) { open = true }
+        help = if (ui.choices.pots.isEmpty()) stringResource(R.string.plant_form_pots_none) else null) { open = true }
     if (open) PickSheet(label, none, pots.map { it.id to ui.text.pot(it) }, current, { open = false }) { id ->
         ui.update { if (outer) it.pickOuterPot(id) else it.pickInnerPot(id, id != null && ui.records.selfWatering(id)) }
         open = false

@@ -3,7 +3,6 @@
     <string name="plant_form_add">Tilføj plante</string>
     <string name="plant_form_edit">Rediger plante</string>
     <string name="plant_form_save">Gem</string>
-    <string name="plant_form_cancel">Annuller</string>
     <string name="plant_form_name">Navn</string>
     <string name="plant_form_genus">Slægt</string>
     <string name="plant_form_genus_example">fx Monstera</string>
@@ -50,12 +49,9 @@
     <string name="plant_form_not_said">Ikke oplyst</string>
     <string name="plant_form_not_set">Ikke angivet</string>
     <string name="plant_form_when">Hvornår du fik den</string>
-    <string name="plant_form_when_how_much">Hvor meget af datoen du kender</string>
     <string name="plant_form_when_day">Præcis dag</string>
     <string name="plant_form_when_month">Måned</string>
     <string name="plant_form_when_year">Kun år</string>
-    <string name="plant_form_when_month_of">%1$s, måned</string>
-    <string name="plant_form_when_year_of">%1$s, år</string>
     <string name="plant_form_when_hint">Husker du kun måneden eller året, så vælg det i stedet for at gætte på en dag.</string>
     <string name="plant_form_when_from_photos">Sat til den dag det ældste billede er taget, så billederne kommer efter i historikken.</string>
     <string name="plant_form_when_use_today">Brug i dag i stedet</string>
@@ -311,7 +307,7 @@
     <string name="plant_form_unit_ounce">oz</string>
     <string name="plant_form_year">År</string>
     <string name="plant_form_months_all">Hele året</string>
-    <string name="plant_form_months_range">%1$s–%2$s</string>
+    <string name="plant_form_months_range">%1$s til %2$s</string>
     <string name="plant_form_no_day">Ingen dag valgt</string>
     <string name="plant_form_actions">Mere om planten</string>
     <string name="plant_form_photos_wait">Billederne bliver tilføjet. Du kan gemme om et øjeblik.</string>

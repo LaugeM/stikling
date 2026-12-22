@@ -3,7 +3,6 @@
     <string name="plant_form_add">Add plant</string>
     <string name="plant_form_edit">Edit plant</string>
     <string name="plant_form_save">Save</string>
-    <string name="plant_form_cancel">Cancel</string>
     <string name="plant_form_name">Name</string>
     <string name="plant_form_genus">Genus</string>
     <string name="plant_form_genus_example">e.g. Monstera</string>
@@ -50,12 +49,9 @@
     <string name="plant_form_not_said">Not said</string>
     <string name="plant_form_not_set">Not set</string>
     <string name="plant_form_when">When you got it</string>
-    <string name="plant_form_when_how_much">How much of the date you know</string>
     <string name="plant_form_when_day">Exact day</string>
     <string name="plant_form_when_month">Month</string>
     <string name="plant_form_when_year">Year only</string>
-    <string name="plant_form_when_month_of">%1$s, month</string>
-    <string name="plant_form_when_year_of">%1$s, year</string>
     <string name="plant_form_when_hint">If you only remember the month or the year, pick that rather than guessing a day.</string>
     <string name="plant_form_when_from_photos">Set to the day of the oldest photo, so the photos come after it in the history.</string>
     <string name="plant_form_when_use_today">Use today instead</string>
@@ -311,7 +307,7 @@
     <string name="plant_form_unit_ounce">oz</string>
     <string name="plant_form_year">Year</string>
     <string name="plant_form_months_all">All year</string>
-    <string name="plant_form_months_range">%1$s–%2$s</string>
+    <string name="plant_form_months_range">%1$s to %2$s</string>
     <string name="plant_form_no_day">No day picked</string>
     <string name="plant_form_actions">More about this plant</string>
     <string name="plant_form_photos_wait">The photos are being added. You can save in a moment.</string>
