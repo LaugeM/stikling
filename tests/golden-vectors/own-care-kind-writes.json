@@ -1,0 +1,3842 @@
+{
+  "description": "Compare own care kinds and the logs they reclassify against the C# service.",
+  "cases": [
+    {
+      "name": "A new name has its own stable id.",
+      "input": {
+        "action": "add",
+        "name": "  Mist  ",
+        "countsAs": null,
+        "flag": false,
+        "stored": {
+          "ownCareKinds": [],
+          "careLogs": []
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "result": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "ownCareKinds": [
+          {
+            "name": "Mist",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "A new feed kind shows its entries.",
+      "input": {
+        "action": "add",
+        "name": " Foliar ",
+        "countsAs": "Fertilised",
+        "flag": true,
+        "stored": {
+          "ownCareKinds": [],
+          "careLogs": []
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "result": "0795fdcf-0470-5078-b9e8-42eece4544af",
+        "ownCareKinds": [
+          {
+            "name": "Foliar",
+            "countsAs": "Fertilised",
+            "onHistory": true,
+            "logKind": "Fertilised",
+            "id": "0795fdcf-0470-5078-b9e8-42eece4544af",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "A duplicate name keeps its existing settings.",
+      "input": {
+        "action": "add",
+        "name": " mist ",
+        "countsAs": "Watered",
+        "flag": true,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            }
+          ],
+          "careLogs": []
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "result": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "ownCareKinds": [],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "A deleted name restores the same row.",
+      "input": {
+        "action": "add",
+        "name": "Mist",
+        "countsAs": "Fertilised",
+        "flag": true,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": {
+                "preserve": 42
+              }
+            }
+          ],
+          "careLogs": []
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "result": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "ownCareKinds": [
+          {
+            "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+            "name": "Mist",
+            "countsAs": "Fertilised",
+            "onHistory": true,
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "preserve": 42
+            },
+            "logKind": "Fertilised"
+          }
+        ],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "A renamed holder leads to a fresh id.",
+      "input": {
+        "action": "add",
+        "name": "Mist",
+        "countsAs": null,
+        "flag": false,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Other",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            }
+          ],
+          "careLogs": []
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "result": "abcdef00-1234-4567-89ab-000000000810",
+        "ownCareKinds": [
+          {
+            "name": "Mist",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000810",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "Danish names share a kind.",
+      "input": {
+        "action": "add",
+        "name": "Aal",
+        "countsAs": null,
+        "flag": false,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Ål",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            }
+          ],
+          "careLogs": []
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "da",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "result": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "ownCareKinds": [],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "English names remain distinct.",
+      "input": {
+        "action": "add",
+        "name": "Aal",
+        "countsAs": null,
+        "flag": false,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Ål",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            }
+          ],
+          "careLogs": []
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "result": "ef66ea18-d48d-5834-91ee-3e1cfde6957a",
+        "ownCareKinds": [
+          {
+            "name": "Aal",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "ef66ea18-d48d-5834-91ee-3e1cfde6957a",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "An empty name is refused.",
+      "input": {
+        "action": "add",
+        "name": "\u0085",
+        "countsAs": null,
+        "flag": false,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            }
+          ],
+          "careLogs": []
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "ownCareKinds": [],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "A kind cannot count as a prune.",
+      "input": {
+        "action": "add",
+        "name": "Mist",
+        "countsAs": "Pruned",
+        "flag": false,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            }
+          ],
+          "careLogs": []
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "ownCareKinds": [],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "A name changes without losing extensions.",
+      "input": {
+        "action": "rename",
+        "name": "  Dew ",
+        "countsAs": null,
+        "flag": false,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            }
+          ],
+          "careLogs": []
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "ownCareKinds": [
+          {
+            "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+            "name": "Dew",
+            "countsAs": null,
+            "onHistory": false,
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "preserve": 42
+            }
+          }
+        ],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "Renaming to the same name writes nothing.",
+      "input": {
+        "action": "rename",
+        "name": "Mist",
+        "countsAs": null,
+        "flag": false,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            }
+          ],
+          "careLogs": []
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "ownCareKinds": [],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "The last spelling of the name is edited.",
+      "input": {
+        "action": "rename",
+        "name": "New",
+        "countsAs": null,
+        "flag": false,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              },
+              "Name": "Former"
+            }
+          ],
+          "careLogs": []
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "ownCareKinds": [
+          {
+            "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+            "countsAs": null,
+            "onHistory": false,
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "preserve": 42
+            },
+            "Name": "New"
+          }
+        ],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "A case-only rename changes the displayed name.",
+      "input": {
+        "action": "rename",
+        "name": "MIST",
+        "countsAs": null,
+        "flag": false,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            }
+          ],
+          "careLogs": []
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "ownCareKinds": [
+          {
+            "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+            "name": "MIST",
+            "countsAs": null,
+            "onHistory": false,
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "preserve": 42
+            }
+          }
+        ],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "A name in use cannot be used again.",
+      "input": {
+        "action": "rename",
+        "name": "other",
+        "countsAs": null,
+        "flag": false,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "name": "Other",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            }
+          ],
+          "careLogs": []
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "ownCareKinds": [],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "A missing kind cannot be renamed.",
+      "input": {
+        "action": "rename",
+        "name": "Mist",
+        "countsAs": null,
+        "flag": false,
+        "stored": {
+          "ownCareKinds": [],
+          "careLogs": []
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "ownCareKinds": [],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "A blank rename is refused.",
+      "input": {
+        "action": "rename",
+        "name": " ",
+        "countsAs": null,
+        "flag": false,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            }
+          ],
+          "careLogs": []
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "ownCareKinds": [],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "A history toggle keeps other fields.",
+      "input": {
+        "action": "history",
+        "name": null,
+        "countsAs": null,
+        "flag": true,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            }
+          ],
+          "careLogs": []
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "ownCareKinds": [
+          {
+            "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+            "name": "Mist",
+            "countsAs": null,
+            "onHistory": true,
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "preserve": 42
+            }
+          }
+        ],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "An unchanged toggle writes nothing.",
+      "input": {
+        "action": "history",
+        "name": null,
+        "countsAs": null,
+        "flag": false,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            }
+          ],
+          "careLogs": []
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "ownCareKinds": [],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "A deleted kind cannot be toggled.",
+      "input": {
+        "action": "history",
+        "name": null,
+        "countsAs": null,
+        "flag": false,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": {
+                "preserve": 42
+              }
+            }
+          ],
+          "careLogs": []
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "ownCareKinds": [],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "Only future entries change by default.",
+      "input": {
+        "action": "counts",
+        "name": null,
+        "countsAs": "Watered",
+        "flag": false,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "ownKindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "ownKindName": "Former name",
+              "plantId": "abcdef00-1234-4567-89ab-000000000004",
+              "occurredOn": "2026-12-18",
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "kind": "Rotated",
+              "future": {
+                "n": 1
+              }
+            }
+          ]
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "result": 0,
+        "ownCareKinds": [
+          {
+            "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+            "name": "Mist",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "preserve": 42
+            },
+            "logKind": "Watered"
+          }
+        ],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "Matching entries are changed without losing their former names.",
+      "input": {
+        "action": "counts",
+        "name": null,
+        "countsAs": "Watered",
+        "flag": true,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "ownKindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "ownKindName": "Former name",
+              "plantId": "abcdef00-1234-4567-89ab-000000000004",
+              "occurredOn": "2026-12-18",
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "kind": "Rotated",
+              "future": {
+                "n": 1
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "ownKindId": "abcdef00-1234-4567-89ab-000000000002",
+              "ownKindName": "Former name",
+              "plantId": "abcdef00-1234-4567-89ab-000000000004",
+              "occurredOn": "2026-12-18",
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "kind": "Rotated",
+              "future": {
+                "n": 1
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "ownKindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "ownKindName": "Former name",
+              "plantId": "abcdef00-1234-4567-89ab-000000000004",
+              "occurredOn": "2026-12-18",
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "kind": "Watered",
+              "future": {
+                "n": 1
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000104",
+              "ownKindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "ownKindName": "Former name",
+              "plantId": "abcdef00-1234-4567-89ab-000000000004",
+              "occurredOn": "2026-12-18",
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "kind": "Rotated",
+              "future": {
+                "n": 1
+              },
+              "deletedAt": "2026-12-15T07:15:42.1234567+00:00"
+            }
+          ]
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "result": 1,
+        "ownCareKinds": [
+          {
+            "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+            "name": "Mist",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "preserve": 42
+            },
+            "logKind": "Watered"
+          }
+        ],
+        "careLogs": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "ownKindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+            "ownKindName": "Former name",
+            "plantId": "abcdef00-1234-4567-89ab-000000000004",
+            "occurredOn": "2026-12-18",
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "kind": "Watered",
+            "future": {
+              "n": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A kind already set can still change its earlier entries.",
+      "input": {
+        "action": "counts",
+        "name": null,
+        "countsAs": null,
+        "flag": true,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "ownKindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "ownKindName": "Former name",
+              "plantId": "abcdef00-1234-4567-89ab-000000000004",
+              "occurredOn": "2026-12-18",
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "kind": "Fertilised",
+              "future": {
+                "n": 1
+              }
+            }
+          ]
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "result": 1,
+        "ownCareKinds": [],
+        "careLogs": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "ownKindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+            "ownKindName": "Former name",
+            "plantId": "abcdef00-1234-4567-89ab-000000000004",
+            "occurredOn": "2026-12-18",
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "kind": "Rotated",
+            "future": {
+              "n": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Only valid rewritten entries change.",
+      "input": {
+        "action": "counts",
+        "name": null,
+        "countsAs": null,
+        "flag": true,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "ownKindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "ownKindName": "Former name",
+              "plantId": "abcdef00-1234-4567-89ab-000000000004",
+              "occurredOn": "2026-12-18",
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "kind": "Fertilised",
+              "future": {
+                "n": 1
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "ownKindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "ownKindName": "Former name",
+              "plantId": "abcdef00-1234-4567-89ab-000000000004",
+              "occurredOn": "2026-12-18",
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "kind": "Fertilised",
+              "future": {
+                "n": 1
+              },
+              "waterLitres": "0.5"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "ownKindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "ownKindName": "Former name",
+              "plantId": "abcdef00-1234-4567-89ab-000000000004",
+              "occurredOn": "2026-12-18",
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "kind": "Fertilised",
+              "future": {
+                "n": 1
+              },
+              "moisture": "6"
+            }
+          ]
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "result": 1,
+        "ownCareKinds": [],
+        "careLogs": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "ownKindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+            "ownKindName": "Former name",
+            "plantId": "abcdef00-1234-4567-89ab-000000000004",
+            "occurredOn": "2026-12-18",
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "kind": "Rotated",
+            "future": {
+              "n": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "An unknown related id cannot silently skip an entry.",
+      "input": {
+        "action": "counts",
+        "name": null,
+        "countsAs": "Watered",
+        "flag": true,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "ownKindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "ownKindName": "Former name",
+              "plantId": "abcdef00-1234-4567-89ab-000000000004",
+              "occurredOn": "2026-12-18",
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "kind": "Rotated",
+              "future": {
+                "n": 1
+              },
+              "OwnKindId": "not-a-guid"
+            }
+          ]
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "ownCareKinds": [],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "The last casing of the entry kind wins.",
+      "input": {
+        "action": "counts",
+        "name": null,
+        "countsAs": "Watered",
+        "flag": true,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "ownKindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "ownKindName": "Former name",
+              "plantId": "abcdef00-1234-4567-89ab-000000000004",
+              "occurredOn": "2026-12-18",
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "kind": "Rotated",
+              "future": {
+                "n": 1
+              },
+              "Kind": "fertilised"
+            }
+          ]
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "result": 1,
+        "ownCareKinds": [
+          {
+            "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+            "name": "Mist",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "preserve": 42
+            },
+            "logKind": "Watered"
+          }
+        ],
+        "careLogs": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "ownKindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+            "ownKindName": "Former name",
+            "plantId": "abcdef00-1234-4567-89ab-000000000004",
+            "occurredOn": "2026-12-18",
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "future": {
+              "n": 1
+            },
+            "Kind": "Watered"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Precise pH above fourteen cannot be kept on a feed.",
+      "input": {
+        "action": "counts",
+        "name": null,
+        "countsAs": "Fertilised",
+        "flag": true,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "ownKindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "ownKindName": "Former name",
+              "plantId": "abcdef00-1234-4567-89ab-000000000004",
+              "occurredOn": "2026-12-18",
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "kind": "Rotated",
+              "future": {
+                "n": 1
+              },
+              "ph": "14.00000000000000001"
+            }
+          ]
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "result": 0,
+        "ownCareKinds": [
+          {
+            "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+            "name": "Mist",
+            "countsAs": "Fertilised",
+            "onHistory": false,
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "preserve": 42
+            },
+            "logKind": "Fertilised"
+          }
+        ],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "A helper cannot alter kind settings.",
+      "input": {
+        "action": "history",
+        "name": null,
+        "countsAs": null,
+        "flag": true,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            }
+          ],
+          "careLogs": []
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Helper",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "ownCareKinds": [],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "A viewer cannot remove a kind.",
+      "input": {
+        "action": "remove",
+        "name": null,
+        "countsAs": null,
+        "flag": false,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            }
+          ],
+          "careLogs": []
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Viewer",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "ownCareKinds": [],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "A live kind is removed without touching its entries.",
+      "input": {
+        "action": "remove",
+        "name": null,
+        "countsAs": null,
+        "flag": false,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "ownKindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "ownKindName": "Former name",
+              "plantId": "abcdef00-1234-4567-89ab-000000000004",
+              "occurredOn": "2026-12-18",
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "kind": "Rotated",
+              "future": {
+                "n": 1
+              }
+            }
+          ]
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "ownCareKinds": [
+          {
+            "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+            "name": "Mist",
+            "countsAs": null,
+            "onHistory": false,
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "future": {
+              "preserve": 42
+            }
+          }
+        ],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "Removing a kind twice writes nothing.",
+      "input": {
+        "action": "remove",
+        "name": null,
+        "countsAs": null,
+        "flag": false,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": {
+                "preserve": 42
+              }
+            }
+          ],
+          "careLogs": []
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "ownCareKinds": [],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "An unknown kind cannot be reclassified.",
+      "input": {
+        "action": "counts",
+        "name": null,
+        "countsAs": "Fertilised",
+        "flag": false,
+        "stored": {
+          "ownCareKinds": [],
+          "careLogs": []
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "ownCareKinds": [],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "An invalid counts-as value is refused.",
+      "input": {
+        "action": "counts",
+        "name": null,
+        "countsAs": "Pruned",
+        "flag": false,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            }
+          ],
+          "careLogs": []
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "ownCareKinds": [],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "A restored name keeps its stored casing and extensions.",
+      "input": {
+        "action": "add",
+        "name": "Mist",
+        "countsAs": null,
+        "flag": false,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": {
+                "preserve": 42
+              },
+              "DeletedAt": "2026-12-15T07:15:42.1234567+00:00"
+            }
+          ],
+          "careLogs": []
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "result": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "ownCareKinds": [
+          {
+            "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+            "name": "Mist",
+            "countsAs": null,
+            "onHistory": false,
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "future": {
+              "preserve": 42
+            },
+            "DeletedAt": null
+          }
+        ],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "An unreadable toggle makes the record unreadable.",
+      "input": {
+        "action": "rename",
+        "name": "New",
+        "countsAs": null,
+        "flag": false,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              },
+              "OnHistory": "true"
+            }
+          ],
+          "careLogs": []
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "ownCareKinds": [],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "A numeric kind can be rewritten.",
+      "input": {
+        "action": "counts",
+        "name": null,
+        "countsAs": "Watered",
+        "flag": true,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "ownKindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "ownKindName": "Former name",
+              "plantId": "abcdef00-1234-4567-89ab-000000000004",
+              "occurredOn": "2026-12-18",
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "kind": "Rotated",
+              "future": {
+                "n": 1
+              },
+              "Kind": 123
+            }
+          ]
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "result": 1,
+        "ownCareKinds": [
+          {
+            "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+            "name": "Mist",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "preserve": 42
+            },
+            "logKind": "Watered"
+          }
+        ],
+        "careLogs": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "ownKindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+            "ownKindName": "Former name",
+            "plantId": "abcdef00-1234-4567-89ab-000000000004",
+            "occurredOn": "2026-12-18",
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "future": {
+              "n": 1
+            },
+            "Kind": "Watered"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Quoted and exact values stay in their original form.",
+      "input": {
+        "action": "counts",
+        "name": null,
+        "countsAs": "Fertilised",
+        "flag": true,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "ownKindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "ownKindName": "Former name",
+              "plantId": "abcdef00-1234-4567-89ab-000000000004",
+              "occurredOn": "2026-12-18",
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "kind": "Rotated",
+              "future": {
+                "n": 1
+              },
+              "waterLitres": "2.50",
+              "ph": "13.99999999999999999999"
+            }
+          ]
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "result": 1,
+        "ownCareKinds": [
+          {
+            "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+            "name": "Mist",
+            "countsAs": "Fertilised",
+            "onHistory": false,
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "preserve": 42
+            },
+            "logKind": "Fertilised"
+          }
+        ],
+        "careLogs": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "ownKindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+            "ownKindName": "Former name",
+            "plantId": "abcdef00-1234-4567-89ab-000000000004",
+            "occurredOn": "2026-12-18",
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "kind": "Fertilised",
+            "future": {
+              "n": 1
+            },
+            "waterLitres": "2.50",
+            "ph": "13.99999999999999999999"
+          }
+        ]
+      }
+    },
+    {
+      "name": "A quoted product dose remains unchanged after a reclassification.",
+      "input": {
+        "action": "counts",
+        "name": null,
+        "countsAs": "Fertilised",
+        "flag": true,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "ownKindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "ownKindName": "Former name",
+              "plantId": "abcdef00-1234-4567-89ab-000000000004",
+              "occurredOn": "2026-12-18",
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "kind": "Rotated",
+              "future": {
+                "n": 1
+              },
+              "Products": [
+                {
+                  "name": "Feed",
+                  "amount": "2.50",
+                  "unit": "gRaMs",
+                  "extra": 4
+                }
+              ]
+            }
+          ]
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "result": 1,
+        "ownCareKinds": [
+          {
+            "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+            "name": "Mist",
+            "countsAs": "Fertilised",
+            "onHistory": false,
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "preserve": 42
+            },
+            "logKind": "Fertilised"
+          }
+        ],
+        "careLogs": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "ownKindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+            "ownKindName": "Former name",
+            "plantId": "abcdef00-1234-4567-89ab-000000000004",
+            "occurredOn": "2026-12-18",
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "kind": "Fertilised",
+            "future": {
+              "n": 1
+            },
+            "Products": [
+              {
+                "name": "Feed",
+                "amount": "2.50",
+                "unit": "gRaMs",
+                "extra": 4
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "An invalid product dose is refused before the writes.",
+      "input": {
+        "action": "counts",
+        "name": null,
+        "countsAs": "Fertilised",
+        "flag": true,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "ownKindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "ownKindName": "Former name",
+              "plantId": "abcdef00-1234-4567-89ab-000000000004",
+              "occurredOn": "2026-12-18",
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "kind": "Rotated",
+              "future": {
+                "n": 1
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000104",
+              "ownKindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "ownKindName": "Former name",
+              "plantId": "abcdef00-1234-4567-89ab-000000000004",
+              "occurredOn": "2026-12-18",
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "kind": "Rotated",
+              "future": {
+                "n": 1
+              },
+              "Products": [
+                {
+                  "name": "Feed",
+                  "amount": "bad"
+                }
+              ]
+            }
+          ]
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "ownCareKinds": [],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "Another spelling of the own id identifies the same kind.",
+      "input": {
+        "action": "counts",
+        "name": null,
+        "countsAs": "Watered",
+        "flag": true,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "ownKindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "ownKindName": "Former name",
+              "plantId": "abcdef00-1234-4567-89ab-000000000004",
+              "occurredOn": "2026-12-18",
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "kind": "Rotated",
+              "future": {
+                "n": 1
+              },
+              "OwnKindId": "54EE6AD1-FE98-540F-833A-00B02B2AF172"
+            }
+          ]
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "result": 1,
+        "ownCareKinds": [
+          {
+            "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+            "name": "Mist",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "preserve": 42
+            },
+            "logKind": "Watered"
+          }
+        ],
+        "careLogs": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "ownKindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+            "ownKindName": "Former name",
+            "plantId": "abcdef00-1234-4567-89ab-000000000004",
+            "occurredOn": "2026-12-18",
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "kind": "Watered",
+            "future": {
+              "n": 1
+            },
+            "OwnKindId": "54EE6AD1-FE98-540F-833A-00B02B2AF172"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Future logs that would be saved refuse the action.",
+      "input": {
+        "action": "counts",
+        "name": null,
+        "countsAs": "Watered",
+        "flag": true,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "ownKindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "ownKindName": "Former name",
+              "plantId": "abcdef00-1234-4567-89ab-000000000004",
+              "occurredOn": "2026-12-18",
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "kind": "Rotated",
+              "future": {
+                "n": 1
+              },
+              "OccurredOn": "2026-12-19"
+            }
+          ]
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "ownCareKinds": [],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "A name with the registry's special dotted I keeps the same id.",
+      "input": {
+        "action": "add",
+        "name": "İğne",
+        "countsAs": null,
+        "flag": false,
+        "stored": {
+          "ownCareKinds": [],
+          "careLogs": []
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "result": "cbabd10f-2592-5c5f-9527-a65e9095f79b",
+        "ownCareKinds": [
+          {
+            "name": "İğne",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "cbabd10f-2592-5c5f-9527-a65e9095f79b",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "A first save stamps the existing log without replacing its id.",
+      "input": {
+        "action": "counts",
+        "name": null,
+        "countsAs": "Watered",
+        "flag": true,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "ownKindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "ownKindName": "Former name",
+              "plantId": "abcdef00-1234-4567-89ab-000000000004",
+              "occurredOn": "2026-12-18",
+              "createdAt": "0001-01-01T00:00:00+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "createdBy": null,
+              "kind": "Rotated",
+              "future": {
+                "n": 1
+              }
+            }
+          ]
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "result": 1,
+        "ownCareKinds": [
+          {
+            "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+            "name": "Mist",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "preserve": 42
+            },
+            "logKind": "Watered"
+          }
+        ],
+        "careLogs": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "ownKindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+            "ownKindName": "Former name",
+            "plantId": "abcdef00-1234-4567-89ab-000000000004",
+            "occurredOn": "2026-12-18",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "kind": "Watered",
+            "future": {
+              "n": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A future unknown kind can be reset to count as watering.",
+      "input": {
+        "action": "counts",
+        "name": null,
+        "countsAs": "Watered",
+        "flag": false,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              },
+              "CountsAs": 105
+            }
+          ],
+          "careLogs": []
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "result": 0,
+        "ownCareKinds": [
+          {
+            "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+            "name": "Mist",
+            "onHistory": false,
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "preserve": 42
+            },
+            "CountsAs": "Watered",
+            "logKind": "Watered"
+          }
+        ],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "Resetting a legacy rotated setting need not add a calculated log kind.",
+      "input": {
+        "action": "counts",
+        "name": null,
+        "countsAs": null,
+        "flag": false,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              },
+              "CountsAs": "Rotated"
+            }
+          ],
+          "careLogs": []
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "result": 0,
+        "ownCareKinds": [
+          {
+            "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+            "name": "Mist",
+            "onHistory": false,
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "preserve": 42
+            },
+            "CountsAs": null
+          }
+        ],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "An unreadable separate kind does not block a toggle.",
+      "input": {
+        "action": "history",
+        "name": null,
+        "countsAs": null,
+        "flag": true,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "name": "Other",
+              "countsAs": "FutureKind",
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            }
+          ],
+          "careLogs": []
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "ownCareKinds": [
+          {
+            "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+            "name": "Mist",
+            "countsAs": null,
+            "onHistory": true,
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "preserve": 42
+            }
+          }
+        ],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "An unreadable separate kind does not block a removal.",
+      "input": {
+        "action": "remove",
+        "name": null,
+        "countsAs": null,
+        "flag": false,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "name": "Other",
+              "countsAs": "FutureKind",
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            }
+          ],
+          "careLogs": []
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "ownCareKinds": [
+          {
+            "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+            "name": "Mist",
+            "countsAs": null,
+            "onHistory": false,
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "future": {
+              "preserve": 42
+            }
+          }
+        ],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "An unreadable separate kind does not block a targeted reclassification.",
+      "input": {
+        "action": "counts",
+        "name": null,
+        "countsAs": "Watered",
+        "flag": false,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "name": "Other",
+              "countsAs": "FutureKind",
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            }
+          ],
+          "careLogs": []
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "result": 0,
+        "ownCareKinds": [
+          {
+            "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+            "name": "Mist",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "preserve": 42
+            },
+            "logKind": "Watered"
+          }
+        ],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "A same-name rename does not read other kinds.",
+      "input": {
+        "action": "rename",
+        "name": "Mist",
+        "countsAs": null,
+        "flag": false,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "name": "Other",
+              "countsAs": "FutureKind",
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            }
+          ],
+          "careLogs": []
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "ownCareKinds": [],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "A changed name must read every kind in the name lookup.",
+      "input": {
+        "action": "rename",
+        "name": "New",
+        "countsAs": null,
+        "flag": false,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "name": "Other",
+              "countsAs": "FutureKind",
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            }
+          ],
+          "careLogs": []
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "ownCareKinds": [],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "An unreadable target kind still blocks a toggle.",
+      "input": {
+        "action": "history",
+        "name": null,
+        "countsAs": null,
+        "flag": true,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": "FutureKind",
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            }
+          ],
+          "careLogs": []
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "ownCareKinds": [],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "Dose unit Grams, Drops is a valid unnamed enum value.",
+      "input": {
+        "action": "counts",
+        "name": null,
+        "countsAs": "Fertilised",
+        "flag": true,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "ownKindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "ownKindName": "Former name",
+              "plantId": "abcdef00-1234-4567-89ab-000000000004",
+              "occurredOn": "2026-12-18",
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "kind": "Rotated",
+              "future": {
+                "n": 1
+              },
+              "products": [
+                {
+                  "name": "Feed",
+                  "unit": "Grams, Drops"
+                }
+              ]
+            }
+          ]
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "result": 1,
+        "ownCareKinds": [
+          {
+            "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+            "name": "Mist",
+            "countsAs": "Fertilised",
+            "onHistory": false,
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "preserve": 42
+            },
+            "logKind": "Fertilised"
+          }
+        ],
+        "careLogs": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "ownKindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+            "ownKindName": "Former name",
+            "plantId": "abcdef00-1234-4567-89ab-000000000004",
+            "occurredOn": "2026-12-18",
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "kind": "Fertilised",
+            "future": {
+              "n": 1
+            },
+            "products": [
+              {
+                "name": "Feed",
+                "unit": "Grams, Drops"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "Dose unit 3 is a valid unnamed enum value.",
+      "input": {
+        "action": "counts",
+        "name": null,
+        "countsAs": "Fertilised",
+        "flag": true,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "ownKindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "ownKindName": "Former name",
+              "plantId": "abcdef00-1234-4567-89ab-000000000004",
+              "occurredOn": "2026-12-18",
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "kind": "Rotated",
+              "future": {
+                "n": 1
+              },
+              "products": [
+                {
+                  "name": "Feed",
+                  "unit": "3"
+                }
+              ]
+            }
+          ]
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "result": 1,
+        "ownCareKinds": [
+          {
+            "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+            "name": "Mist",
+            "countsAs": "Fertilised",
+            "onHistory": false,
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "preserve": 42
+            },
+            "logKind": "Fertilised"
+          }
+        ],
+        "careLogs": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "ownKindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+            "ownKindName": "Former name",
+            "plantId": "abcdef00-1234-4567-89ab-000000000004",
+            "occurredOn": "2026-12-18",
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "kind": "Fertilised",
+            "future": {
+              "n": 1
+            },
+            "products": [
+              {
+                "name": "Feed",
+                "unit": "3"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "An Arabic-Indic digit is not an enum integer.",
+      "input": {
+        "action": "counts",
+        "name": null,
+        "countsAs": "Watered",
+        "flag": true,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "ownKindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "ownKindName": "Former name",
+              "plantId": "abcdef00-1234-4567-89ab-000000000004",
+              "occurredOn": "2026-12-18",
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "kind": "Rotated",
+              "future": {
+                "n": 1
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000104",
+              "ownKindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "ownKindName": "Former name",
+              "plantId": "abcdef00-1234-4567-89ab-000000000004",
+              "occurredOn": "2026-12-18",
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "kind": "٠",
+              "future": {
+                "n": 1
+              }
+            }
+          ]
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "ownCareKinds": [],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "An ASCII zero names an existing watering.",
+      "input": {
+        "action": "counts",
+        "name": null,
+        "countsAs": "Watered",
+        "flag": true,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "ownKindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "ownKindName": "Former name",
+              "plantId": "abcdef00-1234-4567-89ab-000000000004",
+              "occurredOn": "2026-12-18",
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "kind": "0",
+              "future": {
+                "n": 1
+              }
+            }
+          ]
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "result": 0,
+        "ownCareKinds": [
+          {
+            "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+            "name": "Mist",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "preserve": 42
+            },
+            "logKind": "Watered"
+          }
+        ],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "A quoted non-ASCII moisture number cannot be read.",
+      "input": {
+        "action": "counts",
+        "name": null,
+        "countsAs": "Watered",
+        "flag": true,
+        "stored": {
+          "ownCareKinds": [
+            {
+              "id": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "name": "Mist",
+              "countsAs": null,
+              "onHistory": false,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "future": {
+                "preserve": 42
+              }
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "ownKindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "ownKindName": "Former name",
+              "plantId": "abcdef00-1234-4567-89ab-000000000004",
+              "occurredOn": "2026-12-18",
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "kind": "Rotated",
+              "future": {
+                "n": 1
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000104",
+              "ownKindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+              "ownKindName": "Former name",
+              "plantId": "abcdef00-1234-4567-89ab-000000000004",
+              "occurredOn": "2026-12-18",
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "kind": "Rotated",
+              "future": {
+                "n": 1
+              },
+              "moisture": "٢"
+            }
+          ]
+        },
+        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "culture": "en",
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000810",
+          "abcdef00-1234-4567-89ab-000000000811",
+          "abcdef00-1234-4567-89ab-000000000812",
+          "abcdef00-1234-4567-89ab-000000000813",
+          "abcdef00-1234-4567-89ab-000000000814",
+          "abcdef00-1234-4567-89ab-000000000815",
+          "abcdef00-1234-4567-89ab-000000000816",
+          "abcdef00-1234-4567-89ab-000000000817",
+          "abcdef00-1234-4567-89ab-000000000818",
+          "abcdef00-1234-4567-89ab-000000000819",
+          "abcdef00-1234-4567-89ab-000000000820",
+          "abcdef00-1234-4567-89ab-000000000821"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "ownCareKinds": [],
+        "careLogs": []
+      }
+    }
+  ]
+}
