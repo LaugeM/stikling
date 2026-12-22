@@ -65,22 +65,41 @@ object TodayBoard {
     fun daysSinceBackup(lastBackup: LocalDate?, day: LocalDate) = lastBackup?.daysUntil(day)?.coerceAtLeast(0)
 }
 
+/**
+ * The day of the newest word on a problem, and the day it asked for another look. Opened again, the problem counts
+ * from then, so updates from before it closed lose to it.
+ */
+private fun newestLook(problem: Problem, updates: List<ProblemUpdate>): Pair<LocalDate, LocalDate?> {
+    var on = problem.reopenedOn ?: problem.startedOn
+    var at = if (problem.reopenedOn != null) problem.reopenedAt ?: problem.createdAt else problem.createdAt
+    var again = problem.lookAgainOn
+    for (update in updates.filterNot { it.isDeleted }) {
+        if (update.occurredOn > on || (update.occurredOn == on && update.createdAt >= at)) {
+            on = update.occurredOn
+            at = update.createdAt
+            again = update.lookAgainOn
+        }
+    }
+    return on to again
+}
+
+/** The choices for "Look again", in days from the day of the problem or update. */
+val lookAgainChoices = listOf(3, 7, 14)
+
+/** The choice closest to the gap that is planned now, so the next update starts on the same one. */
+fun lookAgainGap(problem: Problem, updates: List<ProblemUpdate>): Int? {
+    if (problem.closedOn != null) return null
+    val (on, again) = newestLook(problem, updates)
+    return again?.let { day -> lookAgainChoices.minBy { kotlin.math.abs(it - on.daysUntil(day)) } }
+}
+
 internal fun lookAgainDue(data: TodayData, day: LocalDate): List<LookAgain> {
     val plants = data.activePlants.associateBy { it.id }
     val updates = data.problemUpdates.filterNot { it.isDeleted }.groupBy { it.problemId }
     return data.problems.filter { !it.isDeleted && it.closedOn == null }.mapNotNull { problem ->
         val plant = plants[problem.subjectId] ?: return@mapNotNull null
-        var on = problem.reopenedOn ?: problem.startedOn
-        var at = if (problem.reopenedOn != null) problem.reopenedAt ?: problem.createdAt else problem.createdAt
-        var again = problem.lookAgainOn
-        for (update in updates[problem.id].orEmpty()) {
-            if (update.occurredOn > on || (update.occurredOn == on && update.createdAt >= at)) {
-                on = update.occurredOn
-                at = update.createdAt
-                again = update.lookAgainOn
-            }
-        }
-        again?.takeIf { it <= day }?.let { LookAgain(problem, plant, it) }
+        newestLook(problem, updates[problem.id].orEmpty()).second?.takeIf { it <= day }
+            ?.let { LookAgain(problem, plant, it) }
     }.sortedBy { it.since }
 }
 

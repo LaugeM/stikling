@@ -1,6 +1,7 @@
 package app.stikling.core.today
 
 import app.stikling.core.model.DotNetText
+import app.stikling.core.model.ProblemSign
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.HelperSync
@@ -27,14 +28,14 @@ enum class CloseOutcome(internal val english: String) {
 
 /** Pure write rules. The caller supplies the current raw parent from the same collection. */
 object ProblemWrites {
-    private val empty = JsonArray(emptyList())
-    private const val zeroId = "00000000-0000-0000-0000-000000000000"
-    private fun clean(text: String?) = text?.let(DotNetText::trim)?.takeIf { it.isNotEmpty() }
-    private fun str(text: String?): JsonElement = text?.let(::JsonPrimitive) ?: JsonNull
-    private fun strings(values: List<String>) = JsonArray(values.map(::JsonPrimitive))
-    private fun JsonObject.string(key: String) = (get(key) as? JsonPrimitive)?.takeIf { it.isString }?.content
-    private fun JsonObject.date(key: String) = string(key)?.let(LocalDate::parse)
-    private fun JsonObject.present(key: String) = get(key)?.let { it != JsonNull } == true
+    internal val empty = JsonArray(emptyList())
+    internal const val zeroId = "00000000-0000-0000-0000-000000000000"
+    internal fun clean(text: String?) = text?.let(DotNetText::trim)?.takeIf { it.isNotEmpty() }
+    internal fun str(text: String?): JsonElement = text?.let(::JsonPrimitive) ?: JsonNull
+    internal fun strings(values: List<String>) = JsonArray(values.map(::JsonPrimitive))
+    internal fun JsonObject.string(key: String) = (get(key) as? JsonPrimitive)?.takeIf { it.isString }?.content
+    internal fun JsonObject.date(key: String) = string(key)?.let(LocalDate::parse)
+    internal fun JsonObject.present(key: String) = get(key)?.let { it != JsonNull } == true
 
     private fun open(
         source: RawRecord, context: WriteContext, role: CollectionRole, parentKind: String, writtenKind: String,
@@ -51,12 +52,12 @@ object ProblemWrites {
     }
 
     /** The web keeps only the nonzero part of a DateTimeOffset fraction in JSON. */
-    private fun stamp(at: Instant, offset: UtcOffset = UtcOffset.ZERO): String {
+    internal fun stamp(at: Instant, offset: UtcOffset = UtcOffset.ZERO): String {
         val full = RecordStamp.text(at, offset)
         return full.take(19) + full.substring(19, 27).trimEnd('0').trimEnd('.') + full.substring(27)
     }
 
-    private fun newRecord(context: WriteContext, kind: String, fields: JsonObjectBuilder.() -> Unit): RecordWrite.New {
+    internal fun newRecord(context: WriteContext, kind: String, fields: JsonObjectBuilder.() -> Unit): RecordWrite.New {
         val whenSaved = stamp(context.now)
         val data = buildJsonObject {
             fields()
@@ -66,39 +67,54 @@ object ProblemWrites {
         return RecordWrite.New(RawRecord.read(context.space, kind, data.toString()))
     }
 
-    /** Records exactly one plain case log; photos, releases, recipes and plan steps are separate flows. */
+    /**
+     * Records one treatment or check on a case, without photos. A [recipe] fills in what was used as it is today, and a
+     * [step] of the plan the case follows marks that step done in [round].
+     */
     fun log(
         source: RawRecord, context: WriteContext, role: CollectionRole, kind: CaseLogKind, day: LocalDate,
         note: String? = null, what: String? = null, nextDueOn: LocalDate? = null, daysBeforeEating: Int? = null,
+        recipe: RawRecord? = null, release: Boolean = false, step: String? = null, round: Int = 0,
     ): RecordWrite.New {
         val parent = open(source, context, role, RecordKinds.pestCases.name, RecordKinds.pestTreatments.name)
         require(day <= context.now.toLocalDateTime(context.zone).date)
         require(nextDueOn == null || nextDueOn >= day)
         require(daysBeforeEating == null || daysBeforeEating in 0..365)
-        val used = clean(what)
+        require(recipe == null || recipe.key.space == context.space && recipe.key.kind == RecordKinds.treatmentRecipes.name)
+        val saved = recipe?.data
+        require(saved == null || !saved.present("deletedAt")) { "A deleted recipe cannot be used." }
+        val used = if (saved != null) clean(saved.string("name")) else clean(what)
         require(kind != CaseLogKind.Checked || (used == null && nextDueOn == null && daysBeforeEating == null))
+        require(kind != CaseLogKind.Checked || (recipe == null && !release && step == null))
+        require(!release || (recipe == null && used != null))
+        if (step != null) {
+            require(CaseWrites.planRunning(parent)) { "The case is not following a plan." }
+            require(CaseWrites.steps(parent).any { it.string("id").equals(step, ignoreCase = true) })
+        }
         val interval = (parent["intervalDays"] as? JsonPrimitive)?.intOrNull ?: 4
-        val explicitDue = nextDueOn?.takeUnless { day.daysUntil(it) == interval }
+        val explicitDue = nextDueOn?.takeUnless { step != null || day.daysUntil(it) == interval }
         return newRecord(context, RecordKinds.pestTreatments.name) {
-            put("caseId", source.key.id); put("planRound", 0); put("plantId", JsonNull); put("kind", kind.name)
-            put("occurredOn", day.toString()); put("what", str(used)); put("recipeId", JsonNull)
-            put("ingredients", empty); put("method", JsonNull); put("notes", str(clean(note))); put("mentions", JsonNull)
+            put("caseId", source.key.id); put("planRound", if (step != null) round else 0); put("plantId", JsonNull)
+            put("kind", kind.name); put("occurredOn", day.toString()); put("what", str(used))
+            put("recipeId", str(recipe?.key?.id)); put("ingredients", saved?.get("ingredients") as? JsonArray ?: empty)
+            put("method", str(clean(saved?.string("method")))); put("notes", str(clean(note))); put("mentions", JsonNull)
             put("nextDueOn", str(explicitDue?.toString())); put("onTrap", JsonNull); put("newTrap", false)
-            put("planStepId", JsonNull); put("isRelease", false); put("skipped", false); put("treatedPlantIds", JsonNull)
+            put("planStepId", str(step?.lowercase())); put("isRelease", release); put("skipped", false)
+            put("treatedPlantIds", JsonNull)
             put("daysBeforeEating", daysBeforeEating?.let(::JsonPrimitive) ?: JsonNull)
         }
     }
 
-    private fun arg(text: String? = null, enum: String? = null, enums: List<String>? = null) = buildJsonObject {
+    internal fun arg(text: String? = null, enum: String? = null, enums: List<String>? = null) = buildJsonObject {
         put("text", str(text)); put("enum", str(enum)); put("enums", enums?.let(::strings) ?: JsonNull)
         put("number", JsonNull); put("day", JsonNull)
     }
 
-    private data class Line(val key: String, val english: String, val args: List<JsonObject> = emptyList()) {
+    internal data class Line(val key: String, val english: String, val args: List<JsonObject> = emptyList()) {
         fun json() = buildJsonObject { put("key", key); put("args", JsonArray(args)) }
     }
 
-    private fun timeline(parent: JsonObject, context: WriteContext, day: LocalDate, lines: List<Line>, photos: List<String>): RecordWrite.New {
+    internal fun timeline(parent: JsonObject, context: WriteContext, day: LocalDate, lines: List<Line>, photos: List<String>): RecordWrite.New {
         val subject = guid(parent.string("subjectId"))
         require(subject != null && subject != zeroId)
         val photoIds = photos.map { requireNotNull(guid(it)) { "A photo id must be a GUID." } }
@@ -112,6 +128,75 @@ object ProblemWrites {
             put("pestCaseId", JsonNull); put("pestTreatmentId", JsonNull); put("comesBackOn", JsonNull)
             put("cameBackDoneOn", JsonNull); put("mentions", JsonNull); put("edits", empty)
         }
+    }
+
+    /** A new problem on a plant, with its first line on the plant's history. */
+    fun open(
+        plant: RawRecord, context: WriteContext, role: CollectionRole, day: LocalDate, signs: List<ProblemSign>,
+        note: String? = null, lookAgainOn: LocalDate? = null,
+    ): List<RecordWrite> {
+        require(plant.key.space == context.space && context.space.owner == RecordOwner.Collection)
+        require(plant.key.kind == RecordKinds.plants.name)
+        require(!plant.data.present("deletedAt")) { "A deleted plant cannot have a problem." }
+        require(role == CollectionRole.Editor) { "This role cannot open a problem." }
+        val seen = signs.distinct()
+        require(seen.isNotEmpty())
+        require(day <= context.now.toLocalDateTime(context.zone).date)
+        require(lookAgainOn == null || lookAgainOn >= day)
+        val words = clean(note)
+        // "Yellow leaves, brown tips": the first as it stands, the rest in lower case
+        val listed = seen.mapIndexed { i, sign -> signEnglish(sign).let { if (i == 0) it else it.replaceFirstChar(Char::lowercaseChar) } }
+            .joinToString(", ")
+        val first = Line("ProblemOpened", "Something's wrong: " + listed.replaceFirstChar(Char::lowercaseChar),
+            listOf(arg(enums = seen.map { "ProblemSign." + it.name })))
+        val lines = listOfNotNull(first, words?.let { Line("TextLine", it, listOf(arg(text = it))) })
+        val subject = buildJsonObject { put("subjectId", plant.key.id); put("subjectType", "Plant") }
+        val entry = timeline(subject, context, day, lines, emptyList())
+        val problem = newRecord(context, RecordKinds.problems.name) {
+            put("subjectType", "Plant"); put("subjectId", plant.key.id); put("startedOn", day.toString())
+            put("signs", strings(seen.map { it.name })); put("note", str(words))
+            put("lookAgainOn", str(lookAgainOn?.toString())); put("closedOn", JsonNull); put("outcome", JsonNull)
+            put("timelineEntryId", entry.record.key.id); put("closedTimelineEntryId", JsonNull)
+            put("reopenedOn", JsonNull); put("reopenedAt", JsonNull)
+        }
+        return listOf(entry, problem)
+    }
+
+    /** A problem that was over is open again from today. */
+    fun reopen(source: RawRecord, context: WriteContext, role: CollectionRole): List<RecordWrite> {
+        require(source.key.space == context.space && context.space.owner == RecordOwner.Collection)
+        require(source.key.kind == RecordKinds.problems.name)
+        require(role == CollectionRole.Editor) { "This role cannot open a problem." }
+        val parent = source.data
+        require(!parent.present("deletedAt") && parent.present("closedOn")) { "The problem is not over." }
+        val today = context.now.toLocalDateTime(context.zone).date
+        val entry = timeline(parent, context, today, listOf(Line("ProblemReopened", "The problem came back")), emptyList())
+        fun change(field: String, value: JsonElement) = JsonEdit.Set(listOf(JsonStep.Field(field)), value)
+        return listOf(entry, RecordWrite.Edit(source.key, listOf(
+            change("closedOn", JsonNull), change("outcome", JsonNull), change("closedTimelineEntryId", JsonNull),
+            change("reopenedOn", JsonPrimitive(today.toString())), change("reopenedAt", JsonPrimitive(stamp(context.now))),
+            change("lookAgainOn", JsonNull), change("updatedAt", JsonPrimitive(CaseWrites.touched(parent, context))),
+        )))
+    }
+
+    private fun signEnglish(sign: ProblemSign) = when (sign) {
+        ProblemSign.YellowLeaves -> "Yellow leaves"
+        ProblemSign.BrownTips -> "Brown or crispy tips"
+        ProblemSign.Drooping -> "Drooping"
+        ProblemSign.Spots -> "Spots on leaves"
+        ProblemSign.LeafDrop -> "Dropping leaves"
+        ProblemSign.RootRot -> "Root rot"
+        ProblemSign.MushyStem -> "Mushy stem"
+        ProblemSign.Sunburn -> "Sunburn"
+        ProblemSign.Leggy -> "Leggy or pale"
+        ProblemSign.Edema -> "Bumps under the leaves"
+        ProblemSign.PaleLeaves -> "Pale leaves"
+        ProblemSign.PaleNewGrowth -> "New growth small and pale"
+        ProblemSign.LostVariegation -> "Lost its variegation"
+        ProblemSign.Speckled -> "Tiny speckles"
+        ProblemSign.Sticky -> "Sticky leaves"
+        ProblemSign.Curled -> "Curled or twisted"
+        ProblemSign.Other -> "Something else"
     }
 
     fun addUpdate(

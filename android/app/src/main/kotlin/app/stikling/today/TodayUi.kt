@@ -127,6 +127,8 @@ data class RowUi(
     val description: String,
     /** Set when tapping the row starts a round, like a room's daily round. */
     val round: RoundRequest? = null,
+    /** Set when tapping the row opens a pest case or a problem, as "case:id" or "problem:id". */
+    val open: String? = null,
 )
 
 /** The tile at the start of a row. There are no photos on the phone yet, so it is always an icon or a count. */
