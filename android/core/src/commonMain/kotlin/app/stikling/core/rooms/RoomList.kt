@@ -4,6 +4,7 @@ import app.stikling.core.model.Place
 import app.stikling.core.model.Plant
 import app.stikling.core.model.Propagation
 import app.stikling.core.model.RecordReader
+import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.RecordKind
@@ -93,6 +94,10 @@ data class RoomPageView(
     val spots: List<RoomSpot>,
     val plants: List<RoomPagePlant>,
     val propagations: List<RoomPagePropagation>,
+    /** What a person has set on the place itself. */
+    val details: PlaceDetails = PlaceDetails(),
+    /** The same for the room of a spot, which the spot shows what it has none of from. */
+    val roomDetails: PlaceDetails? = null,
 )
 
 /** Reads the rooms and spots of one collection, and what stands in them. Nothing is written. */
@@ -112,8 +117,11 @@ class RoomReader(private val store: RecordStore, private val space: RecordSpace,
      */
     suspend fun page(id: String, language: String): RoomPageView? {
         val reader = RecordReader(zone)
-        val places = Places(reader.read(RecordKinds.places, keepMerges = true))
+        val stored = store.list(space, RecordKinds.places.name)
+        val places = Places(reader.decodeAll(stored, keepMerges = true))
         val place = places.find(id) ?: return null
+        fun detailsOf(placeId: String) =
+            stored.firstOrNull { it.key.id == placeId }?.let { PlaceDetails.of(it.data) } ?: PlaceDetails()
 
         // A spot whose room was removed on another device is shown as a room of its own
         val room = if (place.roomId != null) places.find(place.roomId) else null
@@ -152,12 +160,19 @@ class RoomReader(private val store: RecordStore, private val space: RecordSpace,
                 )
             }.sortedWith(compareBy { it.name.sortName(language) })
 
-        return RoomPageView(place, places.nameOf(place.id) ?: place.name, room, room?.outdoors == true, spots, plants, propagations)
+        return RoomPageView(
+            place, places.nameOf(place.id) ?: place.name, room, room?.outdoors == true, spots, plants, propagations,
+            detailsOf(place.id), room?.let { detailsOf(it.id) },
+        )
     }
 
     private suspend inline fun <reified T> RecordReader.read(
         kind: RecordKind, keepMerges: Boolean = false,
-    ): List<T> = store.list(space, kind.name).mapNotNull { raw ->
+    ): List<T> = decodeAll(store.list(space, kind.name), keepMerges)
+
+    private inline fun <reified T> RecordReader.decodeAll(
+        records: List<RawRecord>, keepMerges: Boolean = false,
+    ): List<T> = records.mapNotNull { raw ->
         try {
             decode<T>(raw.data, keepMerges)
         } catch (e: IllegalArgumentException) {
