@@ -61,7 +61,7 @@ internal fun PropagationRoute(view: CollectionView, empty: @Composable () -> Uni
                 }
                 val rows = remember(list, progress, search) { list.filter(progress, search) }
                 val batch = remember(list, selected) { list.filter(Progress.All).find { it.id == selected } }
-                val photos = remember { LocalPhotos(app.media, view.space, zone) }
+                val photos = remember { LocalPhotos(app.media, view.space, zone) { app.sync.fetchFullPhoto(view.space, it) } }
                 BoxWithConstraints(Modifier.widthIn(max = 1200.dp).fillMaxSize()) {
                     val split = maxWidth >= 840.dp && selected != null
                     Row(Modifier.align(Alignment.TopCenter).widthIn(max = if (split) 1200.dp else 660.dp).fillMaxSize()) {

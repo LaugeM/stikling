@@ -74,7 +74,8 @@ internal fun PlantsScreen(app: StiklingApplication, view: CollectionView) {
                     TextButton(onClick = close) { Text(stringResource(R.string.plants_back)) }
                     Text(stringResource(R.string.plants_missing))
                 } else {
-                    PlantProfile(row, names, reader!!, app.media, view.space, close)
+                    PlantProfile(row, names, reader!!, app.media, view.space,
+                        { app.sync.fetchFullPhoto(view.space, it) }, close)
                 }
             }
             else -> {

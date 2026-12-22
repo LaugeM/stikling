@@ -11,7 +11,9 @@
     <string name="sync_retry">Try again</string>
     <string name="sync_now">Sync now</string>
     <string name="sync_no_collection">No collections are available for this account.</string>
-    <string name="account_signed_out">Sign in to sync your collections. Plants added while signed out stay separate on this device.</string>
+    <string name="account_signed_out">Sign in to sync your collections. What you added while signed out moves into your own collection.</string>
+    <string name="sign_in_ended_title">You\'ve been signed out</string>
+    <string name="sign_in_ended_text">Your plants are still on this phone. Sign in again to see them and send what\'s waiting.</string>
     <string name="sign_out_text">Your collections stay on this device. Sign in again to see them and send any changes still waiting.</string>
     <string name="notify_needs_sync">Sync your settings before changing notifications. Try again when you’re online.</string>
 </resources>

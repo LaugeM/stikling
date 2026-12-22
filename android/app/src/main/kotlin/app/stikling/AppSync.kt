@@ -26,7 +26,10 @@ import app.stikling.storage.backup.BackupZipReader
 import app.stikling.storage.backup.BackupZipWriter
 import java.io.File
 import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -80,6 +83,24 @@ internal data class SyncStatus(
     val signedOutLeft: Boolean = false,
 )
 
+/** Asks Android to run [AppSync.runJob] when there is a connection, also after the process has stopped. */
+internal interface SyncJobs {
+    /** Replaces a job that is already there, so one that is just ending can't swallow this one. */
+    fun queue()
+
+    fun cancel()
+}
+
+/** One sync, shared by everyone who asked for it before it began. */
+private class Run {
+    val end = CompletableDeferred<RunEnd>()
+
+    /** A job waits for this run and tries again itself if the run fails. */
+    var job = false
+}
+
+private enum class RunEnd { Done, Failed, SignedOut }
+
 /**
  * One queue per sign-in. A write during a slow run always gets another turn. After /me, before
  * the first pull or push, merge signed-out records into the main collection and personal settings
@@ -98,6 +119,9 @@ internal class AppSync(
     private val reschedule: suspend () -> Unit,
     private val readChoice: (String) -> String? = { null },
     private val saveChoice: (String, String?) -> Unit = { _, _ -> },
+    private val jobs: SyncJobs,
+    /** How often to sync while the app is on screen, as on the web. */
+    private val every: Duration = 5.minutes,
 ) {
     private val status = MutableStateFlow(SyncStatus())
     val state = status.asStateFlow()
@@ -105,26 +129,118 @@ internal class AppSync(
     private var worker: Job? = null
     private var debounce: Job? = null
     private var requests = Channel<Unit>(Channel.CONFLATED)
+    private var wanted: Run? = null
+    private var current: Run? = null
+    /** The last run of this sign-in got through, so only pending changes call for another. */
+    private var settled = false
+    private var observed = false
     private var started = false
+    private var timer: Job? = null
     // Each run creates a new engine. Backups and restores must exclude every run, even across sign-ins.
     private val operations = Mutex()
+    // A restore takes over the writes to its collection's media, so no photo is fetched during one.
+    private val fetches = Mutex()
 
     init {
         bump(null)
         scope.launch { session.observe(::changeAccount) }
     }
 
-    /** Opening the UI starts network work. Alarm receivers only need the cached directory. */
+    /**
+     * The app came to the front: sync now, and again on a timer until [hidden]. Alarm receivers only
+     * need the cached directory and never call this. Before the sign-in has been read there is
+     * nothing to sync, and [changeAccount] asks for the one run instead.
+     */
     @Synchronized
-    fun start() {
-        if (started) return
+    fun shown() {
+        if (timer?.isActive == true) return
         started = true
         refresh()
+        timer = scope.launch {
+            while (true) {
+                delay(every)
+                refresh()
+            }
+        }
+    }
+
+    /** The app left the screen. A job holds the process while a run that has begun is finished. */
+    @Synchronized
+    fun hidden() {
+        timer?.cancel()
+        timer = null
+        if (current?.job == false) jobs.queue()
+    }
+
+    fun refresh() {
+        request(null)
+    }
+
+    /** Asks for a run that begins after this call. Null when nobody, or no longer [expected], is signed in. */
+    @Synchronized
+    private fun request(expected: Login?, job: Boolean = false): Run? {
+        if (login == null || expected != null && login !== expected) return null
+        val run = wanted ?: Run().also { wanted = it }
+        if (job) run.job = true
+        requests.trySend(Unit)
+        return run
     }
 
     @Synchronized
-    fun refresh() {
-        if (login != null) requests.trySend(Unit)
+    private fun begin(expected: Login): Run? {
+        if (login !== expected) return null
+        return wanted?.also {
+            wanted = null
+            current = it
+        }
+    }
+
+    @Synchronized
+    private fun end(expected: Login, run: Run, done: Boolean) {
+        if (login === expected) {
+            current = null
+            settled = done
+            if (!done && !run.job) jobs.queue()
+        }
+        run.end.complete(if (done) RunEnd.Done else RunEnd.Failed)
+    }
+
+    /**
+     * What the background job does. It waits for the stored sign-in and then for a whole run in the
+     * same queue as everything else, so Android keeps the process until a rotated token is saved.
+     * False asks to be tried again later. A job never carries over to the next sign-in.
+     */
+    suspend fun runJob(): Boolean {
+        state.first { it.localLoaded }
+        val (expected, running) = join() ?: return true
+        when (running?.end?.await()) {
+            RunEnd.Failed -> return false
+            RunEnd.SignedOut -> return true
+            RunEnd.Done, null -> Unit
+        }
+        if (!waiting(expected)) return true
+        val run = request(expected, job = true) ?: return true
+        return run.end.await() != RunEnd.Failed
+    }
+
+    @Synchronized
+    private fun join(): Pair<Login, Run?>? = login?.let { it to current?.apply { job = true } }
+
+    @Synchronized
+    private fun isSettled(expected: Login) = settled && login === expected
+
+    private suspend fun waiting(expected: Login): Boolean {
+        val active = state.value.active
+        if (!isSettled(expected) || active?.login !== expected) return true
+        return try {
+            val store = open()
+            val person = checkNotNull(active.personId)
+            pendingTotal(store, person, store.directory(person)?.collections.orEmpty().filterNot { it.gone }) > 0
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            true
+        }
     }
 
     @Synchronized
@@ -134,7 +250,19 @@ internal class AppSync(
         requests.close()
         val queue = Channel<Unit>(Channel.CONFLATED)
         requests = queue
+        for (run in listOfNotNull(current, wanted)) run.end.complete(RunEnd.SignedOut)
+        current = null
+        wanted = null
+        settled = false
         login = next
+        // The first call only reads the sign-in that was there, and a job for it may have started the
+        // process. After that a job belongs to the sign-in that is over. The new one gets its own,
+        // so its first sync is finished even if the app is left at once.
+        if (observed) {
+            jobs.cancel()
+            if (next != null) jobs.queue()
+        }
+        observed = true
         if (next != null && status.value.active == null) bump(null)
         publish(SyncStatus(
             signedIn = next != null,
@@ -151,7 +279,7 @@ internal class AppSync(
                         select(next, person, members, next.savedMain)
                         val ready = store.settingsReady(RecordSpace(RecordOwner.Person, person))
                         update(next) { it.copy(lastSuccess = readLast(person), settingsReady = ready) }
-                        count(next, store, person, members)
+                        count(next, person, members)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (_: Exception) {
@@ -159,7 +287,10 @@ internal class AppSync(
                     }
                 }
                 update(next) { it.copy(localLoaded = true) }
-                for (request in queue) operations.withLock { sync(next) }
+                for (request in queue) operations.withLock {
+                    val run = begin(next) ?: return@withLock
+                    end(next, run, sync(next))
+                }
             }
             if (started) refresh()
         }
@@ -194,26 +325,20 @@ internal class AppSync(
 
     suspend fun active(): ActiveRecords = checkNotNull(cachedActive())
 
+    /** Call after saving. The collection may have been closed since, but its changes are still sent. */
     @Synchronized
     fun localWrite(active: ActiveRecords) {
-        if (active != status.value.active) return
-        bump(active)
-        if (login == null) return
+        if (active.login !== login) return
+        status.value.active?.let { if (it.space == active.space) bump(it) }
+        val expected = login ?: return
+        // At once, since the process can stop during the wait below.
+        jobs.queue()
         debounce?.cancel()
-        val queue = requests
-        val expected = checkNotNull(active.login)
         val person = checkNotNull(active.personId)
         debounce = scope.launch {
             delay(1_000)
-            try {
-                val store = open()
-                count(expected, store, person, store.directory(person)?.collections.orEmpty().filterNot { it.gone })
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                update(expected) { it.copy(pending = null) }
-            }
-            queue.trySend(Unit)
+            count(expected, person)
+            request(expected)
         }
     }
 
@@ -328,21 +453,46 @@ internal class AppSync(
                 throw RestoreAccessDenied()
             }
         }
-        val result = BackupZipReader.restore(
-            parts, open(), media(), active.space, active.person, Clock.System.now(),
-            TimeZone.currentSystemDefault(), ::checkAccess,
-        )
+        val result = fetches.withLock {
+            BackupZipReader.restore(
+                parts, open(), media(), active.space, active.person, Clock.System.now(),
+                TimeZone.currentSystemDefault(), ::checkAccess,
+            )
+        }
         localWrite(active)
         scope.launch { reschedule() }
         result
     }
 
-    private suspend fun sync(expected: Login) {
+    /**
+     * Gets and keeps the full size of a photo someone opened in [space]. False when it can't be had
+     * now, and then the thumbnail stays. It doesn't wait for a sync, only for a restore.
+     */
+    suspend fun fetchFullPhoto(space: RecordSpace, id: String): Boolean {
+        val active = state.value.active?.takeIf { it.space == space } ?: return false
+        val expected = active.login ?: return false
+        val collection = active.collectionId ?: return false
+        return try {
+            fetches.withLock {
+                MediaSync(open(), media(), api(expected), TimeZone.currentSystemDefault(), { space }, Clock.System::now)
+                    .fetchPhoto(collection, id, PhotoSize.Full)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    /** True unless the run stopped on something that another try soon could get past. */
+    private suspend fun sync(expected: Login): Boolean {
         update(expected) { it.copy(running = true, failed = false, unreachable = false) }
         var person = state.value.active?.personId ?: expected.savedPersonId
         var members: List<Membership>? = null
         var success: Long? = null
         var server: HttpSyncServer? = null
+        var changed = true
+        var done = false
         try {
             server = api(expected)
             val store = open()
@@ -354,12 +504,15 @@ internal class AppSync(
             val zone = TimeZone.currentSystemDefault()
             // Whatever happens here, the collection is selected and synced. A move is tried again next time.
             var left = false
-            if (chosen != null && chosen.id != main) {
+            val moving = chosen != null && chosen.id != main
+            if (moving) {
                 left = !adopt(expected, store, server, zone, person, chosen, main)
             }
             select(expected, person, members, chosen?.id)
             update(expected) { it.copy(signedOutLeft = left) }
             update(expected) { it.copy(lastSuccess = readLast(person)) }
+            // What was moved in is waiting now, and sending it can take a while.
+            count(expected, person, members)
             if (members.isEmpty()) {
                 // The engine leaves the directory alone for an empty answer. Hide stale access offline too.
                 val gone = store.directory(person)?.collections.orEmpty().map { it.copy(gone = true) }
@@ -375,6 +528,8 @@ internal class AppSync(
                 reschedule()
             }
             if (run.complete()) success = run.syncedAt.toEpochMilliseconds()
+            done = run.settled()
+            changed = moving || !done || run.received()
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -382,20 +537,12 @@ internal class AppSync(
         }
         currentCoroutineContext().ensureActive()
         if (person != null) {
-            try {
-                val store = open()
-                val visible = members ?: store.directory(person)?.collections.orEmpty().filterNot { it.gone }
-                count(expected, store, person, visible)
-                success?.let { saveLast(person, it) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                success = null
-                update(expected) { it.copy(pending = null) }
-            }
+            if (count(expected, person, members)) success?.let { saveLast(person, it) }
+            else success = null
         }
         update(expected) {
-            bump(it.active)
+            // Screens read their records again on this, so a run that brought nothing leaves them be.
+            if (changed) bump(it.active)
             it.copy(
                 running = false, failed = success == null, unreachable = server?.unreachable == true,
                 lastSuccess = success ?: it.lastSuccess,
@@ -403,6 +550,7 @@ internal class AppSync(
         }
         // Settings and some records may have arrived even when a later collection failed.
         if (state.value.active != null) reschedule()
+        return done
     }
 
     /**
@@ -436,7 +584,21 @@ internal class AppSync(
         return done
     }
 
-    private suspend fun count(expected: Login, store: RecordStore, person: String, members: List<Membership>) {
+    /** Shows how much waits to be sent, in [members] or the collections known here. False when it can't be read. */
+    private suspend fun count(expected: Login, person: String, members: List<Membership>? = null): Boolean {
+        val total = try {
+            val store = open()
+            pendingTotal(store, person, members ?: store.directory(person)?.collections.orEmpty().filterNot { it.gone })
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+        update(expected) { it.copy(pending = total) }
+        return total != null
+    }
+
+    private suspend fun pendingTotal(store: RecordStore, person: String, members: List<Membership>): Int {
         var total = store.pendingCount(RecordSpace(RecordOwner.Person, person), setOf(SyncKinds.SETTINGS))
         val kinds = SyncKinds.collection.toSet()
         for (member in members) {
@@ -446,7 +608,7 @@ internal class AppSync(
             total += files.photoUploads(space, null, Int.MAX_VALUE).size
             total += files.fileUploads(space, null, Int.MAX_VALUE).size
         }
-        update(expected) { it.copy(pending = total) }
+        return total
     }
 }
 
@@ -459,6 +621,16 @@ private suspend fun RecordStore.pendingCount(space: RecordSpace, kinds: Set<Stri
         after = batch.lastOrNull()?.key
     } while (batch.size == 100)
     return count
+}
+
+// Refused records and a full collection stay as they are until someone changes something.
+private fun SyncRun.settled() = failed.isEmpty() && collections.values.all {
+    val media = it.media
+    media != null && !media.photos.failed && !media.files.failed
+}
+
+private fun SyncRun.received() = settings.received > 0 || collections.values.any {
+    it.received > 0 || (it.media?.photos?.downloaded ?: 0) > 0
 }
 
 private fun SyncRun.complete() = settings.refused == 0 && failed.isEmpty() && collections.values.all {
