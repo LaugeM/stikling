@@ -17,8 +17,10 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import app.stikling.R
 import app.stikling.core.care.CareKind
@@ -248,7 +250,17 @@ private val CircleShape = RoundedCornerShape(50)
 private fun WordsField(text: String, change: (String) -> Unit, label: Int, hint: Int?, lines: Int = 3, focused: Boolean = false) {
     val focus = remember { FocusRequester() }
     if (focused) LaunchedEffect(Unit) { focus.requestFocus() }
-    OutlinedTextField(text, change, Modifier.fillMaxWidth().focusRequester(focus), label = { Text(stringResource(label)) },
+    // The cursor starts after the text, so a letter typed first doesn't end up in front of it
+    var field by remember { mutableStateOf(TextFieldValue(text, TextRange(text.length))) }
+    if (field.text != text) field = TextFieldValue(text, TextRange(text.length))
+    OutlinedTextField(
+        field,
+        {
+            field = it
+            if (it.text != text) change(it.text)
+        },
+        Modifier.fillMaxWidth().focusRequester(focus),
+        label = { Text(stringResource(label)) },
         placeholder = hint?.let { { Text(stringResource(it)) } }, minLines = lines, shape = ControlShape,
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
 }

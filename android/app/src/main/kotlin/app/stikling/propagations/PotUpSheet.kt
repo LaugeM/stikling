@@ -190,7 +190,7 @@ private fun MixPicker(input: PotUpInput, data: PropagationSheetData, text: Propa
         input.soilMixId = mixId
         input.soilBatchId = mixId?.let { PotUpSheetRules.newestBatch(it, data.soilBatches, data.mixings, zone) }
     }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Chip(input.soilMixId == null, stringResource(R.string.act_potup_no_mix)) { pick(null) }
         for (mix in choices) Chip(input.soilMixId == mix.id, mix.name) { pick(mix.id) }
     }
@@ -203,7 +203,7 @@ private fun MixPicker(input: PotUpInput, data: PropagationSheetData, text: Propa
     }
     if (batches.isEmpty()) return
     Text(stringResource(R.string.act_potup_batch), style = MaterialTheme.typography.labelLarge)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Chip(input.soilBatchId == null, stringResource(R.string.act_potup_no_batch)) { input.soilBatchId = null }
         for (batch in batches) {
             val litres = stringResource(R.string.act_potup_litres, decimals(batch.litres))
@@ -219,7 +219,7 @@ private fun MixPicker(input: PotUpInput, data: PropagationSheetData, text: Propa
 private fun PotPicker(input: PotUpInput, data: PropagationSheetData) {
     val resources = LocalResources.current
     Text(stringResource(R.string.act_potup_pot), style = MaterialTheme.typography.labelLarge)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Chip(input.potId == null, stringResource(R.string.act_potup_no_pot)) { input.pickPot(null) }
         for (pot in data.pots) {
             Chip(input.potId == pot.id, potName(pot, data.inches, resources)) { input.pickPot(pot) }
@@ -291,7 +291,7 @@ private fun RoomPicker(input: PotUpInput, rooms: List<Room>) {
         room?.takeIf { it.isNotBlank() }?.let { if (spot.isNullOrBlank()) it else "$it / $spot" }
 
     Text(stringResource(R.string.act_potup_where), style = MaterialTheme.typography.labelLarge)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Chip(input.place == null && !input.typingRoom, stringResource(R.string.act_potup_no_room)) {
             input.typingRoom = false
             input.typingSpot = false
@@ -326,7 +326,7 @@ private fun RoomPicker(input: PotUpInput, rooms: List<Room>) {
     }
     if (room != null) {
         Text(stringResource(R.string.act_potup_spot_in, room), style = MaterialTheme.typography.labelLarge)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Chip(spot == null && !input.typingSpot, stringResource(R.string.act_potup_anywhere, room)) {
                 input.typingRoom = false
                 input.typingSpot = false

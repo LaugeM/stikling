@@ -160,6 +160,14 @@ class PlantPageScreenTest {
     }
 
     @Test
+    fun aCorrectionTypesAfterTheExistingNote() {
+        show()
+        menu("Note", "Correct entry")
+        ui.onNode(hasSetTextAction()).performTextInput("!")
+        ui.onNode(hasSetTextAction()).assertTextContains("New leaf!")
+    }
+
+    @Test
     fun aViewerOnlyReads() {
         show(CollectionRole.Viewer)
         ui.onNodeWithText("New leaf").assertExists()
