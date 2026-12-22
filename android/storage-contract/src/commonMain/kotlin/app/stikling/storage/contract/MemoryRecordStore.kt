@@ -7,19 +7,24 @@ import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.ServerCopy
+import app.stikling.core.storage.SignInStore
+import app.stikling.core.storage.forSignIn
+import app.stikling.core.storage.hasMedia
+import app.stikling.core.storage.signedOutSource
 import app.stikling.core.storage.storedUpdatedAt
 import app.stikling.core.sync.CollectionDirectory
 import app.stikling.core.sync.SyncState
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.datetime.TimeZone
 
 /**
  * A [RecordStore] held in memory, for tests and for the web spike; it never persists anything.
  * Each write works on copies of the maps and replaces them only when the whole call succeeded,
  * so a failure keeps nothing.
  */
-class MemoryRecordStore : RecordStore {
+class MemoryRecordStore : SignInStore {
 
     private val mutex = Mutex()
     private var records = emptyMap<RecordKey, RawRecord>()
@@ -66,6 +71,23 @@ class MemoryRecordStore : RecordStore {
             marks = marks + (changed.key to newMark())
         }
         changed
+    }
+
+    override suspend fun moveSignedOut(target: RecordSpace, zone: TimeZone) = mutex.withLock {
+        val source = target.signedOutSource()
+        val next = records.toMutableMap()
+        val changes = marks.toMutableMap()
+        for ((key, record) in records) {
+            if (key.space != source) continue
+            record.forSignIn(target, records[key.copy(space = target)], zone)?.let {
+                next[it.key] = it
+                changes[it.key] = newMark()
+            }
+            next.remove(key)
+            if (key.hasMedia) changes[key] = newMark() else changes.remove(key)
+        }
+        records = next
+        marks = changes
     }
 
     override suspend fun saveLocal(records: List<RawRecord>) = mutex.withLock {

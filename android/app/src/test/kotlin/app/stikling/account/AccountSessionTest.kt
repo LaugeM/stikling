@@ -271,6 +271,25 @@ class AccountSessionTest {
     }
 
     @Test
+    fun theMainCollectionSurvivesRefreshAndRestartButNotAnotherSignIn() = runTest {
+        store.saved = stored()
+        val session = session()
+        lateinit var login: Login
+        session.observe { login = checkNotNull(it) }
+        assertNull(session.identify(login, "person", null))
+        session.rememberMain(login, "home")
+        server.onRefresh = { grant() }
+        session.accessToken(login)
+        store.saved = StoredAccount.fromJson(store.saved!!.toJson())
+        val restarted = this.session()
+        restarted.observe { login = checkNotNull(it) }
+        assertEquals("home", login.savedMain)
+        server.onExchange = { grant() }
+        restarted.finishSignIn(Intent())
+        assertNull(login.savedMain)
+    }
+
+    @Test
     fun theNameFromTheApiIsSavedAndShown() = runTest {
         store.saved = stored()
         val session = session()

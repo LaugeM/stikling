@@ -7,12 +7,17 @@ import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.ServerCopy
+import app.stikling.core.storage.SignInStore
+import app.stikling.core.storage.forSignIn
+import app.stikling.core.storage.hasMedia
+import app.stikling.core.storage.signedOutSource
 import app.stikling.core.storage.storedUpdatedAt
 import app.stikling.core.sync.CollectionDirectory
 import app.stikling.core.sync.SyncState
 import app.stikling.storage.db.RecordDatabase
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.datetime.TimeZone
 
 /**
  * A [RecordStore] in a caller-owned SQLite database, through SQLDelight. Every write call is
@@ -21,7 +26,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 class SqlRecordStore(
     database: RecordDatabase,
     dispatcher: CoroutineDispatcher,
-) : RecordStore {
+) : SignInStore {
 
     private val transactions = RecordTransactions(database, dispatcher)
 
@@ -52,6 +57,24 @@ class SqlRecordStore(
                     put(changed)
                     putMark(changed.key, newMark())
                 }
+            }
+        }
+    }
+
+    override suspend fun moveSignedOut(target: RecordSpace, zone: TimeZone) = transactions.write {
+        val source = target.signedOutSource()
+        while (true) {
+            val batch = firstRecords(source)
+            if (batch.isEmpty()) break
+            for (record in batch) {
+                val key = record.key
+                val current = find(key.copy(space = target))
+                record.forSignIn(target, current, zone)?.let {
+                    put(it)
+                    putMark(it.key, newMark())
+                }
+                deleteRaw(key)
+                if (key.hasMedia) putMark(key, newMark()) else deleteMark(key)
             }
         }
     }

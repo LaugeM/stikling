@@ -20,7 +20,7 @@ import org.json.JSONObject
 import java.io.File
 
 /** Identity by reference. Even a fresh sign-in with the same address starts a new session. */
-internal class Login(val savedPersonId: String?)
+internal class Login(val savedPersonId: String?, val savedMain: String? = null)
 
 internal sealed interface AccountState {
     /** The saved sign-in hasn't been read yet. */
@@ -115,8 +115,8 @@ internal class AccountSession(
         }
     }
 
-    /** Only /me identifies the person. Save it with this sign-in for offline starts. */
-    suspend fun identify(expected: Login, personId: String, name: String?) = lock.withLock {
+    /** Save the identity from /me for offline starts and return the main collection for this sign-in. */
+    suspend fun identify(expected: Login, personId: String, name: String?): String? = lock.withLock {
         if (login !== expected) throw CancellationException()
         val current = checkNotNull(account)
         if (current.personId != null && current.personId != personId) {
@@ -124,12 +124,27 @@ internal class AccountSession(
             throw CancellationException()
         }
         val display = name?.takeIf { it.isNotBlank() } ?: current.name
-        if (personId == current.personId && display == current.name) return@withLock
+        if (personId == current.personId && display == current.name) return@withLock current.mainCollectionId
         val next = current.copy(name = display, personId = personId)
         withContext(NonCancellable + io) {
             store.save(next)
             account = next
             publishName()
+        }
+        next.mainCollectionId
+    }
+
+    /** Serialize a local write with sign-out. Release the lock between media writes. */
+    suspend fun <T> ifCurrent(expected: Login, write: suspend () -> T): T = lock.withLock {
+        if (login !== expected) throw CancellationException()
+        write()
+    }
+
+    suspend fun rememberMain(expected: Login, id: String) = ifCurrent(expected) {
+        val next = checkNotNull(account).copy(mainCollectionId = id)
+        withContext(NonCancellable + io) {
+            store.save(next)
+            account = next
         }
     }
 
@@ -193,7 +208,7 @@ internal class AccountSession(
     }
 
     private fun publish() {
-        login = account?.let { Login(it.personId) }
+        login = account?.let { Login(it.personId, it.mainCollectionId) }
         changed(login)
         publishName()
     }

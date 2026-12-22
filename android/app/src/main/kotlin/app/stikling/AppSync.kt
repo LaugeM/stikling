@@ -8,6 +8,7 @@ import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.SignInStore
 import app.stikling.core.sync.CollectionDirectory
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.HttpSyncServer
@@ -17,6 +18,7 @@ import app.stikling.core.sync.SyncEngine
 import app.stikling.core.sync.SyncKinds
 import app.stikling.core.sync.SyncRun
 import app.stikling.core.sync.SyncServer
+import app.stikling.core.sync.mainCollection
 import app.stikling.core.sync.settingsReady
 import kotlin.time.Clock
 import kotlinx.coroutines.CancellationException
@@ -59,11 +61,15 @@ internal data class SyncStatus(
     val pending: Int? = null,
 )
 
-/** One queue per sign-in. A write during a slow run always gets another turn. */
+/**
+ * One queue per sign-in. A write during a slow run always gets another turn. After /me, before
+ * the first pull or push, merge signed-out records into the main collection and personal settings
+ * into the person's space. Only an editor can take the collection. Sign-out hides these spaces.
+ */
 internal class AppSync(
     private val scope: CoroutineScope,
     private val session: AccountSession,
-    private val open: suspend () -> RecordStore,
+    private val open: suspend () -> SignInStore,
     private val media: () -> MediaStore,
     private val api: (Login) -> HttpSyncServer,
     private val view: MutableStateFlow<CollectionView>,
@@ -119,7 +125,7 @@ internal class AppSync(
                     try {
                         val store = open()
                         val members = store.directory(person)?.collections.orEmpty().filterNot { it.gone }
-                        select(next, person, members)
+                        select(next, person, mainCollection(members, next.savedMain))
                         val ready = store.settingsReady(RecordSpace(RecordOwner.Person, person))
                         update(next) { it.copy(lastSuccess = readLast(person), settingsReady = ready) }
                         count(next, store, person, members)
@@ -196,8 +202,7 @@ internal class AppSync(
         publish(change(status.value))
     }
 
-    private fun select(expected: Login, person: String, members: List<Membership>) {
-        val chosen = members.firstOrNull { it.isOwner } ?: members.firstOrNull()
+    private fun select(expected: Login, person: String, chosen: Membership?) {
         update(expected) { it.copy(active = chosen?.let { ActiveRecords(expected, person, it.id, it.role) }) }
     }
 
@@ -211,17 +216,25 @@ internal class AppSync(
             server = api(expected)
             val store = open()
             val me = server.getMe()
-            session.identify(expected, me.personId, me.name)
+            val main = session.identify(expected, me.personId, me.name)
             person = me.personId
             members = me.collections
-            select(expected, person, members)
+            val chosen = mainCollection(members, main)
+            val zone = TimeZone.currentSystemDefault()
+            if (chosen != null && chosen.id != main) {
+                if (main == null) {
+                    val target = ActiveRecords(expected, person, chosen.id, chosen.role)
+                    SignedOutRecords(store, media(), session, expected, zone).moveTo(target)
+                }
+                session.rememberMain(expected, chosen.id)
+            }
+            select(expected, person, chosen)
             update(expected) { it.copy(lastSuccess = readLast(person)) }
             if (members.isEmpty()) {
                 // The engine leaves the directory alone for an empty answer. Hide stale access offline too.
                 val gone = store.directory(person)?.collections.orEmpty().map { it.copy(gone = true) }
                 store.saveDirectory(CollectionDirectory(person, gone, me.name))
             }
-            val zone = TimeZone.currentSystemDefault()
             val space = { id: String -> collectionSpace(me.personId, id) }
             val images = MediaSync(store, media(), server, zone, space, Clock.System::now)
             val identified = object : SyncServer by server {

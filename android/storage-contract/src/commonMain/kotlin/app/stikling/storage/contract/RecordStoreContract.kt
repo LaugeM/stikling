@@ -2,6 +2,7 @@ package app.stikling.storage.contract
 
 import app.stikling.core.storage.JsonEdit
 import app.stikling.core.storage.JsonStep
+import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.PendingChange
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
@@ -9,22 +10,24 @@ import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.ServerCopy
+import app.stikling.core.storage.SignInStore
 import app.stikling.core.sync.CollectionDirectory
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.Membership
 import app.stikling.core.sync.SyncState
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * The tests every [RecordStore] passes. Each implementation has a test class that
@@ -32,7 +35,7 @@ import kotlin.test.assertTrue
  */
 abstract class RecordStoreContract {
 
-    protected abstract fun newStore(): RecordStore
+    protected abstract fun newStore(): SignInStore
 
     private val collection = RecordSpace(RecordOwner.Collection, "local")
     private val otherCollection = RecordSpace(RecordOwner.Collection, "elsewhere")
@@ -56,6 +59,43 @@ abstract class RecordStoreContract {
 
     private fun set(field: String, value: String) =
         JsonEdit.Set(listOf(JsonStep.Field(field)), JsonPrimitive(value))
+
+    @Test
+    fun signInMovesRawRecordsAndMarksOnlyTheWinners() = runTest {
+        val store = newStore()
+        val source = MainSpaces.collection
+        val older = ""","updatedAt":"2026-03-16T18:24:09Z""""
+        val newer = ""","updatedAt":"2026-03-17T18:24:09Z""""
+        val local = record(source, extra = newer)
+        val remote = record(collection, id = secondId, extra = newer)
+        val unknown = record(source, "future", extra = """, "extra" : [1, 2]""")
+        val photo = record(source, "photos", extra = newer)
+        val unrelated = record(otherCollection)
+        val settings = record(MainSpaces.person, "settings")
+        store.saveAll(listOf(local, record(source, id = secondId, extra = older), photo, settings, unrelated))
+        store.saveFromServer(listOf(ServerCopy(unknown, null)))
+        store.saveFromServer(listOf(remote, record(collection, extra = older)).map { ServerCopy(it, null) })
+
+        store.moveSignedOut(collection, TimeZone.UTC)
+        val kinds = setOf("plants", "photos", "future")
+        val moved = store.pending(collection, kinds, 10, null)
+        assertEquals(setOf(local.json, unknown.json, photo.json), moved.map { it.record!!.json }.toSet())
+        assertEquals(remote, store.find(remote.key))
+        assertEquals(unrelated, store.find(unrelated.key))
+        assertEquals(settings, store.find(settings.key))
+        for (kind in kinds) assertTrue(store.list(source, kind).isEmpty())
+        val cleanup = store.pending(source, kinds, 10, null).single()
+        assertEquals(photo.key, cleanup.key)
+        assertNull(cleanup.record)
+        store.moveSignedOut(collection, TimeZone.UTC)
+        assertEquals(moved, store.pending(collection, kinds, 10, null))
+        assertEquals(cleanup, store.pending(source, kinds, 10, null).single())
+
+        store.moveSignedOut(person, TimeZone.UTC)
+        assertEquals(settings.json, store.pending(person, setOf("settings"), 1, null).single().record?.json)
+        assertNull(store.find(settings.key))
+        assertFailsWith<IllegalArgumentException> { store.moveSignedOut(source, TimeZone.UTC) }
+    }
 
     @Test
     fun droppingAnOldMarkKeepsANewerEditAndNeverDeletesARecord() = runTest {
