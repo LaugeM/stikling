@@ -30,7 +30,10 @@ internal enum class PlantFormPhase { Loading, Failed, Gone, Ready }
 
 internal enum class PlantFormTrouble { NotAllowed, Gone, NotSaved }
 
-/** What a form is for: a plant that is stored, or a new one, which can be a young plant of [parentId]. */
+/**
+ * What a form is for: a plant that is stored, or a new one, which can be a young plant of [parentId]. A new one can turn
+ * out to be stored already, when Android ended the app right after it was saved. Then the form goes on as an edit of it.
+ */
 internal data class PlantFormSubject(val id: String, val isNew: Boolean, val parentId: String? = null)
 
 internal data class PlantFormState(
@@ -101,9 +104,15 @@ internal class PlantFormSession(
             withContext(Dispatchers.Default) {
                 val records = read()
                 val choices = records.choices(language)
-                val start = state.start ?: if (subject.isNew) records.new(subject.id, subject.parentId, clock.now()) else records.edit(subject.id)
-                update { it.copy(phase = if (start == null) PlantFormPhase.Gone else PlantFormPhase.Ready, start = start, records = records,
-                    choices = choices, today = today()) }
+                val stored = !subject.isNew || records.isStored(subject.id)
+                val read = if (stored) records.edit(subject.id) else records.new(subject.id, subject.parentId, clock.now())
+                update {
+                    // The form stays as it opened, except that a new plant can have been stored since
+                    val held = it.start.takeIf { start -> start != null && (!start.isNew || !stored || it.busy || it.saved) }
+                    val start = held ?: read
+                    it.copy(phase = if (start == null) PlantFormPhase.Gone else PlantFormPhase.Ready, start = start, records = records,
+                        choices = choices, today = today(), trouble = if (start == null) PlantFormTrouble.Gone else it.trouble)
+                }
                 // The names are only a help, so the form is there before them, and also without them
                 val names = NameSuggester(dictionary(), choices.names)
                 update { it.copy(names = names) }
@@ -123,7 +132,7 @@ internal class PlantFormSession(
      * another tap does nothing.
      */
     suspend fun save(draft: PlantFormDraft) {
-        require(draft.id == subject.id && draft.isNew == subject.isNew)
+        require(draft.id == subject.id && (subject.isNew || !draft.isNew))
         synchronized(this) {
             if (state.busy || state.saved) return
             state = state.copy(busy = true, errors = emptyList(), trouble = null)

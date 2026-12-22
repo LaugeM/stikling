@@ -79,6 +79,8 @@ import app.stikling.photos.AddPhotosRow
 import app.stikling.photos.PhotoLaunchers
 import app.stikling.photos.ShareActivity
 import app.stikling.plants.PlantsScreen
+import app.stikling.plantform.LocalUnsavedForm
+import app.stikling.plantform.UnsavedForm
 import app.stikling.problems.LocalOpenProblem
 import app.stikling.problems.LocalReportProblem
 import app.stikling.problems.ProblemsRoute
@@ -327,6 +329,7 @@ internal fun StiklingApp(
     LaunchedEffect(problems == null) { if (problems == null) problemPages.removeState("problems") }
     val signIn = rememberSignIn(account)
     val signedOut = account.state.collectAsStateWithLifecycle().value as? AccountState.SignedOut
+    val unsaved = remember { UnsavedForm() }
     var seenToday by rememberSaveable { mutableIntStateOf(0) }
     fun selectTab(tab: Tab) {
         searchOpen = false
@@ -341,7 +344,7 @@ internal fun StiklingApp(
         // Coming back from a page that covered the tabs is not another tap
         val tapped = openToday > 0 && openToday != seenToday
         seenToday = openToday
-        if (tapped) selectTab(Tab.Today)
+        if (tapped) unsaved.leave { selectTab(Tab.Today) }
     }
     BackHandler(enabled = searchOpen || problems != null || current != Tab.Today) {
         when {
@@ -377,7 +380,7 @@ internal fun StiklingApp(
                     Spacer(Modifier.weight(1f))
                     val colors = MaterialTheme.colorScheme
                     IconButton(
-                        onClick = { searchOpen = !searchOpen },
+                        onClick = { unsaved.leave { searchOpen = !searchOpen } },
                         modifier = Modifier.size(48.dp)
                             .clip(CircleShape)
                             .background(if (searchOpen) colors.primaryContainer else colors.surface),
@@ -392,7 +395,10 @@ internal fun StiklingApp(
             }
         },
         bottomBar = {
-            BottomNavigation(current, ::selectTab)
+            BottomNavigation(current) { tab ->
+                // The tab that is shown already keeps its page
+                if (tab == current && !searchOpen && problems == null) selectTab(tab) else unsaved.leave { selectTab(tab) }
+            }
         },
     ) { insets ->
         Column(
@@ -408,6 +414,7 @@ internal fun StiklingApp(
             }
             val report: (String) -> Unit = { plantId -> openProblems("report:$plantId") }
             CompositionLocalProvider(
+                LocalUnsavedForm provides unsaved,
                 LocalOpenProblem provides ::openProblems,
                 LocalReportProblem provides report.takeIf { sync.active?.canEdit == true },
             ) { key(current, searchOpen) {

@@ -1,5 +1,6 @@
 package app.stikling.plantform
 
+import android.net.Uri
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -19,10 +20,15 @@ import app.stikling.MainActivity
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
+import app.stikling.core.care.SubjectType
 import app.stikling.core.storage.MainSpaces
+import app.stikling.photos.PhotoTarget
+import app.stikling.photos.TestPhotos
 import app.stikling.plants.OpenPages
 import app.stikling.today.TodayRecords.id
 import app.stikling.today.TodayRecords.record
+import java.io.ByteArrayInputStream
+import java.util.concurrent.CountDownLatch
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -33,6 +39,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -270,11 +277,83 @@ class PlantFormScreenTest {
         type("Genus", "Hoya")
         restart.now()
         seed("""{"id":"${id(2)}","genus":"Hoya"}""")
-        await(hasSetTextAction() and hasText("Genus"))
-        tap("Add plant")
+        await("Edit plant")
+        // It is no longer a new plant, and what is typed now is saved on the one that is there
+        type("Nickname", "Climber")
+        tap("Save")
 
         await("About this plant")
         assertEquals(1, plants().size)
+        assertEquals("Climber", plants().single().text("nickname"))
+        assertEquals("Hoya", plants().single().text("genus"))
+    }
+
+    @Test
+    fun aTapOutsideTheFormAsksWhereverItWasOpenedFrom() {
+        seed(fern)
+        fun editFern() {
+            await(hasContentDescription("Edit plant"))
+            ui.onNodeWithContentDescription("Edit plant").performClick()
+            await(hasSetTextAction() and hasText("Genus"))
+            type("Nickname", "Fred")
+        }
+        fun staysAndThenLeaves(tap: () -> Unit) {
+            tap()
+            ui.onNodeWithText("Leave without saving?").assertExists()
+            ui.onNodeWithText("Keep editing").performClick()
+            box("Nickname").assertTextContains("Fred")
+            tap()
+            ui.onNodeWithText("Leave").performClick()
+        }
+        // From the search, both with its own button and with the bar at the bottom
+        for (way in listOf("Close search", "Today")) {
+            ui.onNodeWithContentDescription("Search").performClick()
+            await(hasSetTextAction())
+            ui.onNode(hasSetTextAction()).performTextInput("Fern")
+            await(hasText("Fern") and hasClickAction() and !hasSetTextAction())
+            ui.onNode(hasText("Fern") and hasClickAction() and !hasSetTextAction()).performClick()
+            editFern()
+            staysAndThenLeaves { if (way == "Today") tap("Today") else ui.onNodeWithContentDescription(way).performClick() }
+            ui.onNodeWithContentDescription("Search").assertExists()
+        }
+        // From the Plants tab
+        openPlant()
+        editFern()
+        staysAndThenLeaves { tap("Today") }
+        // The tab it is on keeps it, and with nothing changed no one is asked
+        openPlant()
+        ui.onNodeWithContentDescription("Edit plant").performClick()
+        await(hasSetTextAction() and hasText("Genus"))
+        tap("Plants")
+        ui.onNodeWithText("Leave without saving?").assertDoesNotExist()
+        tap("Today")
+        ui.onNodeWithText("Leave without saving?").assertDoesNotExist()
+        assertEquals("Fern", plants().single().text("nickname"))
+    }
+
+    @Test
+    fun aPhotoStillOnItsWayInGoesWhenTheFormIsLeft() {
+        seed()
+        Restart().show(app, listOf("new:|${id(2)}"))
+        await(hasSetTextAction() and hasText("Genus"))
+        val gate = CountDownLatch(1)
+        val address = Uri.parse("content://gallery.test/slow")
+        shadowOf(app.contentResolver).registerInputStreamSupplier(address) {
+            gate.await()
+            ByteArrayInputStream(TestPhotos.jpeg())
+        }
+        val target = PhotoTarget(MainSpaces.collection, SubjectType.Plant, id(2), draft = true)
+        val adding = app.photos.add(listOf(address), target)!!
+        ui.waitUntil(10_000) { target in app.photos.state.value.busy }
+
+        goBack()
+        ui.onNodeWithText("The photos you added here are removed too.", substring = true).assertExists()
+        ui.onNodeWithText("Leave").performClick()
+        gate.countDown()
+        runBlocking { adding.join() }
+
+        ui.waitUntil(10_000) { app.photos.state.value.busy.isEmpty() }
+        assertEquals(emptyList<String>(), app.photos.state.value.waiting.orEmpty().map { it.id })
     }
 
     @Test

@@ -217,8 +217,11 @@ internal fun AddPhotosRoute(
 internal class PhotoChoices(
     unticked: Set<String> = emptySet(), selected: String? = null, note: String = "", day: Long? = null,
     search: String = "", confirming: Boolean = false, seen: String? = null,
+    ofForms: Set<String> = emptySet(),
 ) {
     var unticked by mutableStateOf(unticked)
+    /** Photos chosen for a plant that isn't saved yet, which are only used here when they are ticked one by one. */
+    var ofForms by mutableStateOf(ofForms)
     var selected by mutableStateOf(selected)
     var note by mutableStateOf(note)
     var day by mutableStateOf(day)
@@ -227,13 +230,25 @@ internal class PhotoChoices(
     /** The last result that was acted on, so a result is only acted on once. */
     var seen by mutableStateOf(seen)
 
+    fun isTicked(photo: WaitingPhoto) = if (photo.draft == null) photo.id !in unticked else photo.id in ofForms
+
+    fun tick(photo: WaitingPhoto, on: Boolean) {
+        if (photo.draft == null) unticked = if (on) unticked - photo.id else unticked + photo.id
+        else ofForms = if (on) ofForms + photo.id else ofForms - photo.id
+    }
+
+    fun tickAsAtFirst() {
+        unticked = emptySet()
+        ofForms = emptySet()
+    }
+
     companion object {
         val Saver = listSaver<PhotoChoices, Any?>(
-            save = { listOf(ArrayList(it.unticked), it.selected, it.note, it.day, it.search, it.confirming, it.seen) },
+            save = { listOf(ArrayList(it.unticked), it.selected, it.note, it.day, it.search, it.confirming, it.seen, ArrayList(it.ofForms)) },
             restore = {
                 @Suppress("UNCHECKED_CAST")
                 PhotoChoices((it[0] as List<String>).toSet(), it[1] as String?, it[2] as String, it[3] as Long?,
-                    it[4] as String, it[5] as Boolean, it[6] as String?)
+                    it[4] as String, it[5] as Boolean, it[6] as String?, (it[7] as List<String>).toSet())
             },
         )
     }
@@ -259,7 +274,7 @@ internal fun AddPhotosScreen(
     val choices = rememberSaveable(saver = PhotoChoices.Saver) { PhotoChoices() }
     val waiting = state.waiting.orEmpty()
     val busy = null in state.busy
-    val ticked = waiting.filter { it.id !in choices.unticked }
+    val ticked = waiting.filter(choices::isTicked)
     val result = state.page
     val list = rememberLazyListState()
     LaunchedEffect(result?.id) {
@@ -268,7 +283,7 @@ internal fun AddPhotosScreen(
         list.scrollToItem(0)
         choices.seen = result.id
         if (result.added > 0) {
-            choices.unticked = emptySet()
+            choices.tickAsAtFirst()
             choices.note = ""
             choices.day = null
             choices.confirming = false
@@ -494,19 +509,30 @@ private fun LazyListScope.photos(
     onTake: () -> Unit, onChoose: () -> Unit, onDiscard: (List<String>) -> Unit,
 ) {
     if (lines != null) item { Column(Modifier.padding(bottom = 12.dp)) { lines() } }
-    item { PartLabel(pluralStringResource(R.plurals.photos_waiting, waiting.size, waiting.size)) }
+    val (forms, own) = waiting.partition { it.draft != null }
     val ids = ticked.mapTo(HashSet()) { it.id }
-    items(waiting.withIndex().chunked(columns), key = { row -> "tiles-" + row.first().value.id }) { row ->
+    fun tiles(photos: List<IndexedValue<WaitingPhoto>>) = items(photos.chunked(columns), key = { row -> "tiles-" + row.first().value.id }) { row ->
         Row(horizontalArrangement = Arrangement.spacedBy(Gap)) {
             for ((index, photo) in row) {
                 PhotoTile(photo, index + 1, photo.id in ids, busy, now, zone, Modifier.weight(1f)) { tick ->
-                    choices.unticked = if (tick) choices.unticked - photo.id else choices.unticked + photo.id
+                    choices.tick(photo, tick)
                     choices.confirming = false
                 }
             }
             repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
         }
     }
+    val numbered = (own + forms).withIndex().toList()
+    if (own.isNotEmpty()) item { PartLabel(pluralStringResource(R.plurals.photos_waiting, own.size, own.size)) }
+    tiles(numbered.take(own.size))
+    if (forms.isNotEmpty()) item {
+        Column(Modifier.padding(top = if (own.isEmpty()) 0.dp else 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            PartLabel(stringResource(R.string.photos_for_form))
+            Text(stringResource(R.string.photos_for_form_note), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+    tiles(numbered.drop(own.size))
     item {
         FlowRow(
             Modifier.padding(top = 4.dp),
@@ -527,7 +553,7 @@ private fun LazyListScope.photos(
         DiscardCard(ticked, busy, onCancel = { choices.confirming = false }) {
             onDiscard(ticked.map { it.id })
             choices.confirming = false
-            choices.unticked = emptySet()
+            choices.tickAsAtFirst()
         }
     }
 }

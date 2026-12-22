@@ -20,6 +20,7 @@ import app.stikling.core.today.WriteContext
 import java.io.File
 import java.io.IOException
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -106,6 +107,8 @@ internal class Photos(
 
     // One thing at a time with the inbox and its files
     private val turn = Mutex()
+    /** New plants whose form was left without saving. A photo that was still on its way to one goes too. */
+    private val left = ConcurrentHashMap.newKeySet<String>()
     private val shares = mutableMapOf<String, Job>()
 
     /** Reads what is waiting. Also finishes or undoes what was going on when the app was last stopped. */
@@ -178,6 +181,7 @@ internal class Photos(
     /** Takes off photos that were chosen for the new plant [target], one by one or all of them when its form is left. */
     fun drop(target: PhotoTarget, ids: List<String>? = null): Job {
         require(target.draft)
+        if (ids == null) left += target.id
         return work(target) {
             try {
                 inbox.remove(inbox.list().filter { it.draft == target.id && (ids == null || it.id in ids) }.map { it.id })
@@ -294,6 +298,10 @@ internal class Photos(
     private suspend fun finish(
         target: PhotoTarget?, ids: List<String>, problems: List<PhotoProblem>, keptByCamera: Boolean = false,
     ): PhotoResult {
+        if (target != null && isLeft(target.draftId)) {
+            inbox.remove(ids)
+            return PhotoResult(target)
+        }
         val result = PhotoResult(target, problems = problems.groupingBy { it }.eachCount(), keptByCamera = keptByCamera)
         return if (target == null || target.draft || ids.isEmpty()) result else place(ids, target, note = null, day = null, result)
     }
@@ -301,7 +309,9 @@ internal class Photos(
     // The camera's file is only kept when there was no room, since then it can still become a photo.
     private fun takeIn(file: File, id: String, draft: String? = null): PhotoProblem? =
         attempt { if (!inbox.has(id)) inbox.addTaken(id, file, draft) }
-        .also { if (it != PhotoProblem.Full) file.delete() }
+        .also { if (it != PhotoProblem.Full || isLeft(draft)) file.delete() }
+
+    private fun isLeft(draft: String?) = draft != null && draft in left
 
     private fun attempt(add: () -> Unit): PhotoProblem? = try {
         add()

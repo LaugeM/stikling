@@ -222,6 +222,9 @@ internal object PlantRecordRules {
         .map { tag -> tag.split(' ').map(DotNetText::trim).filter { it.isNotEmpty() }.joinToString(" ") }
         .distinctBy(DotNetText::ignoreCaseKey)
 
+    /** The same for two spellings of one word: `PlantTags.Same`. */
+    fun labelKey(value: String): String = DotNetText.ignoreCaseKey(labels(listOf(value)).firstOrNull().orEmpty())
+
     /** `PlantService.Normalize` with `CareLikes.Normalize`, which every saved plant follows. */
     fun normalize(plant: MutableMap<String, JsonElement>, numberChanged: Boolean) {
         val row = PlantRow(plant)

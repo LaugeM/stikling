@@ -197,6 +197,42 @@ class PlantFormSessionTest {
     }
 
     @Test
+    fun aNewFormThatIsReadWhenItsPlantIsStoredIsAnEditOfIt() = runBlocking {
+        val open = form(new)
+        val sent = open.state.start!!.write("nickname", "Fern")
+        form(new).save(sent)
+
+        // Both the form that comes back and one that was read just before the plant was stored
+        open.load()
+        for (form in listOf(form(new), open)) {
+            val start = form.state.start!!
+            assertFalse(start.isNew)
+            assertEquals("Fern", start.text("nickname"))
+        }
+        val again = form(new)
+        again.save(sent.write("notes", "Typed later").continued(again.state.start!!, sent))
+
+        assertTrue(again.state.saved)
+        assertEquals("Typed later", plant(2).text("notes"))
+        assertEquals("Fern", plant(2).text("nickname"))
+    }
+
+    @Test
+    fun aNewFormWhosePlantWasDeletedByASyncSaysSoAndDoesNotBringItBack() = runBlocking {
+        val sent = form(new).state.start!!.write("nickname", "Fern")
+        store.put("plants", """{"id":"${id(2)}","nickname":"Fern","deletedAt":"2026-12-17T10:00:00Z"}""")
+        val form = form(new)
+
+        assertEquals(PlantFormPhase.Gone, form.state.phase)
+        assertEquals(PlantFormTrouble.Gone, form.state.trouble)
+        form.save(sent)
+
+        assertFalse(form.state.saved)
+        assertEquals(PlantFormTrouble.Gone, form.state.trouble)
+        assertNotNull(plant(2).text("deletedAt"))
+    }
+
+    @Test
     fun aSaveNeverLandsAfterAChangeOfCollection() = runBlocking {
         store.put("plants", """{"id":"${id(1)}","nickname":"Fern"}""")
         val form = form()

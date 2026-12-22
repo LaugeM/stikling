@@ -99,6 +99,32 @@ class AddPhotosScreenTest {
     }
 
     @Test
+    fun photosChosenForAPlantThatIsNotSavedAreLeftToItUnlessTheyAreTicked() {
+        put("plants", """{"id":"${id(1)}","nickname":"Fern"}""")
+        val form = PhotoTarget(MainSpaces.collection, SubjectType.Plant, id(9), draft = true)
+        runBlocking { app.photos.add(listOf(gallery("form")), form)!!.join() }
+        openWith(gallery("a", "2026:05:04 10:20:30"))
+        waitForHeading("1 photo waiting")
+        waitForHeading("Chosen for a plant you haven't saved yet")
+        val theirs = compose.onNodeWithContentDescription("Photo 2, taken on 3 May 2026")
+        theirs.assertIsOff()
+        compose.onNodeWithContentDescription("Photo 1, taken on 4 May 2026").assertIsOn()
+
+        waitFor("Fern")
+        scrollTo("Fern")
+        compose.onNodeWithText("Fern").performClick()
+        compose.onNodeWithText("Add 1 photo").performClick()
+        waitFor("1 photo added to Fern.")
+
+        assertEquals(listOf(id(9)), app.photos.state.value.waiting!!.map { it.draft })
+        assertEquals(1, all("photos").size)
+        // Someone who does want it here can tick it
+        scenario.recreate()
+        compose.onNodeWithContentDescription("Photo 1, taken on 3 May 2026").assertIsOff().performClick().assertIsOn()
+        waitFor("Add 1 photo")
+    }
+
+    @Test
     fun waitingPhotosGoToThePickedPropagationWithTheNoteAlsoAfterTurningThePhone() {
         put("plants", """{"id":"${id(1)}","nickname":"Fern"}""")
         put("propagations", """{"id":"${id(2)}","genus":"monstera","type":"Cutting"}""")

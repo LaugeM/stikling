@@ -115,7 +115,7 @@ internal fun AboutBox(ui: FormUi) = PlainBox(ui, "notes", R.string.plant_form_ab
 
 @Composable
 private fun Words(ui: FormUi, key: String, suggestions: List<String>, hint: Int?) {
-    WordPicker(ui.draft.names(key), suggestions, { a, b -> a.trim().equals(b.trim(), ignoreCase = true) }) { words -> ui.update { it.list(key, words) } }
+    WordPicker(ui.draft.names(key), suggestions, PlantFormDraft::sameWord) { words -> ui.update { it.list(key, words) } }
     if (hint != null) Hint(stringResource(hint))
 }
 

@@ -152,6 +152,16 @@ class PhotosTest {
     }
 
     @Test
+    fun aPhotoThatComesInAfterTheFormWasLeftIsNotKept() = runBlocking {
+        val photos = photos()
+        photos.drop(draft).join()
+        photos.add(listOf(photo("a")), draft)!!.join()
+        photos.add(listOf(photo("b")), draft.copy(id = id(2)))!!.join()
+
+        assertEquals(listOf(id(2)), inbox.list().map { it.draft })
+    }
+
+    @Test
     fun leavingANewPlantDropsOnlyItsOwnPhotos() = runBlocking {
         val photos = photos()
         photos.add(listOf(photo("a"), photo("b")), draft)!!.join()

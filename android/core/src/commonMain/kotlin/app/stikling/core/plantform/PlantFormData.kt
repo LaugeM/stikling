@@ -171,6 +171,9 @@ class PlantFormRecords internal constructor(
             parent?.id("placeId")?.let { places.find(it)?.id })
     }
 
+    /** True when the plant has a record, also one that says it was deleted. */
+    fun isStored(id: String) = raw(RecordKinds.plants).any { it.key.id == id }
+
     /** The form for a stored plant. Null when it is gone. Throws when it holds something this version can't read. */
     fun edit(id: String): PlantFormDraft? {
         val data = raw(RecordKinds.plants).firstOrNull { it.key.id == id }?.data?.takeUnless { it.hasValue("deletedAt") } ?: return null

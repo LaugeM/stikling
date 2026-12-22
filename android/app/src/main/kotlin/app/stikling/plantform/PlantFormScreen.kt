@@ -78,7 +78,13 @@ internal fun PlantFormRoute(
     }
     val state by model.state.collectAsStateWithLifecycle()
     var draft by rememberSaveable(stateSaver = draftSaver) { mutableStateOf(null) }
-    LaunchedEffect(state.start) { if (draft == null) draft = state.start }
+    // The form as Save was last tapped, to know what was changed after that if the app ends before it hears how it went
+    var sent by rememberSaveable(stateSaver = draftSaver) { mutableStateOf(null) }
+    LaunchedEffect(state.start) {
+        val start = state.start ?: return@LaunchedEffect
+        val typed = draft
+        draft = if (typed == null) start else if (typed.isNew && !start.isNew) typed.continued(start, sent) else typed
+    }
     LaunchedEffect(state.saved) { if (state.saved) saved() }
 
     val target = model.photos
@@ -96,12 +102,18 @@ internal fun PlantFormRoute(
     PlantFormScreen(
         state, draft, active.canEdit, language, backLabel, photos = mine, photosBusy = target in photos.busy && target != null,
         update = { change -> draft = draft?.let(change) },
-        retry = model::refresh, save = { draft?.let(model::save) },
+        retry = model::refresh, save = {
+            draft?.let {
+                sent = it
+                model.save(it)
+            }
+        },
         leave = {
-            if (target != null && mine.isNotEmpty()) app.photos.drop(target)
+            // Also with none here yet, since one can still be on its way in
+            if (target != null) app.photos.drop(target)
             leave()
         },
-        removePhoto = { if (target != null) app.photos.drop(target, listOf(it)) },
+        removePhoto = { if (target != null) app.photos.drop(target, listOf(it)) }, takesPhotos = target != null,
     ) {
         if (target != null && activity != null) AddPhotoButton(target in photos.busy, photos.button?.takeIf { it.target == target },
             { activity.photoLaunchers.takePhoto(target) }, { activity.photoLaunchers.chooseFromGallery(target) })
@@ -112,14 +124,22 @@ internal fun PlantFormRoute(
 internal fun PlantFormScreen(
     state: PlantFormState, draft: PlantFormDraft?, canEdit: Boolean, language: String, backLabel: Int, photos: List<WaitingPhoto>, photosBusy: Boolean,
     update: ((PlantFormDraft) -> PlantFormDraft) -> Unit, retry: () -> Unit, save: () -> Unit, leave: () -> Unit, removePhoto: (String) -> Unit,
-    addPhoto: @Composable () -> Unit,
+    takesPhotos: Boolean, addPhoto: @Composable () -> Unit,
 ) {
     val resources = LocalResources.current
     val records = state.records
     val choices = state.choices
-    val unsaved = draft != null && (draft.changed || photos.isNotEmpty())
+    val unsaved = draft != null && (draft.changed || photos.isNotEmpty() || photosBusy)
     var asking by rememberSaveable { mutableStateOf(false) }
-    val back = { if (state.busy) Unit else if (unsaved && !state.saved) asking = true else leave() }
+    // Where a tap outside the form was headed, when that is what asked
+    var headed by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val back = { if (state.busy) Unit else if (unsaved && !state.saved) { headed = null; asking = true } else leave() }
+    val hold by rememberUpdatedState { go: () -> Unit -> if (!state.busy) { headed = go; asking = true } }
+    val outside = LocalUnsavedForm.current
+    if (outside != null && !state.saved && (unsaved || state.busy)) DisposableEffect(outside) {
+        outside.ask = { hold(it) }
+        onDispose { outside.ask = null }
+    }
     BackHandler(enabled = unsaved || state.busy, onBack = back)
 
     val ui = if (draft == null || records == null || choices == null) null else {
@@ -138,7 +158,7 @@ internal fun PlantFormScreen(
             Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
         }
         when {
-            ui != null -> Form(ui, state, canEdit, photos, photosBusy, save, removePhoto, addPhoto, Modifier.weight(1f))
+            ui != null -> Form(ui, state, canEdit, photos, photosBusy, save, removePhoto, addPhoto.takeIf { takesPhotos }, Modifier.weight(1f))
             draft == null && state.phase == PlantFormPhase.Gone -> Text(stringResource(R.string.plants_missing), Modifier.padding(16.dp))
             state.phase == PlantFormPhase.Failed -> Column(Modifier.widthIn(max = 660.dp).fillMaxWidth().padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -152,10 +172,10 @@ internal fun PlantFormScreen(
         title = { Text(stringResource(R.string.plant_form_leave_title), style = MaterialTheme.typography.titleLarge) },
         text = {
             Text(listOfNotNull(stringResource(R.string.plant_form_leave_text),
-                if (photos.isEmpty()) null else stringResource(R.string.plant_form_leave_photos)).joinToString(" "))
+                if (photos.isEmpty() && !photosBusy) null else stringResource(R.string.plant_form_leave_photos)).joinToString(" "))
         },
         confirmButton = {
-            TextButton({ asking = false; leave() }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+            TextButton({ asking = false; leave(); headed?.invoke() }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
                 Text(stringResource(R.string.plant_form_leave_yes))
             }
         },
@@ -165,7 +185,7 @@ internal fun PlantFormScreen(
 @Composable
 private fun Form(
     ui: FormUi, state: PlantFormState, canEdit: Boolean, photos: List<WaitingPhoto>, photosBusy: Boolean, save: () -> Unit,
-    removePhoto: (String) -> Unit, addPhoto: @Composable () -> Unit, modifier: Modifier,
+    removePhoto: (String) -> Unit, addPhoto: (@Composable () -> Unit)?, modifier: Modifier,
 ) {
     val draft = ui.draft
     val scroll = rememberScrollState()
@@ -209,13 +229,14 @@ private fun Form(
                     NameGroup(ui, numberOnTop, openSure)
                     PlaceGroup(ui)
                     OriginGroup(ui)
-                    if (draft.isNew) Group(R.string.plant_form_photos) {
+                    if (addPhoto != null) Group(R.string.plant_form_photos) {
                         if (photos.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             for (photo in photos) key(photo.id) { PhotoTile(photo, !state.busy && !photosBusy) { removePhoto(photo.id) } }
                         }
                         addPhoto()
                         Hint(stringResource(R.string.plant_form_photos_note))
-                    } else Group(R.string.plant_form_about) { AboutBox(ui) }
+                    }
+                    if (!draft.isNew) Group(R.string.plant_form_about) { AboutBox(ui) }
                 }
                 if (wide) Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) { first() }
