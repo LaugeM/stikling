@@ -1,6 +1,7 @@
 package app.stikling
 
 import android.app.Application
+import android.content.res.Configuration
 import androidx.core.content.edit
 import app.stikling.account.Accounts
 import app.stikling.reminders.DailyReminderScheduler
@@ -33,9 +34,20 @@ open class StiklingApplication : Application() {
         )
     }
 
+    private var fontScale = 0f
+
     override fun onCreate() {
         super.onCreate()
+        fontScale = resources.configuration.fontScale
         ReminderNotification.createChannel(this)
         sync
+    }
+
+    // The widget is laid out for one text size. No broadcast tells a stopped app about a new one.
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (newConfig.fontScale == fontScale) return
+        fontScale = newConfig.fontScale
+        TodayWidgetReceiver.refresh(this, clear = false)
     }
 }
