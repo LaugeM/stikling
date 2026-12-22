@@ -376,6 +376,8 @@ else
                 return Plural.Of(Sync.Refused, Strings.Account.AccountRefused_One, Strings.Account.AccountRefused_Other);
             if (Sync.PhotosFull)
                 return Strings.Account.AccountPhotosFull;
+            if (Sync.RefusedMedia > 0)
+                return Plural.Of(Sync.RefusedMedia, Strings.Account.AccountRefusedMedia_One, Strings.Account.AccountRefusedMedia_Other);
             return null;
         }
     }

@@ -502,5 +502,6 @@ $RECYCLE.BIN/
 /android/local.properties
 /android/**/*.jks
 /android/**/*.keystore
+/android/**/*.p12
 # The debug build's own sources and package, which the [Dd]ebug/ rule above would leave out
 !/android/app/src/**/debug/

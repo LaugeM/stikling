@@ -837,6 +837,81 @@
         "cover": null,
         "timeline": []
       }
+    },
+    {
+      "name": "Danish search with the ring of å typed on its own",
+      "input": {
+        "today": "2026-11-01",
+        "batches": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000078",
+            "nickname": "",
+            "genus": "Ficus",
+            "source": "Frø fra en blå æske",
+            "startedOn": "2026-11-01"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000079",
+            "source": "Øst",
+            "startedOn": "2026-10-31"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000080",
+            "nickname": "Frø",
+            "source": "Blå æske",
+            "stage": "Done",
+            "pottedUpCount": 1,
+            "startedOn": "2026-11-01"
+          }
+        ],
+        "photos": [],
+        "timeline": [],
+        "search": "BLÅ"
+      },
+      "expected": {
+        "active": [
+          "abcdef00-1234-4567-89ab-000000000079",
+          "abcdef00-1234-4567-89ab-000000000078"
+        ],
+        "finished": [
+          "abcdef00-1234-4567-89ab-000000000080"
+        ],
+        "found": [
+          "abcdef00-1234-4567-89ab-000000000078"
+        ],
+        "all": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000079",
+            "displayName": "Unnamed propagation",
+            "startedCount": 1,
+            "remainingCount": 1,
+            "spareAvailable": 0,
+            "days": 1,
+            "daysToRoot": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000078",
+            "displayName": "Ficus",
+            "startedCount": 1,
+            "remainingCount": 1,
+            "spareAvailable": 0,
+            "days": 0,
+            "daysToRoot": null
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000080",
+            "displayName": "Frø",
+            "startedCount": 1,
+            "remainingCount": 0,
+            "spareAvailable": 0,
+            "days": 0,
+            "daysToRoot": null
+          }
+        ],
+        "photos": [],
+        "cover": null,
+        "timeline": []
+      }
     }
   ]
 }

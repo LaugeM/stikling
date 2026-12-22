@@ -593,4 +593,12 @@
     <value>Help has a page for each topic, a search that puts the best answers first, and a few answers to start with. On a large screen the answer opens beside the questions.</value>
     <comment>A line on the list of changes. New lines are added here, in English and Danish, with a key named for the month and what changed.</comment>
   </data>
+  <data name="Dec2026SmallPhotosBack" xml:space="preserve">
+    <value>Restoring a backup made without full size photos now brings back the small versions of your photos. Before, it brought back no photos at all.</value>
+    <comment>A line in What's new, December 2026. Links to the backup page.</comment>
+  </data>
+  <data name="Dec2026RefusedMedia" xml:space="preserve">
+    <value>If the server can't take a photo or a file, the Account page now says so, and it stays on your device.</value>
+    <comment>A line in What's new, December 2026. Links to the account page.</comment>
+  </data>
 </root>

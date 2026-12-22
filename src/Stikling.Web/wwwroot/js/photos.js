@@ -231,9 +231,10 @@ export function hasBytes(id) {
     return hasBlob(id);
 }
 
+// Either can be null, for a backup that only has the other one.
 export async function putBytes(id, bytes, thumbBytes) {
-    const thumb = thumbBytes ? new Blob([thumbBytes], { type: imageType(thumbBytes) }) : null;
-    await putPhotoImages(id, new Blob([bytes], { type: imageType(bytes) }), thumb);
+    const blob = data => data ? new Blob([data], { type: imageType(data) }) : null;
+    await putPhotoImages(id, blob(bytes), blob(thumbBytes));
 
     // Drop any object URL made before the photo came back
     forgetUrls(id);

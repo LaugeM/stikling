@@ -14,7 +14,7 @@ From this directory run the following command. In PowerShell, use `.\gradlew.bat
 ./gradlew :core:jvmTest :storage:test :storage-contract:jvmTest :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
-The wrapper downloads Gradle on the first run. The APK is at `app/build/outputs/apk/debug/app-debug.apk`. Only the debug variant is enabled. Android creates a local debug key on the first build.
+The wrapper downloads Gradle on the first run. The APK is at `app/build/outputs/apk/debug/app-debug.apk`. Android creates a local debug key on the first build.
 
 `:core` and `:storage-contract` can also build for JavaScript, so their code can later run in the web app. The target is off by default, and the Android build never needs Node or npm. To run their tests on JavaScript too, put Node 24 on the PATH and run:
 
@@ -23,6 +23,32 @@ The wrapper downloads Gradle on the first run. The APK is at `app/build/outputs/
 ```
 
 The tests read the golden vectors in `../tests/golden-vectors`, or the folder in `STIKLING_GOLDEN_VECTORS`. The npm lock file for the test tools is `kotlin-js-store/package-lock.json`.
+
+## Release build
+
+```sh
+./gradlew :app:assembleRelease
+```
+
+The APK is unsigned and lands in `app/build/outputs/apk/release/app-release-unsigned.apk`. R8 removes the code and resources the app doesn't use, which takes it from about 18 MB to 3 MB. Names are kept, so stack traces can be read without a mapping file. The libraries bring their own R8 rules, and `app/proguard-rules.pro` has the few on top of them.
+
+To sign it, set `STIKLING_KEYSTORE` to the path of a PKCS12 keystore, `STIKLING_KEYSTORE_PASSWORD` and `STIKLING_KEY_ALIAS` in the environment, and run the same command from a clean copy of the commit. The APK is then `app-release.apk`. With only some of them set the build stops. Never put these values in a file in the repository or in a workflow.
+
+Every build of the same commit gives the same bytes, on Windows and on Linux. F-Droid needs this, since it builds the app itself and only publishes it with the app's own signature when its build matches the release. CI builds the unsigned APK on both systems and compares them with `.github/scripts/compare-apks.py`, which names the files that differ. To compare two APKs yourself, run this from the repo root:
+
+```sh
+python .github/scripts/compare-apks.py <first.apk> <second.apk>
+```
+
+Two things in `app/build.gradle.kts` keep it that way. The commit isn't written into the APK, and AndroidX's prebuilt library isn't stripped, since that depends on whether an NDK is installed.
+
+An app signed with another key can't be updated in place, so the release build can't replace the debug app on a phone without uninstalling it and losing its data. To try what R8 made, build `releaseCheck` instead. It is the release build with the debug key and the id `app.stikling.check`, so it installs next to the app with data of its own:
+
+```sh
+./gradlew :app:installReleaseCheck
+```
+
+To sign in there, let it open stikling.app links as described for debug builds in [Signing in](../docs/dev/sign-in.md#the-android-app), with `app.stikling.check` as the package. Android lets one app at a time open them, so turn it on for `app.stikling` again afterwards.
 
 ## Sync on the phone
 

@@ -29,22 +29,33 @@ public static class BackupZip
         await JsonSerializer.SerializeAsync(entry, data, Json);
     }
 
-    /// <summary>Adds one of a photo's images and returns its path, with the extension its bytes call for.</summary>
-    public static async Task<string> AddPhotoAsync(ZipArchive zip, Guid id, bool thumbnail, byte[] bytes)
+    /// <summary>
+    /// Adds one of a photo's images and returns its path, with the extension its bytes call for. Returns null and
+    /// adds nothing when the bytes aren't an image the app can read, since a restore would leave them out.
+    /// </summary>
+    public static async Task<string?> AddPhotoAsync(ZipArchive zip, Guid id, bool thumbnail, byte[] bytes)
     {
+        if (PhotoRules.FormatOf(bytes) is not { } format)
+            return null;
+
         // WebP and JPEG data is already compressed; packing it again only costs time
-        var extension = (PhotoRules.FormatOf(bytes) ?? ImageFormat.Jpeg).Extension;
-        var path = PhotoPath(id, thumbnail, extension);
+        var path = PhotoPath(id, thumbnail, format.Extension);
         await using var entry = zip.CreateEntry(path, CompressionLevel.NoCompression).Open();
         await entry.WriteAsync(bytes);
         return path;
     }
 
-    /// <summary>Adds an attached file's bytes and returns its path.</summary>
-    public static async Task<string> AddFileAsync(ZipArchive zip, Guid id, byte[] bytes)
+    /// <summary>
+    /// Adds an attached file's bytes and returns its path, or returns null and adds nothing when they are neither a
+    /// PDF nor an image the app can read.
+    /// </summary>
+    public static async Task<string?> AddFileAsync(ZipArchive zip, Guid id, byte[] bytes)
     {
+        if (FileRules.FormatOf(bytes) is not { } format)
+            return null;
+
         // PDFs and images are already compressed
-        var path = FilePath(id, (FileRules.FormatOf(bytes) ?? ImageFormat.Jpeg).Extension);
+        var path = FilePath(id, format.Extension);
         await using var entry = zip.CreateEntry(path, CompressionLevel.NoCompression).Open();
         await entry.WriteAsync(bytes);
         return path;

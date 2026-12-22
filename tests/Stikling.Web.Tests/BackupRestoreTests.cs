@@ -141,4 +141,71 @@ public class BackupRestoreTests
         Assert.False(BackupService.HasFullSizePhotos(onlySmall));
         Assert.False(BackupService.HasFullSizePhotos(none));
     }
+
+    private static readonly byte[] WebP = [.. "RIFF"u8, 0, 0, 0, 0, .. "WEBP"u8, 1];
+    private static readonly byte[] Jpeg = [0xFF, 0xD8, 0xFF, 1];
+    private static readonly byte[] Damaged = [1, 2, 3, 4];
+
+    private static async Task<(byte[]? Full, byte[]? Thumbnail)> ImagesAsync(Guid id, params (string Path, byte[] Bytes)[] entries)
+    {
+        await using var stream = Zip(zip =>
+        {
+            foreach (var (path, bytes) in entries)
+            {
+                using var entry = zip.CreateEntry(path).Open();
+                entry.Write(bytes);
+            }
+        });
+        using var zip = new ZipArchive(stream, ZipArchiveMode.Read);
+        return await BackupService.ReadImagesAsync(zip, id);
+    }
+
+    [Fact]
+    public async Task A_photo_the_backup_only_has_in_the_small_size_reads_as_its_thumbnail()
+    {
+        var id = Guid.NewGuid();
+
+        var (full, thumbnail) = await ImagesAsync(id, ($"photos/{id}-small.webp", WebP));
+
+        Assert.Null(full);
+        Assert.Equal(WebP, thumbnail);
+    }
+
+    [Fact]
+    public async Task A_damaged_full_size_photo_doesnt_take_its_thumbnail_with_it()
+    {
+        var id = Guid.NewGuid();
+
+        var (full, thumbnail) = await ImagesAsync(id, ($"photos/{id}.webp", Damaged), ($"photos/{id}-small.jpg", Jpeg));
+
+        Assert.Null(full);
+        Assert.Equal(Jpeg, thumbnail);
+    }
+
+    [Fact]
+    public async Task A_damaged_thumbnail_is_left_out()
+    {
+        var id = Guid.NewGuid();
+
+        var (full, thumbnail) = await ImagesAsync(id, ($"photos/{id}.jpg", Jpeg), ($"photos/{id}-small.webp", Damaged));
+
+        Assert.Equal(Jpeg, full);
+        Assert.Null(thumbnail);
+    }
+
+    [Fact]
+    public async Task Bytes_the_app_cant_read_arent_written_to_a_backup()
+    {
+        using var stream = new MemoryStream();
+        using var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true);
+
+        Assert.Null(await BackupZip.AddPhotoAsync(zip, Guid.NewGuid(), thumbnail: false, Damaged));
+        Assert.Null(await BackupZip.AddPhotoAsync(zip, Guid.NewGuid(), thumbnail: true, []));
+        Assert.Null(await BackupZip.AddFileAsync(zip, Guid.NewGuid(), Damaged));
+        Assert.EndsWith(".webp", await BackupZip.AddPhotoAsync(zip, Guid.NewGuid(), thumbnail: false, WebP));
+
+        zip.Dispose();
+        using var written = new ZipArchive(stream, ZipArchiveMode.Read);
+        Assert.Single(written.Entries);
+    }
 }
