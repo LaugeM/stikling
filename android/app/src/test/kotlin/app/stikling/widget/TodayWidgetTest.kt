@@ -72,11 +72,15 @@ class TodayWidgetTest {
     }
 
     @Test
-    fun aBrokenRecordReplacesThePreviousCountsWithAnOfferToOpenTheApp() = runBlocking {
+    fun aRecordThatCannotBeReadLeavesTheCountsOfTheRest() = runBlocking {
         val store = app.records.open()
-        store.put("plants", monstera())
+        store.put("plants", monstera(), """{"id":"${id(2)}","medium":"Nothing"}""")
         assertEquals(WidgetState("Thursday 17 December", "1 plant · 0 propagations going", null), read())
-        store.put("plants", """{"id":"${id(2)}","medium":"Nothing"}""")
+    }
+
+    @Test
+    fun onlyUnreadableRecordsAreNotShownAsAnEmptyCollection() = runBlocking {
+        app.records.open().put("plants", """{"id":"${id(2)}","medium":"Nothing"}""")
         assertEquals(WidgetState("Stikling", null, "Open Stikling"), read())
     }
 

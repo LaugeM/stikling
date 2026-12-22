@@ -53,6 +53,26 @@ class TodayUiBuilderTest {
     }
 
     @Test
+    fun onlyUnreadableRecordsAreNotTheFirstRun() = runBlocking {
+        store.put("plants", """{"id":"${id(1)}","medium":"Nothing"}""")
+        assertTrue(build() is TodayUi.Failed)
+    }
+
+    @Test
+    fun unreadableRecordsLeaveTheRestOfTheDayAndAreCounted() = runBlocking {
+        store.wateringReminderOn()
+        store.put("plants", monstera(), """{"id":"${id(2)}","medium":"Nothing"}""")
+        store.weeklyWatering()
+        store.put("careLogs", """{"id":"${id(3)}","plantId":"${id(1)}","occurredOn":"${day(-1)}","kind":"Sung"}""")
+
+        val ui = ready()
+
+        assertEquals("1 plant · 0 propagations going", ui.counts)
+        assertEquals("20 days ago", ui.section("water").rows.single().meta)
+        assertTrue(ui.unreadable!!.startsWith("2 records"))
+    }
+
+    @Test
     fun aPlantDueForWaterIsUnderWater() = runBlocking {
         store.wateringReminderOn()
         store.put("plants", monstera())

@@ -12,4 +12,8 @@
         <item quantity="one">%1$s visit</item>
         <item quantity="other">%1$s visits</item>
     </plurals>
+    <plurals name="today_unreadable">
+        <item quantity="one">1 record couldn\'t be read, so it is left out here. A newer version of the app may be able to read it. It is still saved.</item>
+        <item quantity="other">%1$d records couldn\'t be read, so they are left out here. A newer version of the app may be able to read them. They are still saved.</item>
+    </plurals>
 </resources>

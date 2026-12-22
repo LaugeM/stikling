@@ -3,9 +3,12 @@ package app.stikling
 import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -23,7 +26,19 @@ import java.time.ZoneId
 import java.util.Date
 
 internal val SyncStatus.failureMessage: Int
-    get() = if (unreachable) R.string.sync_unreachable else R.string.sync_failed
+    get() = when {
+        tooOld -> R.string.sync_too_old
+        unreachable -> R.string.sync_unreachable
+        else -> R.string.sync_failed
+    }
+
+/** Says on Today that nothing is sent before the app is updated. */
+@Composable
+internal fun TooOldCard(modifier: Modifier = Modifier) {
+    Surface(modifier, color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.medium) {
+        Text(stringResource(R.string.sync_too_old), Modifier.fillMaxWidth().padding(16.dp), style = MaterialTheme.typography.bodyLarge)
+    }
+}
 
 @Composable
 internal fun SyncSection(status: SyncStatus, refresh: () -> Unit) {

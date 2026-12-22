@@ -141,4 +141,62 @@ class TodayScreenTest {
         app.onNodeWithText("Sign-in didn't finish. Try again.").assertIsDisplayed()
         app.onNodeWithText(ui.counts).assertIsDisplayed()
     }
+
+    private fun showNotices(tooOld: Boolean, signIn: SignIn? = null, ui: TodayUi = careData(1).ready()) {
+        app.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme { TodayScreen(ui, onStartRound = null, signInEnded = signIn, tooOld = tooOld) }
+            }
+        }
+    }
+
+    @Test
+    fun aVersionTooOldToSyncIsSaidWithoutAButton() {
+        showNotices(tooOld = true)
+        app.onNodeWithText(
+            "This version of Stikling is too old to sync. Update the app. Everything you have saved is still " +
+                "on this phone, and your changes are sent after the update.",
+        ).assertIsDisplayed()
+        app.onNodeWithText("Sign in").assertDoesNotExist()
+        showNotices(tooOld = true, ui = TodayUi.FirstRun("Thursday 17 December"))
+        app.onNodeWithText("too old to sync", substring = true).assertIsDisplayed()
+        app.onNodeWithText("Start with a plant").assertExists()
+    }
+
+    @Test
+    fun theSignInNoticeIsTheOnlyOneWhenBothApply() {
+        showNotices(tooOld = true, signIn = SignIn(busy = false, failed = false) {})
+        app.onNodeWithText("You've been signed out").assertIsDisplayed()
+        app.onNodeWithText("too old to sync", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "da-rDK-w412dp-h907dp")
+    fun theNoticeAndTheUnreadableLineAreInDanish() {
+        showNotices(tooOld = true, ui = careData(1).copy(unreadable = 2).ready())
+        app.onNodeWithText(
+            "Denne version af Stikling er for gammel til at synkronisere. Opdater appen. Alt, du har gemt, " +
+                "ligger stadig på telefonen, og dine ændringer bliver sendt efter opdateringen.",
+        ).assertIsDisplayed()
+        app.onNodeWithText(
+            "2 poster kunne ikke læses og er udeladt her. En nyere version af appen kan måske læse dem. " +
+                "De er stadig gemt.",
+        ).assertIsDisplayed()
+    }
+
+    @Test
+    fun theUnreadableLineCountsOneAndSeveral() {
+        showNotices(tooOld = false, ui = careData(1).copy(unreadable = 1).ready())
+        app.onNodeWithText(
+            "1 record couldn't be read, so it is left out here. A newer version of the app may be able to " +
+                "read it. It is still saved.",
+        ).assertIsDisplayed()
+        showNotices(tooOld = false, ui = careData(1).copy(unreadable = 3).ready())
+        app.onNodeWithText(
+            "3 records couldn't be read, so they are left out here. A newer version of the app may be able " +
+                "to read them. They are still saved.",
+        ).assertIsDisplayed()
+        showNotices(tooOld = false)
+        app.onNodeWithText("couldn't be read", substring = true).assertDoesNotExist()
+    }
 }
