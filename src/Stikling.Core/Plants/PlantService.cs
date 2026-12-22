@@ -162,6 +162,9 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
         after.CauseOfDeath = after.Status == PlantStatus.Died && !string.IsNullOrWhiteSpace(after.CauseOfDeath)
             ? after.CauseOfDeath.Trim()
             : null;
+        // How it left only belongs to a plant that died. The get-again answer stays when it comes back.
+        after.LeftBecause = after.Status == PlantStatus.Died ? after.LeftBecause : null;
+        after.GetAgainWhy = string.IsNullOrWhiteSpace(after.GetAgainWhy) ? null : after.GetAgainWhy.Trim();
         // Who got it and what it went for only belong to a plant that was given away or sold
         var gone = after.Status is PlantStatus.GivenAway or PlantStatus.Sold;
         after.LeftTo = gone && !string.IsNullOrWhiteSpace(after.LeftTo) ? after.LeftTo.Trim() : null;
@@ -225,6 +228,7 @@ public sealed class PlantService(IPlantRepository plants, ITimelineRepository ti
             other.LeftTo = plant.LeftTo;
             other.LeftFor = plant.LeftFor;
             other.CauseOfDeath = plant.CauseOfDeath;
+            other.LeftBecause = plant.LeftBecause;
             await UpdateAsync(before, other, label);
         }
     }

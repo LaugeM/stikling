@@ -300,6 +300,14 @@
     <value>Give it a genus, a name of your own, or both.</value>
     <comment>Hint under the name fields on the wish form.</comment>
   </data>
+  <data name="WishNotAgainOne" xml:space="preserve">
+    <value>One like this you said you wouldn't get again: {0}.</value>
+    <comment>Warning on the wish form. {0} is a link to the plant, with their line on why after it.</comment>
+  </data>
+  <data name="WishNotAgainSome" xml:space="preserve">
+    <value>Some like this you said you wouldn't get again: {0}.</value>
+    <comment>Warning on the wish form. {0} is links to the plants, separated by semicolons, each with their line on why after it.</comment>
+  </data>
   <data name="WishEditGettingIt" xml:space="preserve">
     <value>Getting it</value>
     <comment>Heading of a group on the wish form.</comment>
@@ -1556,6 +1564,18 @@ Maybe</value>
   <data name="SpotHistorySold" xml:space="preserve">
     <value>Sold from here</value>
     <comment>A plant sold while it stood in this room or spot.</comment>
+  </data>
+  <data name="SpotHistoryLost" xml:space="preserve">
+    <value>Lost from here</value>
+    <comment>A plant you lost track of while it stood in this room or spot.</comment>
+  </data>
+  <data name="SpotHistoryCulled" xml:space="preserve">
+    <value>Culled from here</value>
+    <comment>A plant culled while it stood in this room or spot.</comment>
+  </data>
+  <data name="SpotHistoryThrownOut" xml:space="preserve">
+    <value>Thrown out for pests from here</value>
+    <comment>A plant thrown out for pests while it stood in this room or spot.</comment>
   </data>
   <data name="SpotHistorySince" xml:space="preserve">
     <value>Since {0}</value>

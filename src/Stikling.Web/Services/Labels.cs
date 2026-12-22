@@ -24,6 +24,35 @@ public static class Labels
         _ => status.ToString()
     };
 
+    /// <summary>Why a plant that died left, when it was not the plant itself that died.</summary>
+    public static string For(LeftReason reason) => reason switch
+    {
+        LeftReason.Lost => Strings.Labels.LeftLost,
+        LeftReason.Culled => Strings.Labels.LeftCulled,
+        LeftReason.Pests => Strings.Labels.LeftPests,
+        _ => reason.ToString()
+    };
+
+    public static string For(GetAgainAnswer answer) => answer switch
+    {
+        GetAgainAnswer.Yes => Strings.Common.Yes,
+        GetAgainAnswer.Maybe => Strings.Shared.WishPriorityMaybe,
+        GetAgainAnswer.No => Strings.Common.No,
+        _ => answer.ToString()
+    };
+
+    /// <summary>How a plant left the collection, for the Gone filter on the plant list.</summary>
+    public static string For(GoneAs how) => how switch
+    {
+        GoneAs.Died => For(PlantStatus.Died),
+        GoneAs.GivenAway => For(PlantStatus.GivenAway),
+        GoneAs.Sold => For(PlantStatus.Sold),
+        GoneAs.Lost => For(LeftReason.Lost),
+        GoneAs.Culled => For(LeftReason.Culled),
+        GoneAs.Pests => For(LeftReason.Pests),
+        _ => how.ToString()
+    };
+
     /// <summary>
     /// What to say about a plant that isn't in the collection: its status, or that it is potted with
     /// another plant, by name when the name is known.
@@ -33,7 +62,7 @@ public static class Labels
             ? (plant.LivesWithName is { } owner ? F(Strings.Labels.StatusLivesWith, owner) : Strings.Labels.StatusNotYours)
             : plant.Status == PlantStatus.Active && plant.PottedWithPlantId is not null
             ? (string.IsNullOrWhiteSpace(pottedWith) ? Strings.Labels.StatusPottedWithOther : F(Strings.Labels.StatusPottedWith, pottedWith))
-            : For(plant.Status);
+            : plant.LeftHow is { } how ? For(how) : For(plant.Status);
 
     public static string For(PlantOrigin origin) => origin switch
     {
@@ -351,6 +380,9 @@ public static class Labels
     public static string For(Enum value) => value switch
     {
         PlantStatus s => For(s),
+        LeftReason r => For(r),
+        GetAgainAnswer a => For(a),
+        GoneAs g => For(g),
         PlantOrigin o => For(o),
         GrowingMedium m => For(m),
         LightLevel l => For(l),

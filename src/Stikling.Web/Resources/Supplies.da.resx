@@ -282,6 +282,15 @@
   <data name="SellerDied" xml:space="preserve">
     <value>{0} døde</value>
   </data>
+  <data name="SellerLost" xml:space="preserve">
+    <value>{0} mistet spor af</value>
+  </data>
+  <data name="SellerCulled" xml:space="preserve">
+    <value>{0} kasseret</value>
+  </data>
+  <data name="SellerThrownOut" xml:space="preserve">
+    <value>{0} smidt ud på grund af skadedyr</value>
+  </data>
   <data name="SellerGivenAway" xml:space="preserve">
     <value>{0} givet væk</value>
   </data>

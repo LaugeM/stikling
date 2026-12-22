@@ -146,6 +146,23 @@ public class DictionaryTests
     }
 
     [Fact]
+    public async Task Yours_counts_the_get_again_answers_of_plants_that_have_left()
+    {
+        await plants.SaveAsync(new Plant { Genus = "Hoya", Status = PlantStatus.Died, GetAgain = GetAgainAnswer.Yes });
+        await plants.SaveAsync(new Plant { Genus = "Hoya", Status = PlantStatus.Sold, GetAgain = GetAgainAnswer.Yes });
+        await plants.SaveAsync(new Plant { Genus = "Hoya", Status = PlantStatus.Died, LeftBecause = LeftReason.Culled, GetAgain = GetAgainAnswer.No });
+        await plants.SaveAsync(new Plant { Genus = "Hoya", Status = PlantStatus.Died, GetAgain = GetAgainAnswer.Maybe });
+        await plants.SaveAsync(new Plant { Genus = "Hoya", Status = PlantStatus.Died });
+        await plants.SaveAsync(new Plant { Genus = "Hoya", GetAgain = GetAgainAnswer.No });
+
+        var counts = (await Service().GetYoursAsync("Hoya")).GetAgain;
+
+        Assert.Equal((2, 1, 1), (counts.Yes, counts.Maybe, counts.No));
+        Assert.True(counts.Any);
+        Assert.False((await Service().GetYoursAsync("Begonia")).GetAgain.Any);
+    }
+
+    [Fact]
     public async Task Yours_species_covers_varieties_and_subspecies_and_cultivar_narrows()
     {
         await plants.SaveAsync(new Plant { Genus = "Hoya", Species = "carnosa" });

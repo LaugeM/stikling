@@ -348,6 +348,9 @@ else
             var parts = new List<string>();
             if (summary.StillHere > 0) parts.Add(string.Format(culture, Strings.Supplies.SellerStillHere, summary.StillHere));
             if (summary.Died > 0) parts.Add(string.Format(culture, Strings.Supplies.SellerDied, summary.Died));
+            if (summary.Lost > 0) parts.Add(string.Format(culture, Strings.Supplies.SellerLost, summary.Lost));
+            if (summary.Culled > 0) parts.Add(string.Format(culture, Strings.Supplies.SellerCulled, summary.Culled));
+            if (summary.ThrownOutForPests > 0) parts.Add(string.Format(culture, Strings.Supplies.SellerThrownOut, summary.ThrownOutForPests));
             if (summary.GivenAway > 0) parts.Add(string.Format(culture, Strings.Supplies.SellerGivenAway, summary.GivenAway));
             if (summary.Sold > 0) parts.Add(string.Format(culture, Strings.Supplies.SellerSold, summary.Sold));
             return string.Format(culture, Strings.Supplies.SellerPlantsBreakdown, Labels.Plants(summary.Plants.Count), string.Join(", ", parts));

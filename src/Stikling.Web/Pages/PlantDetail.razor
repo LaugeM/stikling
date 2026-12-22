@@ -294,6 +294,14 @@ else
             {
                 <p class="profile-facts">@departure</p>
             }
+            @if (plant.ShowsGetAgain && plant.GetAgain is { } answer)
+            {
+                <p class="profile-facts">
+                    @(string.IsNullOrWhiteSpace(plant.GetAgainWhy)
+                        ? F(Strings.PlantDetail.GetAgainLine, Labels.For(answer))
+                        : F(Strings.PlantDetail.GetAgainWhyLine, Labels.For(answer), plant.GetAgainWhy.Trim()))
+                </p>
+            }
             @if (plant.PottedWithPlantId is not null)
             {
                 <p class="profile-facts">
@@ -1286,7 +1294,7 @@ else
                         <li>
                             <button type="button" class="sheet-action danger" @onclick="() => OpenStatus(PlantStatus.Died)">
                                 <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Sprig</svg>
-                                <span class="sheet-action-text"><b>@Strings.PlantDetail.ItDied</b><small>@Strings.PlantDetail.ItDiedHint</small></span>
+                                <span class="sheet-action-text"><b>@Strings.PlantDetail.ItLeft</b><small>@Strings.PlantDetail.ItLeftHint</small></span>
                             </button>
                         </li>
                     }
@@ -1341,7 +1349,7 @@ else
                         <li>
                             <button type="button" class="sheet-action" @onclick="() => OpenStatus(plant.Status)">
                                 <svg viewBox="0 0 24 24" aria-hidden="true">@Icons.Pencil</svg>
-                                <span class="sheet-action-text"><b>@Strings.PlantDetail.ChangeWhatHappened</b><small>@Labels.For(plant.Status)</small></span>
+                                <span class="sheet-action-text"><b>@Strings.PlantDetail.ChangeWhatHappened</b><small>@(plant.LeftHow is { } how ? Labels.For(how) : Labels.For(plant.Status))</small></span>
                             </button>
                         </li>
                         <li>
@@ -1711,6 +1719,18 @@ else
                 @if (status == PlantStatus.Died)
                 {
                     <div class="mb-3">
+                        <span class="form-label d-block" id="left-because-label">@Strings.PlantDetail.HowItLeft</span>
+                        <div class="btn-group segmented" role="radiogroup" aria-labelledby="left-because-label">
+                            @foreach (var (value, label) in leftBecauseChoices)
+                            {
+                                var id = $"left-because-{value?.ToString() ?? "died"}";
+                                <input type="radio" class="btn-check" name="left-because" id="@id"
+                                       checked="@(leftBecause == value)" @onchange="() => leftBecause = value" />
+                                <label class="btn btn-outline-primary" for="@id">@label</label>
+                            }
+                        </div>
+                    </div>
+                    <div class="mb-3">
                         <label class="form-label" for="cause-of-death">@Strings.PlantDetail.WhatHappenedQ <span class="text-body-secondary">@Strings.PlantDetail.Optional</span></label>
                         <input id="cause-of-death" class="form-control" @bind="causeOfDeath" placeholder="@Strings.PlantDetail.CausePlaceholder" />
                     </div>
@@ -1750,6 +1770,25 @@ else
                             <div class="form-text">@Strings.PlantDetail.PotsTakenNote</div>
                         </div>
                     }
+                }
+                <div class="mb-3">
+                    <span class="form-label d-block" id="get-again-label">@Strings.PlantDetail.GetAgainQ</span>
+                    <div class="btn-group segmented" role="radiogroup" aria-labelledby="get-again-label">
+                        @foreach (var (value, label) in getAgainChoices)
+                        {
+                            var id = $"get-again-{value?.ToString() ?? "none"}";
+                            <input type="radio" class="btn-check" name="get-again" id="@id"
+                                   checked="@(getAgain == value)" @onchange="() => getAgain = value" />
+                            <label class="btn btn-outline-primary" for="@id">@label</label>
+                        }
+                    </div>
+                </div>
+                @if (getAgain is not null)
+                {
+                    <div class="mb-3">
+                        <label class="form-label" for="get-again-why">@Strings.PlantDetail.GetAgainWhyQ <span class="text-body-secondary">@Strings.PlantDetail.Optional</span></label>
+                        <input id="get-again-why" class="form-control" @bind="getAgainWhy" placeholder="@Strings.PlantDetail.GetAgainWhyPlaceholder" />
+                    </div>
                 }
                 <div class="form-actions">
                     <button type="button" class="btn @(status == PlantStatus.Died ? "btn-danger" : "btn-primary")" disabled="@busy" @onclick="SaveStatusAsync">@StatusButtonText</button>
@@ -1899,10 +1938,29 @@ else
     private int? quarantineDays;
     private PlantStatus status;
     private string? causeOfDeath;
+    private LeftReason? leftBecause; // when the plant died: what actually happened, null for a plain death
+    private GetAgainAnswer? getAgain; // whether they would get it again, asked when it leaves
+    private string? getAgainWhy;
     private string? leftTo;
     private string? leftFor;
     private decimal? soldPrice;
     private PotsTaken potsTaken;
+
+    private static (LeftReason? Value, string Label)[] leftBecauseChoices =>
+    [
+        (null, Labels.For(PlantStatus.Died)),
+        (LeftReason.Lost, Labels.For(LeftReason.Lost)),
+        (LeftReason.Culled, Labels.For(LeftReason.Culled)),
+        (LeftReason.Pests, Labels.For(LeftReason.Pests))
+    ];
+
+    private static (GetAgainAnswer? Value, string Label)[] getAgainChoices =>
+    [
+        (null, Strings.PlantDetail.GetAgainNone),
+        (GetAgainAnswer.Yes, Labels.For(GetAgainAnswer.Yes)),
+        (GetAgainAnswer.Maybe, Labels.For(GetAgainAnswer.Maybe)),
+        (GetAgainAnswer.No, Labels.For(GetAgainAnswer.No))
+    ];
 
     private IReadOnlyList<CodeClash> numberClashes = [];
     private IReadOnlyList<Plant> ancestors = [];
@@ -2038,7 +2096,7 @@ else
 
     private string StatusButtonText => status switch
     {
-        PlantStatus.Died => Strings.PlantDetail.MarkAsDied,
+        PlantStatus.Died => leftBecause is null ? Strings.PlantDetail.MarkAsDied : Strings.PlantDetail.SaveHowItLeft,
         PlantStatus.Sold => Strings.PlantDetail.MarkAsSold,
         _ => Strings.PlantDetail.MarkAsGivenAway,
     };
@@ -2060,7 +2118,7 @@ else
         More.FoundPests => Strings.PlantDetail.FoundPests,
         More.Problem => Strings.PlantDetail.SomethingWrong,
         More.ProblemUpdate => Strings.PlantDetail.HowDoesItLook,
-        More.Status when status == PlantStatus.Died => Strings.PlantDetail.ItDied,
+        More.Status when status == PlantStatus.Died => Strings.PlantDetail.HowItLeft,
         More.Status => Strings.PlantDetail.ItLeft,
         More.PassOn => Strings.PlantDetail.SendItsHistory,
         More.PotTogether => Strings.PlantDetail.PotTogether,
@@ -2961,6 +3019,9 @@ else
     {
         status = to;
         causeOfDeath = plant!.CauseOfDeath;
+        leftBecause = plant.LeftBecause;
+        getAgain = plant.GetAgain;
+        getAgainWhy = plant.GetAgainWhy;
         leftTo = plant.LeftTo;
         leftFor = plant.LeftFor;
         soldPrice = plant.SoldPrice;
@@ -3156,6 +3217,9 @@ else
         var before = plant!.Copy();
         plant.Status = status;
         plant.CauseOfDeath = causeOfDeath;
+        plant.LeftBecause = status == PlantStatus.Died ? leftBecause : null;
+        plant.GetAgain = getAgain;
+        plant.GetAgainWhy = getAgainWhy;
         plant.LeftTo = leftTo;
         plant.LeftFor = leftFor;
         plant.SoldPrice = soldPrice;

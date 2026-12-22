@@ -26,8 +26,20 @@ public sealed record Yours(
     IReadOnlyList<PropagationResult<GrowingMedium>> Results,
     NameNote? Note)
 {
+    /// <summary>The answers to getting a plant again among <see cref="Had"/>: only plants that have left and have an answer count.</summary>
+    public GetAgainCounts GetAgain => new(
+        Had.Count(p => p.ShowsGetAgain && p.GetAgain == GetAgainAnswer.Yes),
+        Had.Count(p => p.ShowsGetAgain && p.GetAgain == GetAgainAnswer.Maybe),
+        Had.Count(p => p.ShowsGetAgain && p.GetAgain == GetAgainAnswer.No));
+
     /// <summary>True when there is something besides the note to show.</summary>
     public bool HasAnything => Plants.Count + Propagations.Count + Wishes.Count + Had.Count + Past.Count > 0;
+}
+
+/// <summary>How many plants that left they would get again, maybe get again, and not get again.</summary>
+public readonly record struct GetAgainCounts(int Yes, int Maybe, int No)
+{
+    public bool Any => Yes + Maybe + No > 0;
 }
 
 /// <summary>How many plants and propagations still going the person has, per genus and per species.</summary>

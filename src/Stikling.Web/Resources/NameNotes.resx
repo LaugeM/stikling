@@ -48,6 +48,10 @@
     <value>You had</value>
     <comment>Small heading over the plants that died or went to someone else and the cuttings that are finished, in the card on a dictionary page.</comment>
   </data>
+  <data name="GetAgainCounts" xml:space="preserve">
+    <value>Would get it again: {0} yes, {1} maybe, {2} no</value>
+    <comment>Line in the card on a dictionary page counting the answers to would you get it again among the plants you had. {0}, {1} and {2} are the counts of yes, maybe and no.</comment>
+  </data>
   <data name="ResultsHeading" xml:space="preserve">
     <value>How your cuttings went</value>
     <comment>Small heading over the success rate per medium in the card on a dictionary page.</comment>

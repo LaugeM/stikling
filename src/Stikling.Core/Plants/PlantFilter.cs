@@ -52,7 +52,7 @@ public sealed record FieldPick(Guid? FieldId, string? Value);
 /// <param name="PlaceName">The full name of a plant's room or spot, for sorting by room.</param>
 /// <param name="LastActivity">When each plant last had something on its timeline, by plant id.
 /// A plant with nothing there counts from when it was added.</param>
-/// <param name="GoneAs">Under Gone, only the plants that left this way (died, given away or sold). Ignored for the other statuses.</param>
+/// <param name="GoneAs">Under Gone, only the plants that left this way (died, given away, sold, lost track of, culled or thrown out for pests). Ignored for the other statuses.</param>
 /// <param name="Likes">Only the plants with this need: high humidity, stays moist, dries out, rests in
 /// winter or summer, or stands darker than it likes. Null for no limit.</param>
 /// <param name="Everyday">The everyday name shown for a plant, like "Snake plant", which the search looks through too.</param>
@@ -77,7 +77,7 @@ public sealed record PlantFilter(
     Func<Guid?, string?>? PlaceName = null,
     IReadOnlyDictionary<Guid, DateTimeOffset>? LastActivity = null,
     Func<Plant, string?>? Everyday = null,
-    PlantStatus? GoneAs = null,
+    GoneAs? GoneAs = null,
     IReadOnlySet<Guid>? OnlyIds = null,
     LikesFilter? Likes = null,
     Func<Plant, IEnumerable<string>>? FieldText = null,
@@ -151,10 +151,21 @@ public sealed record PlantFilter(
         WithoutGenus ? GenusOf(plant) is null
         : Genus is null || string.Equals(GenusOf(plant), Genus.Trim(), StringComparison.CurrentCultureIgnoreCase);
 
+    private static bool LeftAs(Plant plant, Stikling.Core.Models.GoneAs how) => how switch
+    {
+        Stikling.Core.Models.GoneAs.Died => plant.ReallyDied,
+        Stikling.Core.Models.GoneAs.GivenAway => plant.Status == PlantStatus.GivenAway,
+        Stikling.Core.Models.GoneAs.Sold => plant.Status == PlantStatus.Sold,
+        Stikling.Core.Models.GoneAs.Lost => plant.LeftHow == LeftReason.Lost,
+        Stikling.Core.Models.GoneAs.Culled => plant.LeftHow == LeftReason.Culled,
+        Stikling.Core.Models.GoneAs.Pests => plant.LeftHow == LeftReason.Pests,
+        _ => true
+    };
+
     private bool MatchesStatus(Plant plant) => Status switch
     {
         StatusFilter.Active => plant.InCollection,
-        StatusFilter.Gone => !plant.InCollection && (GoneAs is null || plant.Status == GoneAs),
+        StatusFilter.Gone => !plant.InCollection && (GoneAs is null || LeftAs(plant, GoneAs.Value)),
         _ => true
     };
 

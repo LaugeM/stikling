@@ -684,11 +684,13 @@
   <data name="GaveOrSoldHint" xml:space="preserve">
     <value>It leaves your collection, its history stays</value>
   </data>
-  <data name="ItDied" xml:space="preserve">
-    <value>It died</value>
+  <data name="ItLeftHint" xml:space="preserve">
+    <value>Died, lost track of, culled or thrown out for pests — its history stays</value>
+    <comment>Hint under the It left action in the More sheet on a plant.</comment>
   </data>
-  <data name="ItDiedHint" xml:space="preserve">
-    <value>Its history stays, so you can see what happened</value>
+  <data name="HowItLeft" xml:space="preserve">
+    <value>How did it leave?</value>
+    <comment>Title of the status sheet on a plant when the status is Died, and the label of the group of ways to leave in it.</comment>
   </data>
   <data name="ItsMineNow" xml:space="preserve">
     <value>It's mine now</value>
@@ -889,6 +891,34 @@
   </data>
   <data name="MarkAsDied" xml:space="preserve">
     <value>Mark as died</value>
+  </data>
+  <data name="SaveHowItLeft" xml:space="preserve">
+    <value>Save how it left</value>
+    <comment>Button in the status sheet when the plant died but for another reason than the plant itself dying.</comment>
+  </data>
+  <data name="GetAgainQ" xml:space="preserve">
+    <value>Would you get it again?</value>
+    <comment>Label of the group of answers in the status sheet, asked when a plant leaves.</comment>
+  </data>
+  <data name="GetAgainNone" xml:space="preserve">
+    <value>No answer</value>
+    <comment>Choice in the status sheet for leaving the would-get-it-again question unanswered.</comment>
+  </data>
+  <data name="GetAgainWhyQ" xml:space="preserve">
+    <value>Why?</value>
+    <comment>Label of the box for the reason behind the would-get-it-again answer.</comment>
+  </data>
+  <data name="GetAgainWhyPlaceholder" xml:space="preserve">
+    <value>e.g. too fussy for the windowsill</value>
+    <comment>Hint in the empty box for the reason behind the would-get-it-again answer.</comment>
+  </data>
+  <data name="GetAgainLine" xml:space="preserve">
+    <value>Would get it again: {0}</value>
+    <comment>Line on a plant's page with the answer to would you get it again. {0} is Yes, Maybe or No.</comment>
+  </data>
+  <data name="GetAgainWhyLine" xml:space="preserve">
+    <value>Would get it again: {0}, {1}</value>
+    <comment>Line on a plant's page with the answer and the reason. {0} is Yes, Maybe or No, {1} is their text.</comment>
   </data>
   <data name="MarkAsSold" xml:space="preserve">
     <value>Mark as sold</value>

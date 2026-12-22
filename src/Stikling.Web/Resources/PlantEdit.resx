@@ -69,6 +69,14 @@
     <value>Some like this died before: {0}.</value>
     <comment>{0} is links to the plants, separated by semicolons.</comment>
   </data>
+  <data name="NotAgainOne" xml:space="preserve">
+    <value>One like this you said you wouldn't get again: {0}.</value>
+    <comment>{0} is a link to the plant, with their line on why after it.</comment>
+  </data>
+  <data name="NotAgainSome" xml:space="preserve">
+    <value>Some like this you said you wouldn't get again: {0}.</value>
+    <comment>{0} is links to the plants, separated by semicolons, each with their line on why after it.</comment>
+  </data>
   <data name="AlreadyHave" xml:space="preserve">
     <value>You already have {0}.</value>
     <comment>{0} is links to plants.</comment>

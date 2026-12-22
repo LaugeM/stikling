@@ -219,8 +219,17 @@
   <data name="ListNoneSold" xml:space="preserve">
     <value>Du har ikke solgt nogen planter.</value>
   </data>
+  <data name="ListNoneLost" xml:space="preserve">
+    <value>Du har ikke mistet spor af nogen planter.</value>
+  </data>
+  <data name="ListNoneCulled" xml:space="preserve">
+    <value>Du har ikke kasseret nogen planter.</value>
+  </data>
+  <data name="ListNonePests" xml:space="preserve">
+    <value>Ingen planter er smidt ud på grund af skadedyr.</value>
+  </data>
   <data name="ListNoneGone" xml:space="preserve">
-    <value>Ingen planter her. En plante havner under "Væk" når du markerer den som død, givet væk eller solgt.</value>
+    <value>Ingen planter her. En plante havner under "Væk" når du markerer den som død, mistet spor af, kasseret, smidt ud på grund af skadedyr, givet væk eller solgt.</value>
   </data>
   <data name="ListOnWishlist" xml:space="preserve">
     <value>På din ønskeliste</value>

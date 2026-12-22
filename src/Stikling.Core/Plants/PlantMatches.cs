@@ -20,7 +20,7 @@ public static class PlantMatches
     /// so someone can look at what went wrong before buying the same plant again.</summary>
     public static IReadOnlyList<Plant> DiedBefore(Plant draft, IEnumerable<Plant> plants) =>
         plants
-            .Where(p => p.Id != draft.Id && !p.IsDeleted && p.Status == PlantStatus.Died)
+            .Where(p => p.Id != draft.Id && !p.IsDeleted && p.ReallyDied)
             .Where(p => SameNickname(p, draft) || SameBotanicalName(p, draft))
             .OrderBy(p => p.DisplayName, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
@@ -33,15 +33,39 @@ public static class PlantMatches
             .Where(p => SameNickname(p, draft) || SameBotanicalName(p, draft))
             .ToList();
 
-    private static bool SameNickname(Plant a, Plant b) =>
-        Clean(b.Nickname) is { } nickname && nickname == Clean(a.Nickname);
+    /// <summary>Plants that left and were marked as not to get again, with the same name as the draft by the
+    /// same rules as <see cref="DiedBefore"/>, so someone is reminded before getting one again.</summary>
+    public static IReadOnlyList<Plant> WouldNotGetAgain(Plant draft, IEnumerable<Plant> plants) =>
+        WouldNotGetAgain(plants, p => p.Id != draft.Id, draft.Nickname, draft.Genus, draft.KnownSpecies, draft.Cultivar, draft.NameQualifier, draft.NameNote);
+
+    /// <summary>The same for a wish: its name is the nickname, and its genus, species, cultivar, qualifier and
+    /// note are the botanical name.</summary>
+    public static IReadOnlyList<Plant> WouldNotGetAgain(Wish wish, IEnumerable<Plant> plants) =>
+        WouldNotGetAgain(plants, _ => true, wish.Name, wish.Genus, wish.KnownSpecies, wish.Cultivar, wish.NameQualifier, wish.NameNote);
+
+    private static IReadOnlyList<Plant> WouldNotGetAgain(
+        IEnumerable<Plant> plants, Func<Plant, bool> other,
+        string? nickname, string? genus, string? knownSpecies, string? cultivar, NameQualifier? qualifier, string? note) =>
+        plants
+            .Where(p => other(p) && !p.IsDeleted && p.ShowsGetAgain && p.GetAgain == GetAgainAnswer.No)
+            .Where(p => SameNickname(p.Nickname, nickname) || SameBotanicalName(p, genus, knownSpecies, cultivar, qualifier, note))
+            .OrderBy(p => p.DisplayName, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+
+    private static bool SameNickname(Plant a, Plant b) => SameNickname(a.Nickname, b.Nickname);
+
+    private static bool SameNickname(string? a, string? b) =>
+        Clean(b) is { } nickname && nickname == Clean(a);
 
     private static bool SameBotanicalName(Plant a, Plant b) =>
-        Clean(b.Genus) is { } genus && genus == Clean(a.Genus)
-        && Clean(a.KnownSpecies) == Clean(b.KnownSpecies)
-        && Clean(a.Cultivar) == Clean(b.Cultivar)
-        && a.NameQualifier == b.NameQualifier
-        && Clean(a.NameNote) == Clean(b.NameNote);
+        SameBotanicalName(a, b.Genus, b.KnownSpecies, b.Cultivar, b.NameQualifier, b.NameNote);
+
+    private static bool SameBotanicalName(Plant a, string? genus, string? knownSpecies, string? cultivar, NameQualifier? qualifier, string? note) =>
+        Clean(genus) is { } g && g == Clean(a.Genus)
+        && Clean(a.KnownSpecies) == Clean(knownSpecies)
+        && Clean(a.Cultivar) == Clean(cultivar)
+        && a.NameQualifier == qualifier
+        && Clean(a.NameNote) == Clean(note);
 
     private static string? Clean(string? name) =>
         string.IsNullOrWhiteSpace(name) ? null : name.Trim().ToLowerInvariant();

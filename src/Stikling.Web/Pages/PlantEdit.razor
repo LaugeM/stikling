@@ -94,6 +94,13 @@ else
                         string.Join("; ", diedBefore.Select(match => Link($"plants/{match.Id}", match.DisplayName) + (string.IsNullOrWhiteSpace(match.CauseOfDeath) ? "" : ", " + H(match.CauseOfDeath.Trim())))))
                 </p>
             }
+            @if (IsNew && CopyOfId is null && ParentId is null && PlantMatches.WouldNotGetAgain(plant, form.Plants) is { Count: > 0 } notAgain)
+            {
+                <p class="form-text">
+                    @Html(notAgain.Count == 1 ? Strings.PlantEdit.NotAgainOne : Strings.PlantEdit.NotAgainSome,
+                        string.Join("; ", notAgain.Select(match => Link($"plants/{match.Id}", match.DisplayName) + (string.IsNullOrWhiteSpace(match.GetAgainWhy) ? "" : ", " + H(match.GetAgainWhy.Trim())))))
+                </p>
+            }
             @if (IsNew && CopyOfId is null && ParentId is null && PlantMatches.SameName(plant, form.Plants) is { Count: > 0 } same)
             {
                 <p class="form-text already-have">

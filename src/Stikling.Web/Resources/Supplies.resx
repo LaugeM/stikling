@@ -322,6 +322,18 @@
   <data name="SellerDied" xml:space="preserve">
     <value>{0} died</value>
   </data>
+  <data name="SellerLost" xml:space="preserve">
+    <value>{0} lost track of</value>
+    <comment>Part of the breakdown of how the plants from a seller have done. {0} is a number.</comment>
+  </data>
+  <data name="SellerCulled" xml:space="preserve">
+    <value>{0} culled</value>
+    <comment>Part of the breakdown of how the plants from a seller have done. {0} is a number.</comment>
+  </data>
+  <data name="SellerThrownOut" xml:space="preserve">
+    <value>{0} thrown out for pests</value>
+    <comment>Part of the breakdown of how the plants from a seller have done. {0} is a number.</comment>
+  </data>
   <data name="SellerGivenAway" xml:space="preserve">
     <value>{0} given away</value>
   </data>

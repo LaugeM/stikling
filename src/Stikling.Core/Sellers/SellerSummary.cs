@@ -13,6 +13,9 @@ public sealed class SellerSummary
 
     public int StillHere { get; init; }
     public int Died { get; init; }
+    public int Lost { get; init; }
+    public int Culled { get; init; }
+    public int ThrownOutForPests { get; init; }
     public int GivenAway { get; init; }
     public int Sold { get; init; }
 
@@ -79,7 +82,10 @@ public sealed class SellerSummary
             Plants = mine.OrderBy(p => p.DisplayName, StringComparer.CurrentCultureIgnoreCase).ToList(),
             Propagations = minePropagations,
             StillHere = mine.Count(p => p.InCollection),
-            Died = mine.Count(p => p.Status == PlantStatus.Died),
+            Died = mine.Count(p => p.ReallyDied),
+            Lost = mine.Count(p => p.LeftHow == LeftReason.Lost),
+            Culled = mine.Count(p => p.LeftHow == LeftReason.Culled),
+            ThrownOutForPests = mine.Count(p => p.LeftHow == LeftReason.Pests),
             GivenAway = mine.Count(p => p.Status == PlantStatus.GivenAway),
             Sold = mine.Count(p => p.Status == PlantStatus.Sold),
             PestCases = caught.Count,

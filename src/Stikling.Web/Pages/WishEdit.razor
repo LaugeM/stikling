@@ -2,6 +2,7 @@
 @page "/wishlist/{Id:guid}/edit"
 @attribute [NeedsAccess(AccessLevel.Edit)]
 @inject WishService WishService
+@inject IPlantRepository PlantRepository
 @inject ILogger<WishEdit> Logger
 @inject NavigationManager Navigation
 @inject TimeProvider Time
@@ -41,6 +42,13 @@ else
                 <InputText id="wish-name" class="form-control" @bind-Value="wish.Name" placeholder="@Strings.Shared.WishEditOwnNamePlaceholder" />
             </div>
             <div class="form-text">@Strings.Shared.WishEditNameHint</div>
+            @if (IsNew && PlantMatches.WouldNotGetAgain(wish, plants) is { Count: > 0 } notAgain)
+            {
+                <p class="form-text">
+                    @Html(notAgain.Count == 1 ? Strings.Shared.WishNotAgainOne : Strings.Shared.WishNotAgainSome,
+                        string.Join("; ", notAgain.Select(match => Link($"plants/{match.Id}", match.DisplayName) + (string.IsNullOrWhiteSpace(match.GetAgainWhy) ? "" : ", " + H(match.GetAgainWhy.Trim())))))
+                </p>
+            }
         </fieldset>
 
         <fieldset>
@@ -138,6 +146,7 @@ else
     public string? CultivarName { get; set; }
 
     private Wish? wish;
+    private IReadOnlyList<Plant> plants = []; // to warn about a plant you would not get again
     private bool notFound;
     private bool saving;
     private bool confirmDelete;
@@ -199,6 +208,7 @@ else
                 Species = string.IsNullOrWhiteSpace(GenusName) || string.IsNullOrWhiteSpace(SpeciesName) ? null : SpeciesName.Trim(),
                 Cultivar = string.IsNullOrWhiteSpace(GenusName) || string.IsNullOrWhiteSpace(CultivarName) ? null : CultivarName.Trim()
             };
+            plants = await PlantRepository.GetAllAsync();
             return;
         }
 

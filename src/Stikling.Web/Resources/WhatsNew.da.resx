@@ -45,8 +45,14 @@
   <data name="ComingNextProblems" xml:space="preserve">
     <value>Når en plante har det svært: hvad der ændrede sig i ugerne før, og ompotninger og flytninger markeret på vækstkurven.</value>
   </data>
-  <data name="ComingNextLeaving" xml:space="preserve">
-    <value>Flere grunde til at en plante er væk, om du ville skaffe dig den igen, og en optælling rum for rum.</value>
+  <data name="ComingNextStocktake" xml:space="preserve">
+    <value>En optælling rum for rum, som markerer de planter den ikke kan finde, med de måder en plante kan forlade samlingen på.</value>
+  </data>
+  <data name="Dec2026MoreWaysToLeave" xml:space="preserve">
+    <value>Når en plante forlader samlingen, kan du nu sige hvordan: død, mistet spor af, kasseret eller smidt ud på grund af skadedyr, ved siden af givet væk og solgt. Under Væk på plantelisten kan du filtrere efter hvordan de forlod samlingen.</value>
+  </data>
+  <data name="Dec2026GetAgain" xml:space="preserve">
+    <value>Når en plante forlader samlingen, kan du også sige om du ville skaffe den igen, og hvorfor. Tilføjer du en plante eller et ønske med samme navn som en, du ikke ville have igen, minder formularen dig om den og din grund.</value>
   </data>
   <data name="ComingNextRecords" xml:space="preserve">
     <value>Vild oprindelse der følger med til stiklinger og frøplanter, en note om hvornår et usikkert navn blev tjekket, en note om fredede arter og prioritet på ønskelisten.</value>

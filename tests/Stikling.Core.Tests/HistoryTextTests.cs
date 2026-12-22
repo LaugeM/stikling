@@ -25,6 +25,8 @@ public class HistoryTextTests
         CareKind.LeavesCleaned => "Leaves cleaned",
         CareKind.MoistureReading => "Moisture reading",
         PlantStatus.GivenAway => "Given away",
+        LeftReason.Lost => "Lost track of",
+        LeftReason.Pests => "Thrown out for pests",
         LightLevel.BrightIndirect => "Bright indirect",
         Pest.SpiderMites => "Spider mites",
         _ => value.ToString()
@@ -62,6 +64,9 @@ public class HistoryTextTests
     [
         (L("StatusChanged", PlantStatus.Died, PlantStatus.Active), "Status: Died (was Active)"),
         (L("WhatHappened", "Rot"), "What happened: Rot"),
+        (L("LeftBecause", LeftReason.Lost), "Left because: Lost track of"),
+        (L("GetAgainWhy", GetAgainAnswer.No, "Too fussy"), "Would get it again: No, Too fussy"),
+        (L("GetAgain", GetAgainAnswer.Maybe), "Would get it again: Maybe"),
         (L("DepartureSoldToFor", "Anna", "150"), "Sold to Anna for 150"),
         (L("DepartureSoldTo", "Anna"), "Sold to Anna"),
         (L("DepartureSoldFor", "150"), "Sold for 150"),

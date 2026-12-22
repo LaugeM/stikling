@@ -50,8 +50,17 @@
   <data name="ComingNextProblems" xml:space="preserve">
     <value>When a plant is struggling: what changed in the weeks before, and repots and moves shown on its growth curve.</value>
   </data>
-  <data name="ComingNextLeaving" xml:space="preserve">
-    <value>More reasons a plant left, whether you would get it again, and a stocktake room by room.</value>
+  <data name="ComingNextStocktake" xml:space="preserve">
+    <value>A stocktake room by room, which marks the plants it can't find with the ways a plant can leave.</value>
+    <comment>An item under Coming next on the What's new page, from Next up in docs/FEATURES.md.</comment>
+  </data>
+  <data name="Dec2026MoreWaysToLeave" xml:space="preserve">
+    <value>When a plant leaves, you can now say how: died, lost track of, culled or thrown out for pests, next to given away and sold. Under Gone on the plant list you can filter by how they left.</value>
+    <comment>A line in What's new, December 2026.</comment>
+  </data>
+  <data name="Dec2026GetAgain" xml:space="preserve">
+    <value>When a plant leaves, you can also say whether you would get it again, and why. Adding a plant or a wish with the same name as one you wouldn't get again reminds you of it and your line.</value>
+    <comment>A line in What's new, December 2026.</comment>
   </data>
   <data name="ComingNextRecords" xml:space="preserve">
     <value>Wild origin passed down to cuttings and seedlings, a note of when an unsure name was checked, a note on protected species, and priorities on the wishlist.</value>

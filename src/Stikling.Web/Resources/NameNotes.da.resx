@@ -39,6 +39,9 @@
   <data name="HadHeading" xml:space="preserve">
     <value>Du har haft</value>
   </data>
+  <data name="GetAgainCounts" xml:space="preserve">
+    <value>Ville få den igen: {0} ja, {1} måske, {2} nej</value>
+  </data>
   <data name="ResultsHeading" xml:space="preserve">
     <value>Sådan gik dine stiklinger</value>
   </data>

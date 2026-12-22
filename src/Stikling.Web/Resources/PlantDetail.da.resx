@@ -608,11 +608,11 @@
   <data name="GaveOrSoldHint" xml:space="preserve">
     <value>Den forlader samlingen, men historikken bliver</value>
   </data>
-  <data name="ItDied" xml:space="preserve">
-    <value>Den døde</value>
+  <data name="ItLeftHint" xml:space="preserve">
+    <value>Død, mistet spor af, kasseret eller smidt ud på grund af skadedyr — historikken bliver</value>
   </data>
-  <data name="ItDiedHint" xml:space="preserve">
-    <value>Historikken bliver, så du kan se hvad der skete</value>
+  <data name="HowItLeft" xml:space="preserve">
+    <value>Hvordan forlod den samlingen?</value>
   </data>
   <data name="ItsMineNow" xml:space="preserve">
     <value>Den er min nu</value>
@@ -808,6 +808,27 @@
   </data>
   <data name="MarkAsDied" xml:space="preserve">
     <value>Markér som død</value>
+  </data>
+  <data name="SaveHowItLeft" xml:space="preserve">
+    <value>Gem hvordan den forlod samlingen</value>
+  </data>
+  <data name="GetAgainQ" xml:space="preserve">
+    <value>Vil du skaffe den igen?</value>
+  </data>
+  <data name="GetAgainNone" xml:space="preserve">
+    <value>Intet svar</value>
+  </data>
+  <data name="GetAgainWhyQ" xml:space="preserve">
+    <value>Hvorfor?</value>
+  </data>
+  <data name="GetAgainWhyPlaceholder" xml:space="preserve">
+    <value>fx for kræsen til vindueskarmen</value>
+  </data>
+  <data name="GetAgainLine" xml:space="preserve">
+    <value>Ville få den igen: {0}</value>
+  </data>
+  <data name="GetAgainWhyLine" xml:space="preserve">
+    <value>Ville få den igen: {0}, {1}</value>
   </data>
   <data name="MarkAsSold" xml:space="preserve">
     <value>Markér som solgt</value>

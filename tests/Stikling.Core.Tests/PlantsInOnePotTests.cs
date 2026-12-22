@@ -116,7 +116,7 @@ public class PlantsInOnePotTests
 
         Assert.Equal(["A"], new PlantFilter().Apply(all).Select(p => p.Nickname));
         Assert.Equal(["B", "C"], new PlantFilter(Status: StatusFilter.Gone).Apply(all).Select(p => p.Nickname).Order());
-        Assert.Equal(["C"], new PlantFilter(Status: StatusFilter.Gone, GoneAs: PlantStatus.Died).Apply(all).Select(p => p.Nickname));
+        Assert.Equal(["C"], new PlantFilter(Status: StatusFilter.Gone, GoneAs: GoneAs.Died).Apply(all).Select(p => p.Nickname));
     }
 
     // Today

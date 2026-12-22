@@ -36,6 +36,15 @@
   <data name="StatusSold" xml:space="preserve">
     <value>Solgt</value>
   </data>
+  <data name="LeftLost" xml:space="preserve">
+    <value>Mistet spor af</value>
+  </data>
+  <data name="LeftCulled" xml:space="preserve">
+    <value>Kasseret</value>
+  </data>
+  <data name="LeftPests" xml:space="preserve">
+    <value>Smidt ud på grund af skadedyr</value>
+  </data>
   <data name="StatusLivesWith" xml:space="preserve">
     <value>Bor hos {0}</value>
   </data>

@@ -392,17 +392,29 @@ else
                 <p>@Strings.Plants.ListNoneActive</p>
                 <IfCan Edit><a class="btn btn-primary mt-3" href="plants/new">@Strings.Plants.AddAPlant</a></IfCan>
             }
-            else if (status == StatusFilter.Gone && goneAs == PlantStatus.Died)
+            else if (status == StatusFilter.Gone && goneAs == GoneAs.Died)
             {
                 <p>@Strings.Plants.ListNoneDied</p>
             }
-            else if (status == StatusFilter.Gone && goneAs == PlantStatus.GivenAway)
+            else if (status == StatusFilter.Gone && goneAs == GoneAs.GivenAway)
             {
                 <p>@Strings.Plants.ListNoneGivenAway</p>
             }
-            else if (status == StatusFilter.Gone && goneAs == PlantStatus.Sold)
+            else if (status == StatusFilter.Gone && goneAs == GoneAs.Sold)
             {
                 <p>@Strings.Plants.ListNoneSold</p>
+            }
+            else if (status == StatusFilter.Gone && goneAs == GoneAs.Lost)
+            {
+                <p>@Strings.Plants.ListNoneLost</p>
+            }
+            else if (status == StatusFilter.Gone && goneAs == GoneAs.Culled)
+            {
+                <p>@Strings.Plants.ListNoneCulled</p>
+            }
+            else if (status == StatusFilter.Gone && goneAs == GoneAs.Pests)
+            {
+                <p>@Strings.Plants.ListNonePests</p>
             }
             else
             {
@@ -778,12 +790,15 @@ else
         (StatusFilter.All, Strings.Plants.ListAll)
     ];
 
-    private static (PlantStatus? Value, string Label)[] goneOptions =>
+    private static (GoneAs? Value, string Label)[] goneOptions =>
     [
         (null, Strings.Plants.ListAll),
-        (PlantStatus.Died, Labels.For(PlantStatus.Died)),
-        (PlantStatus.GivenAway, Labels.For(PlantStatus.GivenAway)),
-        (PlantStatus.Sold, Labels.For(PlantStatus.Sold))
+        (GoneAs.Died, Labels.For(GoneAs.Died)),
+        (GoneAs.GivenAway, Labels.For(GoneAs.GivenAway)),
+        (GoneAs.Sold, Labels.For(GoneAs.Sold)),
+        (GoneAs.Lost, Labels.For(GoneAs.Lost)),
+        (GoneAs.Culled, Labels.For(GoneAs.Culled)),
+        (GoneAs.Pests, Labels.For(GoneAs.Pests))
     ];
 
     private static (PlantSort Value, string Label)[] sortOptions =>
@@ -804,7 +819,7 @@ else
 
     private string? search;
     private StatusFilter status = StatusFilter.Active;
-    private PlantStatus? goneAs; // under Gone: how they left, null for all
+    private GoneAs? goneAs; // under Gone: how they left, null for all
     private string? genus; // only this genus, from the collection page
     private bool noGenus; // only the plants with no genus
     private IReadOnlyList<PlantGroup>? groups; // under a heading each when sorted by genus or room
@@ -993,7 +1008,7 @@ else
         Refresh();
     }
 
-    private void SetGoneAs(PlantStatus? value)
+    private void SetGoneAs(GoneAs? value)
     {
         goneAs = value;
         Refresh();

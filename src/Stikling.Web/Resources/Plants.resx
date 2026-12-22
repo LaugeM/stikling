@@ -256,8 +256,20 @@
   <data name="ListNoneSold" xml:space="preserve">
     <value>You haven't sold any plants.</value>
   </data>
+  <data name="ListNoneLost" xml:space="preserve">
+    <value>You haven't lost track of any plants.</value>
+    <comment>Empty text under Gone filtered to Lost track of.</comment>
+  </data>
+  <data name="ListNoneCulled" xml:space="preserve">
+    <value>You haven't culled any plants.</value>
+    <comment>Empty text under Gone filtered to Culled.</comment>
+  </data>
+  <data name="ListNonePests" xml:space="preserve">
+    <value>No plants were thrown out for pests.</value>
+    <comment>Empty text under Gone filtered to Thrown out for pests.</comment>
+  </data>
   <data name="ListNoneGone" xml:space="preserve">
-    <value>No plants here. A plant ends up under Gone when you mark it as died, given away or sold.</value>
+    <value>No plants here. A plant ends up under Gone when you mark it as died, lost track of, culled, thrown out for pests, given away or sold.</value>
     <comment>Gone is ListStatusGone.</comment>
   </data>
   <data name="ListOnWishlist" xml:space="preserve">

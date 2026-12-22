@@ -10,7 +10,10 @@ public enum SpotStayEnding
     MovedOn,
     Died,
     GivenAway,
-    Sold
+    Sold,
+    Lost,
+    Culled,
+    ThrownOut
 }
 
 /// <summary>One unbroken stretch a plant stood in a place. Moves between spots in a room count as one when looking at the room.</summary>
@@ -248,7 +251,13 @@ public static class SpotHistory
     {
         SpotStayEnding? ending = plant.Status switch
         {
-            PlantStatus.Died => SpotStayEnding.Died,
+            PlantStatus.Died => plant.LeftHow switch
+            {
+                LeftReason.Lost => SpotStayEnding.Lost,
+                LeftReason.Culled => SpotStayEnding.Culled,
+                LeftReason.Pests => SpotStayEnding.ThrownOut,
+                _ => SpotStayEnding.Died
+            },
             PlantStatus.GivenAway => SpotStayEnding.GivenAway,
             PlantStatus.Sold => SpotStayEnding.Sold,
             _ => null

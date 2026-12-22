@@ -44,6 +44,18 @@
     <value>Sold</value>
     <comment>Status of a plant that was sold.</comment>
   </data>
+  <data name="LeftLost" xml:space="preserve">
+    <value>Lost track of</value>
+    <comment>How a plant left: you lost track of it. Also the status shown instead of Died.</comment>
+  </data>
+  <data name="LeftCulled" xml:space="preserve">
+    <value>Culled</value>
+    <comment>How a plant left: culled, it didn't fit the collection. Also the status shown instead of Died.</comment>
+  </data>
+  <data name="LeftPests" xml:space="preserve">
+    <value>Thrown out for pests</value>
+    <comment>How a plant left: thrown out because of pests. Also the status shown instead of Died.</comment>
+  </data>
   <data name="StatusLivesWith" xml:space="preserve">
     <value>Lives with {0}</value>
     <comment>Shown on a plant that lives with someone else. {0} is that person's name.</comment>

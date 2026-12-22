@@ -276,12 +276,22 @@ public class PlantFilterTests
     }
 
     [Theory]
-    [InlineData(PlantStatus.Died, "Coleus")]
-    [InlineData(PlantStatus.GivenAway, "Pothos")]
-    [InlineData(PlantStatus.Sold, "Sold fern")]
-    public void Gone_can_be_narrowed_to_how_the_plants_left(PlantStatus how, string name)
+    [InlineData(GoneAs.Died, "Coleus")]
+    [InlineData(GoneAs.GivenAway, "Pothos")]
+    [InlineData(GoneAs.Sold, "Sold fern")]
+    [InlineData(GoneAs.Lost, "Lost fern")]
+    [InlineData(GoneAs.Culled, "Culled fern")]
+    [InlineData(GoneAs.Pests, "Pest fern")]
+    public void Gone_can_be_narrowed_to_how_the_plants_left(GoneAs how, string name)
     {
-        Plant[] plants = [.. All, new() { Nickname = "Sold fern", Status = PlantStatus.Sold }];
+        Plant[] plants =
+        [
+            .. All,
+            new() { Nickname = "Sold fern", Status = PlantStatus.Sold },
+            new() { Nickname = "Lost fern", Status = PlantStatus.Died, LeftBecause = LeftReason.Lost },
+            new() { Nickname = "Culled fern", Status = PlantStatus.Died, LeftBecause = LeftReason.Culled },
+            new() { Nickname = "Pest fern", Status = PlantStatus.Died, LeftBecause = LeftReason.Pests }
+        ];
 
         var result = new PlantFilter(Status: StatusFilter.Gone, GoneAs: how).Apply(plants).ToList();
 
@@ -291,8 +301,8 @@ public class PlantFilterTests
     [Fact]
     public void How_they_left_is_ignored_unless_the_status_is_gone()
     {
-        Assert.Equal(3, new PlantFilter(GoneAs: PlantStatus.Died).Apply(All).Count());
-        Assert.Equal(5, new PlantFilter(Status: StatusFilter.All, GoneAs: PlantStatus.Died).Apply(All).Count());
+        Assert.Equal(3, new PlantFilter(GoneAs: GoneAs.Died).Apply(All).Count());
+        Assert.Equal(5, new PlantFilter(Status: StatusFilter.All, GoneAs: GoneAs.Died).Apply(All).Count());
     }
 
     [Fact]
@@ -300,7 +310,7 @@ public class PlantFilterTests
     {
         Assert.Equal(3, new PlantFilter(Search: "basil").Total(All));
         Assert.Equal(2, new PlantFilter(Status: StatusFilter.Gone).Total(All));
-        Assert.Equal(1, new PlantFilter(Status: StatusFilter.Gone, GoneAs: PlantStatus.Died).Total(All));
+        Assert.Equal(1, new PlantFilter(Status: StatusFilter.Gone, GoneAs: GoneAs.Died).Total(All));
         Assert.Equal(5, new PlantFilter(Status: StatusFilter.All).Total(All));
     }
 }

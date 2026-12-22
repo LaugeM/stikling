@@ -16,6 +16,18 @@
     <value>Status: {0} (was {1})</value>
     <comment>A plant's status changed. {0} is the new status, {1} the old one.</comment>
   </data>
+  <data name="LeftBecause" xml:space="preserve">
+    <value>Left because: {0}</value>
+    <comment>How a plant left when it wasn't a death. {0} is lost track of, culled or thrown out for pests.</comment>
+  </data>
+  <data name="GetAgain" xml:space="preserve">
+    <value>Would get it again: {0}</value>
+    <comment>The answer when a plant left. {0} is Yes, Maybe or No.</comment>
+  </data>
+  <data name="GetAgainWhy" xml:space="preserve">
+    <value>Would get it again: {0}, {1}</value>
+    <comment>The answer when a plant left, with why. {0} is Yes, Maybe or No and {1} is their text.</comment>
+  </data>
   <data name="WhatHappened" xml:space="preserve">
     <value>What happened: {0}</value>
     <comment>The cause of death a person wrote when a plant died. {0} is their text.</comment>

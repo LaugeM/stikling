@@ -15,6 +15,15 @@
   <data name="StatusChanged" xml:space="preserve">
     <value>Status: {0} (var {1})</value>
   </data>
+  <data name="LeftBecause" xml:space="preserve">
+    <value>Forlod samlingen: {0}</value>
+  </data>
+  <data name="GetAgain" xml:space="preserve">
+    <value>Ville få den igen: {0}</value>
+  </data>
+  <data name="GetAgainWhy" xml:space="preserve">
+    <value>Ville få den igen: {0}, {1}</value>
+  </data>
   <data name="WhatHappened" xml:space="preserve">
     <value>Hvad der skete: {0}</value>
   </data>

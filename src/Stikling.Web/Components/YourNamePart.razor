@@ -77,6 +77,11 @@
         </ul>
     }
 
+    @if (Yours.GetAgain is { Any: true } getAgain)
+    {
+        <p class="your-getagain">@F(Strings.NameNotes.GetAgainCounts, getAgain.Yes, getAgain.Maybe, getAgain.No)</p>
+    }
+
     @if (Yours.Results.Count > 0)
     {
         <h3>@Strings.NameNotes.ResultsHeading</h3>

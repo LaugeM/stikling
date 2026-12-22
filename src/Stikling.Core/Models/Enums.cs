@@ -66,6 +66,38 @@ public enum PlantStatus
     Sold
 }
 
+/// <summary>
+/// How a plant left when it didn't die: lost track of, culled because it didn't fit the collection, or thrown
+/// out for pests. Stored on <see cref="Plant.LeftBecause"/> beside Status Died, since older versions can't read a new status.
+/// </summary>
+[JsonConverter(typeof(JsonStringEnumConverter<LeftReason>))]
+public enum LeftReason
+{
+    Lost,
+    Culled,
+    Pests
+}
+
+/// <summary>Whether someone would get a plant again, said when it left.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<GetAgainAnswer>))]
+public enum GetAgainAnswer
+{
+    Yes,
+    Maybe,
+    No
+}
+
+/// <summary>How a plant left, for the Gone filter on the plant list. Never stored.</summary>
+public enum GoneAs
+{
+    Died,
+    GivenAway,
+    Sold,
+    Lost,
+    Culled,
+    Pests
+}
+
 /// <summary>What a plant is offered for: cuttings from it, or the plant itself.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<SpareMark>))]
 public enum SpareMark

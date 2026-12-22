@@ -160,6 +160,36 @@ public sealed class Plant : Entity
     /// <summary>An optional note on what went wrong, kept while the status is Died and cleared if it comes back.</summary>
     public string? CauseOfDeath { get; set; }
 
+    /// <summary>
+    /// How it left when it wasn't a death: lost track of, culled or thrown out for pests. Only means something
+    /// while the status is Died, which is the closest status for all three, so older versions show Died. Null
+    /// for every plant that left before this. Read it through <see cref="LeftHow"/>.
+    /// </summary>
+    [JsonConverter(typeof(TolerantNullableEnumConverter<LeftReason>))]
+    public LeftReason? LeftBecause { get; set; }
+
+    /// <summary>Whether they would get it again, said when it left. Kept, and hidden, if it comes back.</summary>
+    [JsonConverter(typeof(TolerantNullableEnumConverter<GetAgainAnswer>))]
+    public GetAgainAnswer? GetAgain { get; set; }
+
+    /// <summary>A line on why, trimmed, null when empty. Only shown with an answer.</summary>
+    public string? GetAgainWhy { get; set; }
+
+    /// <summary>
+    /// How it left when it wasn't a death, only while the status is Died. An older version can bring a plant
+    /// back and keep <see cref="LeftBecause"/>, so always read it through this.
+    /// </summary>
+    [JsonIgnore]
+    public LeftReason? LeftHow => Status == PlantStatus.Died ? LeftBecause : null;
+
+    /// <summary>Died for real, not lost, culled or thrown out.</summary>
+    [JsonIgnore]
+    public bool ReallyDied => Status == PlantStatus.Died && LeftBecause is null;
+
+    /// <summary>The answer to getting it again is shown and counted only while the plant has left.</summary>
+    [JsonIgnore]
+    public bool ShowsGetAgain => Status != PlantStatus.Active;
+
     /// <summary>Who got it, kept while the status is GivenAway or Sold and cleared if it comes back.</summary>
     public string? LeftTo { get; set; }
 

@@ -311,7 +311,7 @@ public static class PlantYear
             .ToDictionary(g => g.Key, g => g.Max(e => e.OccurredAt));
 
         return plants
-            .Where(p => p.Status == PlantStatus.Died)
+            .Where(p => p.ReallyDied)
             .Select(p => new LostPlant(
                 p,
                 p.StatusSince
