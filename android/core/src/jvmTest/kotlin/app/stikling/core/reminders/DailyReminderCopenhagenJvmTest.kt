@@ -36,6 +36,13 @@ class DailyReminderCopenhagenJvmTest {
     }
 
     @Test
+    fun aTimeThatComesTwiceInAHalfHourChangeIsTheSecond() {
+        // Lord Howe Island goes back half an hour on 4 April 2027: 01:45 comes at 14:45Z and 15:15Z
+        val zone = TimeZone.of("Australia/Lord_Howe")
+        assertEquals(Instant.parse("2027-04-03T15:15:00Z"), DailyReminder.at(LocalDate(2027, 4, 4), LocalTime(1, 45), zone))
+    }
+
+    @Test
     fun theNextDayAcrossTheChange() {
         val handled = LocalDate(2027, 3, 27)
         assertEquals(
