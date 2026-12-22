@@ -1,0 +1,233 @@
+package app.stikling.core.plantform
+
+import app.stikling.core.goldenVectors
+import app.stikling.core.model.Place
+import app.stikling.core.model.Plant
+import app.stikling.core.model.RecordReader
+import app.stikling.core.names.*
+import app.stikling.core.propagations.PotChoice
+import app.stikling.core.storage.*
+import app.stikling.core.sync.*
+import app.stikling.core.today.*
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.UtcOffset
+import kotlinx.datetime.asTimeZone
+import kotlinx.serialization.json.*
+import kotlin.test.*
+import kotlin.time.Instant
+
+class PlantFormHelpersTest {
+    private val space = RecordSpace(app.stikling.core.storage.RecordOwner.Collection, "synthetic")
+    private val zone = UtcOffset.ZERO.asTimeZone()
+    private val cases = wireJson.parseToJsonElement(goldenVectors("plant-form-helpers")).jsonObject.getValue("cases").jsonArray.map { it.jsonObject }
+    private fun of(kind: String) = cases.filter { it.input["kind"] == JsonPrimitive(kind) }.also { assertTrue(it.isNotEmpty(), kind) }
+    private val JsonObject.input get() = getValue("input").jsonObject
+    private val JsonObject.expected get() = getValue("expected")
+    private val JsonObject.name get() = getValue("name").jsonPrimitive.content
+    private fun JsonObject.str(name: String) = (get(name) as? JsonPrimitive)?.contentOrNull
+    private fun JsonObject.rows(name: String) = getValue(name).jsonArray.map { it.jsonObject }
+    private fun JsonElement.texts() = jsonArray.map { it.jsonPrimitive.content }
+    private fun raw(kind: String, data: JsonObject) = RawRecord.read(space, kind, data.toString())
+
+    private fun records(stored: Map<String, List<RawRecord>>, settings: JsonObject? = null) = PlantFormRecords(space, zone,
+        listOf("plants", "propagations", "places", "pots", "soilMixes", "soilBatches", "batchMixings", "feeds", "sellers", "ownFields", "growLights")
+            .associateWith { stored[it].orEmpty() }, settings?.let { raw("settings", it) })
+
+    @Test
+    fun aRefusalSaysWhatTheWebSays() = of("problems").forEach { case ->
+        val plant = PlantRow(PlantRow.defaults + case.input.getValue("plant").jsonObject)
+        assertEquals(case.expected.texts(), PlantRecordRules.problems(plant, case.input.str("id"), LocalDate.parse(case.input.str("today")!!)).map { it.name }, case.name)
+    }
+
+    @Test
+    fun namesAreSuggestedInTheWebsOrder() {
+        val shared = of("names").single().input
+        val used = shared.rows("used").map { NameInUse(it.str("genus"), it.str("species"), it.str("cultivar")) }
+        val suggester = NameSuggester(PlantDictionary.read(shared.getValue("data").toString()), used)
+        of("suggest").forEach { case ->
+            val wanted = case.expected.jsonArray.map { it.jsonObject }.map { NameSuggestion(it.str("genus")!!, it.str("species"), it.str("cultivar"), it.str("formerly")) }
+            assertEquals(wanted, suggester.suggest(NameField.valueOf(case.input.str("field")!!), case.input.str("genus"), case.input.str("species"), case.input.str("cultivar")), case.name)
+        }
+    }
+
+    @Test
+    fun theOtherPlantsGiveTheSameNotes() {
+        val shared = of("others").single().input
+        val choices = records(mapOf("plants" to shared.rows("plants").map { raw("plants", it) },
+            "propagations" to shared.rows("batches").map { raw("propagations", it) })).choices("en")
+        of("number").forEach { case ->
+            val expected = case.expected.jsonObject
+            assertEquals(expected.str("stored"), PlantFormChecks.number(case.input.str("typed")), case.name)
+            assertEquals(expected.getValue("fits").jsonPrimitive.boolean, PlantFormChecks.numberFits(case.input.str("typed")), case.name)
+        }
+        assertEquals(of("next").single().expected.jsonPrimitive.int, PlantFormChecks.nextNumber(choices.plants))
+        of("clashes").forEach { case ->
+            val wanted = case.expected.jsonArray.map { it.jsonObject }.map { NumberClash(it.str("id")!!, it.str("name")!!, it.getValue("isPropagation").jsonPrimitive.boolean) }
+            assertEquals(wanted, PlantFormChecks.clashes(case.input.str("typed"), case.input.str("id")!!, choices.plants, choices.batches, "en"), case.name)
+        }
+        of("parents").forEach { case ->
+            assertEquals(case.expected.texts(), PlantFormChecks.possibleParents(case.input.str("id")!!, choices.plants, "en").map { it.plant.id }, case.name)
+        }
+        of("matches").forEach { case ->
+            val draft = RecordReader(zone).decode<Plant>(case.input.getValue("plant").jsonObject)!!
+            val expected = case.expected.jsonObject
+            fun ids(found: List<FormPlant>) = found.map { it.plant.id }
+            assertEquals(expected.getValue("same").texts(), ids(PlantFormChecks.sameName(draft, choices.plants, "en")), case.name)
+            assertEquals(expected.getValue("died").texts(), ids(PlantFormChecks.diedBefore(draft, choices.plants, "en")), case.name)
+            assertEquals(expected.getValue("notAgain").texts(), ids(PlantFormChecks.wouldNotGetAgain(draft, choices.plants, "en")), case.name)
+        }
+    }
+
+    @Test
+    fun numbersAreReadAndShownInThePersonsUnits() {
+        fun units(input: JsonObject) = input.getValue("other").jsonPrimitive.boolean.let { PlantFormUnits(it, it) }
+        of("read").forEach { case ->
+            val expected = case.expected.jsonObject
+            val value = units(case.input).read(case.input.str("key")!!, case.input.str("text")!!)
+            assertEquals(expected.getValue("fits").jsonPrimitive.boolean, value != null, case.name)
+            if (value != null) assertEquals(expected.getValue("value").jsonPrimitive.doubleOrNull, value.jsonPrimitive.doubleOrNull, case.name)
+        }
+        of("shown").forEach { case ->
+            assertEquals(case.expected.jsonPrimitive.content, units(case.input).shown(case.input.str("key")!!, case.input["value"]), case.name)
+        }
+    }
+
+    @Test
+    fun aWholeFormSavesTheSamePlant() {
+        val shared = of("forms").single().input
+        val now = Instant.parse(shared.str("now")!!)
+        val today = LocalDate(2026, 11, 1)
+        val before = shared.getValue("plant").jsonObject
+        val stored = mapOf("plants" to listOf(raw("plants", before))) +
+            listOf("places", "pots", "sellers", "ownFields", "feeds").associateWith { kind -> shared.rows(kind).map { raw(kind, it) } }
+        for (case in of("form")) {
+            val input = case.input
+            val days = input.getValue("quarantineDays").jsonPrimitive.int
+            val quarantineNew = input.getValue("quarantineNew").jsonPrimitive.boolean
+            val all = records(stored, buildJsonObject {
+                put("id", "abcdef00-1234-4567-89ab-000000000099"); put("quarantineNewPlants", quarantineNew); put("quarantineDays", days)
+            })
+            val newId = "abcdef00-1234-4567-89ab-000000000500"
+            val edits = input.getValue("edits").jsonPrimitive.boolean
+            var draft = if (edits) all.edit(input.str("plantId")!!)!! else all.new(newId, input.str("plantId"), now)
+            for (step in input.getValue("steps").jsonArray.map { it.texts() }.filter { it[0] != "edit" }) {
+                val value = step.last()
+                val picked = value.ifEmpty { null }
+                val units = all.settings.units
+                draft = when (step[0]) {
+                    "set" -> draft.write(step[1], value)
+                    "origin" -> draft.pickOrigin(value, today, quarantineNew, days)
+                    "quarantine" -> draft.quarantine(value.toBoolean(), today, days)
+                    "medium" -> draft.pickMedium(value)
+                    "inner" -> draft.pickInnerPot(picked, picked?.let(all::selfWatering) == true)
+                    "outer" -> draft.pickOuterPot(picked)
+                    "feed" -> draft.pickFeed(picked)
+                    "dry" -> draft.number("dryWeightGrams", value, units)
+                    "wet" -> draft.number("wateredWeightGrams", value, units)
+                    "place" -> {
+                        val room = all.places.currentRooms.firstOrNull { it.name == value.substringBefore(" / ") }
+                        val spot = room?.let { all.places.spotsIn(it.id).firstOrNull { spot -> spot.name == value.substringAfter(" / ", "") } }
+                        when {
+                            picked == null -> draft.pickPlace(null)
+                            room == null -> draft.typeRoom(value)
+                            " / " !in value -> draft.pickPlace(room.id)
+                            spot != null -> draft.pickPlace(spot.id)
+                            else -> draft.typeSpot(room.id, value.substringAfter(" / "))
+                        }
+                    }
+                    "seller" -> draft.copy(seller = picked)
+                    "field" -> draft.ownField(step[1], value)
+                    "track" -> draft.copy(trackTransition = value.toBoolean())
+                    "back" -> draft.copy(backQuarantine = true, backChecked = true)
+                    else -> fail(step[0])
+                }
+            }
+            val expected = case.expected.jsonObject
+            assertEquals(expected.getValue("cameInside").jsonPrimitive.boolean, draft.cameInside(all.places), case.name)
+            assertEquals(expected.getValue("offers").jsonPrimitive.boolean, draft.offersTransition, case.name)
+            var next = 600
+            val ctx = WriteContext(space, now, zone, null) { "abcdef00-1234-4567-89ab-000000000${next++}" }
+            val outcome = PlantFormSave.plan(draft, all, emptyList(), CollectionRole.Editor, ctx, false) { it.name ?: "" }
+            if ("errors" in expected) {
+                assertEquals(expected.getValue("errors").texts().sorted(), assertIs<PlantFormOutcome.Refused>(outcome, case.name).errors.map { it.problem.name }.sorted(), case.name)
+                continue
+            }
+            val saved = assertIs<PlantFormOutcome.Save>(outcome, case.name).records
+            assertEquals(saved.size, saved.map { it.key }.distinct().size, case.name)
+            val after = (stored.values.flatten() + saved).associateBy { it.key }.values
+            val plant = after.single { it.key.kind == "plants" && it.key.id == draft.id }.data
+            val left = setOf("id", "placeId", "sellerId", "createdAt", "updatedAt")
+            assertEquals(expected.getValue("plant").jsonObject.toMap(), plant.filterKeys { it !in left }, case.name)
+            val places = Places(after.filter { it.key.kind == "places" }.map { RecordReader(zone).decode<Place>(it.data)!! })
+            assertEquals(expected.str("place"), places.nameOf(plant.str("placeId")), case.name)
+            assertEquals(expected.str("seller"), after.firstOrNull { it.key.kind == "sellers" && it.key.id == plant.str("sellerId") }?.data?.str("name"), case.name)
+            assertEquals(expected.getValue("places").jsonPrimitive.int, after.count { it.key.kind == "places" }, case.name)
+            assertEquals(expected.getValue("sellers").jsonPrimitive.int, after.count { it.key.kind == "sellers" }, case.name)
+            assertEquals(expected.rows("history").map { it.toMap() }, saved.filter { it.key.kind == "timeline" }
+                .map { entry -> entry.data.filterKeys { it !in setOf("id", "subjectId", "createdAt", "updatedAt") } }, case.name)
+            assertEquals(expected.getValue("isChecked").jsonPrimitive.int, saved.count { it.key.kind == "pestTreatments" }, case.name)
+        }
+    }
+
+    private val plantId = "abcdef00-1234-4567-89ab-000000000001"
+    private val ctx = WriteContext(space, Instant.parse("2026-11-01T12:00:00Z"), zone, null) { kotlin.uuid.Uuid.random().toString() }
+    private fun plant(json: String) = raw("plants", wireJson.parseToJsonElement("""{"id":"$plantId","createdAt":"2026-01-01T00:00:00+00:00","updatedAt":"2026-01-01T00:00:00+00:00",$json}""").jsonObject)
+    private fun all(vararg rows: RawRecord) = records(rows.groupBy { it.key.kind })
+    private fun plan(draft: PlantFormDraft, now: PlantFormRecords, role: CollectionRole = CollectionRole.Editor) = PlantFormSave.plan(draft, now, emptyList(), role, ctx, false) { "" }
+    private fun saved(draft: PlantFormDraft, now: PlantFormRecords) = assertIs<PlantFormOutcome.Save>(plan(draft, now)).records
+        .single { it.key.kind == "plants" }.data
+
+    @Test
+    fun whatChangedElsewhereWhileTheFormWasOpenStays() {
+        val draft = all(plant(""""nickname":"Fern","tags":["Old","Both"],"goodMonths":{"Pruning":[3],"Later":[1]},"ownFields":{"$plantId":"x"},"notes":"First","future":{"a":1}""")).edit(plantId)!!
+            .write("nickname", "Fern two").toggle("tags", "old").toggle("tags", "New").toggleMonth(GoodMonthKind.Cuttings, 5)
+        val synced = plant(""""nickname":"Fern","tags":["Old","Both","Synced"],"goodMonths":{"Pruning":[4],"Later":[1]},"ownFields":{"$plantId":"y"},"notes":"From another phone","favourite":true,"waterType":"Pond","future":{"a":2}""")
+        val after = saved(draft, all(synced))
+        assertEquals(synced.data.filterKeys { it !in setOf("nickname", "tags", "goodMonths", "updatedAt") },
+            after.filterKeys { it !in setOf("nickname", "tags", "goodMonths", "updatedAt") })
+        assertEquals("Fern two", after.str("nickname"))
+        assertEquals(listOf("Both", "Synced", "New"), after.getValue("tags").texts())
+        assertEquals(wireJson.parseToJsonElement("""{"Pruning":[4],"Later":[1],"Cuttings":[5]}"""), after["goodMonths"])
+    }
+
+    @Test
+    fun aPlantOrPlaceThatWentAwayIsNotBroughtBack() {
+        val here = all(plant(""""nickname":"Fern""""))
+        val draft = here.edit(plantId)!!.write("notes", "x")
+        assertEquals(PlantFormOutcome.Gone, plan(draft, all()))
+        assertEquals(PlantFormOutcome.Gone, plan(draft, all(plant(""""nickname":"Fern","deletedAt":"2026-10-01T00:00:00+00:00""""))))
+        assertNull(all(plant(""""nickname":"Fern","deletedAt":"2026-10-01T00:00:00+00:00"""")).edit(plantId))
+        val moved = draft.pickPlace("abcdef00-1234-4567-89ab-000000000077")
+        assertEquals(listOf(PlantFormError(PlantFormProblem.PlaceGone, "placeId")), assertIs<PlantFormOutcome.Refused>(plan(moved, here)).errors)
+    }
+
+    @Test
+    fun aNewPlantIsMadeOnceAndOnlyByAnEditor() {
+        val draft = all().new(plantId, null, ctx.now).write("nickname", " Fern ")
+        val first = assertIs<PlantFormOutcome.Save>(plan(draft, all()))
+        assertEquals("Fern", first.records.single { it.key.kind == "plants" }.data.str("nickname"))
+        assertEquals(plantId, first.records.single { it.key.kind == "plants" }.key.id)
+        assertEquals(PlantFormOutcome.SavedBefore, plan(draft, all(first.records.first { it.key.kind == "plants" })))
+        for (role in listOf(CollectionRole.Helper, CollectionRole.Viewer)) assertFailsWith<IllegalArgumentException> { plan(draft, all(), role) }
+    }
+
+    @Test
+    fun aNumberThatCannotBeReadIsRefusedAndKeptAsTyped() {
+        val here = all(plant(""""nickname":"Fern","pricePaid":10.5"""))
+        val units = PlantFormUnits()
+        val draft = here.edit(plantId)!!.number("pricePaid", "ten", units)
+        assertEquals("ten", draft.shown("pricePaid", units))
+        assertEquals(listOf(PlantFormError(PlantFormProblem.NotANumber, "pricePaid")), assertIs<PlantFormOutcome.Refused>(plan(draft, here)).errors)
+        assertFalse(draft.number("pricePaid", "10.5", units).changed)
+        assertEquals(draft, wireJson.decodeFromString<PlantFormDraft>(wireJson.encodeToString(draft)))
+    }
+
+    @Test
+    fun aRecordThisVersionCannotReadIsLeftOutOfTheChoicesAndNotEdited() {
+        val broken = all(plant(""""nickname":"Fern","medium":"Cloud""""))
+        assertFailsWith<IllegalArgumentException> { broken.edit(plantId) }
+        val other = all(plant(""""nickname":4"""), raw("feeds", wireJson.parseToJsonElement("""{"id":"abcdef00-1234-4567-89ab-000000000009","name":"Leaf"}""").jsonObject))
+        assertEquals(listOf("Leaf"), other.choices("en").feeds.map { it.name })
+        assertTrue(other.choices("en").plants.isEmpty())
+    }
+}

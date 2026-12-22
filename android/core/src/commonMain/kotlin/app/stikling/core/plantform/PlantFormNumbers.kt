@@ -63,13 +63,33 @@ data class PlantFormUnits(val inches: Boolean = false, val fahrenheit: Boolean =
             return Json.parseToJsonElement("$sign${millionths / 1_000_000}" + if (fraction.isEmpty()) "" else ".$fraction")
         }
 
-        /** The number with a point, however it was written. "1,320" is a weight of 1320, as `Weights.TryParse` reads it. */
+        /** The number with a point, however it was written, or null when it isn't one. */
         fun plain(text: String, thousands: Boolean): String? {
-            val digits = if (thousands && Regex("[-+]?[1-9][0-9]{0,2}(,[0-9]{3})+").matches(text)) text.replace(",", "") else text
+            val digits = if (thousands) withoutThousands(text) ?: return null else text
             val (sign, whole, fraction) = shape.matchEntire(digits)?.destructured ?: return null
             if (whole.isEmpty() && fraction.isEmpty() || whole.length + fraction.length > 15) return null
             val start = whole.trimStart('0').ifEmpty { "0" }
             return (if (sign == "-") "-" else "") + start + if (fraction.isEmpty()) "" else ".$fraction"
+        }
+
+        /**
+         * `Weights.TryParse`: a comma before exactly three digits separates thousands, so "1,320" is 1320. With both a
+         * point and a comma the last one is the decimal sign. One of them more than once separates thousands.
+         */
+        fun withoutThousands(text: String): String? {
+            val marks = text.filter { it == '.' || it == ',' }
+            val last = marks.lastOrNull() ?: return text
+            val decimals = when {
+                marks.toSet().size == 2 -> if (marks.count { it == last } == 1) last else return null
+                marks.length > 1 -> null
+                last == ',' && Regex("[-+]?[1-9][0-9]{0,2},[0-9]{3}").matches(text) -> null
+                else -> last
+            }
+            val whole = if (decimals == null) text else text.substringBeforeLast(decimals)
+            val fraction = if (decimals == null) "" else text.substringAfterLast(decimals)
+            val separator = whole.firstOrNull { it == '.' || it == ',' }
+            if (separator != null && !Regex("[-+]?[0-9]{1,3}(\\$separator[0-9]{3})+").matches(whole)) return null
+            return whole.filterNot { it == separator } + if (fraction.isEmpty()) "" else ".$fraction"
         }
     }
 }

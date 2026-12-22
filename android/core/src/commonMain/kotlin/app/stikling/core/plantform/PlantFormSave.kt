@@ -80,7 +80,8 @@ object PlantFormSave {
                 changes["quarantinedSince"] = JsonPrimitive(today.toString())
                 changes["quarantineDays"] = JsonPrimitive(settings.quarantineDays)
             }
-            edit(draft, stored, JsonObject(changes), now, potName, today, role, ctx)
+            edit(draft, stored, JsonObject(changes), now,
+                now.lookups(placeWrites.filterIsInstance<RecordWrite.New>().map { it.record }, potName), today, role, ctx)
         }
         return PlantFormOutcome.Save(records(placeWrites + sellerWrites + plantWrites, stored))
     }
@@ -173,10 +174,9 @@ object PlantFormSave {
     }
 
     private fun edit(
-        draft: PlantFormDraft, stored: RawRecord, changes: JsonObject, now: PlantFormRecords, potName: (PotChoice) -> String,
+        draft: PlantFormDraft, stored: RawRecord, changes: JsonObject, now: PlantFormRecords, lookups: PlantLookups,
         today: LocalDate, role: CollectionRole, ctx: WriteContext,
     ): List<RecordWrite> {
-        val lookups = now.lookups(potName)
         val writes = FullPlantFormWrites.edit(stored, changes, lookups, role, ctx).toMutableList()
         if (draft.offersTransition && draft.trackTransition) {
             val saved = stored.edit(writes.filterIsInstance<RecordWrite.Edit>().flatMap { it.edits })

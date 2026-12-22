@@ -73,11 +73,13 @@ class PlantFormRecords internal constructor(
     private val reader = RecordReader(zone)
     internal fun raw(kind: RecordKind) = all.getValue(kind.name)
     private fun live(kind: RecordKind) = raw(kind).mapNotNull { row -> row.data.takeUnless { it.hasValue("deletedAt") }?.let { row.key.id to it } }
-    private inline fun <reified T : Any> read(kind: RecordKind, keepMerges: Boolean = false): List<T> = raw(kind).mapNotNull {
+    private inline fun <reified T : Any> read(rows: List<RawRecord>, keepMerges: Boolean = false): List<T> = rows.mapNotNull {
         try { reader.decode<T>(it.data, keepMerges) } catch (_: IllegalArgumentException) { null }
     }
+    private inline fun <reified T : Any> read(kind: RecordKind): List<T> = read(raw(kind))
+    private fun readPlaces(rows: List<RawRecord>) = read<Place>(rows, keepMerges = true)
 
-    val places by lazy { Places(read<Place>(RecordKinds.places, keepMerges = true)) }
+    val places by lazy { Places(readPlaces(raw(RecordKinds.places))) }
     internal val pots by lazy {
         live(RecordKinds.pots).map { (id, data) ->
             fun flag(name: String) = (data[name] as? JsonPrimitive)?.booleanOrNull == true
@@ -107,8 +109,12 @@ class PlantFormRecords internal constructor(
 
     internal fun sellers(ctx: WriteContext) = SellerWrites(raw(RecordKinds.sellers), ctx, CollectionRole.Editor)
 
-    /** [potName] writes a pot's name for the history, since a pot without one is named in the app's language. */
-    internal fun lookups(potName: (PotChoice) -> String) = PlantLookups(places, read<GrowLight>(RecordKinds.growLights),
+    /**
+     * The names the history is written with. [potName] writes a pot's, since a pot without one is named in the app's
+     * language. [made] are places that are saved along with the plant.
+     */
+    internal fun lookups(made: List<RawRecord>, potName: (PotChoice) -> String) = PlantLookups(
+        Places(readPlaces(raw(RecordKinds.places) + made)), read<GrowLight>(RecordKinds.growLights),
         potName = { id -> pots.firstOrNull { it.second.id == id }?.second?.let(potName) },
         mixName = { id -> live(RecordKinds.soilMixes).firstOrNull { it.first == id }?.second?.get("name").string },
         feedName = { id -> live(RecordKinds.feeds).firstOrNull { it.first == id }?.second?.get("name").string },
