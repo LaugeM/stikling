@@ -11,6 +11,7 @@ import app.stikling.core.sync.FileSyncResult
 import app.stikling.core.sync.MediaSync
 import app.stikling.core.sync.PhotoSize
 import app.stikling.core.sync.PhotoSyncResult
+import app.stikling.core.sync.RefusedUploads
 import app.stikling.core.sync.SyncHttpException
 import app.stikling.core.sync.UploadOutcome
 import kotlinx.coroutines.CancellationException
@@ -46,8 +47,10 @@ class MediaSyncTest {
     private val media = MemoryMediaStore { time }
     private val server = FakeMediaServer()
 
+    private var refusals = RefusedUploads()
+
     private fun sync(store: MediaStore = media, recordStore: RecordStore = records) =
-        MediaSync(recordStore, store, server, TimeZone.UTC) { time }
+        MediaSync(recordStore, store, server, TimeZone.UTC, refusals = refusals) { time }
 
     private suspend fun upload(role: CollectionRole = CollectionRole.Editor) = sync().syncPhotos(COLLECTION, ME, role)
 
@@ -151,12 +154,60 @@ class MediaSyncTest {
     }
 
     @Test
-    fun aRefusedImageTakesThePhotoOffAfterBothSizesWereTried() = runTest {
+    fun aRefusedPhotoStaysListedAndIsNotSentAgainUntilItIsQueuedOrTheAppRestarts() = runTest {
         takenPhoto(1)
-        server.photoAnswer = { _, _ -> UploadOutcome.Refused }
-        assertEquals(0, upload().uploaded)
-        assertEquals(listOf("put thumb ${id(1)}", "put full ${id(1)}"), puts())
+        takenPhoto(2)
+        val both = listOf("put thumb ${id(1)}", "put full ${id(1)}")
+        server.photoAnswer = { photo, _ -> if (photo == id(1)) UploadOutcome.Refused else UploadOutcome.Uploaded }
+        assertEquals(PhotoSyncResult(1, 0, false, refused = 1), upload())
+        assertEquals(both, puts().take(2))
+        assertEquals(listOf(id(1)), listedPhotos())
+
+        server.calls.clear()
+        assertEquals(PhotoSyncResult(0, 0, false, refused = 1), upload())
+        assertTrue(puts().isEmpty())
+
+        media.putPhoto(home, id(1), full, thumb)
+        assertEquals(1, upload().refused)
+        assertEquals(both, puts())
+
+        server.calls.clear()
+        refusals = RefusedUploads()
+        server.photoAnswer = { _, _ -> UploadOutcome.Uploaded }
+        assertEquals(PhotoSyncResult(1, 0, false), upload())
         assertTrue(listedPhotos().isEmpty())
+    }
+
+    @Test
+    fun aPhotoWithOneRefusedSizeStillCountsAsRefused() = runTest {
+        takenPhoto(1)
+        server.photoAnswer = { _, size ->
+            if (size == PhotoSize.Thumbnail) UploadOutcome.Refused else UploadOutcome.Uploaded
+        }
+        assertEquals(PhotoSyncResult(1, 0, false, refused = 1), upload())
+        assertEquals(PhotoSyncResult(0, 0, false, refused = 1), upload())
+
+        // Another device sent the missing one.
+        server.photos[id(1) to PhotoSize.Thumbnail] = thumb
+        server.photos[id(1) to PhotoSize.Full] = full
+        assertEquals(PhotoSyncResult(0, 0, false), upload())
+        assertTrue(listedPhotos().isEmpty())
+    }
+
+    @Test
+    fun aRefusedPhotoOrFileThatIsDeletedComesOff() = runTest {
+        takenPhoto(1)
+        addedFile(2)
+        server.photoAnswer = { _, _ -> UploadOutcome.Refused }
+        server.fileAnswer = { UploadOutcome.Refused }
+        assertEquals(1, upload().refused)
+        assertEquals(1, uploadFiles().refused)
+        delete("photos", 1)
+        delete("files", 2)
+        assertEquals(0, upload().refused)
+        assertEquals(0, uploadFiles().refused)
+        assertTrue(listedPhotos().isEmpty())
+        assertTrue(listedFiles().isEmpty())
     }
 
     @Test
@@ -304,15 +355,27 @@ class MediaSyncTest {
     }
 
     @Test
-    fun onlyAFileThatIsNotYetStaysListed() = runTest {
+    fun onlyAFileThatIsNotYetOrRefusedStaysListed() = runTest {
         for (outcome in UploadOutcome.entries - UploadOutcome.Full - UploadOutcome.NotHere) {
             addedFile(1)
             server.files.clear()
             server.fileAnswer = { outcome }
             assertEquals(if (outcome == UploadOutcome.Uploaded) 1 else 0, uploadFiles().uploaded, outcome.name)
-            val left = if (outcome == UploadOutcome.NotYet) listOf(id(1)) else emptyList()
+            val left = if (outcome in setOf(UploadOutcome.NotYet, UploadOutcome.Refused)) listOf(id(1)) else emptyList()
             assertEquals(left, listedFiles(), outcome.name)
         }
+    }
+
+    @Test
+    fun aRefusedFileIsCountedButNotSentAgain() = runTest {
+        addedFile(1)
+        addedFile(2)
+        server.fileAnswer = { if (it == id(1)) UploadOutcome.Refused else UploadOutcome.Uploaded }
+        assertEquals(FileSyncResult(1, false, refused = 1), uploadFiles())
+        assertEquals(FileSyncResult(0, false, refused = 1), uploadFiles())
+        assertEquals(listOf("put file ${id(1)}", "put file ${id(2)}"), puts())
+        assertEquals(listOf(id(1)), listedFiles())
+        assertContentEquals(full, media.file(home, id(1)))
     }
 
     @Test

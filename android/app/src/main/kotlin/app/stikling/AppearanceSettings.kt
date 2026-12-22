@@ -23,12 +23,16 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.stikling.account.Account
 import app.stikling.account.AccountSession
+import app.stikling.account.SignIn
 
 @Composable
-internal fun MorePage(account: AccountSession, sync: SyncStatus, refresh: () -> Unit, onOpenRooms: () -> Unit, onOpenSettings: () -> Unit) {
+internal fun MorePage(
+    account: AccountSession, signIn: SignIn, sync: SyncStatus, refresh: () -> Unit,
+    onOpenRooms: () -> Unit, onOpenSettings: () -> Unit,
+) {
     SettingsPage {
         SettingsTitle(R.string.more)
-        Account(account)
+        Account(account, signIn)
         if (sync.signedIn) SyncSection(sync, refresh)
         ListItem(modifier = Modifier.clickable(role = Role.Button, onClick = onOpenRooms)) {
             Text(stringResource(R.string.rooms_title))

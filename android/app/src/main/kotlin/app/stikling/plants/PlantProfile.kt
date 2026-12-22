@@ -33,7 +33,8 @@ import kotlinx.datetime.toLocalDateTime
 
 @Composable
 internal fun PlantProfile(
-    row: PlantRow, names: SubjectNames, reader: PlantReader, media: MediaStore, space: RecordSpace, close: () -> Unit,
+    row: PlantRow, names: SubjectNames, reader: PlantReader, media: MediaStore, space: RecordSpace,
+    fetchFull: suspend (String) -> Boolean, close: () -> Unit,
 ) {
     var history by remember { mutableStateOf<PlantHistory?>(null) }
     var failed by remember { mutableStateOf(false) }
@@ -68,7 +69,7 @@ internal fun PlantProfile(
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     LocalPhoto(media, space, picture, name, Modifier.align(Alignment.CenterHorizontally)
                         .widthIn(max = 525.dp).fillMaxWidth()
-                        .aspectRatio(1.25f), large = true)
+                        .aspectRatio(1.25f), large = true, fetchFull = fetchFull)
                     Meta(picture.takenAt?.toLocalDateTime(zone)?.date?.toJavaLocalDate()?.format(date) ?: unknown)
                     picture.description?.let { Text(it) }
                     if (row.pictures.size > 1) LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

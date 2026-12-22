@@ -60,6 +60,8 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stikling.account.AccountSession
+import app.stikling.account.AccountState
+import app.stikling.account.rememberSignIn
 import app.stikling.plants.PlantsScreen
 import app.stikling.propagations.PropagationRoute
 import app.stikling.reminders.ReminderNotification
@@ -81,7 +83,6 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val app = application as StiklingApplication
-        app.sync.start()
         // Only the first start: a recreated activity keeps the tab the person was on.
         if (savedInstanceState == null && opensToday(intent)) openToday.intValue++
         val appearance = DeviceAppearancePreferences(applicationContext)
@@ -199,6 +200,17 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        (application as StiklingApplication).sync.shown()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Turning the phone doesn't count as leaving the app.
+        if (!isChangingConfigurations) (application as StiklingApplication).sync.hidden()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -259,6 +271,8 @@ internal fun StiklingApp(
     var roomsOpen by rememberSaveable { mutableStateOf(false) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var backupOpen by rememberSaveable { mutableStateOf(false) }
+    val signIn = rememberSignIn(account)
+    val signedOut = account.state.collectAsStateWithLifecycle().value as? AccountState.SignedOut
     LaunchedEffect(openToday) {
         if (openToday > 0) {
             roomsOpen = false
@@ -326,7 +340,7 @@ internal fun StiklingApp(
                             current = Tab.More
                             settingsOpen = true
                             backupOpen = true
-                        })
+                        }, signInEnded = signIn.takeIf { signedOut?.ended == true })
                     }
                     sync.active == null && (current != Tab.More || roomsOpen) -> CollectionUnavailable(sync)
                     current == Tab.Plants -> plants()
@@ -343,7 +357,7 @@ internal fun StiklingApp(
                         notifications = notificationSettings,
                     )
                     else -> MorePage(
-                        account, sync, refresh,
+                        account, signIn, sync, refresh,
                         onOpenRooms = { roomsOpen = true },
                         onOpenSettings = { settingsOpen = true },
                     )

@@ -460,9 +460,26 @@ class SyncEngineTest {
     fun endlessPullStopsAtTheRoundLimitAndPushStillRuns() = runTest {
         server.onPull = { PullResponse(emptyList(), it + 1, true) }
         phone.saveLocal(listOf(record()))
-        assertEquals(1, sync().sent)
+        val result = sync()
+        assertEquals(1, result.sent)
+        assertTrue(result.more)
         assertEquals(100L, phone.states[home]?.cursor)
         assertEquals(101, server.calls.size)
+        server.onPull = { PullResponse(emptyList(), it, false) }
+        assertFalse(sync().more)
+    }
+
+    @Test
+    fun aSendThatStopsAtTheRoundLimitSaysThereIsMore() = runTest {
+        val batch = List(SyncRules.BATCH_SIZE) { PendingChange(record().key, "mark", null, unreadable = true) }
+        var rounds = 0
+        val store = object : RecordStore by phone {
+            override suspend fun pending(space: RecordSpace, kinds: Set<String>, max: Int, after: RecordKey?) =
+                batch.also { rounds++ }
+        }
+        val result = SyncEngine(store, server, zone) { now }.syncCollection(home.id, person, CollectionRole.Editor)
+        assertTrue(result.more)
+        assertEquals(100, rounds)
     }
 
     @Test

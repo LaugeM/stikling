@@ -97,6 +97,7 @@ class SyncEngine(
         val space = collectionSpace(collectionId)
         var state = prepare(space)
         var received = 0
+        var more = true
         for (round in 0 until MAX_ROUNDS) {
             currentCoroutineContext().ensureActive()
             val page = server.pull(collectionId, state.cursor)
@@ -107,9 +108,11 @@ class SyncEngine(
             received += save(space, page.records.filter { SyncKinds.isCollection(it.kind) })
             state = state.copy(cursor = page.next)
             store.saveSyncState(space, state)
-            if (!page.more) break
+            more = page.more
+            if (!more) break
         }
-        return withMedia(send(space, personId, role, received, collectionId), collectionId, personId, role)
+        val sent = send(space, personId, role, received, collectionId)
+        return withMedia(sent.copy(more = more || sent.more), collectionId, personId, role)
     }
 
     // The records are saved and sent by now, so trouble with images or files doesn't undo that.
@@ -218,9 +221,11 @@ class SyncEngine(
         var newer = 0
         var refused = 0
         var dropped = 0
+        var more = true
         for (round in 0 until MAX_ROUNDS) {
             currentCoroutineContext().ensureActive()
             val batch = store.pending(space, kinds, SyncRules.BATCH_SIZE, after)
+            more = batch.size == SyncRules.BATCH_SIZE
             if (batch.isEmpty()) break
             // Strict key order walks past refusals and edits made again while sending.
             after = batch.last().key
@@ -270,9 +275,9 @@ class SyncEngine(
                 dropped += denied.size
                 store.dropPending(denied)
             }
-            if (batch.size < SyncRules.BATCH_SIZE) break
+            if (!more) break
         }
-        return SyncResult(received + newer, sent, refused, dropped)
+        return SyncResult(received + newer, sent, refused, dropped, more = more)
     }
 
     private suspend fun saveSettings(space: RecordSpace, data: String) =

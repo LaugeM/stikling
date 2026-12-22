@@ -4,6 +4,7 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.AtomicFile
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.security.KeyStore
 import javax.crypto.Cipher
@@ -19,6 +20,11 @@ internal interface TokenStore {
     fun save(account: StoredAccount)
 
     fun clear()
+
+    /** Only asked when [load] found nobody: true when the last sign-in ended without the person signing out. */
+    fun hasEnded(): Boolean
+
+    fun markEnded(ended: Boolean)
 }
 
 /**
@@ -27,6 +33,9 @@ internal interface TokenStore {
  */
 internal class EncryptedTokenStore(file: File, private val cipher: TokenCipher) : TokenStore {
     private val file = AtomicFile(file)
+
+    // Empty, so it says nothing about who was signed in.
+    private val endedMark = File(file.path + "-ended")
 
     override fun load(): StoredAccount? {
         if (!file.baseFile.exists()) return null
@@ -50,6 +59,13 @@ internal class EncryptedTokenStore(file: File, private val cipher: TokenCipher) 
     }
 
     override fun clear() = file.delete()
+
+    // An account file that can't be read is a sign-in that ended too.
+    override fun hasEnded() = endedMark.exists() || file.baseFile.exists()
+
+    override fun markEnded(ended: Boolean) {
+        if (ended) FileOutputStream(endedMark).use { it.fd.sync() } else endedMark.delete()
+    }
 }
 
 /**
