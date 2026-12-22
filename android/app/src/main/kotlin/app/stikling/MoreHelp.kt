@@ -38,11 +38,14 @@ import androidx.core.net.toUri
 
 internal enum class MoreHelp { Migration, Report }
 
+private const val WebAppUrl = "https://stikling.app"
 private const val DeletionPage = "https://stikling.app/deletion"
 private const val SupportEmail = "support@stikling.app"
 
-private fun deletionInstructions() =
-    Intent(Intent.ACTION_VIEW, DeletionPage.toUri()).addCategory(Intent.CATEGORY_BROWSABLE)
+private fun browserLink(url: String) =
+    Intent(Intent.ACTION_VIEW, url.toUri()).addCategory(Intent.CATEGORY_BROWSABLE)
+
+private fun deletionInstructions() = browserLink(DeletionPage)
 
 /** The versions a problem is hard to understand without, like the web app's email draft has. Nothing about the phone. */
 private fun Context.versions(): String {
@@ -65,9 +68,15 @@ private fun Context.tryToOpen(intent: Intent): Boolean = try {
 }
 
 @Composable
-internal fun MoreHelpRows(onHelp: (MoreHelp) -> Unit) {
+internal fun MoreHelpRows(onHelp: (MoreHelp) -> Unit, signedIn: Boolean = false) {
     val context = LocalContext.current
+    var noWebBrowser by rememberSaveable { mutableStateOf(false) }
     var noBrowser by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(signedIn) { if (!signedIn) noWebBrowser = false }
+    if (signedIn) {
+        HelpRow(R.string.more_web_app, { noWebBrowser = !context.tryToOpen(browserLink(WebAppUrl)) }, R.string.more_web_app_hint)
+        if (noWebBrowser) HelpMessage(stringResource(R.string.more_no_browser, WebAppUrl))
+    }
     HelpRow(R.string.more_migrate, { onHelp(MoreHelp.Migration) })
     HelpRow(R.string.more_report, { onHelp(MoreHelp.Report) })
     HelpRow(R.string.more_delete, { noBrowser = !context.tryToOpen(deletionInstructions()) }, R.string.more_delete_hint)

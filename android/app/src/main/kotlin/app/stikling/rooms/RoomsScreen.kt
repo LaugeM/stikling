@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,7 +75,12 @@ private sealed interface PageState {
 
 /** The rooms and spots of the collection, read-only, under More. */
 @Composable
-internal fun RoomsScreen(collection: CollectionView, onBack: () -> Unit, modifier: Modifier = Modifier) {
+internal fun RoomsScreen(
+    collection: CollectionView,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    initialPlaceId: String? = null,
+) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     RoomsScreen(
         collection,
@@ -82,6 +88,7 @@ internal fun RoomsScreen(collection: CollectionView, onBack: () -> Unit, modifie
         language = stringResource(R.string.today_language),
         onBack = onBack,
         modifier = modifier,
+        initialPlaceId = initialPlaceId,
     )
 }
 
@@ -92,13 +99,18 @@ internal fun RoomsScreen(
     language: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    initialPlaceId: String? = null,
 ) {
     val resources = LocalResources.current
     val names = remember(resources) { SubjectNames(resources) }
     // The open pages, the last one shown. Empty is the list of rooms.
-    var stack by remember { mutableStateOf(emptyList<String>()) }
+    var stack by rememberSaveable(initialPlaceId) { mutableStateOf(listOfNotNull(initialPlaceId)) }
     var retry by remember { mutableIntStateOf(0) }
     val open = stack.lastOrNull()
+    val popPage = {
+        if (initialPlaceId != null && stack.size <= 1) onBack()
+        else stack = stack.dropLast(1)
+    }
 
     var listState by remember { mutableStateOf<ListState>(ListState.Loading) }
     LaunchedEffect(collection, retry, language) {
@@ -126,7 +138,7 @@ internal fun RoomsScreen(
     }
 
     BackHandler {
-        if (stack.isNotEmpty()) stack = stack.dropLast(1) else onBack()
+        if (stack.isNotEmpty()) popPage() else onBack()
     }
 
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -137,7 +149,7 @@ internal fun RoomsScreen(
             if (open == null) {
                 list(listState, onOpen = { stack = stack + it }, onRetry = { retry++ })
             } else {
-                page(open, pageState, names, onBack = { stack = stack.dropLast(1) }, onOpen = { stack = stack + it }, onRetry = { retry++ })
+                page(open, pageState, names, onBack = popPage, onOpen = { stack = stack + it }, onRetry = { retry++ })
             }
         }
     }

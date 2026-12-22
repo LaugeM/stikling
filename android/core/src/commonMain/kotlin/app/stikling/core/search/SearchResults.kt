@@ -1,0 +1,65 @@
+package app.stikling.core.search
+
+import app.stikling.core.care.SubjectType
+import kotlin.time.Instant
+
+/** The kinds of search results that have pages in the Android app. */
+enum class SearchKind {
+    Place,
+    Plant,
+    Propagation,
+    Note,
+}
+
+/** Where a note hit came from, which decides the page it opens. */
+enum class NoteSource {
+    Timeline,
+    PlantCare,
+    PropagationCare,
+}
+
+/** What a note result adds to the item. */
+data class SearchNote(
+    val source: NoteSource,
+    val date: Instant,
+    val ownerType: SubjectType,
+    val ownerId: String,
+    val ownerName: String,
+    val label: String,
+    val snippet: String,
+    val ranges: List<TextRange>,
+)
+
+/** One row in the search results. */
+data class SearchItem(
+    val kind: SearchKind,
+    val id: String,
+    val title: String,
+    val subtitle: String? = null,
+    val meta: String? = null,
+    val gone: Boolean = false,
+    val italicTitle: Boolean = false,
+    val note: SearchNote? = null,
+)
+
+/** What a search found, one list per group, each in the order to show it. */
+data class SearchResults(
+    private val groups: Map<SearchKind, List<SearchItem>> = emptyMap(),
+) {
+    fun of(kind: SearchKind): List<SearchItem> = groups[kind].orEmpty()
+
+    val places: List<SearchItem> get() = of(SearchKind.Place)
+    val plants: List<SearchItem> get() = of(SearchKind.Plant)
+    val propagations: List<SearchItem> get() = of(SearchKind.Propagation)
+    val notes: List<SearchItem> get() = of(SearchKind.Note)
+
+    /** The non-empty groups in the display order of Search.razor: places, plants, propagations, notes. */
+    val nonEmpty: List<Pair<SearchKind, List<SearchItem>>>
+        get() = SearchKind.entries.map { it to of(it) }.filter { it.second.isNotEmpty() }
+
+    val isEmpty: Boolean get() = groups.values.all { it.isEmpty() }
+
+    companion object {
+        val Empty = SearchResults()
+    }
+}

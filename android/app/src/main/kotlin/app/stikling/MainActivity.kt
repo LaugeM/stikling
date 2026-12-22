@@ -7,9 +7,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,10 +22,12 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -44,6 +48,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.PathEffect
@@ -71,6 +76,7 @@ import app.stikling.round.OnePlantViewModel
 import app.stikling.round.RoundRequest
 import app.stikling.round.RoundScreen
 import app.stikling.round.RoundViewModel
+import app.stikling.search.SearchScreen
 import app.stikling.today.TodayScreen
 import app.stikling.today.TodayUi
 import app.stikling.today.TodayViewModel
@@ -274,6 +280,7 @@ internal fun StiklingApp(
     notificationSettings: @Composable () -> Unit = {},
 ) {
     var current by rememberSaveable { mutableStateOf(Tab.Today) }
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
     var roomsOpen by rememberSaveable { mutableStateOf(false) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var help by rememberSaveable { mutableStateOf<MoreHelp?>(null) }
@@ -281,6 +288,7 @@ internal fun StiklingApp(
     val signIn = rememberSignIn(account)
     val signedOut = account.state.collectAsStateWithLifecycle().value as? AccountState.SignedOut
     fun selectTab(tab: Tab) {
+        searchOpen = false
         help = null
         roomsOpen = false
         backupOpen = false
@@ -290,8 +298,9 @@ internal fun StiklingApp(
     LaunchedEffect(openToday) {
         if (openToday > 0) selectTab(Tab.Today)
     }
-    BackHandler(enabled = current != Tab.Today) {
+    BackHandler(enabled = searchOpen || current != Tab.Today) {
         when {
+            searchOpen -> searchOpen = false
             help != null -> help = null
             backupOpen -> backupOpen = false
             roomsOpen -> roomsOpen = false
@@ -305,7 +314,7 @@ internal fun StiklingApp(
                 Row(
                     Modifier.fillMaxWidth()
                         .windowInsetsPadding(WindowInsets.statusBars)
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -319,6 +328,20 @@ internal fun StiklingApp(
                         fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
+                    Spacer(Modifier.weight(1f))
+                    val colors = MaterialTheme.colorScheme
+                    IconButton(
+                        onClick = { searchOpen = !searchOpen },
+                        modifier = Modifier.size(48.dp)
+                            .clip(CircleShape)
+                            .background(if (searchOpen) colors.primaryContainer else colors.surface),
+                    ) {
+                        Icon(
+                            painterResource(R.drawable.ic_search),
+                            contentDescription = stringResource(if (searchOpen) R.string.search_close else R.string.search_open),
+                            tint = if (searchOpen) colors.onPrimaryContainer else colors.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         },
@@ -331,8 +354,10 @@ internal fun StiklingApp(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             HorizontalDivider()
-            key(current) {
+            key(current, searchOpen) {
                 when {
+                    searchOpen -> if (sync.active == null) CollectionUnavailable(sync)
+                    else SearchScreen(collection, onClose = { searchOpen = false })
                     current == Tab.Today -> {
                         val start = onStartRound.takeIf { sync.active?.canRound == true }
                         val one = onOnePlant.takeIf { sync.active?.canLog == true }
