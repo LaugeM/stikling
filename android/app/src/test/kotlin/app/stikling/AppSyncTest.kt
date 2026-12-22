@@ -12,6 +12,7 @@ import app.stikling.core.media.MediaStore
 import app.stikling.core.model.NotifyDays
 import app.stikling.core.model.SETTINGS_ID
 import app.stikling.core.storage.MainSpaces
+import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.ServerCopy
@@ -58,6 +59,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -74,6 +76,8 @@ class AppSyncTest {
     private val personal = """{"id":"$SETTINGS_ID","updatedAt":"2026-01-02T00:00:00Z","future":42}"""
     private var role: String? = null
     private var incoming = ""
+    /** How many pages the server has for the main collection. */
+    private var pages = 1
     private val pushes = CopyOnWriteArrayList<String>()
     private val store = MemoryRecordStore()
     private var db: SignInStore = store
@@ -125,8 +129,11 @@ class AppSyncTest {
             }
             path == "/me/settings" && settings != null -> respond(checkNotNull(settings))
             path == "/me/settings" -> respond("", HttpStatusCode.NoContent)
-            path == "/collections/$home/records" && request.method == HttpMethod.Get ->
-                respond("""{"records":[$incoming],"next":1,"more":false}""")
+            path == "/collections/$home/records" && request.method == HttpMethod.Get -> {
+                val next = checkNotNull(request.url.parameters["after"]).toInt() + 1
+                val records = if (next < pages) "" else incoming
+                respond("""{"records":[$records],"next":$next,"more":${next < pages}}""")
+            }
             path.endsWith("/records") && request.method == HttpMethod.Get ->
                 respond("""{"records":[],"next":1,"more":false}""")
             path.endsWith("/records") -> {
@@ -1166,6 +1173,65 @@ class AppSyncTest {
         shown()
         assertTrue(state.first { it.failed && !it.running }.failed)
         assertTrue(jobs.isEmpty())
+    }
+
+    @Test
+    fun aFileOrPhotoTheServerWontTakeStaysQueuedAndIsNeverASuccessfulSync() = exercise {
+        signedInWithAWrite()
+        store.saveLocal(listOf(record("files", raw, own), record("photos", raw, own)))
+        media.putFile(own, id(7), byteArrayOf(2))
+        media.putPhoto(own, id(7), byteArrayOf(1), byteArrayOf(3))
+        val put = "PUT /collections/$home"
+        before = {
+            if ("$put/files/" in it || "$put/photos/" in it) HttpStatusCode.UnsupportedMediaType else null
+        }
+        shown()
+        val first = state.first { it.failed && !it.running }
+        assertEquals(2, first.refusedMedia)
+        assertEquals(2, first.pending)
+        // The next run doesn't call it synced either, and doesn't send the same bytes again.
+        assertTrue(runJob())
+        assertEquals(2, meCalls())
+        val second = state.value
+        assertTrue(second.failed)
+        assertNull(second.lastSuccess)
+        assertEquals(2, second.refusedMedia)
+        assertEquals(3, requests.count { "$put/files/" in it || "$put/photos/" in it })
+        assertTrue(last.isEmpty())
+        assertTrue(jobs.isEmpty())
+        // A run that only gets to the files doesn't hide the photo.
+        before = {
+            if (it.endsWith("/photos/stored")) HttpStatusCode.InternalServerError else null
+        }
+        assertFalse(runJob())
+        assertEquals(2, state.value.refusedMedia)
+        // Now the server takes both.
+        before = { null }
+        jobs.clear()
+        media.putFile(own, id(7), byteArrayOf(2))
+        media.putPhoto(own, id(7), byteArrayOf(1), byteArrayOf(3))
+        assertTrue(runJob())
+        assertEquals(0, state.value.refusedMedia)
+        assertFalse(state.value.failed)
+        assertTrue(person in last)
+    }
+
+    @Test
+    fun aCollectionTooLargeForOneRunIsNotSyncedUntilTheRestHasCome() = exercise {
+        signedInWithAWrite()
+        pages = 101
+        incoming = """{"kind":"plants","data":${raw.replace(id(7), id(8))}}"""
+        shown()
+        val first = state.first { it.failed && !it.running }
+        assertNull(first.lastSuccess)
+        assertTrue(last.isEmpty())
+        assertNull(store.find(RecordKey(own, "plants", id(8))))
+        // Nobody has to ask for the rest.
+        assertEquals(listOf("queue"), jobs)
+        assertTrue(runJob())
+        assertFalse(state.value.failed)
+        assertTrue(person in last)
+        assertNotNull(store.find(RecordKey(own, "plants", id(8))))
     }
 
     @Test

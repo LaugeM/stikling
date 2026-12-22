@@ -109,6 +109,16 @@ class AccountSectionTest {
     }
 
     @Test
+    fun whatTheServerWontTakeIsShown() {
+        app.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme { SyncSection(SyncStatus(failed = true, pending = 1, refusedMedia = 1)) {} }
+            }
+        }
+        app.onNodeWithText("1 photo or file can't be sent", substring = true).assertExists()
+    }
+
+    @Test
     @Config(sdk = [34], qualifiers = "da-rDK-w900dp-h640dp-night")
     fun aRunningSyncOnAWideDarkScreenCannotBeStartedAgain() {
         app.activityRule.scenario.onActivity {

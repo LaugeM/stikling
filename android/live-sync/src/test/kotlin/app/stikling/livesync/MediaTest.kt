@@ -68,6 +68,31 @@ class MediaTest : LiveTest() {
     }
 
     @Test
+    fun `what the server won't take stays on the device and in the list`() = runBlocking<Unit> {
+        val person = person()
+        val device = device(person)
+        val space = collectionSpace(person.ownCollection())
+        val plantId = newId()
+        val fileId = newId()
+        val photoId = newId()
+        val bytes = "neither an image nor a PDF".encodeToByteArray()
+        device.create(space, "plants", plant(plantId, "Big Monstera"))
+        device.create(space, "files", attachedFile(fileId, plantId, bytes.size))
+        device.create(space, "photos", photo(photoId, plantId, person.personId()))
+        device.files.putFile(space, fileId, bytes)
+        device.files.putPhoto(space, photoId, bytes, bytes)
+
+        repeat(2) {
+            val media = device.sync().collections.getValue(space.id).media
+            assertEquals(1, media?.files?.refused)
+            assertEquals(1, media?.photos?.refused)
+        }
+        assertEquals(listOf(fileId), device.files.fileUploads(space, null, 10).map { it.id })
+        assertEquals(listOf(photoId), device.files.photoUploads(space, null, 10).map { it.id })
+        assertContentEquals(bytes, device.files.file(space, fileId))
+    }
+
+    @Test
     fun `a helper sends the images of their own photos and no others`() = runBlocking<Unit> {
         val owner = person()
         owner.setName("Owner")
