@@ -94,7 +94,7 @@ jobs:
         shell: bash
         run: |
           for attempt in 1 2 3; do
-            ./gradlew --no-build-cache -q help && exit 0
+            ./gradlew --no-build-cache --refresh-dependencies -q help && exit 0
             sleep $((attempt * 20))
           done
           exit 1
