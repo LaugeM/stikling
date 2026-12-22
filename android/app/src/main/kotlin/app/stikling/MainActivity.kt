@@ -8,6 +8,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -20,10 +21,12 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -55,6 +58,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -187,7 +191,7 @@ class MainActivity : ComponentActivity() {
                     ) {
                         if (!sync.settingsReady) {
                             if (sync.failed) Text(stringResource(sync.failureMessage))
-                            else CircularProgressIndicator()
+                            else Loading()
                         } else if (notifications != null) key(active) {
                             val state = notifications.state.collectAsStateWithLifecycle().value
                             if (state != null) NotificationSettings(
@@ -381,10 +385,14 @@ internal fun CollectionUnavailable(sync: SyncStatus) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        when {
-            sync.failed -> Text(stringResource(sync.failureMessage))
-            sync.running || !sync.localLoaded || sync.lastSuccess == null -> CircularProgressIndicator()
-            else -> Text(stringResource(R.string.sync_no_collection))
+        Announced {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                when {
+                    sync.failed -> Text(stringResource(sync.failureMessage))
+                    sync.running || !sync.localLoaded || sync.lastSuccess == null -> Loading()
+                    else -> Text(stringResource(R.string.sync_no_collection))
+                }
+            }
         }
     }
 }
@@ -401,12 +409,18 @@ private fun BottomNavigation(current: Tab, select: (Tab) -> Unit) {
                     selected = selected,
                     onClick = { select(tab) },
                     icon = { Icon(painterResource(tab.icon), contentDescription = null) },
+                    // A tab is narrow, so a long word shrinks to fit instead of being broken in two.
                     label = {
-                        Text(
+                        BasicText(
                             stringResource(tab.label),
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                            style = MaterialTheme.typography.labelMedium,
-                            textAlign = TextAlign.Center,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                color = LocalContentColor.current,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                textAlign = TextAlign.Center,
+                            ),
+                            maxLines = 1,
+                            softWrap = false,
+                            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 12.sp, stepSize = 0.5.sp),
                         )
                     },
                     colors = NavigationBarItemDefaults.colors(

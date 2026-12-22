@@ -7,6 +7,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -69,6 +72,7 @@ import app.stikling.R
 import app.stikling.TooOldCard
 import app.stikling.account.SignIn
 import app.stikling.account.SignInEndedCard
+import app.stikling.largeText
 import app.stikling.round.RoundRequest
 
 /** Rows separate by 10dp and sections by 28dp, as on the web (0.6rem and 1.75rem). */
@@ -209,19 +213,25 @@ private fun Reminder(message: String) {
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Heading(date: String?) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+    // The date drops to a line of its own when it doesn't fit beside the title.
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.Bottom,
+    ) {
         Text(
             stringResource(R.string.today),
-            Modifier.weight(1f).semantics { heading() },
+            Modifier.padding(end = 12.dp).semantics { heading() },
             style = MaterialTheme.typography.headlineLarge,
             color = MaterialTheme.colorScheme.onBackground,
         )
         if (date != null) {
             Text(
                 date,
-                Modifier.padding(start = 12.dp, bottom = 4.dp),
+                Modifier.padding(bottom = 4.dp),
                 style = metaStyle().copy(fontSize = 14.sp),
             )
         }
@@ -341,6 +351,9 @@ private fun RowCard(row: RowUi, onStartRound: ((RoundRequest) -> Unit)?, modifie
 @Composable
 private fun RowText(row: RowUi, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
+    // At large text the name and the meta line wrap, so nothing is cut off.
+    val large = largeText()
+    val lines = if (large) Int.MAX_VALUE else 1
     Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
             row.name,
@@ -353,7 +366,7 @@ private fun RowText(row: RowUi, modifier: Modifier = Modifier) {
                 MaterialTheme.typography.titleMedium
             },
             color = colors.onSurface,
-            maxLines = 1,
+            maxLines = lines,
             overflow = TextOverflow.Ellipsis,
         )
         val meta = buildAnnotatedString {
@@ -364,10 +377,17 @@ private fun RowText(row: RowUi, modifier: Modifier = Modifier) {
             append(row.meta)
         }
         if (row.badge != null || meta.isNotEmpty()) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            val facts: @Composable () -> Unit = {
                 row.badge?.let { Badge(it) }
                 if (meta.isNotEmpty()) {
-                    Text(meta, style = metaStyle(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(meta, style = metaStyle(), maxLines = lines, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            if (large) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) { facts() }
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    facts()
                 }
             }
         }
@@ -402,7 +422,7 @@ private fun ThumbTile(thumb: Thumb, size: Dp) {
         else -> colors.primaryContainer to colors.primary
     }
     Box(
-        Modifier.size(size).clip(RoundedCornerShape(10.dp)).background(background),
+        Modifier.sizeIn(minWidth = size, minHeight = size).clip(RoundedCornerShape(10.dp)).background(background),
         contentAlignment = Alignment.Center,
     ) {
         val days = thumb.days
@@ -544,7 +564,7 @@ private fun BackPanel(back: BackUi, onStartRound: ((RoundRequest) -> Unit)?) {
             ) {
                 Text(
                     (index + 1).toString(),
-                    Modifier.width(20.dp),
+                    Modifier.widthIn(min = 20.dp),
                     style = TextStyle(fontFamily = BricolageFamily, fontWeight = FontWeight.Bold, fontSize = 17.sp),
                     color = colors.onPrimaryContainer,
                 )

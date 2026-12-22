@@ -1,0 +1,5 @@
+<resources>
+    <string name="loading">Henter…</string>
+    <string name="signing_in">Logger ind…</string>
+    <string name="round_reading_chip">Fugtmåling %1$d</string>
+</resources>

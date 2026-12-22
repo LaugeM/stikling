@@ -4,6 +4,9 @@ import android.graphics.Bitmap
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -74,6 +77,24 @@ class PlantsScreenTest {
         ui.onNodeWithText("No plants match.").assertExists()
         ui.onNodeWithText("Clear filters").performClick()
         ui.onNodeWithText("Mint").assertExists()
+    }
+
+    @Test
+    fun theListSaysWhichFiltersAreOnAndLeavesOutEmptyPhotos() {
+        seed(MainSpaces.collection, "Aloe")
+        ui.onNodeWithText("Plants").performClick()
+        await("Aloe")
+        ui.onNodeWithText("In collection").assertIsSelected()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
+        ui.onNodeWithText("Gone").assertIsNotSelected()
+        // Mint has no photo, and its row has nothing to say about that
+        ui.onAllNodesWithContentDescription("No photo yet").assertCountEquals(0)
+        ui.onNodeWithText("2 plants").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text))
+        ui.onNodeWithText("Filters").assert(SemanticsMatcher.keyIsDefined(SemanticsActions.Expand)).performClick()
+        ui.onNodeWithText("Filters").assert(SemanticsMatcher.keyIsDefined(SemanticsActions.Collapse))
+        ui.onNodeWithText("All rooms").performClick()
+        ui.onNode(hasText("All rooms") and hasAnyAncestor(isPopup())).assertIsSelected()
+        ui.onNode(hasText("Kitchen") and hasAnyAncestor(isPopup())).assertIsNotSelected()
     }
 
     @Test

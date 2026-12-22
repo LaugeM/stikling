@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -43,12 +42,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -159,44 +158,50 @@ internal fun NotificationSettings(
         modifier = Modifier.semantics { heading() },
         style = MaterialTheme.typography.titleLarge,
     )
-    ListItem(
-        modifier = Modifier.toggleable(state.on, role = Role.Switch) { on ->
-            when {
-                !on -> onTurnOff()
-                needsPermission(context) -> ask.launch(Manifest.permission.POST_NOTIFICATIONS)
-                else -> onTurnOn()
+    // The switch and what went wrong with it, kept together so a new message is read out
+    Column {
+        ListItem(
+            modifier = Modifier.toggleable(state.on, role = Role.Switch) { on ->
+                when {
+                    !on -> onTurnOff()
+                    needsPermission(context) -> ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    else -> onTurnOn()
+                }
+            },
+            supportingContent = { Text(stringResource(if (state.on) R.string.notify_on_hint else R.string.notify_intro)) },
+            trailingContent = { Switch(checked = state.on, onCheckedChange = null) },
+        ) {
+            Text(stringResource(R.string.notify_daily))
+        }
+        Announced {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (state.needsSync) {
+                    Text(
+                        stringResource(R.string.notify_needs_sync),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                if (blocked) {
+                    Text(
+                        stringResource(R.string.notify_blocked),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
             }
-        },
-        supportingContent = { Text(stringResource(if (state.on) R.string.notify_on_hint else R.string.notify_intro)) },
-        trailingContent = { Switch(checked = state.on, onCheckedChange = null) },
-    ) {
-        Text(stringResource(R.string.notify_daily))
-    }
-    if (state.needsSync) {
-        Text(
-            stringResource(R.string.notify_needs_sync),
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.error,
-        )
+        }
     }
     if (blocked) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                stringResource(R.string.notify_blocked),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
-            )
-            OutlinedButton(
-                onClick = {
-                    context.startActivity(
-                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
-                    )
-                },
-                modifier = Modifier.heightIn(min = 44.dp),
-            ) { Text(stringResource(R.string.notify_open_settings)) }
-        }
+        OutlinedButton(
+            onClick = {
+                context.startActivity(
+                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
+                )
+            },
+            modifier = Modifier.heightIn(min = 48.dp),
+        ) { Text(stringResource(R.string.notify_open_settings)) }
     }
     if (!state.on) return
 
@@ -215,14 +220,17 @@ internal fun NotificationSettings(
                 selected = state.days == days,
                 onClick = { onDays(days) },
                 shape = SegmentedButtonDefaults.itemShape(index, options.size),
-                modifier = Modifier.heightIn(min = 44.dp),
+                modifier = Modifier.heightIn(min = 48.dp),
                 colors = SegmentedButtonDefaults.colors(
                     activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
                     activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                     activeBorderColor = MaterialTheme.colorScheme.primary,
                 ),
                 icon = {},
-            ) { Text(stringResource(label)) }
+            ) {
+                // Bold as well as tinted, so the picked one doesn't rest on colour
+                Text(stringResource(label), fontWeight = if (state.days == days) FontWeight.ExtraBold else FontWeight.Normal)
+            }
         }
     }
     val locale = Locale.forLanguageTag(stringResource(R.string.today_language))
@@ -235,11 +243,13 @@ internal fun NotificationSettings(
             ) {
                 for (day in Weekday.entries) {
                     val picked = day in state.weekdays
+                    // The short name is read as a word of its own, "man" in Danish
+                    val full = day.fullName(locale)
                     FilterChip(
                         selected = picked,
                         onClick = { onWeekdays(if (picked) state.weekdays - day else state.weekdays + day) },
-                        label = { Text(day.shortName(locale)) },
-                        modifier = Modifier.heightIn(min = 44.dp),
+                        label = { Text(day.shortName(locale), Modifier.clearAndSetSemantics { contentDescription = full }) },
+                        modifier = Modifier.heightIn(min = 48.dp),
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                             selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -267,6 +277,9 @@ private fun Hint(text: String) {
 
 private fun Weekday.shortName(locale: Locale) =
     java.time.DayOfWeek.of(ordinal + 1).getDisplayName(TextStyle.SHORT, locale)
+
+private fun Weekday.fullName(locale: Locale) =
+    java.time.DayOfWeek.of(ordinal + 1).getDisplayName(TextStyle.FULL, locale)
 
 /** The quarter hours, as the web's select offers them, in the phone's 12 or 24 hour style. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -296,13 +309,10 @@ private fun TimeMenu(time: LocalTime, onTime: (LocalTime) -> Unit) {
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             for (index in 0 until 96) {
                 val option = LocalTime(index / 4, index % 4 * 15)
-                DropdownMenuItem(
-                    text = { Text(label(option)) },
-                    onClick = {
-                        open = false
-                        if (option != time) onTime(option)
-                    },
-                )
+                PickedItem(label(option), option == time) {
+                    open = false
+                    if (option != time) onTime(option)
+                }
             }
         }
     }
