@@ -12,6 +12,9 @@ public interface IFileSyncStore
     Task<IReadOnlyList<Guid>> GetFileUploadsAsync(Guid? after, int max);
 
     Task RemoveFileUploadsAsync(IReadOnlyCollection<Guid> ids);
+
+    /// <summary>True when the file's record on this device is deleted.</summary>
+    Task<bool> IsFileDeletedAsync(Guid id);
 }
 
 /// <summary>
@@ -32,15 +35,18 @@ public interface IFileServer
 
 /// <param name="Uploaded">Files whose bytes reached the server.</param>
 /// <param name="CollectionFull">True when uploads stopped because the collection has no space left.</param>
-public sealed record FileSyncResult(int Uploaded, bool CollectionFull);
+/// <param name="Refused">Files the server won't take. They stay on this device and on the upload list.</param>
+public sealed record FileSyncResult(int Uploaded, bool CollectionFull, int Refused = 0);
 
 /// <summary>
 /// Sends attached files' bytes to the server, after <see cref="SyncService"/> has synced the records,
 /// since the server only takes the bytes of a file whose record it has. Only the device a file was
 /// added on sends it. Other devices fetch it when it is opened.
 /// </summary>
-public sealed class FileSyncService(IFileSyncStore store, IFileServer server)
+public sealed class FileSyncService(IFileSyncStore store, IFileServer server, RefusedUploads? refusals = null)
 {
+    private readonly RefusedUploads refusals = refusals ?? new RefusedUploads();
+
     /// <param name="me">The person's place in the collection. Only an editor adds files, so only an editor sends them.</param>
     public async Task<FileSyncResult> SyncAsync(Guid collectionId, MemberAccess me, CancellationToken cancellationToken = default)
     {
@@ -48,6 +54,7 @@ public sealed class FileSyncService(IFileSyncStore store, IFileServer server)
             return new FileSyncResult(0, false);
 
         var uploaded = 0;
+        var refused = 0;
         Guid? after = null;
         while (true)
         {
@@ -62,16 +69,32 @@ public sealed class FileSyncService(IFileSyncStore store, IFileServer server)
             var done = new List<Guid>(stored);
             foreach (var id in batch.Where(id => !stored.Contains(id)))
             {
-                var outcome = await server.UploadFileAsync(collectionId, id, cancellationToken);
+                // One deleted here isn't sent, also when its delete hasn't reached the server yet
+                if (await store.IsFileDeletedAsync(id))
+                {
+                    refusals.Forget(id);
+                    done.Add(id);
+                    continue;
+                }
+
+                var outcome = refusals.Has(collectionId, id)
+                    ? UploadOutcome.Refused
+                    : await server.UploadFileAsync(collectionId, id, cancellationToken);
                 if (outcome == UploadOutcome.Full)
                 {
                     await store.RemoveFileUploadsAsync(done);
-                    return new FileSyncResult(uploaded, true);
+                    return new FileSyncResult(uploaded, true, refused);
                 }
 
-                // Not there yet stays on the list until its record has reached the server. Everything
-                // else is final: sent, gone from this device, deleted, or never going to be taken.
-                if (outcome != UploadOutcome.NotYet)
+                // Not there yet stays on the list until its record has reached the server, and so does a
+                // file the server won't take. Everything else is final: sent, gone from this device, or
+                // deleted on another one.
+                if (outcome == UploadOutcome.Refused)
+                {
+                    refusals.Add(collectionId, id);
+                    refused++;
+                }
+                else if (outcome != UploadOutcome.NotYet)
                     done.Add(id);
                 if (outcome == UploadOutcome.Uploaded)
                     uploaded++;
@@ -82,6 +105,6 @@ public sealed class FileSyncService(IFileSyncStore store, IFileServer server)
                 break;
         }
 
-        return new FileSyncResult(uploaded, false);
+        return new FileSyncResult(uploaded, false, refused);
     }
 }

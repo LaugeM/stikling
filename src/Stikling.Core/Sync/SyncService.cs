@@ -93,7 +93,11 @@ public interface ISyncServer
 /// Changes this person's role can't send, which are taken off the change list instead of being sent,
 /// so the person can be warned that they never reached the server.
 /// </param>
-public sealed record SyncResult(int Received, int Sent, int Refused, int Dropped = 0);
+/// <param name="More">
+/// True when it stopped with more left to fetch, because the server's answers got nowhere. The next sync
+/// carries on from there, and until then the device and the server aren't the same.
+/// </param>
+public sealed record SyncResult(int Received, int Sent, int Refused, int Dropped = 0, bool More = false);
 
 /// <summary>
 /// Keeps the records on this device and on the server the same. Each record is compared on its
@@ -103,8 +107,8 @@ public sealed record SyncResult(int Received, int Sent, int Refused, int Dropped
 /// </summary>
 public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvider? time = null)
 {
-    /// <summary>Stops a sync that keeps finding new changes from running forever. The next sync carries on.</summary>
-    internal const int MaxRounds = 100;
+    /// <summary>How many times the first settings are merged again when they keep changing on this device meanwhile.</summary>
+    private const int MaxRounds = 100;
 
     private static readonly string KnownKinds = string.Join(",", SyncKinds.All);
 
@@ -132,20 +136,30 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
         }
 
         var received = 0;
-        for (var round = 0; round < MaxRounds; round++)
+        var moreToFetch = true;
+        var startedOver = false;
+
+        // It ends because the cursor only moves forward. An answer that doesn't move it, or a second one
+        // that starts over, would come back the same for ever
+        while (moreToFetch)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var page = await server.PullAsync(collectionId, state.Cursor);
             if (page.StartOver)
             {
+                if (startedOver)
+                    break;
+                startedOver = true;
                 state = await StartOverAsync(collectionId);
                 continue;
             }
 
+            var moved = page.Next > state.Cursor;
             received += await SaveAsync(page.Records);
             state = state with { Cursor = page.Next };
             await store.SaveStateAsync(state);
-            if (!page.More)
+            moreToFetch = page.More;
+            if (!moved)
                 break;
         }
 
@@ -154,7 +168,7 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
             received += await SaveAsync([new SyncRecord(SyncKinds.Settings, pulled)]);
 
         var (sent, newer, refused, dropped) = await SendAsync(collectionId, me, firstSettings: settings is null, cancellationToken);
-        return new SyncResult(received + newer, sent, refused, dropped);
+        return new SyncResult(received + newer, sent, refused, dropped, moreToFetch);
     }
 
     /// <summary>Everything here goes on the change list, and the collection is fetched from the start.</summary>
@@ -177,15 +191,18 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
         // Dropped ones come off the list. One that was changed again meanwhile stays on it, and isn't looked at again in this sync
         var dropped = new HashSet<(string Kind, Guid Id)>();
 
-        // The cursor walks past what was read, so records that are refused or dropped can't hold up the ones after them
+        // The cursor walks past what was read, so records that are refused or dropped can't hold up the ones
+        // after them, and it reaches the end of the list however long that is
         string? after = null;
+        var more = true;
 
-        for (var round = 0; round < MaxRounds; round++)
+        while (more)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
             // Everything on the list is read, also what this role can't send, or it would stay on it for good
             var batch = await store.GetPendingAsync(SyncKinds.All, SyncRules.BatchSize, after);
+            more = batch.Count == SyncRules.BatchSize;
             if (batch.Count == 0)
                 break;
             after = $"{batch[^1].Kind}/{batch[^1].Id}";
@@ -250,9 +267,6 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
                     await store.DropPendingAsync(cantSend);
                 }
             }
-
-            if (batch.Count < SyncRules.BatchSize)
-                break;
         }
 
         return (sent, newer, refused.Count, dropped.Count);

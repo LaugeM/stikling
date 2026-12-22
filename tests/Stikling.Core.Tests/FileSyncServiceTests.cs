@@ -8,6 +8,7 @@ public class FileSyncServiceTests
     private readonly Guid collectionId = Guid.NewGuid();
     private readonly FakeFileSyncStore phone = new();
     private readonly FakeFileServer server;
+    private readonly RefusedUploads refusals = new();
 
     public FileSyncServiceTests() => server = new FakeFileServer(phone);
 
@@ -16,7 +17,7 @@ public class FileSyncServiceTests
     private static readonly MemberAccess Viewer = new(Guid.NewGuid(), CollectionRole.Viewer, false, false);
 
     private Task<FileSyncResult> Sync(MemberAccess? me = null) =>
-        new FileSyncService(phone, server).SyncAsync(collectionId, me ?? Editor);
+        new FileSyncService(phone, server, refusals).SyncAsync(collectionId, me ?? Editor);
 
     /// <summary>A file added on the phone whose record has already reached the server.</summary>
     private Guid Add()
@@ -91,14 +92,72 @@ public class FileSyncServiceTests
     }
 
     [Fact]
-    public async Task A_file_the_server_will_never_take_comes_off_the_list()
+    public async Task A_file_the_server_will_never_take_stays_on_the_list_and_is_counted_but_only_tried_once()
     {
         var id = Add();
         server.Refuses.Add(id);
 
+        Assert.Equal(1, (await Sync()).Refused);
+        Assert.Equal(1, (await Sync()).Refused);
+
+        Assert.Equal([id], server.Tried);
+        Assert.Contains(id, phone.Uploads);
+    }
+
+    [Fact]
+    public async Task A_refused_file_doesnt_hold_up_the_others()
+    {
+        server.Refuses.Add(Add());
+        var ok = Add();
+
+        var result = await Sync();
+
+        Assert.Equal([ok], server.Sent);
+        Assert.Equal(new FileSyncResult(1, false, 1), result);
+    }
+
+    [Fact]
+    public async Task A_refused_file_is_tried_again_once_the_app_has_been_opened_again()
+    {
+        var id = Add();
+        server.Refuses.Add(id);
+        await Sync();
+        server.Refuses.Clear();
+
+        refusals.Clear();
+        var result = await Sync();
+
+        Assert.Equal(0, result.Refused);
+        Assert.Equal([id], server.Sent);
+        Assert.Empty(phone.Uploads);
+    }
+
+    [Fact]
+    public async Task A_refused_file_that_was_deleted_is_tried_again_when_it_is_put_back()
+    {
+        var id = Add();
+        server.Refuses.Add(id);
+        await Sync();
+        phone.Deleted.Add(id);
+        await Sync();
+        server.Refuses.Clear();
+
+        phone.Deleted.Clear();
+        phone.Uploads.Add(id);
         await Sync();
 
-        Assert.Empty(server.Sent);
+        Assert.Equal([id], server.Sent);
+    }
+
+    [Fact]
+    public async Task A_refused_file_comes_off_the_list_once_it_is_deleted()
+    {
+        var id = Add();
+        server.Refuses.Add(id);
+        await Sync();
+        phone.Deleted.Add(id);
+
+        Assert.Equal(0, (await Sync()).Refused);
         Assert.Empty(phone.Uploads);
     }
 

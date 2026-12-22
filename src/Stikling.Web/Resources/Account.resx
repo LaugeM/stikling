@@ -655,6 +655,14 @@
   <data name="AccountPhotosFull" xml:space="preserve">
     <value>Your photos have used all the space they have on the server, so new ones stay on this device for now. Deleting photos you don't need makes room.</value>
   </data>
+  <data name="AccountRefusedMedia_One" xml:space="preserve">
+    <value>{0} photo or file can't be sent, because the server doesn't take its format or size. It stays on this device.</value>
+    <comment>Shown under the sync line.</comment>
+  </data>
+  <data name="AccountRefusedMedia_Other" xml:space="preserve">
+    <value>{0} photos or files can't be sent, because the server doesn't take their format or size. They stay on this device.</value>
+    <comment>Shown under the sync line.</comment>
+  </data>
   <data name="AccountDownloadFailed" xml:space="preserve">
     <value>Couldn't download your data. Check that you're online and try again.</value>
   </data>
@@ -704,6 +712,10 @@
   </data>
   <data name="SyncTooMany" xml:space="preserve">
     <value>This account has sent a lot to the Stikling server in a short time. Syncing carries on in a few minutes.</value>
+  </data>
+  <data name="SyncNotFinished" xml:space="preserve">
+    <value>Not everything has synced yet. The next sync carries on from here.</value>
+    <comment>Shown under the sync line when a sync stopped with more left to fetch or send.</comment>
   </data>
   <data name="SyncUnreachable" xml:space="preserve">
     <value>The Stikling server can't be reached right now. Your changes are kept here and sent once it can be.</value>
