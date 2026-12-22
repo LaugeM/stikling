@@ -3,7 +3,6 @@ package app.stikling.storage
 import android.content.Context
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
-import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.SignInStore
 import app.stikling.storage.db.RecordDatabase
 import kotlinx.coroutines.Dispatchers
@@ -19,17 +18,25 @@ import kotlinx.coroutines.withContext
 internal class AndroidRecordStorage(
     context: Context,
     private val name: String = DATABASE_NAME,
-    private val recover: suspend (RecordStore) -> Unit = {},
+    private val recover: suspend (SignInStore) -> Unit = {},
+    /** What must happen before the file is opened, such as putting one from another phone in place. */
+    private val prepare: () -> Unit = {},
 ) {
     private val context = context.applicationContext
     private val lock = Mutex()
     private var driver: AndroidSqliteDriver? = null
-    private var opened: SignInStore? = null
+    private var opened: SqlRecordStore? = null
 
     // Release the lock on the I/O thread before resuming the caller on the main thread.
-    suspend fun open(): SignInStore = withContext(Dispatchers.IO) {
+    suspend fun open(): SignInStore = openStore()
+
+    /** Runs [block] while nothing is written, on the connection the app itself writes with. */
+    suspend fun <T> holdingWrites(block: () -> T): T = openStore().holdingWrites(block)
+
+    private suspend fun openStore(): SqlRecordStore = withContext(Dispatchers.IO) {
         lock.withLock {
             opened?.let { return@withLock it }
+            prepare()
             val driver = AndroidSqliteDriver(RecordDatabase.Schema, context, name)
             // The driver opens the file lazily. Open it here, so a create or migration runs off the main thread.
             driver.executeQuery(null, "PRAGMA user_version", { QueryResult.Value(it.next().value) }, 0)

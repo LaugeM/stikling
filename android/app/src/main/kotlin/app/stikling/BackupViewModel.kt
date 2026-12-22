@@ -33,6 +33,7 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 
 internal class BackupDays(context: Context) {
@@ -41,12 +42,18 @@ internal class BackupDays(context: Context) {
     fun read(space: RecordSpace) = days.getString(space.id, null)?.let(LocalDate::parse)
 
     fun save(space: RecordSpace, day: LocalDate) = days.edit { putString(space.id, day.toString()) }
+
+    fun forget(space: RecordSpace) = days.edit(commit = true) { remove(space.id) }
 }
 
-internal data class BackupSummary(val day: LocalDate, val plants: Int, val propagations: Int, val photos: Int, val files: Int)
+internal data class BackupSummary(
+    val day: LocalDate, val plants: Int, val propagations: Int, val photos: Int, val files: Int,
+    /** The file has lists a newer version added, which a restore leaves out. */
+    val unknown: Boolean = false,
+)
 
 /** What a backup or restore ended with. A backup that was saved without everything lists what was left out. */
-internal data class BackupOutcome(val message: Int, val photos: Int = 0, val files: Int = 0)
+internal data class BackupOutcome(val message: Int, val photos: Int = 0, val files: Int = 0, val unknown: Boolean = false)
 
 /**
  * What to tell the person after the ZIPs are saved. Only a complete backup counts as the last one.
@@ -77,6 +84,7 @@ internal class BackupViewModel(
     private val mutable = MutableStateFlow<BackupState>(BackupState.Idle())
     val state = mutable.asStateFlow()
     private var work: Job? = null
+    private var leavesOut = false
 
     fun cancel() {
         work?.cancel()
@@ -132,17 +140,19 @@ internal class BackupViewModel(
             val file = BackupZipReader.read(parts, zone)
             fun count(list: BackupList) =
                 file.records(list).count { it["deletedAt"] == null || it["deletedAt"] == JsonNull }
+            val unknown = file.unknown.values.any { it is JsonArray && it.isNotEmpty() }
             val confirmation = BackupState.Confirm(
                 BackupSummary(
                     file.exportedAt.toLocalDateTime(zone).date, count(BackupLists.plants),
-                    count(BackupLists.propagations), count(BackupLists.photos), count(BackupLists.files),
+                    count(BackupLists.propagations), count(BackupLists.photos), count(BackupLists.files), unknown,
                 ),
             )
             mutable.value = confirmation
             confirmation.confirmed.await()
             mutable.value = BackupState.Busy(R.string.backup_restoring)
+            leavesOut = unknown
             app.sync.restore(active, parts)
-            BackupOutcome(R.string.backup_restored)
+            BackupOutcome(R.string.backup_restored, unknown = unknown)
         }
     }
 
@@ -152,7 +162,7 @@ internal class BackupViewModel(
         work = viewModelScope.launch(Dispatchers.IO) {
             var result: BackupOutcome? = null
             try {
-                val folder = Files.createTempDirectory(app.cacheDir.toPath(), "backup-").toFile()
+                val folder = Files.createTempDirectory(app.cacheDir.toPath(), WORK_FOLDER).toFile()
                 try {
                     result = action(folder)
                 } finally {
@@ -165,8 +175,7 @@ internal class BackupViewModel(
             } catch (_: RestoreAccessDenied) {
                 result = BackupOutcome(R.string.backup_denied)
             } catch (_: RestoreCleanupException) {
-                app.sync.localWrite(active)
-                result = BackupOutcome(R.string.backup_recover)
+                result = BackupOutcome(R.string.backup_recover, unknown = leavesOut)
             } catch (_: EarlierRestoreUnfinishedException) {
                 result = BackupOutcome(R.string.backup_unfinished)
             } catch (_: IncompleteBackup) {
@@ -183,6 +192,18 @@ internal class BackupViewModel(
         }
     }
 }
+
+/**
+ * Clears the ZIPs of a backup or restore whose process died, which Android would keep until space
+ * runs out. [started] is when this process began. A folder made since then can be in use, and
+ * some file systems only store whole seconds, so leave the last ten seconds before it alone too.
+ */
+internal fun clearOldBackupWork(cache: File, started: Long) {
+    val old = cache.listFiles { file -> file.isDirectory && file.name.startsWith(WORK_FOLDER) }.orEmpty()
+    for (folder in old) if (folder.lastModified() < started - 10_000) folder.deleteRecursively()
+}
+
+private const val WORK_FOLDER = "backup-"
 
 // Only ever delete documents created for this export. The ZIP directory is copied last.
 internal suspend fun ContentResolver.saveBackup(uri: Uri, parts: List<File>, checkActive: () -> Unit) {

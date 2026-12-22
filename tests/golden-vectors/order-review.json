@@ -1,0 +1,423 @@
+{
+  "description": "Synthetic mixed-case links, string decimals, and an uppercase removed GUID through the order service.",
+  "cases": [
+    {
+      "name": "Review the delete action with price absent.",
+      "input": {
+        "action": "delete",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "removedId": "ABCDEF00-1234-4567-89AB-000000000201",
+        "order": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "sellerName": "Leaf",
+          "orderedOn": "2026-12-18"
+        },
+        "item": {
+          "id": "abcdef00-1234-4567-89ab-000000000201",
+          "OrDeRiD": "ABCDEF00-1234-4567-89AB-000000000101",
+          "NAME": "Leaf",
+          "futureShape": "keep"
+        }
+      },
+      "expected": {
+        "refused": false,
+        "typed": null,
+        "itemDeleted": true,
+        "orderDeleted": true,
+        "missing": false
+      }
+    },
+    {
+      "name": "Review the remove action with price absent.",
+      "input": {
+        "action": "remove",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "removedId": "ABCDEF00-1234-4567-89AB-000000000201",
+        "order": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "sellerName": "Leaf",
+          "orderedOn": "2026-12-18"
+        },
+        "item": {
+          "id": "abcdef00-1234-4567-89ab-000000000201",
+          "OrDeRiD": "ABCDEF00-1234-4567-89AB-000000000101",
+          "NAME": "Leaf",
+          "futureShape": "keep"
+        }
+      },
+      "expected": {
+        "refused": false,
+        "typed": null,
+        "itemDeleted": true,
+        "orderDeleted": false,
+        "missing": false
+      }
+    },
+    {
+      "name": "Review the missing action with price 6.25.",
+      "input": {
+        "action": "missing",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "removedId": "ABCDEF00-1234-4567-89AB-000000000201",
+        "order": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "sellerName": "Leaf",
+          "orderedOn": "2026-12-18"
+        },
+        "item": {
+          "id": "abcdef00-1234-4567-89ab-000000000201",
+          "OrDeRiD": "ABCDEF00-1234-4567-89AB-000000000101",
+          "NAME": "Leaf",
+          "futureShape": "keep",
+          "pRiCe": "6.25"
+        }
+      },
+      "expected": {
+        "refused": false,
+        "typed": 6.25,
+        "itemDeleted": false,
+        "orderDeleted": false,
+        "missing": true
+      }
+    },
+    {
+      "name": "Review the missing action with price 6.2500e+1.",
+      "input": {
+        "action": "missing",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "removedId": "ABCDEF00-1234-4567-89AB-000000000201",
+        "order": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "sellerName": "Leaf",
+          "orderedOn": "2026-12-18"
+        },
+        "item": {
+          "id": "abcdef00-1234-4567-89ab-000000000201",
+          "OrDeRiD": "ABCDEF00-1234-4567-89AB-000000000101",
+          "NAME": "Leaf",
+          "futureShape": "keep",
+          "pRiCe": "6.2500e+1"
+        }
+      },
+      "expected": {
+        "refused": false,
+        "typed": 62.500,
+        "itemDeleted": false,
+        "orderDeleted": false,
+        "missing": true
+      }
+    },
+    {
+      "name": "Review the missing action with price broken.",
+      "input": {
+        "action": "missing",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "removedId": "ABCDEF00-1234-4567-89AB-000000000201",
+        "order": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "sellerName": "Leaf",
+          "orderedOn": "2026-12-18"
+        },
+        "item": {
+          "id": "abcdef00-1234-4567-89ab-000000000201",
+          "OrDeRiD": "ABCDEF00-1234-4567-89AB-000000000101",
+          "NAME": "Leaf",
+          "futureShape": "keep",
+          "pRiCe": "broken"
+        }
+      },
+      "expected": {
+        "refused": true,
+        "typed": null,
+        "itemDeleted": false,
+        "orderDeleted": false,
+        "missing": false
+      }
+    },
+    {
+      "name": "Review the missing action with price -3.1.",
+      "input": {
+        "action": "missing",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "removedId": "ABCDEF00-1234-4567-89AB-000000000201",
+        "order": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "sellerName": "Leaf",
+          "orderedOn": "2026-12-18"
+        },
+        "item": {
+          "id": "abcdef00-1234-4567-89ab-000000000201",
+          "OrDeRiD": "ABCDEF00-1234-4567-89AB-000000000101",
+          "NAME": "Leaf",
+          "futureShape": "keep",
+          "pRiCe": "-3.1"
+        }
+      },
+      "expected": {
+        "refused": true,
+        "typed": -3.1,
+        "itemDeleted": false,
+        "orderDeleted": false,
+        "missing": false
+      }
+    },
+    {
+      "name": "Review the missing action with price +6.25.",
+      "input": {
+        "action": "missing",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "removedId": "ABCDEF00-1234-4567-89AB-000000000201",
+        "order": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "sellerName": "Leaf",
+          "orderedOn": "2026-12-18"
+        },
+        "item": {
+          "id": "abcdef00-1234-4567-89ab-000000000201",
+          "OrDeRiD": "ABCDEF00-1234-4567-89AB-000000000101",
+          "NAME": "Leaf",
+          "futureShape": "keep",
+          "pRiCe": "+6.25"
+        }
+      },
+      "expected": {
+        "refused": false,
+        "typed": 6.25,
+        "itemDeleted": false,
+        "orderDeleted": false,
+        "missing": true
+      }
+    },
+    {
+      "name": "Review the missing action with price .25.",
+      "input": {
+        "action": "missing",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "removedId": "ABCDEF00-1234-4567-89AB-000000000201",
+        "order": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "sellerName": "Leaf",
+          "orderedOn": "2026-12-18"
+        },
+        "item": {
+          "id": "abcdef00-1234-4567-89ab-000000000201",
+          "OrDeRiD": "ABCDEF00-1234-4567-89AB-000000000101",
+          "NAME": "Leaf",
+          "futureShape": "keep",
+          "pRiCe": ".25"
+        }
+      },
+      "expected": {
+        "refused": false,
+        "typed": 0.25,
+        "itemDeleted": false,
+        "orderDeleted": false,
+        "missing": true
+      }
+    },
+    {
+      "name": "Review the missing action with price 7..",
+      "input": {
+        "action": "missing",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "removedId": "ABCDEF00-1234-4567-89AB-000000000201",
+        "order": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "sellerName": "Leaf",
+          "orderedOn": "2026-12-18"
+        },
+        "item": {
+          "id": "abcdef00-1234-4567-89ab-000000000201",
+          "OrDeRiD": "ABCDEF00-1234-4567-89AB-000000000101",
+          "NAME": "Leaf",
+          "futureShape": "keep",
+          "pRiCe": "7."
+        }
+      },
+      "expected": {
+        "refused": false,
+        "typed": 7,
+        "itemDeleted": false,
+        "orderDeleted": false,
+        "missing": true
+      }
+    },
+    {
+      "name": "Review the missing action with price 1e-29.",
+      "input": {
+        "action": "missing",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "removedId": "ABCDEF00-1234-4567-89AB-000000000201",
+        "order": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "sellerName": "Leaf",
+          "orderedOn": "2026-12-18"
+        },
+        "item": {
+          "id": "abcdef00-1234-4567-89ab-000000000201",
+          "OrDeRiD": "ABCDEF00-1234-4567-89AB-000000000101",
+          "NAME": "Leaf",
+          "futureShape": "keep",
+          "pRiCe": "1e-29"
+        }
+      },
+      "expected": {
+        "refused": false,
+        "typed": 0.0000000000000000000000000000,
+        "itemDeleted": false,
+        "orderDeleted": false,
+        "missing": true
+      }
+    },
+    {
+      "name": "Review the missing action with price 79228162514264337593543950335.",
+      "input": {
+        "action": "missing",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "removedId": "ABCDEF00-1234-4567-89AB-000000000201",
+        "order": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "sellerName": "Leaf",
+          "orderedOn": "2026-12-18"
+        },
+        "item": {
+          "id": "abcdef00-1234-4567-89ab-000000000201",
+          "OrDeRiD": "ABCDEF00-1234-4567-89AB-000000000101",
+          "NAME": "Leaf",
+          "futureShape": "keep",
+          "pRiCe": "79228162514264337593543950335"
+        }
+      },
+      "expected": {
+        "refused": false,
+        "typed": 79228162514264337593543950335,
+        "itemDeleted": false,
+        "orderDeleted": false,
+        "missing": true
+      }
+    },
+    {
+      "name": "Review the missing action with price 79228162514264337593543950336.",
+      "input": {
+        "action": "missing",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "removedId": "ABCDEF00-1234-4567-89AB-000000000201",
+        "order": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "sellerName": "Leaf",
+          "orderedOn": "2026-12-18"
+        },
+        "item": {
+          "id": "abcdef00-1234-4567-89ab-000000000201",
+          "OrDeRiD": "ABCDEF00-1234-4567-89AB-000000000101",
+          "NAME": "Leaf",
+          "futureShape": "keep",
+          "pRiCe": "79228162514264337593543950336"
+        }
+      },
+      "expected": {
+        "refused": true,
+        "typed": null,
+        "itemDeleted": false,
+        "orderDeleted": false,
+        "missing": false
+      }
+    },
+    {
+      "name": "Review the missing action with price 7.92281625142643375935439503354.",
+      "input": {
+        "action": "missing",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "removedId": "ABCDEF00-1234-4567-89AB-000000000201",
+        "order": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "sellerName": "Leaf",
+          "orderedOn": "2026-12-18"
+        },
+        "item": {
+          "id": "abcdef00-1234-4567-89ab-000000000201",
+          "OrDeRiD": "ABCDEF00-1234-4567-89AB-000000000101",
+          "NAME": "Leaf",
+          "futureShape": "keep",
+          "pRiCe": "7.92281625142643375935439503354"
+        }
+      },
+      "expected": {
+        "refused": false,
+        "typed": 7.9228162514264337593543950335,
+        "itemDeleted": false,
+        "orderDeleted": false,
+        "missing": true
+      }
+    },
+    {
+      "name": "Review the missing action with price  6.25 .",
+      "input": {
+        "action": "missing",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "removedId": "ABCDEF00-1234-4567-89AB-000000000201",
+        "order": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "sellerName": "Leaf",
+          "orderedOn": "2026-12-18"
+        },
+        "item": {
+          "id": "abcdef00-1234-4567-89ab-000000000201",
+          "OrDeRiD": "ABCDEF00-1234-4567-89AB-000000000101",
+          "NAME": "Leaf",
+          "futureShape": "keep",
+          "pRiCe": " 6.25 "
+        }
+      },
+      "expected": {
+        "refused": true,
+        "typed": null,
+        "itemDeleted": false,
+        "orderDeleted": false,
+        "missing": false
+      }
+    },
+    {
+      "name": "Review the missing action with price 0006.00.",
+      "input": {
+        "action": "missing",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "removedId": "ABCDEF00-1234-4567-89AB-000000000201",
+        "order": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "sellerName": "Leaf",
+          "orderedOn": "2026-12-18"
+        },
+        "item": {
+          "id": "abcdef00-1234-4567-89ab-000000000201",
+          "OrDeRiD": "ABCDEF00-1234-4567-89AB-000000000101",
+          "NAME": "Leaf",
+          "futureShape": "keep",
+          "pRiCe": "0006.00"
+        }
+      },
+      "expected": {
+        "refused": false,
+        "typed": 6.00,
+        "itemDeleted": false,
+        "orderDeleted": false,
+        "missing": true
+      }
+    }
+  ]
+}

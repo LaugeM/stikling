@@ -4,23 +4,50 @@ import android.app.Application
 import android.content.res.Configuration
 import androidx.core.content.edit
 import app.stikling.account.Accounts
+import app.stikling.account.RemoveFromPhone
+import app.stikling.core.storage.RecordOwner
+import app.stikling.core.storage.RecordSpace
 import app.stikling.reminders.DailyReminderScheduler
 import app.stikling.reminders.ReminderNotification
 import app.stikling.reminders.ReminderPreferences
 import app.stikling.reminders.reminderScope
 import app.stikling.storage.AndroidRecordStorage
+import app.stikling.transfer.PhoneTransfer
 import app.stikling.widget.TodayWidgetReceiver
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /** Owns what lives as long as the process: the record store, opened when first asked for. */
 open class StiklingApplication : Application() {
     internal open val account by lazy { Accounts.session(this) }
-    internal val records by lazy { AndroidRecordStorage(this, recover = media::recoverRestores) }
-    internal val media by lazy { app.stikling.storage.FileMediaStore(filesDir.toPath().resolve("media"), kotlinx.coroutines.Dispatchers.IO) }
+    internal val records by lazy {
+        val transfer = PhoneTransfer(filesDir, getDatabasePath(AndroidRecordStorage.DATABASE_NAME))
+        AndroidRecordStorage(this, prepare = transfer::adopt, recover = { store ->
+            media.recoverRestores(store)
+            // A removal the last process didn't finish, before a sync can begin. Whatever goes wrong
+            // with it must not close the app off, and it is tried again at the next start.
+            try {
+                LocalRemoval(store, media, ::forget).finish()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+            }
+        })
+    }
+    internal val media by lazy { app.stikling.storage.FileMediaStore(filesDir.toPath().resolve("media"), Dispatchers.IO) }
     internal val collectionView = kotlinx.coroutines.flow.MutableStateFlow(CollectionView())
+    internal val photos by lazy {
+        app.stikling.photos.Photos(
+            reminderScope, app.stikling.photos.PhotoInbox(this), records::open, { media },
+            active = { sync.state.value.active }, saved = { sync.localWrite(it) },
+        )
+    }
     internal val backupDays by lazy { BackupDays(this) }
+    private val times by lazy { getSharedPreferences("sync", MODE_PRIVATE) }
+    private val choices by lazy { getSharedPreferences("open-collection", MODE_PRIVATE) }
+    internal val removal by lazy { RemoveFromPhone(reminderScope, account, sync::onPhone, sync::removeFromPhone) }
     internal val sync by lazy {
-        val times = getSharedPreferences("sync", MODE_PRIVATE)
-        val choices = getSharedPreferences("open-collection", MODE_PRIVATE)
         AppSync(
             reminderScope, account, records::open, { media }, { Accounts.api(account, it) }, collectionView,
             readLast = { times.getLong(it, 0).takeIf { time -> time > 0 } },
@@ -31,7 +58,21 @@ open class StiklingApplication : Application() {
             reschedule = { if (ReminderPreferences(this).on) DailyReminderScheduler.rescheduleOrRetry(this) },
             jobs = SyncWork(this),
             refreshWidgets = { clear -> TodayWidgetReceiver.refresh(this, clear) },
+            forget = ::forget,
         )
+    }
+    private val started = System.currentTimeMillis()
+
+    /** The part of a removal that isn't in the database or the media folder. */
+    private fun forget(space: RecordSpace) {
+        backupDays.forget(space)
+        if (space.owner == RecordOwner.Person) {
+            times.edit(commit = true) { remove(space.id) }
+            choices.edit(commit = true) { remove(space.id) }
+        }
+        // A backup being made when the last process stopped can still hold a whole collection.
+        cacheDir.listFiles { file -> file.name.startsWith("backup-") && file.lastModified() < started }
+            ?.forEach { it.deleteRecursively() }
     }
 
     private var fontScale = 0f
@@ -41,6 +82,8 @@ open class StiklingApplication : Application() {
         fontScale = resources.configuration.fontScale
         ReminderNotification.createChannel(this)
         sync
+        val started = System.currentTimeMillis()
+        reminderScope.launch(Dispatchers.IO) { clearOldBackupWork(cacheDir, started) }
     }
 
     // The widget is laid out for one text size. No broadcast tells a stopped app about a new one.

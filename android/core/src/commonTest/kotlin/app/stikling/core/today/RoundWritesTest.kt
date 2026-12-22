@@ -61,7 +61,7 @@ class RoundWritesTest {
     @Test
     fun deleteKeepsFieldsItDoesNotKnow() {
         val record = stored("timeline", "kind" to JsonPrimitive("Change"))
-        val write = RoundWrites.delete(record, now).single()
+        val write = RoundWrites.delete(record, context).single()
         val deleted = apply(write, record).data
         assertEquals(JsonPrimitive("2026-12-18T07:15:42.1234567+00:00"), deleted["deletedAt"])
         assertEquals(deleted["updatedAt"], deleted["deletedAt"])
@@ -72,7 +72,7 @@ class RoundWritesTest {
     @Test
     fun deletingADeletedRecordWritesNothing() {
         val record = stored("careLogs", "deletedAt" to JsonPrimitive("2026-12-18T07:01:00.0000000+00:00"))
-        assertEquals(emptyList(), RoundWrites.delete(record, now))
+        assertEquals(emptyList(), RoundWrites.delete(record, context))
     }
 
     @Test
@@ -91,15 +91,39 @@ class RoundWritesTest {
     @Test
     fun aStampAheadOfTheClockByLessThanFiveMinutesAdvancesOneTick() {
         val record = stored("careLogs", "kind" to JsonPrimitive("Watered"), updatedAt = RecordStamp.text(now + 2.minutes))
-        val deleted = apply(RoundWrites.delete(record, now).single(), record).data
+        val deleted = apply(RoundWrites.delete(record, context).single(), record).data
         assertEquals(JsonPrimitive("2026-12-18T07:17:42.1234568+00:00"), deleted["updatedAt"])
     }
 
     @Test
     fun aStampAheadByMoreThanFiveMinutesTakesTheClock() {
         val record = stored("careLogs", "kind" to JsonPrimitive("Watered"), updatedAt = RecordStamp.text(now + 10.minutes))
-        val deleted = apply(RoundWrites.delete(record, now).single(), record).data
+        val deleted = apply(RoundWrites.delete(record, context).single(), record).data
         assertEquals(JsonPrimitive("2026-12-18T07:15:42.1234567+00:00"), deleted["updatedAt"])
+    }
+
+    @Test
+    fun anOffsetLessStampIsReadInTheContextZone() {
+        // Copenhagen is an hour ahead of UTC in January, so the stored text reads as 09:00 there.
+        // The clock is two minutes before the UTC reading, inside the five-minute skew, so without
+        // the zone the stamp would advance one tick past 10:00 instead of taking the clock.
+        val copenhagen = WriteContext(space, Instant.parse("2026-01-15T09:58:00Z"), TimeZone.of("+01:00"), null) {
+            "abcdef00-1234-4567-89ab-000000000101"
+        }
+        val record = stored("careLogs", "kind" to JsonPrimitive("Watered"), updatedAt = "2026-01-15T10:00:00")
+        val deleted = apply(RoundWrites.delete(record, copenhagen).single(), record).data
+        assertEquals(JsonPrimitive("2026-01-15T09:58:00.0000000+00:00"), deleted["updatedAt"])
+        assertEquals(deleted["updatedAt"], deleted["deletedAt"])
+    }
+
+    @Test
+    fun aReadingKindInAnotherLetterCaseIsStillReplaced() {
+        val record = RawRecord.read(space, "careLogs", """{"id":"abcdef00-1234-4567-89ab-000000000203",
+            "plantId":"$plantId","kind":"moisturereading","moisture":2,
+            "createdAt":"2026-12-18T06:00:00.0000000+00:00","updatedAt":"2026-12-18T07:00:00.0000000+00:00","deletedAt":null}""")
+        val write = RoundWrites.reading(plantId, 7, record, day, context)
+        assertIs<RecordWrite.Edit>(write)
+        assertEquals(JsonPrimitive(7), apply(write, record).data["moisture"])
     }
 
     @Test

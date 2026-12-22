@@ -246,6 +246,19 @@ public sealed class MeasurementTests : IDisposable
     }
 
     [Fact]
+    public async Task A_helper_moves_a_note_without_its_measurements()
+    {
+        var entry = Note();
+        await service.SetForEntryAsync(entry, [MeasureValue.Of(MeasureKind.Height, 30)]);
+        var before = Live(entry.Id).Single().MeasuredAt;
+
+        Assert.True(await timelineService.CorrectAsync(entry, "Looking good", new DateOnly(2026, 11, 3), asNotes: true));
+
+        Assert.NotEqual(before, entry.OccurredAt);
+        Assert.Equal(before, Live(entry.Id).Single().MeasuredAt);
+    }
+
+    [Fact]
     public async Task Correcting_the_day_of_a_measured_entry_keeps_its_line_and_versions()
     {
         var entry = await service.AddMeasuredEntryAsync(SubjectType.Plant, plant, [MeasureValue.Of(MeasureKind.Height, 34)]);
@@ -287,6 +300,24 @@ public sealed class MeasurementTests : IDisposable
 
         Assert.False(entry.IsDeleted);
         Assert.Equal(TimelineEvent.Measured, entry.Event);
+        Assert.Single(Live(entry.Id));
+    }
+
+    [Fact]
+    public async Task A_helpers_entry_without_its_photo_is_a_note()
+    {
+        var photo = new Photo { TakenAt = Now };
+        photos.Photos[photo.Id] = photo;
+        var entry = new TimelineEntry { SubjectType = SubjectType.Plant, SubjectId = plant, Kind = TimelineKind.Photo, OccurredAt = Now, PhotoIds = [photo.Id] };
+        timeline.Entries.Add(entry);
+        await service.SetForEntryAsync(entry, [MeasureValue.Of(MeasureKind.Height, 30)]);
+
+        await photos.DeleteAsync(photo.Id);
+        await timelineService.RemoveEmptiedEntriesAsync(plant, photo.Id, asNotes: true);
+
+        Assert.False(entry.IsDeleted);
+        Assert.Equal(TimelineKind.Note, entry.Kind);
+        Assert.Empty(entry.PhotoIds);
         Assert.Single(Live(entry.Id));
     }
 

@@ -1,17 +1,21 @@
 package app.stikling.storage.contract
 
 import app.stikling.core.storage.JsonEdit
+import app.stikling.core.storage.OnlyHere
 import app.stikling.core.storage.PendingChange
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
+import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.RestoreBatch
 import app.stikling.core.storage.ServerCopy
 import app.stikling.core.storage.SignInStore
+import app.stikling.core.storage.WaitingItem
 import app.stikling.core.storage.checkMove
 import app.stikling.core.storage.forSignIn
 import app.stikling.core.storage.hasMedia
+import app.stikling.core.storage.personId
 import app.stikling.core.storage.storedUpdatedAt
 import app.stikling.core.sync.CollectionDirectory
 import app.stikling.core.sync.SyncState
@@ -33,6 +37,17 @@ class MemoryRecordStore : SignInStore {
     private val mutex = Mutex()
     private var records = emptyMap<RecordKey, RawRecord>()
     private var marks = emptyMap<RecordKey, String>()
+        set(value) {
+            // A record changed again is on the list, so the note about its last change goes.
+            dropped = dropped - (value.keys - field.keys)
+            field = value
+        }
+    private var dropped = emptyMap<RecordKey, String>()
+    private var mediaNotes = emptySet<RecordKey>()
+    private var removed = emptySet<RecordSpace>()
+    private var lost = emptySet<WaitingItem>()
+    private var refused = emptySet<WaitingItem>()
+    private var refusedUploads = emptySet<WaitingItem>()
 
     private val states = mutableMapOf<RecordSpace, SyncState>()
     private val directories = mutableMapOf<String, CollectionDirectory>()
@@ -53,6 +68,7 @@ class MemoryRecordStore : SignInStore {
 
     override suspend fun queueAll(space: RecordSpace) = mutex.withLock {
         marks = marks + records.keys.filter { it.space == space }.associateWith { newMark() }
+        mediaNotes = mediaNotes.filter { it.space != space }.toSet()
     }
 
     override suspend fun findMany(space: RecordSpace, kind: String, ids: Collection<String>) = mutex.withLock {
@@ -98,6 +114,7 @@ class MemoryRecordStore : SignInStore {
         }
         records = next
         marks = changes
+        mediaNotes = mediaNotes.filter { it.space != source }.toSet()
         0
     }
 
@@ -134,6 +151,13 @@ class MemoryRecordStore : SignInStore {
         marks = newMarks
     }
 
+    override suspend fun replaceLocal(change: PendingChange, record: RawRecord) = mutex.withLock {
+        requireOneSpace(listOf(change.key.space, record.key.space))
+        check(marks[change.key] == change.mark) { "The record changed." }
+        records = records - change.key + (record.key to record)
+        marks = marks - change.key + (record.key to newMark())
+    }
+
     override suspend fun saveFromServer(copies: List<ServerCopy>): Set<RecordKey> =
         withPullLock { applyCopies(copies) }
 
@@ -146,6 +170,7 @@ class MemoryRecordStore : SignInStore {
             if (storedUpdatedAt(newRecords[copy.record.key]) == copy.expectedUpdatedAt) {
                 newRecords = newRecords + (copy.record.key to copy.record)
                 newMarks = newMarks - copy.record.key
+                dropped = dropped - copy.record.key
                 written += copy.record.key
             }
         }
@@ -182,6 +207,73 @@ class MemoryRecordStore : SignInStore {
             if (newMarks[entry.key] == entry.mark) newMarks = newMarks - entry.key
         }
         marks = newMarks
+    }
+
+    override suspend fun dropPending(dropped: List<PendingChange>) = mutex.withLock {
+        requireOneSpace(dropped.map { it.key.space })
+        val keys = dropped.filter { marks[it.key] == it.mark }.map { it.key }.toSet()
+        marks = marks - keys
+        this.dropped = this.dropped + dropped.filter { it.key in keys }.associate { it.key to it.mark }
+    }
+
+    override suspend fun noteMediaOnlyHere(keys: List<RecordKey>) = mutex.withLock { mediaNotes = mediaNotes + keys }
+
+    override suspend fun forgetMediaOnlyHere(keys: List<RecordKey>) =
+        mutex.withLock { mediaNotes = mediaNotes - keys.toSet() }
+
+    override suspend fun noteRefused(changes: List<WaitingItem>) = mutex.withLock { refused = refused + changes }
+
+    override suspend fun noteRefusedUploads(uploads: List<WaitingItem>) =
+        mutex.withLock { refusedUploads = refusedUploads + uploads }
+
+    override suspend fun recordSpaces() = mutex.withLock { records.keys.map { it.space }.toSet() }
+
+    override suspend fun people() = mutex.withLock { directories.keys.toSet() }
+
+    override suspend fun onlyHere(space: RecordSpace) = mutex.withLock { onlyHereLocked(space) }
+
+    private fun onlyHereLocked(space: RecordSpace) = OnlyHere(
+        changes = items(marks, space).filter { it !in refused },
+        turnedAway = items(marks, space).filter { it in refused } + items(dropped, space),
+        refusedUploads = refusedUploads.filter { it.key.space == space }.toSet(),
+        media = mediaNotes.filter { it.space == space }.sortedWith(compareBy({ it.kind }, { it.id })).map { WaitingItem(it, "") },
+    )
+
+    private fun items(list: Map<RecordKey, String>, space: RecordSpace) =
+        list.filterKeys { it.space == space && it in records }.map { (key, mark) -> WaitingItem(key, mark) }
+
+    override suspend fun removePerson(
+        personId: String, media: Set<RecordSpace>, accepted: Set<WaitingItem>, uploads: Set<WaitingItem>,
+    ) = mutex.withLock {
+        val own = RecordSpace(RecordOwner.Person, personId)
+        require(own.personId == personId) { "Records saved with no account don't belong to a person." }
+        require((media + uploads.map { it.key.space }).all { it.personId == personId }) {
+            "These images belong to someone else."
+        }
+        fun belongs(space: RecordSpace) = space.personId == personId
+        val stored = records.keys.map { it.space } + marks.keys.map { it.space } + states.keys + restoreIds.keys
+        val spaces = media + stored.filter(::belongs) + own
+        if (spaces.any { !accepted.containsAll(onlyHereLocked(it).records) }) return@withLock false
+        records = records.filterKeys { !belongs(it.space) }
+        marks = marks.filterKeys { !belongs(it.space) }
+        dropped = dropped.filterKeys { !belongs(it.space) }
+        mediaNotes = mediaNotes.filterNot { belongs(it.space) }.toSet()
+        states.keys.removeAll(::belongs)
+        restoreIds.keys.removeAll(::belongs)
+        directories.remove(personId)
+        removed = removed + spaces
+        lost = lost.filterNot { belongs(it.key.space) }.toSet() + uploads
+        true
+    }
+
+    override suspend fun removals() = mutex.withLock { removed }
+
+    override suspend fun removedUploads(space: RecordSpace) =
+        mutex.withLock { lost.filter { it.key.space == space }.toSet() }
+
+    override suspend fun removalDone(space: RecordSpace) = mutex.withLock {
+        removed = removed - space
+        lost = lost.filterNot { it.key.space == space }.toSet()
     }
 
     /** Strictly after `after` in the kind then id order that pending uses. */

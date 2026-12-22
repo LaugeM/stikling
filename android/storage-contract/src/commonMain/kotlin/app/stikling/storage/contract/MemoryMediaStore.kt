@@ -4,10 +4,14 @@ import app.stikling.core.media.MediaStore
 import app.stikling.core.media.MediaUpload
 import app.stikling.core.media.SpaceLocks
 import app.stikling.core.media.checkMediaKey
+import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RestoreBatch
+import app.stikling.core.storage.WaitingItem
+import app.stikling.core.sync.PhotoRules
 import app.stikling.core.sync.PhotoSize
+import app.stikling.core.sync.SyncKinds
 import kotlin.time.Instant
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
@@ -94,7 +98,7 @@ class MemoryMediaStore(private val now: () -> Instant) : MediaStore {
     override suspend fun queuePhotoUpload(space: RecordSpace, id: String) {
         val key = key(space, id)
         mutex.withLock {
-            if (key in fullImages) photoList.add(key)
+            if (key in fullImages || key in thumbnails) photoList.add(key)
         }
     }
 
@@ -110,7 +114,7 @@ class MemoryMediaStore(private val now: () -> Instant) : MediaStore {
 
     override suspend fun photosWithThumbnail(space: RecordSpace): Set<String> {
         checkSpace(space)
-        return mutex.withLock { thumbnails.keys.filter { it.space == space }.map { it.id }.toSet() }
+        return mutex.withLock { thumbnails.filter { it.key.space == space && PhotoRules.reads(it.value) }.map { it.key.id }.toSet() }
     }
 
     override suspend fun file(space: RecordSpace, id: String): ByteArray? {
@@ -164,7 +168,7 @@ class MemoryMediaStore(private val now: () -> Instant) : MediaStore {
     override suspend fun queueAll(space: RecordSpace) {
         checkSpace(space)
         mutex.withLock {
-            fullImages.keys.filter { it.space == space }.forEach { photoList.add(it) }
+            (fullImages.keys + thumbnails.keys).filter { it.space == space }.forEach { photoList.add(it) }
             files.keys.filter { it.space == space }.forEach { fileList.add(it) }
         }
     }
@@ -175,6 +179,32 @@ class MemoryMediaStore(private val now: () -> Instant) : MediaStore {
             for (map in listOf(fullImages, thumbnails, files)) map.keys.removeAll { it.space == space }
             for (map in listOf(photoList, fileList)) map.keys.removeAll { it.space == space }
         }
+    }
+
+    override suspend fun spaces(): Set<RecordSpace> = mutex.withLock {
+        (fullImages.keys + thumbnails.keys + files.keys).map { it.space }.toSet()
+    }
+
+    override suspend fun clearSent(
+        space: RecordSpace, accepted: Set<WaitingItem>, inUse: suspend (RecordKey) -> Boolean,
+    ) {
+        checkSpace(space)
+        suspend fun clear(kind: String, list: MutableMap<Key, Entry>, vararg bytes: MutableMap<Key, ByteArray>) {
+            val all = mutex.withLock { (bytes.flatMap { it.keys } + list.keys).filter { it.space == space }.distinct() }
+            for (key in all) {
+                val record = RecordKey(space, kind, key.id)
+                if (inUse(record)) continue
+                mutex.withLock {
+                    val entry = list[key]
+                    if (entry == null || WaitingItem(record, entry.mark) in accepted) {
+                        bytes.forEach { it.remove(key) }
+                        list.remove(key)
+                    }
+                }
+            }
+        }
+        clear(SyncKinds.PHOTOS, photoList, fullImages, thumbnails)
+        clear(SyncKinds.FILES, fileList, files)
     }
 
     override suspend fun <T> withSpaceLock(space: RecordSpace, block: suspend () -> T): T =

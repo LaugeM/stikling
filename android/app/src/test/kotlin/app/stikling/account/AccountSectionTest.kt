@@ -108,6 +108,31 @@ class AccountSectionTest {
         assertEquals(1, retries)
     }
 
+    private fun showTooOld() {
+        app.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme { SyncSection(SyncStatus(failed = true, tooOld = true, unreachable = true)) {} }
+            }
+        }
+    }
+
+    @Test
+    fun moreSaysWhenTheVersionIsTooOldToSync() {
+        showTooOld()
+        app.onNodeWithText(
+            "This version of Stikling is too old to sync. Update the app. Everything you have saved is still " +
+                "on this phone, and your changes are sent after the update.",
+        ).assertExists()
+        app.onNodeWithText("can't be reached", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "da-rDK-w412dp-h907dp")
+    fun moreSaysInDanishWhenTheVersionIsTooOldToSync() {
+        showTooOld()
+        app.onNodeWithText("Denne version af Stikling er for gammel til at synkronisere.", substring = true).assertExists()
+    }
+
     @Test
     fun whatTheServerWontTakeIsShown() {
         app.activityRule.scenario.onActivity {

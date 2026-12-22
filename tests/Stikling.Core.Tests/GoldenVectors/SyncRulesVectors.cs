@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Stikling.Core.Models;
 using Stikling.Core.People;
 using Stikling.Core.Sync;
 
@@ -157,6 +158,45 @@ public partial class GoldenVectors
             await Pull("live copies still break ties", Json(new { id, updatedAt = Now, nickname = "Zebra" }), live),
             await Pull("deletion over a live record", stripped, Json(new { id, updatedAt = Now.AddTicks(-1), nickname = "Fern" })),
             await Pull("newer live record restores a deletion", Json(new { id, updatedAt = Now.AddTicks(1), nickname = "Fern" }), current)
+        ]);
+    }
+
+    [Fact]
+    public async Task FirstSettings()
+    {
+        var theirs = new UserSettings
+        {
+            CreatedAt = Now.AddDays(-1), UpdatedAt = Now.AddHours(-1), Theme = ThemeMode.Dark, HighContrast = true,
+            NotifyOn = NotifyDays.Picked, NotifyWeekdays = [Weekday.Monday], CleanWeeks = 2,
+            ExtensionData = new() { ["future"] = Json(new { nested = new[] { 1, 2 } }) }
+        };
+
+        // Another device sends its first settings after this one saw there were none.
+        async Task<Case> Merge(string name, UserSettings here)
+        {
+            var store = new FakeSyncStore();
+            store.Save(SyncKinds.Settings, here);
+            var server = new FakeSyncServer { Now = Now };
+            server.BeforePutSettings = () =>
+            {
+                server.BeforePutSettings = null;
+                server.PutSettingsAsync(Json(theirs)).GetAwaiter().GetResult();
+            };
+            await new SyncService(store, server, new FixedTime(Now)).SyncAsync(Id(2), MemberAccess.Full(Id(3)));
+            return new(name, new { local = Json(here), theirs = Json(theirs) }, (await server.GetSettingsAsync())!.Value);
+        }
+
+        Check("first-settings.json", "What two devices that both started without settings end up with. The local record holds every field, as the web app saves it.", [
+            await Merge("only defaults here", new UserSettings { CreatedAt = Now, UpdatedAt = Now }),
+            await Merge("changes here go on top", new UserSettings
+            {
+                CreatedAt = Now, UpdatedAt = Now, Language = "da", Theme = ThemeMode.Light, DailyRound = true,
+                KeepScreenOn = false, CleanWeeks = 6, NotifyAt = new TimeOnly(9, 30), RoundDays = [Weekday.Friday]
+            }),
+            await Merge("a field that only this device has", new UserSettings
+            {
+                CreatedAt = Now, UpdatedAt = Now, ExtensionData = new() { ["future"] = Json(false), ["here"] = Json(1) }
+            })
         ]);
     }
 }

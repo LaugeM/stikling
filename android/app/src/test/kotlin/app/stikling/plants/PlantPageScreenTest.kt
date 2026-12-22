@@ -1,0 +1,237 @@
+package app.stikling.plants
+
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import app.stikling.MainActivity
+import app.stikling.R
+import app.stikling.StiklingApplication
+import app.stikling.StiklingTheme
+import app.stikling.core.care.CareKind
+import app.stikling.core.plants.DiaryEntry
+import app.stikling.core.plants.PlantReader
+import app.stikling.core.plants.page
+import app.stikling.core.storage.MainSpaces
+import app.stikling.core.sync.CollectionRole
+import app.stikling.core.today.PlantCareEntry
+import app.stikling.storage.contract.MemoryRecordStore
+import app.stikling.today.TodayRecords
+import app.stikling.today.TodayRecords.day
+import app.stikling.today.TodayRecords.id
+import app.stikling.today.TodayRecords.put
+import app.stikling.today.TodayRecords.record
+import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "en-rGB-w412dp-h907dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class PlantPageScreenTest {
+    @get:Rule val ui = createAndroidComposeRule<MainActivity>()
+    private val app get() = ui.activity.application as StiklingApplication
+    private val asked = mutableListOf<String>()
+    private var state by mutableStateOf(PlantPageState(today = TodayRecords.today))
+
+    private val actions = object : PlantPageActions {
+        override fun retry() { asked += "retry" }
+        override fun messageSeen() { state = state.copy(saved = null, problem = null) }
+        override fun water(kind: CareKind) { asked += "water $kind" }
+        override fun undoWatering(logId: String) { asked += "undo $logId" }
+        override fun addNote(text: String, day: LocalDate) { asked += "note $text $day" }
+        override fun logCare(entry: PlantCareEntry) { asked += "care ${entry.kind} ${entry.moisture} ${entry.occurredOn}" }
+        override fun logReservoir(level: Int, day: LocalDate, notes: String?) { asked += "level $level" }
+        override fun correctCare(logId: String, entry: PlantCareEntry) { asked += "correct $logId ${entry.notes}" }
+        override fun correctNote(entryId: String, text: String?, day: LocalDate) { asked += "correct $entryId $text $day" }
+        override fun delete(entry: DiaryEntry) { asked += "delete ${entry.id}" }
+    }
+
+    @After
+    fun closeStore() = runBlocking { app.records.close() }
+
+    private fun show(role: CollectionRole = CollectionRole.Editor, plant: String = "") {
+        val store = MemoryRecordStore()
+        val page = runBlocking {
+            store.put("plants", """{"id":"${id(1)}","nickname":"Fern"$plant}""")
+            store.put("timeline", """{"id":"${id(50)}","subjectType":"Plant","subjectId":"${id(1)}","kind":"Note","text":"New leaf","occurredAt":"${day(-1)}T10:00:00Z"}""")
+            store.put("careLogs", """{"id":"${id(30)}","plantId":"${id(1)}","kind":"Watered","occurredOn":"${day(-2)}","notes":"Rain"}""")
+            PlantReader(store, MainSpaces.collection, TimeZone.UTC).page(id(1), "en", id(98), role, TodayRecords.today)!!
+        }
+        state = PlantPageState(PlantPagePhase.Ready, page, TodayRecords.today)
+        val photos = PagePhotos(app.media, MainSpaces.collection) { false }
+        ui.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme { PlantPageScreen(state, role != CollectionRole.Viewer, "en", photos, actions, PlantLinks({ asked += "back" }, R.string.plants_back, {}, {}, {})) }
+            }
+        }
+    }
+
+    private fun button(text: String) = ui.onNode(hasText(text) and hasClickAction())
+    private fun menu(entry: String, item: String) {
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasContentDescription("$entry. More about this entry"))
+        ui.onNodeWithContentDescription("$entry. More about this entry").performClick()
+        ui.onNodeWithText(item).performClick()
+    }
+
+    @Test
+    fun aNoteStaysOpenWithItsTextUntilItIsSaved() {
+        show()
+        button("Note").performClick()
+        button("Add note").assertIsNotEnabled()
+        ui.onNode(hasSetTextAction()).performTextInput("It flowers")
+        button("Add note").performClick()
+        assertEquals(listOf("note It flowers ${day(0)}"), asked)
+
+        state = state.copy(busy = true)
+        button("Add note").assertIsNotEnabled()
+        state = state.copy(busy = false, problem = SaveProblem.Failed)
+        ui.onNodeWithText("It couldn't be saved.", substring = true).assertIsDisplayed()
+        ui.onNode(hasSetTextAction()).assertTextContains("It flowers")
+
+        button("Add note").performClick()
+        state = state.copy(problem = null, saved = JustSaved.Note, writes = 1)
+        ui.onNode(hasSetTextAction()).assertDoesNotExist()
+        ui.onNodeWithText("The note is in the diary.").assertIsDisplayed()
+        // The next one starts empty
+        button("Note").performClick()
+        button("Add note").assertIsNotEnabled()
+    }
+
+    @Test
+    fun aFormOpenedWhileAnotherTapIsSavedStaysOpen() {
+        show()
+        ui.onNodeWithContentDescription("Watered today").performClick()
+        button("Note").performClick()
+        ui.onNode(hasSetTextAction()).performTextInput("Text")
+        state = state.copy(writes = 1, saved = JustSaved.Watering(id(31), null))
+
+        ui.onNode(hasSetTextAction()).assertTextContains("Text")
+        assertEquals(listOf("water Watered"), asked)
+    }
+
+    @Test
+    fun aMeterReadingNeedsItsNumber() {
+        show()
+        button("Care").performClick()
+        button("Moisture reading").performScrollTo().performClick()
+        button("Log it").assertIsNotEnabled()
+        button("7").performScrollTo().performClick()
+        button("Log it").performClick()
+
+        assertEquals(listOf("care MoistureReading 7 ${day(0)}"), asked)
+    }
+
+    @Test
+    fun aWateringJustLoggedCanBeUndone() {
+        show()
+        state = state.copy(saved = JustSaved.Watering(id(31), "Mix"), writes = 1)
+        ui.onNodeWithText("Logged: Watered, with Mix").assertIsDisplayed()
+        button("Undo").performClick()
+        assertEquals(listOf("undo ${id(31)}"), asked)
+    }
+
+    @Test
+    fun anEntryIsCorrectedFromItsTextAndDeletedOnlyAfterAQuestion() {
+        show()
+        menu("Note", "Correct entry")
+        ui.onNode(hasSetTextAction()).assertTextContains("New leaf")
+        ui.onNode(hasSetTextAction()).performTextReplacement("Two leaves")
+        button("Save").performClick()
+        state = state.copy(writes = 1)
+        menu("Watered", "Delete entry")
+        assertEquals(listOf("correct ${id(50)} Two leaves ${day(-1)}"), asked)
+        ui.onNodeWithText("Keep it").performClick()
+        menu("Watered", "Delete entry")
+        ui.onNodeWithText("Delete").performClick()
+        assertEquals("delete ${id(30)}", asked.last())
+        assertEquals(2, asked.size)
+    }
+
+    @Test
+    fun aViewerOnlyReads() {
+        show(CollectionRole.Viewer)
+        ui.onNodeWithText("New leaf").assertExists()
+        for (gone in listOf("Care", "Watered")) ui.onNode(hasText(gone) and hasClickAction()).assertDoesNotExist()
+        ui.onAllNodes(hasContentDescription("More about this entry", substring = true)).assertCountEquals(0)
+    }
+
+    @Test
+    fun aPlantThatLeftCanGetANoteButNoCare() {
+        show(plant = ""","status":"GivenAway"""")
+        ui.onNodeWithText("Given away. The diary is still here.").assertExists()
+        button("Note").assertExists()
+        ui.onNode(hasText("Care") and hasClickAction()).assertDoesNotExist()
+    }
+
+    @Test
+    fun aPageThatCannotBeReadOffersToTryAgain() {
+        show()
+        state = PlantPageState(PlantPagePhase.Failed, today = TodayRecords.today)
+        button("Try again").performClick()
+        ui.onNodeWithContentDescription("Back to plants").performClick()
+        assertEquals(listOf("retry", "back"), asked)
+    }
+
+    private fun await(what: SemanticsMatcher) = ui.waitUntil(15_000) { ui.onAllNodes(what).fetchSemanticsNodes().isNotEmpty() }
+
+    @Test
+    fun whatIsTypedSurvivesTurningThePhoneAndIsSavedOnce() {
+        runBlocking { app.records.open().saveLocal(listOf(record("plants", """{"id":"${id(1)}","nickname":"Fern"}"""))) }
+        ui.onNodeWithText("Plants").performClick()
+        await(hasText("Fern"))
+        ui.onNodeWithText("Fern").performClick()
+        await(hasText("Note") and hasClickAction())
+        button("Note").performClick()
+        ui.onNode(hasSetTextAction()).performTextInput("Half written")
+
+        ui.activityRule.scenario.recreate()
+
+        await(hasSetTextAction())
+        ui.onNode(hasSetTextAction()).assertTextContains("Half written")
+        button("Add note").performClick()
+        await(hasText("The note is in the diary."))
+        ui.onNodeWithText("Half written").assertExists()
+        val notes = runBlocking { app.records.open().list(MainSpaces.collection, "timeline") }
+        assertEquals(1, notes.size)
+        assertTrue(notes.single().json.contains("Half written"))
+    }
+
+    @Test
+    fun theRoomAndAYoungPlantOpenAndLeadBackToThePlant() {
+        runBlocking {
+            app.records.open().saveLocal(listOf(
+                record("places", """{"id":"${id(5)}","name":"Kitchen"}"""),
+                record("plants", """{"id":"${id(1)}","nickname":"Fern","placeId":"${id(5)}"}"""),
+                record("plants", """{"id":"${id(2)}","nickname":"Young","parentPlantId":"${id(1)}"}"""),
+            ))
+        }
+        ui.onNodeWithText("Plants").performClick()
+        await(hasText("Fern"))
+        ui.onNodeWithText("Fern").performClick()
+        await(hasContentDescription("Kitchen. Open the room"))
+        ui.onNodeWithContentDescription("Kitchen. Open the room").performClick()
+        await(hasText("Back"))
+        ui.onNodeWithText("Back").performClick()
+
+        await(hasText("About this plant"))
+        ui.onNodeWithText("About this plant").performScrollTo().performClick()
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Young"))
+        ui.onNodeWithText("Young").performClick()
+        await(hasText("Grown from") or hasText("Nothing in the diary yet", substring = true))
+        ui.onNodeWithContentDescription("Kitchen. Open the room").assertDoesNotExist()
+        ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
+        await(hasContentDescription("Kitchen. Open the room"))
+    }
+}

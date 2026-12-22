@@ -104,4 +104,48 @@ class BackupSettingsTest {
         app.onNodeWithText("Kontor").performClick()
         assertEquals("two", picked)
     }
+
+    private val english = "This backup also holds things this version of the app doesn't know. They are left out. " +
+        "Keep the file, and restore it again after you have updated the app."
+    private val danish = "Sikkerhedskopien indeholder også noget som denne version af appen ikke kender. Det bliver " +
+        "udeladt. Behold filen, og gendan den igen når du har opdateret appen."
+
+    private fun showConfirm(unknown: Boolean) {
+        app.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    RestoreConfirmation(
+                        BackupSummary(LocalDate(2026, 12, 1), 7, 2, 15, 3, unknown), "Home", onConfirm = {}, onDismiss = {},
+                    )
+                }
+            }
+        }
+    }
+
+    private fun showResult(unknown: Boolean) {
+        app.activityRule.scenario.onActivity {
+            it.setContent { StiklingTheme { Outcome(BackupOutcome(R.string.backup_restored, unknown = unknown)) } }
+        }
+    }
+
+    @Test
+    fun whatARestoreLeavesOutIsSaidBeforeAndAfter() {
+        showConfirm(true)
+        app.onNodeWithText(english).assertExists()
+        showResult(true)
+        app.onNodeWithText(english).assertExists()
+        showConfirm(false)
+        app.onNodeWithText(english).assertDoesNotExist()
+        showResult(false)
+        app.onNodeWithText(english).assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "da-rDK-w412dp-h907dp")
+    fun whatARestoreLeavesOutIsSaidInDanish() {
+        showConfirm(true)
+        app.onNodeWithText(danish).assertExists()
+        showResult(true)
+        app.onNodeWithText(danish).assertExists()
+    }
 }

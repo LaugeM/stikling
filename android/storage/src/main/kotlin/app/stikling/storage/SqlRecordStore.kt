@@ -4,14 +4,17 @@ import app.stikling.core.storage.JsonEdit
 import app.stikling.core.storage.PendingChange
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
+import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.RestoreBatch
 import app.stikling.core.storage.ServerCopy
 import app.stikling.core.storage.SignInStore
+import app.stikling.core.storage.WaitingItem
 import app.stikling.core.storage.checkMove
 import app.stikling.core.storage.forSignIn
 import app.stikling.core.storage.hasMedia
+import app.stikling.core.storage.personId
 import app.stikling.core.storage.storedUpdatedAt
 import app.stikling.core.sync.CollectionDirectory
 import app.stikling.core.sync.SyncState
@@ -142,6 +145,15 @@ class SqlRecordStore(
         }
     }
 
+    override suspend fun replaceLocal(change: PendingChange, record: RawRecord) = transactions.write {
+        requireOneSpace(listOf(change.key.space, record.key.space))
+        check(mark(change.key) == change.mark) { "The record changed." }
+        deleteRaw(change.key)
+        deleteMark(change.key)
+        put(record)
+        putMark(record.key, newMark())
+    }
+
     override suspend fun saveFromServer(copies: List<ServerCopy>): Set<RecordKey> =
         withPullLock { applyCopies(copies) }
 
@@ -174,6 +186,55 @@ class SqlRecordStore(
         requireOneSpace(sent.map { it.key.space })
         sent.forEach { deleteMarkIfMark(it.key, it.mark) }
     }
+
+    override suspend fun dropPending(dropped: List<PendingChange>) = transactions.write {
+        requireOneSpace(dropped.map { it.key.space })
+        dropped.forEach { dropMark(it.key, it.mark) }
+    }
+
+    override suspend fun noteMediaOnlyHere(keys: List<RecordKey>) = transactions.write { keys.forEach(::noteMedia) }
+
+    override suspend fun forgetMediaOnlyHere(keys: List<RecordKey>) = transactions.write { keys.forEach(::forgetMedia) }
+
+    override suspend fun noteRefused(changes: List<WaitingItem>) = transactions.write { changes.forEach(::noteRefused) }
+
+    override suspend fun noteRefusedUploads(uploads: List<WaitingItem>) =
+        transactions.write { uploads.forEach(::noteRefusedUpload) }
+
+    override suspend fun recordSpaces() = transactions.read { recordSpaces() }
+
+    override suspend fun people() = transactions.read { people() }
+
+    override suspend fun onlyHere(space: RecordSpace) = transactions.read { onlyHere(space) }
+
+    override suspend fun removePerson(
+        personId: String, media: Set<RecordSpace>, accepted: Set<WaitingItem>, uploads: Set<WaitingItem>,
+    ) = transactions.write {
+        val own = RecordSpace(RecordOwner.Person, personId)
+        require(own.personId == personId) { "Records saved with no account don't belong to a person." }
+        require((media + uploads.map { it.key.space }).all { it.personId == personId }) {
+            "These images belong to someone else."
+        }
+        val collections = spaceIds().map { RecordSpace(RecordOwner.Collection, it) }.filter { it.personId == personId }
+        val spaces = media + collections + own
+        if (spaces.any { !accepted.containsAll(onlyHere(it).records) }) return@write false
+        for (space in spaces) {
+            deleteSpace(space.id)
+            putRemoval(space)
+        }
+        uploads.forEach(::putRemovedUpload)
+        deleteDirectory(personId)
+        true
+    }
+
+    override suspend fun removals() = transactions.read { removals() }
+
+    override suspend fun removedUploads(space: RecordSpace) = transactions.read { removedUploads(space) }
+
+    override suspend fun removalDone(space: RecordSpace) = transactions.write { deleteRemoval(space) }
+
+    /** Runs [block] while every write waits, so the database file can be copied. */
+    suspend fun <T> holdingWrites(block: () -> T): T = transactions.write { block() }
 
     private fun requireOneSpace(spaces: List<RecordSpace>) {
         val first = spaces.firstOrNull() ?: return

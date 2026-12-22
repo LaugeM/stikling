@@ -1,0 +1,651 @@
+package app.stikling.plants
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import app.stikling.ActiveRecords
+import app.stikling.R
+import app.stikling.StiklingApplication
+import app.stikling.core.care.SubjectType
+import app.stikling.largeText
+import app.stikling.core.care.CareKind
+import app.stikling.core.care.WateringForm
+import app.stikling.core.model.Pest
+import app.stikling.problems.LocalOpenProblem
+import app.stikling.problems.LocalReportProblem
+import app.stikling.problems.Pages
+import app.stikling.core.model.PlantStatus
+import app.stikling.core.plants.*
+import app.stikling.core.propagations.Batch
+import app.stikling.core.today.WateringForms
+import app.stikling.photos.AddPhoto
+import app.stikling.photos.PhotoTarget
+import app.stikling.propagations.PropagationText
+import app.stikling.today.SubjectNames
+import kotlinx.coroutines.delay
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.daysUntil
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+/** Where the page leads. */
+internal class PlantLinks(
+    val back: () -> Unit, val backLabel: Int, val plant: (String) -> Unit, val room: (String) -> Unit, val propagation: (String) -> Unit,
+)
+
+@Composable
+internal fun PlantPageRoute(app: StiklingApplication, plantId: String, active: ActiveRecords, revision: Long, links: PlantLinks) {
+    val language = stringResource(R.string.today_language)
+    // Another person, role or collection gets a page of its own, so nothing typed for one is saved in another
+    val model: PlantPageViewModel = viewModel(key = "plant-page|$plantId|${active.space.id}|${active.hashCode()}|$language",
+        factory = viewModelFactory { initializer { PlantPageViewModel(app, plantId, active, language) } })
+    LifecycleStartEffect(model, revision) {
+        model.refresh()
+        onStopOrDispose {}
+    }
+    val state by model.state.collectAsStateWithLifecycle()
+    val photos = remember(active) { PagePhotos(app.media, active.space) { app.sync.fetchFullPhoto(active.space, it) } }
+    PlantPageScreen(state, active.canLog, language, photos, model, links) {
+        AddPhoto(PhotoTarget(active.space, SubjectType.Plant, plantId), it)
+    }
+}
+
+private inline fun <reified T : Any> jsonSaver() = Saver<T, String>({ Json.encodeToString(it) }, { Json.decodeFromString(it) })
+
+@Composable
+internal fun PlantPageScreen(
+    state: PlantPageState, canLog: Boolean, language: String, photos: PagePhotos, actions: PlantPageActions, links: PlantLinks,
+    addPhoto: @Composable (Modifier) -> Unit = {},
+) {
+    val page = state.page
+    when {
+        state.phase == PlantPagePhase.Loading -> Column(Modifier.fillMaxWidth()) {
+            BackRow(null, links)
+            CircularProgressIndicator(Modifier.padding(32.dp).align(Alignment.CenterHorizontally))
+        }
+        state.phase == PlantPagePhase.Failed || page == null && state.phase == PlantPagePhase.Ready -> Message(R.string.plant_page_failed, links, actions::retry)
+        page == null -> Message(R.string.plants_missing, links, null)
+        else -> Ready(page, state, canLog, language, photos, actions, links, addPhoto)
+    }
+}
+
+@Composable
+private fun Message(message: Int, links: PlantLinks, retry: (() -> Unit)?) {
+    Column(Modifier.widthIn(max = 660.dp).fillMaxWidth()) {
+        BackRow(null, links)
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text(stringResource(message))
+            if (retry != null) Button(retry, Modifier.heightIn(min = 48.dp), shape = ControlShape) { Text(stringResource(R.string.plants_retry)) }
+        }
+    }
+}
+
+@Composable
+private fun Ready(
+    page: PlantPage, state: PlantPageState, canLog: Boolean, language: String, photos: PagePhotos, actions: PlantPageActions, links: PlantLinks,
+    addPhoto: @Composable (Modifier) -> Unit,
+) {
+    val resources = LocalResources.current
+    val text = remember(resources, language) { DiaryText(resources, language) }
+    val names = remember(resources, language) { SubjectNames(resources) }
+    val name = names.plant(page.row.plant).text
+    val today = state.today
+
+    val large = largeText()
+
+    // The open sheet: "note", "care", or "correct" and "delete" with the id of the entry
+    var sheet by rememberSaveable { mutableStateOf<String?>(null) }
+    var viewer by rememberSaveable { mutableStateOf<String?>(null) }
+    val drafts = rememberDrafts()
+    var sent by rememberSaveable { mutableStateOf<String?>(null) }
+    var writes by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(state.writes) {
+        // Only the form that was sent closes. One that was opened while another tap was being saved stays.
+        if (state.writes > writes && sent != null) {
+            drafts.clear(sent!!)
+            if (sheet == sent) sheet = null
+            sent = null
+        }
+        writes = state.writes
+    }
+    LaunchedEffect(state.problem) { if (state.problem != null) sent = null }
+    fun open(name: String) {
+        actions.messageSeen()
+        sheet = name
+    }
+    fun send(write: () -> Unit) {
+        sent = sheet
+        write()
+    }
+
+    val diaryActions = DiaryActions({ viewer = it }, correct = {
+        drafts.start(it, page.diary.first { day -> it in day.entries }.day)
+        open("correct:${it.id}")
+    }, delete = { open("delete:${it.id}") })
+    val bar = Bar(
+        canLog = canLog, canCare = page.row.active, busy = state.busy,
+        kind = WateringForms.doneKind(page.form),
+        done = page.diary.firstOrNull { it.day == today }?.entries.orEmpty().any { it is DiaryCare && it.isWatering },
+        note = { open("note") }, care = { open("care") }, water = { actions.water(WateringForms.doneKind(page.form)) },
+    )
+
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        if (maxWidth >= 720.dp) Row(Modifier.widthIn(max = 1240.dp).fillMaxSize().padding(horizontal = 12.dp)) {
+            LazyColumn(Modifier.weight(0.42f), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 32.dp)) {
+                profile(page, today, text, names, photos, links, bar, large, wide = true, addPhoto) { viewer = it }
+            }
+            LazyColumn(Modifier.weight(0.58f), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 32.dp)) {
+                if (canLog) item(key = "actions") {
+                    Column(Modifier.widthIn(max = 520.dp).padding(bottom = 16.dp)) {
+                        StatusLine(state, page, sheet == null, text, actions)
+                        ActionRow(bar, page, text)
+                    }
+                }
+                item(key = "diary") { DiaryHeading() }
+                diary(page, today, text, name, photos, diaryActions, canLog)
+            }
+        } else Column(Modifier.widthIn(max = 660.dp).fillMaxSize()) {
+            LazyColumn(Modifier.weight(1f), rememberLazyListState(), PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
+                profile(page, today, text, names, photos, links, bar, large, wide = false, addPhoto) { viewer = it }
+                item(key = "diary") { DiaryHeading() }
+                diary(page, today, text, name, photos, diaryActions, canLog)
+            }
+            if (canLog) Surface {
+                Column {
+                    HorizontalDivider()
+                    StatusLine(state, page, sheet == null, text, actions, Modifier.padding(start = 16.dp, end = 8.dp))
+                    Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { ActionRow(bar, page, text) }
+                }
+            }
+        }
+    }
+
+    viewer?.let { PhotoViewer(page.row.pictures, it, name, text, today, photos) { viewer = null } }
+    val close = {
+        sheet = null
+        actions.messageSeen()
+    }
+    // A write can't be sent twice, and one that is on its way keeps the form until it is known how it went
+    val busy = state.busy
+    val which = sheet ?: return
+    val id = which.substringAfter(':', "")
+    val entry = remember(page, id) { if (id.isEmpty()) null else page.diary.firstNotNullOfOrNull { day -> day.entries.find { it.id == id } } }
+    when {
+        which == "note" && canLog -> NoteSheet(drafts.note.text, drafts.note.date, today, text, busy, state.problem,
+            { words, day -> drafts.note = NoteDraft(words, day?.toString()) }, close) {
+            send { actions.addNote(drafts.note.text, drafts.note.date ?: today) }
+        }
+        which == "care" && canLog && page.row.active -> {
+            val form = drafts.care ?: CareForm.new(page)
+            CareSheet(form, page, today, text, busy, state.problem, { drafts.care = it }, close) {
+                send {
+                    val level = form.level
+                    if (form.isReservoir && level != null) actions.logReservoir(level, form.day ?: today, form.notes)
+                    else actions.logCare(form.entry(today))
+                }
+            }
+        }
+        which.startsWith("correct:") && entry is DiaryNote && entry.canCorrect -> CorrectNoteSheet(entry, drafts.correction.text,
+            drafts.correction.date ?: today, today, text, busy, state.problem,
+            { words, day -> drafts.correction = NoteDraft(words, day.toString()) }, close) {
+            send { actions.correctNote(entry.id, drafts.correction.text, drafts.correction.date ?: today) }
+        }
+        which.startsWith("correct:") && entry is DiaryCare && entry.canChange -> {
+            val form = drafts.correctedCare ?: CareForm.of(entry)
+            CorrectCareSheet(entry, form, page, today, text, busy, state.problem, { drafts.correctedCare = it }, close) {
+                send { actions.correctCare(entry.id, form.entry(today)) }
+            }
+        }
+        which.startsWith("delete:") && entry != null && entry.canChange -> DeleteDialog(entry, busy, state.problem, close) {
+            send { actions.delete(entry) }
+        }
+        // The entry is gone, or the person may no longer change it
+        else -> LaunchedEffect(which) { sheet = null }
+    }
+}
+
+@Serializable
+private data class NoteDraft(val text: String = "", val day: String? = null) {
+    /** Null is today, also when midnight passes while the note is written. */
+    val date get() = day?.let(LocalDate::parse)
+}
+
+/** What is typed. It stays when a sheet is closed or the phone is turned, until it is saved. */
+private class Drafts(
+    note: MutableState<NoteDraft>, care: MutableState<String>, correction: MutableState<NoteDraft>, correctedCare: MutableState<String>,
+    correcting: MutableState<String?>,
+) {
+    /** The entry the correction is for. */
+    private var correcting by correcting
+    var note by note
+    var correction by correction
+    private var savedCare by care
+    private var savedCorrectedCare by correctedCare
+    var care: CareForm?
+        get() = read(savedCare)
+        set(value) { savedCare = write(value) }
+    var correctedCare: CareForm?
+        get() = read(savedCorrectedCare)
+        set(value) { savedCorrectedCare = write(value) }
+
+    private fun read(saved: String): CareForm? = saved.ifEmpty { null }?.let { Json.decodeFromString(it) }
+    private fun write(form: CareForm?) = form?.let { Json.encodeToString(it) }.orEmpty()
+
+    /** A correction starts from the entry as it is, or goes on where the same one was closed. */
+    fun start(entry: DiaryEntry, day: LocalDate) {
+        if (correcting == entry.id) return
+        correcting = entry.id
+        when (entry) {
+            is DiaryNote -> correction = NoteDraft(entry.text.orEmpty(), day.toString())
+            is DiaryCare -> correctedCare = null
+        }
+    }
+
+    fun clear(sheet: String) {
+        if (sheet == "note") note = NoteDraft()
+        if (sheet == "care") care = null
+        if (sheet.startsWith("correct:")) correcting = null
+    }
+}
+
+@Composable
+private fun rememberDrafts(): Drafts {
+    val note = rememberSaveable(stateSaver = jsonSaver<NoteDraft>()) { mutableStateOf(NoteDraft()) }
+    val care = rememberSaveable { mutableStateOf("") }
+    val correction = rememberSaveable(stateSaver = jsonSaver<NoteDraft>()) { mutableStateOf(NoteDraft()) }
+    val correctedCare = rememberSaveable { mutableStateOf("") }
+    val correcting = rememberSaveable { mutableStateOf<String?>(null) }
+    return remember { Drafts(note, care, correction, correctedCare, correcting) }
+}
+
+/** The way back and the plant's place on one line above its name. The button for editing the plant goes at the end of it. */
+@Composable
+private fun BackRow(row: PlantRow?, links: PlantLinks) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(links.back, Modifier.offset(x = (-12).dp)) {
+            Icon(painterResource(R.drawable.ic_chevron_left), stringResource(links.backLabel), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        val place = row?.location ?: return@Row
+        val spoken = stringResource(R.string.plant_page_place, place)
+        val placeId = row.plant.placeId
+        Row(Modifier.weight(1f).offset(x = (-8).dp).heightIn(min = 48.dp)
+            .then(if (placeId == null) Modifier else Modifier.clickable(role = Role.Button) { links.room(placeId) })
+            .clearAndSetSemantics {
+                contentDescription = spoken
+                if (placeId != null) onClick { links.room(placeId); true }
+            }, verticalAlignment = Alignment.CenterVertically) {
+            Icon(painterResource(R.drawable.ic_place), null, Modifier.size(iconSize(18)), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Meta(place, Modifier.padding(start = 6.dp))
+        }
+    }
+}
+
+private fun LazyListScope.profile(
+    page: PlantPage, today: LocalDate, text: DiaryText, names: SubjectNames, photos: PagePhotos, links: PlantLinks, bar: Bar,
+    large: Boolean, wide: Boolean, addPhoto: @Composable (Modifier) -> Unit,
+    openPhoto: (String) -> Unit,
+) {
+    val row = page.row
+    item(key = "name") {
+        Column(Modifier.padding(bottom = 14.dp)) {
+            BackRow(row, links)
+            Name(row, names)
+        }
+    }
+    item(key = "photo") {
+        val cover = row.cover
+        if (cover != null) Hero(row.pictures, cover, names.plant(row.plant).text, text, today, photos, openPhoto) else NoPhoto()
+    }
+    if (bar.canLog) item(key = "add-photo") { addPhoto(Modifier.padding(top = 10.dp).fillMaxWidth()) }
+    if (row.active) item(key = "water") { WaterLine(page, today, text, Modifier.padding(top = 10.dp)) }
+    if (large && !wide && bar.canLog && bar.canCare) item(key = "water-button") {
+        WaterButton(bar, page, text, Modifier.padding(top = 16.dp).fillMaxWidth())
+    }
+    item(key = "about") {
+        // One card, so the diary starts on the first screen of a phone
+        Card(Modifier.padding(top = 16.dp)) {
+            Status(page, today, text)
+            About(page, today, text, names, links, wide)
+        }
+    }
+    item(key = "report") {
+        val report = LocalReportProblem.current
+        if (report != null && page.row.plant.inCollection) {
+            OutlinedButton({ report(page.row.plant.id) }, Modifier.padding(top = 12.dp).heightIn(min = 48.dp), shape = ControlShape) {
+                Text(stringResource(R.string.problems_problem_somethings_wrong))
+            }
+        }
+    }
+}
+
+@Composable
+private fun Name(row: PlantRow, names: SubjectNames) {
+    val name = names.plant(row.plant)
+    val style = MaterialTheme.typography.headlineLarge
+    Text(name.text, Modifier.semantics { heading() }, style = if (name.italic) {
+        // Bricolage has no italic, so a botanical name is set in the system font
+        style.copy(fontFamily = null, fontStyle = FontStyle.Italic, fontWeight = FontWeight.SemiBold, fontSize = 30.sp)
+    } else style.copy(fontSize = 36.sp, lineHeight = 40.sp))
+    val under = listOfNotNull(names.botanicalUnderNickname(row.plant))
+    for (line in under) Text(line, Modifier.padding(top = 4.dp), fontStyle = FontStyle.Italic,
+        style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    if (row.plant.livesElsewhere) {
+        val owner = row.livesWith
+        Text(if (owner == null) stringResource(R.string.plant_page_not_mine) else stringResource(R.string.plant_page_lives_with, owner),
+            Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        return
+    }
+    val status = when (row.status) {
+        PlantStatus.Died -> R.string.plants_status_died
+        PlantStatus.GivenAway -> R.string.plants_status_given_away
+        PlantStatus.Sold -> R.string.plants_status_sold
+        PlantStatus.Active -> if (row.active) null else R.string.plants_status_potted_with_other
+        null -> R.string.plants_unknown_status
+    }
+    if (status != null) Text(stringResource(R.string.plant_page_left, stringResource(status)), Modifier.padding(top = 8.dp),
+        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = MaterialTheme.colorScheme.onBackground)
+}
+
+/** Where the first photo will be. The button for adding one goes in here. */
+@Composable
+private fun NoPhoto() {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.tertiaryContainer)
+        .heightIn(min = 144.dp).padding(16.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(painterResource(R.drawable.ic_propagate), null, Modifier.size(56.dp), tint = MaterialTheme.colorScheme.tertiary)
+        Text(stringResource(R.string.plant_page_no_photo), Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.onTertiaryContainer)
+    }
+}
+
+/** When it last got water, and what the meter said. It never says to water. */
+@Composable
+private fun WaterLine(page: PlantPage, today: LocalDate, text: DiaryText, modifier: Modifier) {
+    val last = page.lastWatering
+    val line = if (last == null) stringResource(when (page.form) {
+        WateringForm.TopWatered -> R.string.plant_page_not_watered
+        WateringForm.Reservoir -> R.string.plant_page_not_refilled
+        WateringForm.InWater -> R.string.plant_page_not_topped_up
+    }) else stringResource(when {
+        last.kind == CareKind.Watered -> R.string.plant_page_watered
+        page.form == WateringForm.Reservoir -> R.string.plant_page_refilled
+        else -> R.string.plant_page_topped_up
+    }, text.ago(last.day, today))
+    val reading = page.lastReading?.let { stringResource(R.string.plant_page_last_reading, it.moisture.toString(), text.ago(it.day, today)) }
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Icon(painterResource(R.drawable.ic_drop), null, Modifier.padding(top = 2.dp).size(iconSize(20)), tint = MaterialTheme.colorScheme.primary)
+        // The reading goes on its own line when there isn't room for both
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text(line)
+            reading?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+    }
+}
+
+/** What is going on with the plant now, one row for each thing. */
+@Composable
+private fun Status(page: PlantPage, today: LocalDate, text: DiaryText) {
+    if (!page.row.active) return
+    val colors = MaterialTheme.colorScheme
+    val between = if (largeText()) "\n" else " · "
+    val openProblem = LocalOpenProblem.current
+    val rows = buildList<@Composable () -> Unit> {
+        page.attention?.let { flag ->
+            add { StatusRow(R.drawable.ic_alert, stringResource(R.string.today_needs_attention), flag.reason, colors.onSurface) }
+        }
+        for (problem in page.problems) add {
+            val again = problem.lookAgainOn?.let {
+                if (it <= today) stringResource(R.string.plant_page_look_again_today) else stringResource(R.string.plant_page_look_again, text.date(it, today))
+            }
+            // A problem is watched and not an alarm, so it isn't red. Red is for pests.
+            StatusRow(R.drawable.ic_wilting_leaf, text.problem(problem), listOfNotNull(since(problem.startedOn, today, text), again).joinToString(between), colors.onSurface,
+                openProblem?.let { open -> { open(Pages.problem(problem.id)) } })
+        }
+        for (case in page.pests) add {
+            StatusRow(R.drawable.ic_pest, pestName(case.pest, text), since(case.startedOn, today, text), colors.error,
+                openProblem?.let { open -> { open(Pages.case(case.id)) } })
+        }
+        page.row.plant.quarantinedSince?.let { add { StatusRow(R.drawable.ic_room, stringResource(R.string.plants_quarantine), since(it, today, text)) } }
+        page.row.plant.dormantSince?.let {
+            add { StatusRow(R.drawable.ic_moon, stringResource(R.string.plants_dormant), since(it, today, text) + between + text.days(it.daysUntil(today))) }
+        }
+    }
+    for (row in rows) {
+        row()
+        HorizontalDivider()
+    }
+}
+
+@Composable
+private fun pestName(pest: Pest, text: DiaryText) =
+    if (pest == Pest.Other) stringResource(R.string.prop_tl_kind_pest) else text.pest(pest)
+
+@Composable
+private fun since(day: LocalDate, today: LocalDate, text: DiaryText) = stringResource(R.string.plant_page_since, text.date(day, today))
+
+@Composable
+private fun StatusRow(icon: Int, title: String, detail: String?, tint: Color = MaterialTheme.colorScheme.primary, open: (() -> Unit)? = null) {
+    val tap = open?.let { Modifier.clickable(role = Role.Button, onClick = it) } ?: Modifier
+    Row(Modifier.fillMaxWidth().then(tap).padding(horizontal = 14.dp, vertical = 12.dp).semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Icon(painterResource(icon), null, Modifier.size(iconSize(24)), tint = tint)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            if (!detail.isNullOrBlank()) Meta(detail)
+        }
+        if (open != null) Icon(painterResource(R.drawable.ic_chevron_right), null, Modifier.align(Alignment.CenterVertically).size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun Card(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+        Column(content = content)
+    }
+}
+
+/** The plant's facts, its own notes and its family. Folded on a phone, where the diary comes first, and open on a wide screen. */
+@Composable
+private fun About(page: PlantPage, today: LocalDate, text: DiaryText, names: SubjectNames, links: PlantLinks, wide: Boolean) {
+    var unfolded by rememberSaveable { mutableStateOf(false) }
+    val open = wide || unfolded
+    val row = page.row
+    val acquired = row.acquired?.let { text.acquired(it, today) }
+    Column {
+        val short = listOfNotNull(row.medium?.let(text::medium), acquired, page.propagations.size.takeIf { it > 0 }?.let {
+            pluralStringResource(R.plurals.plant_page_propagation_count, it, it.toString())
+        }).joinToString(" · ")
+        Row(Modifier.fillMaxWidth().then(if (wide) Modifier else Modifier.clickable(role = Role.Button) { unfolded = !unfolded }.semantics {
+            if (unfolded) collapse { unfolded = false; true } else expand { unfolded = true; true }
+        }).heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.plant_page_about), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+                if (!open && short.isNotEmpty()) Meta(short)
+            }
+            if (!wide) Icon(painterResource(R.drawable.ic_chevron_down), null, Modifier.size(20.dp).rotate(if (unfolded) 180f else 0f),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        AnimatedVisibility(open) {
+            Column(Modifier.padding(bottom = 8.dp)) {
+                Column(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.notes?.let { Text(it, Modifier.padding(bottom = 4.dp)) }
+                    row.number?.let { Fact(R.string.plant_page_number, stringResource(R.string.plants_number, it.removePrefix("#"))) }
+                    acquired?.let { Fact(R.string.plants_acquired, it) }
+                    row.origin?.let { Fact(R.string.plants_origin, text.origin(it)) }
+                    row.source?.let { Fact(R.string.plants_source, it) }
+                    row.medium?.let { Fact(R.string.plants_medium, text.medium(it)) }
+                    if (row.plant.tags.isNotEmpty()) Fact(R.string.plants_tags, row.plant.tags.joinToString(", "))
+                }
+                Family(page, names, links)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Fact(label: Int, value: String) {
+    if (largeText()) Column(Modifier.semantics(mergeDescendants = true) {}) {
+        Meta(stringResource(label))
+        Text(value)
+    } else Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text(stringResource(label), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, Modifier.weight(1f), textAlign = TextAlign.End)
+    }
+}
+
+/** The plants and propagations it is related to. Each one opens. */
+@Composable
+private fun Family(page: PlantPage, names: SubjectNames, links: PlantLinks) {
+    val resources = LocalResources.current
+    val words = remember(resources) { PropagationText(resources) }
+    @Composable
+    fun plant(row: PlantRow, label: Int) = Relative(names.plant(row.plant).text, stringResource(label)) { links.plant(row.plant.id) }
+    @Composable
+    fun batch(batch: Batch, label: Int?) = Relative(names.propagation(batch.propagation).text,
+        label?.let { stringResource(it) } ?: words.summary(batch)) { links.propagation(batch.id) }
+    page.parent?.let { plant(it, R.string.plant_page_parent) }
+    page.cameFrom?.let { batch(it, R.string.plant_page_came_from) }
+    page.pottedWith?.let { plant(it, R.string.plant_page_potted_with) }
+    if (page.propagations.isNotEmpty()) {
+        SmallHeading(R.string.plant_page_propagations)
+        for (one in page.propagations) batch(one, null)
+    }
+    if (page.youngPlants.isNotEmpty()) {
+        SmallHeading(R.string.plant_page_young)
+        for (one in page.youngPlants) Relative(names.plant(one.plant).text, one.location) { links.plant(one.plant.id) }
+    }
+}
+
+@Composable
+private fun SmallHeading(title: Int) {
+    Text(stringResource(title), Modifier.padding(start = 14.dp, end = 14.dp, top = 16.dp, bottom = 6.dp).semantics { heading() },
+        style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+private fun Relative(name: String, detail: String?, open: () -> Unit) {
+    HorizontalDivider(Modifier.padding(horizontal = 14.dp))
+    Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = open).heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(name, style = MaterialTheme.typography.titleMedium)
+            detail?.let { Meta(it) }
+        }
+        Icon(painterResource(R.drawable.ic_chevron_right), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun DiaryHeading() {
+    Text(stringResource(R.string.plant_page_diary), Modifier.padding(top = 22.dp, bottom = 12.dp).semantics { heading() },
+        style = MaterialTheme.typography.headlineLarge.copy(fontSize = 26.sp, lineHeight = 30.sp))
+}
+
+private class Bar(
+    val canLog: Boolean, val canCare: Boolean, val busy: Boolean, val kind: CareKind, val done: Boolean,
+    val note: () -> Unit, val care: () -> Unit, val water: () -> Unit,
+)
+
+/** Note, the watering this plant gets, and all other care. The button for a photo goes last, as an icon of its own. */
+@Composable
+private fun ActionRow(bar: Bar, page: PlantPage, text: DiaryText) {
+    val large = largeText()
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(bar.note, Modifier.weight(1f).heightIn(min = 52.dp), shape = ControlShape, contentPadding = PaddingValues(8.dp)) {
+            Label(R.drawable.ic_note, stringResource(R.string.plant_page_note))
+        }
+        if (bar.canCare) {
+            // With large text three names don't fit beside each other, so this one is under the photo
+            if (!large) WaterButton(bar, page, text, Modifier.weight(1.15f))
+            Outlined(bar.care, Modifier.weight(1f)) { Label(R.drawable.ic_trowel, stringResource(R.string.plant_page_care)) }
+        }
+    }
+}
+
+/** One tap logs a watering for today. It is a record of what was done, so it says so, as in the round. */
+@Composable
+private fun WaterButton(bar: Bar, page: PlantPage, text: DiaryText, modifier: Modifier) {
+    val kind = text.care(bar.kind, page.form)
+    val spoken = stringResource(if (bar.done) R.string.plant_page_logged_already else R.string.plant_page_log_today, kind)
+    Outlined(bar.water, modifier.semantics {
+        contentDescription = spoken
+        toggleableState = ToggleableState(bar.done)
+    }, enabled = !bar.done && !bar.busy, picked = bar.done) { Label(if (bar.done) R.drawable.ic_check else R.drawable.ic_drop, kind) }
+}
+
+@Composable
+private fun Outlined(onClick: () -> Unit, modifier: Modifier, enabled: Boolean = true, picked: Boolean = false, content: @Composable RowScope.() -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    OutlinedButton(onClick, modifier.heightIn(min = 52.dp), enabled, ControlShape, contentPadding = PaddingValues(8.dp),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.primary,
+            disabledContainerColor = if (picked) colors.primaryContainer else Color.Transparent,
+            disabledContentColor = if (picked) colors.onPrimaryContainer else colors.onSurfaceVariant),
+        border = BorderStroke(1.dp, if (enabled) colors.primary else colors.outlineVariant), content = content)
+}
+
+@Composable
+private fun Label(icon: Int, text: String) {
+    Icon(painterResource(icon), null, Modifier.size(iconSize(20)))
+    Text(text, Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelLarge, maxLines = 2)
+}
+
+/** What was just saved, with a way to undo a watering, or why nothing was. */
+@Composable
+private fun StatusLine(state: PlantPageState, page: PlantPage, visible: Boolean, text: DiaryText, actions: PlantPageActions, modifier: Modifier = Modifier) {
+    val saved = state.saved
+    val problem = state.problem
+    if (!visible || saved == null && problem == null) return
+    val timeouts = LocalAccessibilityManager.current
+    if (problem == null) LaunchedEffect(saved, state.writes) {
+        delay(timeouts?.calculateRecommendedTimeoutMillis(10_000, containsText = true, containsControls = saved is JustSaved.Watering) ?: 10_000)
+        actions.messageSeen()
+    }
+    Row(modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (problem != null) {
+            ProblemLine(stringResource(if (problem == SaveProblem.Failed) R.string.plant_page_problem_failed_tap else problem.inForm), Modifier.weight(1f).padding(vertical = 8.dp))
+            return@Row
+        }
+        val kind = text.care(WateringForms.doneKind(page.form), page.form)
+        Text(when (saved) {
+            is JustSaved.Watering -> saved.withFeed?.let { stringResource(R.string.plant_page_saved_with_feed, kind, it) }
+                ?: stringResource(R.string.plant_page_saved_watering, kind)
+            JustSaved.Care -> stringResource(R.string.plant_page_saved_care)
+            JustSaved.Note -> stringResource(R.string.plant_page_saved_note)
+            JustSaved.Correction -> stringResource(R.string.plant_page_saved_correction)
+            JustSaved.Deletion -> stringResource(R.string.plant_page_saved_deletion)
+            else -> stringResource(R.string.plant_page_saved_undone)
+        }, Modifier.weight(1f).padding(vertical = 8.dp).semantics { liveRegion = LiveRegionMode.Polite })
+        if (saved is JustSaved.Watering) TextButton({ actions.undoWatering(saved.logId) }, enabled = !state.busy) {
+            Text(stringResource(R.string.plant_page_undo))
+        }
+    }
+}

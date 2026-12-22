@@ -1,0 +1,2629 @@
+{
+  "description": "Synthetic order forms, existing plants and wishes. Compare each service write in order, the returned item ID and refusals.",
+  "cases": [
+    {
+      "name": "A new order and its item are saved in service order.",
+      "input": {
+        "action": "save",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "plantId": "abcdef00-1234-4567-89ab-000000000301",
+        "wishId": "abcdef00-1234-4567-89ab-000000000401",
+        "newId": "abcdef00-1234-4567-89ab-000000000951",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "didNotCome": true,
+        "form": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "sellerName": "  Moss   House ",
+          "orderedOn": "2026-12-18",
+          "expectedOn": "2026-12-28",
+          "shipping": 7.5,
+          "notes": "Take indoors"
+        },
+        "lines": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "name": "Pink",
+            "genus": "Hoya",
+            "price": 6.25
+          }
+        ],
+        "removed": null,
+        "stored": {
+          "orders": null,
+          "orderItems": null,
+          "plants": null,
+          "wishes": null,
+          "sellers": null
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "orders",
+            "record": {
+              "sellerId": null,
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "expectedOn": "2026-12-28",
+              "shipping": 7.5,
+              "notes": "Take indoors",
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "orderItems",
+            "record": {
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "genus": "Hoya",
+              "species": null,
+              "cultivar": null,
+              "price": 6.25,
+              "wishId": null,
+              "plantId": null,
+              "propagationId": null,
+              "arrivedOn": null,
+              "didNotCome": false,
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "An edit keeps both unknown fields and an item another device added.",
+      "input": {
+        "action": "save",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "plantId": "abcdef00-1234-4567-89ab-000000000301",
+        "wishId": "abcdef00-1234-4567-89ab-000000000401",
+        "newId": "abcdef00-1234-4567-89ab-000000000951",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "didNotCome": true,
+        "form": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "sellerName": "  Moss   House ",
+          "orderedOn": "2026-12-18",
+          "expectedOn": "2026-12-28",
+          "shipping": 7.5,
+          "notes": "Take indoors"
+        },
+        "lines": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "name": "Pink",
+            "genus": "Hoya",
+            "price": 6.25
+          }
+        ],
+        "removed": [
+          "abcdef00-1234-4567-89ab-000000000201"
+        ],
+        "stored": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": [
+                1,
+                2
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000204",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Concurrent item",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000203",
+              "orderId": "abcdef00-1234-4567-89ab-000000000104",
+              "name": "Other order",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00"
+            }
+          ],
+          "plants": null,
+          "wishes": null,
+          "sellers": null
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "orders",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": "unchanged",
+              "expectedOn": "2026-12-28",
+              "notes": "Take indoors",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          },
+          {
+            "kind": "orderItems",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": [
+                1,
+                2
+              ],
+              "genus": "Hoya",
+              "price": 6.25,
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Only an explicitly removed live item of this order is deleted.",
+      "input": {
+        "action": "save",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "plantId": "abcdef00-1234-4567-89ab-000000000301",
+        "wishId": "abcdef00-1234-4567-89ab-000000000401",
+        "newId": "abcdef00-1234-4567-89ab-000000000951",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "didNotCome": true,
+        "form": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "sellerName": "  Moss   House ",
+          "orderedOn": "2026-12-18",
+          "expectedOn": "2026-12-28",
+          "shipping": 7.5,
+          "notes": "Take indoors"
+        },
+        "lines": null,
+        "removed": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000203",
+          "abcdef00-1234-4567-89ab-000000000205"
+        ],
+        "stored": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": [
+                1,
+                2
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000204",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Concurrent item",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000203",
+              "orderId": "abcdef00-1234-4567-89ab-000000000104",
+              "name": "Other order",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000205",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "deletedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00"
+            }
+          ],
+          "plants": null,
+          "wishes": null,
+          "sellers": null
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "orders",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": "unchanged",
+              "expectedOn": "2026-12-28",
+              "notes": "Take indoors",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          },
+          {
+            "kind": "orderItems",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": [
+                1,
+                2
+              ],
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A new linked plant gets a seller and then a price in two writes.",
+      "input": {
+        "action": "save",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "plantId": "abcdef00-1234-4567-89ab-000000000301",
+        "wishId": "abcdef00-1234-4567-89ab-000000000401",
+        "newId": "abcdef00-1234-4567-89ab-000000000951",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "didNotCome": true,
+        "form": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "sellerName": "  Moss   House ",
+          "orderedOn": "2026-12-18",
+          "expectedOn": "2026-12-28",
+          "shipping": 7.5,
+          "notes": "Take indoors"
+        },
+        "lines": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000209",
+            "name": "Houseplant",
+            "plantId": "abcdef00-1234-4567-89ab-000000000301",
+            "price": 6.25
+          }
+        ],
+        "removed": null,
+        "stored": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": null,
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "nickname": "Little leaf",
+              "genus": "Hoya",
+              "pricePaid": 7,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": {
+                "x": 1
+              }
+            }
+          ],
+          "wishes": null,
+          "sellers": null
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "orders",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": "unchanged",
+              "expectedOn": "2026-12-28",
+              "notes": "Take indoors",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          },
+          {
+            "kind": "plants",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "nickname": "Little leaf",
+              "genus": "Hoya",
+              "pricePaid": 7,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "x": 1
+              },
+              "source": "Moss House"
+            }
+          },
+          {
+            "kind": "plants",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "nickname": "Little leaf",
+              "genus": "Hoya",
+              "pricePaid": 6.25,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234568+00:00",
+              "future": {
+                "x": 1
+              },
+              "source": "Moss House"
+            }
+          },
+          {
+            "kind": "orderItems",
+            "record": {
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Houseplant",
+              "genus": null,
+              "species": null,
+              "cultivar": null,
+              "price": 6.25,
+              "wishId": null,
+              "plantId": "abcdef00-1234-4567-89ab-000000000301",
+              "propagationId": null,
+              "arrivedOn": null,
+              "didNotCome": false,
+              "id": "abcdef00-1234-4567-89ab-000000000209",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "An unchanged item price leaves the price edited on the plant untouched.",
+      "input": {
+        "action": "save",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "plantId": "abcdef00-1234-4567-89ab-000000000301",
+        "wishId": "abcdef00-1234-4567-89ab-000000000401",
+        "newId": "abcdef00-1234-4567-89ab-000000000951",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "didNotCome": true,
+        "form": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "sellerName": "  Moss   House ",
+          "orderedOn": "2026-12-18",
+          "expectedOn": "2026-12-28",
+          "shipping": 7.5,
+          "notes": "Take indoors"
+        },
+        "lines": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "price": 3.00
+          }
+        ],
+        "removed": null,
+        "stored": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "price": 3,
+              "plantId": "abcdef00-1234-4567-89ab-000000000301",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": 1
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "nickname": "Little leaf",
+              "genus": "Hoya",
+              "pricePaid": 7,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": {
+                "x": 1
+              }
+            }
+          ],
+          "wishes": null,
+          "sellers": null
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "orders",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": "unchanged",
+              "expectedOn": "2026-12-28",
+              "notes": "Take indoors",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          },
+          {
+            "kind": "orderItems",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "price": 3,
+              "plantId": "abcdef00-1234-4567-89ab-000000000301",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": 1,
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A changed item price updates the linked plant first.",
+      "input": {
+        "action": "save",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "plantId": "abcdef00-1234-4567-89ab-000000000301",
+        "wishId": "abcdef00-1234-4567-89ab-000000000401",
+        "newId": "abcdef00-1234-4567-89ab-000000000951",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "didNotCome": true,
+        "form": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "sellerName": "  Moss   House ",
+          "orderedOn": "2026-12-18",
+          "expectedOn": "2026-12-28",
+          "shipping": 7.5,
+          "notes": "Take indoors"
+        },
+        "lines": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "name": "Pink",
+            "genus": "Hoya",
+            "price": 6.25
+          }
+        ],
+        "removed": null,
+        "stored": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "price": 3,
+              "plantId": "abcdef00-1234-4567-89ab-000000000301",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": 1
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "nickname": "Little leaf",
+              "genus": "Hoya",
+              "pricePaid": 7,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": {
+                "x": 1
+              }
+            }
+          ],
+          "wishes": null,
+          "sellers": null
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "orders",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": "unchanged",
+              "expectedOn": "2026-12-28",
+              "notes": "Take indoors",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          },
+          {
+            "kind": "plants",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "nickname": "Little leaf",
+              "genus": "Hoya",
+              "pricePaid": 6.25,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "x": 1
+              }
+            }
+          },
+          {
+            "kind": "orderItems",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "price": 6.25,
+              "plantId": "abcdef00-1234-4567-89ab-000000000301",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": 1,
+              "genus": "Hoya",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Clearing the item price does not clear the plant price.",
+      "input": {
+        "action": "save",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "plantId": "abcdef00-1234-4567-89ab-000000000301",
+        "wishId": "abcdef00-1234-4567-89ab-000000000401",
+        "newId": "abcdef00-1234-4567-89ab-000000000951",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "didNotCome": true,
+        "form": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "sellerName": "  Moss   House ",
+          "orderedOn": "2026-12-18",
+          "expectedOn": "2026-12-28",
+          "shipping": 7.5,
+          "notes": "Take indoors"
+        },
+        "lines": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "price": null
+          }
+        ],
+        "removed": null,
+        "stored": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "price": 3,
+              "plantId": "abcdef00-1234-4567-89ab-000000000301",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": 1
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "nickname": "Little leaf",
+              "genus": "Hoya",
+              "pricePaid": 7,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": {
+                "x": 1
+              }
+            }
+          ],
+          "wishes": null,
+          "sellers": null
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "orders",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": "unchanged",
+              "expectedOn": "2026-12-28",
+              "notes": "Take indoors",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          },
+          {
+            "kind": "orderItems",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "price": null,
+              "plantId": "abcdef00-1234-4567-89ab-000000000301",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": 1,
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A negative item price refuses even the first write.",
+      "input": {
+        "action": "save",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "plantId": "abcdef00-1234-4567-89ab-000000000301",
+        "wishId": "abcdef00-1234-4567-89ab-000000000401",
+        "newId": "abcdef00-1234-4567-89ab-000000000951",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "didNotCome": true,
+        "form": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "sellerName": "  Moss   House ",
+          "orderedOn": "2026-12-18",
+          "expectedOn": "2026-12-28",
+          "shipping": 7.5,
+          "notes": "Take indoors"
+        },
+        "lines": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "name": "Pink",
+            "genus": "Hoya",
+            "price": 6.25
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000202",
+            "name": "Other",
+            "price": -1
+          }
+        ],
+        "removed": null,
+        "stored": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": [
+                1,
+                2
+              ]
+            }
+          ],
+          "plants": null,
+          "wishes": null,
+          "sellers": null
+        }
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A nameless unlinked item is refused.",
+      "input": {
+        "action": "save",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "plantId": "abcdef00-1234-4567-89ab-000000000301",
+        "wishId": "abcdef00-1234-4567-89ab-000000000401",
+        "newId": "abcdef00-1234-4567-89ab-000000000951",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "didNotCome": true,
+        "form": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "sellerName": "  Moss   House ",
+          "orderedOn": "2026-12-18",
+          "expectedOn": "2026-12-28",
+          "shipping": 7.5,
+          "notes": "Take indoors"
+        },
+        "lines": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000202"
+          }
+        ],
+        "removed": null,
+        "stored": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": null,
+          "plants": null,
+          "wishes": null,
+          "sellers": null
+        }
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "An order without a seller is refused.",
+      "input": {
+        "action": "save",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "plantId": "abcdef00-1234-4567-89ab-000000000301",
+        "wishId": "abcdef00-1234-4567-89ab-000000000401",
+        "newId": "abcdef00-1234-4567-89ab-000000000951",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "didNotCome": true,
+        "form": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "orderedOn": "2026-12-18"
+        },
+        "lines": null,
+        "removed": null,
+        "stored": {
+          "orders": null,
+          "orderItems": null,
+          "plants": null,
+          "wishes": null,
+          "sellers": null
+        }
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A negative shipping cost is refused.",
+      "input": {
+        "action": "save",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "plantId": "abcdef00-1234-4567-89ab-000000000301",
+        "wishId": "abcdef00-1234-4567-89ab-000000000401",
+        "newId": "abcdef00-1234-4567-89ab-000000000951",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "didNotCome": true,
+        "form": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "sellerId": "abcdef00-1234-4567-89ab-000000000501",
+          "shipping": -1
+        },
+        "lines": null,
+        "removed": null,
+        "stored": {
+          "orders": null,
+          "orderItems": null,
+          "plants": null,
+          "wishes": null,
+          "sellers": null
+        }
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "An expected date before the order date is refused.",
+      "input": {
+        "action": "save",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "plantId": "abcdef00-1234-4567-89ab-000000000301",
+        "wishId": "abcdef00-1234-4567-89ab-000000000401",
+        "newId": "abcdef00-1234-4567-89ab-000000000951",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "didNotCome": true,
+        "form": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "sellerId": "abcdef00-1234-4567-89ab-000000000501",
+          "orderedOn": "2026-12-18",
+          "expectedOn": "2026-12-17"
+        },
+        "lines": null,
+        "removed": null,
+        "stored": {
+          "orders": null,
+          "orderItems": null,
+          "plants": null,
+          "wishes": null,
+          "sellers": null
+        }
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Add a wish without changing its unknown data.",
+      "input": {
+        "action": "addWish",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "plantId": "abcdef00-1234-4567-89ab-000000000301",
+        "wishId": "abcdef00-1234-4567-89ab-000000000401",
+        "newId": "abcdef00-1234-4567-89ab-000000000951",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "didNotCome": true,
+        "form": null,
+        "lines": null,
+        "removed": null,
+        "stored": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000204",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Concurrent item",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00"
+            }
+          ],
+          "plants": null,
+          "wishes": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000401",
+              "name": "Pink",
+              "genus": "Hoya",
+              "future": 1
+            }
+          ],
+          "sellers": null
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": "abcdef00-1234-4567-89ab-000000000951",
+        "writes": [
+          {
+            "kind": "orderItems",
+            "record": {
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "genus": "Hoya",
+              "species": null,
+              "cultivar": null,
+              "price": null,
+              "wishId": "abcdef00-1234-4567-89ab-000000000401",
+              "plantId": null,
+              "propagationId": null,
+              "arrivedOn": null,
+              "didNotCome": false,
+              "id": "abcdef00-1234-4567-89ab-000000000951",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Adding a wish twice returns the original item.",
+      "input": {
+        "action": "addWish",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "plantId": "abcdef00-1234-4567-89ab-000000000301",
+        "wishId": "abcdef00-1234-4567-89ab-000000000401",
+        "newId": "abcdef00-1234-4567-89ab-000000000951",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "didNotCome": true,
+        "form": null,
+        "lines": null,
+        "removed": null,
+        "stored": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "wishId": "abcdef00-1234-4567-89ab-000000000401",
+              "name": "Pink",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": 2
+            }
+          ],
+          "plants": null,
+          "wishes": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000401",
+              "name": "Pink",
+              "genus": "Hoya",
+              "future": 1
+            }
+          ],
+          "sellers": null
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": "abcdef00-1234-4567-89ab-000000000201",
+        "writes": []
+      }
+    },
+    {
+      "name": "A missing wish writes nothing.",
+      "input": {
+        "action": "addWish",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "plantId": "abcdef00-1234-4567-89ab-000000000301",
+        "wishId": "abcdef00-1234-4567-89ab-000000000401",
+        "newId": "abcdef00-1234-4567-89ab-000000000951",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "didNotCome": true,
+        "form": null,
+        "lines": null,
+        "removed": null,
+        "stored": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": null,
+          "plants": null,
+          "wishes": null,
+          "sellers": null
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A missing order does not add a wish.",
+      "input": {
+        "action": "addWish",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "plantId": "abcdef00-1234-4567-89ab-000000000301",
+        "wishId": "abcdef00-1234-4567-89ab-000000000401",
+        "newId": "abcdef00-1234-4567-89ab-000000000951",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "didNotCome": true,
+        "form": null,
+        "lines": null,
+        "removed": null,
+        "stored": {
+          "orders": null,
+          "orderItems": null,
+          "plants": null,
+          "wishes": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000401",
+              "name": "Pink",
+              "genus": "Hoya",
+              "future": 1
+            }
+          ],
+          "sellers": null
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "The seller is found from the order name and copied to the plant.",
+      "input": {
+        "action": "addPlant",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "plantId": "abcdef00-1234-4567-89ab-000000000301",
+        "wishId": "abcdef00-1234-4567-89ab-000000000401",
+        "newId": "abcdef00-1234-4567-89ab-000000000951",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "didNotCome": true,
+        "form": null,
+        "lines": null,
+        "removed": null,
+        "stored": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": null,
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "nickname": "Little leaf",
+              "genus": "Hoya",
+              "pricePaid": 7,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": {
+                "x": 1
+              }
+            }
+          ],
+          "wishes": null,
+          "sellers": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000501",
+              "name": "Moss House",
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": true
+            }
+          ]
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": "abcdef00-1234-4567-89ab-000000000951",
+        "writes": [
+          {
+            "kind": "plants",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "nickname": "Little leaf",
+              "genus": "Hoya",
+              "pricePaid": 7,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "x": 1
+              },
+              "source": "Moss House",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000501"
+            }
+          },
+          {
+            "kind": "orderItems",
+            "record": {
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Little leaf",
+              "genus": "Hoya",
+              "species": null,
+              "cultivar": null,
+              "price": null,
+              "wishId": null,
+              "plantId": "abcdef00-1234-4567-89ab-000000000301",
+              "propagationId": null,
+              "arrivedOn": null,
+              "didNotCome": false,
+              "id": "abcdef00-1234-4567-89ab-000000000951",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A plant keeps its own source.",
+      "input": {
+        "action": "addPlant",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "plantId": "abcdef00-1234-4567-89ab-000000000301",
+        "wishId": "abcdef00-1234-4567-89ab-000000000401",
+        "newId": "abcdef00-1234-4567-89ab-000000000951",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "didNotCome": true,
+        "form": null,
+        "lines": null,
+        "removed": null,
+        "stored": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": null,
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "nickname": "Leaf",
+              "source": "Elsewhere",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": 1
+            }
+          ],
+          "wishes": null,
+          "sellers": null
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": "abcdef00-1234-4567-89ab-000000000951",
+        "writes": [
+          {
+            "kind": "orderItems",
+            "record": {
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Leaf",
+              "genus": null,
+              "species": null,
+              "cultivar": null,
+              "price": null,
+              "wishId": null,
+              "plantId": "abcdef00-1234-4567-89ab-000000000301",
+              "propagationId": null,
+              "arrivedOn": null,
+              "didNotCome": false,
+              "id": "abcdef00-1234-4567-89ab-000000000951",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A plant already in the order returns its earliest item.",
+      "input": {
+        "action": "addPlant",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "plantId": "abcdef00-1234-4567-89ab-000000000301",
+        "wishId": "abcdef00-1234-4567-89ab-000000000401",
+        "newId": "abcdef00-1234-4567-89ab-000000000951",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "didNotCome": true,
+        "form": null,
+        "lines": null,
+        "removed": null,
+        "stored": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000211",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "plantId": "abcdef00-1234-4567-89ab-000000000301",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "price": 3,
+              "plantId": "abcdef00-1234-4567-89ab-000000000301",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": 1
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "nickname": "Little leaf",
+              "genus": "Hoya",
+              "pricePaid": 7,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": {
+                "x": 1
+              }
+            }
+          ],
+          "wishes": null,
+          "sellers": null
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": "abcdef00-1234-4567-89ab-000000000201",
+        "writes": []
+      }
+    },
+    {
+      "name": "A missing plant writes nothing.",
+      "input": {
+        "action": "addPlant",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "plantId": "abcdef00-1234-4567-89ab-000000000301",
+        "wishId": "abcdef00-1234-4567-89ab-000000000401",
+        "newId": "abcdef00-1234-4567-89ab-000000000951",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "didNotCome": true,
+        "form": null,
+        "lines": null,
+        "removed": null,
+        "stored": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": null,
+          "plants": null,
+          "wishes": null,
+          "sellers": null
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Mark a live item as missing without losing future fields.",
+      "input": {
+        "action": "setDidNotCome",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "plantId": "abcdef00-1234-4567-89ab-000000000301",
+        "wishId": "abcdef00-1234-4567-89ab-000000000401",
+        "newId": "abcdef00-1234-4567-89ab-000000000951",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "didNotCome": true,
+        "form": null,
+        "lines": null,
+        "removed": null,
+        "stored": {
+          "orders": null,
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": [
+                1,
+                2
+              ]
+            }
+          ],
+          "plants": null,
+          "wishes": null,
+          "sellers": null
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "orderItems",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": [
+                1,
+                2
+              ],
+              "didNotCome": true,
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A plant that arrived cannot be marked missing.",
+      "input": {
+        "action": "setDidNotCome",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "plantId": "abcdef00-1234-4567-89ab-000000000301",
+        "wishId": "abcdef00-1234-4567-89ab-000000000401",
+        "newId": "abcdef00-1234-4567-89ab-000000000951",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "didNotCome": true,
+        "form": null,
+        "lines": null,
+        "removed": null,
+        "stored": {
+          "orders": null,
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "price": 3,
+              "plantId": "abcdef00-1234-4567-89ab-000000000301",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": 1
+            }
+          ],
+          "plants": null,
+          "wishes": null,
+          "sellers": null
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Clearing the mark also works on an item that now links a cutting.",
+      "input": {
+        "action": "setDidNotCome",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "plantId": "abcdef00-1234-4567-89ab-000000000301",
+        "wishId": "abcdef00-1234-4567-89ab-000000000401",
+        "newId": "abcdef00-1234-4567-89ab-000000000951",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "didNotCome": false,
+        "form": null,
+        "lines": null,
+        "removed": null,
+        "stored": {
+          "orders": null,
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "propagationId": "abcdef00-1234-4567-89ab-000000000771",
+              "didNotCome": true,
+              "future": 2
+            }
+          ],
+          "plants": null,
+          "wishes": null,
+          "sellers": null
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "orderItems",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "propagationId": "abcdef00-1234-4567-89ab-000000000771",
+              "didNotCome": false,
+              "future": 2,
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "An unchanged mark writes nothing.",
+      "input": {
+        "action": "setDidNotCome",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "plantId": "abcdef00-1234-4567-89ab-000000000301",
+        "wishId": "abcdef00-1234-4567-89ab-000000000401",
+        "newId": "abcdef00-1234-4567-89ab-000000000951",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "didNotCome": false,
+        "form": null,
+        "lines": null,
+        "removed": null,
+        "stored": {
+          "orders": null,
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": [
+                1,
+                2
+              ]
+            }
+          ],
+          "plants": null,
+          "wishes": null,
+          "sellers": null
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "An absent item cannot be marked.",
+      "input": {
+        "action": "setDidNotCome",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "plantId": "abcdef00-1234-4567-89ab-000000000301",
+        "wishId": "abcdef00-1234-4567-89ab-000000000401",
+        "newId": "abcdef00-1234-4567-89ab-000000000951",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "didNotCome": true,
+        "form": null,
+        "lines": null,
+        "removed": null,
+        "stored": {
+          "orders": null,
+          "orderItems": null,
+          "plants": null,
+          "wishes": null,
+          "sellers": null
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Deletion leaves plants wishes and other orders untouched.",
+      "input": {
+        "action": "delete",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "plantId": "abcdef00-1234-4567-89ab-000000000301",
+        "wishId": "abcdef00-1234-4567-89ab-000000000401",
+        "newId": "abcdef00-1234-4567-89ab-000000000951",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "didNotCome": true,
+        "form": null,
+        "lines": null,
+        "removed": null,
+        "stored": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "price": 3,
+              "plantId": "abcdef00-1234-4567-89ab-000000000301",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": 1
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000203",
+              "orderId": "abcdef00-1234-4567-89ab-000000000104",
+              "name": "Other order",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000210",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "wishId": "abcdef00-1234-4567-89ab-000000000401",
+              "future": 2
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000204",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Concurrent item",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000205",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "deletedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00"
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "nickname": "Little leaf",
+              "genus": "Hoya",
+              "pricePaid": 7,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": {
+                "x": 1
+              }
+            }
+          ],
+          "wishes": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000401",
+              "name": "Pink",
+              "genus": "Hoya",
+              "future": 1
+            }
+          ],
+          "sellers": null
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "orderItems",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "price": 3,
+              "plantId": "abcdef00-1234-4567-89ab-000000000301",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": 1,
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          },
+          {
+            "kind": "orderItems",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000210",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "wishId": "abcdef00-1234-4567-89ab-000000000401",
+              "future": 2,
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          },
+          {
+            "kind": "orderItems",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000204",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Concurrent item",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          },
+          {
+            "kind": "orders",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": "unchanged",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Deletion still clears orphan items if the order is absent.",
+      "input": {
+        "action": "delete",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "plantId": "abcdef00-1234-4567-89ab-000000000301",
+        "wishId": "abcdef00-1234-4567-89ab-000000000401",
+        "newId": "abcdef00-1234-4567-89ab-000000000951",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "didNotCome": true,
+        "form": null,
+        "lines": null,
+        "removed": null,
+        "stored": {
+          "orders": null,
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": [
+                1,
+                2
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000203",
+              "orderId": "abcdef00-1234-4567-89ab-000000000104",
+              "name": "Other order",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00"
+            }
+          ],
+          "plants": null,
+          "wishes": null,
+          "sellers": null
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "orderItems",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": [
+                1,
+                2
+              ],
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A Helper cannot run save.",
+      "input": {
+        "action": "save",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "plantId": "abcdef00-1234-4567-89ab-000000000301",
+        "wishId": "abcdef00-1234-4567-89ab-000000000401",
+        "newId": "abcdef00-1234-4567-89ab-000000000951",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Helper",
+        "didNotCome": true,
+        "form": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "sellerName": "  Moss   House ",
+          "orderedOn": "2026-12-18",
+          "expectedOn": "2026-12-28",
+          "shipping": 7.5,
+          "notes": "Take indoors"
+        },
+        "lines": null,
+        "removed": null,
+        "stored": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": [
+                1,
+                2
+              ]
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "nickname": "Little leaf",
+              "genus": "Hoya",
+              "pricePaid": 7,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": {
+                "x": 1
+              }
+            }
+          ],
+          "wishes": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000401",
+              "name": "Pink",
+              "genus": "Hoya",
+              "future": 1
+            }
+          ],
+          "sellers": null
+        }
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A Viewer cannot run save.",
+      "input": {
+        "action": "save",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "plantId": "abcdef00-1234-4567-89ab-000000000301",
+        "wishId": "abcdef00-1234-4567-89ab-000000000401",
+        "newId": "abcdef00-1234-4567-89ab-000000000951",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Viewer",
+        "didNotCome": true,
+        "form": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "sellerName": "  Moss   House ",
+          "orderedOn": "2026-12-18",
+          "expectedOn": "2026-12-28",
+          "shipping": 7.5,
+          "notes": "Take indoors"
+        },
+        "lines": null,
+        "removed": null,
+        "stored": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": [
+                1,
+                2
+              ]
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "nickname": "Little leaf",
+              "genus": "Hoya",
+              "pricePaid": 7,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": {
+                "x": 1
+              }
+            }
+          ],
+          "wishes": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000401",
+              "name": "Pink",
+              "genus": "Hoya",
+              "future": 1
+            }
+          ],
+          "sellers": null
+        }
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A Helper cannot run addWish.",
+      "input": {
+        "action": "addWish",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "plantId": "abcdef00-1234-4567-89ab-000000000301",
+        "wishId": "abcdef00-1234-4567-89ab-000000000401",
+        "newId": "abcdef00-1234-4567-89ab-000000000951",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Helper",
+        "didNotCome": true,
+        "form": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "sellerName": "  Moss   House ",
+          "orderedOn": "2026-12-18",
+          "expectedOn": "2026-12-28",
+          "shipping": 7.5,
+          "notes": "Take indoors"
+        },
+        "lines": null,
+        "removed": null,
+        "stored": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": [
+                1,
+                2
+              ]
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "nickname": "Little leaf",
+              "genus": "Hoya",
+              "pricePaid": 7,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": {
+                "x": 1
+              }
+            }
+          ],
+          "wishes": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000401",
+              "name": "Pink",
+              "genus": "Hoya",
+              "future": 1
+            }
+          ],
+          "sellers": null
+        }
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A Viewer cannot run addWish.",
+      "input": {
+        "action": "addWish",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "plantId": "abcdef00-1234-4567-89ab-000000000301",
+        "wishId": "abcdef00-1234-4567-89ab-000000000401",
+        "newId": "abcdef00-1234-4567-89ab-000000000951",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Viewer",
+        "didNotCome": true,
+        "form": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "sellerName": "  Moss   House ",
+          "orderedOn": "2026-12-18",
+          "expectedOn": "2026-12-28",
+          "shipping": 7.5,
+          "notes": "Take indoors"
+        },
+        "lines": null,
+        "removed": null,
+        "stored": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": [
+                1,
+                2
+              ]
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "nickname": "Little leaf",
+              "genus": "Hoya",
+              "pricePaid": 7,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": {
+                "x": 1
+              }
+            }
+          ],
+          "wishes": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000401",
+              "name": "Pink",
+              "genus": "Hoya",
+              "future": 1
+            }
+          ],
+          "sellers": null
+        }
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A Helper cannot run addPlant.",
+      "input": {
+        "action": "addPlant",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "plantId": "abcdef00-1234-4567-89ab-000000000301",
+        "wishId": "abcdef00-1234-4567-89ab-000000000401",
+        "newId": "abcdef00-1234-4567-89ab-000000000951",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Helper",
+        "didNotCome": true,
+        "form": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "sellerName": "  Moss   House ",
+          "orderedOn": "2026-12-18",
+          "expectedOn": "2026-12-28",
+          "shipping": 7.5,
+          "notes": "Take indoors"
+        },
+        "lines": null,
+        "removed": null,
+        "stored": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": [
+                1,
+                2
+              ]
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "nickname": "Little leaf",
+              "genus": "Hoya",
+              "pricePaid": 7,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": {
+                "x": 1
+              }
+            }
+          ],
+          "wishes": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000401",
+              "name": "Pink",
+              "genus": "Hoya",
+              "future": 1
+            }
+          ],
+          "sellers": null
+        }
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A Viewer cannot run addPlant.",
+      "input": {
+        "action": "addPlant",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "plantId": "abcdef00-1234-4567-89ab-000000000301",
+        "wishId": "abcdef00-1234-4567-89ab-000000000401",
+        "newId": "abcdef00-1234-4567-89ab-000000000951",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Viewer",
+        "didNotCome": true,
+        "form": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "sellerName": "  Moss   House ",
+          "orderedOn": "2026-12-18",
+          "expectedOn": "2026-12-28",
+          "shipping": 7.5,
+          "notes": "Take indoors"
+        },
+        "lines": null,
+        "removed": null,
+        "stored": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": [
+                1,
+                2
+              ]
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "nickname": "Little leaf",
+              "genus": "Hoya",
+              "pricePaid": 7,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": {
+                "x": 1
+              }
+            }
+          ],
+          "wishes": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000401",
+              "name": "Pink",
+              "genus": "Hoya",
+              "future": 1
+            }
+          ],
+          "sellers": null
+        }
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A Helper cannot run setDidNotCome.",
+      "input": {
+        "action": "setDidNotCome",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "plantId": "abcdef00-1234-4567-89ab-000000000301",
+        "wishId": "abcdef00-1234-4567-89ab-000000000401",
+        "newId": "abcdef00-1234-4567-89ab-000000000951",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Helper",
+        "didNotCome": true,
+        "form": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "sellerName": "  Moss   House ",
+          "orderedOn": "2026-12-18",
+          "expectedOn": "2026-12-28",
+          "shipping": 7.5,
+          "notes": "Take indoors"
+        },
+        "lines": null,
+        "removed": null,
+        "stored": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": [
+                1,
+                2
+              ]
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "nickname": "Little leaf",
+              "genus": "Hoya",
+              "pricePaid": 7,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": {
+                "x": 1
+              }
+            }
+          ],
+          "wishes": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000401",
+              "name": "Pink",
+              "genus": "Hoya",
+              "future": 1
+            }
+          ],
+          "sellers": null
+        }
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A Viewer cannot run setDidNotCome.",
+      "input": {
+        "action": "setDidNotCome",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "plantId": "abcdef00-1234-4567-89ab-000000000301",
+        "wishId": "abcdef00-1234-4567-89ab-000000000401",
+        "newId": "abcdef00-1234-4567-89ab-000000000951",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Viewer",
+        "didNotCome": true,
+        "form": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "sellerName": "  Moss   House ",
+          "orderedOn": "2026-12-18",
+          "expectedOn": "2026-12-28",
+          "shipping": 7.5,
+          "notes": "Take indoors"
+        },
+        "lines": null,
+        "removed": null,
+        "stored": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": [
+                1,
+                2
+              ]
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "nickname": "Little leaf",
+              "genus": "Hoya",
+              "pricePaid": 7,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": {
+                "x": 1
+              }
+            }
+          ],
+          "wishes": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000401",
+              "name": "Pink",
+              "genus": "Hoya",
+              "future": 1
+            }
+          ],
+          "sellers": null
+        }
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A Helper cannot run delete.",
+      "input": {
+        "action": "delete",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "plantId": "abcdef00-1234-4567-89ab-000000000301",
+        "wishId": "abcdef00-1234-4567-89ab-000000000401",
+        "newId": "abcdef00-1234-4567-89ab-000000000951",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Helper",
+        "didNotCome": true,
+        "form": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "sellerName": "  Moss   House ",
+          "orderedOn": "2026-12-18",
+          "expectedOn": "2026-12-28",
+          "shipping": 7.5,
+          "notes": "Take indoors"
+        },
+        "lines": null,
+        "removed": null,
+        "stored": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": [
+                1,
+                2
+              ]
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "nickname": "Little leaf",
+              "genus": "Hoya",
+              "pricePaid": 7,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": {
+                "x": 1
+              }
+            }
+          ],
+          "wishes": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000401",
+              "name": "Pink",
+              "genus": "Hoya",
+              "future": 1
+            }
+          ],
+          "sellers": null
+        }
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A Viewer cannot run delete.",
+      "input": {
+        "action": "delete",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "plantId": "abcdef00-1234-4567-89ab-000000000301",
+        "wishId": "abcdef00-1234-4567-89ab-000000000401",
+        "newId": "abcdef00-1234-4567-89ab-000000000951",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Viewer",
+        "didNotCome": true,
+        "form": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "sellerName": "  Moss   House ",
+          "orderedOn": "2026-12-18",
+          "expectedOn": "2026-12-28",
+          "shipping": 7.5,
+          "notes": "Take indoors"
+        },
+        "lines": null,
+        "removed": null,
+        "stored": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": [
+                1,
+                2
+              ]
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "nickname": "Little leaf",
+              "genus": "Hoya",
+              "pricePaid": 7,
+              "createdAt": "2026-12-15T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": {
+                "x": 1
+              }
+            }
+          ],
+          "wishes": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000401",
+              "name": "Pink",
+              "genus": "Hoya",
+              "future": 1
+            }
+          ],
+          "sellers": null
+        }
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    }
+  ]
+}

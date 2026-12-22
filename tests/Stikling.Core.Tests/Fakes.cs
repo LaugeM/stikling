@@ -317,6 +317,9 @@ internal sealed class FakePhotoRepository : IPhotoRepository
                 .GroupBy(p => p.SubjectId)
                 .ToDictionary(g => g.Key, g => g.MaxBy(p => p.TakenAt)!));
 
+    public Task<IReadOnlySet<Guid>> GetDeletedIdsAsync() =>
+        Task.FromResult<IReadOnlySet<Guid>>(Photos.Values.Where(p => p.IsDeleted).Select(p => p.Id).ToHashSet());
+
     public Task AddAsync(Photo photo)
     {
         Photos[photo.Id] = photo;

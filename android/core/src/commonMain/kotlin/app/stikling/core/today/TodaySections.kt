@@ -10,17 +10,34 @@ data class NextRoundCount(val day: LocalDate, val count: Int)
 data class DuePestGroup(val heading: String, val cases: List<PestCaseView>)
 data class RestDue(val plant: Plant, val windowStart: LocalDate)
 
-/** All sections before display filtering. The same snapshot can be used for several days. */
+/**
+ * All sections before display filtering, which [shown] does on an easy day. The same snapshot can be used for
+ * several days.
+ */
 class TodaySections private constructor(
-    data: TodayData, val day: LocalDate, zone: TimeZone, now: Instant, val language: String,
-    seasonFactors: MutableMap<Int, Double?>,
+    private val data: TodayData, val day: LocalDate, private val zone: TimeZone, private val now: Instant,
+    val language: String, private val seasonFactors: MutableMap<Int, Double?>,
+    /** Built as [easyDayOnly], with what can wait left out. */
+    private val cut: Boolean,
 ) {
     companion object {
         fun forDay(
             data: TodayData, day: LocalDate, zone: TimeZone, now: Instant = day.atStartOfDayIn(zone),
             language: String = "en", seasonFactors: MutableMap<Int, Double?> = mutableMapOf(),
-        ) = TodaySections(data, day, zone, now, language, seasonFactors)
+        ) = TodaySections(data, day, zone, now, language, seasonFactors, cut = false)
     }
+
+    /** The sections as Today shows them: cut down to [easyDayOnly] on an easy day. */
+    fun shown() = if (isEasyDay) easyDayOnly() else this
+
+    /**
+     * What Today shows on an easy day: only what is worse for waiting, which is pest treatments due,
+     * plants flagged Needs attention and water to change on a cutting. The away and quiet block and the
+     * list on the day back stay as they are. Everything else is left out and not counted.
+     */
+    fun easyDayOnly() = TodaySections(data, day, zone, now, language, seasonFactors, cut = true)
+
+    private inline fun <T> unlessCut(left: T, value: () -> T): T = if (cut) left else value()
 
     private val settings = data.settings
     private val rounds = settings.roundDays
@@ -30,61 +47,83 @@ class TodaySections private constructor(
 
     val awayNow = AwayTime.current(data.stretches, day)
     val away = awayNow != null
-    val isEasyDay = settings.easyDay == day
+    val isEasyDay = cut || settings.easyDay == day
     val backDay = AwayTime.backDay(data.stretches, day)
     val backRows = backDay?.let { BackList.of(data, it, day, zone, language) }.orEmpty()
     val holding = backDay != null && backRows.isNotEmpty() && shown(PutOffs.backList(backDay))
-    val roundSuggestion = if (settings.dailyRound) DailyRound.suggest(data, day, zone, language) else null
+    val roundSuggestion = unlessCut(null) {
+        if (settings.dailyRound) DailyRound.suggest(data, day, zone, language) else null
+    }
 
     private val pests = PestService.describe(data, day, language)
     private val due = pests.filter { it.isDue }.sortedBy { it.daysUntilDue }
     val dueTreatments = due.filterNot { it.isCheck }
-    val dueChecks = due.filter { it.isCheck && !(it.readyToResolve && shown(PutOffs.resolve(it.case.id))) }
+    val dueChecks = unlessCut(emptyList()) {
+        due.filter { it.isCheck && !(it.readyToResolve && shown(PutOffs.resolve(it.case.id))) }
+    }
     val duePests get() = listOf(
         DuePestGroup(TodayStrings.format(language, "TreatmentDue"), dueTreatments),
         DuePestGroup(TodayStrings.format(language, "CheckForPests"), dueChecks),
     ).filter { it.cases.isNotEmpty() }
-    val readyNow = pests.filter { it.readyToResolve && shown(PutOffs.resolve(it.case.id)) }
-        .sortedByDescending { it.cleanDays }
-    val planDoneNow = pests.filter { it.planDone && shown(PutOffs.planDone(it.case.id)) }.sortedBy { it.planDoneOn }
+    val readyNow = unlessCut(emptyList()) {
+        pests.filter { it.readyToResolve && shown(PutOffs.resolve(it.case.id)) }.sortedByDescending { it.cleanDays }
+    }
+    val planDoneNow = unlessCut(emptyList()) {
+        pests.filter { it.planDone && shown(PutOffs.planDone(it.case.id)) }.sortedBy { it.planDoneOn }
+    }
 
     val flaggedNow = TodayBoard.needsAttention(data, day, language).filter { shown(PutOffs.flag(it.subject.id, it.attention)) }
-    val lookAgainNow = lookAgainDue(data, day).filter { shown(PutOffs.problem(it.problem.id, it.since)) }
-    val quarantineNow = TodayBoard.quarantineUp(data, day, language)
-        .filter { shown(PutOffs.quarantine(it.id, it.quarantinedSince!!)) }
-    val transitionNow = TodayBoard.transitionQuiet(data, day, language)
-        .filter { shown(PutOffs.transition(it.id, it.transitionLastNews!!)) }
-    val restNow = data.activePlants.mapNotNull { plant ->
-        if (plant.isDormant || plant.growingSeason == null) return@mapNotNull null
-        val subject = plant.care()
-        val periods = DormantPeriods.of(subject, data.index.plantChangesBySubject[plant.id].orEmpty(), zone)
-        val start = RestSeason.windowStart(subject, periods, hemisphere, day) ?: return@mapNotNull null
-        if (periods.starts.any { it >= start } || !shown(PutOffs.rest(plant.id, start))) null else RestDue(plant, start)
-    }.sortedBy { it.plant.sortName(language) }
-    val winterLightSeason = WinterLight.seasonOf(day, hemisphere, settings.latitude)
-    val winterLightNow = WinterLight.plants(data, day, winterLightSeason, language)
+    val lookAgainNow = unlessCut(emptyList()) {
+        lookAgainDue(data, day).filter { shown(PutOffs.problem(it.problem.id, it.since)) }
+    }
+    val quarantineNow = unlessCut(emptyList()) {
+        TodayBoard.quarantineUp(data, day, language)
+            .filter { shown(PutOffs.quarantine(it.id, it.quarantinedSince!!)) }
+    }
+    val transitionNow = unlessCut(emptyList()) {
+        TodayBoard.transitionQuiet(data, day, language)
+            .filter { shown(PutOffs.transition(it.id, it.transitionLastNews!!)) }
+    }
+    val restNow = unlessCut(emptyList()) {
+        data.activePlants.mapNotNull { plant ->
+            if (plant.isDormant || plant.growingSeason == null) return@mapNotNull null
+            val subject = plant.care()
+            val periods = DormantPeriods.of(subject, data.index.plantChangesBySubject[plant.id].orEmpty(), zone)
+            val start = RestSeason.windowStart(subject, periods, hemisphere, day) ?: return@mapNotNull null
+            if (periods.starts.any { it >= start } || !shown(PutOffs.rest(plant.id, start))) null
+            else RestDue(plant, start)
+        }.sortedBy { it.plant.sortName(language) }
+    }
+    val winterLightSeason = unlessCut(null) { WinterLight.seasonOf(day, hemisphere, settings.latitude) }
+    val winterLightNow = unlessCut(emptyList()) { WinterLight.plants(data, day, winterLightSeason, language) }
     val firstFrost = FrostDates.firstAround(settings.firstFrost, day)
     val lastFrost = FrostDates.lastAround(settings.lastFrost, day)
-    val bringInNow = FrostDates.bringIn(data, day, firstFrost, language)
-    val putOutNow = FrostDates.putOut(data, day, lastFrost, zone, language)
-    val daylight = settings.latitude?.let { Daylight.today(day, it) }
-    val outerPot = OuterPotReminders.find(data, shifted(now, day, zone), zone, language)
+    val bringInNow = unlessCut(emptyList()) { FrostDates.bringIn(data, day, firstFrost, language) }
+    val putOutNow = unlessCut(emptyList()) { FrostDates.putOut(data, day, lastFrost, zone, language) }
+    val daylight = unlessCut(null) { settings.latitude?.let { Daylight.today(day, it) } }
+    val outerPot = unlessCut(OuterPotReminders()) {
+        OuterPotReminders.find(data, shifted(now, day, zone), zone, language)
+    }
 
     val wateringOn = settings.wateringReminder
-    val wateringDue = if (wateringOn) WateringRound(data, day, zone, seasonFactors).due(language) else emptyList()
+    val wateringDue = unlessCut(emptyList()) {
+        if (wateringOn) WateringRound(data, day, zone, seasonFactors).due(language) else emptyList()
+    }
     val waterNow = wateringDue.filter { it.dueNow }
     val waterComing = wateringDue.filter { !it.dueNow && !it.gathered }
-    val careItems = CareIntervals.plan(data, zone, language)
+    val careItems = unlessCut(emptyList()) { CareIntervals.plan(data, zone, language) }
     private val visibleCare = careItems.filter { shown(it.key) }
     val careNow = CareIntervals.group(visibleCare.filter { it.showOn <= day }, language)
     val careComing = CareIntervals.group(visibleCare.filter { it.showOn > day && it.due <= day.plusDays(2) }, language)
-    val ordersArriving = if (away) emptyList() else data.orders.filter {
-        it.isOnTheWay && it.order.expectedOn != null && it.order.expectedOn <= day
-    }.sortedWith(compareBy({ it.order.expectedOn }, { it.order.createdAt })).map {
-        OrderArriving(it.order.id, it.sellerName, it.order.expectedOn!!, it.order.expectedOn == day)
+    val ordersArriving = unlessCut(emptyList()) {
+        if (away) emptyList() else data.orders.filter {
+            it.isOnTheWay && it.order.expectedOn != null && it.order.expectedOn <= day
+        }.sortedWith(compareBy({ it.order.expectedOn }, { it.order.createdAt })).map {
+            OrderArriving(it.order.id, it.sellerName, it.order.expectedOn!!, it.order.expectedOn == day)
+        }
     }
 
-    private val candidates = TodayBoard.candidates(data, day, zone)
+    private val candidates = unlessCut(emptyList()) { TodayBoard.candidates(data, day, zone) }
     val checks = candidates.filter { it.showOn <= day }.sortedWith(
         compareByDescending<PropagationCheck> { it.daysSince }.thenBy { it.propagation.sortName(language) },
     )
@@ -92,14 +131,17 @@ class TodaySections private constructor(
         shown(PutOffs.check(check.propagation.id)) && flaggedNow.none { it.subject.id == check.propagation.id }
     }
     val waterChanges = WaterChangeReminders.due(data, day, language)
-    val photosDue = if (settings.photoReminder) PhotoRound.due(data, day, zone, language) else emptyList()
+    val photosDue = unlessCut(emptyList()) {
+        if (settings.photoReminder) PhotoRound.due(data, day, zone, language) else emptyList()
+    }
     val photoRoundShows = photosDue.isNotEmpty() && shown(PutOffs.PHOTO_ROUND)
-    val stocktakeTotal = data.activePlants.size
-    val stocktakeRemaining = StocktakeRules.remainingForSeason(data, day)
+    val stocktakeTotal = unlessCut(0) { data.activePlants.size }
+    val stocktakeRemaining = unlessCut(0) { StocktakeRules.remainingForSeason(data, day) }
     val stocktakeShows = settings.stocktakeReminder && day.month.ordinal in listOf(2, 8) &&
         stocktakeRemaining > 0 && shown(PutOffs.stocktake(day))
-    val goodMonthsNow = if (settings.goodMonthsLine && day.day == 1) GoodMonths.inMonth(day.month.ordinal + 1, data)
-        else emptyList()
+    val goodMonthsNow = unlessCut(emptyList()) {
+        if (settings.goodMonthsLine && day.day == 1) GoodMonths.inMonth(day.month.ordinal + 1, data) else emptyList()
+    }
 
     val nextRound: NextRoundCount?
     val careNextRound: NextRoundCount?

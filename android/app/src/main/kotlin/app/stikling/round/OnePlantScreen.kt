@@ -26,14 +26,14 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
@@ -41,8 +41,11 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.stikling.Announced
 import app.stikling.BricolageNarrow
 import app.stikling.R
+import app.stikling.movedOn
+import app.stikling.takesFocus
 
 /**
  * Just one plant: a day with little energy asks for one plant to look at, no list. It only lays out what
@@ -51,12 +54,24 @@ import app.stikling.R
 @Composable
 fun OnePlantScreen(state: OnePlantUi, actions: OnePlantActions, onClose: () -> Unit, modifier: Modifier = Modifier) {
     BackHandler(onBack = onClose)
+    val moved = movedOn(
+        when (state) {
+            is OnePlantUi.Showing -> state.key
+            is OnePlantUi.Empty -> state.message
+            else -> null
+        },
+    )
+    val back = stringResource(R.string.round_back_today_button)
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier.widthIn(max = PageWidth).fillMaxWidth().verticalScroll(rememberScrollState())
                 .padding(start = 8.dp, end = 16.dp, top = 4.dp, bottom = 32.dp),
         ) {
-            TextButton(onClick = onClose, contentPadding = ButtonDefaults.TextButtonContentPadding) {
+            TextButton(
+                onClick = onClose,
+                modifier = Modifier.semantics { contentDescription = back },
+                contentPadding = ButtonDefaults.TextButtonContentPadding,
+            ) {
                 Icon(painterResource(R.drawable.ic_chevron_left), contentDescription = null, Modifier.size(18.dp))
                 Spacer(Modifier.width(4.dp))
                 Text(stringResource(R.string.round_back_today))
@@ -77,13 +92,13 @@ fun OnePlantScreen(state: OnePlantUi, actions: OnePlantActions, onClose: () -> U
                         Title(stringResource(R.string.round_one))
                         Text(
                             state.message,
-                            Modifier.padding(top = 12.dp, bottom = 20.dp),
+                            Modifier.padding(top = 12.dp, bottom = 20.dp).takesFocus(moved),
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Button(onClick = onClose, shape = Control) { Text(stringResource(R.string.round_back_today_button)) }
                     }
-                    is OnePlantUi.Showing -> Showing(state, actions, onClose)
+                    is OnePlantUi.Showing -> Showing(state, actions, onClose, moved)
                 }
             }
         }
@@ -91,7 +106,7 @@ fun OnePlantScreen(state: OnePlantUi, actions: OnePlantActions, onClose: () -> U
 }
 
 @Composable
-private fun Showing(state: OnePlantUi.Showing, actions: OnePlantActions, onClose: () -> Unit) {
+private fun Showing(state: OnePlantUi.Showing, actions: OnePlantActions, onClose: () -> Unit, moved: Boolean) {
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(14.dp)
     Title(stringResource(R.string.round_one))
@@ -110,31 +125,39 @@ private fun Showing(state: OnePlantUi.Showing, actions: OnePlantActions, onClose
             Icon(painterResource(R.drawable.ic_sprout), contentDescription = null, Modifier.size(56.dp), tint = colors.tertiary)
         }
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                state.name,
-                Modifier.semantics { contentDescription = state.description },
-                style = if (state.italicName) {
-                    // Bricolage has no italic, so a botanical name is set in the system font.
-                    MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = null, fontStyle = FontStyle.Italic, fontWeight = FontWeight.SemiBold,
-                    )
-                } else {
-                    MaterialTheme.typography.titleLarge.copy(fontFamily = BricolageNarrow, fontSize = 26.sp, lineHeight = 30.sp)
-                },
-                color = colors.onSurface,
-            )
-            state.species?.let {
-                Text(it, style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic), color = colors.onSurfaceVariant)
-            }
-            state.place?.let {
-                Text(it, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp), color = colors.onSurfaceVariant)
-            }
-            state.flag?.let {
-                Text(
-                    "${stringResource(R.string.today_needs_attention)} $it".trim(),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
-                    color = colors.onSurface,
-                )
+            // One sentence for a screen reader, and where focus goes when One more brings up another plant
+            key(state.key) {
+              Column(
+                  Modifier.fillMaxWidth().takesFocus(moved)
+                      .clearAndSetSemantics { contentDescription = state.description },
+                  verticalArrangement = Arrangement.spacedBy(4.dp),
+              ) {
+                  Text(
+                      state.name,
+                      style = if (state.italicName) {
+                          // Bricolage has no italic, so a botanical name is set in the system font.
+                          MaterialTheme.typography.titleLarge.copy(
+                              fontFamily = null, fontStyle = FontStyle.Italic, fontWeight = FontWeight.SemiBold,
+                          )
+                      } else {
+                          MaterialTheme.typography.titleLarge.copy(fontFamily = BricolageNarrow, fontSize = 26.sp, lineHeight = 30.sp)
+                      },
+                      color = colors.onSurface,
+                  )
+                  state.species?.let {
+                      Text(it, style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic), color = colors.onSurfaceVariant)
+                  }
+                  state.place?.let {
+                      Text(it, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp), color = colors.onSurfaceVariant)
+                  }
+                  state.flag?.let {
+                      Text(
+                          "${stringResource(R.string.today_needs_attention)} $it".trim(),
+                          style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
+                          color = colors.onSurface,
+                      )
+                  }
+              }
             }
             Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (state.canLookOver) Button(
@@ -155,13 +178,8 @@ private fun Showing(state: OnePlantUi.Showing, actions: OnePlantActions, onClose
                         .semantics { toggleableState = ToggleableState(state.watered) },
                 ) { Answer(state.waterLabel, state.watered) }
             }
-            state.status?.let {
-                Text(
-                    it,
-                    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.error,
-                )
+            Announced {
+                state.status?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.error) }
             }
         }
     }

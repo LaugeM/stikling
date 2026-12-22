@@ -43,6 +43,8 @@ internal class FakeAuthServer : AuthServer {
     val refreshed = mutableListOf<String>()
     val revoked = mutableListOf<String>()
     var onExchange: suspend () -> TokenGrant = { error("No exchange expected.") }
+    /** Finding and connecting to Clerk, before the token is sent. */
+    var connecting: suspend () -> Unit = {}
     var onRefresh: suspend (String) -> TokenGrant = { error("No refresh expected.") }
     var onRevoke: suspend () -> Unit = {}
 
@@ -50,8 +52,10 @@ internal class FakeAuthServer : AuthServer {
 
     override suspend fun exchange(result: Intent?): TokenGrant = onExchange()
 
-    override suspend fun refresh(refreshToken: String): TokenGrant {
+    override suspend fun refresh(refreshToken: String, onSent: () -> Unit): TokenGrant {
         refreshed += refreshToken
+        connecting()
+        onSent()
         return onRefresh(refreshToken)
     }
 

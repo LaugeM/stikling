@@ -3,7 +3,9 @@ package app.stikling.storage.contract
 import app.stikling.core.media.MediaStore
 import app.stikling.core.media.MediaUpload
 import app.stikling.core.storage.RecordOwner
+import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordSpace
+import app.stikling.core.storage.WaitingItem
 import app.stikling.core.sync.PhotoSize
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -44,7 +46,7 @@ abstract class MediaStoreContract {
     }
 
     private val full = byteArrayOf(1, 2, 3, 0, -1)
-    private val thumbnail = byteArrayOf(4, 5)
+    private val thumbnail = byteArrayOf(-1, -40, -1, 4, 5)
     private val other = byteArrayOf(6, 7, 8)
 
     private suspend fun MediaStore.photoIds(space: RecordSpace = collection) =
@@ -127,16 +129,27 @@ abstract class MediaStoreContract {
     }
 
     @Test
-    fun queueingAPhotoNeedsItsFullImage() = runTest {
+    fun queueingAPhotoNeedsOneOfItsImages() = runTest {
         val store = store()
         store.queuePhotoUpload(collection, firstId)
-        store.putFetchedPhoto(collection, secondId, PhotoSize.Thumbnail, thumbnail)
-        store.queuePhotoUpload(collection, secondId)
         assertTrue(store.photoIds().isEmpty())
+        store.putFetchedPhoto(collection, firstId, PhotoSize.Thumbnail, thumbnail)
         store.putFetchedPhoto(collection, secondId, PhotoSize.Full, full)
         val queued = tick()
+        store.queuePhotoUpload(collection, firstId)
         store.queuePhotoUpload(collection, secondId)
-        assertEquals(listOf(secondId to queued), store.photoUploads(collection, null, 10).times())
+        assertEquals(listOf(firstId to queued, secondId to queued), store.photoUploads(collection, null, 10).times())
+    }
+
+    @Test
+    fun aPhotoWrittenDuringARestoreCanBeQueuedInIt() = runTest {
+        val store = store()
+        store.duringRestore(collection) {
+            store.putFetchedPhoto(collection, firstId, PhotoSize.Thumbnail, thumbnail)
+            store.queuePhotoUpload(collection, firstId)
+        }
+        assertEquals(listOf(firstId), store.photoIds())
+        assertContentEquals(thumbnail, store.photo(collection, firstId, PhotoSize.Thumbnail))
     }
 
     @Test
@@ -166,6 +179,9 @@ abstract class MediaStoreContract {
         store.putFetchedPhoto(collection, thirdId, PhotoSize.Thumbnail, thumbnail)
         assertEquals(setOf(firstId, thirdId), store.photosWithThumbnail(collection))
         store.removePhoto(collection, firstId)
+        assertEquals(setOf(thirdId), store.photosWithThumbnail(collection))
+        // One that was cut off on its way here still has to be fetched.
+        store.putFetchedPhoto(collection, secondId, PhotoSize.Thumbnail, byteArrayOf())
         assertEquals(setOf(thirdId), store.photosWithThumbnail(collection))
     }
 
@@ -230,7 +246,7 @@ abstract class MediaStoreContract {
         val later = tick()
         store.queueAll(collection)
         val expected = listOf(firstId to first, secondId to later)
-        assertEquals(expected, store.photoUploads(collection, null, 10).times())
+        assertEquals(expected + (thirdId to later), store.photoUploads(collection, null, 10).times())
         assertEquals(expected, store.fileUploads(collection, null, 10).times())
     }
 
@@ -360,6 +376,7 @@ abstract class MediaStoreContract {
             { store.queueAll(person) },
             { store.withSpaceLock(person) {} },
             { store.clear(person) },
+            { store.clearSent(person) { false } },
         )
         for (call in calls) assertFailsWith<IllegalArgumentException> { call() }
     }
@@ -413,5 +430,83 @@ abstract class MediaStoreContract {
         assertContentEquals(other, store.file(collection, firstId))
         assertContentEquals(full, store.photo(collection, secondId, PhotoSize.Full))
         assertContentEquals(full, store.file(collection, secondId))
+    }
+
+    @Test
+    fun clearingWhatWasSentKeepsWhatIsListedOrInUse() = runTest {
+        val store = store()
+        for (space in listOf(collection, otherCollection)) {
+            store.putFetchedPhoto(space, firstId, PhotoSize.Thumbnail, thumbnail)
+            store.putFetchedPhoto(space, firstId, PhotoSize.Full, full)
+            store.putFetchedPhoto(space, secondId, PhotoSize.Thumbnail, thumbnail)
+            store.putFetchedFile(space, firstId, other)
+            store.putFetchedFile(space, secondId, other)
+        }
+        // Put here while the rest was being removed.
+        store.putPhoto(collection, thirdId, full, thumbnail)
+        store.putFile(collection, thirdId, full)
+
+        store.clearSent(collection) { it.id == secondId }
+
+        assertFalse(store.hasPhoto(collection, firstId, PhotoSize.Full))
+        assertFalse(store.hasPhoto(collection, firstId, PhotoSize.Thumbnail))
+        assertFalse(store.hasFile(collection, firstId))
+        assertTrue(store.hasPhoto(collection, secondId, PhotoSize.Thumbnail))
+        assertTrue(store.hasFile(collection, secondId))
+        assertContentEquals(full, store.photo(collection, thirdId, PhotoSize.Full))
+        assertContentEquals(full, store.file(collection, thirdId))
+        assertEquals(listOf(thirdId), store.photoIds())
+        assertEquals(listOf(thirdId), store.fileIds())
+        assertTrue(store.hasPhoto(otherCollection, firstId, PhotoSize.Full))
+        assertTrue(store.hasFile(otherCollection, firstId))
+        assertEquals(setOf(collection, otherCollection), store.spaces())
+    }
+
+    @Test
+    fun aCollectionWithNothingLeftIsNotListed() = runTest {
+        val store = store()
+        assertTrue(store.spaces().isEmpty())
+        store.putFetchedFile(collection, firstId, full)
+        assertEquals(setOf(collection), store.spaces())
+        repeat(2) { store.clearSent(collection) { false } }
+        assertTrue(store.spaces().isEmpty())
+        store.putPhoto(collection, firstId, full, thumbnail)
+        assertContentEquals(full, store.photo(collection, firstId, PhotoSize.Full))
+    }
+
+    @Test
+    fun anImagePutBackWhileClearingStays() = runTest {
+        val store = store()
+        store.putFetchedPhoto(collection, firstId, PhotoSize.Full, full)
+        store.clearSent(collection) {
+            store.putPhoto(collection, firstId, other, null)
+            false
+        }
+        assertContentEquals(other, store.photo(collection, firstId, PhotoSize.Full))
+    }
+
+    @Test
+    fun anAcceptedUploadGoesUnlessItWasQueuedAgainOrHasARecord() = runTest {
+        val store = store()
+        for (id in listOf(firstId, secondId, thirdId)) {
+            store.putPhoto(collection, id, full, thumbnail)
+            store.putFile(collection, id, other)
+        }
+        val accepted = store.photoUploads(collection, null, 10).map { WaitingItem(RecordKey(collection, "photos", it.id), it.mark) } +
+            store.fileUploads(collection, null, 10).map { WaitingItem(RecordKey(collection, "files", it.id), it.mark) }
+        store.queuePhotoUpload(collection, secondId)
+        store.queueFileUpload(collection, secondId)
+
+        repeat(2) { store.clearSent(collection, accepted.toSet()) { it.id == thirdId } }
+
+        assertFalse(store.hasPhoto(collection, firstId, PhotoSize.Full))
+        assertFalse(store.hasFile(collection, firstId))
+        assertEquals(listOf(secondId, thirdId), store.photoIds())
+        assertEquals(listOf(secondId, thirdId), store.fileIds())
+        for (id in listOf(secondId, thirdId)) {
+            assertContentEquals(full, store.photo(collection, id, PhotoSize.Full))
+            assertTrue(store.hasPhoto(collection, id, PhotoSize.Thumbnail))
+            assertContentEquals(other, store.file(collection, id))
+        }
     }
 }

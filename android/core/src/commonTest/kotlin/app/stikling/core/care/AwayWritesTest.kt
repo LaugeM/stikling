@@ -1,0 +1,173 @@
+package app.stikling.core.care
+
+import app.stikling.core.goldenVectors
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordOwner
+import app.stikling.core.storage.RecordSpace
+import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.HelperSync
+import app.stikling.core.sync.hasValue
+import app.stikling.core.sync.wireJson
+import app.stikling.core.today.RecordWrite
+import app.stikling.core.today.WriteContext
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlin.test.fail
+import kotlin.time.Instant
+
+/** Runs tests/golden-vectors/away-writes.json: each change must write what Stikling.Core writes. */
+class AwayWritesTest {
+    private val space = RecordSpace(RecordOwner.Collection, "collection")
+    private val zone = TimeZone.UTC
+    private val kind = "awayStretches"
+
+    private fun JsonObject.value(key: String) = getValue(key).jsonPrimitive.contentOrNull
+
+    @Test
+    fun everyCaseWritesWhatCoreWrites() {
+        val vectors = wireJson.parseToJsonElement(goldenVectors("away-writes"))
+            .jsonObject.getValue("cases").jsonArray
+        assertTrue(vectors.size >= 20)
+        for (vector in vectors) {
+            val case = vector.jsonObject
+            val name = case.value("name")!!
+            val input = case.getValue("input").jsonObject
+            val expected = case.getValue("expected").jsonObject
+            val action = input.value("action")!!
+            val role = enumValueOf<CollectionRole>(input.value("role")!!)
+            val now = Instant.parse(input.value("now")!!)
+            val personId = input.value("personId")
+            val ids = input.getValue("newIds").jsonArray.map { it.jsonPrimitive.content }
+            var idIndex = 0
+            val stored = input.getValue("stored").jsonObject.getValue("awayStretches").jsonArray
+                .map { RawRecord.read(space, kind, it.toString()) }
+            val context = WriteContext(space, now, zone, personId) { ids[idIndex++] }
+
+            val expectAccepted = expected.getValue("accepted").jsonPrimitive.boolean
+            val expectWrites = expected.getValue("writes").jsonArray
+
+            // The page offers the action only to a role that may send the kind, and loads
+            // non-deleted stretches for edit and delete
+            val first = stored.firstOrNull()?.json ?: "{}"
+            val maySend = HelperSync.maySend(kind, first, personId.orEmpty(), role)
+            val live = stored.filter { !it.data.hasValue("deletedAt") }
+            val attempted = maySend && when (action) {
+                "create", "imBack" -> true
+                "edit", "delete" -> live.isNotEmpty()
+                else -> fail("$name: unknown action $action")
+            }
+
+            if (!attempted) {
+                assertFalse(expectAccepted, name)
+                assertEquals(0, expectWrites.size, name)
+                assertEquals(0, idIndex, "$name: no new id was used")
+                continue
+            }
+
+            val writes: List<RecordWrite> = try {
+                when (action) {
+                    "create" -> listOf(AwayWrites.create(
+                        LocalDate.parse(input.value("from")!!),
+                        LocalDate.parse(input.value("until")!!),
+                        enumValueOf<AwayKind>(input.value("kind")!!),
+                        context, role))
+                    "edit" -> listOf(AwayWrites.edit(
+                        live.first(),
+                        LocalDate.parse(input.value("from")!!),
+                        LocalDate.parse(input.value("until")!!),
+                        enumValueOf<AwayKind>(input.value("kind")!!),
+                        context, role))
+                    "delete" -> AwayWrites.delete(live.first(), context, role)
+                    "imBack" -> AwayWrites.imBack(
+                        stored,
+                        LocalDate.parse(input.value("today")!!),
+                        context, role)
+                    else -> fail("$name: unknown action $action")
+                }
+            } catch (e: IllegalArgumentException) {
+                assertFalse(expectAccepted, "$name: expected refusal, got ${e.message}")
+                assertEquals(0, expectWrites.size, name)
+                assertEquals(0, idIndex, "$name: no new id was used")
+                continue
+            }
+
+            assertTrue(expectAccepted, name)
+            assertEquals(expectWrites.size, writes.size, name)
+            val byId = stored.associateBy { it.key.id }
+            writes.forEachIndexed { index, write ->
+                val record = when (write) {
+                    is RecordWrite.New -> write.record
+                    is RecordWrite.Edit -> {
+                        val original = byId[write.key.id] ?: fail("$name: no stored record ${write.key.id}")
+                        original.edit(write.edits)
+                    }
+                }
+                val row = expectWrites[index].jsonObject
+                assertEquals(kind, row.value("kind"), name)
+                val expectedRecord = row.getValue("record").jsonObject
+                assertEquals(expectedRecord, record.data, name)
+                if (write is RecordWrite.New)
+                    assertEquals(expectedRecord.keys.toList(), record.data.keys.toList(), "$name: field order")
+            }
+            assertEquals(ids.size, idIndex, "$name: every new id was used")
+        }
+    }
+
+    @Test
+    fun anUnknownKindInAStoredRecordIsRefused() {
+        val raw = RawRecord.read(space, kind,
+            """{"id":"abcdef00-1234-4567-89ab-000000000031","from":"2026-12-16","until":"2026-12-21","kind":"Fortnight","createdAt":"2026-12-08T07:15:42.1234567+00:00","updatedAt":"2026-12-08T07:15:42.1234567+00:00","deletedAt":null}""")
+        val context = WriteContext(space, Instant.parse("2026-12-18T07:15:42.1234567Z"), zone,
+            "abcdef00-1234-4567-89ab-000000000007") { error("Refused writes do not allocate an id.") }
+        assertFailsWith<IllegalArgumentException> {
+            AwayWrites.imBack(listOf(raw), LocalDate(2026, 12, 18), context, CollectionRole.Editor)
+        }
+        assertFailsWith<IllegalArgumentException> {
+            AwayWrites.edit(raw, LocalDate(2026, 12, 17), LocalDate(2026, 12, 20), AwayKind.Away,
+                context, CollectionRole.Editor)
+        }
+    }
+
+    @Test
+    fun aStretchFromAnotherCollectionIsNeverWritten() {
+        val raw = RawRecord.read(space, kind,
+            """{"id":"abcdef00-1234-4567-89ab-000000000031","from":"2026-12-16","until":"2026-12-21","kind":"Away","createdAt":"2026-12-08T07:15:42.1234567+00:00","updatedAt":"2026-12-08T07:15:42.1234567+00:00","deletedAt":null}""")
+        val context = WriteContext(RecordSpace(RecordOwner.Collection, "different"),
+            Instant.parse("2026-12-18T07:15:42.1234567Z"), zone, null) { error("Refused writes do not allocate an id.") }
+        assertFailsWith<IllegalArgumentException> {
+            AwayWrites.edit(raw, LocalDate(2026, 12, 17), LocalDate(2026, 12, 20), AwayKind.Away,
+                context, CollectionRole.Editor)
+        }
+        assertFailsWith<IllegalArgumentException> {
+            AwayWrites.delete(raw, context, CollectionRole.Editor)
+        }
+    }
+
+    @Test
+    fun anOffsetLessStampIsReadInTheContextZone() {
+        // Copenhagen is an hour ahead of UTC in January, so the stored text reads as 09:00 there.
+        // The clock is two minutes before the UTC reading, inside the five-minute skew, so without
+        // the zone the stamp would advance one tick past 10:00 instead of taking the clock.
+        val raw = RawRecord.read(space, kind,
+            """{"id":"abcdef00-1234-4567-89ab-000000000031","from":"2026-01-10","until":"2026-01-20","kind":"Away",
+                "createdAt":"2026-01-08T09:00:00+00:00","updatedAt":"2026-01-15T10:00:00","deletedAt":null}""")
+        val copenhagen = WriteContext(space, Instant.parse("2026-01-15T09:58:00Z"), TimeZone.of("+01:00"),
+            "abcdef00-1234-4567-89ab-000000000007") { error("A delete allocates no id.") }
+        val edit = AwayWrites.delete(raw, copenhagen, CollectionRole.Editor).single() as RecordWrite.Edit
+        val after = raw.edit(edit.edits).data
+        assertEquals(JsonPrimitive("2026-01-15T09:58:00.0000000+00:00"), after["updatedAt"])
+        assertEquals(after["updatedAt"], after["deletedAt"])
+    }
+}

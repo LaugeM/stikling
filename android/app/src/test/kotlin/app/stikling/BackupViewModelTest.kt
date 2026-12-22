@@ -6,13 +6,16 @@ import app.stikling.core.storage.MainSpaces
 import app.stikling.today.TodayRecords.id
 import app.stikling.today.TodayRecords.put
 import java.io.File
+import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
 import kotlin.time.Clock
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -78,6 +81,46 @@ class BackupViewModelTest {
         assertNull(app.backupDays.read(space))
     }
 
+    private fun backupWith(extra: String): File {
+        val file = File.createTempFile("backup", ".zip").also { it.deleteOnExit() }
+        ZipOutputStream(file.outputStream()).use { zip ->
+            zip.putNextEntry(ZipEntry("data.json"))
+            zip.write(
+                """{"version":1,"app":"Stikling","exportedAt":"2026-12-01T12:00:00Z",$extra"plants":[]}"""
+                    .encodeToByteArray(),
+            )
+            zip.closeEntry()
+        }
+        return file
+    }
+
+    private fun restored(file: File): Pair<BackupSummary, BackupOutcome?> {
+        val model = BackupViewModel(app, runBlocking { app.sync.active() })
+        model.read(listOf(Uri.fromFile(file)))
+        val confirm = model.waitFor { it is BackupState.Confirm } as BackupState.Confirm
+        confirm.confirmed.complete(Unit)
+        val done = model.waitFor { it is BackupState.Idle } as BackupState.Idle
+        return confirm.summary to done.outcome
+    }
+
+    @Test
+    fun aRestoreSaysWhenTheBackupHasListsThisVersionDoesNotKnow() {
+        val (summary, outcome) = restored(backupWith(""""moonPhases":[{"id":"${id(9)}"}],"""))
+
+        assertTrue(summary.unknown)
+        assertEquals(BackupOutcome(R.string.backup_restored, unknown = true), outcome)
+    }
+
+    @Test
+    fun anEmptyUnknownListAndAnOrdinaryBackupSayNothing() {
+        for (extra in listOf(""""moonPhases":[],"note":"hello",""", "")) {
+            val (summary, outcome) = restored(backupWith(extra))
+
+            assertFalse(summary.unknown)
+            assertEquals(BackupOutcome(R.string.backup_restored), outcome)
+        }
+    }
+
     @Test
     fun aCompleteBackupIsSavedAndRecordsTheDay() {
         records(photoBytes = true)
@@ -88,5 +131,22 @@ class BackupViewModelTest {
         ZipFile(saved).use { assertTrue(it.getEntry("photos/${id(2)}.webp") != null) }
         val today = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
         assertEquals(today, app.backupDays.read(space))
+    }
+
+    @Test
+    fun workLeftByAProcessThatDiedIsClearedAtTheNextStartAndNothingElseIs() {
+        val old = File(app.cacheDir, "backup-old").also { it.mkdirs() }
+        File(old, "0.zip").writeText("half a backup")
+        val image = File(app.cacheDir, "image").also { it.writeText("another cache") }
+        for (file in listOf(old, image)) assertTrue(file.setLastModified(System.currentTimeMillis() - 60_000))
+
+        // What a new process does. A backup that has begun since then must be left alone.
+        val started = System.currentTimeMillis() - 30_000
+        val running = File(app.cacheDir, "backup-running").also { it.mkdirs() }
+        clearOldBackupWork(app.cacheDir, started)
+
+        assertFalse(old.exists())
+        assertTrue(running.exists())
+        assertTrue(image.exists())
     }
 }

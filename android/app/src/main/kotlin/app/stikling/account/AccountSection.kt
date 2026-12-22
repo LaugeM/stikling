@@ -2,6 +2,7 @@ package app.stikling.account
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -9,14 +10,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,12 +25,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.stikling.Announced
+import app.stikling.OnPhone
 import app.stikling.R
+import app.stikling.SyncStatus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
@@ -92,15 +94,26 @@ internal fun rememberSignIn(session: AccountSession): SignIn {
 
 /** The account under More, wired to the session. */
 @Composable
-internal fun Account(session: AccountSession, signIn: SignIn) {
+internal fun Account(session: AccountSession, signIn: SignIn, sync: SyncStatus, removal: RemoveFromPhone?) {
     val state by session.state.collectAsState()
+    val phone = removal?.state?.collectAsState()?.value ?: PhoneState()
+    val person = sync.active?.personId
+    // A sync can send what was in the way, and a sign-out hides what was open.
+    LaunchedEffect(removal, state, person, sync.running, sync.pending) { removal?.refresh() }
+    val activity = LocalActivity.current
+    DisposableEffect(removal) { onDispose { if (activity?.isChangingConfigurations != true) removal?.forgetResult() } }
     AccountSection(
         state = state,
         busy = signIn.busy,
         error = signIn.failed,
         onSignIn = signIn.start,
         onSignOut = { AccountActions.signOut(session) },
+        here = phone.people.firstOrNull { it.personId == person },
+        onRemove = { if (person != null) removal?.signOutAndRemove(person) },
     )
+    // Until a new sign-in has said who it is, any of these could be the person's own.
+    val hidden = if (state is AccountState.SignedIn && person == null) emptyList() else phone.people.filter { it.personId != person }
+    if (removal != null) HiddenOnPhone(hidden, phone, removal::remove)
 }
 
 /** Says that the sign-in ended without the person signing out, on Today and under More. */
@@ -120,22 +133,38 @@ internal fun SignInEndedCard(signIn: SignIn, modifier: Modifier = Modifier) {
                 style = MaterialTheme.typography.titleMedium,
             )
             Text(stringResource(R.string.sign_in_ended_text), style = MaterialTheme.typography.bodyLarge)
-            if (signIn.failed) SignInFailed()
-            Button(onClick = signIn.start, enabled = !signIn.busy, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.sign_in))
+            Column {
+                SignInStatus(signIn.busy, signIn.failed)
+                Button(onClick = signIn.start, enabled = !signIn.busy, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.sign_in))
+                }
             }
         }
     }
 }
 
+/** Why the button is off while a sign-in is finishing, or that it didn't finish. */
 @Composable
-private fun SignInFailed() {
-    Text(
-        stringResource(R.string.sign_in_failed),
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        color = MaterialTheme.colorScheme.error,
-        style = MaterialTheme.typography.bodyLarge,
-    )
+private fun SignInStatus(busy: Boolean, failed: Boolean) {
+    Announced {
+        Column {
+            if (busy) {
+                Text(
+                    stringResource(R.string.signing_in),
+                    Modifier.padding(bottom = 8.dp),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            }
+            if (failed) {
+                Text(
+                    stringResource(R.string.sign_in_failed),
+                    Modifier.padding(bottom = 8.dp),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -145,6 +174,8 @@ internal fun AccountSection(
     error: Boolean,
     onSignIn: () -> Unit,
     onSignOut: () -> Unit,
+    here: OnPhone? = null,
+    onRemove: () -> Unit = {},
 ) {
     var confirming by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -157,8 +188,10 @@ internal fun AccountSection(
             AccountState.Loading -> Unit
             is AccountState.SignedOut -> if (state.ended) SignInEndedCard(SignIn(busy, error, onSignIn)) else {
                 Text(stringResource(R.string.account_signed_out), style = MaterialTheme.typography.bodyLarge)
-                if (error) SignInFailed()
-                Button(onClick = onSignIn, enabled = !busy) { Text(stringResource(R.string.sign_in)) }
+                Column {
+                    SignInStatus(busy, error)
+                    Button(onClick = onSignIn, enabled = !busy) { Text(stringResource(R.string.sign_in)) }
+                }
             }
             is AccountState.SignedIn -> {
                 val who = state.name ?: state.email
@@ -171,19 +204,17 @@ internal fun AccountSection(
         }
     }
     if (confirming && state is AccountState.SignedIn) {
-        AlertDialog(
-            onDismissRequest = { confirming = false },
-            title = { Text(stringResource(R.string.sign_out_title)) },
-            text = { Text(stringResource(R.string.sign_out_text)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirming = false
-                    onSignOut()
-                }) { Text(stringResource(R.string.sign_out)) }
+        SignOutDialog(
+            here,
+            onSignOut = {
+                confirming = false
+                onSignOut()
             },
-            dismissButton = {
-                TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.cancel)) }
+            onRemove = {
+                confirming = false
+                onRemove()
             },
+            onDismiss = { confirming = false },
         )
     }
 }

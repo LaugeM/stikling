@@ -87,14 +87,19 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
         val today = now.toLocalDateTime(zone).date
         val data = TodayLoader(store, owner.person).load(owner.space, today, zone)
         currentCoroutineContext().ensureActive()
-        return build(data, TodaySections.forDay(data, today, zone, now, language), lastBackup, owner.login != null)
+        val sections = TodaySections.forDay(data, today, zone, now, language).shown()
+        return build(data, sections, lastBackup, owner.login != null)
     }
 
     fun build(data: TodayData, sections: TodaySections, lastBackup: LocalDate? = null, signedIn: Boolean = false): TodayUi {
         val day = sections.day
         val plants = data.plants.filterNot { it.isDeleted }
         val propagations = data.propagations.filterNot { it.isDeleted }
-        if (plants.isEmpty() && propagations.isEmpty()) return TodayUi.FirstRun(date(day))
+        if (plants.isEmpty() && propagations.isEmpty()) {
+            // What can't be read may be the plants, so the app mustn't look empty
+            return if (data.unreadable == 0) TodayUi.FirstRun(date(day))
+            else TodayUi.Failed(date(day), "Unreadable records: ${data.unreadable}")
+        }
 
         val active = propagations.count { it.isActive }
         val month = TodayBoard.finishedThisMonth(propagations, day)
@@ -108,6 +113,7 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
         return TodayUi.Ready(
             date = date(day),
             counts = counts,
+            unreadable = data.unreadable.takeIf { it > 0 }?.let { plural(R.plurals.today_unreadable, it) },
             backup = if (reminders) TodayReminders.backup(data, lastBackup, signedIn, day)?.let {
                 TodayReminders.backupText(it, language)
             } else null,
@@ -119,7 +125,14 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
             todo = if (away == null) todo(data, sections) else emptyList(),
             worthALook = if (reminders && !sections.holding) worthALook(sections, active) else null,
             onePlant = away == null,
+            easyEnd = if (sections.isEasyDay && away == null) easyEnd(sections) else null,
         )
+    }
+
+    private fun easyEnd(sections: TodaySections): String {
+        val showsSomething = sections.dueTreatments.isNotEmpty() || sections.flaggedNow.isNotEmpty() ||
+            (!sections.holding && sections.waterChanges.isNotEmpty())
+        return text(if (showsSomething) R.string.today_easy_rest_can_wait else R.string.today_easy_nothing)
     }
 
     private fun away(span: AwaySpan, day: LocalDate, visits: List<LocalDate>): AwayUi {
@@ -257,6 +270,7 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
                 val signs = ProblemText.signs(item.problem.knownSigns, language)
                 val lasted = ProblemText.daysLasted(item.problem, day)
                 plantRow(item.plant, day, key = item.problem.id, details = listOf(joined(signs, days(lasted))))
+                    .copy(open = "problem:${item.problem.id}")
             },
         )
 
@@ -446,8 +460,8 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
     private fun waterRow(due: WateringDue, day: LocalDate): RowUi =
         plantRow(due.plant, day, meta = waterMeta(due.guess))
 
-    /** The line under a plant due for water, on Today and on the round's card. */
-    fun waterMeta(guess: WateringGuess): String =
+    /** The line under a plant due for water, as the web's `WateringText.RowShort`. */
+    private fun waterMeta(guess: WateringGuess): String =
         if (guess.form == WateringForm.TopWatered && guess.mode == WateringMode.Meter) {
             guess.latestReading?.let { text(R.string.today_row_reading, it.value) } ?: text(R.string.today_row_meter)
         } else {
@@ -568,6 +582,7 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
 
     private fun pestRow(view: PestCaseView, meta: String, alert: String? = null) =
         row(view.case.id, pest(view.case.pest), Thumb(ThumbKind.Pest), meta = meta, alert = alert)
+            .copy(open = "case:${view.case.id}")
 
     private fun due(days: Int, check: Boolean): String = when {
         days == 0 -> text(if (check) R.string.today_check_due_today else R.string.today_due_today)
@@ -648,7 +663,7 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
 
     private fun plantCount(count: Int) = plural(R.plurals.today_plants, count)
 
-    private fun days(count: Int) = plural(R.plurals.today_days, count)
+    fun days(count: Int) = plural(R.plurals.today_days, count)
 
     fun daysAgo(days: Int) = when {
         days <= 0 -> text(R.string.today_days_ago_today)

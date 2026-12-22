@@ -167,8 +167,9 @@ class BackupZipRoundTripTest : TempFolders() {
         val result = restore(small, device)
 
         assertSameRecords(source.store, device.store)
-        assertEquals(0, result.photos)
+        assertEquals(1, result.photos)
         assertEquals(0, result.files)
+        assertEquals(listOf(uuid(2)), device.uploadedPhotos())
         assertNull(device.media.photo(collection, uuid(2), PhotoSize.Full))
         assertNull(device.media.file(collection, uuid(3)))
     }

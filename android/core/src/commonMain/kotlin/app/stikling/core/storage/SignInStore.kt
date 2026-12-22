@@ -11,7 +11,10 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-/** The one write across spaces. Only a space of the same owner can be emptied into another. */
+/**
+ * What a sign-in moves and what can be removed from the device after it. Only a space of the same
+ * owner can be emptied into another.
+ */
 interface SignInStore : RecordStore {
     /**
      * Merge all kinds, including tombstones, in one transaction. Copy the media first under both
@@ -23,7 +26,66 @@ interface SignInStore : RecordStore {
 
     /** The keys of the readable records of these kinds. A row that can't be read is left out. */
     suspend fun readableKeys(space: RecordSpace, kinds: Set<String>): List<RecordKey>
+
+    /** Every space with at least one record, read or not. */
+    suspend fun recordSpaces(): Set<RecordSpace>
+
+    /** The people whose collection lists are kept here. */
+    suspend fun people(): Set<String>
+
+    /** What the server may not have, of every kind, whether this version knows it or not. */
+    suspend fun onlyHere(space: RecordSpace): OnlyHere
+
+    /**
+     * Delete everything stored about one person in one transaction, and leave a receipt for their
+     * own space, each of their collections and each of the [media] spaces. The receipts say which
+     * images and files are still to be freed, also after the process has stopped. When a record is
+     * only here and isn't among the [accepted], nothing is deleted and the answer is false.
+     *
+     * [uploads] are the entries of the upload lists that go too. They are kept with the receipts.
+     */
+    suspend fun removePerson(
+        personId: String, media: Set<RecordSpace>,
+        accepted: Set<WaitingItem> = emptySet(), uploads: Set<WaitingItem> = emptySet(),
+    ): Boolean
+
+    /** The spaces of [removePerson] whose images and files may still be here. */
+    suspend fun removals(): Set<RecordSpace>
+
+    /** The upload entries the person chose to lose in this space. */
+    suspend fun removedUploads(space: RecordSpace): Set<WaitingItem>
+
+    suspend fun removalDone(space: RecordSpace)
 }
+
+/** Something that may be only here. It gets a new mark when it is changed or queued again. */
+data class WaitingItem(val key: RecordKey, val mark: String)
+
+/** Why a space can't be removed without asking. A record is counted once. */
+data class OnlyHere(
+    /** Records still on the change list. */
+    val changes: List<WaitingItem> = emptyList(),
+    /** Records on the change list that can't be read, so they can't be sent either. */
+    val unreadable: List<WaitingItem> = emptyList(),
+    /** Records whose last change the server turned away or refuses. */
+    val turnedAway: List<WaitingItem> = emptyList(),
+    /** Photos and files the server turned away. The bytes may be gone since. */
+    val media: List<WaitingItem> = emptyList(),
+    /** Entries the server refused. They may have been sent or queued again since. */
+    val refusedUploads: Set<WaitingItem> = emptySet(),
+) {
+    val records get() = changes + unreadable + turnedAway
+}
+
+/** Even two members of the same collection have independent edits, cursors and upload lists. */
+fun signedInCollection(personId: String, id: String) = RecordSpace(RecordOwner.Collection, "${personId}_$id")
+
+/** The person a space belongs to. Null for what was saved with no account. */
+val RecordSpace.personId: String?
+    get() = when (owner) {
+        RecordOwner.Person -> id.takeIf { this != MainSpaces.person }
+        RecordOwner.Collection -> id.substringBefore('_', "").ifEmpty { null }
+    }
 
 fun checkMove(source: RecordSpace, target: RecordSpace) {
     require(source != target && source.owner == target.owner) { "A move needs two spaces of one owner." }

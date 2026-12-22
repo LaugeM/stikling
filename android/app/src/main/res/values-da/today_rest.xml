@@ -12,4 +12,8 @@
         <item quantity="one">%1$s besøg</item>
         <item quantity="other">%1$s besøg</item>
     </plurals>
+    <plurals name="today_unreadable">
+        <item quantity="one">1 post kunne ikke læses og er udeladt her. En nyere version af appen kan måske læse den. Den er stadig gemt.</item>
+        <item quantity="other">%1$d poster kunne ikke læses og er udeladt her. En nyere version af appen kan måske læse dem. De er stadig gemt.</item>
+    </plurals>
 </resources>

@@ -1,0 +1,94 @@
+<resources>
+    <string name="photos_title">Add photos</string>
+    <string name="photos_empty">Photos from your gallery can go to a plant or propagation from here. Choose them, then pick where they belong.</string>
+    <string name="photos_share_note">Stikling also shows up in the share menu, so you can send photos here straight from your gallery.</string>
+    <string name="photos_add_one">Add a photo</string>
+    <string name="photos_take">Take a photo</string>
+    <string name="photos_choose">Choose from gallery</string>
+    <string name="photos_choose_more">Choose more</string>
+    <string name="photos_tile">Photo %1$d, %2$s</string>
+    <string name="photos_loading">Loading…</string>
+    <string name="photos_where">Where do they go?</string>
+    <string name="photos_search">Search your plants and propagations</string>
+    <string name="photos_clear_search">Clear the search</string>
+    <string name="photos_kind_plant">Plant</string>
+    <string name="photos_kind_propagation">Propagation</string>
+    <string name="photos_no_destinations">You have no plants or propagations to send them to yet. The photos stay here until you do.</string>
+    <string name="photos_no_match">Nothing matches that. Clear the search to see them all.</string>
+    <string name="photos_destinations_failed">Couldn’t read your plants and propagations. The photos are still here.</string>
+    <string name="photos_retry">Try again</string>
+    <string name="photos_adding">Adding photos…</string>
+    <string name="photos_working">Working…</string>
+    <string name="photos_all_sorted">All sorted</string>
+    <string name="photos_done">Done</string>
+    <string name="photos_discard">Discard</string>
+    <string name="photos_discard_taken">Photos taken from Stikling are not in your gallery, so they are gone for good.</string>
+    <string name="photos_note">Add a note (optional)</string>
+    <string name="photos_note_hint">New leaf, roots showing, repotted…</string>
+    <string name="photos_earlier">Happened earlier?</string>
+    <string name="photos_happened_on">Happened on %1$s</string>
+    <string name="photos_use_dates">Use the photos’ dates</string>
+    <string name="photos_pick_day">Choose</string>
+    <string name="photos_taken_today">Taken today</string>
+    <string name="photos_taken_yesterday">Taken yesterday</string>
+    <string name="photos_taken_on">Taken on %1$s</string>
+    <string name="photos_taken_several">Taken on different days. Each photo goes on its own day.</string>
+    <string name="photos_taken_several_note">Taken on different days. The note keeps them together on the newest one, %1$s.</string>
+    <string name="photos_read_failed">Couldn’t read the waiting photos.</string>
+    <string name="photos_discard_failed">Couldn’t discard the photos.</string>
+    <string name="photos_no_room">There isn’t enough space on the phone to take a photo.</string>
+    <string name="photos_no_app">There is no app on the phone that can do that.</string>
+    <string name="photos_kept_by_camera">There was no room for the photo. It is kept, and Stikling tries again the next time it starts.</string>
+    <string name="photos_not_allowed">You can’t change this in %1$s. The owner can give you more rights.</string>
+    <string name="photos_this_collection">this collection</string>
+    <string name="photos_other_collection">Another collection was opened, so the photos weren’t added.</string>
+    <string name="photos_subject_gone">The plant or propagation is no longer here, so the photos weren’t added.</string>
+    <string name="photos_no_space">There isn’t enough space on the phone to add the photos.</string>
+    <string name="photos_not_saved">Couldn’t add the photos.</string>
+    <string name="photos_still_waiting">They are still waiting.</string>
+    <string name="photos_waiting_in_more">They are waiting on the Add photos page under More.</string>
+    <plurals name="photos_waiting">
+        <item quantity="one">%1$d photo waiting</item>
+        <item quantity="other">%1$d photos waiting</item>
+    </plurals>
+    <plurals name="photos_add">
+        <item quantity="one">Add %1$d photo</item>
+        <item quantity="other">Add %1$d photos</item>
+    </plurals>
+    <plurals name="photos_added">
+        <item quantity="one">%1$d photo added to %2$s.</item>
+        <item quantity="other">%1$d photos added to %2$s.</item>
+    </plurals>
+    <plurals name="photos_added_here">
+        <item quantity="one">%1$d photo added.</item>
+        <item quantity="other">%1$d photos added.</item>
+    </plurals>
+    <plurals name="photos_discard_confirm">
+        <item quantity="one">Take the ticked photo off this list? The original is still in your gallery.</item>
+        <item quantity="other">Take the %1$d ticked photos off this list? The originals are still in your gallery.</item>
+    </plurals>
+    <plurals name="photos_discard_confirm_taken">
+        <item quantity="one">Take the ticked photo off this list?</item>
+        <item quantity="other">Take the %1$d ticked photos off this list?</item>
+    </plurals>
+    <plurals name="photos_unreadable">
+        <item quantity="one">%1$d file couldn’t be read as an image and was skipped.</item>
+        <item quantity="other">%1$d files couldn’t be read as images and were skipped.</item>
+    </plurals>
+    <plurals name="photos_unsupported">
+        <item quantity="one">%1$d file is in a format Stikling can’t read and was skipped.</item>
+        <item quantity="other">%1$d files are in a format Stikling can’t read and were skipped.</item>
+    </plurals>
+    <plurals name="photos_gone">
+        <item quantity="one">%1$d photo couldn’t be fetched and was skipped. It may have been removed from the gallery.</item>
+        <item quantity="other">%1$d photos couldn’t be fetched and were skipped. They may have been removed from the gallery.</item>
+    </plurals>
+    <plurals name="photos_full">
+        <item quantity="one">%1$d photo couldn’t be kept here, probably because the phone is short of space. It is still in your gallery.</item>
+        <item quantity="other">%1$d photos couldn’t be kept here, probably because the phone is short of space. They are still in your gallery.</item>
+    </plurals>
+    <plurals name="photos_undated">
+        <item quantity="one">%1$d photo had no date saved in it, so its day is a guess. Check that it landed on the right day.</item>
+        <item quantity="other">%1$d photos had no date saved in them, so their days are a guess. Check that they landed on the right days.</item>
+    </plurals>
+</resources>

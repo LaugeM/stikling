@@ -37,8 +37,8 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
-private val full = byteArrayOf(1, 2)
-private val thumb = byteArrayOf(3)
+private val full = byteArrayOf(-1, -40, -1, 1, 2)
+private val thumb = byteArrayOf(-1, -40, -1, 3)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MediaSyncTest {
@@ -220,13 +220,44 @@ class MediaSyncTest {
     }
 
     @Test
-    fun aDeletedPhotoIsStillSentAndComesOffWhenTheServerSaysItIsGone() = runTest {
+    fun aDeletedPhotoOrFileIsNeverSentAndComesOff() = runTest {
         takenPhoto(1)
+        addedFile(2)
         delete("photos", 1)
-        server.photoAnswer = { _, _ -> UploadOutcome.Gone }
-        upload()
-        assertEquals(listOf("put thumb ${id(1)}"), puts())
+        delete("files", 2)
+        assertEquals(PhotoSyncResult(0, 0, false), upload())
+        assertEquals(FileSyncResult(0, false), uploadFiles())
+        assertTrue(puts().isEmpty())
         assertTrue(listedPhotos().isEmpty())
+        assertTrue(listedFiles().isEmpty())
+        // The bytes stay for Put back, which lists them again.
+        assertTrue(media.hasPhoto(home, id(1), PhotoSize.Full))
+        putBack(1)
+        assertEquals(1, upload().uploaded)
+    }
+
+    @Test
+    fun aPhotoOrFileDeletedWhileAnotherIsSentIsNotSent() = runTest {
+        takenPhoto(1)
+        takenPhoto(2)
+        addedFile(3)
+        addedFile(4)
+        val deleting = object : MediaStore by media {
+            override suspend fun photo(space: RecordSpace, id: String, size: PhotoSize): ByteArray? {
+                if (id == id(1)) delete("photos", 2)
+                return media.photo(space, id, size)
+            }
+
+            override suspend fun file(space: RecordSpace, id: String): ByteArray? {
+                if (id == id(3)) delete("files", 4)
+                return media.file(space, id)
+            }
+        }
+        val result = sync(deleting).sync(COLLECTION, ME, CollectionRole.Editor)
+        assertEquals(listOf(1, 1), listOf(result.photos.uploaded, result.files.uploaded))
+        assertEquals(listOf("put thumb ${id(1)}", "put full ${id(1)}", "put file ${id(3)}"), puts())
+        assertTrue(listedPhotos().isEmpty())
+        assertTrue(listedFiles().isEmpty())
     }
 
     @Test
@@ -269,6 +300,85 @@ class MediaSyncTest {
         assertEquals(1, upload(CollectionRole.Helper).uploaded)
         assertEquals(listOf("put thumb ${id(1)}", "put full ${id(1)}"), puts())
         assertEquals(listOf(id(4)), listedPhotos())
+    }
+
+    @Test
+    fun whatComesOffWithoutReachingTheServerIsRememberedAsOnlyHere() = runTest {
+        for (n in 1..3) takenPhoto(n, createdBy = SOMEONE)
+        delete("photos", 2)
+        server.photos[id(3) to PhotoSize.Full] = full
+        upload(CollectionRole.Helper)
+        assertTrue(listedPhotos().isEmpty())
+        assertEquals(listOf(record("photos", 1).key), notes())
+
+        takenPhoto(4)
+        takenPhoto(5)
+        addedFile(6)
+        server.photoAnswer = { photo, _ -> if (photo == id(4)) UploadOutcome.Forbidden else UploadOutcome.Gone }
+        server.fileAnswer = { UploadOutcome.Forbidden }
+        upload()
+        uploadFiles()
+        assertEquals(
+            listOf(record("files", 6).key, record("photos", 1).key, record("photos", 4).key),
+            notes(),
+        )
+    }
+
+    private suspend fun notes() = records.onlyHere(home).media.map { it.key }
+
+    @Test
+    fun aNoteIsForgottenWhenTheServerHasTheImageOrItIsGoneFromHere() = runTest {
+        for (n in 1..4) takenPhoto(n)
+        for (n in 5..7) addedFile(n)
+        records.noteMediaOnlyHere((1..4).map { record("photos", it).key } + (5..7).map { record("files", it).key })
+        // One is there already, one gets there now, and one still can't.
+        server.photos[id(1) to PhotoSize.Full] = full
+        server.photos[id(1) to PhotoSize.Thumbnail] = thumb
+        server.photoAnswer = { photo, _ -> if (photo == id(3)) UploadOutcome.NotYet else UploadOutcome.Uploaded }
+        media.unlistPhotoUploads(home, media.photoUploads(home, null, 10).filter { it.id == id(4) })
+        server.files[id(5)] = full
+        server.fileAnswer = { if (it == id(7)) UploadOutcome.Refused else UploadOutcome.Uploaded }
+        upload()
+        uploadFiles()
+        assertEquals(listOf(record("files", 7).key, record("photos", 3).key, record("photos", 4).key), notes())
+
+        delete("photos", 4)
+        sync().freeDeleted(home, time + 1000.minutes)
+        assertEquals(listOf(record("files", 7).key, record("photos", 3).key), notes())
+    }
+
+    @Test
+    fun aForbiddenThumbnailIsNoLossWhenTheServerHasTheWholeImage() = runTest {
+        takenPhoto(1)
+        server.photos[id(1) to PhotoSize.Full] = full
+        server.photoAnswer = { _, _ -> UploadOutcome.Forbidden }
+        upload()
+        assertTrue(listedPhotos().isEmpty())
+        assertTrue(notes().isEmpty())
+    }
+
+    @Test
+    fun aRefusedUploadIsRememberedWithTheMarkItHad() = runTest {
+        takenPhoto(1)
+        addedFile(2)
+        server.photoAnswer = { _, _ -> UploadOutcome.Refused }
+        server.fileAnswer = { UploadOutcome.Refused }
+        upload()
+        uploadFiles()
+        val listed = media.photoUploads(home, null, 10).map { it.mark } + media.fileUploads(home, null, 10).map { it.mark }
+        assertEquals(2, listed.size)
+        assertEquals(listed.toSet(), records.onlyHere(home).refusedUploads.map { it.mark }.toSet())
+    }
+
+    @Test
+    fun aHelpersNoteAboutSomeoneElsesPhotoIsForgottenOnceTheServerHasIt() = runTest {
+        takenPhoto(1, createdBy = SOMEONE)
+        upload(CollectionRole.Helper)
+        assertEquals(1, notes().size)
+        media.queuePhotoUpload(home, id(1))
+        server.photos[id(1) to PhotoSize.Full] = full
+        upload(CollectionRole.Helper)
+        assertTrue(notes().isEmpty())
     }
 
     @Test
@@ -710,5 +820,43 @@ class MediaSyncTest {
         sync().queueAll(home)
         assertEquals(listOf(id(1)), listedPhotos())
         assertEquals(listOf(id(2)), listedFiles())
+    }
+
+    @Test
+    fun bytesThatCannotBeReadAreNotKeptAndAreFetchedAgain() = runTest {
+        photo(1)
+        records.saveLocal(listOf(record("files", 2)))
+        val cutWebp = "RIFF\u0009\u0000\u0000\u0000WEBPVP8 ".encodeToByteArray()
+        for (bad in listOf(byteArrayOf(), byteArrayOf(1, 2), cutWebp)) {
+            for (size in PhotoSize.entries) server.photos[id(1) to size] = bad
+            server.files[id(2)] = bad
+            assertEquals(0, upload().downloaded)
+            assertFalse(sync().fetchPhoto(COLLECTION, id(1), PhotoSize.Full))
+            assertFalse(sync().fetchFile(COLLECTION, id(2)))
+            for (size in PhotoSize.entries) assertNull(media.photo(home, id(1), size))
+            assertNull(media.file(home, id(2)))
+        }
+        server.photos[id(1) to PhotoSize.Thumbnail] = thumb
+        assertEquals(1, upload().downloaded)
+        assertContentEquals(thumb, media.photo(home, id(1), PhotoSize.Thumbnail))
+    }
+
+    @Test
+    fun aDamagedThumbnailHereIsFetchedAgain() = runTest {
+        photo(1)
+        media.putFetchedPhoto(home, id(1), PhotoSize.Thumbnail, byteArrayOf())
+        server.photos[id(1) to PhotoSize.Thumbnail] = thumb
+        assertEquals(1, upload().downloaded)
+        assertContentEquals(thumb, media.photo(home, id(1), PhotoSize.Thumbnail))
+    }
+
+    @Test
+    fun aThumbnailAloneIsSentAndComesOff() = runTest {
+        photo(1)
+        media.putFetchedPhoto(home, id(1), PhotoSize.Thumbnail, thumb)
+        sync().queueAll(home)
+        assertEquals(1, upload().uploaded)
+        assertEquals(listOf("put thumb ${id(1)}"), puts())
+        assertTrue(listedPhotos().isEmpty())
     }
 }

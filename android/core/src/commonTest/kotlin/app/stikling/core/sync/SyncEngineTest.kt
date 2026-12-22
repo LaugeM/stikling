@@ -17,6 +17,7 @@ import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.RestoreBatch
 import app.stikling.core.storage.ServerCopy
+import app.stikling.core.storage.WaitingItem
 import app.stikling.core.storage.storedUpdatedAt
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -91,6 +92,13 @@ private class Device : RecordStore {
         }
     }
 
+    override suspend fun replaceLocal(change: PendingChange, record: RawRecord) {
+        check(marks[change.key] == change.mark)
+        records.remove(change.key)
+        marks.remove(change.key)
+        saveLocal(listOf(record))
+    }
+
     override suspend fun saveFromServer(copies: List<ServerCopy>): Set<RecordKey> {
         beforeSave()
         return copies.mapNotNull { copy ->
@@ -111,6 +119,12 @@ private class Device : RecordStore {
     override suspend fun markSent(sent: List<PendingChange>) {
         beforeClear()
         for (entry in sent) if (marks[entry.key] == entry.mark) marks.remove(entry.key)
+    }
+
+    val refusedNotes = mutableListOf<WaitingItem>()
+
+    override suspend fun noteRefused(changes: List<WaitingItem>) {
+        refusedNotes += changes
     }
 
     override suspend fun queueAll(space: RecordSpace) {
@@ -548,6 +562,8 @@ class SyncEngineTest {
         assertEquals(SyncResult(0, 1, 1, 3), sync(role = CollectionRole.Helper))
         assertEquals(logs.map { it.wire() }, server.batches.single())
         assertEquals(logs[2].key, phone.marks.keys.single())
+        // A role's refusal isn't one of the change itself.
+        assertEquals(phone.marks.map { WaitingItem(it.key, it.value) }, phone.refusedNotes)
         assertEquals(5, phone.records.size)
     }
 
@@ -585,6 +601,7 @@ class SyncEngineTest {
         server.put = { null }
         assertEquals(SyncResult(0, 0, 1), engine().syncSettings(person))
         assertEquals(dark.key, phone.marks.keys.single())
+        assertEquals(phone.marks.map { WaitingItem(it.key, it.value) }, phone.refusedNotes)
         server.put = { server.settings = it; it }
         assertEquals(SyncResult(0, 1, 0), engine().syncSettings(person))
         other.saveLocal(listOf(light))
@@ -623,6 +640,54 @@ class SyncEngineTest {
         val changed = setOf("notifyAt", "notifyWeekdays", "notifyOn", "highContrast", "updatedAt")
         assertEquals(remote.recordObject()!! - changed, merged.data - changed)
         assertTrue(RecordStamp.read(merged.json, zone)!!.updatedAt > now)
+        assertTrue(phone.marks.isEmpty())
+    }
+
+    @Test
+    fun everySettingHasItsDefault() {
+        val untouched = cases("first-settings").first { it["name"].string == "only defaults here" }
+        val local = untouched.getValue("input").jsonObject.getValue("local").jsonObject
+        assertEquals(local - SyncRules.keptWhenDeleted.toSet(), settingDefaults)
+    }
+
+    @Test
+    fun firstSettingsThatHoldEveryFieldOnlyAddWhatDiffersFromTheDefaults() = runTest {
+        for (case in cases("first-settings")) {
+            val name = case["name"].string
+            val input = case.getValue("input").jsonObject
+            val local = input.getValue("local").toString()
+            val device = Device()
+            val api = Server()
+            device.saveLocal(listOf(RawRecord.read(personal, SyncKinds.SETTINGS, local)))
+            api.put = {
+                if (api.settings == null) {
+                    api.settings = input.getValue("theirs").toString()
+                    throw SyncHttpException(412)
+                }
+                api.settings = it
+                it
+            }
+
+            SyncEngine(device, api, zone) { now }.syncSettings(person)
+
+            assertEquals(case.getValue("expected").jsonObject - "updatedAt", api.settings!!.recordObject()!! - "updatedAt", name)
+            assertEquals(api.settings, device.list(personal, SyncKinds.SETTINGS).single().json, name)
+        }
+    }
+
+    @Test
+    fun firstSettingsUnderAnotherIdLeaveOnlyTheMergedRecord() = runTest {
+        assertEquals(SyncResult(0, 0, 0), engine().syncSettings(person))
+        val json = """{"id":"$SETTINGS_ID","createdAt":"$now","updatedAt":"$now","notifyAt":"09:30:00"}"""
+        phone.saveLocal(listOf(RawRecord.read(personal, SyncKinds.SETTINGS, json)))
+        server.settings = """{"id":"$person","updatedAt":"$now","theme":"Dark"}"""
+
+        engine().syncSettings(person)
+
+        val merged = phone.list(personal, SyncKinds.SETTINGS).single()
+        assertEquals(person, merged.key.id)
+        assertEquals(JsonPrimitive("09:30:00"), merged.data["notifyAt"])
+        assertEquals(merged.json, server.settings)
         assertTrue(phone.marks.isEmpty())
     }
 

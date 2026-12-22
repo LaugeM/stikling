@@ -1,0 +1,4145 @@
+{
+  "description": "Synthetic stock actions, shopping purchases and takeoffs. Expected writes come from StockService, in service order. A save changes only known fields that differ; dates and new ids are fixed.",
+  "cases": [
+    {
+      "name": "A new loose supply has its name and notes trimmed.",
+      "input": {
+        "action": "save",
+        "options": {
+          "text": "  LECA  ",
+          "kind": null,
+          "amount": null,
+          "price": null,
+          "sellerId": null,
+          "day": null,
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": 12,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": null,
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000501"
+        ],
+        "stored": {
+          "supplies": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "LECA",
+              "kind": "Mixing",
+              "unit": "Pieces",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "supplyEntries": [],
+          "shoppingItems": [],
+          "pots": [],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "supplies",
+            "record": {
+              "name": "LECA",
+              "kind": "Mixing",
+              "unit": "Pieces",
+              "productId": null,
+              "notes": "from test",
+              "openedOn": null,
+              "keepsMonths": 12,
+              "id": "abcdef00-1234-4567-89ab-000000000501",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Editing preserves an unknown field on a supply.",
+      "input": {
+        "action": "save",
+        "options": {
+          "text": " Pebbles ",
+          "kind": null,
+          "amount": null,
+          "price": null,
+          "sellerId": null,
+          "day": null,
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": true
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": null,
+        "newIds": [],
+        "stored": {
+          "supplies": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "LECA",
+              "kind": "Mixing",
+              "unit": "Pieces",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "supplyEntries": [],
+          "shoppingItems": [],
+          "pots": [],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "supplies",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pebbles",
+              "kind": "Mixing",
+              "unit": "Pieces",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "notes": "from test",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A supply without a name is refused.",
+      "input": {
+        "action": "save",
+        "options": {
+          "text": " ",
+          "kind": null,
+          "amount": null,
+          "price": null,
+          "sellerId": null,
+          "day": null,
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": null,
+        "newIds": [],
+        "stored": {
+          "supplies": [],
+          "supplyEntries": [],
+          "shoppingItems": [],
+          "pots": [],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "A supply with a shelf life over ten years is refused.",
+      "input": {
+        "action": "save",
+        "options": {
+          "text": "Lava",
+          "kind": null,
+          "amount": null,
+          "price": null,
+          "sellerId": null,
+          "day": null,
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": 121,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": null,
+        "newIds": [],
+        "stored": {
+          "supplies": [],
+          "supplyEntries": [],
+          "shoppingItems": [],
+          "pots": [],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "A product chooses the id, kind and name.",
+      "input": {
+        "action": "save",
+        "options": {
+          "text": "fallback",
+          "kind": null,
+          "amount": null,
+          "price": null,
+          "sellerId": null,
+          "day": null,
+          "raisePot": false,
+          "linked": true,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": null,
+        "newIds": [],
+        "stored": {
+          "supplies": [],
+          "supplyEntries": [],
+          "shoppingItems": [],
+          "pots": [],
+          "products": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000105",
+              "name": "  Feed A  ",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "supplies",
+            "record": {
+              "name": "Feed A",
+              "kind": "Water",
+              "unit": "Pieces",
+              "productId": "abcdef00-1234-4567-89ab-000000000105",
+              "notes": "from test",
+              "openedOn": null,
+              "keepsMonths": null,
+              "id": "90743295-d1f1-522f-99bb-6c8ca6c90259",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A missing product leaves the fallback name.",
+      "input": {
+        "action": "save",
+        "options": {
+          "text": " fallback ",
+          "kind": null,
+          "amount": null,
+          "price": null,
+          "sellerId": null,
+          "day": null,
+          "raisePot": false,
+          "linked": true,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": null,
+        "newIds": [],
+        "stored": {
+          "supplies": [],
+          "supplyEntries": [],
+          "shoppingItems": [],
+          "pots": [],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "supplies",
+            "record": {
+              "name": "fallback",
+              "kind": "Water",
+              "unit": "Pieces",
+              "productId": "abcdef00-1234-4567-89ab-000000000105",
+              "notes": "from test",
+              "openedOn": null,
+              "keepsMonths": null,
+              "id": "90743295-d1f1-522f-99bb-6c8ca6c90259",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A linked supply keeps its unknown fields when renamed.",
+      "input": {
+        "action": "save",
+        "options": {
+          "text": "fallback",
+          "kind": null,
+          "amount": null,
+          "price": null,
+          "sellerId": null,
+          "day": null,
+          "raisePot": false,
+          "linked": true,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": true
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": null,
+        "newIds": [],
+        "stored": {
+          "supplies": [
+            {
+              "id": "90743295-d1f1-522f-99bb-6c8ca6c90259",
+              "productId": "abcdef00-1234-4567-89ab-000000000105",
+              "name": "old",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "supplyEntries": [],
+          "shoppingItems": [],
+          "pots": [],
+          "products": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000105",
+              "name": "  Feed A  ",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "supplies",
+            "record": {
+              "id": "90743295-d1f1-522f-99bb-6c8ca6c90259",
+              "productId": "abcdef00-1234-4567-89ab-000000000105",
+              "name": "Feed A",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "kind": "Water",
+              "notes": "from test"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Deleting a supply removes only its live entries before the supply.",
+      "input": {
+        "action": "deleteSupply",
+        "options": {
+          "text": null,
+          "kind": null,
+          "amount": null,
+          "price": null,
+          "sellerId": null,
+          "day": null,
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": null,
+        "newIds": [],
+        "stored": {
+          "supplies": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "LECA",
+              "kind": "Mixing",
+              "unit": "Pieces",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "supplyEntries": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000204",
+              "supplyId": "abcdef00-1234-4567-89ab-000000000205",
+              "kind": "FutureKind",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+              "kind": "Bought",
+              "amount": 2,
+              "at": "2026-12-14T05:15:42.1234567-02:00",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000207",
+              "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+              "usedForId": "abcdef00-1234-4567-89ab-000000000106",
+              "deletedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000206",
+              "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+              "usedForId": "abcdef00-1234-4567-89ab-000000000106",
+              "kind": "Used",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "shoppingItems": [],
+          "pots": [],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "supplyEntries",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+              "kind": "Bought",
+              "amount": 2,
+              "at": "2026-12-14T05:15:42.1234567-02:00",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          },
+          {
+            "kind": "supplyEntries",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000206",
+              "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+              "usedForId": "abcdef00-1234-4567-89ab-000000000106",
+              "kind": "Used",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          },
+          {
+            "kind": "supplies",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "LECA",
+              "kind": "Mixing",
+              "unit": "Pieces",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Deleting a missing supply still removes its entries.",
+      "input": {
+        "action": "deleteSupply",
+        "options": {
+          "text": null,
+          "kind": null,
+          "amount": null,
+          "price": null,
+          "sellerId": null,
+          "day": null,
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": null,
+        "newIds": [],
+        "stored": {
+          "supplies": [],
+          "supplyEntries": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+              "kind": "Bought",
+              "amount": 2,
+              "at": "2026-12-14T05:15:42.1234567-02:00",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "shoppingItems": [],
+          "pots": [],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "supplyEntries",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+              "kind": "Bought",
+              "amount": 2,
+              "at": "2026-12-14T05:15:42.1234567-02:00",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A Bought entry only keeps the relevant purchase details.",
+      "input": {
+        "action": "mark",
+        "options": {
+          "text": null,
+          "kind": "Bought",
+          "amount": 2.75,
+          "price": 13.99,
+          "sellerId": "abcdef00-1234-4567-89ab-000000000043",
+          "day": null,
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": null,
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000500"
+        ],
+        "stored": {
+          "supplies": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "LECA",
+              "kind": "Mixing",
+              "unit": "Pieces",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "supplyEntries": [],
+          "shoppingItems": [],
+          "pots": [],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "supplyEntries",
+            "record": {
+              "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+              "at": "2026-12-18T08:15:42.1234567+01:00",
+              "kind": "Bought",
+              "amount": 2.75,
+              "price": 13.99,
+              "sellerId": "abcdef00-1234-4567-89ab-000000000043",
+              "usedForId": null,
+              "id": "abcdef00-1234-4567-89ab-000000000500",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A RunningLow entry only keeps the relevant purchase details.",
+      "input": {
+        "action": "mark",
+        "options": {
+          "text": null,
+          "kind": "RunningLow",
+          "amount": 2.75,
+          "price": 13.99,
+          "sellerId": "abcdef00-1234-4567-89ab-000000000043",
+          "day": null,
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": null,
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000500"
+        ],
+        "stored": {
+          "supplies": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "LECA",
+              "kind": "Mixing",
+              "unit": "Pieces",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "supplyEntries": [],
+          "shoppingItems": [],
+          "pots": [],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "supplyEntries",
+            "record": {
+              "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+              "at": "2026-12-18T08:15:42.1234567+01:00",
+              "kind": "RunningLow",
+              "amount": null,
+              "price": null,
+              "sellerId": null,
+              "usedForId": null,
+              "id": "abcdef00-1234-4567-89ab-000000000500",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A Out entry only keeps the relevant purchase details.",
+      "input": {
+        "action": "mark",
+        "options": {
+          "text": null,
+          "kind": "Out",
+          "amount": 2.75,
+          "price": 13.99,
+          "sellerId": "abcdef00-1234-4567-89ab-000000000043",
+          "day": null,
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": null,
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000500"
+        ],
+        "stored": {
+          "supplies": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "LECA",
+              "kind": "Mixing",
+              "unit": "Pieces",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "supplyEntries": [],
+          "shoppingItems": [],
+          "pots": [],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "supplyEntries",
+            "record": {
+              "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+              "at": "2026-12-18T08:15:42.1234567+01:00",
+              "kind": "Out",
+              "amount": null,
+              "price": null,
+              "sellerId": null,
+              "usedForId": null,
+              "id": "abcdef00-1234-4567-89ab-000000000500",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A Counted entry only keeps the relevant purchase details.",
+      "input": {
+        "action": "mark",
+        "options": {
+          "text": null,
+          "kind": "Counted",
+          "amount": 2.75,
+          "price": 13.99,
+          "sellerId": "abcdef00-1234-4567-89ab-000000000043",
+          "day": null,
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": null,
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000500"
+        ],
+        "stored": {
+          "supplies": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "LECA",
+              "kind": "Mixing",
+              "unit": "Pieces",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "supplyEntries": [],
+          "shoppingItems": [],
+          "pots": [],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "supplyEntries",
+            "record": {
+              "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+              "at": "2026-12-18T08:15:42.1234567+01:00",
+              "kind": "Counted",
+              "amount": 2.75,
+              "price": null,
+              "sellerId": null,
+              "usedForId": null,
+              "id": "abcdef00-1234-4567-89ab-000000000500",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A Used entry only keeps the relevant purchase details.",
+      "input": {
+        "action": "mark",
+        "options": {
+          "text": null,
+          "kind": "Used",
+          "amount": 2.75,
+          "price": 13.99,
+          "sellerId": "abcdef00-1234-4567-89ab-000000000043",
+          "day": null,
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": null,
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000500"
+        ],
+        "stored": {
+          "supplies": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "LECA",
+              "kind": "Mixing",
+              "unit": "Pieces",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "supplyEntries": [],
+          "shoppingItems": [],
+          "pots": [],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "supplyEntries",
+            "record": {
+              "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+              "at": "2026-12-18T08:15:42.1234567+01:00",
+              "kind": "Used",
+              "amount": null,
+              "price": null,
+              "sellerId": null,
+              "usedForId": null,
+              "id": "abcdef00-1234-4567-89ab-000000000500",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A negative price for a purchase is refused.",
+      "input": {
+        "action": "mark",
+        "options": {
+          "text": null,
+          "kind": "Bought",
+          "amount": null,
+          "price": -1,
+          "sellerId": null,
+          "day": null,
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": null,
+        "newIds": [],
+        "stored": {
+          "supplies": [],
+          "supplyEntries": [],
+          "shoppingItems": [],
+          "pots": [],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "Undo soft deletes an entry ahead of the clock.",
+      "input": {
+        "action": "undo",
+        "options": {
+          "text": null,
+          "kind": null,
+          "amount": null,
+          "price": null,
+          "sellerId": null,
+          "day": null,
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": null,
+        "newIds": [],
+        "stored": {
+          "supplies": [],
+          "supplyEntries": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "kind": "FutureEntry",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-18T07:15:43.1234567+00:00"
+            }
+          ],
+          "shoppingItems": [],
+          "pots": [],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "supplyEntries",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "kind": "FutureEntry",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-18T07:15:43.1234568+00:00",
+              "deletedAt": "2026-12-18T07:15:43.1234568+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A skewed local stamp keeps its original offset when undo advances one tick.",
+      "input": {
+        "action": "undo",
+        "options": {
+          "text": null,
+          "kind": null,
+          "amount": null,
+          "price": null,
+          "sellerId": null,
+          "day": null,
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": null,
+        "newIds": [],
+        "stored": {
+          "supplies": [],
+          "supplyEntries": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-18T02:15:46.1234567-05:00"
+            }
+          ],
+          "shoppingItems": [],
+          "pots": [],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "supplyEntries",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-18T02:15:46.1234568-05:00",
+              "deletedAt": "2026-12-18T02:15:46.1234568-05:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Undo of a missing entry does nothing.",
+      "input": {
+        "action": "undo",
+        "options": {
+          "text": null,
+          "kind": null,
+          "amount": null,
+          "price": null,
+          "sellerId": null,
+          "day": null,
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": null,
+        "newIds": [],
+        "stored": {
+          "supplies": [],
+          "supplyEntries": [],
+          "shoppingItems": [],
+          "pots": [],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "The purchase details keep a moment on the same local day.",
+      "input": {
+        "action": "entryBought",
+        "options": {
+          "text": null,
+          "kind": null,
+          "amount": 4,
+          "price": 20,
+          "sellerId": "abcdef00-1234-4567-89ab-000000000043",
+          "day": "2026-12-14",
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": null,
+        "newIds": [],
+        "stored": {
+          "supplies": [],
+          "supplyEntries": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+              "kind": "Bought",
+              "amount": 2,
+              "at": "2026-12-14T05:15:42.1234567-02:00",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "shoppingItems": [],
+          "pots": [],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "supplyEntries",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+              "kind": "Bought",
+              "amount": 4,
+              "at": "2026-12-14T05:15:42.1234567-02:00",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "price": 20,
+              "sellerId": "abcdef00-1234-4567-89ab-000000000043",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "The purchase details can move to noon of another day.",
+      "input": {
+        "action": "entryBought",
+        "options": {
+          "text": null,
+          "kind": null,
+          "amount": null,
+          "price": null,
+          "sellerId": null,
+          "day": "2026-12-16",
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": null,
+        "newIds": [],
+        "stored": {
+          "supplies": [],
+          "supplyEntries": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+              "kind": "Bought",
+              "amount": 2,
+              "at": "2026-12-14T05:15:42.1234567-02:00",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "shoppingItems": [],
+          "pots": [],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "supplyEntries",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+              "kind": "Bought",
+              "amount": null,
+              "at": "2026-12-16T12:00:00+01:00",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Updating a missing purchase does nothing.",
+      "input": {
+        "action": "entryBought",
+        "options": {
+          "text": null,
+          "kind": null,
+          "amount": null,
+          "price": null,
+          "sellerId": null,
+          "day": null,
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": null,
+        "newIds": [],
+        "stored": {
+          "supplies": [],
+          "supplyEntries": [],
+          "shoppingItems": [],
+          "pots": [],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "Running low creates the product supply first.",
+      "input": {
+        "action": "low",
+        "options": {
+          "text": null,
+          "kind": null,
+          "amount": null,
+          "price": null,
+          "sellerId": null,
+          "day": null,
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": null,
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000500"
+        ],
+        "stored": {
+          "supplies": [],
+          "supplyEntries": [],
+          "shoppingItems": [],
+          "pots": [],
+          "products": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000105",
+              "name": "  Feed A  ",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "supplies",
+            "record": {
+              "name": "Feed A",
+              "kind": "Water",
+              "unit": "Millilitres",
+              "productId": "abcdef00-1234-4567-89ab-000000000105",
+              "notes": null,
+              "openedOn": null,
+              "keepsMonths": null,
+              "id": "90743295-d1f1-522f-99bb-6c8ca6c90259",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "supplyEntries",
+            "record": {
+              "supplyId": "90743295-d1f1-522f-99bb-6c8ca6c90259",
+              "at": "2026-12-18T08:15:42.1234567+01:00",
+              "kind": "RunningLow",
+              "amount": null,
+              "price": null,
+              "sellerId": null,
+              "usedForId": null,
+              "id": "abcdef00-1234-4567-89ab-000000000500",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Running low reuses a live product supply.",
+      "input": {
+        "action": "low",
+        "options": {
+          "text": null,
+          "kind": null,
+          "amount": null,
+          "price": null,
+          "sellerId": null,
+          "day": null,
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": null,
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000500"
+        ],
+        "stored": {
+          "supplies": [
+            {
+              "id": "90743295-d1f1-522f-99bb-6c8ca6c90259",
+              "productId": "abcdef00-1234-4567-89ab-000000000105",
+              "name": "old",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "supplyEntries": [],
+          "shoppingItems": [],
+          "pots": [],
+          "products": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000105",
+              "name": "  Feed A  ",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "supplyEntries",
+            "record": {
+              "supplyId": "90743295-d1f1-522f-99bb-6c8ca6c90259",
+              "at": "2026-12-18T08:15:42.1234567+01:00",
+              "kind": "RunningLow",
+              "amount": null,
+              "price": null,
+              "sellerId": null,
+              "usedForId": null,
+              "id": "abcdef00-1234-4567-89ab-000000000500",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Running low brings a deleted product supply back.",
+      "input": {
+        "action": "low",
+        "options": {
+          "text": null,
+          "kind": null,
+          "amount": null,
+          "price": null,
+          "sellerId": null,
+          "day": null,
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": null,
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000500"
+        ],
+        "stored": {
+          "supplies": [
+            {
+              "id": "90743295-d1f1-522f-99bb-6c8ca6c90259",
+              "deletedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "supplyEntries": [],
+          "shoppingItems": [],
+          "pots": [],
+          "products": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000105",
+              "name": "  Feed A  ",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "supplies",
+            "record": {
+              "id": "90743295-d1f1-522f-99bb-6c8ca6c90259",
+              "deletedAt": null,
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "name": "Feed A",
+              "kind": "Water",
+              "unit": "Millilitres",
+              "productId": "abcdef00-1234-4567-89ab-000000000105"
+            }
+          },
+          {
+            "kind": "supplyEntries",
+            "record": {
+              "supplyId": "90743295-d1f1-522f-99bb-6c8ca6c90259",
+              "at": "2026-12-18T08:15:42.1234567+01:00",
+              "kind": "RunningLow",
+              "amount": null,
+              "price": null,
+              "sellerId": null,
+              "usedForId": null,
+              "id": "abcdef00-1234-4567-89ab-000000000500",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Text on a new shopping line is trimmed.",
+      "input": {
+        "action": "addLine",
+        "options": {
+          "text": "  Perlite  ",
+          "kind": null,
+          "amount": null,
+          "price": null,
+          "sellerId": null,
+          "day": null,
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": null,
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000500"
+        ],
+        "stored": {
+          "supplies": [],
+          "supplyEntries": [],
+          "shoppingItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "text": "Pot",
+              "potId": "abcdef00-1234-4567-89ab-000000000104",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "pots": [],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "shoppingItems",
+            "record": {
+              "text": "Perlite",
+              "potId": null,
+              "boughtAt": null,
+              "amount": null,
+              "price": null,
+              "sellerId": null,
+              "id": "abcdef00-1234-4567-89ab-000000000500",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Empty text adds no shopping line.",
+      "input": {
+        "action": "addLine",
+        "options": {
+          "text": "  ",
+          "kind": null,
+          "amount": null,
+          "price": null,
+          "sellerId": null,
+          "day": null,
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": null,
+        "newIds": [],
+        "stored": {
+          "supplies": [],
+          "supplyEntries": [],
+          "shoppingItems": [],
+          "pots": [],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "A pot on an open line is not added again.",
+      "input": {
+        "action": "addPot",
+        "options": {
+          "text": null,
+          "kind": null,
+          "amount": null,
+          "price": null,
+          "sellerId": null,
+          "day": null,
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": "Nursery",
+        "newIds": [],
+        "stored": {
+          "supplies": [],
+          "supplyEntries": [],
+          "shoppingItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "text": "Pot",
+              "potId": "abcdef00-1234-4567-89ab-000000000104",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "pots": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000104",
+              "name": "Nursery",
+              "topCm": 12.5,
+              "owned": 3,
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "A pot on a bought line can be added again.",
+      "input": {
+        "action": "addPot",
+        "options": {
+          "text": null,
+          "kind": null,
+          "amount": null,
+          "price": null,
+          "sellerId": null,
+          "day": null,
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": "Nursery",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000500"
+        ],
+        "stored": {
+          "supplies": [],
+          "supplyEntries": [],
+          "shoppingItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "text": "Pot",
+              "amount": 2.5,
+              "potId": "abcdef00-1234-4567-89ab-000000000104",
+              "boughtAt": "2026-12-14T07:15:42.1234567+00:00",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "pots": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000104",
+              "name": "Nursery",
+              "topCm": 12.5,
+              "owned": 3,
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "shoppingItems",
+            "record": {
+              "text": "Nursery, 12.5 cm",
+              "potId": "abcdef00-1234-4567-89ab-000000000104",
+              "boughtAt": null,
+              "amount": null,
+              "price": null,
+              "sellerId": null,
+              "id": "abcdef00-1234-4567-89ab-000000000500",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "An unnamed pot uses its generated family and rounded centimetres.",
+      "input": {
+        "action": "addPot",
+        "options": {
+          "text": null,
+          "kind": null,
+          "amount": null,
+          "price": null,
+          "sellerId": null,
+          "day": null,
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": "White ceramic outer pot",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000500"
+        ],
+        "stored": {
+          "supplies": [],
+          "supplyEntries": [],
+          "shoppingItems": [],
+          "pots": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000104",
+              "material": "Ceramic",
+              "group": "Outer",
+              "colour": "White",
+              "topCm": 12.345,
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              }
+            }
+          ],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "shoppingItems",
+            "record": {
+              "text": "White ceramic outer pot, 12.35 cm",
+              "potId": "abcdef00-1234-4567-89ab-000000000104",
+              "boughtAt": null,
+              "amount": null,
+              "price": null,
+              "sellerId": null,
+              "id": "abcdef00-1234-4567-89ab-000000000500",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Ticking keeps the new local offset even when the instant is unchanged.",
+      "input": {
+        "action": "tick",
+        "options": {
+          "text": null,
+          "kind": null,
+          "amount": null,
+          "price": null,
+          "sellerId": null,
+          "day": null,
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": null,
+        "newIds": [],
+        "stored": {
+          "supplies": [],
+          "supplyEntries": [],
+          "shoppingItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "text": "Tape",
+              "boughtAt": "2026-12-18T05:15:42.1234567-02:00",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              }
+            }
+          ],
+          "pots": [],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "shoppingItems",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "text": "Tape",
+              "boughtAt": "2026-12-18T08:15:42.1234567+01:00",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Ticking a line keeps an unknown field.",
+      "input": {
+        "action": "tick",
+        "options": {
+          "text": null,
+          "kind": null,
+          "amount": null,
+          "price": null,
+          "sellerId": null,
+          "day": null,
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": null,
+        "newIds": [],
+        "stored": {
+          "supplies": [],
+          "supplyEntries": [],
+          "shoppingItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "text": "Pot",
+              "potId": "abcdef00-1234-4567-89ab-000000000104",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "pots": [],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "shoppingItems",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "text": "Pot",
+              "potId": "abcdef00-1234-4567-89ab-000000000104",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "boughtAt": "2026-12-18T08:15:42.1234567+01:00",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Unticking a line keeps its purchase details.",
+      "input": {
+        "action": "untick",
+        "options": {
+          "text": null,
+          "kind": null,
+          "amount": null,
+          "price": null,
+          "sellerId": null,
+          "day": null,
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": null,
+        "newIds": [],
+        "stored": {
+          "supplies": [],
+          "supplyEntries": [],
+          "shoppingItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "text": "Pot",
+              "amount": 2.5,
+              "potId": "abcdef00-1234-4567-89ab-000000000104",
+              "boughtAt": "2026-12-14T07:15:42.1234567+00:00",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "pots": [],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "shoppingItems",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "text": "Pot",
+              "amount": 2.5,
+              "potId": "abcdef00-1234-4567-89ab-000000000104",
+              "boughtAt": null,
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A first purchase raises owned pots by the whole part only.",
+      "input": {
+        "action": "itemBought",
+        "options": {
+          "text": null,
+          "kind": null,
+          "amount": 2.75,
+          "price": 11.5,
+          "sellerId": null,
+          "day": null,
+          "raisePot": true,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": "Nursery",
+        "newIds": [],
+        "stored": {
+          "supplies": [],
+          "supplyEntries": [],
+          "shoppingItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "text": "Pot",
+              "potId": "abcdef00-1234-4567-89ab-000000000104",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "pots": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000104",
+              "name": "Nursery",
+              "topCm": 12.5,
+              "owned": 3,
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "shoppingItems",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "text": "Pot",
+              "potId": "abcdef00-1234-4567-89ab-000000000104",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "boughtAt": "2026-12-18T08:15:42.1234567+01:00",
+              "amount": 2.75,
+              "price": 11.5,
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          },
+          {
+            "kind": "pots",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000104",
+              "name": "Nursery",
+              "topCm": 12.5,
+              "owned": 5,
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Editing an earlier amount does not add pots again.",
+      "input": {
+        "action": "itemBought",
+        "options": {
+          "text": null,
+          "kind": null,
+          "amount": 7,
+          "price": null,
+          "sellerId": null,
+          "day": null,
+          "raisePot": true,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": "Nursery",
+        "newIds": [],
+        "stored": {
+          "supplies": [],
+          "supplyEntries": [],
+          "shoppingItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "text": "Pot",
+              "amount": 2.5,
+              "potId": "abcdef00-1234-4567-89ab-000000000104",
+              "boughtAt": "2026-12-14T07:15:42.1234567+00:00",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "pots": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000104",
+              "name": "Nursery",
+              "topCm": 12.5,
+              "owned": 3,
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "shoppingItems",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "text": "Pot",
+              "amount": 7,
+              "potId": "abcdef00-1234-4567-89ab-000000000104",
+              "boughtAt": "2026-12-18T08:15:42.1234567+01:00",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A missing pot does not prevent the purchase.",
+      "input": {
+        "action": "itemBought",
+        "options": {
+          "text": null,
+          "kind": null,
+          "amount": 2,
+          "price": null,
+          "sellerId": null,
+          "day": null,
+          "raisePot": true,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": null,
+        "newIds": [],
+        "stored": {
+          "supplies": [],
+          "supplyEntries": [],
+          "shoppingItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "text": "Pot",
+              "potId": "abcdef00-1234-4567-89ab-000000000104",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "pots": [],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "shoppingItems",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "text": "Pot",
+              "potId": "abcdef00-1234-4567-89ab-000000000104",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "boughtAt": "2026-12-18T08:15:42.1234567+01:00",
+              "amount": 2,
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A previous purchase keeps the selected day at noon.",
+      "input": {
+        "action": "itemBought",
+        "options": {
+          "text": null,
+          "kind": null,
+          "amount": null,
+          "price": null,
+          "sellerId": null,
+          "day": "2026-12-15",
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": null,
+        "newIds": [],
+        "stored": {
+          "supplies": [],
+          "supplyEntries": [],
+          "shoppingItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "text": "Pot",
+              "amount": 2.5,
+              "potId": "abcdef00-1234-4567-89ab-000000000104",
+              "boughtAt": "2026-12-14T07:15:42.1234567+00:00",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "pots": [],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "shoppingItems",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "text": "Pot",
+              "amount": null,
+              "potId": "abcdef00-1234-4567-89ab-000000000104",
+              "boughtAt": "2026-12-15T12:00:00+01:00",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A negative amount on a line is refused.",
+      "input": {
+        "action": "itemBought",
+        "options": {
+          "text": null,
+          "kind": null,
+          "amount": -1,
+          "price": null,
+          "sellerId": null,
+          "day": null,
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": "Nursery",
+        "newIds": [],
+        "stored": {
+          "supplies": [],
+          "supplyEntries": [],
+          "shoppingItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "text": "Pot",
+              "potId": "abcdef00-1234-4567-89ab-000000000104",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "pots": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000104",
+              "name": "Nursery",
+              "topCm": 12.5,
+              "owned": 3,
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "A deleted shopping line keeps an unknown field.",
+      "input": {
+        "action": "deleteLine",
+        "options": {
+          "text": null,
+          "kind": null,
+          "amount": null,
+          "price": null,
+          "sellerId": null,
+          "day": null,
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": null,
+        "newIds": [],
+        "stored": {
+          "supplies": [],
+          "supplyEntries": [],
+          "shoppingItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "text": "Pot",
+              "potId": "abcdef00-1234-4567-89ab-000000000104",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "pots": [],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "shoppingItems",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "text": "Pot",
+              "potId": "abcdef00-1234-4567-89ab-000000000104",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Only live entries for this mixing are returned.",
+      "input": {
+        "action": "return",
+        "options": {
+          "text": null,
+          "kind": null,
+          "amount": null,
+          "price": null,
+          "sellerId": null,
+          "day": null,
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": null,
+        "newIds": [],
+        "stored": {
+          "supplies": [],
+          "supplyEntries": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+              "kind": "Bought",
+              "amount": 2,
+              "at": "2026-12-14T05:15:42.1234567-02:00",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000207",
+              "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+              "usedForId": "abcdef00-1234-4567-89ab-000000000106",
+              "deletedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000206",
+              "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+              "usedForId": "abcdef00-1234-4567-89ab-000000000106",
+              "kind": "Used",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000204",
+              "supplyId": "abcdef00-1234-4567-89ab-000000000205",
+              "kind": "FutureKind",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              }
+            }
+          ],
+          "shoppingItems": [],
+          "pots": [],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "supplyEntries",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000206",
+              "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+              "usedForId": "abcdef00-1234-4567-89ab-000000000106",
+              "kind": "Used",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Taking off replaces previous use and ignores unselected lines.",
+      "input": {
+        "action": "takeOff",
+        "options": {
+          "text": null,
+          "kind": null,
+          "amount": null,
+          "price": null,
+          "sellerId": null,
+          "day": "2026-12-16",
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": null,
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000500",
+          "abcdef00-1234-4567-89ab-000000000501"
+        ],
+        "stored": {
+          "supplies": [],
+          "supplyEntries": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000206",
+              "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+              "usedForId": "abcdef00-1234-4567-89ab-000000000106",
+              "kind": "Used",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000204",
+              "supplyId": "abcdef00-1234-4567-89ab-000000000205",
+              "kind": "FutureKind",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              }
+            }
+          ],
+          "shoppingItems": [],
+          "pots": [],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "supplyEntries",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000206",
+              "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+              "usedForId": "abcdef00-1234-4567-89ab-000000000106",
+              "kind": "Used",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          },
+          {
+            "kind": "supplyEntries",
+            "record": {
+              "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+              "at": "2026-12-16T12:00:00+01:00",
+              "kind": "Used",
+              "amount": 1.25,
+              "price": null,
+              "sellerId": null,
+              "usedForId": "abcdef00-1234-4567-89ab-000000000106",
+              "id": "abcdef00-1234-4567-89ab-000000000500",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "supplyEntries",
+            "record": {
+              "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+              "at": "2026-12-16T12:00:00+01:00",
+              "kind": "Used",
+              "amount": 3,
+              "price": null,
+              "sellerId": null,
+              "usedForId": "abcdef00-1234-4567-89ab-000000000106",
+              "id": "abcdef00-1234-4567-89ab-000000000501",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "An empty takeoff still returns the previous amount.",
+      "input": {
+        "action": "takeOff",
+        "options": {
+          "text": null,
+          "kind": null,
+          "amount": null,
+          "price": null,
+          "sellerId": null,
+          "day": null,
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": true,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": null,
+        "newIds": [],
+        "stored": {
+          "supplies": [],
+          "supplyEntries": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000206",
+              "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+              "usedForId": "abcdef00-1234-4567-89ab-000000000106",
+              "kind": "Used",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "shoppingItems": [],
+          "pots": [],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "supplyEntries",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000206",
+              "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+              "usedForId": "abcdef00-1234-4567-89ab-000000000106",
+              "kind": "Used",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A viewer cannot take back an entry.",
+      "input": {
+        "action": "undo",
+        "options": {
+          "text": null,
+          "kind": null,
+          "amount": null,
+          "price": null,
+          "sellerId": null,
+          "day": null,
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Viewer",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": null,
+        "newIds": [],
+        "stored": {
+          "supplies": [],
+          "supplyEntries": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+              "kind": "Bought",
+              "amount": 2,
+              "at": "2026-12-14T05:15:42.1234567-02:00",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "shoppingItems": [],
+          "pots": [],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "A helper cannot change the shopping list.",
+      "input": {
+        "action": "tick",
+        "options": {
+          "text": null,
+          "kind": null,
+          "amount": null,
+          "price": null,
+          "sellerId": null,
+          "day": null,
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Helper",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": null,
+        "newIds": [],
+        "stored": {
+          "supplies": [],
+          "supplyEntries": [],
+          "shoppingItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "text": "Pot",
+              "potId": "abcdef00-1234-4567-89ab-000000000104",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "pots": [],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "A helper cannot mark a supply low.",
+      "input": {
+        "action": "low",
+        "options": {
+          "text": null,
+          "kind": null,
+          "amount": null,
+          "price": null,
+          "sellerId": null,
+          "day": null,
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Helper",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": null,
+        "newIds": [],
+        "stored": {
+          "supplies": [],
+          "supplyEntries": [],
+          "shoppingItems": [],
+          "pots": [],
+          "products": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000105",
+              "name": "  Feed A  ",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "Deleting a supply finds its entry through a capitalized link.",
+      "input": {
+        "action": "deleteSupply",
+        "options": {
+          "text": null,
+          "kind": null,
+          "amount": null,
+          "price": null,
+          "sellerId": null,
+          "day": null,
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": null,
+        "newIds": [],
+        "stored": {
+          "supplies": [],
+          "supplyEntries": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "SupplyId": "abcdef00-1234-4567-89ab-000000000101",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              }
+            }
+          ],
+          "shoppingItems": [],
+          "pots": [],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "supplyEntries",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "SupplyId": "abcdef00-1234-4567-89ab-000000000101",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Return follows a mixed-case source but skips an already deleted entry.",
+      "input": {
+        "action": "return",
+        "options": {
+          "text": null,
+          "kind": null,
+          "amount": null,
+          "price": null,
+          "sellerId": null,
+          "day": null,
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": null,
+        "newIds": [],
+        "stored": {
+          "supplies": [],
+          "supplyEntries": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "UsedForID": "abcdef00-1234-4567-89ab-000000000106",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000207",
+              "UsedForID": "abcdef00-1234-4567-89ab-000000000106",
+              "DeletedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "shoppingItems": [],
+          "pots": [],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "supplyEntries",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "UsedForID": "abcdef00-1234-4567-89ab-000000000106",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A case-variant open pot link does not make another line.",
+      "input": {
+        "action": "addPot",
+        "options": {
+          "text": null,
+          "kind": null,
+          "amount": null,
+          "price": null,
+          "sellerId": null,
+          "day": null,
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": "Nursery",
+        "newIds": [],
+        "stored": {
+          "supplies": [],
+          "supplyEntries": [],
+          "shoppingItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "PotId": "abcdef00-1234-4567-89ab-000000000104",
+              "Text": "Pot"
+            }
+          ],
+          "pots": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000104",
+              "name": "Nursery",
+              "topCm": 12.5,
+              "owned": 3,
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "A mixed-case purchase time means the pot is not on the open list.",
+      "input": {
+        "action": "addPot",
+        "options": {
+          "text": null,
+          "kind": null,
+          "amount": null,
+          "price": null,
+          "sellerId": null,
+          "day": null,
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": "Nursery",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000500"
+        ],
+        "stored": {
+          "supplies": [],
+          "supplyEntries": [],
+          "shoppingItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "PotId": "abcdef00-1234-4567-89ab-000000000104",
+              "BoughtAt": "2026-12-14T07:15:42.1234567+00:00",
+              "Text": "Pot"
+            }
+          ],
+          "pots": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000104",
+              "name": "Nursery",
+              "topCm": 12.5,
+              "owned": 3,
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "shoppingItems",
+            "record": {
+              "text": "Nursery, 12.5 cm",
+              "potId": "abcdef00-1234-4567-89ab-000000000104",
+              "boughtAt": null,
+              "amount": null,
+              "price": null,
+              "sellerId": null,
+              "id": "abcdef00-1234-4567-89ab-000000000500",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A deleted pot line is not on the open shopping list.",
+      "input": {
+        "action": "addPot",
+        "options": {
+          "text": null,
+          "kind": null,
+          "amount": null,
+          "price": null,
+          "sellerId": null,
+          "day": null,
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": "Nursery",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000500"
+        ],
+        "stored": {
+          "supplies": [],
+          "supplyEntries": [],
+          "shoppingItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "PotId": "abcdef00-1234-4567-89ab-000000000104",
+              "DeletedAt": "2026-12-14T07:15:42.1234567+00:00",
+              "Text": "Pot"
+            }
+          ],
+          "pots": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000104",
+              "name": "Nursery",
+              "topCm": 12.5,
+              "owned": 3,
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "shoppingItems",
+            "record": {
+              "text": "Nursery, 12.5 cm",
+              "potId": "abcdef00-1234-4567-89ab-000000000104",
+              "boughtAt": null,
+              "amount": null,
+              "price": null,
+              "sellerId": null,
+              "id": "abcdef00-1234-4567-89ab-000000000500",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Ticking a line keeps valid string decimals and their original spelling.",
+      "input": {
+        "action": "tick",
+        "options": {
+          "text": null,
+          "kind": null,
+          "amount": null,
+          "price": null,
+          "sellerId": null,
+          "day": null,
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": null,
+        "newIds": [],
+        "stored": {
+          "supplies": [],
+          "supplyEntries": [],
+          "shoppingItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "Text": "Perlite",
+              "AmOuNt": "2.50",
+              "Price": "1.05e1",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              }
+            }
+          ],
+          "pots": [],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "shoppingItems",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "Text": "Perlite",
+              "AmOuNt": "2.50",
+              "Price": "1.05e1",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "boughtAt": "2026-12-18T08:15:42.1234567+01:00",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A negative price in a string still fails validation.",
+      "input": {
+        "action": "tick",
+        "options": {
+          "text": null,
+          "kind": null,
+          "amount": null,
+          "price": null,
+          "sellerId": null,
+          "day": null,
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": null,
+        "newIds": [],
+        "stored": {
+          "supplies": [],
+          "supplyEntries": [],
+          "shoppingItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "text": "Tape",
+              "price": "-1.0"
+            }
+          ],
+          "pots": [],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "A malformed string price does not become zero.",
+      "input": {
+        "action": "tick",
+        "options": {
+          "text": null,
+          "kind": null,
+          "amount": null,
+          "price": null,
+          "sellerId": null,
+          "day": null,
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": null,
+        "newIds": [],
+        "stored": {
+          "supplies": [],
+          "supplyEntries": [],
+          "shoppingItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "text": "Tape",
+              "price": "8x"
+            }
+          ],
+          "pots": [],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "The first purchase updates a quoted owned count as a JSON number.",
+      "input": {
+        "action": "itemBought",
+        "options": {
+          "text": null,
+          "kind": null,
+          "amount": 2.5,
+          "price": null,
+          "sellerId": null,
+          "day": null,
+          "raisePot": true,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": "Plastic nursery pot",
+        "newIds": [],
+        "stored": {
+          "supplies": [],
+          "supplyEntries": [],
+          "shoppingItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "PotId": "abcdef00-1234-4567-89ab-000000000104",
+              "Text": "Pot"
+            }
+          ],
+          "pots": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000104",
+              "Owned": "3",
+              "TopCm": "14.50",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              }
+            }
+          ],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "shoppingItems",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "PotId": "abcdef00-1234-4567-89ab-000000000104",
+              "Text": "Pot",
+              "boughtAt": "2026-12-18T08:15:42.1234567+01:00",
+              "amount": 2.5,
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          },
+          {
+            "kind": "pots",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000104",
+              "TopCm": "14.50",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "owned": 5,
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Buying again keeps an unchanged quoted amount and does not increase owned.",
+      "input": {
+        "action": "itemBought",
+        "options": {
+          "text": null,
+          "kind": null,
+          "amount": 2.50,
+          "price": 1.75,
+          "sellerId": null,
+          "day": null,
+          "raisePot": true,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": "Nursery",
+        "newIds": [],
+        "stored": {
+          "supplies": [],
+          "supplyEntries": [],
+          "shoppingItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "PotId": "abcdef00-1234-4567-89ab-000000000104",
+              "Text": "Pot",
+              "Amount": "2.50",
+              "Price": "3.25",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              }
+            }
+          ],
+          "pots": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000104",
+              "name": "Nursery",
+              "topCm": 12.5,
+              "owned": 3,
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-14T07:15:42.1234567+00:00"
+            }
+          ],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "shoppingItems",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "PotId": "abcdef00-1234-4567-89ab-000000000104",
+              "Text": "Pot",
+              "Amount": "2.50",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "boughtAt": "2026-12-18T08:15:42.1234567+01:00",
+              "price": 1.75,
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "The last spelling of a known field is the one the service acts on.",
+      "input": {
+        "action": "deleteSupply",
+        "options": {
+          "text": null,
+          "kind": null,
+          "amount": null,
+          "price": null,
+          "sellerId": null,
+          "day": null,
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": null,
+        "newIds": [],
+        "stored": {
+          "supplies": [],
+          "supplyEntries": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "supplyId": "abcdef00-1234-4567-89ab-000000000200",
+              "SupplyId": "abcdef00-1234-4567-89ab-000000000101",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              }
+            }
+          ],
+          "shoppingItems": [],
+          "pots": [],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "supplyEntries",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "supplyId": "abcdef00-1234-4567-89ab-000000000200",
+              "SupplyId": "abcdef00-1234-4567-89ab-000000000101",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Editing quantity replaces duplicate spellings without leaving a stale value.",
+      "input": {
+        "action": "itemBought",
+        "options": {
+          "text": null,
+          "kind": null,
+          "amount": 9,
+          "price": null,
+          "sellerId": null,
+          "day": null,
+          "raisePot": false,
+          "linked": false,
+          "keepsMonths": null,
+          "empty": false,
+          "edit": false
+        },
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "zone": "+01:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "supplyId": "abcdef00-1234-4567-89ab-000000000101",
+        "entryId": "abcdef00-1234-4567-89ab-000000000102",
+        "itemId": "abcdef00-1234-4567-89ab-000000000103",
+        "potId": "abcdef00-1234-4567-89ab-000000000104",
+        "productId": "abcdef00-1234-4567-89ab-000000000105",
+        "sourceId": "abcdef00-1234-4567-89ab-000000000106",
+        "familyName": null,
+        "newIds": [],
+        "stored": {
+          "supplies": [],
+          "supplyEntries": [],
+          "shoppingItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "text": "Tape",
+              "amount": "1",
+              "Amount": "3",
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              }
+            }
+          ],
+          "pots": [],
+          "products": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "shoppingItems",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "text": "Tape",
+              "amount": 9,
+              "future": {
+                "next": [
+                  4,
+                  9
+                ]
+              },
+              "boughtAt": "2026-12-18T08:15:42.1234567+01:00",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

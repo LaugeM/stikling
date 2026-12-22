@@ -3,9 +3,12 @@ package app.stikling
 import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -23,7 +26,26 @@ import java.time.ZoneId
 import java.util.Date
 
 internal val SyncStatus.failureMessage: Int
-    get() = if (unreachable) R.string.sync_unreachable else R.string.sync_failed
+    get() = when {
+        tooOld -> R.string.sync_too_old
+        unreachable -> R.string.sync_unreachable
+        else -> R.string.sync_failed
+    }
+
+/** Says on Today that nothing is sent before the app is updated. */
+@Composable
+internal fun TooOldCard(modifier: Modifier = Modifier) = SyncCard(R.string.sync_too_old, modifier)
+
+/** Says in the plant list that plants from before the sign-in are still here, where they are missed. */
+@Composable
+internal fun SignedOutLeftCard(modifier: Modifier = Modifier) = SyncCard(R.string.sync_signed_out_left, modifier)
+
+@Composable
+private fun SyncCard(text: Int, modifier: Modifier) {
+    Surface(modifier, color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.medium) {
+        Text(stringResource(text), Modifier.fillMaxWidth().padding(16.dp), style = MaterialTheme.typography.bodyLarge)
+    }
+}
 
 @Composable
 internal fun SyncSection(status: SyncStatus, refresh: () -> Unit) {
@@ -32,28 +54,25 @@ internal fun SyncSection(status: SyncStatus, refresh: () -> Unit) {
         val time = status.lastSuccess
         val context = LocalContext.current
         val zone = ZoneId.systemDefault()
-        Text(when {
-            time == null -> stringResource(R.string.sync_never)
-            Instant.ofEpochMilli(time).atZone(zone).toLocalDate() == LocalDate.now(zone) ->
-                stringResource(R.string.sync_at, DateFormat.getTimeFormat(context).format(Date(time)))
-            else -> stringResource(R.string.sync_on, DateFormat.getMediumDateFormat(context).format(Date(time)))
-        })
-        status.pending?.let { Text(stringResource(R.string.sync_pending, it)) }
-        if (status.failed) {
-            Text(
-                stringResource(status.failureMessage),
-                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                color = MaterialTheme.colorScheme.error,
-            )
-        }
-        if (status.refusedMedia > 0) {
-            Text(
-                pluralStringResource(R.plurals.sync_refused_media, status.refusedMedia, status.refusedMedia),
-                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            )
-        }
-        if (status.signedOutLeft) {
-            Text(stringResource(R.string.sync_signed_out_left), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        // One block that stays on screen, so a finished or failed sync is read out
+        Column(
+            Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(when {
+                time == null -> stringResource(R.string.sync_never)
+                Instant.ofEpochMilli(time).atZone(zone).toLocalDate() == LocalDate.now(zone) ->
+                    stringResource(R.string.sync_at, DateFormat.getTimeFormat(context).format(Date(time)))
+                else -> stringResource(R.string.sync_on, DateFormat.getMediumDateFormat(context).format(Date(time)))
+            })
+            status.pending?.let { Text(stringResource(R.string.sync_pending, it)) }
+            if (status.failed) {
+                Text(stringResource(status.failureMessage), color = MaterialTheme.colorScheme.error)
+            }
+            if (status.refusedMedia > 0) {
+                Text(pluralStringResource(R.plurals.sync_refused_media, status.refusedMedia, status.refusedMedia))
+            }
+            if (status.signedOutLeft) Text(stringResource(R.string.sync_signed_out_left))
         }
         OutlinedButton(onClick = refresh, enabled = !status.running, modifier = Modifier.heightIn(min = 48.dp)) {
             Text(stringResource(when {

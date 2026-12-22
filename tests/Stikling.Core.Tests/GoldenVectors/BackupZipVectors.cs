@@ -8,9 +8,10 @@ namespace Stikling.Core.Tests.GoldenVectors;
 
 public partial class GoldenVectors
 {
-    // Not real images: the backup only checks how the bytes start.
-    private static readonly byte[] WebPFull = [.. "RIFF\u0010\0\0\0WEBPVP8 full"u8];
-    private static readonly byte[] WebPSmall = [.. "RIFF\u0010\0\0\0WEBPVP8 small"u8];
+    // Not real images: the backup only checks how the bytes start. The length after RIFF is right,
+    // since the Android app takes a shorter one for an image that was cut off.
+    private static readonly byte[] WebPFull = [.. "RIFF\u000C\0\0\0WEBPVP8 full"u8];
+    private static readonly byte[] WebPSmall = [.. "RIFF\u000D\0\0\0WEBPVP8 small"u8];
     private static readonly byte[] JpegFull = [0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3, 4];
     private static readonly byte[] JpegSmall = [0xFF, 0xD8, 0xFF, 0xE0, 5, 6];
     private static readonly byte[] Pdf = [.. "%PDF-1.4\nreceipt\n%%EOF\n"u8];

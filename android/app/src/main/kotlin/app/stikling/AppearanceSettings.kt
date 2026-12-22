@@ -1,6 +1,5 @@
 package app.stikling
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,6 +22,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.stikling.account.Account
 import app.stikling.account.AccountSession
+import app.stikling.account.RemoveFromPhone
 import app.stikling.account.SignIn
 
 @Composable
@@ -30,21 +30,20 @@ internal fun MorePage(
     account: AccountSession, signIn: SignIn, sync: SyncStatus, refresh: () -> Unit,
     onOpenRooms: () -> Unit, onOpenSettings: () -> Unit, onHelp: (MoreHelp) -> Unit,
     onOpenCareIntervals: () -> Unit = {},
+    photos: @Composable () -> Unit = {},
+    onOpenProblems: () -> Unit = {},
+    removal: RemoveFromPhone? = null,
 ) {
     SettingsPage {
         SettingsTitle(R.string.more)
-        Account(account, signIn)
+        Account(account, signIn, sync, removal)
         if (sync.signedIn) SyncSection(sync, refresh)
-        ListItem(modifier = Modifier.clickable(role = Role.Button, onClick = onOpenRooms)) {
-            Text(stringResource(R.string.rooms_title))
-        }
-        ListItem(modifier = Modifier.clickable(role = Role.Button, onClick = onOpenCareIntervals)) {
-            Text(stringResource(R.string.ci_title))
-        }
-        ListItem(modifier = Modifier.clickable(role = Role.Button, onClick = onOpenSettings)) {
-            Text(stringResource(R.string.settings))
-        }
-        MoreHelpRows(onHelp)
+        HelpRow(R.string.problems_pests_title, onOpenProblems)
+        HelpRow(R.string.rooms_title, onOpenRooms)
+        HelpRow(R.string.ci_title, onOpenCareIntervals)
+        photos()
+        HelpRow(R.string.settings, onOpenSettings)
+        MoreHelpRows(onHelp, signedIn = sync.signedIn)
     }
 }
 

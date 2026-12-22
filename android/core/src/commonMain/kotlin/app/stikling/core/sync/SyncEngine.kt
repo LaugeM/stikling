@@ -10,6 +10,7 @@ import app.stikling.core.storage.RecordOwner as SpaceOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.ServerCopy
+import app.stikling.core.storage.WaitingItem
 import app.stikling.core.storage.storedUpdatedAt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -85,7 +86,7 @@ class SyncEngine(
                 throw e
             } catch (e: SyncHttpException) {
                 failed[member.id] = e.status
-                if (e.status == 401) break
+                if (e.endsRun) break
             } catch (_: Exception) {
                 failed[member.id] = 0
             }
@@ -128,7 +129,7 @@ class SyncEngine(
         } catch (e: CancellationException) {
             throw e
         } catch (e: SyncHttpException) {
-            if (e.status == 401) throw e
+            if (e.endsRun) throw e
             result
         } catch (_: Exception) {
             result
@@ -176,6 +177,8 @@ class SyncEngine(
     }
 
     // DailyReminders creates a sparse record. Even a null or default value present there is an edit.
+    // A record from the web app or a backup holds every field, so there only what differs from the
+    // defaults is, as in SyncService. The server's record is the base and keeps the rest.
     private suspend fun mergeFirstSettings(space: RecordSpace, remote: String, stamp: RecordStamp): Boolean =
         store.withPullLock {
             val change = store.pending(space, setOf(SyncKinds.SETTINGS), 1, null).firstOrNull()
@@ -184,11 +187,14 @@ class SyncEngine(
             val base = RawRecord.read(space, SyncKinds.SETTINGS, remote)
             val previous = maxOf(stamp.updatedAt, checkNotNull(RecordStamp.read(local.data, zone)).updatedAt)
             val updated = RecordStamp.text(maxOf(previous + 100.nanoseconds, now()))
-            val edits = local.data.filterKeys { it !in SyncRules.keptWhenDeleted }.map { (key, value) ->
+            val whole = holdsEverySetting(local.data)
+            val edits = local.data.filter { (key, value) ->
+                key !in SyncRules.keptWhenDeleted && (!whole || settingChanged(key, value, base.data))
+            }.map { (key, value) ->
                 JsonEdit.Set(listOf(JsonStep.Field(key)), value)
             } + JsonEdit.Set(listOf(JsonStep.Field("updatedAt")), JsonPrimitive(updated))
-            store.edit(base, edits)
-            if (base.key != local.key) store.markSent(listOf(change))
+            // The server can know the settings by another id. Only one of the two records may stay.
+            store.replaceLocal(change, base.edit(edits))
             true
         }
 
@@ -231,16 +237,17 @@ class SyncEngine(
             after = batch.last().key
             val done = mutableListOf<PendingChange>()
             val denied = mutableListOf<PendingChange>()
+            val refusals = mutableListOf<PendingChange>()
             val outgoing = mutableListOf<Pair<PendingChange, SyncRecord>>()
             for (change in batch) {
                 val record = change.record
                 when {
                     change.unreadable -> refused++
                     record == null -> done += change
-                    record.json.recordObject() == null -> refused++
+                    record.json.recordObject() == null -> refusals += change
                     personal -> {
                         val kept = server.putSettings(record.json, firstSettings)
-                        if (kept == null) refused++ else {
+                        if (kept == null) refusals += change else {
                             newer += saveSettings(space, kept)
                             if (firstSettings) store.saveSyncState(space, SyncState(SETTINGS_PULLED, knownKinds))
                             sent++
@@ -265,12 +272,16 @@ class SyncEngine(
                             sent++
                         }
                         HelperSync.isHelperReason(reason) -> denied += change
-                        else -> refused++
+                        else -> refusals += change
                     }
                 }
                 newer += save(space, response.newer.filter { SyncKinds.isCollection(it.kind) })
             }
             if (done.isNotEmpty()) store.markSent(done)
+            if (refusals.isNotEmpty()) {
+                refused += refusals.size
+                store.noteRefused(refusals.map { WaitingItem(it.key, it.mark) })
+            }
             if (denied.isNotEmpty()) {
                 dropped += denied.size
                 store.dropPending(denied)

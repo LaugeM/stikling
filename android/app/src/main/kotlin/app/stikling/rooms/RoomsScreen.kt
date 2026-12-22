@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -20,22 +21,27 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -46,14 +52,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stikling.CollectionView
 import app.stikling.R
 import app.stikling.StiklingApplication
+import app.stikling.core.rooms.PlaceRefusal
+import app.stikling.core.rooms.PlaceRefused
 import app.stikling.core.rooms.Room
 import app.stikling.core.rooms.RoomPageView
 import app.stikling.core.rooms.RoomReader
+import app.stikling.core.rooms.Shade
+import app.stikling.core.rooms.SunHours
+import app.stikling.core.rooms.WindowDistance
 import app.stikling.core.storage.RecordStore
 import app.stikling.today.SubjectNames
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
 import kotlinx.datetime.TimeZone
 
@@ -72,9 +85,33 @@ private sealed interface PageState {
     data class Ready(val id: String, val view: RoomPageView?) : PageState
 }
 
-/** The rooms and spots of the collection, read-only, under More. */
+/** The sheets of this screen. */
+private enum class Sheet { AddRoom, Menu, Rename, Merge, AddSpot, Remove, Light }
+
+/** What is being saved, which says what to close when it has been and which words a refusal gets. */
+private enum class Saving { AddRoom, AddSpot, Rename, Remove, Note, Switch, Light, Order, UsualOrder }
+
+/** What an editor of this collection may change here. Null for everyone else. */
 @Composable
-internal fun RoomsScreen(collection: CollectionView, onBack: () -> Unit, modifier: Modifier = Modifier) {
+internal fun roomsAccess(app: StiklingApplication, collection: CollectionView): RoomsAccess? {
+    val sync by app.sync.state.collectAsState()
+    val active = sync.active?.takeIf { it.space == collection.space && it.canEdit }
+    return active?.let { owner ->
+        RoomsAccess(owner, isCurrent = { app.sync.state.value.active == owner }, saved = { app.sync.localWrite(owner) })
+    }
+}
+
+/** The rooms and spots of the collection, under More. Editors add, rename, set up and remove them. */
+@Composable
+internal fun RoomsScreen(
+    collection: CollectionView,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    /** The room or spot to open on, and to go back from. */
+    initialPlaceId: String? = null,
+    /** What the button back from it says. */
+    backLabel: Int = R.string.back,
+) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     RoomsScreen(
         collection,
@@ -82,9 +119,13 @@ internal fun RoomsScreen(collection: CollectionView, onBack: () -> Unit, modifie
         language = stringResource(R.string.today_language),
         onBack = onBack,
         modifier = modifier,
+        initialPlaceId = initialPlaceId,
+        backLabel = backLabel,
+        access = roomsAccess(app, collection),
     )
 }
 
+/** [access] is null when the person may only look. */
 @Composable
 internal fun RoomsScreen(
     collection: CollectionView,
@@ -92,19 +133,48 @@ internal fun RoomsScreen(
     language: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    initialPlaceId: String? = null,
+    backLabel: Int = R.string.back,
+    access: RoomsAccess? = null,
 ) {
     val resources = LocalResources.current
     val names = remember(resources) { SubjectNames(resources) }
+    val space = collection.space
+    val writer = viewModel<PlaceWriter>(key = "rooms:${space.owner}:${space.id}")
+
     // The open pages, the last one shown. Empty is the list of rooms.
-    var stack by remember { mutableStateOf(emptyList<String>()) }
+    var stack by rememberSaveable(initialPlaceId) { mutableStateOf(listOfNotNull(initialPlaceId)) }
     var retry by remember { mutableIntStateOf(0) }
     val open = stack.lastOrNull()
+    val popPage = {
+        if (initialPlaceId != null && stack.size <= 1) onBack()
+        else stack = stack.dropLast(1)
+    }
 
-    var listState by remember { mutableStateOf<ListState>(ListState.Loading) }
+    // What is half done on the page that is open. Another page starts without it.
+    var sheet by rememberSaveable(open) { mutableStateOf<Sheet?>(null) }
+    var draft by rememberSaveable(open) { mutableStateOf("") }
+    var sheetMessage by rememberSaveable(open) { mutableStateOf<String?>(null) }
+    var twinId by rememberSaveable(open) { mutableStateOf<String?>(null) }
+    var twinName by rememberSaveable(open) { mutableStateOf("") }
+    var note by rememberSaveable(open) { mutableStateOf<String?>(null) }
+    var pageMessage by rememberSaveable(open) { mutableStateOf<String?>(null) }
+    var aboutOpen by rememberSaveable(open) { mutableStateOf(false) }
+    var sun by rememberSaveable(open) { mutableStateOf<SunHours?>(null) }
+    var distance by rememberSaveable(open) { mutableStateOf<WindowDistance?>(null) }
+    var shade by rememberSaveable(open) { mutableStateOf<Shade?>(null) }
+    var ordering by rememberSaveable(open) { mutableStateOf(false) }
+    var order by rememberSaveable(open) { mutableStateOf<List<String>?>(null) }
+    var orderSaid by rememberSaveable(open) { mutableStateOf<Int?>(null) }
+
+    // The change this screen is waiting for. One asked for by a screen that was left is not answered here.
+    var pending by rememberSaveable { mutableStateOf<String?>(null) }
+    var saving by rememberSaveable { mutableStateOf<Saving?>(null) }
+
+    var listState by remember(space) { mutableStateOf<ListState>(ListState.Loading) }
     LaunchedEffect(collection, retry, language) {
-        listState = ListState.Loading
         listState = try {
-            ListState.Ready(RoomReader(openStore(), collection.space, TimeZone.currentSystemDefault()).list(language))
+            ListState.Ready(RoomReader(openStore(), space, TimeZone.currentSystemDefault()).list(language))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -112,38 +182,362 @@ internal fun RoomsScreen(
         }
     }
 
-    var pageState by remember { mutableStateOf<PageState>(PageState.Loading) }
+    var pageState by remember(space) { mutableStateOf<PageState>(PageState.Loading) }
     LaunchedEffect(collection, open, retry, language) {
         if (open == null) return@LaunchedEffect
-        pageState = PageState.Loading
         pageState = try {
-            PageState.Ready(open, RoomReader(openStore(), collection.space, TimeZone.currentSystemDefault()).page(open, language))
+            PageState.Ready(open, RoomReader(openStore(), space, TimeZone.currentSystemDefault()).page(open, language))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             PageState.Failed
         }
     }
+    val view = (pageState as? PageState.Ready)?.takeIf { it.id == open }?.view
 
-    BackHandler {
-        if (stack.isNotEmpty()) stack = stack.dropLast(1) else onBack()
+    fun submit(kind: Saving, change: suspend PlaceSession.() -> PlaceOutcome) {
+        val editing = access ?: return
+        val request = Uuid.random().toString()
+        if (!writer.run(request) { PlaceSession(openStore(), editing).change() }) return
+        pending = request
+        saving = kind
+        sheetMessage = null
+        pageMessage = null
+        orderSaid = null
     }
 
-    Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    val done = writer.done
+    LaunchedEffect(done) {
+        if (done == null) return@LaunchedEffect
+        val kind = saving
+        if (done.request != pending || kind == null) {
+            writer.taken()
+            return@LaunchedEffect
+        }
+        pending = null
+        writer.taken()
+
+        // A refusal or a failure says so where the person is looking, and keeps what they typed
+        fun say(text: String) {
+            val wrapped = when (kind) {
+                Saving.Rename -> resources.getString(R.string.rooms_rename_error, text)
+                Saving.Remove -> resources.getString(R.string.rooms_remove_error, text)
+                Saving.AddRoom, Saving.AddSpot -> text
+                else -> resources.getString(R.string.rooms_save_error, text)
+            }
+            if (sheet != null) sheetMessage = wrapped else pageMessage = wrapped
+        }
+
+        when (val outcome = done.outcome) {
+            PlaceOutcome.Saved -> {
+                retry++
+                when (kind) {
+                    Saving.AddSpot, Saving.Rename, Saving.Light -> sheet = null
+                    Saving.Note -> note = null
+                    Saving.Remove -> {
+                        sheet = null
+                        // Back to the room of a removed spot, else to the list
+                        val room = view?.room?.id
+                        val above = stack.dropLast(1)
+                        stack = when {
+                            room == null -> emptyList()
+                            above.lastOrNull() == room -> above
+                            else -> above + room
+                        }
+                    }
+                    Saving.Order -> {
+                        order = null
+                        orderSaid = R.string.rooms_order_saved
+                    }
+                    Saving.UsualOrder -> {
+                        order = null
+                        orderSaid = R.string.rooms_order_usual_done
+                    }
+                    Saving.AddRoom, Saving.Switch -> Unit
+                }
+            }
+            is PlaceOutcome.Added -> {
+                retry++
+                sheet = null
+                // A merge takes the page's place, a new room is opened on top of where the person was
+                stack = (if (kind == Saving.Rename) stack.dropLast(1) else stack) + outcome.id
+            }
+            is PlaceOutcome.Existed -> sheetMessage = resources.getString(R.string.rooms_already_there, outcome.name)
+            is PlaceOutcome.Twin -> {
+                twinId = outcome.twin.id
+                twinName = outcome.twin.name
+                sheet = Sheet.Merge
+            }
+            is PlaceOutcome.Refused -> {
+                retry++
+                say(refusalText(resources, outcome.why))
+            }
+            PlaceOutcome.Failed -> say(resources.getString(R.string.rooms_try_later))
+        }
+    }
+
+    BackHandler {
+        when {
+            ordering -> ordering = false
+            note != null -> note = null
+            stack.isNotEmpty() -> popPage()
+            else -> onBack()
+        }
+    }
+
+    val busy = writer.busy
+    fun show(next: Sheet?) {
+        sheet = next
+        sheetMessage = null
+    }
+
+    val rows = if (ordering && view != null) orderRows(view, order, names) else emptyList()
+    val orderMessage = orderSaid?.let { stringResource(it) to false } ?: pageMessage?.let { it to true }
+
+    Box(modifier.fillMaxSize().imePadding(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
             Modifier.widthIn(max = PageWidth).fillMaxWidth(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 32.dp),
         ) {
-            if (open == null) {
-                list(listState, onOpen = { stack = stack + it }, onRetry = { retry++ })
-            } else {
-                page(open, pageState, names, onBack = { stack = stack.dropLast(1) }, onOpen = { stack = stack + it }, onRetry = { retry++ })
+            when {
+                open == null -> list(
+                    listState,
+                    onBack = onBack,
+                    onOpen = { stack = stack + it },
+                    onRetry = { retry++ },
+                    onAdd = access?.let {
+                        {
+                            draft = ""
+                            show(Sheet.AddRoom)
+                        }
+                    },
+                )
+                ordering && view != null -> orderPage(
+                    view, rows,
+                    changed = order != null,
+                    message = orderMessage,
+                    busy = busy,
+                    actions = OrderActions(
+                        onMove = { from, to ->
+                            if (from in rows.indices && to in rows.indices) {
+                                order = rows.map { it.id }.toMutableList().also { it.add(to, it.removeAt(from)) }
+                                orderSaid = null
+                                pageMessage = null
+                            }
+                        },
+                        onSave = {
+                            val ids = rows.map { it.id }
+                            submit(Saving.Order) { change { setRoundOrder(view.place.id, ids) } }
+                        },
+                        onUsual = { submit(Saving.UsualOrder) { change { setRoundOrder(view.place.id, null) } } },
+                        onCancel = { ordering = false },
+                    ),
+                )
+                else -> page(
+                    open, pageState, names,
+                    onBack = popPage,
+                    backLabel = if (stack.size == 1) backLabel else R.string.back,
+                    onOpen = { stack = stack + it },
+                    onRetry = { retry++ },
+                    onMore = access?.let { { show(Sheet.Menu) } },
+                    onAddSpot = access?.let {
+                        {
+                            draft = ""
+                            show(Sheet.AddSpot)
+                        }
+                    },
+                    aboutOpen = aboutOpen,
+                    onAbout = { aboutOpen = !aboutOpen },
+                    note = NoteState(
+                        note,
+                        onDraft = {
+                            note = it
+                            pageMessage = null
+                        },
+                        onSave = {
+                            val text = note
+                            val id = view?.place?.id
+                            if (text != null && id != null) submit(Saving.Note) { change { setNotes(id, text) } }
+                        },
+                    ),
+                    actions = if (access == null || view == null) null else AboutActions(
+                        onWindows = { windows ->
+                            submit(Saving.Switch) { change { setWindows(view.place.id, windows) } }
+                        },
+                        onLightCheck = {
+                            sun = view.details.sunHours
+                            distance = view.details.fromWindow
+                            shade = view.details.inTheWay
+                            show(Sheet.Light)
+                        },
+                        onOutdoors = { on -> submit(Saving.Switch) { change { setOutdoors(view.place.id, on) } } },
+                        onFrostFree = { on -> submit(Saving.Switch) { change { setFrostFree(view.place.id, on) } } },
+                    ),
+                    message = pageMessage,
+                    busy = busy,
+                )
             }
+        }
+    }
+
+    // A room added from the list needs no page
+    if (access != null && sheet == Sheet.AddRoom) {
+        PlaceSheet(stringResource(R.string.rooms_add_room), onDismiss = { show(null) }) {
+            NameForm(
+                stringResource(R.string.rooms_new_room), draft,
+                onDraft = {
+                    draft = it
+                    sheetMessage = null
+                },
+                message = sheetMessage,
+                busy = busy,
+                onSave = {
+                    val name = draft
+                    submit(Saving.AddRoom) { add(name, null) }
+                },
+                onCancel = { show(null) },
+            )
+        }
+    }
+
+    val here = view ?: return
+    if (access == null) return
+    val id = here.place.id
+    val spot = here.room != null
+    when (sheet) {
+        null, Sheet.AddRoom -> Unit
+        Sheet.Menu -> PlaceSheet(here.name, onDismiss = { show(null) }) {
+            ActionRow(stringResource(R.string.rooms_rename), stringResource(R.string.rooms_rename_hint), {
+                draft = here.place.name
+                show(Sheet.Rename)
+            })
+            if (!spot) {
+                ActionRow(stringResource(R.string.rooms_add_spot), stringResource(R.string.rooms_add_spot_hint), {
+                    draft = ""
+                    show(Sheet.AddSpot)
+                })
+            }
+            val anything = here.plants.isNotEmpty() || here.propagations.isNotEmpty()
+            if (!spot && anything && here.place.leftOn == null) {
+                ActionRow(stringResource(R.string.rooms_order), stringResource(R.string.rooms_order_hint), {
+                    show(null)
+                    order = null
+                    orderSaid = null
+                    pageMessage = null
+                    ordering = true
+                })
+            }
+            if (!anything && here.spots.isEmpty()) {
+                ActionRow(
+                    stringResource(if (spot) R.string.rooms_remove_spot else R.string.rooms_remove_room),
+                    stringResource(R.string.rooms_remove_hint),
+                    { show(Sheet.Remove) },
+                )
+            }
+        }
+        Sheet.Rename -> PlaceSheet(here.name, onDismiss = { show(null) }) {
+            NameForm(
+                stringResource(R.string.rooms_new_name, here.place.name), draft,
+                onDraft = {
+                    draft = it
+                    sheetMessage = null
+                },
+                message = sheetMessage,
+                busy = busy,
+                onSave = {
+                    val name = draft
+                    submit(Saving.Rename) { rename(id, name, mergeWith = null) }
+                },
+                onCancel = { show(Sheet.Menu) },
+            )
+        }
+        Sheet.Merge -> PlaceSheet(here.name, onDismiss = { show(null) }) {
+            Question(
+                stringResource(R.string.rooms_merge_ask, twinName, here.name), null,
+                stringResource(R.string.rooms_merge),
+                message = sheetMessage,
+                busy = busy,
+                onAnswer = {
+                    val name = draft
+                    val twin = twinId
+                    submit(Saving.Rename) { rename(id, name, mergeWith = twin) }
+                },
+                onCancel = { show(Sheet.Menu) },
+            )
+        }
+        Sheet.AddSpot -> PlaceSheet(here.name, onDismiss = { show(null) }) {
+            NameForm(
+                stringResource(R.string.rooms_new_spot_in, here.name), draft,
+                onDraft = {
+                    draft = it
+                    sheetMessage = null
+                },
+                message = sheetMessage,
+                busy = busy,
+                onSave = {
+                    val name = draft
+                    submit(Saving.AddSpot) { add(name, id) }
+                },
+                onCancel = { show(null) },
+            )
+        }
+        Sheet.Remove -> PlaceSheet(here.name, onDismiss = { show(null) }) {
+            Question(
+                stringResource(R.string.rooms_remove_ask, here.name),
+                stringResource(R.string.rooms_remove_hint),
+                stringResource(R.string.rooms_remove),
+                message = sheetMessage,
+                busy = busy,
+                onAnswer = { submit(Saving.Remove) { remove(id) } },
+                onCancel = { show(Sheet.Menu) },
+            )
+        }
+        Sheet.Light -> PlaceSheet(stringResource(R.string.rooms_light_check), onDismiss = { show(null) }) {
+            LightForm(
+                here.name, LightAnswers(sun, distance, shade),
+                onAnswers = {
+                    sun = it.sun
+                    distance = it.distance
+                    shade = it.shade
+                },
+                message = sheetMessage,
+                busy = busy,
+                onSave = {
+                    val answers = LightAnswers(sun, distance, shade)
+                    submit(Saving.Light) {
+                        change { setLightCheck(id, answers.sun, answers.distance, answers.shade) }
+                    }
+                },
+            )
         }
     }
 }
 
-private fun LazyListScope.list(state: ListState, onOpen: (String) -> Unit, onRetry: () -> Unit) {
+private fun refusalText(resources: android.content.res.Resources, refused: PlaceRefused): String = when (refused.reason) {
+    PlaceRefusal.NeedsName ->
+        resources.getString(if (refused.isSpot) R.string.rooms_needs_name_spot else R.string.rooms_needs_name_room)
+    PlaceRefusal.Slash -> resources.getString(R.string.rooms_name_slash)
+    PlaceRefusal.NotEmpty -> resources.getString(R.string.rooms_not_empty, refused.name)
+    PlaceRefusal.Gone -> resources.getString(R.string.rooms_gone_refusal)
+    PlaceRefusal.Unreadable -> resources.getString(R.string.rooms_unreadable)
+    PlaceRefusal.Role -> resources.getString(R.string.rooms_try_later)
+}
+
+@Composable
+private fun BackButton(label: Int, onBack: () -> Unit) {
+    TextButton(onClick = onBack, contentPadding = ButtonDefaults.TextButtonContentPadding) {
+        Text(stringResource(label))
+    }
+}
+
+private fun LazyListScope.list(
+    state: ListState,
+    onBack: () -> Unit,
+    onOpen: (String) -> Unit,
+    onRetry: () -> Unit,
+    onAdd: (() -> Unit)?,
+) {
+    item(key = "back") { BackButton(R.string.back, onBack) }
     item(key = "heading") {
         Text(
             stringResource(R.string.rooms_title),
@@ -160,20 +554,27 @@ private fun LazyListScope.list(state: ListState, onOpen: (String) -> Unit, onRet
                 item(key = "empty") {
                     Text(
                         stringResource(R.string.rooms_empty),
-                        Modifier.padding(top = 16.dp),
+                        Modifier.padding(top = 16.dp, bottom = 12.dp),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-            } else {
-                for (room in state.rooms) {
-                    item(key = "room:${room.id}") {
-                        PlaceRow(room.name, held(room.allPlants, room.allPropagations), onClick = { onOpen(room.id) })
-                    }
-                    for (spot in room.spots) {
-                        item(key = "spot:${spot.id}") {
-                            PlaceRow(spot.name, held(spot.plants, spot.propagations), onClick = { onOpen(spot.id) }, indented = true)
-                        }
+            }
+            if (onAdd != null) {
+                item(key = "add") {
+                    OutlineButton(
+                        stringResource(R.string.rooms_add_room), onAdd,
+                        Modifier.padding(top = if (state.rooms.isEmpty()) 0.dp else 8.dp, bottom = 12.dp),
+                    )
+                }
+            }
+            for (room in state.rooms) {
+                item(key = "room:${room.id}") {
+                    PlaceRow(room.name, held(room.allPlants, room.allPropagations), onClick = { onOpen(room.id) })
+                }
+                for (spot in room.spots) {
+                    item(key = "spot:${spot.id}") {
+                        PlaceRow(spot.name, held(spot.plants, spot.propagations), onClick = { onOpen(spot.id) }, indented = true)
                     }
                 }
             }
@@ -186,14 +587,19 @@ private fun LazyListScope.page(
     state: PageState,
     names: SubjectNames,
     onBack: () -> Unit,
+    backLabel: Int,
     onOpen: (String) -> Unit,
     onRetry: () -> Unit,
+    onMore: (() -> Unit)?,
+    onAddSpot: (() -> Unit)?,
+    aboutOpen: Boolean,
+    onAbout: () -> Unit,
+    note: NoteState,
+    actions: AboutActions?,
+    message: String?,
+    busy: Boolean,
 ) {
-    item(key = "back") {
-        TextButton(onClick = onBack, contentPadding = ButtonDefaults.TextButtonContentPadding) {
-            Text(stringResource(R.string.back))
-        }
-    }
+    item(key = "back") { BackButton(backLabel, onBack) }
     when {
         state is PageState.Ready && state.id == open && state.view == null ->
             item(key = "gone") {
@@ -204,20 +610,40 @@ private fun LazyListScope.page(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-        state is PageState.Ready && state.id == open -> pageReady(state.view!!, names, onOpen)
+        state is PageState.Ready && state.id == open ->
+            pageReady(state.view!!, names, onOpen, onMore, onAddSpot, aboutOpen, onAbout, note, actions, message, busy)
         state is PageState.Failed -> item(key = "failed") { FailedLine(onRetry) }
         else -> item(key = "loading") { LoadingLine() }
     }
 }
 
-private fun LazyListScope.pageReady(view: RoomPageView, names: SubjectNames, onOpen: (String) -> Unit) {
+private fun LazyListScope.pageReady(
+    view: RoomPageView,
+    names: SubjectNames,
+    onOpen: (String) -> Unit,
+    onMore: (() -> Unit)?,
+    onAddSpot: (() -> Unit)?,
+    aboutOpen: Boolean,
+    onAbout: () -> Unit,
+    note: NoteState,
+    actions: AboutActions?,
+    message: String?,
+    busy: Boolean,
+) {
     item(key = "heading") {
-        Text(
-            view.name,
-            Modifier.semantics { heading() },
-            style = MaterialTheme.typography.headlineLarge,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                view.name,
+                Modifier.weight(1f).semantics { heading() },
+                style = MaterialTheme.typography.headlineLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+            if (onMore != null) {
+                IconButton(onClick = onMore) {
+                    Icon(painterResource(R.drawable.ic_more), stringResource(R.string.rooms_more_about, view.name), tint = MaterialTheme.colorScheme.onBackground)
+                }
+            }
+        }
     }
     // What stands in the place itself comes first, with no spot heading
     subjectRows("here", view, names, spotName = null, indented = false)
@@ -227,6 +653,22 @@ private fun LazyListScope.pageReady(view: RoomPageView, names: SubjectNames, onO
             PlaceRow(spot.name, held(spot.plants, spot.propagations), onClick = { onOpen(spot.id) })
         }
         subjectRows("spot:${spot.id}", view, names, spotName = spot.name, indented = true)
+    }
+    if (view.plants.isEmpty() && view.propagations.isEmpty() && view.spots.isEmpty()) {
+        item(key = "nothing") {
+            Column(Modifier.padding(top = 12.dp)) {
+                Hint(stringResource(R.string.rooms_nothing))
+                if (view.room == null && onAddSpot != null) {
+                    OutlineButton(stringResource(R.string.rooms_add_spot), onAddSpot, Modifier.padding(top = 8.dp))
+                }
+            }
+        }
+    }
+    item(key = "about") { AboutRow(view, aboutOpen, onAbout) }
+    if (aboutOpen) {
+        item(key = "about-content") { AboutContent(view, note, actions, message, busy) }
+    } else if (message != null) {
+        item(key = "message") { Message(message, error = true) }
     }
 }
 
@@ -275,7 +717,7 @@ private fun PlaceRow(name: String, meta: String, onClick: () -> Unit, indented: 
                 name,
                 style = MaterialTheme.typography.titleMedium,
                 color = colors.onSurface,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(meta, style = metaStyle(), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -309,7 +751,7 @@ private fun SubjectRow(name: String, italic: Boolean, indented: Boolean) {
                 MaterialTheme.typography.titleMedium
             },
             color = colors.onSurface,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
     }

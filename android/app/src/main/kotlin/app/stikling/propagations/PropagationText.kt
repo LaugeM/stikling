@@ -37,7 +37,7 @@ internal class PropagationText(private val resources: Resources) {
         PropagationType.Other -> R.string.prop_type_other
     }).lowercase()
 
-    private fun medium(value: GrowingMedium) = text(when (value) {
+    fun medium(value: GrowingMedium) = text(when (value) {
         GrowingMedium.Soil -> R.string.prop_medium_soil
         GrowingMedium.OrchidBark -> R.string.prop_medium_orchid_bark
         GrowingMedium.Leca -> R.string.prop_medium_leca
@@ -98,12 +98,14 @@ internal class PropagationText(private val resources: Resources) {
         }
     }
 
-    fun care(log: BatchCare) = when (log.kind) {
-        PropagationCareKind.Watered -> log.feed?.let { text(R.string.prop_care_watered_with, it) }
+    fun care(log: BatchCare) = care(log.kind, log.feed, log.moisture)
+
+    fun care(kind: PropagationCareKind?, feed: String?, moisture: Int?) = when (kind) {
+        PropagationCareKind.Watered -> feed?.let { text(R.string.prop_care_watered_with, it) }
             ?: text(R.string.prop_care_watered)
-        PropagationCareKind.ChangedWater -> log.feed?.let { text(R.string.prop_care_changed_water_with, it) }
+        PropagationCareKind.ChangedWater -> feed?.let { text(R.string.prop_care_changed_water_with, it) }
             ?: text(R.string.prop_care_changed_water)
-        PropagationCareKind.MoistureReading -> log.moisture?.let { text(R.string.prop_care_moisture, it) }
+        PropagationCareKind.MoistureReading -> moisture?.let { text(R.string.prop_care_moisture, it) }
             ?: text(R.string.prop_care)
         null -> text(R.string.prop_care)
     }

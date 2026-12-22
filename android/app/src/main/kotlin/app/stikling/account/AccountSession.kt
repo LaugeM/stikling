@@ -3,6 +3,7 @@ package app.stikling.account
 import android.content.Context
 import android.content.Intent
 import android.util.Base64
+import app.stikling.BuildConfig
 import app.stikling.core.sync.HttpSyncServer
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.android.Android
@@ -171,28 +172,46 @@ internal class AccountSession(
         }
     }
 
+    /**
+     * A refresh token that was sent without an answer coming back. Clerk may have rotated it at
+     * [sentAt], and then takes it only once more. [sentAgain] is true when that has been used.
+     */
+    private class LostAnswer(val token: String, val sentAt: Long, var sentAgain: Boolean = false)
+
+    // Guarded by the lock and kept between calls, since several callers can be waiting for it.
+    private var lostAnswer: LostAnswer? = null
+
     // Clerk accepts the most recently rotated token once more within its grace period. So after
-    // an attempt that may have reached Clerk, only one more such attempt is made. Attempts that
-    // never connected spend nothing and are tried again while the retry can still arrive in time.
-    // Elapsed time is checked after each wait in case the phone slept.
+    // an attempt that may have reached Clerk, only one more such attempt is made, whoever asks.
+    // Attempts that never connected spend nothing and are tried again while the retry can still
+    // arrive in time. When the grace period is over, the token gets a new chance, since nothing may
+    // have reached Clerk at all. Elapsed time is checked after each wait in case the phone slept.
     private suspend fun refreshWithRetry(token: String): TokenGrant {
-        val start = elapsedMs()
-        var reachedOnce = false
         var attempt = 0
         while (true) {
+            val lost = lostAnswer?.takeIf { it.token == token && elapsedMs() - it.sentAt < GRACE_MS }
+            if (lost != null && (lost.sentAgain || elapsedMs() - lost.sentAt >= RETRY_WINDOW_MS)) {
+                throw IOException("The refresh token can't be sent again yet.")
+            }
+            var sentAt = elapsedMs()
+            val onSent = { sentAt = elapsedMs() }
             try {
-                return if (attempt++ == 0) server.refresh(token) else withContext(io) { server.refresh(token) }
+                val grant = if (attempt++ == 0) server.refresh(token, onSent)
+                else withContext(io) { server.refresh(token, onSent) }
+                lostAnswer = null
+                return grant
             } catch (e: IOException) {
-                if (e is RefreshHttpException) throw e
                 val mayHaveReached = e !is RefreshNotSentException
+                if (lost != null && mayHaveReached) lost.sentAgain = true
+                if (e is RefreshHttpException) throw e
                 // Nothing has reached Clerk, so the saved token is unspent and there is nothing to recover.
-                if (!reachedOnce && !mayHaveReached) throw e
-                // A second attempt that may have reached Clerk would be reuse and end the sign-in.
-                if (reachedOnce && mayHaveReached) throw e
-                reachedOnce = true
-                if (elapsedMs() - start + RETRY_WAIT_MS >= RETRY_WINDOW_MS) throw e
+                if (lost == null && !mayHaveReached) throw e
+                // Another attempt that may have reached Clerk would be reuse and end the sign-in.
+                if (lost != null && mayHaveReached) throw e
+                val first = lost ?: LostAnswer(token, sentAt).also { lostAnswer = it }
+                if (elapsedMs() - first.sentAt + RETRY_WAIT_MS >= RETRY_WINDOW_MS) throw e
                 delay(RETRY_WAIT_MS)
-                if (elapsedMs() - start >= RETRY_WINDOW_MS) throw e
+                if (elapsedMs() - first.sentAt >= RETRY_WINDOW_MS) throw e
             }
         }
     }
@@ -267,9 +286,12 @@ internal class AccountSession(
     }
 
     companion object {
-        // Retries start early enough to usually reach Clerk inside a 30 second grace period after
-        // the 15 second connect timeout in AuthServer. Slower ones are refused, as they would be anyway.
-        private const val RETRY_WINDOW_MS = 15_000L
+        // Counted from when the token was first sent. An answer is waited for in 10 seconds, so there is
+        // time for one more. That one connects within 8 seconds, which is still inside Clerk's grace
+        // period of 30 seconds.
+        private const val RETRY_WINDOW_MS = 21_000L
+        // The grace period, and a little more for the time the token was on its way.
+        private const val GRACE_MS = 35_000L
         // Long enough for a network switch to finish, short enough for several tries in the window.
         private const val RETRY_WAIT_MS = 2_000L
         const val REFRESH_MARGIN_MS = 5 * 60_000L
@@ -313,7 +335,7 @@ internal object Accounts {
     }
 
     fun api(session: AccountSession, login: Login, http: HttpClient = client) =
-        HttpSyncServer(http, AccountConfig.API_BASE, unauthorized = { token, retried ->
+        HttpSyncServer(http, AccountConfig.API_BASE, versionCode = BuildConfig.VERSION_CODE, unauthorized = { token, retried ->
             session.unauthorized(login, token, retried)
         }) { session.accessToken(login) }
 }

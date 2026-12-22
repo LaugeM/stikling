@@ -25,7 +25,10 @@ class RestoreRecoveryTest : TempFolders() {
     @Test
     fun deathAfterCommitInstallsMediaAndFinishesDeletesOnRestart() = runTest { restart(true) }
 
-    private suspend fun restart(commit: Boolean) {
+    @Test
+    fun aRestartFinishesEvenWhenTheCollectionsOwnFoldersNeverReachedTheDisk() = runTest { restart(true, foldersLost = true) }
+
+    private suspend fun restart(commit: Boolean, foldersLost: Boolean = false) {
         val source = Device()
         source.file(1, plant = 5, deletedAt = LATER, updatedAt = LATER)
         source.photo(2, plant = 5)
@@ -52,6 +55,10 @@ class RestoreRecoveryTest : TempFolders() {
                     if (commit) store.saveRestore(records, originals, batch, checkActive)
                     // Take the exact disk image before any finally block runs in the old process.
                     check(root.copyRecursively(snapshot, overwrite = true))
+                    if (foldersLost) {
+                        // Empty until the files are moved in, so a power cut can lose them.
+                        for (name in listOf("photos", "photo-uploads")) check(snapshot.resolve("${collection.id}/$name").delete())
+                    }
                     if (!commit) error("Interrupted")
                 }
             }

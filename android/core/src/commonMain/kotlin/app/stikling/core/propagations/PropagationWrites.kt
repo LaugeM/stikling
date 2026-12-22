@@ -1,7 +1,11 @@
 package app.stikling.core.propagations
 
+import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.DotNetText
+import app.stikling.core.model.GrowingMedium
+import app.stikling.core.model.NameQualifier
 import app.stikling.core.model.PropagationStage
+import app.stikling.core.model.PropagationType
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordStamp
@@ -10,7 +14,6 @@ import app.stikling.core.sync.timestamp
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
 import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.toLocalDateTime
@@ -18,6 +21,11 @@ import kotlinx.serialization.json.*
 import kotlin.time.Instant
 
 enum class PropagationMilestone { FirstRoot, FirstLeaf }
+
+/** The dates of the stage sheet that are saved as they are, with the field each one is stored in. */
+enum class PropagationDate(val field: String) {
+    FirstRoot("firstRootOn"), FirstLeaf("firstLeafOn"), FirstGerminated("firstGerminatedOn")
+}
 
 /** Changes to the stored batch and its history, without replacing fields a newer client wrote. */
 object PropagationWrites {
@@ -31,7 +39,7 @@ object PropagationWrites {
         val stepForward = stage > batch.stage
         batch.stage = stage
         if (stepForward && seenToday && stage == PropagationStage.Rooting) {
-            val sign = if (batch.text("type") == "Seed") "firstGerminatedOn" else "firstRootOn"
+            val sign = if (batch.type() == PropagationType.Seed) "firstGerminatedOn" else "firstRootOn"
             batch.first(sign, batch.today)
         }
         return batch.updated()
@@ -47,6 +55,18 @@ object PropagationWrites {
         batch.set(if (milestone == PropagationMilestone.FirstRoot) "firstRootOn" else "firstLeafOn", JsonPrimitive(day.toString()))
         if (batch.day("firstRootOn") != null && batch.stage == PropagationStage.Started) batch.stage = PropagationStage.Rooting
         return batch.updated()
+    }
+
+    /**
+     * The stage sheet's Remove, and its first seedling date. The web saves the batch as it is here,
+     * with no history line, and a removed date doesn't step the stage back.
+     */
+    fun saveDate(record: RawRecord, date: PropagationDate, day: LocalDate?, role: CollectionRole,
+                 context: WriteContext): List<RecordWrite> {
+        val batch = Batch(record, role, context)
+        batch.requireLive()
+        batch.set(date.field, day?.let { JsonPrimitive(it.toString()) } ?: JsonNull)
+        return listOf(batch.edit())
     }
 
     /** This adds a carried name note, not a timeline observation. */
@@ -83,14 +103,35 @@ object PropagationWrites {
         fun first(key: String, day: LocalDate) { if (text(key) == null) set(key, JsonPrimitive(day.toString())) }
         private fun count(key: String, default: Int = 0) = text(key)?.toInt() ?: default
         private val used get() = listOf("pottedUpCount", "failedCount", "givenAwayCount", "splitOffCount").sumOf { count(it).toLong() }
+
+        // Core reads these enums with its strict converter, which ignores case and takes numbers.
+        // A name it can't read refuses the write here, where Core would fail to read the record.
+        fun type() = text("type")?.let { DotNetEnum.parse(it, PropagationType.entries, ignoreCase = true) }
+
+        // A missing medium reads as Water, the model's default. An unreadable one reads as null, so it
+        // never clears the soil mix and never asks for a water-change day.
+        fun medium(): GrowingMedium? {
+            val stored = text("medium") ?: return GrowingMedium.Water
+            return DotNetEnum.parse(stored, GrowingMedium.entries, ignoreCase = true)
+        }
+
+        // The tolerant converter Core puts on the qualifier reads text tokens only, case sensitively.
+        fun qualifier() = (row["nameQualifier"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+            ?.let { DotNetEnum.parse(it, NameQualifier.entries) }
+
         var stage: PropagationStage
-            get() = text("stage")?.let { enumValueOf<PropagationStage>(it) } ?: PropagationStage.Started
+            get() = text("stage")?.let {
+                requireNotNull(DotNetEnum.parse(it, PropagationStage.entries, ignoreCase = true)) {
+                    "The stored batch has an unknown stage."
+                }
+            } ?: PropagationStage.Started
             set(value) { set("stage", JsonPrimitive(value.name)) }
         fun requireLive() = require(text("deletedAt") == null) { "The propagation is deleted." }
         fun requireActive() = require(stage != PropagationStage.Done && stage != PropagationStage.Failed) { "The propagation is finished." }
 
         fun updated(): List<RecordWrite> {
-            if (text("medium") != "Soil") {
+            val inMedium = medium()
+            if (inMedium != null && inMedium != GrowingMedium.Soil) {
                 set("soilMixId", JsonNull)
                 set("soilBatchId", JsonNull)
             }
@@ -105,9 +146,13 @@ object PropagationWrites {
             if (stage == PropagationStage.Rooted) first("rootedOn", today)
             val write = edit()
             val changes = mutableListOf<Pair<String, JsonObject>>()
-            val was = original["stage"]?.jsonPrimitive?.contentOrNull ?: "Started"
-            if (was != stage.name) changes += "Stage: ${word(stage.name)} (was ${word(was)})" to line("StageChanged",
-                arg("enum", JsonPrimitive("PropagationStage.${stage.name}")), arg("enum", JsonPrimitive("PropagationStage.$was")))
+            val wasText = original["stage"]?.jsonPrimitive?.contentOrNull
+            val was = if (wasText == null) PropagationStage.Started
+            else requireNotNull(DotNetEnum.parse(wasText, PropagationStage.entries, ignoreCase = true)) {
+                "The stored batch has an unknown stage."
+            }
+            if (was != stage) changes += "Stage: ${word(stage)} (was ${word(was)})" to line("StageChanged",
+                arg("enum", JsonPrimitive("PropagationStage.${stage.name}")), arg("enum", JsonPrimitive("PropagationStage.${was.name}")))
             for ((field, sign) in listOf("firstRootOn" to "Root", "firstLeafOn" to "Leaf")) {
                 if (original[field] == row[field]) continue
                 val elapsed = day(field)?.let { started.daysUntil(it).coerceAtLeast(0) } ?: continue
@@ -118,10 +163,10 @@ object PropagationWrites {
 
         fun edit(): RecordWrite.Edit {
             validate()
-            if (text("createdAt")?.let { timestamp(it, TimeZone.UTC) } in listOf(null, defaultStamp))
+            if (text("createdAt")?.let { timestamp(it, context.zone) } in listOf(null, defaultStamp))
                 set("createdAt", JsonPrimitive(wireStamp(context.now)))
             val previousText = text("updatedAt")
-            val previous = previousText?.let { timestamp(it, TimeZone.UTC) } ?: defaultStamp
+            val previous = previousText?.let { timestamp(it, context.zone) } ?: defaultStamp
             val next = SyncRules.nextUpdatedAt(previous, context.now)
             // TouchUpdatedAt keeps the previous offset only when adding a tick to the previous clock.
             val offset = if (next > context.now && previousText != null)
@@ -132,10 +177,10 @@ object PropagationWrites {
         }
 
         private fun validate() {
-            val qualifier = text("nameQualifier")
-            require(!blank(text("nickname")) || !blank(text("genus")) || qualifier == "Unknown")
-            require(qualifier !in setOf("Cf", "Aff") || !blank(text("species")))
-            require(qualifier != "Sp" || !blank(text("genus")))
+            val qualifier = qualifier()
+            require(!blank(text("nickname")) || !blank(text("genus")) || qualifier == NameQualifier.Unknown)
+            require(qualifier !in setOf(NameQualifier.Cf, NameQualifier.Aff) || !blank(text("species")))
+            require(qualifier != NameQualifier.Sp || !blank(text("genus")))
             val number = DotNetText.trim(DotNetText.trim(text("collectionNumber").orEmpty()).lowercase().removePrefix("#"))
             require(number.isEmpty() || (number.length <= 24 && code.matches(number)))
             val initial = count("initialCount", 1)
@@ -147,16 +192,16 @@ object PropagationWrites {
             require(listOf("firstRootOn", "firstLeafOn", "firstGerminatedOn").all { day(it)?.let { d -> d in started..today } != false })
             require(day("dormantSince")?.let { it <= today } != false)
             require(text("cormSizeMm")?.toDouble()?.let { it > 0 && it <= 200 } != false)
-            if ((text("medium") ?: "Water") in setOf("Water", "CormRiser"))
+            if (medium() in setOf(GrowingMedium.Water, GrowingMedium.CormRiser))
                 require(text("waterChangeDays")?.toInt()?.let { it in 1..60 } != false)
         }
 
         // The English words saved in the text. Seeds have their own, as in the web's Labels.Stage.
-        private fun word(stage: String) = if (text("type") != "Seed") stage else when (stage) {
-            "Started" -> "Sown"
-            "Rooting" -> "Germinating"
-            "Rooted" -> "Sprouted"
-            else -> stage
+        private fun word(stage: PropagationStage) = if (type() != PropagationType.Seed) stage.name else when (stage) {
+            PropagationStage.Started -> "Sown"
+            PropagationStage.Rooting -> "Germinating"
+            PropagationStage.Rooted -> "Sprouted"
+            else -> stage.name
         }
 
         private fun history(changes: List<Pair<String, JsonObject>>): RecordWrite.New {
