@@ -46,7 +46,7 @@ Photos are resized, stored, read, and sent to and fetched from the API entirely 
 
 ## Before opening a pull request
 
-- Commit with the name and address git is already set up with. If there are none, as in a new cloud environment, stop and ask. Never make up an identity: the address can belong to a stranger, who then gets the credit on GitHub.
+- Commit with the name and address git is already set up with. If there are none, as in a new cloud environment, stop and ask. Never make up an identity: the address can belong to a stranger, who then gets the credit on GitHub. The label `other-authors` turns off the check of this in CI, and only a person adds it.
 - Build with `dotnet build Stikling.slnx` (no warnings), and run `dotnet test Stikling.slnx` (Docker running), `node --test` and `python -m unittest`.
 - Check any UI change in a browser at phone width, on a wider screen and in dark mode. Clear the test data afterwards with `indexedDB.deleteDatabase("stikling")` from the page, then reload.
 - In the pull request, say how the change was checked and whether reverting it would undo it. Raising `DB_VERSION`, migrating stored data, a server migration, or anything that deletes can't be undone by a revert, since devices or the server keep what the new version wrote. Say that near the top.
