@@ -1,0 +1,1583 @@
+{
+  "description": "Synthetic containers and pot photos. Compare the chosen container, adoption count or deleted photo ids, and every write in service order. Unknown fields survive edits.",
+  "cases": [
+    {
+      "name": "Blank text clears the link.",
+      "input": {
+        "action": "choose",
+        "role": "Editor",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "potId": "abcdef00-1234-4567-89ab-000000000101",
+        "text": " \t ",
+        "current": null,
+        "fresh": null,
+        "pots": [],
+        "photos": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": false,
+        "result": {
+          "potId": null,
+          "name": null
+        },
+        "writes": []
+      }
+    },
+    {
+      "name": "A new container tidies Unicode whitespace.",
+      "input": {
+        "action": "choose",
+        "role": "Editor",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "potId": "abcdef00-1234-4567-89ab-000000000101",
+        "text": "  Blue\u0085  BÆGER ",
+        "current": null,
+        "fresh": null,
+        "pots": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000204",
+            "name": "Jar",
+            "forPropagation": true,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "word": "keep"
+            }
+          }
+        ],
+        "photos": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": false,
+        "result": {
+          "potId": "abbf2344-e2b4-51f8-bbdb-1bfb456c6472",
+          "name": "Blue BÆGER"
+        },
+        "writes": [
+          {
+            "kind": "pots",
+            "record": {
+              "group": "Standalone",
+              "forPropagation": true,
+              "name": "Blue BÆGER",
+              "material": "Plastic",
+              "colour": null,
+              "topCm": null,
+              "bottomCm": null,
+              "heightCm": null,
+              "rimMm": null,
+              "owned": 1,
+              "selfWatering": null,
+              "notes": null,
+              "coverPhotoId": null,
+              "id": "abbf2344-e2b4-51f8-bbdb-1bfb456c6472",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "The dotted capital I keeps its invariant spelling.",
+      "input": {
+        "action": "choose",
+        "role": "Editor",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "potId": "abcdef00-1234-4567-89ab-000000000101",
+        "text": "İris Σ",
+        "current": null,
+        "fresh": null,
+        "pots": [],
+        "photos": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": false,
+        "result": {
+          "potId": "4c18caff-a81e-59b5-8a37-c8bcede19153",
+          "name": "İris Σ"
+        },
+        "writes": [
+          {
+            "kind": "pots",
+            "record": {
+              "group": "Standalone",
+              "forPropagation": true,
+              "name": "İris Σ",
+              "material": "Plastic",
+              "colour": null,
+              "topCm": null,
+              "bottomCm": null,
+              "heightCm": null,
+              "rimMm": null,
+              "owned": 1,
+              "selfWatering": null,
+              "notes": null,
+              "coverPhotoId": null,
+              "id": "4c18caff-a81e-59b5-8a37-c8bcede19153",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "An exact current link wins over the oldest name match.",
+      "input": {
+        "action": "choose",
+        "role": "Editor",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "potId": "abcdef00-1234-4567-89ab-000000000101",
+        "text": " Box ",
+        "current": "abcdef00-1234-4567-89ab-000000000005",
+        "fresh": null,
+        "pots": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "box",
+            "forPropagation": true,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "word": "keep"
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "name": "BOX",
+            "forPropagation": true,
+            "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "word": "keep"
+            }
+          }
+        ],
+        "photos": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": false,
+        "result": {
+          "potId": "abcdef00-1234-4567-89ab-000000000005",
+          "name": "BOX"
+        },
+        "writes": []
+      }
+    },
+    {
+      "name": "A tie on age picks the lower id and preserves stored spelling.",
+      "input": {
+        "action": "choose",
+        "role": "Editor",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "potId": "abcdef00-1234-4567-89ab-000000000101",
+        "text": " box ",
+        "current": "abcdef00-1234-4567-89ab-000000000009",
+        "fresh": null,
+        "pots": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "name": "Box",
+            "forPropagation": true,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "word": "keep"
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": " BOX ",
+            "forPropagation": true,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "word": "keep"
+            }
+          }
+        ],
+        "photos": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": false,
+        "result": {
+          "potId": "abcdef00-1234-4567-89ab-000000000004",
+          "name": " BOX "
+        },
+        "writes": []
+      }
+    },
+    {
+      "name": "Deleted containers and ordinary pots are not named candidates.",
+      "input": {
+        "action": "choose",
+        "role": "Editor",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "potId": "abcdef00-1234-4567-89ab-000000000101",
+        "text": "Box",
+        "current": null,
+        "fresh": null,
+        "pots": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "name": "box",
+            "forPropagation": true,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "future": {
+              "word": "keep"
+            }
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "name": "box",
+            "forPropagation": false,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "word": "keep"
+            }
+          }
+        ],
+        "photos": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": false,
+        "result": {
+          "potId": "7f8ac004-9757-5690-b39e-050d5a26e17f",
+          "name": "Box"
+        },
+        "writes": [
+          {
+            "kind": "pots",
+            "record": {
+              "group": "Standalone",
+              "forPropagation": true,
+              "name": "Box",
+              "material": "Plastic",
+              "colour": null,
+              "topCm": null,
+              "bottomCm": null,
+              "heightCm": null,
+              "rimMm": null,
+              "owned": 1,
+              "selfWatering": null,
+              "notes": null,
+              "coverPhotoId": null,
+              "id": "7f8ac004-9757-5690-b39e-050d5a26e17f",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Choosing a deleted container name makes a fresh id.",
+      "input": {
+        "action": "choose",
+        "role": "Editor",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "potId": "abcdef00-1234-4567-89ab-000000000101",
+        "text": "Box",
+        "current": null,
+        "fresh": "abcdef00-1234-4567-89ab-000000000999",
+        "pots": [
+          {
+            "id": "7f8ac004-9757-5690-b39e-050d5a26e17f",
+            "name": "Box",
+            "forPropagation": true,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "future": {
+              "word": "keep"
+            }
+          }
+        ],
+        "photos": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": false,
+        "result": {
+          "potId": "abcdef00-1234-4567-89ab-000000000999",
+          "name": "Box"
+        },
+        "writes": [
+          {
+            "kind": "pots",
+            "record": {
+              "group": "Standalone",
+              "forPropagation": true,
+              "name": "Box",
+              "material": "Plastic",
+              "colour": null,
+              "topCm": null,
+              "bottomCm": null,
+              "heightCm": null,
+              "rimMm": null,
+              "owned": 1,
+              "selfWatering": null,
+              "notes": null,
+              "coverPhotoId": null,
+              "id": "abcdef00-1234-4567-89ab-000000000999",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Choosing a renamed container name makes a fresh id.",
+      "input": {
+        "action": "choose",
+        "role": "Editor",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "potId": "abcdef00-1234-4567-89ab-000000000101",
+        "text": "box",
+        "current": null,
+        "fresh": "abcdef00-1234-4567-89ab-000000000999",
+        "pots": [
+          {
+            "id": "7f8ac004-9757-5690-b39e-050d5a26e17f",
+            "name": "Jar",
+            "forPropagation": true,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "word": "keep"
+            }
+          }
+        ],
+        "photos": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": false,
+        "result": {
+          "potId": "abcdef00-1234-4567-89ab-000000000999",
+          "name": "box"
+        },
+        "writes": [
+          {
+            "kind": "pots",
+            "record": {
+              "group": "Standalone",
+              "forPropagation": true,
+              "name": "box",
+              "material": "Plastic",
+              "colour": null,
+              "topCm": null,
+              "bottomCm": null,
+              "heightCm": null,
+              "rimMm": null,
+              "owned": 1,
+              "selfWatering": null,
+              "notes": null,
+              "coverPhotoId": null,
+              "id": "abcdef00-1234-4567-89ab-000000000999",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A helper cannot choose a new pot.",
+      "input": {
+        "action": "choose",
+        "role": "Helper",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "potId": "abcdef00-1234-4567-89ab-000000000101",
+        "text": "jar",
+        "current": null,
+        "fresh": null,
+        "pots": [],
+        "photos": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Adoption counts active cuttings, keeps first spelling and owns at least one.",
+      "input": {
+        "action": "adopt",
+        "role": "Editor",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "potId": "abcdef00-1234-4567-89ab-000000000101",
+        "text": null,
+        "current": null,
+        "fresh": null,
+        "pots": [],
+        "photos": [],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "container": " Box ",
+            "stage": "Started",
+            "containerPotId": null,
+            "deletedAt": null,
+            "alsoUnknown": "keep"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "container": "box",
+            "stage": "Rooted",
+            "containerPotId": null,
+            "deletedAt": null,
+            "alsoUnknown": "keep"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "container": "BOX",
+            "stage": "Done",
+            "containerPotId": null,
+            "deletedAt": null,
+            "alsoUnknown": "keep"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "container": "Tray",
+            "stage": "Failed",
+            "containerPotId": null,
+            "deletedAt": null,
+            "alsoUnknown": "keep"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "container": "old",
+            "stage": "Started",
+            "containerPotId": null,
+            "deletedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "alsoUnknown": "keep"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "container": "linked",
+            "stage": "Started",
+            "containerPotId": "abcdef00-1234-4567-89ab-000000000110",
+            "deletedAt": null,
+            "alsoUnknown": "keep"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000007",
+            "container": "   ",
+            "stage": "Started",
+            "containerPotId": null,
+            "deletedAt": null,
+            "alsoUnknown": "keep"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000008",
+            "container": null,
+            "stage": "Started",
+            "containerPotId": null,
+            "deletedAt": null,
+            "alsoUnknown": "keep"
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": 2,
+        "writes": [
+          {
+            "kind": "pots",
+            "record": {
+              "group": "Standalone",
+              "forPropagation": true,
+              "name": "Box",
+              "material": "Plastic",
+              "colour": null,
+              "topCm": null,
+              "bottomCm": null,
+              "heightCm": null,
+              "rimMm": null,
+              "owned": 2,
+              "selfWatering": null,
+              "notes": null,
+              "coverPhotoId": null,
+              "id": "7f8ac004-9757-5690-b39e-050d5a26e17f",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "pots",
+            "record": {
+              "group": "Standalone",
+              "forPropagation": true,
+              "name": "Tray",
+              "material": "Plastic",
+              "colour": null,
+              "topCm": null,
+              "bottomCm": null,
+              "heightCm": null,
+              "rimMm": null,
+              "owned": 1,
+              "selfWatering": null,
+              "notes": null,
+              "coverPhotoId": null,
+              "id": "7fd34ff6-55da-5607-8956-2d2ad709c814",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Adoption respects an existing name, a renamed pot and a deleted id.",
+      "input": {
+        "action": "adopt",
+        "role": "Editor",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "potId": "abcdef00-1234-4567-89ab-000000000101",
+        "text": null,
+        "current": null,
+        "fresh": null,
+        "pots": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000006",
+            "name": "jAR",
+            "forPropagation": true,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "word": "keep"
+            }
+          },
+          {
+            "id": "7f8ac004-9757-5690-b39e-050d5a26e17f",
+            "name": "Different",
+            "forPropagation": true,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "word": "keep"
+            }
+          },
+          {
+            "id": "7fd34ff6-55da-5607-8956-2d2ad709c814",
+            "name": "tray",
+            "forPropagation": true,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "future": {
+              "word": "keep"
+            }
+          }
+        ],
+        "photos": [],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "container": "Box",
+            "stage": "Started",
+            "containerPotId": null,
+            "deletedAt": null,
+            "alsoUnknown": "keep"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "container": "jar",
+            "stage": "Started",
+            "containerPotId": null,
+            "deletedAt": null,
+            "alsoUnknown": "keep"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "container": "Tray",
+            "stage": "Started",
+            "containerPotId": null,
+            "deletedAt": null,
+            "alsoUnknown": "keep"
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": 0,
+        "writes": []
+      }
+    },
+    {
+      "name": "A viewer cannot adopt containers.",
+      "input": {
+        "action": "adopt",
+        "role": "Viewer",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "potId": "abcdef00-1234-4567-89ab-000000000101",
+        "text": null,
+        "current": null,
+        "fresh": null,
+        "pots": [],
+        "photos": [],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "container": "Jar",
+            "stage": "Started",
+            "containerPotId": null,
+            "deletedAt": null,
+            "alsoUnknown": "keep"
+          }
+        ]
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Set a cover without discarding unknown fields.",
+      "input": {
+        "action": "cover",
+        "role": "Editor",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "potId": "abcdef00-1234-4567-89ab-000000000101",
+        "text": null,
+        "current": null,
+        "fresh": null,
+        "pots": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "name": "High pot",
+            "future": 3
+          }
+        ],
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "subjectType": "Pot",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "takenAt": "2026-11-01T11:59:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "futureImage": true
+          }
+        ],
+        "propagations": []
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "pots",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "High pot",
+              "future": 3,
+              "coverPhotoId": "abcdef00-1234-4567-89ab-000000000201",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Setting the same cover advances a slightly future timestamp.",
+      "input": {
+        "action": "cover",
+        "role": "Editor",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "potId": "abcdef00-1234-4567-89ab-000000000101",
+        "text": null,
+        "current": null,
+        "fresh": null,
+        "pots": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "coverPhotoId": "abcdef00-1234-4567-89ab-000000000201",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T12:00:01.1234567+00:00",
+            "unknown": true
+          }
+        ],
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "subjectType": "Pot",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "takenAt": "2026-11-01T11:59:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "futureImage": true
+          }
+        ],
+        "propagations": []
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "pots",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "coverPhotoId": "abcdef00-1234-4567-89ab-000000000201",
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:01.1234568+00:00",
+              "unknown": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A pot with no owned copies cannot be saved.",
+      "input": {
+        "action": "cover",
+        "role": "Editor",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "potId": "abcdef00-1234-4567-89ab-000000000101",
+        "text": null,
+        "current": null,
+        "fresh": null,
+        "pots": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "owned": 0
+          }
+        ],
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "subjectType": "Pot",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "takenAt": "2026-11-01T11:59:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "futureImage": true
+          }
+        ],
+        "propagations": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A rim that leaves no room is refused.",
+      "input": {
+        "action": "cover",
+        "role": "Editor",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "potId": "abcdef00-1234-4567-89ab-000000000101",
+        "text": null,
+        "current": null,
+        "fresh": null,
+        "pots": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "topCm": 4,
+            "rimMm": 20
+          }
+        ],
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "subjectType": "Pot",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "takenAt": "2026-11-01T11:59:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "futureImage": true
+          }
+        ],
+        "propagations": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A pot can be exactly one decimal unit wider than its bottom.",
+      "input": {
+        "action": "cover",
+        "role": "Editor",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "potId": "abcdef00-1234-4567-89ab-000000000101",
+        "text": null,
+        "current": null,
+        "fresh": null,
+        "pots": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "topCm": 4.000000000000000000000000001,
+            "bottomCm": 4,
+            "rimMm": 20,
+            "future": "unchanged"
+          }
+        ],
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "subjectType": "Pot",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "takenAt": "2026-11-01T11:59:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "futureImage": true
+          }
+        ],
+        "propagations": []
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "pots",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "topCm": 4.000000000000000000000000001,
+              "bottomCm": 4,
+              "rimMm": 20,
+              "future": "unchanged",
+              "coverPhotoId": "abcdef00-1234-4567-89ab-000000000201",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A bottom wider by one decimal unit is refused.",
+      "input": {
+        "action": "cover",
+        "role": "Editor",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "potId": "abcdef00-1234-4567-89ab-000000000101",
+        "text": null,
+        "current": null,
+        "fresh": null,
+        "pots": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "topCm": 4,
+            "bottomCm": 4.000000000000000000000000001
+          }
+        ],
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "subjectType": "Pot",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "takenAt": "2026-11-01T11:59:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "futureImage": true
+          }
+        ],
+        "propagations": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A future edit preserves its original offset when it advances a tick.",
+      "input": {
+        "action": "cover",
+        "role": "Editor",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "potId": "abcdef00-1234-4567-89ab-000000000101",
+        "text": null,
+        "current": null,
+        "fresh": null,
+        "pots": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-11-01T08:02:00.1234567-04:00"
+          }
+        ],
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "subjectType": "Pot",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "takenAt": "2026-11-01T11:59:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "futureImage": true
+          }
+        ],
+        "propagations": []
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "pots",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T08:02:00.1234568-04:00",
+              "coverPhotoId": "abcdef00-1234-4567-89ab-000000000201"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A helper cannot set the cover.",
+      "input": {
+        "action": "cover",
+        "role": "Helper",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "potId": "abcdef00-1234-4567-89ab-000000000101",
+        "text": null,
+        "current": null,
+        "fresh": null,
+        "pots": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "name": "Box",
+            "forPropagation": true,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "word": "keep"
+            }
+          }
+        ],
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "subjectType": "Pot",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "takenAt": "2026-11-01T11:59:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "futureImage": true
+          }
+        ],
+        "propagations": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Delete writes the newest live photos first and leaves unrelated photos alone.",
+      "input": {
+        "action": "delete",
+        "role": "Editor",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "potId": "abcdef00-1234-4567-89ab-000000000101",
+        "text": null,
+        "current": null,
+        "fresh": null,
+        "pots": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "name": "Blue",
+            "forPropagation": true,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "word": "keep"
+            }
+          }
+        ],
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "subjectType": "Pot",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "takenAt": "2026-11-01T11:56:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "futureImage": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000202",
+            "subjectType": "Pot",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "takenAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "futureImage": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000203",
+            "subjectType": "Pot",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000025",
+            "takenAt": "2026-11-01T12:03:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "futureImage": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000204",
+            "subjectType": "Pot",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "takenAt": "2026-11-01T12:02:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "futureImage": true
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000205",
+            "subjectType": "Pot",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "takenAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "futureImage": true
+          }
+        ],
+        "propagations": []
+      },
+      "expected": {
+        "refused": false,
+        "result": [
+          "abcdef00-1234-4567-89ab-000000000202",
+          "abcdef00-1234-4567-89ab-000000000205",
+          "abcdef00-1234-4567-89ab-000000000201"
+        ],
+        "writes": [
+          {
+            "kind": "photos",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000202",
+              "subjectType": "Pot",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+              "takenAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "futureImage": true
+            }
+          },
+          {
+            "kind": "photos",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000205",
+              "subjectType": "Pot",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+              "takenAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "futureImage": true
+            }
+          },
+          {
+            "kind": "photos",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "subjectType": "Pot",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+              "takenAt": "2026-11-01T11:56:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "futureImage": true
+            }
+          },
+          {
+            "kind": "pots",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Blue",
+              "forPropagation": true,
+              "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "future": {
+                "word": "keep"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A missing parent does not hide its remaining photo.",
+      "input": {
+        "action": "delete",
+        "role": "Editor",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "potId": "abcdef00-1234-4567-89ab-000000000101",
+        "text": null,
+        "current": null,
+        "fresh": null,
+        "pots": [],
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "subjectType": "Pot",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "takenAt": "2026-11-01T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "futureImage": true
+          }
+        ],
+        "propagations": []
+      },
+      "expected": {
+        "refused": false,
+        "result": [
+          "abcdef00-1234-4567-89ab-000000000201"
+        ],
+        "writes": [
+          {
+            "kind": "photos",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "subjectType": "Pot",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+              "takenAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "futureImage": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Deleting an already deleted pot does not touch it.",
+      "input": {
+        "action": "delete",
+        "role": "Editor",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "potId": "abcdef00-1234-4567-89ab-000000000101",
+        "text": null,
+        "current": null,
+        "fresh": null,
+        "pots": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "name": "Blue",
+            "forPropagation": true,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "future": {
+              "word": "keep"
+            }
+          }
+        ],
+        "photos": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": false,
+        "result": [],
+        "writes": []
+      }
+    },
+    {
+      "name": "A viewer cannot delete.",
+      "input": {
+        "action": "delete",
+        "role": "Viewer",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "potId": "abcdef00-1234-4567-89ab-000000000101",
+        "text": null,
+        "current": null,
+        "fresh": null,
+        "pots": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "name": "Blue",
+            "forPropagation": true,
+            "createdAt": "2026-10-30T12:00:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "future": {
+              "word": "keep"
+            }
+          }
+        ],
+        "photos": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Choosing a mixed-case container uses its original id.",
+      "input": {
+        "action": "choose",
+        "role": "Editor",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "potId": "abcdef00-1234-4567-89ab-000000000101",
+        "text": "glas",
+        "current": null,
+        "fresh": null,
+        "pots": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "Name": "Glas",
+            "ForPropagation": true,
+            "UpdatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "FutureLabel": "keep"
+          }
+        ],
+        "photos": [],
+        "propagations": []
+      },
+      "expected": {
+        "refused": false,
+        "result": {
+          "potId": "abcdef00-1234-4567-89ab-000000000101",
+          "name": "Glas"
+        },
+        "writes": []
+      }
+    },
+    {
+      "name": "Adopting text does not duplicate a mixed-case container.",
+      "input": {
+        "action": "adopt",
+        "role": "Editor",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "potId": "abcdef00-1234-4567-89ab-000000000101",
+        "text": null,
+        "current": null,
+        "fresh": null,
+        "pots": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "Name": "Glas",
+            "ForPropagation": true,
+            "UpdatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "FutureLabel": "keep"
+          }
+        ],
+        "photos": [],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "container": "glas",
+            "stage": "Started",
+            "containerPotId": null,
+            "deletedAt": null,
+            "alsoUnknown": "keep"
+          }
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "result": 0,
+        "writes": []
+      }
+    },
+    {
+      "name": "Setting a cover preserves the spelling of a recognised field.",
+      "input": {
+        "action": "cover",
+        "role": "Editor",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "potId": "abcdef00-1234-4567-89ab-000000000101",
+        "text": null,
+        "current": null,
+        "fresh": null,
+        "pots": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "Name": "Glas",
+            "ForPropagation": true,
+            "UpdatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "FutureLabel": "keep"
+          }
+        ],
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "subjectType": "Pot",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "takenAt": "2026-11-01T11:59:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "futureImage": true
+          }
+        ],
+        "propagations": []
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "pots",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "Name": "Glas",
+              "ForPropagation": true,
+              "UpdatedAt": "2026-11-01T12:00:00.1234567+00:00",
+              "FutureLabel": "keep",
+              "coverPhotoId": "abcdef00-1234-4567-89ab-000000000201",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Set a cover on a pot with the quoted dimension '+5'.",
+      "input": {
+        "action": "cover",
+        "role": "Editor",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "potId": "abcdef00-1234-4567-89ab-000000000101",
+        "text": null,
+        "current": null,
+        "fresh": null,
+        "pots": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "topCm": "+5",
+            "futureShape": "keep"
+          }
+        ],
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "subjectType": "Pot",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "takenAt": "2026-11-01T11:59:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "futureImage": true
+          }
+        ],
+        "propagations": []
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "pots",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "topCm": "+5",
+              "futureShape": "keep",
+              "coverPhotoId": "abcdef00-1234-4567-89ab-000000000201",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Set a cover on a pot with the quoted dimension '.5'.",
+      "input": {
+        "action": "cover",
+        "role": "Editor",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "potId": "abcdef00-1234-4567-89ab-000000000101",
+        "text": null,
+        "current": null,
+        "fresh": null,
+        "pots": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "topCm": ".5",
+            "futureShape": "keep"
+          }
+        ],
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "subjectType": "Pot",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "takenAt": "2026-11-01T11:59:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "futureImage": true
+          }
+        ],
+        "propagations": []
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "pots",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "topCm": ".5",
+              "futureShape": "keep",
+              "coverPhotoId": "abcdef00-1234-4567-89ab-000000000201",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Set a cover on a pot with the quoted dimension '5.'.",
+      "input": {
+        "action": "cover",
+        "role": "Editor",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "potId": "abcdef00-1234-4567-89ab-000000000101",
+        "text": null,
+        "current": null,
+        "fresh": null,
+        "pots": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "topCm": "5.",
+            "futureShape": "keep"
+          }
+        ],
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "subjectType": "Pot",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "takenAt": "2026-11-01T11:59:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "futureImage": true
+          }
+        ],
+        "propagations": []
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "pots",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "topCm": "5.",
+              "futureShape": "keep",
+              "coverPhotoId": "abcdef00-1234-4567-89ab-000000000201",
+              "createdAt": "2026-11-01T12:00:00.1234567+00:00",
+              "updatedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Set a cover on a pot with the quoted dimension ' 5 '.",
+      "input": {
+        "action": "cover",
+        "role": "Editor",
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "potId": "abcdef00-1234-4567-89ab-000000000101",
+        "text": null,
+        "current": null,
+        "fresh": null,
+        "pots": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "topCm": " 5 ",
+            "futureShape": "keep"
+          }
+        ],
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "subjectType": "Pot",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000101",
+            "takenAt": "2026-11-01T11:59:00.1234567+00:00",
+            "updatedAt": "2026-10-30T12:00:00.1234567+00:00",
+            "deletedAt": null,
+            "futureImage": true
+          }
+        ],
+        "propagations": []
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    }
+  ]
+}
