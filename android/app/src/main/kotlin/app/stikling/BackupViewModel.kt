@@ -160,7 +160,7 @@ internal class BackupViewModel(
         work = viewModelScope.launch(Dispatchers.IO) {
             var result: BackupOutcome? = null
             try {
-                val folder = Files.createTempDirectory(app.cacheDir.toPath(), "backup-").toFile()
+                val folder = Files.createTempDirectory(app.cacheDir.toPath(), WORK_FOLDER).toFile()
                 try {
                     result = action(folder)
                 } finally {
@@ -173,7 +173,6 @@ internal class BackupViewModel(
             } catch (_: RestoreAccessDenied) {
                 result = BackupOutcome(R.string.backup_denied)
             } catch (_: RestoreCleanupException) {
-                app.sync.localWrite(active)
                 result = BackupOutcome(R.string.backup_recover, unknown = leavesOut)
             } catch (_: EarlierRestoreUnfinishedException) {
                 result = BackupOutcome(R.string.backup_unfinished)
@@ -191,6 +190,18 @@ internal class BackupViewModel(
         }
     }
 }
+
+/**
+ * Clears the ZIPs of a backup or restore whose process died, which Android would keep until space
+ * runs out. [started] is when this process began. A folder made since then can be in use, and
+ * some file systems only store whole seconds, so leave the last ten seconds before it alone too.
+ */
+internal fun clearOldBackupWork(cache: File, started: Long) {
+    val old = cache.listFiles { file -> file.isDirectory && file.name.startsWith(WORK_FOLDER) }.orEmpty()
+    for (folder in old) if (folder.lastModified() < started - 10_000) folder.deleteRecursively()
+}
+
+private const val WORK_FOLDER = "backup-"
 
 // Only ever delete documents created for this export. The ZIP directory is copied last.
 internal suspend fun ContentResolver.saveBackup(uri: Uri, parts: List<File>, checkActive: () -> Unit) {

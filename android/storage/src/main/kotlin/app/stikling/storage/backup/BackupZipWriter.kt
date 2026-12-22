@@ -53,8 +53,8 @@ class BackupZipWriter(private val store: RecordStore, private val media: MediaSt
      * part is never held in memory. The writing blocks, so call this on an IO dispatcher.
      *
      * Every photo is saved full size with its thumbnail. When a full image or a file isn't on this
-     * device, [fetchFullPhoto] or [fetchFile] is called once to get it. One that still can't be had
-     * is left out and counted, and its record stays in data.json. The two calls should return
+     * device or can't be read, [fetchFullPhoto] or [fetchFile] is called once to get it. One that still
+     * can't be had is left out and counted, and its record stays in data.json. The two calls should return
      * normally in that case. A backup that isn't [BackupWriteResult.complete] must not be treated as
      * the last good one, as the web app doesn't.
      *
@@ -109,8 +109,7 @@ class BackupZipWriter(private val store: RecordStore, private val media: MediaSt
             for (id in liveIds(file, BackupLists.photos, part.photoIds)) {
                 currentCoroutineContext().ensureActive()
                 suspend fun size(type: PhotoSize, fetch: suspend (String) -> Unit): Long? {
-                    media.photoBytes(collection, id, type)?.let { return it }
-                    fetch(id)
+                    if (!media.readsPhoto(collection, id, type)) fetch(id)
                     return media.photoBytes(collection, id, type)
                 }
                 val full = size(PhotoSize.Full, fetchFullPhoto)
@@ -120,7 +119,7 @@ class BackupZipWriter(private val store: RecordStore, private val media: MediaSt
             }
             for (id in liveIds(file, BackupLists.files, part.fileIds)) {
                 currentCoroutineContext().ensureActive()
-                if (!media.hasFile(collection, id)) fetchFile(id)
+                if (!media.readsFile(collection, id)) fetchFile(id)
                 val size = media.fileBytes(collection, id)
                 reserve((size ?: 0) + ENTRY_OVERHEAD)
                 files += id
@@ -135,21 +134,22 @@ class BackupZipWriter(private val store: RecordStore, private val media: MediaSt
                 zip.putData(data)
                 for (id in part.photoIds) {
                     currentCoroutineContext().ensureActive()
-                    val full = media.photo(collection, id, PhotoSize.Full)
+                    // A restore skips bytes of no known format, so they are left out and count as
+                    // missing. An image that was cut off goes in, since it can be the only one left.
+                    val full = media.photo(collection, id, PhotoSize.Full)?.takeIf { PhotoRules.formatOf(it) != null }
                     if (full != null) zip.putImage(id, thumbnail = false, full)
-                    // A restore skips bytes it can't read, so empty or damaged ones count as missing
-                    val fullReads = full != null && PhotoRules.formatOf(full) != null
+                    val fullReads = full != null && PhotoRules.reads(full)
                     if (!fullReads) missingPhotos += id
-                    val thumb = media.photo(collection, id, PhotoSize.Thumbnail)
+                    val thumb = media.photo(collection, id, PhotoSize.Thumbnail)?.takeIf { PhotoRules.formatOf(it) != null }
                     if (thumb != null) zip.putImage(id, thumbnail = true, thumb)
-                    if (fullReads && (thumb == null || PhotoRules.formatOf(thumb) == null)) missingThumbnails += id
+                    if (fullReads && (thumb == null || !PhotoRules.reads(thumb))) missingThumbnails += id
                 }
                 for (id in part.fileIds) {
                     currentCoroutineContext().ensureActive()
                     val bytes = media.file(collection, id)
                     val format = bytes?.let(FileRules::formatOf)
-                    if (bytes != null) zip.putStored(fileEntry(id, format ?: ImageFormat.Jpeg), bytes)
-                    if (format == null) missingFiles += id
+                    if (bytes != null && format != null) zip.putStored(fileEntry(id, format), bytes)
+                    if (bytes == null || !FileRules.reads(bytes)) missingFiles += id
                 }
             }
             names += name

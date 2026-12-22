@@ -15,6 +15,7 @@ import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
+import app.stikling.core.storage.RestoreBatch
 import app.stikling.core.storage.ServerCopy
 import app.stikling.core.storage.SignInStore
 import app.stikling.core.sync.SyncState
@@ -25,6 +26,7 @@ import app.stikling.core.sync.PhotoSize
 import app.stikling.round.RoundRequest
 import app.stikling.round.RoundSession
 import app.stikling.storage.FileMediaStore
+import app.stikling.storage.RestoreCleanupException
 import app.stikling.storage.contract.MemoryRecordStore
 import app.stikling.today.TodayRecords.id
 import app.stikling.today.TodayRecords.record
@@ -75,6 +77,9 @@ class AppSyncTest {
     private val raw = """{"id":"${id(7)}", "updatedAt":"2026-01-02T00:00:00Z", "unknown":{"keep":true}}"""
     private val personal = """{"id":"$SETTINGS_ID","updatedAt":"2026-01-02T00:00:00Z","future":42}"""
     private var role: String? = null
+    /** More collections in /me, after the one [role] is for. */
+    private var joined = ""
+    private var noCollections = false
     private var incoming = ""
     /** How many pages the server has for the main collection. */
     private var pages = 1
@@ -120,8 +125,9 @@ class AppSyncTest {
         val who = if (token == "second") other else person
         when {
             error != null -> respond("", error)
+            path == "/me" && noCollections -> respond("""{"personId":"$who","collections":[]}""")
             path == "/me" && role != null -> respond("""{"personId":"$who","collections":[
-                {"id":"$shared","name":"Work","role":"$role"}]}""")
+                {"id":"$shared","name":"Work","role":"$role"}$joined]}""")
             path == "/me" -> respond("""{"personId":"$who","collections":[
                 {"id":"$shared","name":"Work","role":"viewer"},
                 {"id":"$home","name":"Home","role":"$homeRole","isOwner":true}]}""")
@@ -397,15 +403,185 @@ class AppSyncTest {
         signedOutData()
         role = "helper"
         shown()
-        assertFalse(finished().failed)
+        val result = finished()
+        assertFalse(result.failed)
+        assertTrue(result.signedOutLeft)
         assertTrue("first PUT /me/settings" in requests)
         assertTrue(store.list(MainSpaces.person, "settings").isEmpty())
-        role = "editor"
-        syncAgain()
         assertTrue(pushes.isEmpty())
         assertEquals(raw, store.list(MainSpaces.collection, "plants").single().json)
         assertEquals(1, media.photoUploads(MainSpaces.collection, null, 10).size)
         assertEquals(1, media.fileUploads(MainSpaces.collection, null, 10).size)
+        assertNull(tokens.saved?.mainCollectionId)
+        // Another try can't help before the role changes, so no job is asked for one and no screen reads again.
+        assertTrue(jobs.isEmpty())
+        val calls = meCalls()
+        assertTrue(runJob())
+        assertEquals(calls, meCalls())
+        val revision = view.value.revision
+        syncAgain()
+        assertTrue(state.value.signedOutLeft)
+        assertEquals(revision, view.value.revision)
+    }
+
+    @Test
+    fun signedOutRecordsMoveOnceTheHelperBecomesAnEditor() = exercise {
+        signedOutData()
+        role = "helper"
+        shown()
+        assertTrue(finished().signedOutLeft)
+        role = "editor"
+        syncAgain()
+        val target = collectionSpace(person, shared)
+        assertFalse(state.value.signedOutLeft)
+        assertEquals(shared, tokens.saved?.mainCollectionId)
+        assertEquals(raw, store.list(target, "plants").single().json)
+        assertTrue(store.list(MainSpaces.collection, "plants").isEmpty())
+        assertArrayEquals(byteArrayOf(1), media.file(target, id(7)))
+        assertTrue(pushes.single().contains(raw))
+    }
+
+    @Test
+    fun signedOutRecordsMoveIntoTheFirstCollectionThePersonCanEditAndItOpens() = exercise {
+        signedOutData()
+        role = "viewer"
+        shown()
+        assertTrue(finished().signedOutLeft)
+        joined = """,{"id":"$home","name":"Home","role":"editor","isOwner":true}"""
+        syncAgain()
+        assertFalse(state.value.signedOutLeft)
+        assertEquals(home, state.value.active?.collectionId)
+        assertEquals(home, tokens.saved?.mainCollectionId)
+        checkMoved()
+    }
+
+    @Test
+    fun aSharedCollectionToEditTakesThemWhenThePersonOwnsNone() = exercise {
+        signedOutData()
+        role = "viewer"
+        joined = """,{"id":"$home","name":"Home","role":"editor"}"""
+        shown()
+        assertFalse(finished().signedOutLeft)
+        assertEquals(home, state.value.active?.collectionId)
+        checkMoved()
+    }
+
+    @Test
+    fun recordsLeftBehindByAnOlderVersionAreAnnouncedOfflineAndMoveLater() = exercise {
+        // The older version saved the viewer's collection as the main one and never looked again.
+        tokens.saved = tokens.saved!!.copy(personId = person, mainCollectionId = shared)
+        store.saveDirectory(CollectionDirectory(person, listOf(Membership(shared, "Work", CollectionRole.Viewer))))
+        signedOutData()
+        role = "viewer"
+        before = { throw IOException() }
+        shown()
+        assertTrue(finished().signedOutLeft)
+        before = { null }
+        syncAgain()
+        assertTrue(state.value.signedOutLeft)
+        joined = """,{"id":"$home","name":"Home","role":"editor","isOwner":true}"""
+        syncAgain()
+        assertFalse(state.value.signedOutLeft)
+        assertEquals(home, tokens.saved?.mainCollectionId)
+        checkMoved()
+    }
+
+    @Test
+    fun onlyDeletedRecordsLeftSignedOutAreNotAnnounced() = exercise {
+        store.saveLocal(listOf(record("plants", raw.replace("}}", """},"deletedAt":"2026-01-02T00:00:00Z"}"""))))
+        role = "viewer"
+        shown()
+        assertFalse(finished().signedOutLeft)
+        assertEquals(shared, tokens.saved?.mainCollectionId)
+    }
+
+    @Test
+    fun anOldMainThatLeftMeStaysAnnouncedUntilThereIsSomewhereToMoveIt() = exercise {
+        val gone = id(9)
+        val old = collectionSpace(person, gone)
+        tokens.saved = tokens.saved!!.copy(personId = person, mainCollectionId = gone)
+        store.saveLocal(listOf(record("plants", raw, old)))
+        role = "viewer"
+        shown()
+        assertTrue(finished().signedOutLeft)
+        assertEquals(gone, tokens.saved?.mainCollectionId)
+        assertEquals(raw, store.list(old, "plants").single().json)
+        joined = """,{"id":"$home","name":"Home","role":"editor","isOwner":true}"""
+        syncAgain()
+        assertFalse(state.value.signedOutLeft)
+        assertEquals(home, tokens.saved?.mainCollectionId)
+        assertEquals(raw, store.list(own, "plants").single().json)
+    }
+
+    private suspend fun recordsInAMainThatLeft() {
+        tokens.saved = tokens.saved!!.copy(personId = person, mainCollectionId = id(9))
+        store.saveDirectory(CollectionDirectory(person, listOf(
+            Membership(id(9), "Old", CollectionRole.Viewer, gone = true),
+            Membership(shared, "Work", CollectionRole.Viewer),
+        )))
+        store.saveLocal(listOf(record("plants", raw, collectionSpace(person, id(9)))))
+        role = "viewer"
+    }
+
+    @Test
+    fun recordsInAMainThatLeftAreAnnouncedWhenTheAppStartsOffline() = exercise {
+        recordsInAMainThatLeft()
+        cachedForReminder()
+        assertTrue(state.value.signedOutLeft)
+        assertTrue(requests.isEmpty())
+    }
+
+    @Test
+    fun aSyncThatFailsKeepsAnnouncingRecordsInAMainThatLeft() = exercise {
+        recordsInAMainThatLeft()
+        shown()
+        assertTrue(finished().signedOutLeft)
+        before = { throw IOException() }
+        assertTrue(refreshed().signedOutLeft)
+    }
+
+    @Test
+    fun mediaThatAlreadyMovedIsFreedAlsoWhenThePersonCanNoLongerEdit() = exercise {
+        signedOutData()
+        role = "editor"
+        files = object : MediaStore by media {
+            override suspend fun removeFile(space: RecordSpace, id: String) = throw IOException("process died")
+            override suspend fun removePhoto(space: RecordSpace, id: String) = throw IOException("process died")
+        }
+        shown()
+        finished()
+        val target = collectionSpace(person, shared)
+        val source = MainSpaces.collection
+        assertEquals(raw, store.list(target, "plants").single().json)
+        assertArrayEquals(byteArrayOf(1), media.file(source, id(7)))
+        files = media
+        role = "helper"
+        syncAgain()
+        assertFalse(state.value.signedOutLeft)
+        assertNull(media.file(source, id(7)))
+        for (size in PhotoSize.entries) assertNull(media.photo(source, id(7), size))
+        assertTrue(store.pending(source, setOf("files", "photos"), 10, null).isEmpty())
+        assertArrayEquals(byteArrayOf(1), media.file(target, id(7)))
+        assertArrayEquals(byteArrayOf(2), media.photo(target, id(7), PhotoSize.Full))
+    }
+
+    @Test
+    fun signedOutSettingsMoveAlsoWhenThereIsNoCollection() = exercise {
+        signedOutData()
+        noCollections = true
+        shown()
+        val result = finished()
+        assertFalse(result.failed)
+        assertTrue(result.signedOutLeft)
+        assertEquals(listOf(personal), settingsPuts)
+        assertTrue(store.list(MainSpaces.person, "settings").isEmpty())
+        assertEquals(raw, store.list(MainSpaces.collection, "plants").single().json)
+        assertArrayEquals(byteArrayOf(1), media.file(MainSpaces.collection, id(7)))
+        assertNull(tokens.saved?.mainCollectionId)
+        noCollections = false
+        syncAgain()
+        assertFalse(state.value.signedOutLeft)
+        checkMoved()
     }
 
     @Test
@@ -421,16 +597,15 @@ class AppSyncTest {
     }
 
     @Test
-    fun resumedSignInKeepsItsMainAndDoesNotRepeatTheMove() = exercise {
+    fun resumedSignInKeepsItsMain() = exercise {
         tokens.saved = tokens.saved!!.copy(personId = person, mainCollectionId = shared)
-        signedOutData()
         shown()
         val result = finished()
         assertFalse(result.failed)
+        assertFalse(result.signedOutLeft)
         assertEquals(shared, result.active?.collectionId)
+        assertEquals(shared, tokens.saved?.mainCollectionId)
         assertTrue(pushes.isEmpty())
-        assertEquals(personal, store.list(MainSpaces.person, "settings").single().json)
-        assertEquals(raw, store.list(MainSpaces.collection, "plants").single().json)
     }
 
     // Wait for this run's own /me call. Waiting for the running flag could miss a run that is already over.
@@ -458,6 +633,10 @@ class AppSyncTest {
         assertTrue("first GET /collections/$home/records" in requests)
         assertTrue(pushes.isEmpty())
         assertNull(tokens.saved?.mainCollectionId)
+        // Nobody has to open the app for the next try, and a job that finds it failed asks for one too.
+        assertEquals(listOf("queue"), jobs)
+        assertFalse(runJob())
+        assertEquals(listOf("queue"), jobs)
         // The copy of a move that did not happen is freed.
         assertNull(media.file(own, id(7)))
         assertTrue(media.fileUploads(own, null, 10).isEmpty())
@@ -531,15 +710,34 @@ class AppSyncTest {
     }
 
     @Test
-    fun aThumbnailOnlyPhotoIsCopiedButNotUploaded() = exercise {
+    fun aThumbnailOnlyPhotoIsCopiedAndSent() = exercise {
         thumbnailOnly()
         shown()
         assertFalse(finished().signedOutLeft)
         assertArrayEquals(byteArrayOf(3), media.photo(own, id(7), PhotoSize.Thumbnail))
         assertFalse(media.hasPhoto(own, id(7), PhotoSize.Full))
         assertFalse(media.hasPhoto(MainSpaces.collection, id(7), PhotoSize.Thumbnail))
-        assertTrue(requests.none { "/photos/${id(7)}/" in it && "PUT" in it })
+        assertEquals(listOf("first PUT /collections/$home/photos/${id(7)}/thumb"), requests.filter { "/photos/${id(7)}/" in it })
         assertTrue(media.photoUploads(own, null, 10).isEmpty())
+    }
+
+    @Test
+    fun aDamagedCopyInTheCollectionIsReplacedBeforeTheOriginalIsFreed() = exercise {
+        signedOutData()
+        val full = byteArrayOf(-1, -40, -1, 5)
+        val file = "%PDF-whole".encodeToByteArray()
+        media.putPhoto(MainSpaces.collection, id(7), full, full)
+        media.putFile(MainSpaces.collection, id(7), file)
+        for (size in PhotoSize.entries) media.putFetchedPhoto(own, id(7), size, byteArrayOf())
+        media.putFetchedFile(own, id(7), byteArrayOf())
+        shown()
+        assertFalse(finished().signedOutLeft)
+        for (size in PhotoSize.entries) {
+            assertArrayEquals(full, media.photo(own, id(7), size))
+            assertNull(media.photo(MainSpaces.collection, id(7), size))
+        }
+        assertArrayEquals(file, media.file(own, id(7)))
+        assertNull(media.file(MainSpaces.collection, id(7)))
     }
 
     @Test
@@ -603,6 +801,9 @@ class AppSyncTest {
         assertTrue("first GET /collections/$home/records" in requests)
         assertNull(tokens.saved?.mainCollectionId)
         assertEquals(raw, store.list(own, "plants").single().json)
+        // Trying again can't make the row readable.
+        assertTrue(jobs.isEmpty())
+        assertTrue(runJob())
     }
 
     @Test
@@ -700,15 +901,15 @@ class AppSyncTest {
         assertFalse(result.signedOutLeft)
         assertEquals(home, result.active?.collectionId)
         assertEquals(home, tokens.saved?.mainCollectionId)
-        assertEquals(raw, store.list(own, "plants").single().json)
+        assertEquals(listOf(id(7), id(8)), store.list(own, "plants").map { it.key.id })
         assertTrue(pushes.single().contains(raw))
         assertTrue(store.list(old, "plants").isEmpty())
         assertNull(media.file(old, id(7)))
         assertArrayEquals(byteArrayOf(5), media.file(own, id(7)))
         assertTrue("first PUT /collections/$home/files/${id(7)}" in requests)
         assertEquals(SyncState(0, ""), store.syncState(old))
-        // Only the old main goes. The signed-out records belong to an earlier sign-in step.
-        assertEquals(1, store.list(MainSpaces.collection, "plants").size)
+        // Signed-out records an older version left behind go along.
+        assertTrue(store.list(MainSpaces.collection, "plants").isEmpty())
     }
 
     @Test
@@ -748,7 +949,8 @@ class AppSyncTest {
         shown()
         val failed = state.first { it.failed }
         assertEquals(123L, failed.lastSuccess)
-        assertEquals(3, failed.pending)
+        // The file isn't counted, since a helper can't send it.
+        assertEquals(2, failed.pending)
         assertTrue(failed.unreachable)
         assertFalse(failed.active!!.canRound)
         assertEquals(own, view.value.space)
@@ -1110,7 +1312,7 @@ class AppSyncTest {
     }
 
     @Test
-    fun aWriteQueuesAJobAtOnceAlsoWhileAJobRuns() = exercise {
+    fun aWriteWhileAJobRunsIsSentByThatJobAndDoesNotReplaceIt() = exercise {
         signedInWithAWrite()
         val (pulling, resume) = holdAt("/$home/files/stored")
         store.saveLocal(listOf(record("files", raw, own)))
@@ -1122,13 +1324,17 @@ class AppSyncTest {
             val late = raw.replace(id(7), id(8))
             store.saveLocal(listOf(record("plants", late, own)))
             localWrite(active())
-            assertEquals(listOf("queue"), jobs)
+            hidden()
+            // Queueing replaces the job, which would take away what keeps the process alive for this run.
+            assertTrue(jobs.isEmpty())
             resume.complete(Unit)
             assertTrue(job.await())
-            assertEquals(1, pushes.size)
-            assertTrue(runJob())
+            assertEquals(2, pushes.size)
             assertTrue(pushes.last().contains(late))
         }
+        // The next write is after the job, so it gets one of its own.
+        localWrite(active())
+        assertEquals(listOf("queue"), jobs)
         assertTrue(store.pending(own, setOf("plants"), 10, null).isEmpty())
     }
 
@@ -1291,7 +1497,7 @@ class AppSyncTest {
             assertTrue(job.await())
         }
         resume.complete(Unit)
-        assertEquals(listOf("queue", "cancel"), jobs)
+        assertEquals(listOf("cancel"), jobs)
         assertTrue(runJob())
         assertTrue(pushes.isEmpty())
         assertEquals(1, store.pending(own, setOf("plants"), 10, null).size)
@@ -1411,7 +1617,7 @@ class AppSyncTest {
         shown()
         finished()
         photoWithThumbnail()
-        photo = byteArrayOf(1, 2, 3, 4)
+        photo = byteArrayOf(-1, -40, -1, 4)
         assertTrue(fetchFullPhoto(own, id(7)))
         assertArrayEquals(photo, media.photo(own, id(7), PhotoSize.Full))
         assertArrayEquals(byteArrayOf(3), media.photo(own, id(7), PhotoSize.Thumbnail))
@@ -1439,7 +1645,7 @@ class AppSyncTest {
         shown()
         val owner = checkNotNull(finished().active)
         photoWithThumbnail()
-        photo = byteArrayOf(1, 2, 3, 4)
+        photo = byteArrayOf(-1, -40, -1, 4)
         val (downloading, resume) = holdAt("/photos/${id(7)}/full")
         kotlinx.coroutines.coroutineScope {
             val fetch = async { fetchFullPhoto(own, id(7)) }
@@ -1568,5 +1774,83 @@ class AppSyncTest {
         jobs.clear()
         appUpdated()
         assertTrue(jobs.isEmpty())
+    }
+
+    @Test
+    fun aRoleThatCannotSendMediaLeavesNothingWaitingForAnotherRun() = exercise {
+        shown()
+        finished()
+        for (lower in listOf("viewer", "helper")) {
+            homeRole = lower
+            store.saveLocal(listOf(record("files", raw, own)))
+            media.putFile(own, id(7), byteArrayOf(2))
+            syncAgain()
+            assertFalse(state.value.failed)
+            assertEquals(0, state.value.pending)
+            val calls = meCalls()
+            assertTrue(runJob())
+            assertEquals(calls, meCalls())
+            // They stay listed, so they are sent if the person becomes an editor again.
+            assertEquals(1, media.fileUploads(own, null, 10).size)
+        }
+        homeRole = "editor"
+        syncAgain()
+        assertTrue("first PUT /collections/$home/files/${id(7)}" in requests)
+        assertTrue(media.fileUploads(own, null, 10).isEmpty())
+    }
+
+    @Test
+    fun aPhotoOrFileThatWasRefusedIsTriedAgainAfterSigningInAgain() = exercise {
+        signedInWithARecordAPhotoAndAFile()
+        before = { if ("PUT /collections/$home/files/" in it) HttpStatusCode.UnsupportedMediaType else null }
+        shown()
+        assertEquals(1, state.first { it.failed && !it.running }.refusedMedia)
+        before = { null }
+        auth.onExchange = { TokenGrant("first", Long.MAX_VALUE, "new", null) }
+        session.signOut()
+        session.finishSignIn(null)
+        assertFalse(finished().failed)
+        assertEquals(2, requests.count { "PUT /collections/$home/files/" in it })
+        assertTrue(media.fileUploads(own, null, 10).isEmpty())
+    }
+
+    private fun emptyBackup() = folder.newFile("backup.zip").also { file ->
+        java.util.zip.ZipOutputStream(file.outputStream()).use { zip ->
+            zip.putNextEntry(java.util.zip.ZipEntry("data.json"))
+            zip.write("""{"version":1,"app":"Stikling","exportedAt":"2026-12-01T12:00:00Z","plants":[]}""".encodeToByteArray())
+            zip.closeEntry()
+        }
+    }
+
+    @Test
+    fun aRestoreLetsWhatWasRefusedBeTriedAgain() = exercise {
+        signedInWithARecordAPhotoAndAFile()
+        before = { if ("PUT /collections/$home/files/" in it) HttpStatusCode.UnsupportedMediaType else null }
+        shown()
+        assertEquals(1, state.first { it.failed && !it.running }.refusedMedia)
+        before = { null }
+        restore(active(), listOf(emptyBackup()))
+        while (media.fileUploads(own, null, 10).isNotEmpty()) delay(10)
+        assertEquals(2, requests.count { "PUT /collections/$home/files/" in it })
+    }
+
+    @Test
+    fun aRestoreThatOnlyFailsToTidyUpStillSyncsAndMovesTheReminder() = exercise {
+        shown()
+        val owner = checkNotNull(finished().active)
+        delay(100)
+        files = object : MediaStore by media {
+            override suspend fun <T> duringRestore(space: RecordSpace, block: suspend (RestoreBatch?) -> T): T {
+                media.duringRestore(space, block)
+                throw RestoreCleanupException(IOException())
+            }
+        }
+        jobs.clear()
+        val before = alarms
+        val revision = view.value.revision
+        assertTrue(runCatching { restore(owner, listOf(emptyBackup())) }.exceptionOrNull() is RestoreCleanupException)
+        assertEquals(listOf("queue"), jobs)
+        assertTrue(view.value.revision > revision)
+        withTimeout(500) { while (alarms == before) delay(5) }
     }
 }

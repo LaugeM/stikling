@@ -44,7 +44,7 @@ abstract class MediaStoreContract {
     }
 
     private val full = byteArrayOf(1, 2, 3, 0, -1)
-    private val thumbnail = byteArrayOf(4, 5)
+    private val thumbnail = byteArrayOf(-1, -40, -1, 4, 5)
     private val other = byteArrayOf(6, 7, 8)
 
     private suspend fun MediaStore.photoIds(space: RecordSpace = collection) =
@@ -127,16 +127,27 @@ abstract class MediaStoreContract {
     }
 
     @Test
-    fun queueingAPhotoNeedsItsFullImage() = runTest {
+    fun queueingAPhotoNeedsOneOfItsImages() = runTest {
         val store = store()
         store.queuePhotoUpload(collection, firstId)
-        store.putFetchedPhoto(collection, secondId, PhotoSize.Thumbnail, thumbnail)
-        store.queuePhotoUpload(collection, secondId)
         assertTrue(store.photoIds().isEmpty())
+        store.putFetchedPhoto(collection, firstId, PhotoSize.Thumbnail, thumbnail)
         store.putFetchedPhoto(collection, secondId, PhotoSize.Full, full)
         val queued = tick()
+        store.queuePhotoUpload(collection, firstId)
         store.queuePhotoUpload(collection, secondId)
-        assertEquals(listOf(secondId to queued), store.photoUploads(collection, null, 10).times())
+        assertEquals(listOf(firstId to queued, secondId to queued), store.photoUploads(collection, null, 10).times())
+    }
+
+    @Test
+    fun aPhotoWrittenDuringARestoreCanBeQueuedInIt() = runTest {
+        val store = store()
+        store.duringRestore(collection) {
+            store.putFetchedPhoto(collection, firstId, PhotoSize.Thumbnail, thumbnail)
+            store.queuePhotoUpload(collection, firstId)
+        }
+        assertEquals(listOf(firstId), store.photoIds())
+        assertContentEquals(thumbnail, store.photo(collection, firstId, PhotoSize.Thumbnail))
     }
 
     @Test
@@ -166,6 +177,9 @@ abstract class MediaStoreContract {
         store.putFetchedPhoto(collection, thirdId, PhotoSize.Thumbnail, thumbnail)
         assertEquals(setOf(firstId, thirdId), store.photosWithThumbnail(collection))
         store.removePhoto(collection, firstId)
+        assertEquals(setOf(thirdId), store.photosWithThumbnail(collection))
+        // One that was cut off on its way here still has to be fetched.
+        store.putFetchedPhoto(collection, secondId, PhotoSize.Thumbnail, byteArrayOf())
         assertEquals(setOf(thirdId), store.photosWithThumbnail(collection))
     }
 
@@ -230,7 +244,7 @@ abstract class MediaStoreContract {
         val later = tick()
         store.queueAll(collection)
         val expected = listOf(firstId to first, secondId to later)
-        assertEquals(expected, store.photoUploads(collection, null, 10).times())
+        assertEquals(expected + (thirdId to later), store.photoUploads(collection, null, 10).times())
         assertEquals(expected, store.fileUploads(collection, null, 10).times())
     }
 
