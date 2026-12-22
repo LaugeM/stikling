@@ -58,6 +58,9 @@ public interface IPhotoRepository
     /// <summary>The newest photo of each subject, by when it was taken, for the photo reminder. Reference photos don't count.</summary>
     Task<IReadOnlyDictionary<Guid, Photo>> GetNewestPerSubjectAsync();
 
+    /// <summary>The ids of deleted photos, so a cover that was deleted can be told from one that hasn't synced yet.</summary>
+    Task<IReadOnlySet<Guid>> GetDeletedIdsAsync();
+
     /// <summary>Saves photo metadata. The image data is stored separately by the photo service.</summary>
     Task AddAsync(Photo photo);
 

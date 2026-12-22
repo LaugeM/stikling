@@ -11,6 +11,7 @@
 @inject PropagationService PropagationService
 @inject MeasurementService MeasureService
 @inject CollectionsService Collections
+@inject CoverPhotos Covers
 @using System.Globalization
 @using Stikling.Core.Sharing
 @using Stikling.Core.Propagations
@@ -625,9 +626,13 @@ else
     private async Task RemovePhotoAsync(Guid photoId)
     {
         await Photos.DeleteAsync(photoId);
-        // A helper can't change the plant or propagation, and without the photo it shows the newest one
-        if (photoId == CoverPhotoId && Access.CanEdit)
+        if (photoId != CoverPhotoId)
+            return;
+        // A helper can't change the plant or propagation, so there the photo only stops showing
+        if (Access.CanEdit)
             await OnCoverChanged.InvokeAsync(null);
+        else
+            await Covers.RefreshAsync();
     }
 
     private void StartEdit(TimelineEntry entry)

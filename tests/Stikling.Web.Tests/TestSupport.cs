@@ -52,6 +52,8 @@ public class EmptyRepository : DispatchProxy
                 return Activator.CreateInstance(type);
             if (arguments.Length == 1 && (generic == typeof(IReadOnlyList<>) || generic == typeof(IEnumerable<>) || generic == typeof(IReadOnlyCollection<>)))
                 return Array.CreateInstance(arguments[0], 0);
+            if (generic == typeof(IReadOnlySet<>))
+                return Activator.CreateInstance(typeof(HashSet<>).MakeGenericType(arguments));
             if (generic == typeof(IReadOnlyDictionary<,>) || generic == typeof(Dictionary<,>) || generic == typeof(IDictionary<,>))
                 return Activator.CreateInstance(typeof(Dictionary<,>).MakeGenericType(arguments));
         }
