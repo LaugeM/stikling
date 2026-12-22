@@ -57,8 +57,27 @@ interface RecordStore {
     /** Take sent entries off the list, unless their mark changed because the record changed again. */
     suspend fun markSent(sent: List<PendingChange>)
 
-    /** The same mark check applies when a role no longer permits these changes. */
+    /**
+     * The same mark check applies when a role no longer permits these changes. A store on a device
+     * remembers that the server never took them, until the record is changed again or replaced by
+     * the server's copy.
+     */
     suspend fun dropPending(dropped: List<PendingChange>) = markSent(dropped)
+
+    /** Remembers photos and files the server turned away for good, whose bytes may be only here. */
+    suspend fun noteMediaOnlyHere(keys: List<RecordKey>) {}
+
+    /** The server has these now, or they are gone from here. [queueAll] forgets all of a space's notes. */
+    suspend fun forgetMediaOnlyHere(keys: List<RecordKey>) {}
+
+    /**
+     * Remembers changes the server refused. They stay on the change list and are tried again, but
+     * signing in is no way to get them sent. A change with a new mark is a new one.
+     */
+    suspend fun noteRefused(changes: List<WaitingItem>) {}
+
+    /** The same for photos and files that stay on the upload list. */
+    suspend fun noteRefusedUploads(uploads: List<WaitingItem>) {}
 
     /** Give every record in this space a fresh change mark, including tombstones. */
     suspend fun queueAll(space: RecordSpace)

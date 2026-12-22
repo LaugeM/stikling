@@ -1,0 +1,65 @@
+<resources>
+    <string name="sign_out_remove">Remove my collections from this phone too</string>
+    <string name="sign_out_remove_text">This removes your collections, photos, files and personal settings from this phone. Everything is still on your account and comes back when you sign in again. What you added without an account stays on this phone.</string>
+    <string name="sign_out_waiting">They can\'t be removed from this phone yet, because some of it may be only here:</string>
+    <string name="remove_and_sign_out">Remove and sign out</string>
+    <string name="on_phone_title">Still on this phone</string>
+    <string name="on_phone_text_name">Collections from when %1$s was signed in are hidden on this phone.</string>
+    <string name="on_phone_text">Collections from an earlier sign-in are hidden on this phone.</string>
+    <string name="on_phone_waiting">They can\'t be removed yet, because some of it may be only here:</string>
+    <string name="on_phone_only_here">Some of it may be only here, and signing in again doesn\'t send it:</string>
+    <string name="sign_out_later">You can still remove them under Still on this phone when you have signed out.</string>
+    <string name="on_phone_send">Sign in to that account again to send what\'s waiting.</string>
+    <string name="remove_from_phone">Remove from this phone</string>
+    <string name="remove_title">Remove from this phone?</string>
+    <string name="remove_text">This removes the hidden collections with their photos, files and personal settings. Everything is still on the account and comes back when you sign in to it again. What you added without an account stays on this phone.</string>
+    <string name="remove_confirm">Remove</string>
+    <string name="remove_anyway">Remove anyway</string>
+    <string name="remove_anyway_title">Remove for good?</string>
+    <string name="remove_anyway_only_copy">This phone may have the only copy of some of it:</string>
+    <string name="remove_anyway_text">What is only here is lost. It can\'t be undone, and it doesn\'t come back when you sign in again. What you added without an account stays on this phone.</string>
+    <string name="remove_anyway_confirm">Remove for good</string>
+    <string name="remove_stopped">Nothing was removed, because more has come up that may be only here.</string>
+    <string name="remove_running">Removing…</string>
+    <string name="remove_done">The collections have been removed from this phone.</string>
+    <string name="remove_failed">The collections couldn\'t be removed. Try again.</string>
+    <plurals name="waiting_changes">
+        <item quantity="one">%d change hasn\'t reached the server yet.</item>
+        <item quantity="other">%d changes haven\'t reached the server yet.</item>
+    </plurals>
+    <plurals name="waiting_media">
+        <item quantity="one">%d photo or file hasn\'t reached the server yet.</item>
+        <item quantity="other">%d photos and files haven\'t reached the server yet.</item>
+    </plurals>
+    <plurals name="lost_changes">
+        <item quantity="one">%d change never reached the server.</item>
+        <item quantity="other">%d changes never reached the server.</item>
+    </plurals>
+    <plurals name="lost_media">
+        <item quantity="one">%d photo or file never reached the server.</item>
+        <item quantity="other">%d photos and files never reached the server.</item>
+    </plurals>
+    <plurals name="gone_plants">
+        <item quantity="one">%d plant</item>
+        <item quantity="other">%d plants</item>
+    </plurals>
+    <plurals name="gone_propagations">
+        <item quantity="one">%d propagation</item>
+        <item quantity="other">%d propagations</item>
+    </plurals>
+    <plurals name="gone_photos">
+        <item quantity="one">%d photo</item>
+        <item quantity="other">%d photos</item>
+    </plurals>
+    <string name="gone_has">This phone has %1$s from it.</string>
+    <plurals name="waiting_unreadable">
+        <item quantity="one">%d change can\'t be read, so it can\'t be sent.</item>
+        <item quantity="other">%d changes can\'t be read, so they can\'t be sent.</item>
+    </plurals>
+    <plurals name="waiting_turned_away">
+        <item quantity="one">%d change, photo or file wasn\'t accepted by the server.</item>
+        <item quantity="other">%d changes, photos and files weren\'t accepted by the server.</item>
+    </plurals>
+    <string name="waiting_gone_name">The account can\'t open %1$s any more.</string>
+    <string name="waiting_gone">The account may not be able to open one of the collections any more.</string>
+</resources>

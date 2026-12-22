@@ -17,6 +17,7 @@ import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.RestoreBatch
 import app.stikling.core.storage.ServerCopy
+import app.stikling.core.storage.WaitingItem
 import app.stikling.core.storage.storedUpdatedAt
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -111,6 +112,12 @@ private class Device : RecordStore {
     override suspend fun markSent(sent: List<PendingChange>) {
         beforeClear()
         for (entry in sent) if (marks[entry.key] == entry.mark) marks.remove(entry.key)
+    }
+
+    val refusedNotes = mutableListOf<WaitingItem>()
+
+    override suspend fun noteRefused(changes: List<WaitingItem>) {
+        refusedNotes += changes
     }
 
     override suspend fun queueAll(space: RecordSpace) {
@@ -548,6 +555,8 @@ class SyncEngineTest {
         assertEquals(SyncResult(0, 1, 1, 3), sync(role = CollectionRole.Helper))
         assertEquals(logs.map { it.wire() }, server.batches.single())
         assertEquals(logs[2].key, phone.marks.keys.single())
+        // A role's refusal isn't one of the change itself.
+        assertEquals(phone.marks.map { WaitingItem(it.key, it.value) }, phone.refusedNotes)
         assertEquals(5, phone.records.size)
     }
 
@@ -585,6 +594,7 @@ class SyncEngineTest {
         server.put = { null }
         assertEquals(SyncResult(0, 0, 1), engine().syncSettings(person))
         assertEquals(dark.key, phone.marks.keys.single())
+        assertEquals(phone.marks.map { WaitingItem(it.key, it.value) }, phone.refusedNotes)
         server.put = { server.settings = it; it }
         assertEquals(SyncResult(0, 1, 0), engine().syncSettings(person))
         other.saveLocal(listOf(light))

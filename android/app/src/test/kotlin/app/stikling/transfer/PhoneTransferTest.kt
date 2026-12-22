@@ -1,0 +1,461 @@
+package app.stikling.transfer
+
+import android.app.backup.BackupAgent
+import android.app.backup.FullBackupDataOutput
+import android.content.Context
+import app.stikling.LocalRemoval
+import app.stikling.R
+import app.stikling.StiklingApplication
+import app.stikling.collectionSpace
+import app.stikling.core.storage.MainSpaces
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordSpace
+import app.stikling.core.storage.SignInStore
+import app.stikling.core.sync.CollectionDirectory
+import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.Membership
+import app.stikling.core.sync.PhotoSize
+import app.stikling.core.sync.SyncState
+import app.stikling.storage.AndroidRecordStorage
+import app.stikling.storage.FileMediaStore
+import app.stikling.today.TodayRecords.id
+import app.stikling.today.TodayRecords.record
+import java.io.ByteArrayInputStream
+import java.io.File
+import java.io.IOException
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption.REPLACE_EXISTING
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.concurrent.thread
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.util.ReflectionHelpers
+import org.xmlpull.v1.XmlPullParser
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class PhoneTransferTest {
+    @get:Rule val folder = TemporaryFolder()
+    private val context: Context = RuntimeEnvironment.getApplication()
+    private val home = collectionSpace(id(1), id(3))
+    private val main = MainSpaces.collection
+
+    /** One phone, with its own folder and database. */
+    private inner class Phone(val name: String) {
+        val files: File = folder.newFolder(name)
+        val database: File = context.getDatabasePath("$name.db")
+        fun media() = FileMediaStore(File(files, "media").toPath(), Dispatchers.IO)
+        fun transfer() = PhoneTransfer(files, database)
+        fun storage() = AndroidRecordStorage(context, "$name.db", prepare = { transfer().adopt() })
+
+        suspend fun <T> records(use: suspend (SignInStore) -> T): T {
+            val storage = storage()
+            return try {
+                use(storage.open())
+            } finally {
+                storage.close()
+            }
+        }
+
+        suspend fun plants(space: RecordSpace = main) = records { it.list(space, "plants").map(RawRecord::json) }
+    }
+
+    private fun plant(n: Int, space: RecordSpace = main) =
+        record("plants", """{"id":"${id(n)}","name":"Monstera $n","future":[1.50]}""", space)
+
+    /** Records with no account, and a signed-in collection that waits to send a plant, a photo and a file. */
+    private suspend fun Phone.fill() {
+        records { store ->
+            store.saveLocal((1..300).map { plant(it) })
+            store.saveLocal(listOf(plant(5, home)))
+            store.saveSyncState(home, SyncState(42, "plants"))
+            store.saveDirectory(CollectionDirectory(id(1), listOf(Membership(id(3), "Home", CollectionRole.Editor)), "Sam"))
+        }
+        media().putPhoto(main, id(1), byteArrayOf(1), byteArrayOf(2))
+        media().putPhoto(home, id(5), byteArrayOf(3), byteArrayOf(4))
+        media().putFile(home, id(6), byteArrayOf(5))
+        File(files, "media/tmp").mkdirs()
+        File(files, "media/tmp/half").writeBytes(byteArrayOf(9))
+        File(files, "debug-import").writeText("not sent")
+    }
+
+    /** Sends as Android does it: once to measure and once more to send, all in one stream. */
+    private suspend fun send(from: Phone, to: Phone, finish: Boolean = true, open: AndroidRecordStorage? = null) {
+        val sent = mutableListOf<Pair<String, ByteArray>>()
+        val keep = { file: File -> sent += file.relativeTo(from.files.canonicalFile).path to file.readBytes() }
+        if (open == null) {
+            from.transfer().send { }
+            from.transfer().send(write = keep)
+        } else {
+            from.transfer().send(open::holdingWrites) { }
+            from.transfer().send(open::holdingWrites, keep)
+        }
+        assertFalse(File(from.files, "transfer/out").exists())
+        val stream = ByteArrayInputStream(sent.fold(byteArrayOf()) { all, file -> all + file.second })
+        val receiving = to.transfer()
+        for ((path, bytes) in sent) receiving.receive(stream, bytes.size.toLong(), File(to.files, path))
+        assertEquals(0, stream.available())
+        if (finish) receiving.received()
+    }
+
+    private suspend fun checkArrived(phone: Phone) {
+        phone.records { store ->
+            assertEquals((1..300).map { plant(it).json }.sorted(), store.list(main, "plants").map { it.json }.sorted())
+            assertEquals(300, store.pending(main, setOf("plants"), 1000, null).size)
+            assertEquals(listOf(plant(5, home).json), store.list(home, "plants").map { it.json })
+            // What waited still waits, and the cursor belongs to the records it came with.
+            assertEquals(1, store.pending(home, setOf("plants"), 10, null).size)
+            assertEquals(SyncState(42, "plants"), store.syncState(home))
+            assertEquals("Sam", LocalRemoval(store, phone.media()) {}.people().single().name)
+        }
+        assertArrayEquals(byteArrayOf(1), phone.media().photo(main, id(1), PhotoSize.Full))
+        assertArrayEquals(byteArrayOf(2), phone.media().photo(main, id(1), PhotoSize.Thumbnail))
+        assertArrayEquals(byteArrayOf(5), phone.media().file(home, id(6)))
+        assertEquals(listOf(id(5)), phone.media().photoUploads(home, null, 10).map { it.id })
+        assertEquals(listOf(id(6)), phone.media().fileUploads(home, null, 10).map { it.id })
+        assertFalse(File(phone.files, "transfer/in").exists())
+        assertFalse(File(phone.files, "debug-import").exists())
+        assertFalse(File(phone.files, "media/tmp/half").exists())
+    }
+
+    @Test
+    fun everythingArrivesWholeOnANewPhoneAndStaysOnTheOldOne() = runBlocking {
+        val old = Phone("old").also { it.fill() }
+        val new = Phone("new")
+        send(old, new)
+        checkArrived(new)
+        assertEquals(300, old.plants().size)
+        assertTrue(old.media().hasPhoto(home, id(5), PhotoSize.Full))
+    }
+
+    @Test
+    fun aPhoneOpenedBeforeTheTransferCameButStillEmptyTakesIt() = runBlocking {
+        val old = Phone("old2").also { it.fill() }
+        val new = Phone("new2")
+        assertTrue(new.plants().isEmpty())
+        send(old, new)
+        checkArrived(new)
+    }
+
+    @Test
+    fun aPhoneThatAlreadyHasRecordsKeepsThem() = runBlocking {
+        val old = Phone("old3").also { it.fill() }
+        val before = Phone("before")
+        before.records { it.saveLocal(listOf(plant(900))) }
+        send(old, before)
+        assertEquals(listOf(plant(900).json), before.plants())
+        assertFalse(File(before.files, "transfer/in").exists())
+
+        // Saved after the files came and before they were put in place.
+        val between = Phone("between")
+        send(old, between, finish = false)
+        AndroidRecordStorage(context, "between.db").also { it.open().saveLocal(listOf(plant(900))) }.close()
+        between.transfer().received()
+        assertEquals(listOf(plant(900).json), between.plants())
+        assertTrue(File(between.files, "transfer/in/records.db").exists())
+    }
+
+    @Test
+    fun aTransferThatNeverFinishedIsNotUsed() = runBlocking {
+        val old = Phone("old4").also { it.fill() }
+        val new = Phone("new4")
+        send(old, new, finish = false)
+        assertTrue(new.plants().isEmpty())
+        assertTrue(new.media().spaces().isEmpty())
+        // The next try starts over.
+        send(old, new)
+        checkArrived(new)
+    }
+
+    @Test
+    fun aStartThatStopsHalfwayThroughPuttingItInPlaceGoesOn() = runBlocking {
+        val old = Phone("old5").also { it.fill() }
+        val staged = Phone("staged").also { send(old, it) }
+        val names = File(staged.files, "transfer/in/media").walkTopDown().filter { it.isFile }
+            .map { it.relativeTo(File(staged.files, "transfer/in")).path }.toList()
+        assertEquals(8, names.size)
+        for (moved in 0..names.size + 1) {
+            val new = Phone("new5-$moved")
+            assertTrue(new.plants().isEmpty())
+            staged.files.copyRecursively(new.files, overwrite = true)
+            // What the stopped start had already moved. The database goes after every image.
+            for (name in names.take(moved)) {
+                val target = File(new.files, name)
+                target.parentFile!!.mkdirs()
+                assertTrue(File(new.files, "transfer/in/$name").renameTo(target))
+            }
+            if (moved > names.size) {
+                new.database.delete()
+                assertTrue(File(new.files, "transfer/in/records.db").renameTo(new.database))
+            }
+            checkArrived(new)
+        }
+    }
+
+    @Test
+    fun aDatabaseFromANewerVersionOrADamagedOneIsLeftAside() = runBlocking {
+        for (case in listOf("newer", "damaged")) {
+            val old = Phone("old-$case").also { it.fill() }
+            val new = Phone("new-$case")
+            send(old, new)
+            val arrived = File(new.files, "transfer/in/records.db")
+            if (case == "damaged") arrived.writeBytes(ByteArray(8192) { 7 })
+            else android.database.sqlite.SQLiteDatabase.openDatabase(arrived.path, null, 0).use { it.version = 99 }
+            assertTrue(new.plants().isEmpty())
+            assertTrue(arrived.exists())
+            assertFalse(new.media().hasPhoto(main, id(1), PhotoSize.Full))
+        }
+    }
+
+    @Test
+    fun theDatabaseIsWholeWhenItIsCopiedWhileRecordsAreSaved() = runBlocking {
+        val old = Phone("busy")
+        val storage = old.storage()
+        val store = storage.open()
+        val stop = AtomicBoolean()
+        // Two records in one transaction, so a torn copy would have one of a pair or none at all.
+        val writer = thread {
+            var n = 1
+            while (!stop.get()) runBlocking { store.saveLocal(listOf(plant(n), plant(n + 100_000))) }.also { n++ }
+        }
+        try {
+            while (store.list(main, "plants").size < 40) Thread.sleep(5)
+            repeat(10) { round ->
+                val new = Phone("copy-$round")
+                send(old, new, open = storage)
+                val here = new.records { copy -> copy.list(main, "plants").map { it.key.id }.toSet() }
+                assertTrue(here.size >= 40)
+                val numbers = here.map { it.takeLast(12).toInt() }.toSet()
+                assertTrue(numbers.all { it > 100_000 || it + 100_000 in numbers })
+                assertEquals(0, numbers.size % 2)
+            }
+        } finally {
+            stop.set(true)
+            writer.join()
+            storage.close()
+        }
+    }
+
+    @Test
+    fun aSaveThatTakesSecondsOnlyMakesTheCopyWait() = runBlocking {
+        val old = Phone("slow").also { it.fill() }
+        val storage = old.storage()
+        val saving = CompletableDeferred<Unit>()
+        val slow = launch(Dispatchers.IO) {
+            storage.holdingWrites {
+                saving.complete(Unit)
+                // Longer than Android itself waits for a locked database.
+                Thread.sleep(3_000)
+            }
+        }
+        saving.await()
+        val new = Phone("slow-new")
+        send(old, new, open = storage)
+        slow.join()
+        storage.close()
+        checkArrived(new)
+    }
+
+    @Test
+    fun nothingIsSentBeforeTheFirstOpeningIsDoneWithTheImages() = runBlocking {
+        val old = Phone("opening").also { it.fill() }
+        val reached = CompletableDeferred<Unit>()
+        val goOn = CompletableDeferred<Unit>()
+        val storage = AndroidRecordStorage(context, "opening.db", recover = {
+            reached.complete(Unit)
+            goOn.await()
+        })
+        val opening = launch { storage.open() }
+        reached.await()
+        val sent = CopyOnWriteArrayList<File>()
+        val sending = launch(Dispatchers.IO) { old.transfer().send(storage::holdingWrites) { sent += it } }
+        delay(200)
+        assertTrue(sent.isEmpty())
+        goOn.complete(Unit)
+        joinAll(opening, sending)
+        assertEquals(9, sent.size)
+        storage.close()
+    }
+
+    @Test
+    fun aFileThatIsFreedWhileTheOthersAreSentIsLeftOut() = runBlocking {
+        val old = Phone("freed").also { it.fill() }
+        val sent = mutableListOf<String>()
+        old.transfer().send {
+            assertTrue(it.isFile)
+            if (sent.isEmpty()) runBlocking { old.media().clear(home) } else assertFalse(it.path.contains(home.id))
+            sent += it.name
+        }
+        assertEquals("records.db", sent.last())
+    }
+
+    /** A phone where the transfer has arrived and [moveAtOnce] does the moving. */
+    private fun arrivedAt(name: String, staged: Phone, moveAtOnce: (File, File) -> Unit): Pair<Phone, PhoneTransfer> {
+        val phone = Phone(name)
+        staged.files.copyRecursively(phone.files, overwrite = true)
+        return phone to PhoneTransfer(phone.files, phone.database, moveAtOnce)
+    }
+
+    private fun move(from: File, to: File) {
+        Files.move(from.toPath(), to.toPath(), REPLACE_EXISTING)
+    }
+
+    private fun Phone.files(folder: String) =
+        File(files, folder).walkTopDown().filter { it.isFile }.map { it.relativeTo(files).invariantSeparatorsPath }.toSet()
+
+    @Test
+    fun aPhoneThatCannotMoveFilesAtOnceCopiesThem() = runBlocking {
+        val staged = Phone("staged-copy").also { send(Phone("old-copy").also { old -> old.fill() }, it) }
+        val (new, transfer) = arrivedAt("copied", staged) { from, to ->
+            if (from.parentFile != to.parentFile) throw AtomicMoveNotSupportedException(from.path, to.path, "another disk")
+            move(from, to)
+        }
+        transfer.adopt()
+        assertTrue(new.files.walkTopDown().none { it.extension == "part" })
+        checkArrived(new)
+    }
+
+    @Test
+    fun aMoveThatFailsPutsEverythingBackAndTheNextStartTriesAgain() = runBlocking {
+        val staged = Phone("staged-fail").also { send(Phone("old-fail").also { old -> old.fill() }, it) }
+        val arrived = staged.files("transfer/in")
+        // The list, eight images and files and then the database.
+        for (works in 0..9) {
+            var moves = 0
+            var failed = false
+            val (new, transfer) = arrivedAt("failing-$works", staged) { from, to ->
+                if (moves++ == works) {
+                    failed = true
+                    throw IOException("The disk is full.")
+                }
+                move(from, to)
+            }
+            transfer.adopt()
+            assertTrue(failed)
+            assertEquals(arrived, new.files("transfer/in") - "transfer/in/list")
+            assertTrue(new.files("media").isEmpty())
+            assertFalse(new.database.exists())
+            // The app opens empty, and takes the transfer at the next start if it is still empty.
+            AndroidRecordStorage(context, "${new.name}.db").also { assertTrue(it.open().list(main, "plants").isEmpty()) }.close()
+            checkArrived(new)
+        }
+    }
+
+    @Test
+    fun theAppStaysClosedWhenTheImagesCanNeitherGoOnNorBackAndOpensOnceTheyCan() = runBlocking {
+        val staged = Phone("staged-stuck").also { send(Phone("old-stuck").also { old -> old.fill() }, it) }
+        var moves = 0
+        val (new, transfer) = arrivedAt("stuck", staged) { from, to ->
+            if (++moves > 4) throw IOException("The disk is gone.")
+            move(from, to)
+        }
+        assertTrue(runCatching { transfer.adopt() }.exceptionOrNull() is IOException)
+        assertFalse(new.database.exists())
+        assertEquals(3, new.files("media").size)
+        checkArrived(new)
+    }
+
+    @Test
+    fun aRemovalStoppedHalfwayOnTheOldPhoneIsFinishedOnTheNewOne() = runBlocking {
+        val old = Phone("old6").also { it.fill() }
+        old.records { store ->
+            store.markSent(store.pending(home, setOf("plants"), 10, null))
+            assertTrue(store.removePerson(id(1), setOf(home)))
+        }
+        old.media().run {
+            unlistPhotoUploads(home, photoUploads(home, null, 10))
+            unlistFileUploads(home, fileUploads(home, null, 10))
+        }
+        val new = Phone("new6")
+        send(old, new)
+        new.records { LocalRemoval(it, new.media()) {}.finish() }
+        assertEquals(setOf(main), new.media().spaces())
+        assertEquals(300, new.plants().size)
+    }
+
+    @Test
+    fun filesFromAnywhereElseAreReadPastAndNotKept() {
+        val new = Phone("careful")
+        val receiving = new.transfer()
+        val paths = listOf("../escaped", "media/tmp/x", "media/a/photos/../../../../escaped", "account", "media/a/b", "transfer/in/complete")
+        for (path in paths) receiving.receive(ByteArrayInputStream(byteArrayOf(1, 2)), 2, File(new.files, path))
+        receiving.received()
+        assertTrue(new.files.walkTopDown().none { it.isFile })
+        assertFalse(File(new.files.parentFile, "escaped").exists())
+        // A stream that ends too soon is an error, not a short file.
+        val short = File(new.files, "media/$home/photos/x.full".replace(home.toString(), home.id))
+        assertTrue(runCatching { receiving.receive(ByteArrayInputStream(byteArrayOf(1)), 2, short) }.exceptionOrNull() is IOException)
+        assertTrue(new.files.walkTopDown().none { it.isFile })
+    }
+
+    @Test
+    fun aPhoneWithNothingSendsNothing() = runBlocking {
+        var sent = 0
+        Phone("empty").transfer().send { sent++ }
+        assertEquals(0, sent)
+    }
+
+    @Test
+    fun theAgentAnswersOnlyADirectTransfer() = runBlocking {
+        val app = RuntimeEnvironment.getApplication() as StiklingApplication
+        app.records.open().saveLocal(listOf(plant(1)))
+        app.records.close()
+        val agent = Robolectric.buildBackupAgent(TransferAgent::class.java).create().get()
+        // Neither a backup to the cloud, encrypted or not, nor one over a cable from a computer.
+        for (flags in listOf(0, BackupAgent.FLAG_CLIENT_SIDE_ENCRYPTION_ENABLED)) {
+            // Sending through this output fails, so not failing means nothing was sent.
+            agent.onFullBackup(output(flags))
+        }
+        assertFalse(File(app.filesDir, "transfer").exists())
+        assertTrue(runCatching { agent.onFullBackup(output(BackupAgent.FLAG_DEVICE_TO_DEVICE_TRANSFER)) }.isFailure)
+    }
+
+    private fun output(flags: Int): FullBackupDataOutput = ReflectionHelpers.callConstructor(
+        FullBackupDataOutput::class.java,
+        ReflectionHelpers.ClassParameter.from(Long::class.javaPrimitiveType, Long.MAX_VALUE),
+        ReflectionHelpers.ClassParameter.from(Int::class.javaPrimitiveType, flags),
+    )
+
+    @Test
+    fun theManifestKeepsTheCloudOutAndTheRulesNameWhatIsSent() {
+        val app = context.applicationInfo
+        assertEquals(TransferAgent::class.java.name, app.backupAgentName)
+        val rules = mutableMapOf<String, MutableList<String>>()
+        var section = ""
+        context.resources.getXml(R.xml.data_extraction_rules).use { xml ->
+            while (xml.next() != XmlPullParser.END_DOCUMENT) {
+                if (xml.eventType != XmlPullParser.START_TAG || xml.name == "data-extraction-rules") continue
+                if (xml.depth == 2) section = xml.name
+                else rules.getOrPut(section) { mutableListOf() } +=
+                    "${xml.name} ${xml.getAttributeValue(null, "domain")} ${xml.getAttributeValue(null, "path")}"
+            }
+        }
+        val everything = listOf(
+            "root", "file", "database", "sharedpref", "external",
+            "device_root", "device_file", "device_database", "device_sharedpref",
+        ).map { "exclude $it ." }
+        assertEquals(everything, rules["cloud-backup"])
+        assertEquals(everything, rules["cross-platform-transfer"])
+        assertEquals(
+            listOf("include file media", "include file transfer/out", "exclude file media/tmp"), rules["device-transfer"],
+        )
+    }
+}

@@ -10,6 +10,7 @@ import app.stikling.core.storage.RecordOwner as SpaceOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.ServerCopy
+import app.stikling.core.storage.WaitingItem
 import app.stikling.core.storage.storedUpdatedAt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -231,16 +232,17 @@ class SyncEngine(
             after = batch.last().key
             val done = mutableListOf<PendingChange>()
             val denied = mutableListOf<PendingChange>()
+            val refusals = mutableListOf<PendingChange>()
             val outgoing = mutableListOf<Pair<PendingChange, SyncRecord>>()
             for (change in batch) {
                 val record = change.record
                 when {
                     change.unreadable -> refused++
                     record == null -> done += change
-                    record.json.recordObject() == null -> refused++
+                    record.json.recordObject() == null -> refusals += change
                     personal -> {
                         val kept = server.putSettings(record.json, firstSettings)
-                        if (kept == null) refused++ else {
+                        if (kept == null) refusals += change else {
                             newer += saveSettings(space, kept)
                             if (firstSettings) store.saveSyncState(space, SyncState(SETTINGS_PULLED, knownKinds))
                             sent++
@@ -265,12 +267,16 @@ class SyncEngine(
                             sent++
                         }
                         HelperSync.isHelperReason(reason) -> denied += change
-                        else -> refused++
+                        else -> refusals += change
                     }
                 }
                 newer += save(space, response.newer.filter { SyncKinds.isCollection(it.kind) })
             }
             if (done.isNotEmpty()) store.markSent(done)
+            if (refusals.isNotEmpty()) {
+                refused += refusals.size
+                store.noteRefused(refusals.map { WaitingItem(it.key, it.mark) })
+            }
             if (denied.isNotEmpty()) {
                 dropped += denied.size
                 store.dropPending(denied)

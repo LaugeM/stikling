@@ -1,11 +1,13 @@
 package app.stikling.storage
 
+import app.stikling.core.storage.OnlyHere
 import app.stikling.core.storage.PendingChange
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RestoreBatch
+import app.stikling.core.storage.WaitingItem
 import app.stikling.core.sync.CollectionDirectory
 import app.stikling.core.sync.SyncState
 import app.stikling.storage.db.RecordDatabase
@@ -44,6 +46,19 @@ internal interface RecordReader {
 
     /** The change-list entries of the space and kinds, in key order, each with the record now. */
     fun pending(space: RecordSpace, kinds: Set<String>, max: Int, after: RecordKey?): List<PendingChange>
+
+    fun recordSpaces(): Set<RecordSpace>
+
+    fun people(): Set<String>
+
+    fun onlyHere(space: RecordSpace): OnlyHere
+
+    /** Every space id in any table, also those of other owner keys. */
+    fun spaceIds(): Set<String>
+
+    fun removals(): Set<RecordSpace>
+
+    fun removedUploads(space: RecordSpace): Set<WaitingItem>
 }
 
 internal interface RecordWriter : RecordReader {
@@ -66,6 +81,27 @@ internal interface RecordWriter : RecordReader {
     fun deleteMark(key: RecordKey)
 
     fun deleteMarkIfMark(key: RecordKey, mark: String)
+
+    /** Swap the mark for a note that the server never took the change. */
+    fun dropMark(key: RecordKey, mark: String)
+
+    fun noteMedia(key: RecordKey)
+
+    fun forgetMedia(key: RecordKey)
+
+    fun noteRefused(change: WaitingItem)
+
+    fun noteRefusedUpload(upload: WaitingItem)
+
+    fun deleteSpace(id: String)
+
+    fun deleteDirectory(personId: String)
+
+    fun putRemoval(space: RecordSpace)
+
+    fun putRemovedUpload(upload: WaitingItem)
+
+    fun deleteRemoval(space: RecordSpace)
 }
 
 /**
@@ -153,6 +189,49 @@ internal class RecordTransactions(
             return rows.executeAsList()
         }
 
+        override fun recordSpaces(): Set<RecordSpace> =
+            queries.recordSpaces().executeAsList()
+                .mapNotNull { row -> storedOwner(row.owner_key)?.let { RecordSpace(it, row.space_id) } }.toSet()
+
+        override fun people(): Set<String> = queries.directoryPeople().executeAsList().toSet()
+
+        override fun onlyHere(space: RecordSpace): OnlyHere {
+            val owner = space.owner.storedKey
+            val (readable, unreadable) = queries.changedRecords(owner, space.id, owner) { kind, id, mark, body ->
+                WaitingItem(RecordKey(space, kind, id), mark) to try {
+                    StoredRow(kind, id, body).read(space)
+                    true
+                } catch (_: IllegalArgumentException) {
+                    false
+                } catch (_: IllegalStateException) {
+                    false
+                }
+            }.executeAsList().partition { it.second }
+            val refused = listed(space.refusedKey, space).toSet()
+            val (turnedAway, changes) = readable.map { it.first }.partition { it in refused }
+            return OnlyHere(
+                changes = changes,
+                unreadable = unreadable.map { it.first },
+                turnedAway = turnedAway + queries.changedRecords(space.droppedKey, space.id, owner) { kind, id, mark, _ ->
+                    WaitingItem(RecordKey(space, kind, id), mark)
+                }.executeAsList(),
+                media = if (space.owner == RecordOwner.Collection) listed(MEDIA_NOTES, space) else emptyList(),
+                refusedUploads = if (space.owner == RecordOwner.Collection) listed(REFUSED_UPLOADS, space).toSet() else emptySet(),
+            )
+        }
+
+        private fun listed(list: String, space: RecordSpace): List<WaitingItem> =
+            queries.listedItems(list, space.id) { kind, id, mark -> WaitingItem(RecordKey(space, kind, id), mark) }
+                .executeAsList()
+
+        override fun removedUploads(space: RecordSpace): Set<WaitingItem> = listed(REMOVED_UPLOADS, space).toSet()
+
+        override fun spaceIds(): Set<String> = queries.allSpaceIds().executeAsList().toSet()
+
+        override fun removals(): Set<RecordSpace> =
+            queries.statesOf(REMOVED).executeAsList()
+                .mapNotNull { row -> storedOwner(row.kinds)?.let { RecordSpace(it, row.space_id) } }.toSet()
+
         private fun row(space: RecordSpace, kind: String, recordId: String, mark: String, body: String?): PendingChange {
             val key = RecordKey(space, kind, recordId)
             return try {
@@ -184,6 +263,9 @@ internal class RecordTransactions(
 
         override fun queueSpace(space: RecordSpace) {
             queries.queueAll(space.owner.storedKey, space.id)
+            queries.deleteListed(space.droppedKey, space.id)
+            // Their bytes go on the upload list again.
+            queries.deleteListed(MEDIA_NOTES, space.id)
         }
 
         override fun put(record: RawRecord) {
@@ -193,21 +275,81 @@ internal class RecordTransactions(
 
         override fun putMark(key: RecordKey, mark: String) {
             queries.putMark(key.space.owner.storedKey, key.space.id, key.kind, key.id, mark)
+            queries.deleteMark(key.space.droppedKey, key.space.id, key.kind, key.id)
         }
 
         override fun deleteRaw(key: RecordKey) {
             queries.deleteRaw(key.space.owner.storedKey, key.space.id, key.kind, key.id)
+            forgetMedia(key)
         }
 
         override fun deleteMark(key: RecordKey) {
             queries.deleteMark(key.space.owner.storedKey, key.space.id, key.kind, key.id)
+            queries.deleteMark(key.space.droppedKey, key.space.id, key.kind, key.id)
         }
 
         override fun deleteMarkIfMark(key: RecordKey, mark: String) {
             queries.deleteMarkIfMark(key.space.owner.storedKey, key.space.id, key.kind, key.id, mark)
         }
+
+        override fun dropMark(key: RecordKey, mark: String) {
+            val current = queries.selectMark(key.space.owner.storedKey, key.space.id, key.kind, key.id).executeAsOneOrNull()
+            if (current != mark) return
+            queries.deleteMark(key.space.owner.storedKey, key.space.id, key.kind, key.id)
+            queries.putMark(key.space.droppedKey, key.space.id, key.kind, key.id, mark)
+        }
+
+        override fun noteMedia(key: RecordKey) {
+            queries.putMark(MEDIA_NOTES, key.space.id, key.kind, key.id, "")
+        }
+
+        override fun noteRefused(change: WaitingItem) {
+            queries.putMark(change.key.space.refusedKey, change.key.space.id, change.key.kind, change.key.id, change.mark)
+        }
+
+        override fun noteRefusedUpload(upload: WaitingItem) {
+            queries.putMark(REFUSED_UPLOADS, upload.key.space.id, upload.key.kind, upload.key.id, upload.mark)
+        }
+
+        override fun forgetMedia(key: RecordKey) {
+            queries.deleteMark(MEDIA_NOTES, key.space.id, key.kind, key.id)
+        }
+
+        override fun deleteSpace(id: String) {
+            queries.deleteSpaceRecords(id)
+            queries.deleteSpaceChanges(id)
+            queries.deleteSpaceStates(id)
+        }
+
+        override fun deleteDirectory(personId: String) {
+            queries.deleteDirectory(personId)
+        }
+
+        override fun putRemoval(space: RecordSpace) {
+            queries.putState(REMOVED, space.id, 0, space.owner.storedKey)
+        }
+
+        override fun putRemovedUpload(upload: WaitingItem) {
+            val (space, kind, id) = upload.key
+            queries.putMark(REMOVED_UPLOADS, space.id, kind, id, upload.mark)
+        }
+
+        override fun deleteRemoval(space: RecordSpace) {
+            queries.deleteListed(REMOVED_UPLOADS, space.id)
+            queries.deleteState(REMOVED, space.id)
+        }
     }
 }
+
+// Like the restore receipt, these are rows with an owner key of their own, which no sync reads.
+private const val REMOVED = "removed"
+private const val REMOVED_UPLOADS = "removed-uploads"
+private const val REFUSED_UPLOADS = "refused-uploads"
+private const val MEDIA_NOTES = "dropped-media"
+private val RecordSpace.droppedKey get() = "dropped-" + owner.storedKey
+private val RecordSpace.refusedKey get() = "refused-" + owner.storedKey
+
+private fun storedOwner(key: String) = RecordOwner.entries.firstOrNull { it.storedKey == key }
 
 private val RecordOwner.storedKey
     get() = when (this) {

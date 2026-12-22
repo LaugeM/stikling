@@ -1,0 +1,392 @@
+package app.stikling
+
+import app.stikling.core.media.MediaStore
+import app.stikling.core.storage.JsonEdit
+import app.stikling.core.storage.JsonStep
+import app.stikling.core.storage.MainSpaces
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordKey
+import app.stikling.core.storage.RecordOwner
+import app.stikling.core.storage.RecordSpace
+import app.stikling.core.storage.SignInStore
+import app.stikling.core.storage.WaitingItem
+import app.stikling.core.sync.CollectionDirectory
+import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.Membership
+import app.stikling.core.sync.PhotoSize
+import app.stikling.storage.FileMediaStore
+import app.stikling.storage.contract.MemoryRecordStore
+import app.stikling.today.TodayRecords.id
+import app.stikling.today.TodayRecords.record
+import java.io.File
+import java.io.IOException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonPrimitive
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+class LocalRemovalTest {
+    @get:Rule val folder = TemporaryFolder()
+
+    private val person = id(1)
+    private val home = collectionSpace(person, id(3))
+    private val work = collectionSpace(person, id(4))
+    private val settings = RecordSpace(RecordOwner.Person, person)
+    private val kinds = setOf("plants", "photos", "files", "settings")
+    private val store = MemoryRecordStore()
+    private val forgotten = mutableListOf<RecordSpace>()
+
+    /** The store as a new process opens it. */
+    private fun images() = FileMediaStore(folder.root.toPath(), Dispatchers.IO)
+
+    private fun removal(media: MediaStore = images()) = LocalRemoval(store, media, forgotten::add)
+
+    private suspend fun directory(vararg collections: Membership) =
+        store.saveDirectory(CollectionDirectory(person, collections.toList(), "Sam"))
+
+    /** Two synced collections with three photos and a file each, and nothing waiting. */
+    private suspend fun synced() {
+        val media = images()
+        for (space in listOf(home, work)) {
+            store.saveLocal((5..7).map { record("photos", """{"id":"${id(it)}"}""", space) } + record("files", """{"id":"${id(5)}"}""", space))
+            for (n in 5..7) {
+                media.putFetchedPhoto(space, id(n), PhotoSize.Thumbnail, byteArrayOf(1))
+                media.putFetchedPhoto(space, id(n), PhotoSize.Full, byteArrayOf(2))
+            }
+            media.putFetchedFile(space, id(5), byteArrayOf(3))
+            store.markSent(store.pending(space, kinds, 100, null))
+        }
+        store.saveLocal(listOf(record("settings", """{"id":"${id(9)}"}""", settings)))
+        store.markSent(store.pending(settings, kinds, 100, null))
+        directory(Membership(id(3), "Home", CollectionRole.Editor), Membership(id(4), "Work", CollectionRole.Viewer))
+        // Saved with no account.
+        store.saveLocal(listOf(record("photos", """{"id":"${id(5)}"}""")))
+        media.putPhoto(MainSpaces.collection, id(5), byteArrayOf(4), byteArrayOf(5))
+    }
+
+    private suspend fun checkEverythingIsHere() {
+        for (space in listOf(home, work)) {
+            assertEquals(3, store.list(space, "photos").size)
+            for (n in 5..7) assertTrue(images().hasPhoto(space, id(n), PhotoSize.Full))
+            assertTrue(images().hasFile(space, id(5)))
+        }
+        assertEquals("Sam", removal().people().single().name)
+        assertTrue(store.removals().isEmpty())
+    }
+
+    private suspend fun checkOnlySignedOutIsLeft() {
+        assertEquals(setOf(MainSpaces.collection), store.recordSpaces())
+        assertEquals(setOf(MainSpaces.collection), images().spaces())
+        assertArrayEquals(byteArrayOf(4), images().photo(MainSpaces.collection, id(5), PhotoSize.Full))
+        assertEquals(1, images().photoUploads(MainSpaces.collection, null, 10).size)
+        assertTrue(store.removals().isEmpty())
+        assertTrue(removal().people().isEmpty())
+        // The folder of the collection itself is gone too.
+        assertEquals(listOf(MainSpaces.collection.id), folder.root.list()!!.filter { it != "tmp" })
+    }
+
+    @Test
+    fun everythingOfThePersonGoesAndWhatHasNoAccountStays() = runBlocking {
+        synced()
+        assertTrue(removal().remove(person).nothing)
+        checkOnlySignedOutIsLeft()
+        assertEquals(setOf(home, work, settings), forgotten.toSet())
+    }
+
+    private class Killed : Error()
+
+    /** Lets [steps] records be looked up while images are freed, and then the process stops. */
+    private fun dyingAfter(steps: Int): MediaStore {
+        val media = images()
+        var left = steps
+        return object : MediaStore by media {
+            override suspend fun clearSent(
+                space: RecordSpace, accepted: Set<WaitingItem>, inUse: suspend (RecordKey) -> Boolean,
+            ) {
+                if (left == 0) throw Killed()
+                media.clearSent(space, accepted) {
+                    if (left-- == 0) throw Killed()
+                    inUse(it)
+                }
+                if (left == 0) throw Killed()
+            }
+        }
+    }
+
+    @Test
+    fun aRemovalStoppedAnywhereIsFinishedByTheNextStart() = runBlocking {
+        // Eight images and files in all, so this stops before, between and after each of them.
+        for (step in 0..8) {
+            synced()
+            assertTrue(runCatching { removal(dyingAfter(step)).remove(person) }.exceptionOrNull() is Killed)
+            assertTrue(store.recordSpaces().none { it == home || it == work || it == settings })
+            assertTrue(store.removals().isNotEmpty())
+            removal().finish()
+            checkOnlySignedOutIsLeft()
+        }
+    }
+
+    @Test
+    fun aRemovalStoppedBeforeTheDatabaseIsDoneChangesNothing() = runBlocking {
+        synced()
+        val dying = object : SignInStore by store {
+            override suspend fun removePerson(
+                personId: String, media: Set<RecordSpace>, accepted: Set<WaitingItem>, uploads: Set<WaitingItem>,
+            ): Boolean = throw Killed()
+        }
+        assertTrue(runCatching { LocalRemoval(dying, images(), forgotten::add).remove(person) }.exceptionOrNull() is Killed)
+        removal().finish()
+        checkEverythingIsHere()
+        assertTrue(forgotten.isEmpty())
+    }
+
+    @Test
+    fun whatANewSignInBroughtBackSurvivesTheRestOfTheRemoval() = runBlocking {
+        synced()
+        assertTrue(runCatching { removal(dyingAfter(1)).remove(person) }.exceptionOrNull() is Killed)
+        val before = forgotten.size
+        // The same person signs in again before the rest is freed, and takes a new photo.
+        store.saveFromServer(listOf(app.stikling.core.storage.ServerCopy(record("photos", """{"id":"${id(7)}"}""", home), null)))
+        directory(Membership(id(3), "Home", CollectionRole.Editor))
+        images().putFetchedPhoto(home, id(7), PhotoSize.Thumbnail, byteArrayOf(1))
+        images().putPhoto(home, id(8), byteArrayOf(8), byteArrayOf(9))
+        repeat(2) { removal().finish() }
+        assertTrue(images().hasPhoto(home, id(7), PhotoSize.Thumbnail))
+        assertArrayEquals(byteArrayOf(8), images().photo(home, id(8), PhotoSize.Full))
+        assertFalse(images().hasPhoto(home, id(6), PhotoSize.Full))
+        assertTrue(images().spaces().none { it == work })
+        // Its last sync and chosen collection belong to the new sign-in.
+        assertEquals(before, forgotten.size)
+    }
+
+    @Test
+    fun anImageThatCannotBeFreedNowIsFreedLater() = runBlocking {
+        synced()
+        val media = images()
+        val stuck = object : MediaStore by media {
+            override suspend fun clearSent(
+                space: RecordSpace, accepted: Set<WaitingItem>, inUse: suspend (RecordKey) -> Boolean,
+            ) = throw IOException()
+        }
+        assertTrue(removal(stuck).remove(person).nothing)
+        assertTrue(store.removals().isNotEmpty())
+        removal().finish()
+        checkOnlySignedOutIsLeft()
+    }
+
+    private fun Waiting.inNumbers() = copy(items = emptySet(), uploads = emptySet())
+
+    private suspend fun checkRefused(expected: Waiting) {
+        assertEquals(expected, removal().check(person).waiting.inNumbers())
+        assertEquals(expected, removal().remove(person).inNumbers())
+        checkEverythingIsHere()
+    }
+
+    @Test
+    fun aWaitingChangePhotoOrFileInAnyCollectionStopsTheRemoval() = runBlocking {
+        synced()
+        images().queuePhotoUpload(work, id(5))
+        images().queueFileUpload(home, id(5))
+        checkRefused(Waiting(media = 2, canSend = true))
+        store.edit(RecordKey(settings, "settings", id(9)), listOf(JsonEdit.Set(listOf(JsonStep.Field("x")), JsonPrimitive(1))))
+        checkRefused(Waiting(changes = 1, media = 2, canSend = true))
+    }
+
+    @Test
+    fun whatTheServerTurnedAwayStopsTheRemovalWhileItIsHere() = runBlocking {
+        synced()
+        val photo = RecordKey(home, "photos", id(5))
+        store.noteMediaOnlyHere(listOf(photo))
+        checkRefused(Waiting(turnedAway = 1))
+        store.edit(photo, listOf(JsonEdit.Set(listOf(JsonStep.Field("caption")), JsonPrimitive("x"))))
+        store.dropPending(store.pending(home, kinds, 10, null))
+        checkRefused(Waiting(turnedAway = 2))
+        // Its image has been freed since, so only the record is left to lose.
+        images().removePhoto(home, id(5))
+        assertEquals(Waiting(turnedAway = 1), removal().remove(person).inNumbers())
+    }
+
+    @Test
+    fun aCollectionTheAccountCannotOpenStopsTheRemoval() = runBlocking {
+        synced()
+        directory(
+            Membership(id(3), "Home", CollectionRole.Editor), Membership(id(4), "Work", CollectionRole.Viewer, gone = true),
+            Membership(id(6), "Empty", CollectionRole.Viewer, gone = true),
+        )
+        checkRefused(Waiting(gone = listOf(Gone("Work", photos = 3))))
+        directory(Membership(id(3), "Home", CollectionRole.Editor))
+        checkRefused(Waiting(gone = listOf(Gone(null, photos = 3))))
+    }
+
+    @Test
+    fun imagesWithoutRecordsAndAnUnknownNameAreStillFound() = runBlocking {
+        images().putFetchedFile(home, id(5), byteArrayOf(1))
+        val found = removal().people().single()
+        assertEquals(person, found.personId)
+        assertNull(found.name)
+        assertEquals(Waiting(gone = listOf(Gone(null))), found.waiting)
+    }
+
+    private suspend fun changeSettings(value: Int) =
+        store.edit(RecordKey(settings, "settings", id(9)), listOf(JsonEdit.Set(listOf(JsonStep.Field("x")), JsonPrimitive(value))))
+
+    /** Marks what waits in the space as refused by the server, as a sync does. */
+    private suspend fun refuse(space: RecordSpace) {
+        store.noteRefused(store.pending(space, kinds, 100, null).map { WaitingItem(it.key, it.mark) })
+        if (space.owner == RecordOwner.Person) return
+        store.noteRefusedUploads(
+            images().photoUploads(space, null, 10).map { WaitingItem(RecordKey(space, "photos", it.id), it.mark) } +
+                images().fileUploads(space, null, 10).map { WaitingItem(RecordKey(space, "files", it.id), it.mark) },
+        )
+    }
+
+    /** One of everything that is in the way and can't be sent, in a collection that is open and one that isn't. */
+    private suspend fun syncedWithSomethingOfEveryKindInTheWay() {
+        synced()
+        images().queuePhotoUpload(home, id(5))
+        images().putPhoto(home, id(6), byteArrayOf(2), byteArrayOf(1))
+        images().queueFileUpload(work, id(5))
+        store.edit(RecordKey(home, "photos", id(5)), listOf(JsonEdit.Set(listOf(JsonStep.Field("caption")), JsonPrimitive("x"))))
+        store.dropPending(store.pending(home, kinds, 10, null))
+        changeSettings(1)
+        refuse(settings)
+        refuse(home)
+        store.noteMediaOnlyHere(listOf(RecordKey(work, "photos", id(7))))
+        directory(Membership(id(3), "Home", CollectionRole.Editor), Membership(id(4), "Work", CollectionRole.Viewer, gone = true))
+    }
+
+    @Test
+    fun whatWasAcceptedGoesTooAlsoWhenItIsStoppedAnywhere() = runBlocking {
+        for (step in 0..8) {
+            syncedWithSomethingOfEveryKindInTheWay()
+            val shown = removal().check(person).waiting
+            assertEquals(Waiting(media = 1, turnedAway = 5, gone = listOf(Gone("Work", photos = 3))), shown.inNumbers())
+            assertFalse(removal().remove(person).nothing)
+            assertTrue(runCatching { removal(dyingAfter(step)).remove(person, shown) }.exceptionOrNull() is Killed)
+            removal().finish()
+            checkOnlySignedOutIsLeft()
+        }
+    }
+
+    @Test
+    fun anUploadStoppedBetweenItsBytesAndItsEntryIsFinishedToo() = runBlocking {
+        syncedWithSomethingOfEveryKindInTheWay()
+        val shown = removal().check(person).waiting
+        runCatching { removal(dyingAfter(0)).remove(person, shown) }
+        File(folder.root, "${home.id}/photos/${id(5)}.full").delete()
+        File(folder.root, "${home.id}/photos/${id(5)}.thumb").delete()
+        removal().finish()
+        checkOnlySignedOutIsLeft()
+    }
+
+    @Test
+    fun moreThanThePersonWasShownStopsTheRemovalAndIsReturned() = runBlocking {
+        syncedWithSomethingOfEveryKindInTheWay()
+        val shown = removal().check(person).waiting
+        val changes: List<suspend () -> Unit> = listOf(
+            // The same number of changes, but one of them is newer than what was shown.
+            { changeSettings(2); refuse(settings) },
+            { images().queueFileUpload(work, id(5)) },
+            { store.noteMediaOnlyHere(listOf(RecordKey(home, "photos", id(7)))) },
+            { directory(Membership(id(4), "Work", CollectionRole.Viewer, gone = true)) },
+        )
+        var accepted = shown
+        for (change in changes) {
+            change()
+            val now = removal().remove(person, accepted)
+            assertFalse(now.nothing)
+            assertTrue(store.recordSpaces().containsAll(listOf(home, work, settings)))
+            assertTrue(store.removals().isEmpty())
+            accepted = now
+        }
+        assertTrue(removal().remove(person, accepted).nothing)
+        checkOnlySignedOutIsLeft()
+    }
+
+    @Test
+    fun whatCanStillBeSentIsNeverRemovedAlsoWhenItWasAccepted() = runBlocking {
+        val waits: List<suspend () -> Unit> = listOf(
+            { changeSettings(5) },
+            { images().queuePhotoUpload(home, id(5)) },
+            { images().queueFileUpload(home, id(5)) },
+            { store.saveLocal(listOf(record("photos", """{"id":"${id(8)}"}""", home))) },
+        )
+        for (wait in waits) {
+            syncedWithSomethingOfEveryKindInTheWay()
+            wait()
+            val shown = removal().check(person).waiting
+            assertTrue(shown.canSend)
+            assertEquals(shown, removal().remove(person, shown))
+            assertTrue(store.recordSpaces().containsAll(listOf(home, work, settings)))
+            refuse(settings)
+            refuse(home)
+            assertTrue(removal().remove(person, removal().check(person).waiting).nothing)
+            checkOnlySignedOutIsLeft()
+        }
+    }
+
+    @Test
+    fun aPhotoQueuedAgainAfterTheRemovalWasAcceptedStays() = runBlocking {
+        syncedWithSomethingOfEveryKindInTheWay()
+        val shown = removal().check(person).waiting
+        runCatching { removal(dyingAfter(0)).remove(person, shown) }
+        images().queuePhotoUpload(home, id(5))
+        removal().finish()
+        assertTrue(images().hasPhoto(home, id(5), PhotoSize.Full))
+        assertFalse(images().hasPhoto(home, id(6), PhotoSize.Full))
+        assertEquals(1, removal().check(person).waiting.media)
+    }
+
+    @Test
+    fun onlyWhatAnOpenCollectionWaitsWithCanBeSent() = runBlocking {
+        synced()
+        store.saveLocal(listOf(record("photos", """{"id":"${id(6)}"}""", work)))
+        images().queueFileUpload(work, id(5))
+        assertTrue(removal().check(person).waiting.canSend)
+        directory(Membership(id(3), "Home", CollectionRole.Editor), Membership(id(4), "Work", CollectionRole.Viewer, gone = true))
+        assertFalse(removal().check(person).waiting.canSend)
+        assertEquals(1, removal().check(person).waiting.changes)
+        directory(Membership(id(3), "Home", CollectionRole.Editor))
+        assertFalse(removal().check(person).waiting.canSend)
+        images().queuePhotoUpload(home, id(5))
+        assertTrue(removal().check(person).waiting.canSend)
+    }
+
+    @Test
+    fun aRecordThatCannotBeReadKeepsItsImageAndTheRestIsStillFreed() = runBlocking {
+        synced()
+        runCatching { removal(dyingAfter(0)).remove(person) }
+        val damaged = object : SignInStore by store {
+            override suspend fun find(key: RecordKey): RawRecord? =
+                if (key.space == home && key.id == id(5)) error("A stored record does not match its key.") else store.find(key)
+        }
+        LocalRemoval(damaged, images(), forgotten::add).finish()
+        assertTrue(images().hasPhoto(home, id(5), PhotoSize.Full))
+        assertFalse(images().hasPhoto(home, id(6), PhotoSize.Full))
+        assertFalse(images().spaces().contains(work))
+    }
+
+    @Test
+    fun oneSpaceThatFailsIsTriedAgainAndDoesNotStopTheOthers() = runBlocking {
+        synced()
+        runCatching { removal(dyingAfter(0)).remove(person) }
+        val media = images()
+        val stuck = object : MediaStore by media {
+            override suspend fun clearSent(
+                space: RecordSpace, accepted: Set<WaitingItem>, inUse: suspend (RecordKey) -> Boolean,
+            ) = if (space == home) error("Unexpected") else media.clearSent(space, accepted, inUse)
+        }
+        removal(stuck).finish()
+        assertEquals(setOf(home), store.removals())
+        assertFalse(images().spaces().contains(work))
+        removal().finish()
+        checkOnlySignedOutIsLeft()
+    }
+}

@@ -272,6 +272,85 @@ class MediaSyncTest {
     }
 
     @Test
+    fun whatComesOffWithoutReachingTheServerIsRememberedAsOnlyHere() = runTest {
+        for (n in 1..3) takenPhoto(n, createdBy = SOMEONE)
+        delete("photos", 2)
+        server.photos[id(3) to PhotoSize.Full] = full
+        upload(CollectionRole.Helper)
+        assertTrue(listedPhotos().isEmpty())
+        assertEquals(listOf(record("photos", 1).key), notes())
+
+        takenPhoto(4)
+        takenPhoto(5)
+        addedFile(6)
+        server.photoAnswer = { photo, _ -> if (photo == id(4)) UploadOutcome.Forbidden else UploadOutcome.Gone }
+        server.fileAnswer = { UploadOutcome.Forbidden }
+        upload()
+        uploadFiles()
+        assertEquals(
+            listOf(record("files", 6).key, record("photos", 1).key, record("photos", 4).key),
+            notes(),
+        )
+    }
+
+    private suspend fun notes() = records.onlyHere(home).media.map { it.key }
+
+    @Test
+    fun aNoteIsForgottenWhenTheServerHasTheImageOrItIsGoneFromHere() = runTest {
+        for (n in 1..4) takenPhoto(n)
+        for (n in 5..7) addedFile(n)
+        records.noteMediaOnlyHere((1..4).map { record("photos", it).key } + (5..7).map { record("files", it).key })
+        // One is there already, one gets there now, and one still can't.
+        server.photos[id(1) to PhotoSize.Full] = full
+        server.photos[id(1) to PhotoSize.Thumbnail] = thumb
+        server.photoAnswer = { photo, _ -> if (photo == id(3)) UploadOutcome.NotYet else UploadOutcome.Uploaded }
+        media.unlistPhotoUploads(home, media.photoUploads(home, null, 10).filter { it.id == id(4) })
+        server.files[id(5)] = full
+        server.fileAnswer = { if (it == id(7)) UploadOutcome.Refused else UploadOutcome.Uploaded }
+        upload()
+        uploadFiles()
+        assertEquals(listOf(record("files", 7).key, record("photos", 3).key, record("photos", 4).key), notes())
+
+        delete("photos", 4)
+        sync().freeDeleted(home, time + 1000.minutes)
+        assertEquals(listOf(record("files", 7).key, record("photos", 3).key), notes())
+    }
+
+    @Test
+    fun aForbiddenThumbnailIsNoLossWhenTheServerHasTheWholeImage() = runTest {
+        takenPhoto(1)
+        server.photos[id(1) to PhotoSize.Full] = full
+        server.photoAnswer = { _, _ -> UploadOutcome.Forbidden }
+        upload()
+        assertTrue(listedPhotos().isEmpty())
+        assertTrue(notes().isEmpty())
+    }
+
+    @Test
+    fun aRefusedUploadIsRememberedWithTheMarkItHad() = runTest {
+        takenPhoto(1)
+        addedFile(2)
+        server.photoAnswer = { _, _ -> UploadOutcome.Refused }
+        server.fileAnswer = { UploadOutcome.Refused }
+        upload()
+        uploadFiles()
+        val listed = media.photoUploads(home, null, 10).map { it.mark } + media.fileUploads(home, null, 10).map { it.mark }
+        assertEquals(2, listed.size)
+        assertEquals(listed.toSet(), records.onlyHere(home).refusedUploads.map { it.mark }.toSet())
+    }
+
+    @Test
+    fun aHelpersNoteAboutSomeoneElsesPhotoIsForgottenOnceTheServerHasIt() = runTest {
+        takenPhoto(1, createdBy = SOMEONE)
+        upload(CollectionRole.Helper)
+        assertEquals(1, notes().size)
+        media.queuePhotoUpload(home, id(1))
+        server.photos[id(1) to PhotoSize.Full] = full
+        upload(CollectionRole.Helper)
+        assertTrue(notes().isEmpty())
+    }
+
+    @Test
     fun anEditorSendsEveryPhoto() = runTest {
         takenPhoto(1)
         takenPhoto(2, createdBy = SOMEONE)

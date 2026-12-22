@@ -1,3 +1,4 @@
+<!-- TransferAgent decides what is sent. These rules say the same, for Android 12 and later. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" path="." />
@@ -11,6 +12,11 @@
         <exclude domain="device_sharedpref" path="." />
     </cloud-backup>
     <device-transfer>
+        <include domain="file" path="media" />
+        <include domain="file" path="transfer/out" />
+        <exclude domain="file" path="media/tmp" />
+    </device-transfer>
+    <cross-platform-transfer platform="ios">
         <exclude domain="root" path="." />
         <exclude domain="file" path="." />
         <exclude domain="database" path="." />
@@ -20,5 +26,5 @@
         <exclude domain="device_file" path="." />
         <exclude domain="device_database" path="." />
         <exclude domain="device_sharedpref" path="." />
-    </device-transfer>
+    </cross-platform-transfer>
 </data-extraction-rules>

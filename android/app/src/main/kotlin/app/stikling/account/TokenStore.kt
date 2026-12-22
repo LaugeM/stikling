@@ -29,7 +29,7 @@ internal interface TokenStore {
 
 /**
  * Keeps the sign-in in one file, sealed with AES-GCM. The file lives in `noBackupFilesDir`, and
- * the manifest's backup rules leave out everything as well, so it never leaves the device.
+ * TransferAgent only sends the records, images and files, so it never leaves the device.
  */
 internal class EncryptedTokenStore(file: File, private val cipher: TokenCipher) : TokenStore {
     private val file = AtomicFile(file)

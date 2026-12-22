@@ -4,11 +4,14 @@ import app.stikling.core.media.MediaStore
 import app.stikling.core.media.MediaUpload
 import app.stikling.core.media.SpaceLocks
 import app.stikling.core.media.checkMediaKey
+import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.RestoreBatch
+import app.stikling.core.storage.WaitingItem
 import app.stikling.core.sync.PhotoSize
+import app.stikling.core.sync.SyncKinds
 import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
@@ -297,6 +300,51 @@ class FileMediaStore(
         }
     }
 
+    override suspend fun spaces(): Set<RecordSpace> = locked {
+        names(root).filter { it != "tmp" && DIRECTORY_NAME.matches(it) }
+            .filter { id -> listOf(PHOTOS, FILES).any { names(root.resolve(id).resolve(it)).isNotEmpty() } }
+            .map { RecordSpace(RecordOwner.Collection, it) }.toSet()
+    }
+
+    override suspend fun clearSent(
+        space: RecordSpace, accepted: Set<WaitingItem>, inUse: suspend (RecordKey) -> Boolean,
+    ) {
+        val directory = directory(space)
+        for ((kind, group, uploads) in listOf(
+            Triple(SyncKinds.PHOTOS, PHOTOS, PHOTO_UPLOADS), Triple(SyncKinds.FILES, FILES, FILE_UPLOADS),
+        )) {
+            // The entries too, since the last try may have stopped between the bytes and the entry.
+            val paths = locked {
+                listOf(group, uploads).map(directory::resolve).flatMap { folder -> names(folder).map(folder::resolve) }
+            }
+            for ((id, those) in paths.groupBy { it.fileName.toString().removeSuffix(FULL).removeSuffix(THUMBNAIL) }) {
+                val key = try {
+                    RecordKey(space, kind, id)
+                } catch (_: IllegalArgumentException) {
+                    // No record can have this name, so nothing can show the file either.
+                    locked { those.forEach(::deleteTree) }
+                    continue
+                }
+                if (inUse(key)) continue
+                locked {
+                    val entry = directory.resolve(uploads).resolve(id)
+                    val listed = entryText(entry)
+                    if (listed == null || WaitingItem(key, markOf(listed)) in accepted) {
+                        those.filter { it != entry }.forEach(Files::deleteIfExists)
+                        Files.deleteIfExists(entry)
+                    }
+                }
+            }
+        }
+        locked {
+            // A write that never finished may have left an image here.
+            deleteTree(tmp)
+            if (directory !in restoring) deleteTree(directory.resolve(RESTORE))
+            for (group in listOf(PHOTOS, FILES, PHOTO_UPLOADS, FILE_UPLOADS)) deleteEmpty(directory.resolve(group))
+            deleteEmpty(directory)
+        }
+    }
+
     override suspend fun <T> withSpaceLock(space: RecordSpace, block: suspend () -> T): T {
         directory(space)
         return spaceLocks.withLock(space, block)
@@ -431,6 +479,10 @@ class FileMediaStore(
 
     private fun idsEndingWith(directory: Path, suffix: String): Set<String> =
         names(directory).filter { it.endsWith(suffix) }.map { it.removeSuffix(suffix) }.toSet()
+
+    private fun deleteEmpty(directory: Path) {
+        if (names(directory).isEmpty()) Files.deleteIfExists(directory)
+    }
 
     // Not Files.walk, which wraps a failure in an unchecked exception that callers don't expect.
     private fun deleteTree(directory: Path) {

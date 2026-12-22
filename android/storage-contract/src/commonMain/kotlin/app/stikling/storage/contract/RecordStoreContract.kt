@@ -12,11 +12,14 @@ import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.RestoreBatch
 import app.stikling.core.storage.ServerCopy
 import app.stikling.core.storage.SignInStore
+import app.stikling.core.storage.WaitingItem
 import app.stikling.core.storage.adoptSettings
+import app.stikling.core.storage.signedInCollection
 import app.stikling.core.sync.CollectionDirectory
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.Membership
 import app.stikling.core.sync.SyncState
+import kotlin.test.assertFalse
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
@@ -625,5 +628,197 @@ abstract class RecordStoreContract {
         assertEquals(JsonPrimitive("Fern"), final["nickname"])
         assertEquals(JsonPrimitive(2), final["future"]?.jsonObject?.get("count"))
         assertEquals(JsonPrimitive(true), final["future"]?.jsonObject?.get("keep"))
+    }
+
+    private val home = signedInCollection("sam", "home")
+    private val samSettings = RecordSpace(RecordOwner.Person, "sam")
+    private val kinds = setOf("plants", "photos", "settings", "someday")
+
+    /** What two people and someone with no account have here, with nothing waiting for the two. */
+    private suspend fun threeOwners(store: SignInStore): List<RawRecord> {
+        val sams = listOf(record(home), record(home, "photos"), record(samSettings, "settings"))
+        val others = listOf(
+            record(signedInCollection("samuel", "home")),
+            record(signedInCollection("alex", "home")),
+            record(RecordSpace(RecordOwner.Person, "alex"), "settings"),
+            record(MainSpaces.collection),
+            record(MainSpaces.person, "settings"),
+        )
+        for (space in (sams + others).map { it.key.space }) store.saveSyncState(space, SyncState(7, "plants"))
+        store.saveAll(sams)
+        sams.map { it.key.space }.distinct().forEach { store.markSent(store.pending(it, kinds, 10, null)) }
+        store.saveAll(others)
+        for (person in listOf("sam", "alex")) {
+            store.saveDirectory(CollectionDirectory(person, listOf(Membership("home", "Home", CollectionRole.Editor))))
+        }
+        return others
+    }
+
+    /** Waiting changes, changes turned away, and photos and files turned away. */
+    private suspend fun SignInStore.counts(space: RecordSpace) =
+        onlyHere(space).run { listOf(changes.size, turnedAway.size, media.size) }
+
+    @Test
+    fun removingAPersonTakesNothingFromAnyoneElse() = runTest {
+        val store = newStore()
+        val others = threeOwners(store)
+        val media = signedInCollection("sam", "only-images")
+        assertEquals(setOf("sam", "alex"), store.people())
+        assertTrue(store.removePerson("sam", setOf(media)))
+
+        assertEquals(others.map { it.key.space }.toSet(), store.recordSpaces())
+        for (record in others) {
+            assertEquals(record, store.find(record.key))
+            assertEquals(SyncState(7, "plants"), store.syncState(record.key.space))
+            assertEquals(1, store.pending(record.key.space, kinds, 10, null).size)
+        }
+        assertEquals(setOf("alex"), store.people())
+        assertNull(store.syncState(home))
+        assertNull(store.syncState(samSettings))
+        assertNull(store.directory("sam"))
+
+        // The receipts stay until each space's images are freed.
+        assertEquals(setOf(home, samSettings, media), store.removals())
+        store.removalDone(home)
+        assertEquals(setOf(samSettings, media), store.removals())
+        // Nothing is left to remove, and asking twice does no harm.
+        assertTrue(store.removePerson("sam", emptySet()))
+        assertEquals(others.map { it.key.space }.toSet(), store.recordSpaces())
+    }
+
+    @Test
+    fun onlyAPersonsOwnSpacesCanBeRemoved() = runTest {
+        val store = newStore()
+        val others = threeOwners(store)
+        assertFailsWith<IllegalArgumentException> { store.removePerson(MainSpaces.person.id, emptySet()) }
+        for (space in listOf(MainSpaces.collection, signedInCollection("alex", "home"))) {
+            assertFailsWith<IllegalArgumentException> { store.removePerson("sam", setOf(space)) }
+        }
+        assertEquals(others.size + 2, store.recordSpaces().size)
+        assertTrue(store.removals().isEmpty())
+    }
+
+    @Test
+    fun aRecordOfAnyKindThatIsStillWaitingStopsTheWholeRemoval() = runTest {
+        for (waiting in listOf(record(home, "someday"), record(samSettings, "settings"), record(home, extra = ""","deletedAt":"x""""))) {
+            val store = newStore()
+            threeOwners(store)
+            store.saveLocal(listOf(waiting))
+            assertEquals(listOf(1, 0, 0), store.counts(waiting.key.space))
+            assertFalse(store.removePerson("sam", emptySet()))
+            assertEquals(waiting, store.find(waiting.key))
+            assertTrue(store.find(record(home, "photos").key) != null)
+            assertTrue("sam" in store.people())
+            assertTrue(store.removals().isEmpty())
+        }
+    }
+
+    @Test
+    fun aChangeTheServerTurnedAwayIsRememberedUntilTheServersCopyReplacesIt() = runTest {
+        val store = newStore()
+        threeOwners(store)
+        val plant = record(home)
+        store.edit(plant.key, listOf(set("nickname", "Fern")))
+        val first = store.pending(home, kinds, 10, null)
+        store.edit(plant.key, listOf(set("nickname", "Ivy")))
+        // Changed again since, so it is still waiting and hasn't been turned away.
+        store.dropPending(first)
+        assertEquals(listOf(1, 0, 0), store.counts(home))
+        store.dropPending(store.pending(home, kinds, 10, null))
+        assertEquals(listOf(0, 1, 0), store.counts(home))
+        assertTrue(store.pending(home, kinds, 10, null).isEmpty())
+        assertFalse(store.removePerson("sam", emptySet()))
+
+        // Changed once more it waits again, and is counted once.
+        store.edit(plant.key, listOf(set("nickname", "Palm")))
+        assertEquals(listOf(1, 0, 0), store.counts(home))
+        store.dropPending(store.pending(home, kinds, 10, null))
+        store.queueAll(home)
+        assertEquals(listOf(2, 0, 0), store.counts(home))
+        store.dropPending(store.pending(home, kinds, 10, null))
+        assertEquals(listOf(0, 2, 0), store.counts(home))
+        store.saveFromServer(listOf(ServerCopy(plant, null), ServerCopy(record(home, "photos"), null)))
+        assertEquals(listOf(0, 0, 0), store.counts(home))
+        assertTrue(store.removePerson("sam", emptySet()))
+    }
+
+    @Test
+    fun aPhotoTheServerTurnedAwayIsRememberedApartFromItsRecord() = runTest {
+        val store = newStore()
+        threeOwners(store)
+        val photo = record(home, "photos")
+        store.noteMediaOnlyHere(listOf(photo.key))
+        store.noteMediaOnlyHere(listOf(photo.key))
+        assertEquals(listOf(0, 0, 1), store.counts(home))
+        store.saveFromServer(listOf(ServerCopy(photo, null)))
+        assertEquals(listOf(WaitingItem(photo.key, "")), store.onlyHere(home).media)
+        assertTrue(store.onlyHere(signedInCollection("alex", "home")).media.isEmpty())
+        store.removePerson("sam", emptySet())
+        assertTrue(store.onlyHere(home).media.isEmpty())
+    }
+
+    @Test
+    fun aNoteAboutAPhotoGoesWhenTheServerHasItOrItIsQueuedAgainOrItsRecordIsMoved() = runTest {
+        val store = newStore()
+        threeOwners(store)
+        val photo = record(home, "photos").key
+        val other = RecordKey(signedInCollection("alex", "home"), "photos", photo.id)
+        store.noteMediaOnlyHere(listOf(photo, photo.copy(kind = "files"), other))
+        store.forgetMediaOnlyHere(listOf(photo))
+        assertEquals(listOf(WaitingItem(photo.copy(kind = "files"), "")), store.onlyHere(home).media)
+        store.queueAll(home)
+        assertTrue(store.onlyHere(home).media.isEmpty())
+        store.noteMediaOnlyHere(listOf(photo))
+        store.moveSignedOut(home, signedInCollection("sam", "work"), TimeZone.UTC, false)
+        assertTrue(store.onlyHere(home).media.isEmpty())
+        assertEquals(1, store.onlyHere(other.space).media.size)
+    }
+
+    @Test
+    fun whatThePersonAcceptedGoesAndAnythingNewerStopsIt() = runTest {
+        val store = newStore()
+        val others = threeOwners(store)
+        val plant = record(home)
+        store.edit(plant.key, listOf(set("nickname", "Fern")))
+        val shown = store.onlyHere(home).records.toSet()
+        assertFalse(store.removePerson("sam", emptySet()))
+        // The same plant changed once more isn't what the person saw.
+        store.edit(plant.key, listOf(set("nickname", "Ivy")))
+        assertFalse(store.removePerson("sam", emptySet(), shown))
+        assertTrue(store.find(plant.key) != null)
+        assertTrue(store.removals().isEmpty())
+
+        val upload = WaitingItem(RecordKey(home, "photos", plant.key.id), "queued")
+        val foreign = upload.copy(key = upload.key.copy(space = signedInCollection("alex", "home")))
+        assertFailsWith<IllegalArgumentException> { store.removePerson("sam", emptySet(), emptySet(), setOf(foreign)) }
+        assertTrue(store.removePerson("sam", emptySet(), store.onlyHere(home).records.toSet(), setOf(upload)))
+        assertEquals(others.map { it.key.space }.toSet(), store.recordSpaces())
+        assertEquals(setOf(upload), store.removedUploads(home))
+        assertTrue(store.removedUploads(samSettings).isEmpty())
+        // The receipt itself isn't something that waits.
+        assertEquals(listOf(0, 0, 0), store.counts(home))
+        store.removalDone(home)
+        assertTrue(store.removedUploads(home).isEmpty())
+    }
+
+    @Test
+    fun aRefusedChangeStaysOnTheListButCountsAsTurnedAwayUntilItIsChangedAgain() = runTest {
+        val store = newStore()
+        threeOwners(store)
+        for (key in listOf(record(home).key, record(samSettings, "settings").key)) {
+            store.edit(key, listOf(set("x", "1")))
+            val pending = store.pending(key.space, kinds, 10, null).single()
+            store.noteRefused(listOf(WaitingItem(key, pending.mark)))
+            assertEquals(listOf(0, 1, 0), store.counts(key.space))
+            assertEquals(1, store.pending(key.space, kinds, 10, null).size)
+            assertFalse(store.removePerson("sam", emptySet()))
+            store.edit(key, listOf(set("x", "2")))
+            assertEquals(listOf(1, 0, 0), store.counts(key.space))
+        }
+        val upload = WaitingItem(record(home, "photos").key, "mark")
+        store.noteRefusedUploads(listOf(upload))
+        assertEquals(setOf(upload), store.onlyHere(home).refusedUploads)
+        // What the server refused among uploads doesn't count as a record.
+        assertEquals(listOf(1, 0, 0), store.counts(home))
     }
 }
