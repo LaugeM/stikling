@@ -11,12 +11,17 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import io.ktor.utils.io.ByteChannel
+import io.ktor.utils.io.close
+import io.ktor.utils.io.writeByte
 import kotlinx.coroutines.test.runTest
+import kotlinx.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class HttpMediaServerTest {
     private val base = "https://example.test/api"
@@ -275,5 +280,23 @@ class HttpMediaServerTest {
             assertStatus(401) { api.downloadFile(collection, first) }
             assertStatus(401) { api.uploadFile(collection, first, pdf) }
         }
+    }
+
+    @Test
+    fun aConnectionLostInTheMiddleOfAnAnswerCountsAsUnreachable() = runTest {
+        suspend fun check(call: suspend (HttpSyncServer) -> Unit) = with({
+            val body = ByteChannel(autoFlush = true)
+            body.writeByte('{'.code.toByte())
+            body.close(IOException("Connection reset"))
+            respond(body)
+        }) { api ->
+            assertFailsWith<IOException> { call(api) }
+            assertTrue(api.unreachable)
+        }
+        check { it.getMe() }
+        check { it.pull(collection, 0) }
+        check { it.storedPhotos(collection, listOf(first)) }
+        check { it.downloadPhoto(collection, first, PhotoSize.Full) }
+        check { it.downloadFile(collection, first) }
     }
 }

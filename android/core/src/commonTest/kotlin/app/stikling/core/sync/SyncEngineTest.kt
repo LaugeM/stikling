@@ -91,6 +91,13 @@ private class Device : RecordStore {
         }
     }
 
+    override suspend fun replaceLocal(change: PendingChange, record: RawRecord) {
+        check(marks[change.key] == change.mark)
+        records.remove(change.key)
+        marks.remove(change.key)
+        saveLocal(listOf(record))
+    }
+
     override suspend fun saveFromServer(copies: List<ServerCopy>): Set<RecordKey> {
         beforeSave()
         return copies.mapNotNull { copy ->
@@ -623,6 +630,54 @@ class SyncEngineTest {
         val changed = setOf("notifyAt", "notifyWeekdays", "notifyOn", "highContrast", "updatedAt")
         assertEquals(remote.recordObject()!! - changed, merged.data - changed)
         assertTrue(RecordStamp.read(merged.json, zone)!!.updatedAt > now)
+        assertTrue(phone.marks.isEmpty())
+    }
+
+    @Test
+    fun everySettingHasItsDefault() {
+        val untouched = cases("first-settings").first { it["name"].string == "only defaults here" }
+        val local = untouched.getValue("input").jsonObject.getValue("local").jsonObject
+        assertEquals(local - SyncRules.keptWhenDeleted.toSet(), settingDefaults)
+    }
+
+    @Test
+    fun firstSettingsThatHoldEveryFieldOnlyAddWhatDiffersFromTheDefaults() = runTest {
+        for (case in cases("first-settings")) {
+            val name = case["name"].string
+            val input = case.getValue("input").jsonObject
+            val local = input.getValue("local").toString()
+            val device = Device()
+            val api = Server()
+            device.saveLocal(listOf(RawRecord.read(personal, SyncKinds.SETTINGS, local)))
+            api.put = {
+                if (api.settings == null) {
+                    api.settings = input.getValue("theirs").toString()
+                    throw SyncHttpException(412)
+                }
+                api.settings = it
+                it
+            }
+
+            SyncEngine(device, api, zone) { now }.syncSettings(person)
+
+            assertEquals(case.getValue("expected").jsonObject - "updatedAt", api.settings!!.recordObject()!! - "updatedAt", name)
+            assertEquals(api.settings, device.list(personal, SyncKinds.SETTINGS).single().json, name)
+        }
+    }
+
+    @Test
+    fun firstSettingsUnderAnotherIdLeaveOnlyTheMergedRecord() = runTest {
+        assertEquals(SyncResult(0, 0, 0), engine().syncSettings(person))
+        val json = """{"id":"$SETTINGS_ID","createdAt":"$now","updatedAt":"$now","notifyAt":"09:30:00"}"""
+        phone.saveLocal(listOf(RawRecord.read(personal, SyncKinds.SETTINGS, json)))
+        server.settings = """{"id":"$person","updatedAt":"$now","theme":"Dark"}"""
+
+        engine().syncSettings(person)
+
+        val merged = phone.list(personal, SyncKinds.SETTINGS).single()
+        assertEquals(person, merged.key.id)
+        assertEquals(JsonPrimitive("09:30:00"), merged.data["notifyAt"])
+        assertEquals(merged.json, server.settings)
         assertTrue(phone.marks.isEmpty())
     }
 

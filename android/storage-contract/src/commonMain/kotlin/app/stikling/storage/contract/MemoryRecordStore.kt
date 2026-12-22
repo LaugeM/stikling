@@ -134,6 +134,13 @@ class MemoryRecordStore : SignInStore {
         marks = newMarks
     }
 
+    override suspend fun replaceLocal(change: PendingChange, record: RawRecord) = mutex.withLock {
+        requireOneSpace(listOf(change.key.space, record.key.space))
+        check(marks[change.key] == change.mark) { "The record changed." }
+        records = records - change.key + (record.key to record)
+        marks = marks - change.key + (record.key to newMark())
+    }
+
     override suspend fun saveFromServer(copies: List<ServerCopy>): Set<RecordKey> =
         withPullLock { applyCopies(copies) }
 

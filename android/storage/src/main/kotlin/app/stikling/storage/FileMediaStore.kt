@@ -8,6 +8,9 @@ import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.RestoreBatch
+import app.stikling.core.sync.FileRules
+import app.stikling.core.sync.MEDIA_START_BYTES
+import app.stikling.core.sync.PhotoRules
 import app.stikling.core.sync.PhotoSize
 import java.io.IOException
 import java.nio.ByteBuffer
@@ -61,6 +64,9 @@ class FileMediaStore(
     private val tmp = root.resolve("tmp")
     private var tmpCleared = false
     private val spaceLocks = SpaceLocks()
+
+    /** Thumbnails already seen to be readable, so a sync doesn't open every one of them each time. */
+    private val readable = mutableSetOf<Path>()
 
     // Staged files live beside the collection, outside tmp. The database receipt determines
     // whether a fresh process installs them or discards them before allowing sync to run.
@@ -133,14 +139,21 @@ class FileMediaStore(
         }
     }
 
-    // Moving consumes each staged file. Repeating the remaining moves and deletes is safe.
+    // Moving consumes each staged file. Repeating the remaining moves and deletes is safe. A power
+    // cut can take the folders of a collection that was new, so make them again, and the moves have
+    // to be on disk before the staged files are removed.
     private fun install(dir: Path, staged: Path) {
         for (group in listOf(PHOTO_UPLOADS, FILE_UPLOADS, PHOTOS, FILES)) {
             val source = staged.resolve(group)
-            for (name in names(source)) {
-                val target = dir.resolve(group).resolve(name)
+            val names = names(source)
+            val folder = dir.resolve(group)
+            if (names.isNotEmpty()) makeDirectories(folder)
+            for (name in names) {
+                val target = folder.resolve(name)
+                readable.remove(target)
                 Files.move(source.resolve(name), target, ATOMIC_MOVE, REPLACE_EXISTING)
             }
+            forceDirectory(folder)
         }
         for (id in names(staged.resolve(DELETED))) {
             Files.deleteIfExists(dir.file(id))
@@ -170,6 +183,27 @@ class FileMediaStore(
     override suspend fun hasPhoto(space: RecordSpace, id: String, size: PhotoSize): Boolean {
         val path = directory(space, id).photo(id, size)
         return withContext(dispatcher) { Files.exists(path) }
+    }
+
+    override suspend fun readsPhoto(space: RecordSpace, id: String, size: PhotoSize): Boolean {
+        val path = directory(space, id).photo(id, size)
+        return withContext(dispatcher) { reads(path, PhotoRules::reads) }
+    }
+
+    override suspend fun readsFile(space: RecordSpace, id: String): Boolean {
+        val path = directory(space, id).file(id)
+        return withContext(dispatcher) { reads(path, FileRules::reads) }
+    }
+
+    private fun reads(path: Path, check: (ByteArray, Long) -> Boolean): Boolean = try {
+        val start = ByteBuffer.allocate(MEDIA_START_BYTES)
+        val size = FileChannel.open(path, READ).use { channel ->
+            while (start.hasRemaining() && channel.read(start) >= 0) { }
+            channel.size()
+        }
+        check(start.array().copyOf(start.position()), size)
+    } catch (_: IOException) {
+        false
     }
 
     override suspend fun putPhoto(
@@ -205,7 +239,10 @@ class FileMediaStore(
     override suspend fun queuePhotoUpload(space: RecordSpace, id: String) {
         val directory = directory(space, id)
         locked {
-            if (Files.exists(directory.photo(id, PhotoSize.Full))) addEntry(directory.photoUpload(id))
+            val here = listOfNotNull(directory, restoring[directory])
+            if (here.any { dir -> PhotoSize.entries.any { Files.exists(dir.photo(id, it)) } }) {
+                addEntry(directory.photoUpload(id))
+            }
         }
     }
 
@@ -222,7 +259,12 @@ class FileMediaStore(
 
     override suspend fun photosWithThumbnail(space: RecordSpace): Set<String> {
         val photos = directory(space).resolve(PHOTOS)
-        return locked { idsEndingWith(photos, THUMBNAIL) }
+        return locked {
+            idsEndingWith(photos, THUMBNAIL).filterTo(mutableSetOf()) { id ->
+                val path = photos.resolve(id + THUMBNAIL)
+                path in readable || reads(path, PhotoRules::reads).also { if (it) readable.add(path) }
+            }
+        }
     }
 
     override suspend fun file(space: RecordSpace, id: String): ByteArray? {
@@ -282,7 +324,8 @@ class FileMediaStore(
     override suspend fun queueAll(space: RecordSpace) {
         val directory = directory(space)
         locked {
-            for (id in idsEndingWith(directory.resolve(PHOTOS), FULL)) addEntry(directory.photoUpload(id))
+            val photos = directory.resolve(PHOTOS)
+            for (id in idsEndingWith(photos, FULL) + idsEndingWith(photos, THUMBNAIL)) addEntry(directory.photoUpload(id))
             for (id in names(directory.resolve(FILES))) addEntry(directory.fileUpload(id))
         }
     }
@@ -348,17 +391,18 @@ class FileMediaStore(
             deleteTree(tmp)
             tmpCleared = true
         }
-        Files.createDirectories(tmp)
+        makeDirectories(tmp)
     }
 
     /** Writes to a new file in `tmp`, then moves it over the target. Only called under the lock. */
     private fun write(path: Path, bytes: ByteArray) {
         prepareTmp()
         // Create the destination directory now, so the commit only needs atomic moves.
-        Files.createDirectories(path.parent)
+        makeDirectories(path.parent)
         val staged = restoring[path.parent.parent]
         val target = staged?.resolve(path.parent.fileName)?.resolve(path.fileName) ?: path
-        if (staged != null) Files.createDirectories(target.parent)
+        if (staged != null) makeDirectories(target.parent)
+        readable.remove(target)
         val temporary = tmp.resolve(UUID.randomUUID().toString())
         try {
             FileChannel.open(temporary, CREATE_NEW, WRITE).use { channel ->
@@ -374,6 +418,18 @@ class FileMediaStore(
             Files.deleteIfExists(temporary)
         }
         forceDirectory(target.parent)
+    }
+
+    /**
+     * Creates the missing folders down to [directory]. A new folder is an entry in its parent, so that
+     * is put on disk too. Otherwise a power cut could take the folder with everything in it.
+     */
+    private fun makeDirectories(directory: Path) {
+        if (Files.isDirectory(directory)) return
+        val parent = directory.parent
+        if (parent != null) makeDirectories(parent)
+        Files.createDirectories(directory)
+        if (parent != null) forceDirectory(parent)
     }
 
     /**

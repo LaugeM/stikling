@@ -34,9 +34,16 @@ internal val SyncStatus.failureMessage: Int
 
 /** Says on Today that nothing is sent before the app is updated. */
 @Composable
-internal fun TooOldCard(modifier: Modifier = Modifier) {
+internal fun TooOldCard(modifier: Modifier = Modifier) = SyncCard(R.string.sync_too_old, modifier)
+
+/** Says in the plant list that plants from before the sign-in are still here, where they are missed. */
+@Composable
+internal fun SignedOutLeftCard(modifier: Modifier = Modifier) = SyncCard(R.string.sync_signed_out_left, modifier)
+
+@Composable
+private fun SyncCard(text: Int, modifier: Modifier) {
     Surface(modifier, color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.medium) {
-        Text(stringResource(R.string.sync_too_old), Modifier.fillMaxWidth().padding(16.dp), style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(text), Modifier.fillMaxWidth().padding(16.dp), style = MaterialTheme.typography.bodyLarge)
     }
 }
 

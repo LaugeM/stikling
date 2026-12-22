@@ -8,6 +8,7 @@ import net.openid.appauth.AuthorizationResponse
 import net.openid.appauth.TokenRequest
 import net.openid.appauth.TokenResponse
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -45,7 +46,7 @@ class AppAuthServerTest {
             tokenRequests += request
             answer(request)
         },
-        post = { url, form ->
+        post = { url, form, _ ->
             posts += url to form
             postAnswer
         },
@@ -170,10 +171,22 @@ class AppAuthServerTest {
     }
 
     @Test
-    fun aSpentTokenWithAnUnusableAnswerIsRefusedRatherThanSentAgain() = runTest {
-        postAnswer = HttpAnswer(200, "not json")
+    fun aSpentTokenWithoutAnAccessTokenInTheAnswerIsRefused() = runTest {
+        postAnswer = HttpAnswer(200, """{"token_type":"bearer"}""")
 
         assertTrue(runCatching { server.refresh("old") }.exceptionOrNull() is RefreshRefusedException)
+    }
+
+    @Test
+    fun anAnswerThatWasCutOffCountsAsLostSoTheTokenIsSentOnceMore() = runTest {
+        for (cut in listOf("", """{"access_token":"new","refr""")) {
+            postAnswer = HttpAnswer(200, cut)
+
+            val error = runCatching { server.refresh("old") }.exceptionOrNull()
+
+            assertTrue(error is IOException)
+            assertFalse(error is RefreshHttpException || error is RefreshNotSentException)
+        }
     }
 
     @Test
@@ -185,7 +198,7 @@ class AppAuthServerTest {
 
     @Test
     fun aRefreshThatCannotReachClerkIsAnIoError() = runTest {
-        val offline = AppAuthServer(RuntimeEnvironment.getApplication(), post = { _, _ -> throw IOException("offline") })
+        val offline = AppAuthServer(RuntimeEnvironment.getApplication(), post = { _, _, _ -> throw IOException("offline") })
 
         assertTrue(runCatching { offline.refresh("old") }.exceptionOrNull() is IOException)
     }

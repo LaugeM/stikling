@@ -2,13 +2,17 @@ package app.stikling.propagations
 
 import android.graphics.Bitmap
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.unit.dp
 import app.stikling.CollectionView
 import app.stikling.MainActivity
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
+import app.stikling.core.propagations.BatchPhoto
 import app.stikling.core.storage.*
 import app.stikling.core.sync.PhotoSize
 import java.io.ByteArrayOutputStream
@@ -116,5 +120,22 @@ class PropagationRouteTest {
             assertEquals(32, photos.load(photo, false)?.width)
             assertNull(LocalPhotos(media, other, TimeZone.UTC).load(photo, false))
         }
+    }
+
+    @Test
+    fun aDamagedFullImageIsFetchedAgainWhenItIsShown() {
+        val bytes = ByteArrayOutputStream().apply {
+            Bitmap.createBitmap(32, 24, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.JPEG, 90, this)
+        }.toByteArray()
+        val media = app.media
+        runBlocking { media.putFetchedPhoto(main, photo, PhotoSize.Full, byteArrayOf()) }
+        val photos = LocalPhotos(media, main, TimeZone.UTC, fetchFull = {
+            media.putFetchedPhoto(main, it, PhotoSize.Full, bytes)
+            true
+        })
+        ui.activity.setContent {
+            StiklingTheme { photos.Show(BatchPhoto(photo, null, "New leaf"), "Basil", Modifier.size(100.dp)) }
+        }
+        ui.waitUntil(10_000) { ui.onAllNodesWithContentDescription("New leaf").fetchSemanticsNodes().isNotEmpty() }
     }
 }

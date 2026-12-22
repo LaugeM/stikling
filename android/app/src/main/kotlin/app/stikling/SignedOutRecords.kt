@@ -8,6 +8,7 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
+import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.SignInStore
 import app.stikling.core.storage.adoptSettings
 import app.stikling.core.sync.CollectionRole
@@ -19,17 +20,45 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import java.util.UUID
 
+/** How far moving a space got. */
+internal enum class Moved {
+    /** Nothing that should move is left. */
+    All,
+
+    /** Something is left that another try can't move before the person or the server changes something. */
+    Waiting,
+
+    /** Something went wrong that another try soon could get past. */
+    Failed,
+}
+
+/** A record here that isn't deleted, or one that can't be read and so may not be. */
+internal suspend fun RecordStore.holdsRecords(space: RecordSpace): Boolean = SyncKinds.collection.any { kind ->
+    try {
+        list(space, kind).any { it.data["deletedAt"].let { at -> at == null || at == JsonNull } }
+    } catch (_: IllegalArgumentException) {
+        true
+    } catch (_: IllegalStateException) {
+        true
+    }
+}
+
+/** Photos or files whose records have moved on, while freeing them here was interrupted. */
+internal suspend fun RecordStore.holdsMovedMedia(space: RecordSpace): Boolean =
+    pending(space, setOf(SyncKinds.PHOTOS, SyncKinds.FILES), Int.MAX_VALUE, null).any { !it.unreadable && it.record == null }
+
 /**
  * Leave the originals usable until every image and file has a copy. Then move the collection's
  * records and their change marks together. If the process stops after that commit, the remaining
  * source marks identify exactly which media to free, even partway through removing a photo.
- * Each part can fail on its own. [move] says whether anything that should have moved is left.
+ * Each part can fail on its own. [move] says whether anything is left.
  */
 internal class SignedOutRecords(
     private val store: SignInStore,
@@ -41,36 +70,50 @@ internal class SignedOutRecords(
     /** Brings the server's settings into the person's space first. Null when it can't be read. */
     private val pullSettings: suspend (RecordSpace) -> Int?,
 ) {
+    /** Something was moved, so the screens have to read again. */
+    var changed = false
+        private set
+
     /**
      * Settings go to /me/settings whatever the person's role, but only from the signed-out space.
-     * Records and media go to [target] when the person can edit it.
+     * Records and media go to [target] when the person can edit it, and wait here when not.
      */
-    suspend fun move(source: RecordSpace, target: ActiveRecords, withSettings: Boolean): Boolean {
-        var complete = attempt { recover(); true }
-        if (target.role == CollectionRole.Editor && !attempt { moveCollection(source, target.space) }) complete = false
+    suspend fun move(source: RecordSpace, target: ActiveRecords): Moved {
+        val steps = mutableListOf(attempt { recover(); true })
+        steps += attempt {
+            if (target.role == CollectionRole.Editor) moveCollection(source, target.space)
+            else {
+                // An earlier move can have stopped before it freed the media that had moved.
+                media.withSpaceLock(source) { finishRemoval(source) }
+                !store.holdsRecords(source)
+            }
+        }
         // Last, so the server's record is as fresh as possible when the signed-out fields go onto it.
-        if (withSettings && !attempt { moveSettings(target.person) }) complete = false
-        return complete
+        if (source == MainSpaces.collection) steps += attempt { moveSettings(target.person) }
+        return steps.max()
     }
 
-    private suspend fun attempt(step: suspend () -> Boolean): Boolean = try {
-        step()
+    /** [step] answers whether everything moved. */
+    private suspend fun attempt(step: suspend () -> Boolean): Moved = try {
+        if (step()) Moved.All else Moved.Waiting
     } catch (e: CancellationException) {
         throw e
     } catch (_: Exception) {
-        false
+        Moved.Failed
     }
 
     private suspend fun moveSettings(person: RecordSpace): Boolean {
         if (store.readableKeys(MainSpaces.person, setOf(SyncKinds.SETTINGS)).isEmpty()) return true
         // The server's record goes in first, so a sparse signed-out one only patches it.
         if (pullSettings(person) == null) return false
+        changed = true
         return store.withPullLock {
             session.ifCurrent(login) { store.adoptSettings(person, zone, now()) } == 0
         }
     }
 
     private suspend fun moveCollection(source: RecordSpace, target: RecordSpace): Boolean {
+        if (store.readableKeys(source, SyncKinds.collection.toSet()).isNotEmpty()) changed = true
         var left = 0
         try {
             media.withSpaceLock(source) {
@@ -143,10 +186,10 @@ internal class SignedOutRecords(
         store.saveLocal(listOf(RawRecord.read(JOURNAL, COPY, entry.toString())))
     }
 
-    // Photo and file ids identify immutable bytes. Fill gaps without replacing a copy already here.
+    // Photo and file ids identify immutable bytes. Fill gaps without replacing a readable copy already here.
     private suspend fun copyPhoto(source: RecordSpace, target: RecordSpace, id: String) {
-        val hadThumb = media.hasPhoto(target, id, PhotoSize.Thumbnail)
-        val hadFull = media.hasPhoto(target, id, PhotoSize.Full)
+        val hadThumb = media.readsPhoto(target, id, PhotoSize.Thumbnail)
+        val hadFull = media.readsPhoto(target, id, PhotoSize.Full)
         val thumb = if (hadThumb) null else media.photo(source, id, PhotoSize.Thumbnail)
         val full = if (hadFull) null else media.photo(source, id, PhotoSize.Full)
         session.ifCurrent(login) {
@@ -159,14 +202,14 @@ internal class SignedOutRecords(
                     if (!hadFull) journal(target, SyncKinds.PHOTOS, id)
                     media.putFetchedPhoto(target, id, PhotoSize.Thumbnail, thumb)
                 }
-                // Only a full image is queued, as on the web. A thumbnail alone is kept and not sent.
+                // A thumbnail can be all there is of the photo, so that is sent too, as on the web.
                 media.queuePhotoUpload(target, id)
             }
         }
     }
 
     private suspend fun copyFile(source: RecordSpace, target: RecordSpace, id: String) {
-        val had = media.hasFile(target, id)
+        val had = media.readsFile(target, id)
         val bytes = if (had) null else media.file(source, id)
         session.ifCurrent(login) {
             if (bytes != null) {
