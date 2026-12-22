@@ -1,0 +1,2231 @@
+{
+  "description": "SearchService and SearchIndex across places, plants, propagations and notes in English and Danish.",
+  "cases": [
+    {
+      "name": "english search across places, plants, propagations and notes",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "language": "en",
+        "collection": {
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "name": "Aroid room",
+              "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-02T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "name": "Aroid shelf",
+              "roomId": "abcdef00-1234-4567-89ab-000000000001",
+              "createdAt": "2026-10-03T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-03T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "name": "Old room",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000001",
+              "createdAt": "2026-10-04T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-04T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "name": "Moved spot",
+              "roomId": "abcdef00-1234-4567-89ab-000000000003",
+              "createdAt": "2026-10-05T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-05T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "name": "Gone room",
+              "createdAt": "2026-10-06T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-06T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "name": "Orphan spot",
+              "roomId": "abcdef00-1234-4567-89ab-000000000005",
+              "createdAt": "2026-10-07T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-07T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000007",
+              "name": "Deleted place",
+              "createdAt": "2026-10-08T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-08T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "ownFields": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000501",
+              "name": "Clone",
+              "kind": "Text"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000502",
+              "name": "Features",
+              "kind": "Choice",
+              "severalPicks": true
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000503",
+              "name": "Shop",
+              "kind": "Text",
+              "isLink": true
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000504",
+              "name": "Height",
+              "kind": "Number"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000505",
+              "name": "Removed",
+              "kind": "Text",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "ownCareKinds": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000510",
+              "name": "Misted"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000511",
+              "name": "Old mist",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "nickname": "Zed monstera",
+              "genus": "Monstera",
+              "species": "deliciosa",
+              "tags": [
+                "Windowsill",
+                "windowsill",
+                "Rare"
+              ],
+              "collectionNumber": "12",
+              "notes": "Bought at the market"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "nickname": "Big monstera",
+              "genus": "Monstera",
+              "species": "deliciosa"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "nickname": "Monstera Thai",
+              "genus": "Monstera",
+              "species": "deliciosa",
+              "cultivar": "Thai Constellation"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000013",
+              "nickname": "Dead monstera",
+              "status": "Died"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000014",
+              "nickname": "Monstera Albo",
+              "status": "Sold"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000015",
+              "nickname": "Potted monstera",
+              "pottedWithPlantId": "abcdef00-1234-4567-89ab-000000000011"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000016",
+              "nickname": "Grandma's fern",
+              "livesElsewhere": true,
+              "livesWith": "Grandma"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000017",
+              "nickname": "Friend's fern",
+              "livesElsewhere": true
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000018",
+              "nickname": "Rød begonia",
+              "genus": "Begonia"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000019",
+              "nickname": "Blåbær",
+              "notes": "Crème brûlée"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "nickname": "Æbletræ"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "nickname": "Café plant"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "nickname": "Hoya \uD83C\uDF31",
+              "genus": "Hoya",
+              "ownFields": {
+                "abcdef00-1234-4567-89ab-000000000501": "Mirage",
+                "abcdef00-1234-4567-89ab-000000000502": "Velvet\nSilver splash",
+                "abcdef00-1234-4567-89ab-000000000503": "https://www.shop.dk/hoya/",
+                "abcdef00-1234-4567-89ab-000000000504": "4521",
+                "abcdef00-1234-4567-89ab-000000000505": "Secret"
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000023",
+              "nickname": "Deleted monstera",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "nickname": "Pothos cutting",
+              "stage": "Done",
+              "medium": "Water"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "nickname": "Pothos new",
+              "genus": "Epipremnum",
+              "species": "aureum",
+              "medium": "Leca",
+              "collectionNumber": "12a",
+              "source": "Swap meet",
+              "notes": "Rooting fast"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000032",
+              "nickname": "Failed fern",
+              "stage": "Failed",
+              "medium": "Sphagnum"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000033",
+              "nickname": "Deleted cutting",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "timeline": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000100",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000012",
+              "kind": "Note",
+              "occurredAt": "2026-10-22T12:00:00.1234567+00:00",
+              "text": "Saw  Mealybugs\non the\tnew leaf"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000012",
+              "kind": "Note",
+              "occurredAt": "2026-10-24T12:00:00.1234567+00:00",
+              "text": "before before before before before before before before before before before before before before before before before before before before before before before before before before before before before before Mealybugs after after after after after after after after after after after after after after after after after after after after after after after after after after after after after after after after after after after after after after after after"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000012",
+              "kind": "Note",
+              "occurredAt": "2026-10-25T12:00:00.1234567+00:00",
+              "text": "Ny blæst ved vinduet og Café Crème, creme too"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000012",
+              "kind": "Note",
+              "occurredAt": "2026-10-26T12:00:00.1234567+00:00",
+              "text": "Repotted into bark",
+              "edits": [
+                {
+                  "text": "Repotted into pumice"
+                }
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000104",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000012",
+              "kind": "Change",
+              "occurredAt": "2026-10-20T12:00:00+00:00",
+              "text": "Repotted: roots were crowded"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000105",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000012",
+              "kind": "Change",
+              "occurredAt": "2026-10-18T12:00:00+00:00",
+              "text": "Repotted: roots were crowded"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000106",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000012",
+              "kind": "Change",
+              "event": "Problem",
+              "occurredAt": "2026-10-27T12:00:00.1234567+00:00",
+              "text": "Problem: brown edges"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000107",
+              "subjectType": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000031",
+              "kind": "Change",
+              "occurredAt": "2026-10-30T12:00:00.1234567+00:00",
+              "text": "Root rot started"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000108",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000023",
+              "kind": "Note",
+              "occurredAt": "2026-10-31T12:00:00.1234567+00:00",
+              "text": "mealybugs on deleted plant"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000109",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000012",
+              "kind": "Note",
+              "occurredAt": "2026-10-31T12:00:00.1234567+00:00",
+              "text": "mealybugs deleted",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000110",
+              "subjectType": "Pot",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000012",
+              "kind": "Note",
+              "occurredAt": "2026-10-31T12:00:00.1234567+00:00",
+              "text": "mealybugs on pot"
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000200",
+              "plantId": "abcdef00-1234-4567-89ab-000000000012",
+              "kind": "Repotted",
+              "occurredOn": "2026-10-20",
+              "notes": "Roots were  crowded"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "plantId": "abcdef00-1234-4567-89ab-000000000012",
+              "kind": "Watered",
+              "occurredOn": "2026-10-25",
+              "notes": "no root rot seen"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000202",
+              "plantId": "abcdef00-1234-4567-89ab-000000000012",
+              "kind": "Rotated",
+              "ownKindId": "abcdef00-1234-4567-89ab-000000000510",
+              "occurredOn": "2026-10-26",
+              "notes": "fine spray mist"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000203",
+              "plantId": "abcdef00-1234-4567-89ab-000000000012",
+              "kind": "Rotated",
+              "ownKindId": "abcdef00-1234-4567-89ab-000000000511",
+              "ownKindName": "Foliar feed",
+              "occurredOn": "2026-10-27",
+              "notes": "fine spray foliar"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000204",
+              "plantId": "abcdef00-1234-4567-89ab-000000000012",
+              "kind": "Rotated",
+              "ownKindId": "abcdef00-1234-4567-89ab-000000000511",
+              "occurredOn": "2026-10-28",
+              "notes": "fine spray fallback"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000205",
+              "plantId": "abcdef00-1234-4567-89ab-000000000012",
+              "kind": "Rotated",
+              "ownKindId": "3271b0ba-716f-4e1d-9872-565911c5d149",
+              "reservoirLevel": 50,
+              "occurredOn": "2026-10-29",
+              "notes": "reservoir check"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000206",
+              "plantId": "abcdef00-1234-4567-89ab-000000000023",
+              "kind": "Watered",
+              "occurredOn": "2026-10-25",
+              "notes": "root rot deleted plant"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000207",
+              "plantId": "abcdef00-1234-4567-89ab-000000000012",
+              "kind": "Watered",
+              "occurredOn": "2026-10-25",
+              "notes": "root rot deleted log",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "propagationCareLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000300",
+              "propagationId": "abcdef00-1234-4567-89ab-000000000031",
+              "kind": "ChangedWater",
+              "occurredOn": "2026-10-21",
+              "notes": "root rot smell"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000301",
+              "propagationId": "abcdef00-1234-4567-89ab-000000000030",
+              "kind": "ChangedWater",
+              "occurredOn": "2026-10-22",
+              "notes": "root rot on finished cutting"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000302",
+              "propagationId": "abcdef00-1234-4567-89ab-000000000031",
+              "kind": "Watered",
+              "occurredOn": "2026-10-22",
+              "notes": "root rot deleted prop log",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            }
+          ],
+          "problems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000400",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000012",
+              "startedOn": "2026-10-20",
+              "note": "brown edges"
+            }
+          ]
+        },
+        "queries": [
+          null,
+          "",
+          "   ",
+          "m",
+          "monstera",
+          "monstera thai",
+          "windowsill",
+          "monstera windowsill",
+          "#12",
+          "12a",
+          "market",
+          "m market",
+          "fern",
+          "pothos",
+          "leca",
+          "swap meet",
+          "aroid",
+          "moved spot",
+          "orphan",
+          "rod",
+          "RØD",
+          "blabaer",
+          "blåbær",
+          "aebletrae",
+          "cafe",
+          "CAFÉ",
+          "\uD83C\uDF31",
+          "mirage",
+          "velvet",
+          "shop.dk",
+          "4521",
+          "secret",
+          "mealybugs",
+          "meal mealybugs",
+          "mealybugs new",
+          "blaest",
+          "creme",
+          "pumice",
+          "crowded",
+          "brown edges",
+          "root rot",
+          "fine spray",
+          "reservoir check"
+        ]
+      },
+      "expected": [
+        {
+          "query": null,
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": []
+        },
+        {
+          "query": "",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": []
+        },
+        {
+          "query": "   ",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": []
+        },
+        {
+          "query": "m",
+          "places": [
+            {
+              "kind": "Place",
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "title": "Moved spot",
+              "subtitle": null,
+              "meta": "Spot in Aroid room",
+              "gone": false,
+              "note": null
+            },
+            {
+              "kind": "Place",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "title": "Aroid room",
+              "subtitle": null,
+              "meta": "Room",
+              "gone": false,
+              "note": null
+            }
+          ],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "title": "Monstera Thai",
+              "subtitle": "Monstera deliciosa 'Thai Constellation'",
+              "meta": null,
+              "gone": false,
+              "note": null
+            },
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "title": "Big monstera",
+              "subtitle": "Monstera deliciosa",
+              "meta": null,
+              "gone": false,
+              "note": null
+            },
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000000016",
+              "title": "Grandma's fern",
+              "subtitle": null,
+              "meta": "lives with Grandma",
+              "gone": false,
+              "note": null
+            },
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "title": "Hoya \uD83C\uDF31",
+              "subtitle": "Hoya",
+              "meta": "Clone Mirage",
+              "gone": false,
+              "note": null
+            },
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "title": "Zed monstera",
+              "subtitle": "Monstera deliciosa",
+              "meta": null,
+              "gone": false,
+              "note": null
+            },
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000000014",
+              "title": "Monstera Albo",
+              "subtitle": null,
+              "meta": null,
+              "gone": true,
+              "note": null
+            },
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000000013",
+              "title": "Dead monstera",
+              "subtitle": null,
+              "meta": null,
+              "gone": true,
+              "note": null
+            },
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000000015",
+              "title": "Potted monstera",
+              "subtitle": null,
+              "meta": null,
+              "gone": true,
+              "note": null
+            }
+          ],
+          "propagations": [
+            {
+              "kind": "Propagation",
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "title": "Pothos new",
+              "subtitle": "Epipremnum aureum",
+              "meta": null,
+              "gone": false,
+              "note": null
+            },
+            {
+              "kind": "Propagation",
+              "id": "abcdef00-1234-4567-89ab-000000000032",
+              "title": "Failed fern",
+              "subtitle": null,
+              "meta": "Medium: Sphagnum moss",
+              "gone": true,
+              "note": null
+            }
+          ],
+          "notes": []
+        },
+        {
+          "query": "monstera",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "title": "Monstera Thai",
+              "subtitle": "Monstera deliciosa 'Thai Constellation'",
+              "meta": null,
+              "gone": false,
+              "note": null
+            },
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "title": "Big monstera",
+              "subtitle": "Monstera deliciosa",
+              "meta": null,
+              "gone": false,
+              "note": null
+            },
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "title": "Zed monstera",
+              "subtitle": "Monstera deliciosa",
+              "meta": null,
+              "gone": false,
+              "note": null
+            },
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000000014",
+              "title": "Monstera Albo",
+              "subtitle": null,
+              "meta": null,
+              "gone": true,
+              "note": null
+            },
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000000013",
+              "title": "Dead monstera",
+              "subtitle": null,
+              "meta": null,
+              "gone": true,
+              "note": null
+            },
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000000015",
+              "title": "Potted monstera",
+              "subtitle": null,
+              "meta": null,
+              "gone": true,
+              "note": null
+            }
+          ],
+          "propagations": [],
+          "notes": []
+        },
+        {
+          "query": "monstera thai",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000000012",
+              "title": "Monstera Thai",
+              "subtitle": "Monstera deliciosa 'Thai Constellation'",
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ],
+          "propagations": [],
+          "notes": []
+        },
+        {
+          "query": "windowsill",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "title": "Zed monstera",
+              "subtitle": "Monstera deliciosa",
+              "meta": "tag Windowsill",
+              "gone": false,
+              "note": null
+            }
+          ],
+          "propagations": [],
+          "notes": []
+        },
+        {
+          "query": "monstera windowsill",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "title": "Zed monstera",
+              "subtitle": "Monstera deliciosa",
+              "meta": "tag Windowsill",
+              "gone": false,
+              "note": null
+            }
+          ],
+          "propagations": [],
+          "notes": []
+        },
+        {
+          "query": "#12",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "title": "Zed monstera",
+              "subtitle": "Monstera deliciosa",
+              "meta": "number 12",
+              "gone": false,
+              "note": null
+            }
+          ],
+          "propagations": [
+            {
+              "kind": "Propagation",
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "title": "Pothos new",
+              "subtitle": "Epipremnum aureum",
+              "meta": "number 12a",
+              "gone": false,
+              "note": null
+            }
+          ],
+          "notes": []
+        },
+        {
+          "query": "12a",
+          "places": [],
+          "plants": [],
+          "propagations": [
+            {
+              "kind": "Propagation",
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "title": "Pothos new",
+              "subtitle": "Epipremnum aureum",
+              "meta": "number 12a",
+              "gone": false,
+              "note": null
+            }
+          ],
+          "notes": []
+        },
+        {
+          "query": "market",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000000010",
+              "title": "Zed monstera",
+              "subtitle": "Monstera deliciosa",
+              "meta": "in the notes",
+              "gone": false,
+              "note": null
+            }
+          ],
+          "propagations": [],
+          "notes": []
+        },
+        {
+          "query": "m market",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": []
+        },
+        {
+          "query": "fern",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000000017",
+              "title": "Friend's fern",
+              "subtitle": null,
+              "meta": "not yours",
+              "gone": false,
+              "note": null
+            },
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000000016",
+              "title": "Grandma's fern",
+              "subtitle": null,
+              "meta": "lives with Grandma",
+              "gone": false,
+              "note": null
+            }
+          ],
+          "propagations": [
+            {
+              "kind": "Propagation",
+              "id": "abcdef00-1234-4567-89ab-000000000032",
+              "title": "Failed fern",
+              "subtitle": null,
+              "meta": null,
+              "gone": true,
+              "note": null
+            }
+          ],
+          "notes": []
+        },
+        {
+          "query": "pothos",
+          "places": [],
+          "plants": [],
+          "propagations": [
+            {
+              "kind": "Propagation",
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "title": "Pothos new",
+              "subtitle": "Epipremnum aureum",
+              "meta": null,
+              "gone": false,
+              "note": null
+            },
+            {
+              "kind": "Propagation",
+              "id": "abcdef00-1234-4567-89ab-000000000030",
+              "title": "Pothos cutting",
+              "subtitle": null,
+              "meta": null,
+              "gone": true,
+              "note": null
+            }
+          ],
+          "notes": []
+        },
+        {
+          "query": "leca",
+          "places": [],
+          "plants": [],
+          "propagations": [
+            {
+              "kind": "Propagation",
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "title": "Pothos new",
+              "subtitle": "Epipremnum aureum",
+              "meta": "Medium: LECA",
+              "gone": false,
+              "note": null
+            }
+          ],
+          "notes": []
+        },
+        {
+          "query": "swap meet",
+          "places": [],
+          "plants": [],
+          "propagations": [
+            {
+              "kind": "Propagation",
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "title": "Pothos new",
+              "subtitle": "Epipremnum aureum",
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ],
+          "notes": []
+        },
+        {
+          "query": "aroid",
+          "places": [
+            {
+              "kind": "Place",
+              "id": "abcdef00-1234-4567-89ab-000000000001",
+              "title": "Aroid room",
+              "subtitle": null,
+              "meta": "Room",
+              "gone": false,
+              "note": null
+            },
+            {
+              "kind": "Place",
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "title": "Aroid shelf",
+              "subtitle": null,
+              "meta": "Spot in Aroid room",
+              "gone": false,
+              "note": null
+            }
+          ],
+          "plants": [],
+          "propagations": [],
+          "notes": []
+        },
+        {
+          "query": "moved spot",
+          "places": [
+            {
+              "kind": "Place",
+              "id": "abcdef00-1234-4567-89ab-000000000004",
+              "title": "Moved spot",
+              "subtitle": null,
+              "meta": "Spot in Aroid room",
+              "gone": false,
+              "note": null
+            }
+          ],
+          "plants": [],
+          "propagations": [],
+          "notes": []
+        },
+        {
+          "query": "orphan",
+          "places": [
+            {
+              "kind": "Place",
+              "id": "abcdef00-1234-4567-89ab-000000000006",
+              "title": "Orphan spot",
+              "subtitle": null,
+              "meta": "Spot",
+              "gone": false,
+              "note": null
+            }
+          ],
+          "plants": [],
+          "propagations": [],
+          "notes": []
+        },
+        {
+          "query": "rod",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000000018",
+              "title": "Rød begonia",
+              "subtitle": "Begonia",
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ],
+          "propagations": [],
+          "notes": []
+        },
+        {
+          "query": "RØD",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000000018",
+              "title": "Rød begonia",
+              "subtitle": "Begonia",
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ],
+          "propagations": [],
+          "notes": []
+        },
+        {
+          "query": "blabaer",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000000019",
+              "title": "Blåbær",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ],
+          "propagations": [],
+          "notes": []
+        },
+        {
+          "query": "blåbær",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000000019",
+              "title": "Blåbær",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ],
+          "propagations": [],
+          "notes": []
+        },
+        {
+          "query": "aebletrae",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000000020",
+              "title": "Æbletræ",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ],
+          "propagations": [],
+          "notes": []
+        },
+        {
+          "query": "cafe",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "title": "Café plant",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ],
+          "propagations": [],
+          "notes": [
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "title": "Monstera Thai",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "Timeline",
+                "date": "2026-10-25T12:00:00.1234567+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000012",
+                "ownerName": "Monstera Thai",
+                "label": "Note",
+                "snippet": "Ny blæst ved vinduet og Café Crème, creme too",
+                "ranges": [
+                  {
+                    "start": 24,
+                    "length": 4
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "query": "CAFÉ",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "title": "Café plant",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ],
+          "propagations": [],
+          "notes": [
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "title": "Monstera Thai",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "Timeline",
+                "date": "2026-10-25T12:00:00.1234567+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000012",
+                "ownerName": "Monstera Thai",
+                "label": "Note",
+                "snippet": "Ny blæst ved vinduet og Café Crème, creme too",
+                "ranges": [
+                  {
+                    "start": 24,
+                    "length": 4
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "query": "\uD83C\uDF31",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "title": "Hoya \uD83C\uDF31",
+              "subtitle": "Hoya",
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ],
+          "propagations": [],
+          "notes": []
+        },
+        {
+          "query": "mirage",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "title": "Hoya \uD83C\uDF31",
+              "subtitle": "Hoya",
+              "meta": "Clone Mirage",
+              "gone": false,
+              "note": null
+            }
+          ],
+          "propagations": [],
+          "notes": []
+        },
+        {
+          "query": "velvet",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "title": "Hoya \uD83C\uDF31",
+              "subtitle": "Hoya",
+              "meta": "Features Velvet, Silver splash",
+              "gone": false,
+              "note": null
+            }
+          ],
+          "propagations": [],
+          "notes": []
+        },
+        {
+          "query": "shop.dk",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "title": "Hoya \uD83C\uDF31",
+              "subtitle": "Hoya",
+              "meta": "Shop shop.dk/hoya",
+              "gone": false,
+              "note": null
+            }
+          ],
+          "propagations": [],
+          "notes": []
+        },
+        {
+          "query": "4521",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": []
+        },
+        {
+          "query": "secret",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": []
+        },
+        {
+          "query": "mealybugs",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "title": "Monstera Thai",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "Timeline",
+                "date": "2026-10-24T12:00:00.1234567+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000012",
+                "ownerName": "Monstera Thai",
+                "label": "Note",
+                "snippet": "…before before before before before before before before Mealybugs after after after after after after after after after after after after after…",
+                "ranges": [
+                  {
+                    "start": 57,
+                    "length": 9
+                  }
+                ]
+              }
+            },
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000100",
+              "title": "Monstera Thai",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "Timeline",
+                "date": "2026-10-22T12:00:00.1234567+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000012",
+                "ownerName": "Monstera Thai",
+                "label": "Note",
+                "snippet": "Saw Mealybugs on the new leaf",
+                "ranges": [
+                  {
+                    "start": 4,
+                    "length": 9
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "query": "meal mealybugs",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "title": "Monstera Thai",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "Timeline",
+                "date": "2026-10-24T12:00:00.1234567+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000012",
+                "ownerName": "Monstera Thai",
+                "label": "Note",
+                "snippet": "…before before before before before before before before Mealybugs after after after after after after after after after after after after after…",
+                "ranges": [
+                  {
+                    "start": 57,
+                    "length": 9
+                  }
+                ]
+              }
+            },
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000100",
+              "title": "Monstera Thai",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "Timeline",
+                "date": "2026-10-22T12:00:00.1234567+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000012",
+                "ownerName": "Monstera Thai",
+                "label": "Note",
+                "snippet": "Saw Mealybugs on the new leaf",
+                "ranges": [
+                  {
+                    "start": 4,
+                    "length": 9
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "query": "mealybugs new",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000100",
+              "title": "Monstera Thai",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "Timeline",
+                "date": "2026-10-22T12:00:00.1234567+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000012",
+                "ownerName": "Monstera Thai",
+                "label": "Note",
+                "snippet": "Saw Mealybugs on the new leaf",
+                "ranges": [
+                  {
+                    "start": 4,
+                    "length": 9
+                  },
+                  {
+                    "start": 21,
+                    "length": 3
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "query": "blaest",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "title": "Monstera Thai",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "Timeline",
+                "date": "2026-10-25T12:00:00.1234567+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000012",
+                "ownerName": "Monstera Thai",
+                "label": "Note",
+                "snippet": "Ny blæst ved vinduet og Café Crème, creme too",
+                "ranges": [
+                  {
+                    "start": 3,
+                    "length": 5
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "query": "creme",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000000019",
+              "title": "Blåbær",
+              "subtitle": null,
+              "meta": "in the notes",
+              "gone": false,
+              "note": null
+            }
+          ],
+          "propagations": [],
+          "notes": [
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "title": "Monstera Thai",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "Timeline",
+                "date": "2026-10-25T12:00:00.1234567+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000012",
+                "ownerName": "Monstera Thai",
+                "label": "Note",
+                "snippet": "Ny blæst ved vinduet og Café Crème, creme too",
+                "ranges": [
+                  {
+                    "start": 29,
+                    "length": 5
+                  },
+                  {
+                    "start": 36,
+                    "length": 5
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "query": "pumice",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": []
+        },
+        {
+          "query": "crowded",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000200",
+              "title": "Monstera Thai",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "PlantCare",
+                "date": "2026-10-20T12:00:00+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000012",
+                "ownerName": "Monstera Thai",
+                "label": "Repotted",
+                "snippet": "Roots were crowded",
+                "ranges": [
+                  {
+                    "start": 11,
+                    "length": 7
+                  }
+                ]
+              }
+            },
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000105",
+              "title": "Monstera Thai",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "Timeline",
+                "date": "2026-10-18T12:00:00+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000012",
+                "ownerName": "Monstera Thai",
+                "label": "Update",
+                "snippet": "Repotted: roots were crowded",
+                "ranges": [
+                  {
+                    "start": 21,
+                    "length": 7
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "query": "brown edges",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": []
+        },
+        {
+          "query": "root rot",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000107",
+              "title": "Pothos new",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "Timeline",
+                "date": "2026-10-30T12:00:00.1234567+00:00",
+                "ownerType": "Propagation",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000031",
+                "ownerName": "Pothos new",
+                "label": "Update",
+                "snippet": "Root rot started",
+                "ranges": [
+                  {
+                    "start": 0,
+                    "length": 4
+                  },
+                  {
+                    "start": 5,
+                    "length": 3
+                  }
+                ]
+              }
+            },
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "title": "Monstera Thai",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "PlantCare",
+                "date": "2026-10-25T12:00:00+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000012",
+                "ownerName": "Monstera Thai",
+                "label": "Watered",
+                "snippet": "no root rot seen",
+                "ranges": [
+                  {
+                    "start": 3,
+                    "length": 4
+                  },
+                  {
+                    "start": 8,
+                    "length": 3
+                  }
+                ]
+              }
+            },
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000300",
+              "title": "Pothos new",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "PropagationCare",
+                "date": "2026-10-21T12:00:00+00:00",
+                "ownerType": "Propagation",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000031",
+                "ownerName": "Pothos new",
+                "label": "Changed the water",
+                "snippet": "root rot smell",
+                "ranges": [
+                  {
+                    "start": 0,
+                    "length": 4
+                  },
+                  {
+                    "start": 5,
+                    "length": 3
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "query": "fine spray",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000204",
+              "title": "Monstera Thai",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "PlantCare",
+                "date": "2026-10-28T12:00:00+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000012",
+                "ownerName": "Monstera Thai",
+                "label": "Care",
+                "snippet": "fine spray fallback",
+                "ranges": [
+                  {
+                    "start": 0,
+                    "length": 4
+                  },
+                  {
+                    "start": 5,
+                    "length": 5
+                  }
+                ]
+              }
+            },
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000203",
+              "title": "Monstera Thai",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "PlantCare",
+                "date": "2026-10-27T12:00:00+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000012",
+                "ownerName": "Monstera Thai",
+                "label": "Foliar feed",
+                "snippet": "fine spray foliar",
+                "ranges": [
+                  {
+                    "start": 0,
+                    "length": 4
+                  },
+                  {
+                    "start": 5,
+                    "length": 5
+                  }
+                ]
+              }
+            },
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000202",
+              "title": "Monstera Thai",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "PlantCare",
+                "date": "2026-10-26T12:00:00+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000012",
+                "ownerName": "Monstera Thai",
+                "label": "Misted",
+                "snippet": "fine spray mist",
+                "ranges": [
+                  {
+                    "start": 0,
+                    "length": 4
+                  },
+                  {
+                    "start": 5,
+                    "length": 5
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "query": "reservoir check",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000205",
+              "title": "Monstera Thai",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "PlantCare",
+                "date": "2026-10-29T12:00:00+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000012",
+                "ownerName": "Monstera Thai",
+                "label": "Reservoir: half",
+                "snippet": "reservoir check",
+                "ranges": [
+                  {
+                    "start": 0,
+                    "length": 9
+                  },
+                  {
+                    "start": 10,
+                    "length": 5
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "danish labels, reasons, sorting and folding",
+      "input": {
+        "now": "2026-11-01T12:00:00.1234567+00:00",
+        "language": "da",
+        "collection": {
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000050",
+              "name": "Stue",
+              "createdAt": "2026-10-02T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-02T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000051",
+              "name": "Vindueskarm",
+              "roomId": "abcdef00-1234-4567-89ab-000000000050",
+              "createdAt": "2026-10-03T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-03T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000052",
+              "name": "Gammelt rum",
+              "createdAt": "2026-10-04T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-04T12:00:00.1234567+00:00",
+              "deletedAt": "2026-11-01T12:00:00.1234567+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000053",
+              "name": "Løs plads",
+              "roomId": "abcdef00-1234-4567-89ab-000000000052",
+              "createdAt": "2026-10-05T12:00:00.1234567+00:00",
+              "updatedAt": "2026-10-05T12:00:00.1234567+00:00"
+            }
+          ],
+          "ownFields": [],
+          "ownCareKinds": [],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "nickname": "Åkande",
+              "tags": [
+                "Sjælden"
+              ],
+              "collectionNumber": "7",
+              "notes": "Står lyst"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000061",
+              "nickname": "Anthurium",
+              "livesElsewhere": true,
+              "livesWith": "Mormor"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000062",
+              "nickname": "Ørkenrose",
+              "livesElsewhere": true
+            }
+          ],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000070",
+              "nickname": "Alocasia stikling",
+              "medium": "Sphagnum",
+              "collectionNumber": "7a"
+            }
+          ],
+          "timeline": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000160",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000060",
+              "kind": "Note",
+              "occurredAt": "2026-10-29T12:00:00.1234567+00:00",
+              "text": "Gik i hvile ved vinduet"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000161",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000060",
+              "kind": "Change",
+              "occurredAt": "2026-10-30T12:00:00.1234567+00:00",
+              "text": "Stod i Stue"
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000260",
+              "plantId": "abcdef00-1234-4567-89ab-000000000060",
+              "kind": "Watered",
+              "occurredOn": "2026-10-29",
+              "notes": "Godt gennemvandet"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000261",
+              "plantId": "abcdef00-1234-4567-89ab-000000000060",
+              "kind": "Rotated",
+              "ownKindId": "3271b0ba-716f-4e1d-9872-565911c5d149",
+              "reservoirLevel": 25,
+              "occurredOn": "2026-10-30",
+              "notes": "Lav vandstand"
+            }
+          ],
+          "propagationCareLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000360",
+              "propagationId": "abcdef00-1234-4567-89ab-000000000070",
+              "kind": "ChangedWater",
+              "occurredOn": "2026-10-28",
+              "notes": "Frisk vand"
+            }
+          ],
+          "problems": []
+        },
+        "queries": [
+          "a",
+          "sjaelden",
+          "7",
+          "lyst",
+          "anthurium",
+          "orkenrose",
+          "sphagnummos",
+          "stue",
+          "vindueskarm",
+          "los",
+          "gik i hvile",
+          "stod",
+          "gennemvandet",
+          "vandstand",
+          "frisk vand"
+        ]
+      },
+      "expected": [
+        {
+          "query": "a",
+          "places": [
+            {
+              "kind": "Place",
+              "id": "abcdef00-1234-4567-89ab-000000000053",
+              "title": "Løs plads",
+              "subtitle": null,
+              "meta": "Plads",
+              "gone": false,
+              "note": null
+            },
+            {
+              "kind": "Place",
+              "id": "abcdef00-1234-4567-89ab-000000000051",
+              "title": "Vindueskarm",
+              "subtitle": null,
+              "meta": "Plads i Stue",
+              "gone": false,
+              "note": null
+            }
+          ],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000000061",
+              "title": "Anthurium",
+              "subtitle": null,
+              "meta": "bor hos Mormor",
+              "gone": false,
+              "note": null
+            },
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "title": "Åkande",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ],
+          "propagations": [
+            {
+              "kind": "Propagation",
+              "id": "abcdef00-1234-4567-89ab-000000000070",
+              "title": "Alocasia stikling",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": null
+            }
+          ],
+          "notes": []
+        },
+        {
+          "query": "sjaelden",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "title": "Åkande",
+              "subtitle": null,
+              "meta": "tag Sjælden",
+              "gone": false,
+              "note": null
+            }
+          ],
+          "propagations": [],
+          "notes": []
+        },
+        {
+          "query": "7",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "title": "Åkande",
+              "subtitle": null,
+              "meta": "nummer 7",
+              "gone": false,
+              "note": null
+            }
+          ],
+          "propagations": [
+            {
+              "kind": "Propagation",
+              "id": "abcdef00-1234-4567-89ab-000000000070",
+              "title": "Alocasia stikling",
+              "subtitle": null,
+              "meta": "nummer 7a",
+              "gone": false,
+              "note": null
+            }
+          ],
+          "notes": []
+        },
+        {
+          "query": "lyst",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "title": "Åkande",
+              "subtitle": null,
+              "meta": "i noterne",
+              "gone": false,
+              "note": null
+            }
+          ],
+          "propagations": [],
+          "notes": []
+        },
+        {
+          "query": "anthurium",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000000061",
+              "title": "Anthurium",
+              "subtitle": null,
+              "meta": "bor hos Mormor",
+              "gone": false,
+              "note": null
+            }
+          ],
+          "propagations": [],
+          "notes": []
+        },
+        {
+          "query": "orkenrose",
+          "places": [],
+          "plants": [
+            {
+              "kind": "Plant",
+              "id": "abcdef00-1234-4567-89ab-000000000062",
+              "title": "Ørkenrose",
+              "subtitle": null,
+              "meta": "ikke din",
+              "gone": false,
+              "note": null
+            }
+          ],
+          "propagations": [],
+          "notes": []
+        },
+        {
+          "query": "sphagnummos",
+          "places": [],
+          "plants": [],
+          "propagations": [
+            {
+              "kind": "Propagation",
+              "id": "abcdef00-1234-4567-89ab-000000000070",
+              "title": "Alocasia stikling",
+              "subtitle": null,
+              "meta": "Vækstmedie: Sphagnummos",
+              "gone": false,
+              "note": null
+            }
+          ],
+          "notes": []
+        },
+        {
+          "query": "stue",
+          "places": [
+            {
+              "kind": "Place",
+              "id": "abcdef00-1234-4567-89ab-000000000050",
+              "title": "Stue",
+              "subtitle": null,
+              "meta": "Rum",
+              "gone": false,
+              "note": null
+            }
+          ],
+          "plants": [],
+          "propagations": [],
+          "notes": [
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000161",
+              "title": "Åkande",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "Timeline",
+                "date": "2026-10-30T12:00:00.1234567+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000060",
+                "ownerName": "Åkande",
+                "label": "Opdatering",
+                "snippet": "Stod i Stue",
+                "ranges": [
+                  {
+                    "start": 7,
+                    "length": 4
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "query": "vindueskarm",
+          "places": [
+            {
+              "kind": "Place",
+              "id": "abcdef00-1234-4567-89ab-000000000051",
+              "title": "Vindueskarm",
+              "subtitle": null,
+              "meta": "Plads i Stue",
+              "gone": false,
+              "note": null
+            }
+          ],
+          "plants": [],
+          "propagations": [],
+          "notes": []
+        },
+        {
+          "query": "los",
+          "places": [
+            {
+              "kind": "Place",
+              "id": "abcdef00-1234-4567-89ab-000000000053",
+              "title": "Løs plads",
+              "subtitle": null,
+              "meta": "Plads",
+              "gone": false,
+              "note": null
+            }
+          ],
+          "plants": [],
+          "propagations": [],
+          "notes": []
+        },
+        {
+          "query": "gik i hvile",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000160",
+              "title": "Åkande",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "Timeline",
+                "date": "2026-10-29T12:00:00.1234567+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000060",
+                "ownerName": "Åkande",
+                "label": "Note",
+                "snippet": "Gik i hvile ved vinduet",
+                "ranges": [
+                  {
+                    "start": 0,
+                    "length": 3
+                  },
+                  {
+                    "start": 6,
+                    "length": 5
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "query": "stod",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000161",
+              "title": "Åkande",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "Timeline",
+                "date": "2026-10-30T12:00:00.1234567+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000060",
+                "ownerName": "Åkande",
+                "label": "Opdatering",
+                "snippet": "Stod i Stue",
+                "ranges": [
+                  {
+                    "start": 0,
+                    "length": 4
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "query": "gennemvandet",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000260",
+              "title": "Åkande",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "PlantCare",
+                "date": "2026-10-29T12:00:00+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000060",
+                "ownerName": "Åkande",
+                "label": "Vandet",
+                "snippet": "Godt gennemvandet",
+                "ranges": [
+                  {
+                    "start": 5,
+                    "length": 12
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "query": "vandstand",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000261",
+              "title": "Åkande",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "PlantCare",
+                "date": "2026-10-30T12:00:00+00:00",
+                "ownerType": "Plant",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000060",
+                "ownerName": "Åkande",
+                "label": "Reservoir: lav",
+                "snippet": "Lav vandstand",
+                "ranges": [
+                  {
+                    "start": 4,
+                    "length": 9
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "query": "frisk vand",
+          "places": [],
+          "plants": [],
+          "propagations": [],
+          "notes": [
+            {
+              "kind": "Note",
+              "id": "abcdef00-1234-4567-89ab-000000000360",
+              "title": "Alocasia stikling",
+              "subtitle": null,
+              "meta": null,
+              "gone": false,
+              "note": {
+                "source": "PropagationCare",
+                "date": "2026-10-28T12:00:00+00:00",
+                "ownerType": "Propagation",
+                "ownerId": "abcdef00-1234-4567-89ab-000000000070",
+                "ownerName": "Alocasia stikling",
+                "label": "Skiftede vandet",
+                "snippet": "Frisk vand",
+                "ranges": [
+                  {
+                    "start": 0,
+                    "length": 5
+                  },
+                  {
+                    "start": 6,
+                    "length": 4
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

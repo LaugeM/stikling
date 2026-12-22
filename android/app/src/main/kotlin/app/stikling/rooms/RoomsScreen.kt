@@ -91,21 +91,33 @@ private enum class Sheet { AddRoom, Menu, Rename, Merge, AddSpot, Remove, Light 
 /** What is being saved, which says what to close when it has been and which words a refusal gets. */
 private enum class Saving { AddRoom, AddSpot, Rename, Remove, Note, Switch, Light, Order, UsualOrder }
 
-/** The rooms and spots of the collection, under More. Editors add, rename, set up and remove them. */
+/** What an editor of this collection may change here. Null for everyone else. */
 @Composable
-internal fun RoomsScreen(collection: CollectionView, onBack: () -> Unit, modifier: Modifier = Modifier) {
-    val app = LocalContext.current.applicationContext as StiklingApplication
+internal fun roomsAccess(app: StiklingApplication, collection: CollectionView): RoomsAccess? {
     val sync by app.sync.state.collectAsState()
     val active = sync.active?.takeIf { it.space == collection.space && it.canEdit }
+    return active?.let { owner ->
+        RoomsAccess(owner, isCurrent = { app.sync.state.value.active == owner }, saved = { app.sync.localWrite(owner) })
+    }
+}
+
+/** The rooms and spots of the collection, under More. Editors add, rename, set up and remove them. */
+@Composable
+internal fun RoomsScreen(
+    collection: CollectionView,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    initialPlaceId: String? = null,
+) {
+    val app = LocalContext.current.applicationContext as StiklingApplication
     RoomsScreen(
         collection,
         openStore = { app.records.open() },
         language = stringResource(R.string.today_language),
         onBack = onBack,
         modifier = modifier,
-        access = active?.let { owner ->
-            RoomsAccess(owner, isCurrent = { app.sync.state.value.active == owner }, saved = { app.sync.localWrite(owner) })
-        },
+        initialPlaceId = initialPlaceId,
+        access = roomsAccess(app, collection),
     )
 }
 
@@ -117,6 +129,7 @@ internal fun RoomsScreen(
     language: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    initialPlaceId: String? = null,
     access: RoomsAccess? = null,
 ) {
     val resources = LocalResources.current
@@ -125,9 +138,13 @@ internal fun RoomsScreen(
     val writer = viewModel<PlaceWriter>(key = "rooms:${space.owner}:${space.id}")
 
     // The open pages, the last one shown. Empty is the list of rooms.
-    var stack by rememberSaveable { mutableStateOf(listOf<String>()) }
+    var stack by rememberSaveable(initialPlaceId) { mutableStateOf(listOfNotNull(initialPlaceId)) }
     var retry by remember { mutableIntStateOf(0) }
     val open = stack.lastOrNull()
+    val popPage = {
+        if (initialPlaceId != null && stack.size <= 1) onBack()
+        else stack = stack.dropLast(1)
+    }
 
     // What is half done on the page that is open. Another page starts without it.
     var sheet by rememberSaveable(open) { mutableStateOf<Sheet?>(null) }
@@ -258,7 +275,7 @@ internal fun RoomsScreen(
         when {
             ordering -> ordering = false
             note != null -> note = null
-            stack.isNotEmpty() -> stack = stack.dropLast(1)
+            stack.isNotEmpty() -> popPage()
             else -> onBack()
         }
     }
@@ -312,7 +329,7 @@ internal fun RoomsScreen(
                 )
                 else -> page(
                     open, pageState, names,
-                    onBack = { stack = stack.dropLast(1) },
+                    onBack = popPage,
                     onOpen = { stack = stack + it },
                     onRetry = { retry++ },
                     onMore = access?.let { { show(Sheet.Menu) } },

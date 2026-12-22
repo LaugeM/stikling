@@ -97,15 +97,19 @@ class PlantReader(private val store: RecordStore, private val space: RecordSpace
             if (data.hasValue("deletedAt")) null else read(record.key.id, data)
         }
 
-    suspend fun load(language: String): PlantList {
+    private suspend fun places(): Places {
         val reader = RecordReader(zone)
-        val places = Places(store.list(space, RecordKinds.places.name).mapNotNull {
+        return Places(store.list(space, RecordKinds.places.name).mapNotNull {
             try {
                 reader.decode<Place>(it.data, keepMerges = true)
             } catch (_: IllegalArgumentException) {
                 null
             }
         })
+    }
+
+    suspend fun load(language: String): PlantList {
+        val places = places()
         val problems = live(RecordKinds.problems) { _, data ->
             data.plantId()?.takeUnless { data.hasValue("closedOn") }
         }.toSet()
@@ -116,26 +120,48 @@ class PlantReader(private val store: RecordStore, private val space: RecordSpace
         }.groupBy({ it.first }, { it.second })
         val rows = live(RecordKinds.plants) { id, data ->
             if (data.flag("livesElsewhere")) return@live null
-            val status = data.enumOrDefault("status", PlantStatus.Active)
-            val plant = Plant(
-                id, nickname = data.text("nickname"), genus = data.text("genus"), species = data.text("species"),
-                cultivar = data.text("cultivar"), nameNote = data.text("nameNote"),
-                nameQualifier = NameQualifier.entries.firstOrNull { it.name.equals(data.text("nameQualifier"), true) },
-                placeId = guid(data.text("placeId")), status = status ?: PlantStatus.Active,
-                pottedWithPlantId = guid(data.text("pottedWithPlantId")),
-                tags = (data["tags"] as? JsonArray)?.mapNotNull { it.string }.orEmpty(),
-                dormantSince = data.day("dormantSince"), quarantinedSince = data.day("quarantinedSince"),
-            )
-            val pictures = photos[id].orEmpty().sortedByDescending { it.takenAt }
-            val chosen = guid(data.text("coverPhotoId"))
-            PlantRow(
-                plant, places.roomOf(plant.placeId), places.nameOf(plant.placeId), data.flag("favourite"),
-                id in problems, data.text("collectionNumber"), data.text("notes"), data.text("source"),
-                data.text("acquiredOn"), data.text("origin"), data.enumOrDefault("medium", GrowingMedium.Soil),
-                status, pictures, pictures.firstOrNull { it.id == chosen } ?: pictures.firstOrNull(),
-            )
+            row(id, data, places, id in problems, photos[id].orEmpty())
         }
         return PlantList(rows.sortedWith(compareBy({ !it.favourite }, { it.plant.sortName(language) })), language)
+    }
+
+    /** Load one plant by id, including one that lives elsewhere, for opening a search hit. */
+    suspend fun loadOne(id: String): PlantRow? {
+        val target = guid(id) ?: return null
+        val record = store.list(space, RecordKinds.plants.name).firstOrNull { it.key.id == target } ?: return null
+        val data = record.data
+        if (data.hasValue("deletedAt")) return null
+        val places = places()
+        val hasProblem = live(RecordKinds.problems) { _, item ->
+            item.plantId()?.takeIf { it == target && !item.hasValue("closedOn") }
+        }.isNotEmpty()
+        val pictures = live(RecordKinds.photos) { photoId, item ->
+            if (item.flag("isReference") || item.plantId() != target) return@live null
+            PlantPicture(photoId, timestamp(item.text("takenAt"), zone), item.text("description"))
+        }
+        return row(target, data, places, hasProblem, pictures)
+    }
+
+    private fun row(id: String, data: JsonObject, places: Places, problem: Boolean, photos: List<PlantPicture>): PlantRow {
+        val status = data.enumOrDefault("status", PlantStatus.Active)
+        val plant = Plant(
+            id, nickname = data.text("nickname"), genus = data.text("genus"), species = data.text("species"),
+            cultivar = data.text("cultivar"), nameNote = data.text("nameNote"),
+            nameQualifier = NameQualifier.entries.firstOrNull { it.name.equals(data.text("nameQualifier"), true) },
+            placeId = guid(data.text("placeId")), status = status ?: PlantStatus.Active,
+            pottedWithPlantId = guid(data.text("pottedWithPlantId")),
+            livesElsewhere = data.flag("livesElsewhere"),
+            tags = (data["tags"] as? JsonArray)?.mapNotNull { it.string }.orEmpty(),
+            dormantSince = data.day("dormantSince"), quarantinedSince = data.day("quarantinedSince"),
+        )
+        val pictures = photos.sortedByDescending { it.takenAt }
+        val chosen = guid(data.text("coverPhotoId"))
+        return PlantRow(
+            plant, places.roomOf(plant.placeId), places.nameOf(plant.placeId), data.flag("favourite"),
+            problem, data.text("collectionNumber"), data.text("notes"), data.text("source"),
+            data.text("acquiredOn"), data.text("origin"), data.enumOrDefault("medium", GrowingMedium.Soil),
+            status, pictures, pictures.firstOrNull { it.id == chosen } ?: pictures.firstOrNull(),
+        )
     }
 
     suspend fun history(id: String): PlantHistory = readHistory(id, zone)

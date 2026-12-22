@@ -34,7 +34,7 @@ import kotlinx.datetime.toLocalDateTime
 @Composable
 internal fun PlantProfile(
     row: PlantRow, names: SubjectNames, reader: PlantReader, media: MediaStore, space: RecordSpace,
-    fetchFull: suspend (String) -> Boolean, close: () -> Unit,
+    fetchFull: suspend (String) -> Boolean, close: () -> Unit, backLabel: Int = R.string.plants_back,
 ) {
     var history by remember { mutableStateOf<PlantHistory?>(null) }
     var failed by remember { mutableStateOf(false) }
@@ -56,8 +56,8 @@ internal fun PlantProfile(
     val unknown = stringResource(R.string.plants_unknown_date)
     val entries = history
     Column(Modifier.widthIn(max = 760.dp).fillMaxSize()) {
-        TextButton(onClick = close, modifier = Modifier.padding(horizontal = 8.dp)) {
-            Text(stringResource(R.string.plants_back))
+        TextButton(onClick = close, modifier = Modifier.padding(horizontal = 8.dp).heightIn(min = 48.dp)) {
+            Text(stringResource(backLabel))
         }
         LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
