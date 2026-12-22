@@ -1,0 +1,753 @@
+package app.stikling.photos
+
+import android.graphics.BitmapFactory
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDefaults
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.SelectableDates
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.stikling.ActiveRecords
+import app.stikling.BricolageFamily
+import app.stikling.CollectionView
+import app.stikling.R
+import app.stikling.StiklingApplication
+import app.stikling.SyncStatus
+import app.stikling.failureMessage
+import app.stikling.core.care.SubjectType
+import app.stikling.core.media.MediaStore
+import app.stikling.core.model.Plant
+import app.stikling.core.model.Propagation
+import app.stikling.core.photos.PhotoDestination
+import app.stikling.core.photos.PhotoDestinations
+import app.stikling.core.plants.PlantPicture
+import app.stikling.core.storage.RecordSpace
+import app.stikling.plants.LocalPhoto
+import app.stikling.today.SubjectNames
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.minus
+import kotlinx.datetime.toJavaLocalDate
+import kotlinx.datetime.toLocalDateTime
+
+private const val DAY_MILLIS = 86_400_000L
+private val WideFrom = 840.dp
+private val Tile = 88.dp
+private val Gap = 8.dp
+
+/** The way in, under More: how many photos wait, when there are any. */
+@Composable
+internal fun AddPhotosRow(app: StiklingApplication, active: ActiveRecords?, onOpen: () -> Unit) {
+    val state by app.photos.state.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { app.photos.load() }
+    val count = state.waiting?.size ?: 0
+    if (active?.canLog != true && count == 0) return
+    ListItem(
+        modifier = Modifier.clickable(role = Role.Button, onClick = onOpen),
+        supportingContent = if (count == 0) null else {
+            { Text(pluralStringResource(R.plurals.photos_waiting, count, count)) }
+        },
+    ) { Text(stringResource(R.string.photos_title), style = MaterialTheme.typography.titleMedium) }
+}
+
+/** What can be sent to, as far as it has been read. */
+internal sealed interface Destinations {
+    data object Loading : Destinations
+    data object Failed : Destinations
+    data class Ready(val list: PhotoDestinations) : Destinations
+}
+
+/** Who the page is for. Waiting photos belong to the phone, so they show even when nobody can add them. */
+internal data class PhotoAccess(
+    val space: RecordSpace?, val canAdd: Boolean, val collection: String?, val unavailable: String? = null,
+)
+
+@Composable
+internal fun AddPhotosRoute(
+    app: StiklingApplication, sync: SyncStatus, view: CollectionView, launchers: PhotoLaunchers, onClose: () -> Unit,
+) {
+    val active = sync.active
+    val state by app.photos.state.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { app.photos.load() }
+    val language = LocalConfiguration.current.locales[0].language
+    var attempt by remember { mutableIntStateOf(0) }
+    key(active?.space) {
+        val destinations by produceState<Destinations>(Destinations.Loading, view, attempt) {
+            val space = active?.space ?: return@produceState
+            value = try {
+                withContext(Dispatchers.Default) {
+                    Destinations.Ready(PhotoDestinations.load(app.records.open(), space, TimeZone.currentSystemDefault(), language))
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                Destinations.Failed
+            }
+        }
+        val access = PhotoAccess(
+            active?.space, active?.canLog == true,
+            sync.memberships.firstOrNull { it.id == active?.collectionId }?.name,
+            unavailable = if (active == null && sync.failed) stringResource(sync.failureMessage) else null,
+        )
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            AddPhotosScreen(
+                state, destinations, access, app.media,
+                onTake = { launchers.takePhoto(null) },
+                onChoose = { launchers.chooseFromGallery(null) },
+                onPlace = app.photos::place,
+                onDiscard = { app.photos.discard(it) },
+                onRetry = {
+                    app.photos.load()
+                    attempt++
+                },
+                onClose = {
+                    app.photos.pageClosed()
+                    onClose()
+                },
+                Modifier.windowInsetsPadding(WindowInsets.safeDrawing),
+            )
+        }
+    }
+}
+
+/** What has been typed and picked. It outlives turning the phone and the camera being open. */
+@Stable
+internal class PhotoChoices(
+    unticked: Set<String> = emptySet(), selected: String? = null, note: String = "", day: Long? = null,
+    search: String = "", confirming: Boolean = false, seen: String? = null,
+) {
+    var unticked by mutableStateOf(unticked)
+    var selected by mutableStateOf(selected)
+    var note by mutableStateOf(note)
+    var day by mutableStateOf(day)
+    var search by mutableStateOf(search)
+    var confirming by mutableStateOf(confirming)
+    /** The last result that was acted on, so a result is only acted on once. */
+    var seen by mutableStateOf(seen)
+
+    companion object {
+        val Saver = listSaver<PhotoChoices, Any?>(
+            save = { listOf(ArrayList(it.unticked), it.selected, it.note, it.day, it.search, it.confirming, it.seen) },
+            restore = {
+                @Suppress("UNCHECKED_CAST")
+                PhotoChoices((it[0] as List<String>).toSet(), it[1] as String?, it[2] as String, it[3] as Long?,
+                    it[4] as String, it[5] as Boolean, it[6] as String?)
+            },
+        )
+    }
+}
+
+@Composable
+internal fun AddPhotosScreen(
+    state: PhotosState,
+    destinations: Destinations,
+    access: PhotoAccess,
+    media: MediaStore,
+    onTake: () -> Unit,
+    onChoose: () -> Unit,
+    onPlace: (ids: List<String>, target: PhotoTarget, note: String?, day: LocalDate?) -> Unit,
+    onDiscard: (List<String>) -> Unit,
+    onRetry: () -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+    now: Instant = Clock.System.now(),
+    zone: TimeZone = TimeZone.currentSystemDefault(),
+) {
+    BackHandler(onBack = onClose)
+    val choices = rememberSaveable(saver = PhotoChoices.Saver) { PhotoChoices() }
+    val waiting = state.waiting.orEmpty()
+    val busy = null in state.busy
+    val ticked = waiting.filter { it.id !in choices.unticked }
+    val result = state.page
+    val list = rememberLazyListState()
+    LaunchedEffect(result?.id) {
+        if (result == null || result.id == choices.seen) return@LaunchedEffect
+        // What happened is said at the top, and the button is at the bottom
+        list.scrollToItem(0)
+        choices.seen = result.id
+        if (result.added > 0) {
+            choices.unticked = emptySet()
+            choices.note = ""
+            choices.day = null
+            choices.confirming = false
+        }
+    }
+
+    val names = LocalResources.current.let { remember(it) { SubjectNames(it) } }
+    val all = (destinations as? Destinations.Ready)?.list
+    val shown = remember(all, choices.search) { all?.search(choices.search).orEmpty() }
+    // As on the web, a choice the search has hidden doesn't count
+    val selected = shown.firstOrNull { it.id == choices.selected }
+    val addedTo = result?.takeIf { it.added > 0 }?.let { added -> all?.all?.firstOrNull { it.id == added.target?.id } }?.let(names::of)
+
+    val add = {
+        if (selected != null && access.space != null) {
+            onPlace(ticked.map { it.id }, PhotoTarget(access.space, selected.type, selected.id), choices.note.ifBlank { null },
+                choices.day?.let(LocalDate::fromEpochDays))
+        }
+    }
+    val addButton: @Composable (Modifier) -> Unit = {
+        AddButton(ticked.size, busy, enabled = !busy && ticked.isNotEmpty() && selected != null, add, it)
+    }
+    val lines: (@Composable () -> Unit)? = if (result == null && !state.readFailed) null else {
+        {
+            if (result != null) PhotoResultLines(result, addedTo, access.collection, waitingHere = true)
+            if (state.readFailed) ErrorLine(stringResource(R.string.photos_read_failed), onRetry)
+        }
+    }
+
+    BoxWithConstraints(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        val wide = maxWidth >= WideFrom
+        val columns = columns(minOf(maxWidth, 600.dp) - 32.dp)
+        when {
+            waiting.isEmpty() -> Column(
+                Modifier.widthIn(max = 600.dp).fillMaxWidth().verticalScroll(rememberScrollState())
+                    .padding(start = 16.dp, end = 16.dp, bottom = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Header(onClose)
+                when {
+                    state.waiting == null && !state.readFailed ->
+                        Text(stringResource(R.string.photos_loading), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    busy -> Working()
+                    result != null && result.added > 0 -> AllSorted(lines, onClose)
+                    else -> {
+                        lines?.invoke()
+                        Empty(access, onTake, onChoose)
+                    }
+                }
+            }
+            wide -> Column(Modifier.widthIn(max = 1152.dp).fillMaxSize().padding(horizontal = 24.dp)) {
+                Header(onClose, inline = true)
+                Row(Modifier.weight(1f).padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+                    BoxWithConstraints(Modifier.weight(1f)) {
+                        val beside = columns(maxWidth)
+                        LazyColumn(state = list, contentPadding = PaddingValues(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(Gap)) {
+                            photos(waiting, ticked, choices, beside, busy, now, zone, access.canAdd, lines, onTake, onChoose, onDiscard)
+                            if (access.canAdd) item { NoteAndDay(ticked, choices, busy, now, zone) }
+                        }
+                    }
+                    LazyColumn(
+                        Modifier.width(400.dp).fillMaxHeight(),
+                        contentPadding = PaddingValues(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(Gap),
+                    ) {
+                        where(destinations, access, shown, selected, choices, media, names, onRetry, addButton)
+                    }
+                }
+            }
+            else -> Column(Modifier.widthIn(max = 600.dp).fillMaxSize()) {
+                LazyColumn(
+                    Modifier.weight(1f), list, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(Gap),
+                ) {
+                    item { Header(onClose, Modifier.padding(bottom = 8.dp)) }
+                    photos(waiting, ticked, choices, columns, busy, now, zone, access.canAdd, lines, onTake, onChoose, onDiscard)
+                    if (access.canAdd) item { NoteAndDay(ticked, choices, busy, now, zone) }
+                    where(destinations, access, shown, selected, choices, media, names, onRetry, addButton = null)
+                }
+                if (access.canAdd) Surface {
+                    Column {
+                        HorizontalDivider()
+                        addButton(Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun columns(width: Dp) = maxOf(1, ((width + Gap) / (Tile + Gap)).toInt())
+
+private fun SubjectNames.of(destination: PhotoDestination) = when (val subject = destination.subject) {
+    is Plant -> plant(subject).text
+    is Propagation -> propagation(subject).text
+}
+
+@Composable
+private fun Header(onClose: () -> Unit, modifier: Modifier = Modifier, inline: Boolean = false) {
+    val back = @Composable {
+        TextButton(
+            onClick = onClose, contentPadding = PaddingValues(end = 12.dp),
+            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+            modifier = Modifier.heightIn(min = 48.dp),
+        ) {
+            Icon(painterResource(R.drawable.ic_chevron_left), contentDescription = null, Modifier.size(18.dp))
+            Spacer(Modifier.width(4.dp))
+            Text(stringResource(R.string.back))
+        }
+    }
+    val title = @Composable {
+        Text(
+            stringResource(R.string.photos_title), Modifier.semantics { heading() },
+            style = MaterialTheme.typography.headlineLarge,
+        )
+    }
+    if (inline) Row(modifier.padding(top = 8.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) { back(); title() }
+    else Column(modifier) { back(); title() }
+}
+
+/** Label type from DESIGN.md: small capitals that mark a part of the page. */
+@Composable
+private fun PartLabel(text: String, modifier: Modifier = Modifier) = Text(
+    text.uppercase(LocalConfiguration.current.locales[0]),
+    modifier.semantics { heading(); contentDescription = text },
+    style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.6.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.03.em),
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+)
+
+@Composable
+private fun Working() = Row(
+    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+) {
+    CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp)
+    Text(stringResource(R.string.photos_working), style = MaterialTheme.typography.bodyLarge)
+}
+
+@Composable
+private fun ErrorLine(text: String, onRetry: () -> Unit) = Column {
+    Text(
+        text, Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error,
+    )
+    TextButton(onRetry, contentPadding = PaddingValues(end = 12.dp)) { Text(stringResource(R.string.photos_retry)) }
+}
+
+@Composable
+private fun Modifier.dashed(color: Color, radius: Dp) = drawBehind {
+    val line = 1.5.dp.toPx()
+    drawRoundRect(
+        color, cornerRadius = CornerRadius(radius.toPx()),
+        style = Stroke(line, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))),
+    )
+}
+
+@Composable
+private fun DashedCard(content: @Composable () -> Unit) = Column(
+    Modifier.fillMaxWidth().dashed(MaterialTheme.colorScheme.outlineVariant, 14.dp).padding(20.dp),
+    verticalArrangement = Arrangement.spacedBy(16.dp),
+) { content() }
+
+@Composable
+private fun Empty(access: PhotoAccess, onTake: () -> Unit, onChoose: () -> Unit) = DashedCard {
+    if (!access.canAdd) {
+        NoAccess(access)
+        return@DashedCard
+    }
+    Text(stringResource(R.string.photos_empty), style = MaterialTheme.typography.bodyLarge)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(Gap)) {
+        Button(onChoose, Modifier.heightIn(min = 48.dp), shape = PhotoControl, contentPadding = PaddingValues(horizontal = 16.dp)) { Text(stringResource(R.string.photos_choose)) }
+        Outline(stringResource(R.string.photos_take), enabled = true, onTake)
+    }
+    Text(
+        stringResource(R.string.photos_share_note), style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
+private fun AllSorted(lines: (@Composable () -> Unit)?, onClose: () -> Unit) = DashedCard {
+    Text(stringResource(R.string.photos_all_sorted), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+    lines?.invoke()
+    Button(onClose, Modifier.heightIn(min = 48.dp), shape = PhotoControl) { Text(stringResource(R.string.photos_done)) }
+}
+
+@Composable
+private fun NoAccess(access: PhotoAccess) = Text(
+    when {
+        access.space != null ->
+            stringResource(R.string.photos_not_allowed, access.collection ?: stringResource(R.string.photos_this_collection))
+        else -> access.unavailable ?: stringResource(R.string.photos_loading)
+    },
+    style = MaterialTheme.typography.bodyLarge,
+)
+
+@Composable
+private fun Outline(text: String, enabled: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    OutlinedButton(
+        onClick, Modifier.heightIn(min = 48.dp), enabled, PhotoControl,
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.primary),
+        border = BorderStroke(1.dp, if (enabled) colors.primary else colors.outlineVariant),
+        contentPadding = PaddingValues(horizontal = 16.dp),
+    ) { Text(text) }
+}
+
+@Composable
+private fun AddButton(count: Int, busy: Boolean, enabled: Boolean, onClick: () -> Unit, modifier: Modifier) = Button(
+    onClick, modifier.fillMaxWidth().heightIn(min = 52.dp), enabled, shape = PhotoControl,
+) {
+    Text(
+        when {
+            busy -> stringResource(R.string.photos_working)
+            count == 0 -> stringResource(R.string.photos_title)
+            else -> pluralStringResource(R.plurals.photos_add, count, count)
+        },
+    )
+}
+
+private fun LazyListScope.photos(
+    waiting: List<WaitingPhoto>, ticked: List<WaitingPhoto>, choices: PhotoChoices, columns: Int, busy: Boolean,
+    now: Instant, zone: TimeZone, canAdd: Boolean, lines: (@Composable () -> Unit)?,
+    onTake: () -> Unit, onChoose: () -> Unit, onDiscard: (List<String>) -> Unit,
+) {
+    if (lines != null) item { Column(Modifier.padding(bottom = 12.dp)) { lines() } }
+    item { PartLabel(pluralStringResource(R.plurals.photos_waiting, waiting.size, waiting.size)) }
+    val ids = ticked.mapTo(HashSet()) { it.id }
+    items(waiting.withIndex().chunked(columns), key = { row -> "tiles-" + row.first().value.id }) { row ->
+        Row(horizontalArrangement = Arrangement.spacedBy(Gap)) {
+            for ((index, photo) in row) {
+                PhotoTile(photo, index + 1, photo.id in ids, busy, now, zone, Modifier.weight(1f)) { tick ->
+                    choices.unticked = if (tick) choices.unticked - photo.id else choices.unticked + photo.id
+                    choices.confirming = false
+                }
+            }
+            repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+        }
+    }
+    item {
+        FlowRow(
+            Modifier.padding(top = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(Gap), verticalArrangement = Arrangement.spacedBy(Gap),
+        ) {
+            if (canAdd) {
+                Outline(stringResource(R.string.photos_choose_more), !busy, onChoose)
+                Outline(stringResource(R.string.photos_take), !busy, onTake)
+            }
+            if (!choices.confirming) TextButton(
+                { choices.confirming = true }, Modifier.heightIn(min = 48.dp), enabled = !busy && ticked.isNotEmpty(),
+                contentPadding = PaddingValues(horizontal = 12.dp),
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            ) { Text(stringResource(R.string.photos_discard)) }
+        }
+    }
+    if (choices.confirming && ticked.isNotEmpty()) item {
+        DiscardCard(ticked, busy, onCancel = { choices.confirming = false }) {
+            onDiscard(ticked.map { it.id })
+            choices.confirming = false
+            choices.unticked = emptySet()
+        }
+    }
+}
+
+@Composable
+private fun DiscardCard(ticked: List<WaitingPhoto>, busy: Boolean, onCancel: () -> Unit, onDiscard: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val taken = ticked.any { it.taken }
+    Column(
+        Modifier.fillMaxWidth().clip(PhotoControl).background(colors.errorContainer).border(1.dp, colors.error, PhotoControl)
+            .padding(16.dp).semantics { liveRegion = LiveRegionMode.Polite },
+        verticalArrangement = Arrangement.spacedBy(Gap),
+    ) {
+        Text(
+            pluralStringResource(
+                if (taken) R.plurals.photos_discard_confirm_taken else R.plurals.photos_discard_confirm, ticked.size, ticked.size,
+            ),
+            color = colors.onSurface, style = MaterialTheme.typography.bodyLarge,
+        )
+        if (taken) Text(
+            stringResource(R.string.photos_discard_taken), color = colors.onSurface, style = MaterialTheme.typography.bodyLarge,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Button(
+                onDiscard, Modifier.heightIn(min = 48.dp), enabled = !busy, shape = PhotoControl,
+                colors = ButtonDefaults.buttonColors(containerColor = colors.error, contentColor = colors.onError),
+            ) { Text(stringResource(R.string.photos_discard)) }
+            TextButton(
+                onCancel, Modifier.heightIn(min = 48.dp), enabled = !busy,
+                colors = ButtonDefaults.textButtonColors(contentColor = colors.onSurface),
+            ) { Text(stringResource(R.string.cancel)) }
+        }
+    }
+}
+
+@Composable
+private fun PhotoTile(
+    photo: WaitingPhoto, number: Int, ticked: Boolean, busy: Boolean, now: Instant, zone: TimeZone, modifier: Modifier,
+    onTick: (Boolean) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(8.dp)
+    val image by produceState<ImageBitmap?>(null, photo.id) {
+        value = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(photo.thumbnail.path)?.asImageBitmap() }
+    }
+    val label = stringResource(R.string.photos_tile, number, takenText(day(photo, now, zone), now, zone).replaceFirstChar { it.lowercase() })
+    Box(
+        modifier.aspectRatio(1f).semantics { contentDescription = label }
+            .toggleable(ticked, enabled = !busy, role = Role.Checkbox, onValueChange = onTick),
+    ) {
+        Box(Modifier.matchParentSize().alpha(if (ticked) 1f else 0.5f).clip(shape).background(colors.primaryContainer)) {
+            image?.let { Image(it, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+        }
+        if (ticked) {
+            Box(Modifier.matchParentSize().border(3.dp, colors.primary, shape))
+            Icon(
+                painterResource(R.drawable.ic_check), contentDescription = null, tint = colors.onPrimary,
+                modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(24.dp)
+                    .background(colors.primary, RoundedCornerShape(6.dp)).padding(3.dp),
+            )
+        } else Box(Modifier.matchParentSize().dashed(colors.outline, 8.dp))
+    }
+}
+
+private fun day(photo: WaitingPhoto, now: Instant, zone: TimeZone) =
+    photo.photo.taken(now, zone).first.instant.toLocalDateTime(zone).date
+
+@Composable
+private fun dateText(day: LocalDate): String {
+    val locale = LocalConfiguration.current.locales[0]
+    return remember(day, locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale).format(day.toJavaLocalDate()) }
+}
+
+@Composable
+private fun takenText(day: LocalDate, now: Instant, zone: TimeZone): String {
+    val today = now.toLocalDateTime(zone).date
+    return when (day) {
+        today -> stringResource(R.string.photos_taken_today)
+        today.minus(1, DateTimeUnit.DAY) -> stringResource(R.string.photos_taken_yesterday)
+        else -> stringResource(R.string.photos_taken_on, dateText(day))
+    }
+}
+
+/** The note and the day, as the web's composer has them: each photo keeps its own day until another is picked. */
+@Composable
+private fun NoteAndDay(ticked: List<WaitingPhoto>, choices: PhotoChoices, busy: Boolean, now: Instant, zone: TimeZone) {
+    var picking by rememberSaveable { mutableStateOf(false) }
+    val picked = choices.day?.let(LocalDate::fromEpochDays)
+    Column(Modifier.padding(top = 16.dp)) {
+        OutlinedTextField(
+            choices.note, { choices.note = it }, Modifier.fillMaxWidth(), enabled = !busy, shape = PhotoControl,
+            label = { Text(stringResource(R.string.photos_note)) },
+            placeholder = { Text(stringResource(R.string.photos_note_hint)) },
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+            minLines = 1, maxLines = 6, colors = fieldColors(),
+        )
+        val days = ticked.map { day(it, now, zone) }.toSortedSet()
+        val text = when {
+            picked != null -> stringResource(R.string.photos_happened_on, dateText(picked))
+            days.isEmpty() -> null
+            days.size == 1 -> takenText(days.first(), now, zone)
+            choices.note.isBlank() -> stringResource(R.string.photos_taken_several)
+            else -> stringResource(R.string.photos_taken_several_note, dateText(days.last()))
+        }
+        FlowRow(
+            Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (text != null) Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TextButton(
+                { if (picked == null) picking = true else choices.day = null },
+                Modifier.heightIn(min = 48.dp), enabled = !busy, contentPadding = PaddingValues(end = 8.dp),
+            ) { Text(stringResource(if (picked == null) R.string.photos_earlier else R.string.photos_use_dates)) }
+        }
+    }
+    if (picking) DayDialog(now.toLocalDateTime(zone).date, onCancel = { picking = false }) {
+        choices.day = it
+        picking = false
+    }
+}
+
+// Fields are filled with the card colour, so they don't look switched off
+@Composable
+private fun fieldColors() = MaterialTheme.colorScheme.surface.let {
+    OutlinedTextFieldDefaults.colors(focusedContainerColor = it, unfocusedContainerColor = it, disabledContainerColor = it)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun DayDialog(today: LocalDate, onCancel: () -> Unit, onPick: (Long) -> Unit) {
+    val last = today.toEpochDays() * DAY_MILLIS
+    val picker = rememberDatePickerState(
+        initialSelectedDateMillis = last,
+        yearRange = 1970..today.year,
+        selectableDates = remember(last) {
+            object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= last
+                override fun isSelectableYear(year: Int) = year <= today.year
+            }
+        },
+    )
+    val colors = DatePickerDefaults.colors(containerColor = MaterialTheme.colorScheme.surface)
+    DatePickerDialog(
+        colors = colors,
+        onDismissRequest = onCancel,
+        confirmButton = {
+            TextButton({ picker.selectedDateMillis?.let { onPick(it / DAY_MILLIS) } }, enabled = picker.selectedDateMillis != null) {
+                Text(stringResource(R.string.photos_pick_day))
+            }
+        },
+        dismissButton = { TextButton(onCancel) { Text(stringResource(R.string.cancel)) } },
+    ) { DatePicker(picker, Modifier.verticalScroll(rememberScrollState()), colors = colors) }
+}
+
+private fun LazyListScope.where(
+    destinations: Destinations, access: PhotoAccess, shown: List<PhotoDestination>, selected: PhotoDestination?,
+    choices: PhotoChoices, media: MediaStore, names: SubjectNames, onRetry: () -> Unit, addButton: (@Composable (Modifier) -> Unit)?,
+) {
+    val space = access.space
+    if (space == null || !access.canAdd) {
+        item { Box(Modifier.padding(top = 16.dp)) { NoAccess(access) } }
+        return
+    }
+    item { PartLabel(stringResource(R.string.photos_where), Modifier.padding(top = if (addButton == null) 16.dp else 0.dp)) }
+    when (destinations) {
+        Destinations.Loading -> item { Text(stringResource(R.string.photos_loading), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        Destinations.Failed -> item { ErrorLine(stringResource(R.string.photos_destinations_failed), onRetry) }
+        is Destinations.Ready -> {
+            item {
+                OutlinedTextField(
+                    choices.search, { choices.search = it }, Modifier.fillMaxWidth(), singleLine = true, shape = PhotoControl,
+                    label = { Text(stringResource(R.string.photos_search)) },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), colors = fieldColors(),
+                )
+            }
+            if (addButton != null) item { addButton(Modifier.padding(vertical = Gap)) }
+            if (shown.isEmpty()) item {
+                DashedCard {
+                    val none = choices.search.isBlank()
+                    Text(stringResource(if (none) R.string.photos_no_destinations else R.string.photos_no_match))
+                    if (!none) Outline(stringResource(R.string.photos_clear_search), enabled = true) { choices.search = "" }
+                }
+            }
+            items(shown, key = { it.id }) { row ->
+                DestinationRow(row, row.id == selected?.id, space, media, names) {
+                    choices.selected = if (row.id == selected?.id) null else row.id
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DestinationRow(
+    row: PhotoDestination, selected: Boolean, space: RecordSpace, media: MediaStore, names: SubjectNames, onClick: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val name = names.of(row)
+    Row(
+        Modifier.fillMaxWidth().clip(PhotoControl)
+            .background(if (selected) colors.primaryContainer else colors.surface)
+            .border(if (selected) 2.dp else 1.dp, if (selected) colors.primary else colors.outlineVariant, PhotoControl)
+            .selectable(selected, role = Role.RadioButton, onClick = onClick)
+            .heightIn(min = 64.dp).padding(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        LocalPhoto(media, space, row.coverId?.let { PlantPicture(it, null, null) }, name,
+            Modifier.size(48.dp).clearAndSetSemantics { })
+        Column(Modifier.weight(1f)) {
+            val italic = row.type == SubjectType.Plant && names.isBotanical(row.subject)
+            Text(
+                name,
+                style = if (italic) MaterialTheme.typography.bodyLarge.copy(fontStyle = FontStyle.Italic, fontWeight = FontWeight.SemiBold)
+                        else MaterialTheme.typography.titleMedium.copy(fontFamily = BricolageFamily),
+            )
+            Text(
+                stringResource(if (row.type == SubjectType.Plant) R.string.photos_kind_plant else R.string.photos_kind_propagation),
+                style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant,
+            )
+        }
+        if (selected) Icon(painterResource(R.drawable.ic_check), contentDescription = null, Modifier.size(24.dp), tint = colors.primary)
+    }
+}

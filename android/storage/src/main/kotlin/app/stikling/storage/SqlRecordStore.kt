@@ -145,6 +145,15 @@ class SqlRecordStore(
         }
     }
 
+    override suspend fun replaceLocal(change: PendingChange, record: RawRecord) = transactions.write {
+        requireOneSpace(listOf(change.key.space, record.key.space))
+        check(mark(change.key) == change.mark) { "The record changed." }
+        deleteRaw(change.key)
+        deleteMark(change.key)
+        put(record)
+        putMark(record.key, newMark())
+    }
+
     override suspend fun saveFromServer(copies: List<ServerCopy>): Set<RecordKey> =
         withPullLock { applyCopies(copies) }
 

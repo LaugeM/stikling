@@ -2,13 +2,13 @@ package app.stikling
 
 import app.stikling.core.media.MediaStore
 import app.stikling.core.media.MediaUpload
+import app.stikling.core.media.hasAnyPhoto
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.SignInStore
 import app.stikling.core.storage.WaitingItem
 import app.stikling.core.storage.personId
-import app.stikling.core.sync.PhotoSize
 import app.stikling.core.sync.SyncKinds
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonNull
@@ -85,7 +85,7 @@ internal class LocalRemoval(
             val listed = uploads.map { it.key }.toSet()
             // Freed since, or on the list again and counted there.
             val refused = here.media.filter { (key) ->
-                key !in listed && if (key.kind == SyncKinds.PHOTOS) media.hasPhoto(space, key.id, PhotoSize.Full)
+                key !in listed && if (key.kind == SyncKinds.PHOTOS) media.hasAnyPhoto(space, key.id)
                 else media.hasFile(space, key.id)
             }
             val waits = uploads.count { it !in here.refusedUploads }

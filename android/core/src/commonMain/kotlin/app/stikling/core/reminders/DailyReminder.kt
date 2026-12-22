@@ -2,6 +2,7 @@ package app.stikling.core.reminders
 
 import app.stikling.core.care.plusDays
 import app.stikling.core.model.NotifyDays
+import app.stikling.core.model.RecordReader
 import app.stikling.core.model.SETTINGS_ID
 import app.stikling.core.model.UserSettings
 import app.stikling.core.model.Weekday
@@ -98,11 +99,18 @@ object DailyReminder {
      */
     fun dueDay(now: Instant, zone: TimeZone, time: LocalTime, handledOn: LocalDate?): LocalDate? {
         val today = now.toLocalDateTime(zone).date
-        return days(today, handledOn).firstOrNull { day ->
+        val handled = believed(handledOn, today)
+        return days(today, handled).firstOrNull { day ->
             val at = at(day, time, zone)
-            (handledOn == null || day > handledOn) && now >= at && now < at + MISSED_AFTER
+            (handled == null || day > handled) && now >= at && now < at + MISSED_AFTER
         }
     }
+
+    /**
+     * A day handled more than one day ahead of today was noted while the phone's clock was ahead, and is forgotten,
+     * or nothing would be sent until that day came. One day ahead can be right after travelling west.
+     */
+    private fun believed(handledOn: LocalDate?, today: LocalDate) = handledOn?.takeIf { it <= today.plusDays(1) }
 
     /**
      * Yesterday counts only when an earlier day was handled, so turning the notification on for the
@@ -116,10 +124,12 @@ object DailyReminder {
      * yesterday on as in [dueDay]. It can be in the past, when today's time has just gone by and today is still due.
      */
     fun nextAt(now: Instant, zone: TimeZone, time: LocalTime, handledOn: LocalDate?): Instant {
-        var day = days(now.toLocalDateTime(zone).date, handledOn).first()
+        val today = now.toLocalDateTime(zone).date
+        val handled = believed(handledOn, today)
+        var day = days(today, handled).first()
         while (true) {
             val at = at(day, time, zone)
-            if ((handledOn == null || day > handledOn) && now < at + MISSED_AFTER) return at
+            if ((handled == null || day > handled) && now < at + MISSED_AFTER) return at
             day = day.plusDays(1)
         }
     }
@@ -194,6 +204,10 @@ class DailyReminders(
 
     /** As on the web: in weekday order, and null when none is picked. */
     suspend fun setWeekdays(days: Collection<Weekday>, now: Instant) = change {
+        // The days are picked from the ones shown, which are none when the record can't be read.
+        it?.let { record ->
+            val _ = RecordReader(zone).decode<UserSettings>(record.data)
+        }
         val chosen = days.distinct().sorted()
         write(it, now, "notifyWeekdays", if (chosen.isEmpty()) JsonNull else JsonArray(chosen.map { JsonPrimitive(it.name) }))
     }

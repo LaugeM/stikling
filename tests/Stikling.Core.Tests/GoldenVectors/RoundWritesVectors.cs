@@ -150,7 +150,7 @@ public partial class GoldenVectors
         public Task SaveAsync(PutOff putOff) => repo.SaveAsync(putOff);
     }
 
-    /// <summary>Mirrors IndexedDbTimelineRepository.AddAsync and DeleteAsync. Nothing else is used by the cases.</summary>
+    /// <summary>Mirrors IndexedDbTimelineRepository.AddAsync, UpdateAsync and DeleteAsync. Nothing else is used by the cases.</summary>
     private sealed class RoundTimeline(RoundWorld world) : ITimelineRepository
     {
         public Dictionary<Guid, TimelineEntry> Stored { get; } = [];
@@ -194,7 +194,13 @@ public partial class GoldenVectors
         public Task<IReadOnlyDictionary<Guid, DateTimeOffset>> GetLastActivityBeforeAsync(DateTimeOffset before) =>
             throw new NotSupportedException();
         public Task<IReadOnlyList<TimelineEntry>> GetSinceAsync(DateTimeOffset since) => throw new NotSupportedException();
-        public Task UpdateAsync(TimelineEntry entry) => throw new NotSupportedException();
+
+        public Task UpdateAsync(TimelineEntry entry)
+        {
+            entry.TouchUpdatedAt(world.Time.GetUtcNow());
+            Put(entry);
+            return Task.CompletedTask;
+        }
     }
 
     // Stored records are written as the web app stores them, so each case carries only the fields it needs

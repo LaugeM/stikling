@@ -5,6 +5,8 @@ import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RestoreBatch
 import app.stikling.core.storage.WaitingItem
+import app.stikling.core.sync.FileRules
+import app.stikling.core.sync.PhotoRules
 import app.stikling.core.sync.PhotoSize
 import kotlin.time.Instant
 import kotlinx.coroutines.sync.Mutex
@@ -57,6 +59,13 @@ interface MediaStore {
     suspend fun hasPhoto(space: RecordSpace, id: String, size: PhotoSize): Boolean
 
     /**
+     * Whether the image is here and can be read, by [PhotoRules.reads]. An empty or damaged one is
+     * [hasPhoto] too, but has to be fetched again. Disk stores can avoid loading the bytes.
+     */
+    suspend fun readsPhoto(space: RecordSpace, id: String, size: PhotoSize): Boolean =
+        photo(space, id, size)?.let { PhotoRules.reads(it) } == true
+
+    /**
      * Keeps a photo's images, taken, picked or restored here. A null [thumbnail] leaves any
      * thumbnail already here as it is. With [queue] the photo goes on the upload list, keeping its
      * time when it is already there and renewing its mark. Without, only the images are kept, for a
@@ -70,7 +79,11 @@ interface MediaStore {
     /** Frees both images and takes the photo off the upload list. */
     suspend fun removePhoto(space: RecordSpace, id: String)
 
-    /** Puts a photo that was put back on the upload list again, when its full image is still here. */
+    /**
+     * Puts a photo that was put back on the upload list again, when one of its images is still here.
+     * A thumbnail can be all there is of a photo, and then the server needs that. Inside
+     * [duringRestore] the images written there count too.
+     */
     suspend fun queuePhotoUpload(space: RecordSpace, id: String)
 
     /** Up to [max] entries of the photo upload list after the id [after], in id order. */
@@ -79,13 +92,17 @@ interface MediaStore {
     /** Takes these entries off the list, except those whose mark changed because they were queued again. */
     suspend fun unlistPhotoUploads(space: RecordSpace, uploads: Collection<MediaUpload>)
 
-    /** Every photo id with a thumbnail here, for working out which still need one fetched. */
+    /** Every photo id with a thumbnail here that can be read, for working out which still need one fetched. */
     suspend fun photosWithThumbnail(space: RecordSpace): Set<String>
 
     /** The file's bytes, or null when they aren't on this device. */
     suspend fun file(space: RecordSpace, id: String): ByteArray?
 
     suspend fun hasFile(space: RecordSpace, id: String): Boolean
+
+    /** As [readsPhoto], for a file by [FileRules.reads]. */
+    suspend fun readsFile(space: RecordSpace, id: String): Boolean =
+        file(space, id)?.let { FileRules.reads(it) } == true
 
     /** Keeps a file's bytes, added or restored here, and puts it on the upload list. */
     suspend fun putFile(space: RecordSpace, id: String, bytes: ByteArray)
@@ -106,7 +123,7 @@ interface MediaStore {
     suspend fun unlistFileUploads(space: RecordSpace, uploads: Collection<MediaUpload>)
 
     /**
-     * Puts every photo with a full image here and every file with bytes here on its upload list,
+     * Puts every photo with an image here and every file with bytes here on its upload list,
      * for when sync starts over with a collection. Entries already listed keep their time and get a
      * new mark.
      */
@@ -133,6 +150,9 @@ interface MediaStore {
      */
     suspend fun <T> withSpaceLock(space: RecordSpace, block: suspend () -> T): T
 }
+
+/** Whether the photo is here in any size. */
+suspend fun MediaStore.hasAnyPhoto(space: RecordSpace, id: String) = PhotoSize.entries.any { hasPhoto(space, id, it) }
 
 /** One lock per collection, for [MediaStore.withSpaceLock]. */
 class SpaceLocks {

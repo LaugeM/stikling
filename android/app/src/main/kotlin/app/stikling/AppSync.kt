@@ -23,7 +23,10 @@ import app.stikling.core.sync.SyncKinds
 import app.stikling.core.sync.SyncRun
 import app.stikling.core.sync.SyncServer
 import app.stikling.core.sync.mainCollection
+import app.stikling.core.sync.sendsFiles
+import app.stikling.core.sync.sendsPhotos
 import app.stikling.core.sync.settingsReady
+import app.stikling.storage.RestoreCleanupException
 import app.stikling.storage.backup.BackupZipReader
 import app.stikling.storage.backup.BackupZipWriter
 import java.io.File
@@ -81,6 +84,8 @@ internal data class SyncStatus(
     val running: Boolean = false,
     val failed: Boolean = false,
     val unreachable: Boolean = false,
+    /** The API takes no more from this version of the app. Nothing is sent before an update. */
+    val tooOld: Boolean = false,
     val lastSuccess: Long? = null,
     val pending: Int? = null,
     /** Records saved before signing in that should have moved into the collection and are still here. */
@@ -105,12 +110,19 @@ private class Run {
     var job = false
 }
 
-private enum class RunEnd { Done, Failed, SignedOut }
+/** One call of [AppSync.runJob]. */
+private class RunningJob {
+    /** Something asked for a job meanwhile, so this one has to look again before it ends. */
+    var again = false
+}
+
+private enum class RunEnd { Done, Failed, TooOld, SignedOut }
 
 /**
  * One queue per sign-in. A write during a slow run always gets another turn. After /me, before
  * the first pull or push, merge signed-out records into the main collection and personal settings
- * into the person's space. Only an editor can take the collection. Sign-out hides these spaces.
+ * into the person's space. Only an editor can take the collection, so for anyone else the records
+ * stay, [SyncStatus.signedOutLeft] says so, and each sync looks again. Sign-out hides these spaces.
  */
 internal class AppSync(
     private val scope: CoroutineScope,
@@ -148,7 +160,8 @@ internal class AppSync(
     private val operations = Mutex()
     // A restore takes over the writes to its collection's media, so no photo is fetched during one.
     private val fetches = Mutex()
-    private val refusals = RefusedUploads()
+    private var refusals = RefusedUploads()
+    private var job: RunningJob? = null
 
     init {
         bump(null)
@@ -178,7 +191,7 @@ internal class AppSync(
     fun hidden() {
         timer?.cancel()
         timer = null
-        if (current?.job == false) jobs.queue()
+        if (current?.job == false) queueJob()
     }
 
     fun refresh() {
@@ -205,13 +218,25 @@ internal class AppSync(
     }
 
     @Synchronized
-    private fun end(expected: Login, run: Run, done: Boolean) {
+    private fun end(expected: Login, run: Run, end: RunEnd) {
         if (login === expected) {
             current = null
-            settled = done
-            if (!done && !run.job) jobs.queue()
+            settled = end == RunEnd.Done
+            // A run the app was too old for gets no job, since another try can't succeed.
+            if (end == RunEnd.Failed && !run.job) queueJob()
         }
-        run.end.complete(if (done) RunEnd.Done else RunEnd.Failed)
+        run.end.complete(end)
+    }
+
+    /**
+     * Queueing replaces a job that is running, and then Android can stop the process in the middle of
+     * its sync. The running one takes another turn instead. If the process dies first, Android starts
+     * that job again by itself, so nothing is forgotten.
+     */
+    @Synchronized
+    private fun queueJob() {
+        val running = job
+        if (running != null) running.again = true else jobs.queue()
     }
 
     /**
@@ -221,10 +246,30 @@ internal class AppSync(
      */
     suspend fun runJob(): Boolean {
         state.first { it.localLoaded }
+        val running = RunningJob()
+        synchronized(this) { job = running }
+        try {
+            while (true) {
+                val sent = sendWaiting()
+                synchronized(this) {
+                    // From here on a change queues a job of its own.
+                    if (!sent || !running.again || job !== running) {
+                        if (job === running) job = null
+                        return sent
+                    }
+                    running.again = false
+                }
+            }
+        } finally {
+            synchronized(this) { if (job === running) job = null }
+        }
+    }
+
+    private suspend fun sendWaiting(): Boolean {
         val (expected, running) = join() ?: return true
         when (running?.end?.await()) {
             RunEnd.Failed -> return false
-            RunEnd.SignedOut -> return true
+            RunEnd.TooOld, RunEnd.SignedOut -> return true
             RunEnd.Done, null -> Unit
         }
         if (!waiting(expected)) return true
@@ -264,6 +309,9 @@ internal class AppSync(
         wanted = null
         settled = false
         login = next
+        // A run of the old sign-in can still be ending, so it keeps the ones it has.
+        refusals = RefusedUploads()
+        job = null
         // The first call only reads the sign-in that was there, and a job for it may have started the
         // process. After that a job belongs to the sign-in that is over. The new one gets its own,
         // so its first sync is finished even if the app is left at once.
@@ -290,7 +338,9 @@ internal class AppSync(
                         val members = store.directory(person)?.collections.orEmpty().filterNot { it.gone }
                         select(next, person, members, next.savedMain)
                         val ready = store.settingsReady(RecordSpace(RecordOwner.Person, person))
-                        update(next) { it.copy(lastSuccess = readLast(person), settingsReady = ready) }
+                        // Said offline too, or the plants would just seem to be gone.
+                        val left = waitingSpaces(store, person, members, next.savedMain).any { store.holdsRecords(it) }
+                        update(next) { it.copy(lastSuccess = readLast(person), settingsReady = ready, signedOutLeft = left) }
                         count(next, person, members)
                     } catch (e: CancellationException) {
                         throw e
@@ -347,7 +397,7 @@ internal class AppSync(
         }
         val expected = login ?: return
         // At once, since the process can stop during the wait below.
-        jobs.queue()
+        queueJob()
         debounce?.cancel()
         val person = checkNotNull(active.personId)
         debounce = scope.launch {
@@ -355,6 +405,12 @@ internal class AppSync(
             count(expected, person)
             request(expected)
         }
+    }
+
+    /** The app was updated, so what an older version couldn't send gets a job, as after a change. */
+    suspend fun appUpdated() {
+        state.first { it.localLoaded }
+        synchronized(this) { if (login != null) queueJob() }
     }
 
     @Synchronized
@@ -471,15 +527,33 @@ internal class AppSync(
                 throw RestoreAccessDenied()
             }
         }
-        val result = fetches.withLock {
-            BackupZipReader.restore(
-                parts, open(), media(), active.space, active.person, Clock.System.now(),
-                TimeZone.currentSystemDefault(), ::checkAccess,
-            )
+        val result = try {
+            fetches.withLock {
+                BackupZipReader.restore(
+                    parts, open(), media(), active.space, active.person, Clock.System.now(),
+                    TimeZone.currentSystemDefault(), ::checkAccess,
+                )
+            }
+        } catch (e: RestoreCleanupException) {
+            // The records are saved, and only moving the photos and files into place is left.
+            restored(active)
+            throw e
         }
+        restored(active)
+        result
+    }
+
+    private fun restored(active: ActiveRecords) {
+        // The backup can have replaced what the server refused.
+        synchronized(this) { if (active.login === login) refusals = RefusedUploads() }
         localWrite(active)
         scope.launch { reschedule() }
-        result
+    }
+
+    @Synchronized
+    private fun refusals(expected: Login): RefusedUploads {
+        if (login !== expected) throw CancellationException()
+        return refusals
     }
 
     /**
@@ -507,8 +581,9 @@ internal class AppSync(
 
     /**
      * Removes what [person] has on this phone, unless they are signed in or something is only here
-     * that they haven't [accepted] losing. Returns what is in the way. No sync, backup, restore or photo download runs meanwhile, and a
-     * new sign-in's first sync waits for it. Once begun it isn't cancelled.
+     * that they haven't [accepted] losing. Returns what is in the way. No sync, backup, restore or
+     * photo download runs meanwhile, and a new sign-in's first sync waits for it. Once begun it isn't
+     * cancelled.
      */
     suspend fun removeFromPhone(person: String, accepted: Waiting = Waiting()): Waiting {
         state.first { it.localLoaded }
@@ -547,8 +622,8 @@ internal class AppSync(
         return signedIn != person
     }
 
-    /** True unless the run stopped on something that another try soon could get past. */
-    private suspend fun sync(expected: Login): Boolean {
+    /** Done unless the run stopped on something that another try soon could get past, or on the app's age. */
+    private suspend fun sync(expected: Login): RunEnd {
         update(expected) { it.copy(running = true, failed = false, unreachable = false) }
         var person = state.value.active?.personId ?: expected.savedPersonId
         var members: List<Membership>? = null
@@ -556,6 +631,7 @@ internal class AppSync(
         var server: HttpSyncServer? = null
         var changed = true
         var done = false
+        var left: Boolean? = null
         try {
             server = api(expected)
             val store = open()
@@ -563,16 +639,23 @@ internal class AppSync(
             val main = session.identify(expected, me.personId, me.name)
             person = me.personId
             members = me.collections
-            val chosen = mainCollection(members, main)
             val zone = TimeZone.currentSystemDefault()
-            // Whatever happens here, the collection is selected and synced. A move is tried again next time.
-            var left = false
-            val moving = chosen != null && chosen.id != main
-            if (moving) {
-                left = !adopt(expected, store, server, zone, person, chosen, main)
+            val sources = waitingSpaces(store, person, members, main)
+            val holding = sources.any { store.holdsRecords(it) }
+            var chosen = mainCollection(members, main)
+            // Records that wait can only move into a collection the person can edit, so that one comes first.
+            if (holding && chosen?.role != CollectionRole.Editor) {
+                chosen = mainCollection(members.filter { it.role == CollectionRole.Editor }, null) ?: chosen
             }
+            // Whatever happens here, the collection is selected and synced. A move is tried again next time.
+            val engine = SyncEngine(store, server, zone, now = Clock.System::now)
+            val mover = SignedOutRecords(store, media(), session, expected, zone, Clock.System::now, engine::pullSettings)
+            // Without a collection the records wait, but the personal settings still move.
+            val moved = if (chosen?.id == main && sources.isEmpty()) Moved.All
+            else adopt(expected, mover, sources, ActiveRecords(expected, person, chosen?.id, chosen?.role), main)
+            left = moved != Moved.All
             select(expected, person, members, chosen?.id)
-            update(expected) { it.copy(signedOutLeft = left) }
+            update(expected) { it.copy(signedOutLeft = moved != Moved.All) }
             update(expected) { it.copy(lastSuccess = readLast(person)) }
             // What was moved in is waiting now, and sending it can take a while.
             count(expected, person, members)
@@ -582,7 +665,7 @@ internal class AppSync(
                 store.saveDirectory(CollectionDirectory(person, gone, me.name))
             }
             val space = { id: String -> collectionSpace(me.personId, id) }
-            val images = MediaSync(store, media(), server, zone, space, refusals, Clock.System::now)
+            val images = MediaSync(store, media(), server, zone, space, refusals(expected), Clock.System::now)
             val identified = object : SyncServer by server {
                 override suspend fun getMe() = me
             }
@@ -591,17 +674,20 @@ internal class AppSync(
                 reschedule()
             }
             if (run.complete()) success = run.syncedAt.toEpochMilliseconds()
-            done = run.settled()
+            // A move that failed is tried again soon. One that waits for a role would only fail again.
+            done = run.settled() && moved != Moved.Failed
             val refused = run.collections.values.sumOf { it.media?.refused ?: 0 }
             // A run that didn't get through every list may have missed some of them.
-            val counted = done && run.collections.values.none { it.media?.collectionFull == true }
+            val counted = run.settled() && run.collections.values.none { it.media?.collectionFull == true }
             update(expected) { it.copy(refusedMedia = if (counted) refused else maxOf(refused, it.refusedMedia)) }
-            changed = moving || !done || run.received()
+            changed = mover.changed || !done || run.received()
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
             // Keep the last complete sync and all pending changes for retry.
         }
+        // A run that stopped before it could move them takes no notice down.
+        val stillLeft = left ?: (state.value.signedOutLeft || signedOutLeft())
         currentCoroutineContext().ensureActive()
         if (person != null) {
             if (count(expected, person, members)) success?.let { saveLast(person, it) }
@@ -612,45 +698,64 @@ internal class AppSync(
             if (changed) bump(it.active)
             // Even a pull with no records can make the first settings available.
             refreshWidgets(false)
+            val unreachable = server?.unreachable == true
             it.copy(
-                running = false, failed = success == null, unreachable = server?.unreachable == true,
+                running = false, failed = success == null, unreachable = unreachable,
+                signedOutLeft = stillLeft,
+                // A run that didn't reach the server says nothing new about the app's age.
+                tooOld = server?.tooOld == true || it.tooOld && unreachable,
                 lastSuccess = success ?: it.lastSuccess,
             )
         }
         // Settings and some records may have arrived even when a later collection failed.
         if (state.value.active != null) reschedule()
-        return done
+        return when {
+            server?.tooOld == true -> RunEnd.TooOld
+            done -> RunEnd.Done
+            else -> RunEnd.Failed
+        }
+    }
+
+    /** Whether signed-out records are here, for a run that stopped before it could move them. */
+    private suspend fun signedOutLeft(): Boolean = try {
+        open().holdsRecords(MainSpaces.collection)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        false
     }
 
     /**
-     * Without a saved main collection this sign-in hasn't dealt with the signed-out records yet.
-     * With one that has left /me, its space goes into the new main, as the web does. True when done.
+     * The spaces whose records belong in the main collection. Without a saved [main] this sign-in
+     * hasn't dealt with the signed-out records yet. With one, they can still be here because the person
+     * could only look at the collections there were, or because an older version left them. A main
+     * collection that has left /me goes into the new one, as on the web.
      */
+    private suspend fun waitingSpaces(
+        store: RecordStore, person: String, members: List<Membership>, main: String?,
+    ): List<RecordSpace> {
+        val signedOut = MainSpaces.collection
+        val spaces = mutableListOf<RecordSpace>()
+        if (main == null || store.holdsRecords(signedOut) || store.holdsMovedMedia(signedOut)) spaces += signedOut
+        if (main != null && members.none { it.id == main }) spaces += collectionSpace(person, main)
+        return spaces
+    }
+
+    /** The new main collection is only remembered once nothing is left, so the next sync goes on from here. */
     private suspend fun adopt(
-        expected: Login, store: SignInStore, server: HttpSyncServer, zone: TimeZone,
-        person: String, chosen: Membership, main: String?,
-    ): Boolean {
-        val engine = SyncEngine(store, server, zone, now = Clock.System::now)
-        val mover = SignedOutRecords(store, media(), session, expected, zone, Clock.System::now, engine::pullSettings)
-        val target = ActiveRecords(expected, person, chosen.id, chosen.role)
-        val done = try {
-            if (main == null) mover.move(MainSpaces.collection, target, true)
-            else mover.move(collectionSpace(person, main), target, false)
+        expected: Login, mover: SignedOutRecords, sources: List<RecordSpace>, target: ActiveRecords, main: String?,
+    ): Moved {
+        val moved = sources.maxOfOrNull { mover.move(it, target) } ?: Moved.All
+        val id = target.collectionId
+        if (moved != Moved.All || id == null || id == main) return moved
+        return try {
+            session.rememberMain(expected, id)
+            Moved.All
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            false
+            Moved.Failed
         }
-        if (done) {
-            try {
-                session.rememberMain(expected, chosen.id)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                return false
-            }
-        }
-        return done
     }
 
     /** Shows how much waits to be sent, in [members] or the collections known here. False when it can't be read. */
@@ -674,8 +779,9 @@ internal class AppSync(
             val space = collectionSpace(person, member.id)
             total += store.pendingCount(space, kinds)
             val files = media()
-            total += files.photoUploads(space, null, Int.MAX_VALUE).size
-            total += files.fileUploads(space, null, Int.MAX_VALUE).size
+            // What the role doesn't let a sync send isn't waiting for one.
+            if (member.role.sendsPhotos) total += files.photoUploads(space, null, Int.MAX_VALUE).size
+            if (member.role.sendsFiles) total += files.fileUploads(space, null, Int.MAX_VALUE).size
         }
         return total
     }

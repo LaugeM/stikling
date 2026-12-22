@@ -1,0 +1,248 @@
+package app.stikling.propagations
+
+import androidx.activity.compose.setContent
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import app.stikling.CollectionView
+import app.stikling.MainActivity
+import app.stikling.StiklingApplication
+import app.stikling.StiklingTheme
+import app.stikling.core.care.TimelineKind
+import app.stikling.core.propagations.BatchHistory
+import app.stikling.core.propagations.Progress
+import app.stikling.core.propagations.PropagationLoader
+import app.stikling.core.storage.*
+import app.stikling.storage.contract.MemoryRecordStore
+import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.*
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "en-rGB-w412dp-h907dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class PropagationActionsTest {
+    @get:Rule val ui = createAndroidComposeRule<MainActivity>()
+    private val app get() = ui.activity.application as StiklingApplication
+    private val main = MainSpaces.collection
+    private val id = "abcdef00-1234-4567-89ab-000000000001"
+
+    @After
+    fun closeStore() = runBlocking { app.records.close() }
+
+    private fun batch(extra: String = "") = RawRecord.read(main, "propagations",
+        """{"id":"$id","nickname":"Basil","type":"Cutting","medium":"Water","initialCount":3,
+            "startedOn":"2026-03-01","stage":"Started"$extra}""")
+
+    private fun list(kind: String) = runBlocking { app.records.open().list(main, kind).map { it.data } }
+
+    private fun text(value: JsonElement?) = (value as? JsonPrimitive)?.contentOrNull
+
+    private fun waitFor(text: String) {
+        ui.waitUntil(10_000) { ui.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun openProfile(record: RawRecord = batch()) {
+        ui.onNodeWithText("Propagate").performClick()
+        runBlocking { app.records.open().saveLocal(listOf(record)) }
+        app.collectionView.value = CollectionView(revision = 1)
+        waitFor("Basil")
+        ui.onNodeWithText("Basil").performClick()
+        waitFor("Care")
+    }
+
+    private fun press(label: String) = ui.onNode(hasText(label) and hasClickAction()).performScrollTo().performClick()
+
+    @Test
+    fun theStageSheetMovesTheBatchOnAndTellsAboutTheFirstRoot() {
+        openProfile()
+        ui.onNodeWithText("Add a photo").assertExists()
+        ui.onNodeWithText("Rooting?").performClick()
+        waitFor("How far along")
+        ui.onNode(hasText("Rooting") and isSelectable()).performClick()
+        waitFor("First root, day")
+        ui.onNodeWithText("How far along").assertDoesNotExist()
+        val saved = list("propagations").single()
+        assertEquals("Rooting", text(saved["stage"]))
+        assertNotNull(text(saved["firstRootOn"]))
+        ui.onNodeWithText("Close").performClick()
+        ui.onNodeWithText("First root, day", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun aDateIsAddedOnTheStageSheetAndRemovedAgain() {
+        openProfile()
+        ui.onNodeWithText("Rooting?").performClick()
+        waitFor("Saw a new leaf")
+        press("Saw a new leaf")
+        press("Save")
+        ui.waitUntil(10_000) { text(list("propagations").single()["firstLeafOn"]) != null }
+        waitFor("First leaf, day")
+        ui.waitUntil(10_000) {
+            ui.onAllNodes(hasContentDescription("First leaf: ", substring = true)).fetchSemanticsNodes().isNotEmpty()
+        }
+        ui.onNode(hasContentDescription("First leaf: ", substring = true)).performScrollTo().performClick()
+        press("Remove")
+        ui.waitUntil(10_000) { text(list("propagations").single()["firstLeafOn"]) == null }
+    }
+
+    @Test
+    fun aNoteSurvivesTurningThePhoneAndADoubleTapSavesItOnce() {
+        openProfile()
+        ui.onNodeWithText("Note").performClick()
+        waitFor("Add a note")
+        ui.onNode(hasSetTextAction()).performTextInput("Roots showing")
+        ui.activityRule.scenario.recreate()
+        waitFor("Roots showing")
+        ui.onNodeWithText("Add note").performScrollTo().assertIsEnabled()
+            .performSemanticsAction(SemanticsActions.OnClick) {
+                it()
+                it()
+            }
+        ui.waitUntil(10_000) { list("timeline").isNotEmpty() }
+        ui.waitForIdle()
+        Thread.sleep(300)
+        assertEquals(listOf("Roots showing"), list("timeline").map { text(it["text"]) })
+        waitFor("Roots showing")
+        ui.onNodeWithText("Add a note").assertDoesNotExist()
+    }
+
+    @Test
+    fun careIsLoggedFromTheSheetAndCanBeRemovedThere() {
+        openProfile()
+        ui.onNodeWithText("Care").performClick()
+        waitFor("Changed the water today")
+        press("Changed the water today")
+        ui.waitUntil(10_000) { list("propagationCareLogs").isNotEmpty() }
+        ui.waitUntil(10_000) { ui.onAllNodesWithText("Changed the water today").fetchSemanticsNodes().isEmpty() }
+        assertEquals("ChangedWater", text(list("propagationCareLogs").single()["kind"]))
+
+        ui.waitUntil(10_000) {
+            ui.onAllNodes(hasText("Care") and hasClickAction()).fetchSemanticsNodes().isNotEmpty()
+        }
+        ui.onNode(hasText("Care") and hasClickAction()).performClick()
+        waitFor("Changed the water today")
+        ui.waitUntil(10_000) {
+            ui.onAllNodes(hasContentDescription("Remove Changed the water", substring = true))
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        ui.onNode(hasContentDescription("Remove Changed the water", substring = true)).performScrollTo().performClick()
+        ui.waitUntil(10_000) { text(list("propagationCareLogs").single()["deletedAt"]) != null }
+    }
+
+    @Test
+    fun pottingUpTwoStaysOnTheProfileAndLinksToThePlants() {
+        openProfile()
+        ui.onNodeWithText("Rooting?").performClick()
+        waitFor("How far along")
+        press("Pot up")
+        waitFor("How they are potted")
+        ui.onNode(hasSetTextAction() and hasText("How many (3 left)")).performScrollTo().performTextReplacement("2")
+        ui.onNode(hasSetTextAction() and hasText("Nickname")).assertTextContains("Basil")
+        press("+ New room")
+        ui.onNode(hasSetTextAction() and hasText("New room")).performScrollTo().performTextInput("Kitchen")
+        press("Pot up 2")
+        waitFor("Potted up 2:")
+        ui.onNodeWithText("Now 2 plants").assertExists()
+        assertEquals(listOf("Basil 1", "Basil 2"), list("plants").map { text(it["nickname"]) }.sortedBy { it })
+        assertEquals("Kitchen", text(list("places").single()["name"]))
+        assertEquals("2", text(list("propagations").single()["pottedUpCount"]))
+
+        ui.onNodeWithText("Basil 1").performClick()
+        ui.waitUntil(10_000) { ui.onAllNodesWithText("How they are potted").fetchSemanticsNodes().isEmpty() }
+        waitFor("Basil 1")
+        ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        waitFor("Potted up 2:")
+    }
+
+    @Test
+    fun aPotUpWithNoNameIsRefusedAndKeepsWhatWasPicked() {
+        openProfile(batch(""","genus":"""""))
+        ui.onNodeWithText("Rooting?").performClick()
+        waitFor("How far along")
+        press("Pot up")
+        waitFor("How they are potted")
+        ui.onNode(hasSetTextAction() and hasText("Nickname")).performScrollTo().performTextClearance()
+        press("Pot up")
+        waitFor("Give the plant a nickname or a genus.")
+        assertTrue(list("plants").isEmpty())
+        ui.onNodeWithText("How they are potted").assertExists()
+    }
+
+    @Test
+    fun aDatabaseErrorIsShownAndTheNoteStays() {
+        openProfile()
+        ui.onNodeWithText("Note").performClick()
+        waitFor("Add a note")
+        ui.onNode(hasSetTextAction()).performTextInput("Keep me")
+        ui.waitUntil(10_000) {
+            ui.onAllNodes(hasText("Add note") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+        }
+        runBlocking { app.records.close() }
+        press("Add note")
+        waitFor("Couldn't save that. Try again.")
+        ui.onNode(hasSetTextAction()).assertTextContains("Keep me")
+        assertTrue(list("timeline").isEmpty())
+    }
+
+    @Test
+    fun aSwitchOfCollectionClosesTheSheetAndSavesNothing() {
+        openProfile()
+        ui.onNodeWithText("Note").performClick()
+        waitFor("Add a note")
+        ui.onNode(hasSetTextAction()).performTextInput("Not for the other one")
+        app.collectionView.value = CollectionView(RecordSpace(RecordOwner.Collection, "other"), 2)
+        ui.waitUntil(10_000) { ui.onAllNodesWithText("Add a note").fetchSemanticsNodes().isEmpty() }
+        app.collectionView.value = CollectionView(revision = 3)
+        waitFor("Propagations")
+        ui.onNodeWithText("Add a note").assertDoesNotExist()
+        assertTrue(list("timeline").isEmpty())
+    }
+
+    @Test
+    fun theDockOffersOnlyWhatThePersonMayDo() {
+        val store = MemoryRecordStore()
+        val row = runBlocking {
+            store.saveLocal(listOf(batch()))
+            PropagationLoader(store, main, TimeZone.UTC).load(LocalDate(2026, 12, 22), "en").filter(Progress.All).single()
+        }
+        var canLog = false
+        var canEdit = false
+        fun show() = ui.activityRule.scenario.onActivity { activity ->
+            activity.setContent {
+                StiklingTheme {
+                    BatchProfile(row, BatchHistory(emptyList(), emptyList()), PropagationText(LocalResources.current),
+                        LocalPhotos(app.media, main, TimeZone.UTC) { false },
+                        ProfileActions(canLog, canEdit, null, {}, {}, {}))
+                }
+            }
+        }
+        show()
+        ui.waitForIdle()
+        ui.onNodeWithText("Note").assertDoesNotExist()
+        ui.onNodeWithText("Care").assertDoesNotExist()
+        ui.onNodeWithText("Rooting?").assertDoesNotExist()
+
+        canLog = true
+        show()
+        ui.waitForIdle()
+        ui.onNodeWithText("Note").assertExists()
+        ui.onNodeWithText("Care").assertExists()
+        ui.onNodeWithText("Rooting?").assertDoesNotExist()
+
+        canEdit = true
+        show()
+        ui.waitForIdle()
+        ui.onNodeWithContentDescription("Stage: Started. Change stage or pot up").assertExists()
+    }
+}

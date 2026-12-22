@@ -32,7 +32,7 @@ class IncompleteBackup : Exception()
 
 /**
  * What a restore did. [photos] and [files] count the images and attached files put back because
- * they were missing here.
+ * they were missing or damaged here. A photo that only got its thumbnail back counts too.
  */
 data class ZipRestoreResult(val counts: MergeCounts, val photos: Int, val files: Int)
 
@@ -165,20 +165,29 @@ object BackupZipReader {
         var photos = 0
         for (id in photoIds) {
             currentCoroutineContext().ensureActive()
-            if (media.hasPhoto(collection, id, PhotoSize.Full)) {
+            if (media.readsPhoto(collection, id, PhotoSize.Full)) {
+                restoreThumbnail(archive, media, collection, id)
                 // A photo deleted here kept its bytes, while the server dropped its copy
                 if (id in broughtBack) media.queuePhotoUpload(collection, id)
-                restoreThumbnail(archive, media, collection, id)
                 continue
             }
             // Only bytes the app can read as an image are stored, so a damaged entry isn't kept
             val full = archive.photo(id, thumbnail = false)?.takeIf { PhotoRules.formatOf(it) != null }
             if (full == null) {
-                // A backup can hold only the thumbnail. It is shown, and there is nothing to send.
-                restoreThumbnail(archive, media, collection, id)
+                // A backup can hold only the thumbnail, and that may be the only copy left. It goes to
+                // the server too, as on the web, or the other devices would never show the photo. One
+                // that an earlier restore put here without sending it is listed now.
+                val thumbnail = archive.photo(id, thumbnail = true)?.takeIf { PhotoRules.formatOf(it) != null }
+                if (thumbnail != null && !media.readsPhoto(collection, id, PhotoSize.Thumbnail)) {
+                    media.putFetchedPhoto(collection, id, PhotoSize.Thumbnail, thumbnail)
+                    photos++
+                }
+                if (thumbnail != null || id in broughtBack) media.queuePhotoUpload(collection, id)
                 continue
             }
-            val thumbnail = archive.photo(id, thumbnail = true)?.takeIf { PhotoRules.formatOf(it) != null }
+            // One here that reads stays, since the backup's can be cut off
+            val thumbnail = if (media.readsPhoto(collection, id, PhotoSize.Thumbnail)) null
+            else archive.photo(id, thumbnail = true)?.takeIf { PhotoRules.formatOf(it) != null }
             media.putPhoto(collection, id, full, thumbnail, queue = true)
             photos++
         }
@@ -187,7 +196,7 @@ object BackupZipReader {
         var files = 0
         for (id in fileIds) {
             currentCoroutineContext().ensureActive()
-            if (media.hasFile(collection, id)) {
+            if (media.readsFile(collection, id)) {
                 if (id in filesBroughtBack) media.queueFileUpload(collection, id)
                 continue
             }
@@ -201,7 +210,7 @@ object BackupZipReader {
     }
 
     private suspend fun restoreThumbnail(archive: ZipFile, media: MediaStore, collection: RecordSpace, id: String) {
-        if (media.hasPhoto(collection, id, PhotoSize.Thumbnail)) return
+        if (media.readsPhoto(collection, id, PhotoSize.Thumbnail)) return
         val thumbnail = archive.photo(id, thumbnail = true)?.takeIf { PhotoRules.formatOf(it) != null } ?: return
         media.putFetchedPhoto(collection, id, PhotoSize.Thumbnail, thumbnail)
     }

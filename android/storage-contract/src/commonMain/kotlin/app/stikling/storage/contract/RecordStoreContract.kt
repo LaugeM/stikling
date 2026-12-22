@@ -610,6 +610,32 @@ abstract class RecordStoreContract {
     }
 
     @Test
+    fun replacingARecordLeavesOnlyTheNewOneOrChangesNothing() = runTest {
+        val store = newStore()
+        store.saveLocal(listOf(record(person, "settings")))
+        suspend fun pending() = store.pending(person, setOf("settings"), 10, null)
+        val old = pending().single()
+        val merged = record(person, "settings", secondId, ""","theme":"Dark"""")
+        // Changed since it was read, so that change must not be lost.
+        store.edit(old.key, listOf(set("theme", "Light")))
+        assertFailsWith<IllegalStateException> { store.replaceLocal(old, merged) }
+        assertEquals(old.key, store.list(person, "settings").single().key)
+
+        store.replaceLocal(pending().single(), merged)
+        assertEquals(listOf(merged), store.list(person, "settings"))
+        assertEquals(merged.key, pending().single().key)
+
+        val again = record(person, "settings", secondId, ""","theme":"System"""")
+        store.replaceLocal(pending().single(), again)
+        assertEquals(listOf(again), store.list(person, "settings"))
+        assertEquals(1, pending().size)
+
+        assertFailsWith<IllegalArgumentException> {
+            store.replaceLocal(pending().single(), record(collection, "settings"))
+        }
+    }
+
+    @Test
     fun concurrentEditsOnTheSameRecordBothLand() = runTest {
         val store = newStore()
         val original = record(collection)

@@ -9,6 +9,7 @@ import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RestoreBatch
 import app.stikling.core.storage.WaitingItem
+import app.stikling.core.sync.PhotoRules
 import app.stikling.core.sync.PhotoSize
 import app.stikling.core.sync.SyncKinds
 import kotlin.time.Instant
@@ -97,7 +98,7 @@ class MemoryMediaStore(private val now: () -> Instant) : MediaStore {
     override suspend fun queuePhotoUpload(space: RecordSpace, id: String) {
         val key = key(space, id)
         mutex.withLock {
-            if (key in fullImages) photoList.add(key)
+            if (key in fullImages || key in thumbnails) photoList.add(key)
         }
     }
 
@@ -113,7 +114,7 @@ class MemoryMediaStore(private val now: () -> Instant) : MediaStore {
 
     override suspend fun photosWithThumbnail(space: RecordSpace): Set<String> {
         checkSpace(space)
-        return mutex.withLock { thumbnails.keys.filter { it.space == space }.map { it.id }.toSet() }
+        return mutex.withLock { thumbnails.filter { it.key.space == space && PhotoRules.reads(it.value) }.map { it.key.id }.toSet() }
     }
 
     override suspend fun file(space: RecordSpace, id: String): ByteArray? {
@@ -167,7 +168,7 @@ class MemoryMediaStore(private val now: () -> Instant) : MediaStore {
     override suspend fun queueAll(space: RecordSpace) {
         checkSpace(space)
         mutex.withLock {
-            fullImages.keys.filter { it.space == space }.forEach { photoList.add(it) }
+            (fullImages.keys + thumbnails.keys).filter { it.space == space }.forEach { photoList.add(it) }
             files.keys.filter { it.space == space }.forEach { fileList.add(it) }
         }
     }

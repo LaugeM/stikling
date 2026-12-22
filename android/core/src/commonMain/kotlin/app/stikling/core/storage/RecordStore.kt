@@ -42,6 +42,14 @@ interface RecordStore {
     suspend fun saveLocal(records: List<RawRecord>)
 
     /**
+     * Put [record] on the change list in place of the one [change] was read from, which may have
+     * another id. Both happen in one transaction. Fails when that one has changed since it was read.
+     */
+    suspend fun replaceLocal(change: PendingChange, record: RawRecord) {
+        error("Not supported")
+    }
+
+    /**
      * Exclude [saveFromServer] while checking and writing a local answer. This lock is outside
      * the database transaction. Do not fetch over the network or take it again inside [block].
      */

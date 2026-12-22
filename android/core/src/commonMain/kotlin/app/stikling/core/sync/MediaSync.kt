@@ -2,6 +2,7 @@ package app.stikling.core.sync
 
 import app.stikling.core.media.MediaStore
 import app.stikling.core.media.MediaUpload
+import app.stikling.core.media.hasAnyPhoto
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordSpace
@@ -60,7 +61,8 @@ data class MediaSyncResult(val photos: PhotoSyncResult, val files: FileSyncResul
  * The photos and files the server has said it will never take, by the mark they had on the upload
  * list. They stay on the list, since this device has the only copy, but the same bytes aren't sent
  * over and over. Pass the same one to every [MediaSync] of a server. It is only kept in memory, so
- * each is tried once more after a restart, when a newer server may take it.
+ * each is tried once more after a restart, when a newer server may take it. Only one sync at a
+ * time may use it, so start a new one with each sign-in rather than empty it.
  */
 class RefusedUploads {
     private val marks = mutableSetOf<Triple<RecordSpace, String, String>>()
@@ -70,7 +72,20 @@ class RefusedUploads {
     }
 
     internal fun has(space: RecordSpace, entry: MediaUpload) = Triple(space, entry.id, entry.mark) in marks
+
+    internal fun forget(space: RecordSpace, id: String) {
+        marks.removeAll { it.first == space && it.second == id }
+    }
 }
+
+/**
+ * Whether [MediaSync] sends what is on the photo list for this role. For any other role the list
+ * stays as it is, in case the role changes back, and nothing on it is waiting for a sync.
+ */
+val CollectionRole.sendsPhotos: Boolean get() = this != CollectionRole.Viewer
+
+/** As [sendsPhotos], for attached files. Only an editor adds files, so only an editor sends them. */
+val CollectionRole.sendsFiles: Boolean get() = this == CollectionRole.Editor
 
 /**
  * Moves photo images and attached files between this device and the server, after the records
@@ -98,7 +113,7 @@ class MediaSync(
 
     /**
      * Photos, then files, after the records. Trouble with one doesn't lose what the other did, as in
-     * the web app's SyncRunner. A 401 or cancelling ends it, and so does both failing.
+     * the web app's SyncRunner. A 401, a 426 or cancelling ends it, and so does both failing.
      */
     suspend fun sync(collectionId: String, personId: String, role: CollectionRole): MediaSyncResult {
         var error: Exception? = null
@@ -121,7 +136,7 @@ class MediaSync(
     /** Throws what must end the run; returns anything else. */
     private fun passOn(e: Exception): Exception {
         if (e is CancellationException) throw e
-        if (e is SyncHttpException && e.status == 401) throw e
+        if (e is SyncHttpException && e.endsRun) throw e
         return e
     }
 
@@ -129,14 +144,14 @@ class MediaSync(
     suspend fun syncPhotos(collectionId: String, personId: String, role: CollectionRole): PhotoSyncResult {
         val space = space(collectionId)
         val sent =
-            if (role == CollectionRole.Viewer) PhotoSyncResult(0, 0, false)
-            else uploadPhotos(collectionId, space, personId, role)
+            if (role.sendsPhotos) uploadPhotos(collectionId, space, personId, role)
+            else PhotoSyncResult(0, 0, false)
         return sent.copy(downloaded = downloadThumbnails(collectionId, space))
     }
 
-    /** Only an editor adds files, so only an editor sends them. There is no list of files to fetch. */
+    /** Sends the files on the upload list. There is no list of files to fetch. */
     suspend fun syncFiles(collectionId: String, role: CollectionRole): FileSyncResult {
-        if (role != CollectionRole.Editor) return FileSyncResult(0, false)
+        if (!role.sendsFiles) return FileSyncResult(0, false)
 
         val space = space(collectionId)
         var uploaded = 0
@@ -165,8 +180,12 @@ class MediaSync(
             for (id in ours) {
                 if (id in stored) continue
                 val entry = entries.getValue(id)
-                val live = !found.getValue(id).data.hasValue("deletedAt")
-                if (live && refusals.has(space, entry)) {
+                if (isDeleted(space, SyncKinds.FILES, id)) {
+                    refusals.forget(space, id)
+                    done += entry
+                    continue
+                }
+                if (refusals.has(space, entry)) {
                     refused++
                     continue
                 }
@@ -180,13 +199,13 @@ class MediaSync(
                 }
 
                 // Not there yet stays on the list until its record has reached the server, and so does
-                // a file the server won't take, unless it is deleted. Everything else is final: sent,
-                // gone from this device or deleted.
-                if (outcome == UploadOutcome.Refused && live) {
+                // a file the server won't take. Everything else is final: sent, gone from this device
+                // or deleted.
+                if (outcome == UploadOutcome.Refused) {
                     refuse(space, SyncKinds.FILES, entry)
                     refused++
                 } else if (outcome != UploadOutcome.NotYet) {
-                    if (outcome == UploadOutcome.Forbidden && live) {
+                    if (outcome == UploadOutcome.Forbidden) {
                         records.noteMediaOnlyHere(listOf(RecordKey(space, SyncKinds.FILES, id)))
                     }
                     done += entry
@@ -323,9 +342,13 @@ class MediaSync(
             for (id in ours) {
                 val there = stored[id]
                 val entry = entries.getValue(id)
-                val live = !found.getValue(id).data.hasValue("deletedAt")
+                if (isDeleted(space, SyncKinds.PHOTOS, id)) {
+                    refusals.forget(space, id)
+                    done += entry
+                    continue
+                }
                 val complete = there?.thumbnail == true && there.full
-                if (live && !complete && refusals.has(space, entry)) {
+                if (!complete && refusals.has(space, entry)) {
                     refused++
                     continue
                 }
@@ -348,7 +371,7 @@ class MediaSync(
                         return PhotoSyncResult(uploaded, 0, true, refused = refused)
                     }
                     if (outcome == UploadOutcome.Gone || outcome == UploadOutcome.Forbidden) {
-                        if (outcome == UploadOutcome.Forbidden && live && id !in whole) {
+                        if (outcome == UploadOutcome.Forbidden && id !in whole) {
                             records.noteMediaOnlyHere(listOf(RecordKey(space, SyncKinds.PHOTOS, id)))
                         }
                         turnedAway = false
@@ -363,7 +386,7 @@ class MediaSync(
                         sent = true
                         if (size == PhotoSize.Full) whole += id
                     } else if (outcome == UploadOutcome.Refused) {
-                        turnedAway = live
+                        turnedAway = true
                     }
                 }
 
@@ -390,10 +413,12 @@ class MediaSync(
         collectionId: String, space: RecordSpace, ids: List<String>, found: Map<String, RawRecord>,
     ) {
         val here = ids.filter {
-            !found.getValue(it).data.hasValue("deletedAt") && media.hasPhoto(space, it, PhotoSize.Full)
+            !found.getValue(it).data.hasValue("deletedAt") && media.hasAnyPhoto(space, it)
         }
         if (here.isEmpty()) return
-        val stored = server.storedPhotos(collectionId, here).filter { it.full }.map { it.id }.toSet()
+        val stored = server.storedPhotos(collectionId, here)
+            // A thumbnail is all there is when the full size isn't here either.
+            .filter { it.full || it.thumbnail && !media.hasPhoto(space, it.id, PhotoSize.Full) }.map { it.id }.toSet()
         forgetNotes(space, SyncKinds.PHOTOS, stored)
         val missing = here.filter { it !in stored }
         if (missing.isNotEmpty()) records.noteMediaOnlyHere(missing.map { RecordKey(space, SyncKinds.PHOTOS, it) })
@@ -441,12 +466,20 @@ class MediaSync(
         return !record.data.hasValue("deletedAt")
     }
 
+    // Read again right before each upload, since sending the ones before it can take minutes. What is
+    // deleted here comes off the list, and Put back lists it again.
+    private suspend fun isDeleted(space: RecordSpace, kind: String, id: String): Boolean =
+        records.findMany(space, kind, listOf(id)).singleOrNull()?.data?.hasValue("deletedAt") == true
+
+    // Bytes that aren't an image or a file, or that were cut off, are not kept. They would be taken
+    // for the real thing, and nothing would fetch them again.
+    //
     // What was fetched is kept only while its record is there and not deleted, since it may have
     // been deleted while the bytes were on their way. After the write the record is read again. A
     // photo deleted in that moment keeps its images, since one deleted here keeps them for Put back,
     // and freeDeleted frees them later. Only a photo whose record is gone loses them at once.
     private suspend fun keepPhoto(space: RecordSpace, id: String, size: PhotoSize, bytes: ByteArray): Boolean {
-        if (!isLive(space, SyncKinds.PHOTOS, id)) return false
+        if (!PhotoRules.reads(bytes) || !isLive(space, SyncKinds.PHOTOS, id)) return false
         return withContext(NonCancellable) {
             media.putFetchedPhoto(space, id, size, bytes)
             media.withSpaceLock(space) {
@@ -458,7 +491,7 @@ class MediaSync(
     }
 
     private suspend fun keepFile(space: RecordSpace, id: String, bytes: ByteArray): Boolean {
-        if (!isLive(space, SyncKinds.FILES, id)) return false
+        if (!FileRules.reads(bytes) || !isLive(space, SyncKinds.FILES, id)) return false
         return withContext(NonCancellable) {
             media.putFetchedFile(space, id, bytes)
             media.withSpaceLock(space) {

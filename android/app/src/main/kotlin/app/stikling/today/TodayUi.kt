@@ -34,6 +34,10 @@ sealed interface TodayUi {
         val backup: String? = null,
         /** Just one plant is offered, which it is unless away or quiet time is on. */
         val onePlant: Boolean = false,
+        /** Says how many records couldn't be read and are left out, or null. */
+        val unreadable: String? = null,
+        /** Closes the page on an easy day, where [todo] only has what can't wait. Null on any other day. */
+        val easyEnd: String? = null,
     ) : TodayUi
 }
 

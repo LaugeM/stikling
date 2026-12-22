@@ -285,7 +285,7 @@
         <item quantity="other">%1$d readings</item>
     </plurals>
     <string name="round_go_through_skipped">Go through the %1$s skipped</string>
-    <string name="round_save_failed">Couldn\'t save that: %1$s</string>
+    <string name="round_save_failed">Couldn\'t save that. Try again.</string>
     <string name="round_dormant">Dormant</string>
     <string name="round_last_watered">watered %1$s</string>
     <string name="round_last_refilled">refilled %1$s</string>
@@ -314,4 +314,27 @@
     <string name="notify_days_group">Days to get a notification</string>
     <string name="notify_no_day_picked">With no day picked, nothing is sent.</string>
     <string name="notify_your_round_days">Your round days: %1$s.</string>
+    <string name="more_migrate">Move from the web app</string>
+    <string name="more_report">Report a problem</string>
+    <string name="more_delete">Delete account</string>
+    <string name="more_delete_hint">Opens the instructions on stikling.app in your browser. The Android app won’t delete anything.</string>
+    <string name="more_no_browser">No browser opened. You can visit %1$s yourself.</string>
+    <string name="more_report_hint">Describe what you did and what you expected. Leave out personal details. Stikling attaches no files, photos or collection data.</string>
+    <string name="more_description">What happened?</string>
+    <string name="more_open_draft">Open email draft</string>
+    <string name="more_draft_hint">Your email app opens a draft addressed to %1$s. It also has the versions of Android and Stikling and the app’s language. You decide whether to send it.</string>
+    <string name="more_no_email">No email app opened. Your text is still here. You can write to %1$s yourself.</string>
+    <string name="more_mail_subject">Problem in Stikling for Android</string>
+    <string name="more_guide_intro">Keep the web app and its data until you have checked that everything came across. On a phone, look under More for Settings in the web app.</string>
+    <string name="more_guide_account">If you sync with an account</string>
+    <string name="more_guide_sync_web">1. In the web app, open Settings and choose Account. Select your email address and tap Sync now. Wait for the sync to finish.</string>
+    <string name="more_guide_sync_phone">2. In the Android app, open More and tap Sign in. Use the same account. Wait for the app to finish syncing.</string>
+    <string name="more_guide_collection">3. If you have several collections, open Settings under More. Choose the one you want under Collection.</string>
+    <string name="more_guide_local">If your collection is only in the browser</string>
+    <string name="more_guide_backup">1. On the device with your plants, open Settings in the web app. Choose Your data, then Backup and storage.</string>
+    <string name="more_guide_save">2. Make sure “Without full size photos” is off. Tap Save a backup. Copy all the ZIP files to your phone.</string>
+    <string name="more_guide_restore">3. In the Android app, open More and choose Settings. Tap Backup, then Restore a backup. Select all the ZIP files at once.</string>
+    <string name="more_guide_confirm">4. Check the date and the numbers of plants, propagations, photos and files. Restoring merges the backup into the open collection and can bring back deleted plants. Tap Restore to go ahead.</string>
+    <string name="more_guide_check">Check your collection</string>
+    <string name="more_guide_compare">Open Plants in the Android app and choose a plant you know. Compare its latest care entry and a photo with the web app.</string>
 </resources>

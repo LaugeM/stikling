@@ -15,6 +15,8 @@ import app.stikling.storage.AndroidRecordStorage
 import app.stikling.transfer.PhoneTransfer
 import app.stikling.widget.TodayWidgetReceiver
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /** Owns what lives as long as the process: the record store, opened when first asked for. */
 open class StiklingApplication : Application() {
@@ -33,8 +35,14 @@ open class StiklingApplication : Application() {
             }
         })
     }
-    internal val media by lazy { app.stikling.storage.FileMediaStore(filesDir.toPath().resolve("media"), kotlinx.coroutines.Dispatchers.IO) }
+    internal val media by lazy { app.stikling.storage.FileMediaStore(filesDir.toPath().resolve("media"), Dispatchers.IO) }
     internal val collectionView = kotlinx.coroutines.flow.MutableStateFlow(CollectionView())
+    internal val photos by lazy {
+        app.stikling.photos.Photos(
+            reminderScope, app.stikling.photos.PhotoInbox(this), records::open, { media },
+            active = { sync.state.value.active }, saved = { sync.localWrite(it) },
+        )
+    }
     internal val backupDays by lazy { BackupDays(this) }
     private val times by lazy { getSharedPreferences("sync", MODE_PRIVATE) }
     private val choices by lazy { getSharedPreferences("open-collection", MODE_PRIVATE) }
@@ -74,6 +82,8 @@ open class StiklingApplication : Application() {
         fontScale = resources.configuration.fontScale
         ReminderNotification.createChannel(this)
         sync
+        val started = System.currentTimeMillis()
+        reminderScope.launch(Dispatchers.IO) { clearOldBackupWork(cacheDir, started) }
     }
 
     // The widget is laid out for one text size. No broadcast tells a stopped app about a new one.

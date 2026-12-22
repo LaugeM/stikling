@@ -1,0 +1,369 @@
+package app.stikling.photos
+
+import android.content.Context
+import android.net.Uri
+import app.stikling.ActiveRecords
+import app.stikling.account.Login
+import app.stikling.core.care.SubjectType
+import app.stikling.core.media.MediaStore
+import app.stikling.core.storage.MainSpaces
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordStore
+import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.PhotoSize
+import app.stikling.storage.contract.MemoryMediaStore
+import app.stikling.storage.contract.MemoryRecordStore
+import app.stikling.today.TodayRecords.id
+import app.stikling.today.TodayRecords.now
+import java.io.ByteArrayInputStream
+import java.io.File
+import java.io.FileNotFoundException
+import java.io.IOException
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class PhotosTest {
+    private val context: Context = RuntimeEnvironment.getApplication()
+    private val clock = object : Clock {
+        override fun now(): Instant = app.stikling.today.TodayRecords.now
+    }
+    private val records = MemoryRecordStore()
+    private val images = MemoryMediaStore { now }
+    private val inbox = PhotoInbox(context, clock)
+    private var active: ActiveRecords? = ActiveRecords()
+    private val saves = mutableListOf<ActiveRecords>()
+    private val target = PhotoTarget(MainSpaces.collection, SubjectType.Plant, id(1))
+
+    private fun photos(store: RecordStore = records, media: MediaStore = images) = Photos(
+        CoroutineScope(SupervisorJob() + Dispatchers.Default), PhotoInbox(context, clock), { store }, { media },
+        { active }, { synchronized(saves) { saves += it } }, clock, { TimeZone.UTC },
+    )
+
+    private fun plant(extra: String = "", who: ActiveRecords = ActiveRecords()) = runBlocking {
+        records.saveLocal(listOf(RawRecord.read(who.space, "plants", """{"id":"${id(1)}","nickname":"Fern","madeUp":7$extra}""")))
+    }
+
+    private fun gallery(name: String, open: () -> java.io.InputStream): Uri = Uri.parse("content://gallery.test/$name").also {
+        shadowOf(context.contentResolver).registerInputStreamSupplier(it) { open() }
+    }
+
+    private fun photo(name: String, date: String? = "2026:05:03 10:20:30") = gallery(name) {
+        ByteArrayInputStream(TestPhotos.jpeg(exif = date?.let { mapOf("DateTimeOriginal" to it) }.orEmpty()))
+    }
+
+    private fun all(kind: String, who: ActiveRecords = ActiveRecords()) = runBlocking { records.list(who.space, kind) }
+    private fun RawRecord.text(name: String) = data.getValue(name).toString().trim('"')
+    private fun uploads() = runBlocking { images.photoUploads(MainSpaces.collection, null, 100).map { it.id } }
+    private fun images() = runBlocking { images.photosWithThumbnail(MainSpaces.collection) }
+
+    @Test
+    fun aPhotoFromTheGalleryIsSavedWithItsRecordHistoryCoverAndUpload() = runBlocking {
+        plant()
+        val photos = photos()
+        photos.add(listOf(photo("a")), target)!!.join()
+
+        val result = photos.state.value.button!!
+        assertEquals(1, result.added)
+        assertEquals(0, result.undated)
+        assertNull(result.failure)
+        val record = all("photos").single()
+        assertEquals("Plant", record.text("subjectType"))
+        assertEquals(id(1), record.text("subjectId"))
+        assertEquals("2026-05-03T10:20:30+00:00", record.text("takenAt"))
+        assertEquals("400", record.text("width"))
+        assertEquals("200", record.text("height"))
+        assertEquals("null", record.text("createdBy"))
+        val entry = all("timeline").single()
+        assertEquals("Photo", entry.text("kind"))
+        assertEquals("[\"${record.key.id}\"]", entry.data["photoIds"].toString())
+        val plant = all("plants").single()
+        assertEquals(record.key.id, plant.text("coverPhotoId"))
+        assertEquals("7", plant.text("madeUp"))
+        assertNotNull(images.photo(MainSpaces.collection, record.key.id, PhotoSize.Full))
+        assertEquals(listOf(record.key.id), uploads())
+        assertEquals(emptyList<WaitingPhoto>(), photos.state.value.waiting)
+        assertEquals(listOf(ActiveRecords()), saves)
+        assertTrue(photos.state.value.busy.isEmpty())
+    }
+
+    @Test
+    fun whatGoesWrongWithOnePhotoLeavesTheOthersSaved() {
+        plant()
+        val photos = photos()
+        runBlocking {
+            photos.add(listOf(
+                photo("good"),
+                gallery("damaged") { ByteArrayInputStream(TestPhotos.jpeg().copyOf(30)) },
+                gallery("text") { ByteArrayInputStream("Not a photo at all".toByteArray()) },
+                gallery("gone") { throw FileNotFoundException() },
+                photo("undated", date = null),
+            ), target)!!.join()
+        }
+        val result = photos.state.value.button!!
+        assertEquals(2, result.added)
+        assertEquals(1, result.undated)
+        assertEquals(mapOf(PhotoProblem.Unreadable to 1, PhotoProblem.Unsupported to 1, PhotoProblem.Gone to 1), result.problems)
+        assertEquals(2, all("photos").size)
+    }
+
+    @Test
+    fun aHelpersPhotoGoesOnANoteAndLeavesTheCover() {
+        val helper = ActiveRecords(Login(null), id(98), id(99), CollectionRole.Helper)
+        active = helper
+        plant(who = helper)
+        runBlocking { photos().add(listOf(photo("a")), target.copy(space = helper.space))!!.join() }
+
+        assertEquals(id(98), all("photos", helper).single().text("createdBy"))
+        assertEquals("Note", all("timeline", helper).single().text("kind"))
+        assertFalse("coverPhotoId" in all("plants", helper).single().data)
+    }
+
+    @Test
+    fun aViewerAddsNothingAndThePhotoWaits() {
+        val viewer = ActiveRecords(Login(null), id(98), id(99), CollectionRole.Viewer)
+        active = viewer
+        plant(who = viewer)
+        val photos = photos()
+        runBlocking { photos.add(listOf(photo("a")), target.copy(space = viewer.space))!!.join() }
+
+        assertEquals(PhotoFailure.NotAllowed, photos.state.value.button!!.failure)
+        assertEquals(0, all("photos", viewer).size)
+        assertEquals(1, photos.state.value.waiting!!.size)
+    }
+
+    @Test
+    fun aPlantThatIsDeletedOrMissingTakesNoPhotosAndTheyWait() {
+        val photos = photos()
+        runBlocking { photos.add(listOf(photo("a")), target)!!.join() }
+        assertEquals(PhotoFailure.SubjectGone, photos.state.value.button!!.failure)
+
+        plant(""","deletedAt":"2026-12-01T10:00:00+00:00"""")
+        val waiting = photos.state.value.waiting!!.map { it.id }
+        runBlocking { photos.place(waiting, target, null, null)!!.join() }
+        assertEquals(PhotoFailure.SubjectGone, photos.state.value.page!!.failure)
+        assertEquals(waiting, photos.state.value.waiting!!.map { it.id })
+        assertEquals(0, all("photos").size)
+        assertTrue(images().isEmpty())
+    }
+
+    @Test
+    fun aDoubleTapAddsThePhotosOnce() = runBlocking {
+        plant()
+        val gate = CompletableDeferred<Unit>()
+        val slow = object : MediaStore by images {
+            override suspend fun putPhoto(
+                space: app.stikling.core.storage.RecordSpace, id: String, full: ByteArray, thumbnail: ByteArray?, queue: Boolean,
+            ) {
+                gate.await()
+                images.putPhoto(space, id, full, thumbnail, queue)
+            }
+        }
+        val photos = photos(media = slow)
+        photos.add(listOf(photo("a"), photo("b")), null)!!.join()
+        val ids = photos.state.value.waiting!!.map { it.id }
+        assertEquals(2, ids.size)
+
+        val first = photos.place(ids, target, "New leaf", LocalDate(2026, 12, 1))
+        assertNull(photos.place(ids, target, "New leaf", LocalDate(2026, 12, 1)))
+        assertNull(photos.discard(ids))
+        gate.complete(Unit)
+        first!!.join()
+
+        assertEquals(ids.toSet(), all("photos").map { it.key.id }.toSet())
+        assertEquals(setOf("2026-12-01T12:00:00+00:00"), all("photos").map { it.text("takenAt") }.toSet())
+        val entry = all("timeline").single()
+        assertEquals("Note", entry.text("kind"))
+        assertEquals("New leaf", entry.text("text"))
+        assertEquals(1, saves.size)
+    }
+
+    @Test
+    fun aChangeOfCollectionWhileTheImagesAreSavedAddsNothingAnywhere() = runBlocking {
+        plant()
+        val other = ActiveRecords(Login(null), id(98), id(99), CollectionRole.Editor)
+        val switching = object : MediaStore by images {
+            override suspend fun putPhoto(
+                space: app.stikling.core.storage.RecordSpace, id: String, full: ByteArray, thumbnail: ByteArray?, queue: Boolean,
+            ) {
+                images.putPhoto(space, id, full, thumbnail, queue)
+                active = other
+            }
+        }
+        val photos = photos(media = switching)
+        photos.add(listOf(photo("a")), target)!!.join()
+
+        assertEquals(PhotoFailure.OtherCollection, photos.state.value.button!!.failure)
+        assertEquals(0, all("photos").size + all("photos", other).size)
+        assertTrue(images().isEmpty() && uploads().isEmpty())
+        assertEquals(1, photos.state.value.waiting!!.size)
+        assertTrue(saves.isEmpty())
+    }
+
+    @Test
+    fun aDatabaseErrorLeavesNoFilesBehindAndTheNextTrySaves() = runBlocking {
+        plant()
+        var fail = true
+        val store = object : RecordStore by records {
+            override suspend fun saveLocal(records: List<RawRecord>) {
+                if (fail) throw IllegalStateException("Made up")
+                this@PhotosTest.records.saveLocal(records)
+            }
+        }
+        val photos = photos(store)
+        photos.add(listOf(photo("a")), target)!!.join()
+        assertEquals(PhotoFailure.NotSaved, photos.state.value.button!!.failure)
+        assertTrue(images().isEmpty() && uploads().isEmpty())
+        val waiting = photos.state.value.waiting!!.single().id
+
+        fail = false
+        photos.place(listOf(waiting), target, null, null)!!.join()
+        assertEquals(waiting, all("photos").single().key.id)
+        assertEquals(setOf(waiting), images())
+        assertEquals(0, photos.state.value.waiting!!.size)
+    }
+
+    @Test
+    fun aCoverThatCannotBeSavedKeepsThePhoto() = runBlocking {
+        plant()
+        val store = object : RecordStore by records {
+            override suspend fun edit(
+                key: app.stikling.core.storage.RecordKey, edits: List<app.stikling.core.storage.JsonEdit>,
+            ): RawRecord? = throw IllegalStateException("Made up")
+        }
+        val photos = photos(store)
+        photos.add(listOf(photo("a")), target)!!.join()
+        assertEquals(1, photos.state.value.button!!.added)
+        assertEquals(1, all("photos").size)
+        assertEquals(1, images().size)
+    }
+
+    @Test
+    fun aFullPhoneSaysSoAndThePhotosWait() = runBlocking {
+        plant()
+        val full = object : MediaStore by images {
+            override suspend fun putPhoto(
+                space: app.stikling.core.storage.RecordSpace, id: String, full: ByteArray, thumbnail: ByteArray?, queue: Boolean,
+            ) = throw IOException("write failed: ENOSPC (No space left on device)")
+        }
+        val photos = photos(media = full)
+        photos.add(listOf(photo("a")), target)!!.join()
+        assertEquals(PhotoFailure.NoSpace, photos.state.value.button!!.failure)
+        assertEquals(1, photos.state.value.waiting!!.size)
+        assertEquals(0, all("photos").size)
+    }
+
+    @Test
+    fun aPhotoThatCannotBeKeptIsCountedAndACameraPhotoKeepsItsFile() = runBlocking {
+        plant()
+        // A file where the folder should be makes every write fail, as a full phone does
+        val root = File(context.filesDir, "photo-inbox").apply { writeText("") }
+        val photos = photos()
+        photos.add(listOf(photo("a")), target)!!.join()
+        assertEquals(mapOf(PhotoProblem.Full to 1), photos.state.value.button!!.problems)
+
+        val file = photos.newCameraFile().apply { writeBytes(TestPhotos.jpeg()) }
+        photos.taken(file, target).join()
+        assertTrue(photos.state.value.button!!.keptByCamera)
+        assertTrue(file.exists())
+
+        root.delete()
+        photos.recoverCamera().join()
+        assertFalse(file.exists())
+        assertEquals(listOf(file.nameWithoutExtension), photos.state.value.waiting!!.map { it.id })
+    }
+
+    @Test
+    fun aPhotoJustTakenIsDatedNowAndItsDayIsNoGuess() = runBlocking {
+        plant()
+        val photos = photos()
+        val file = photos.newCameraFile().apply { writeBytes(TestPhotos.jpeg()) }
+        file.setLastModified(now.toEpochMilliseconds() - 60_000)
+        photos.taken(file, target).join()
+        val result = photos.state.value.button!!
+        assertEquals(1 to 0, result.added to result.undated)
+        assertEquals("2026-12-17T11:59:00+00:00", all("photos").single().text("takenAt"))
+        assertFalse(file.exists())
+    }
+
+    @Test
+    fun aStopBeforeTheRecordsWereSavedFreesTheImagesAndThePhotoWaits() = runBlocking {
+        plant()
+        photos().add(listOf(photo("a")), null)!!.join()
+        val id = inbox.list().single().id
+        inbox.startPlacing(MainSpaces.collection.id, listOf(id))
+        images.putPhoto(MainSpaces.collection, id, TestPhotos.jpeg(), TestPhotos.jpeg())
+
+        val restarted = photos()
+        restarted.load().join()
+        assertEquals(listOf(id), restarted.state.value.waiting!!.map { it.id })
+        assertTrue(images().isEmpty() && uploads().isEmpty())
+        assertNull(inbox.placing())
+    }
+
+    @Test
+    fun aStopAfterTheRecordsWereSavedFinishesWithoutAddingTwice() = runBlocking {
+        plant()
+        photos().add(listOf(photo("a")), null)!!.join()
+        val id = inbox.list().single().id
+        inbox.startPlacing(MainSpaces.collection.id, listOf(id))
+        images.putPhoto(MainSpaces.collection, id, TestPhotos.jpeg(), TestPhotos.jpeg())
+        records.saveLocal(listOf(RawRecord.read(MainSpaces.collection, "photos", """{"id":"$id"}""")))
+
+        val restarted = photos()
+        restarted.load().join()
+        assertEquals(0, restarted.state.value.waiting!!.size)
+        assertEquals(setOf(id), images())
+        assertEquals(1, all("photos").size)
+    }
+
+    @Test
+    fun theSameShareStartedOverIsTakenInOnce() = runBlocking {
+        val uris = listOf(photo("a"), photo("b"))
+        photos().share("token", uris).join()
+        val again = photos()
+        again.share("token", uris).join()
+        assertEquals(2, again.state.value.waiting!!.size)
+        assertTrue(again.state.value.page!!.problems.isEmpty())
+    }
+
+    @Test
+    fun anotherAppCannotPointAtStiklingsOwnFiles() = runBlocking {
+        val photos = photos()
+        val own = File(context.filesDir, "own.jpg").apply { writeBytes(TestPhotos.jpeg()) }
+        photos.share("token", listOf(Uri.fromFile(own), Uri.parse("content://${context.packageName}.photos/camera/own.jpg"))).join()
+        assertEquals(mapOf(PhotoProblem.Gone to 2), photos.state.value.page!!.problems)
+        assertEquals(0, photos.state.value.waiting!!.size)
+    }
+
+    @Test
+    fun discardingTakesOnlyThePickedPhotosOffTheList() = runBlocking {
+        val photos = photos()
+        photos.add(listOf(photo("a"), photo("b")), null)!!.join()
+        val (first, second) = photos.state.value.waiting!!.map { it.id }
+        photos.discard(listOf(first))!!.join()
+        assertEquals(listOf(second), photos.state.value.waiting!!.map { it.id })
+        assertEquals(listOf(second), File(context.filesDir, "photo-inbox/waiting").list()!!.toList())
+    }
+}

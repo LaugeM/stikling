@@ -32,9 +32,11 @@ import kotlin.concurrent.thread
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -95,6 +97,9 @@ class PhoneTransferTest {
         File(files, "media/tmp").mkdirs()
         File(files, "media/tmp/half").writeBytes(byteArrayOf(9))
         File(files, "debug-import").writeText("not sent")
+        for (name in listOf("placing.json", "waiting/${id(8)}/full", "waiting/${id(8)}/photo.json", "waiting/${id(8)}/thumbnail", "tmp/half")) {
+            File(files, "photo-inbox/$name").apply { parentFile!!.mkdirs() }.writeText(name)
+        }
     }
 
     /** Sends as Android does it: once to measure and once more to send, all in one stream. */
@@ -131,6 +136,12 @@ class PhoneTransferTest {
         assertArrayEquals(byteArrayOf(5), phone.media().file(home, id(6)))
         assertEquals(listOf(id(5)), phone.media().photoUploads(home, null, 10).map { it.id })
         assertEquals(listOf(id(6)), phone.media().fileUploads(home, null, 10).map { it.id })
+        // The photos that wait to be given to a plant.
+        assertEquals(
+            setOf("placing.json", "waiting/${id(8)}/full", "waiting/${id(8)}/photo.json", "waiting/${id(8)}/thumbnail"),
+            phone.files("photo-inbox").map { it.removePrefix("photo-inbox/") }.toSet(),
+        )
+        assertEquals("waiting/${id(8)}/full", File(phone.files, "photo-inbox/waiting/${id(8)}/full").readText())
         assertFalse(File(phone.files, "transfer/in").exists())
         assertFalse(File(phone.files, "debug-import").exists())
         assertFalse(File(phone.files, "media/tmp/half").exists())
@@ -189,9 +200,9 @@ class PhoneTransferTest {
     fun aStartThatStopsHalfwayThroughPuttingItInPlaceGoesOn() = runBlocking {
         val old = Phone("old5").also { it.fill() }
         val staged = Phone("staged").also { send(old, it) }
-        val names = File(staged.files, "transfer/in/media").walkTopDown().filter { it.isFile }
-            .map { it.relativeTo(File(staged.files, "transfer/in")).path }.toList()
-        assertEquals(8, names.size)
+        val names = listOf("media", "photo-inbox").flatMap { File(staged.files, "transfer/in/$it").walkTopDown() }
+            .filter { it.isFile }.map { it.relativeTo(File(staged.files, "transfer/in")).path }
+        assertEquals(12, names.size)
         for (moved in 0..names.size + 1) {
             val new = Phone("new5-$moved")
             assertTrue(new.plants().isEmpty())
@@ -291,7 +302,7 @@ class PhoneTransferTest {
         assertTrue(sent.isEmpty())
         goOn.complete(Unit)
         joinAll(opening, sending)
-        assertEquals(9, sent.size)
+        assertEquals(13, sent.size)
         storage.close()
     }
 
@@ -337,8 +348,8 @@ class PhoneTransferTest {
     fun aMoveThatFailsPutsEverythingBackAndTheNextStartTriesAgain() = runBlocking {
         val staged = Phone("staged-fail").also { send(Phone("old-fail").also { old -> old.fill() }, it) }
         val arrived = staged.files("transfer/in")
-        // The list, eight images and files and then the database.
-        for (works in 0..9) {
+        // The list, eight images and files, the four files of the photo that waits and then the database.
+        for (works in 0..13) {
             var moves = 0
             var failed = false
             val (new, transfer) = arrivedAt("failing-$works", staged) { from, to ->
@@ -351,7 +362,7 @@ class PhoneTransferTest {
             transfer.adopt()
             assertTrue(failed)
             assertEquals(arrived, new.files("transfer/in") - "transfer/in/list")
-            assertTrue(new.files("media").isEmpty())
+            assertTrue((new.files("media") + new.files("photo-inbox")).isEmpty())
             assertFalse(new.database.exists())
             // The app opens empty, and takes the transfer at the next start if it is still empty.
             AndroidRecordStorage(context, "${new.name}.db").also { assertTrue(it.open().list(main, "plants").isEmpty()) }.close()
@@ -395,7 +406,7 @@ class PhoneTransferTest {
     fun filesFromAnywhereElseAreReadPastAndNotKept() {
         val new = Phone("careful")
         val receiving = new.transfer()
-        val paths = listOf("../escaped", "media/tmp/x", "media/a/photos/../../../../escaped", "account", "media/a/b", "transfer/in/complete")
+        val paths = listOf("../escaped", "media/tmp/x", "media/a/photos/../../../../escaped", "account", "media/a/b", "transfer/in/complete", "photo-inbox/tmp/x", "photo-inbox/waiting/a/other")
         for (path in paths) receiving.receive(ByteArrayInputStream(byteArrayOf(1, 2)), 2, File(new.files, path))
         receiving.received()
         assertTrue(new.files.walkTopDown().none { it.isFile })
@@ -426,6 +437,10 @@ class PhoneTransferTest {
         }
         assertFalse(File(app.filesDir, "transfer").exists())
         assertTrue(runCatching { agent.onFullBackup(output(BackupAgent.FLAG_DEVICE_TO_DEVICE_TRANSFER)) }.isFailure)
+        // The agent started the app's sync, which looks at the daily notification once the records are open.
+        // It has to be done with that before Android is taken down for the next test.
+        withTimeout(20_000) { app.sync.state.first { it.localLoaded } }
+        delay(200)
     }
 
     private fun output(flags: Int): FullBackupDataOutput = ReflectionHelpers.callConstructor(
@@ -455,7 +470,11 @@ class PhoneTransferTest {
         assertEquals(everything, rules["cloud-backup"])
         assertEquals(everything, rules["cross-platform-transfer"])
         assertEquals(
-            listOf("include file media", "include file transfer/out", "exclude file media/tmp"), rules["device-transfer"],
+            listOf(
+                "include file media", "include file transfer/out", "include file photo-inbox",
+                "exclude file media/tmp", "exclude file photo-inbox/tmp",
+            ),
+            rules["device-transfer"],
         )
     }
 }

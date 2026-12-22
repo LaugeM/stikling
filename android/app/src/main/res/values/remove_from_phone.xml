@@ -1,6 +1,6 @@
 <resources>
     <string name="sign_out_remove">Remove my collections from this phone too</string>
-    <string name="sign_out_remove_text">This removes your collections, photos, files and personal settings from this phone. Everything is still on your account and comes back when you sign in again. What you added without an account stays on this phone.</string>
+    <string name="sign_out_remove_text">This removes your collections, photos, files and personal settings from this phone. Everything is still on your account and comes back when you sign in again. What you added without an account stays on this phone, and so do photos that aren\'t on a plant yet.</string>
     <string name="sign_out_waiting">They can\'t be removed from this phone yet, because some of it may be only here:</string>
     <string name="remove_and_sign_out">Remove and sign out</string>
     <string name="on_phone_title">Still on this phone</string>
@@ -12,12 +12,12 @@
     <string name="on_phone_send">Sign in to that account again to send what\'s waiting.</string>
     <string name="remove_from_phone">Remove from this phone</string>
     <string name="remove_title">Remove from this phone?</string>
-    <string name="remove_text">This removes the hidden collections with their photos, files and personal settings. Everything is still on the account and comes back when you sign in to it again. What you added without an account stays on this phone.</string>
+    <string name="remove_text">This removes the hidden collections with their photos, files and personal settings. Everything is still on the account and comes back when you sign in to it again. What you added without an account stays on this phone, and so do photos that aren\'t on a plant yet.</string>
     <string name="remove_confirm">Remove</string>
     <string name="remove_anyway">Remove anyway</string>
     <string name="remove_anyway_title">Remove for good?</string>
     <string name="remove_anyway_only_copy">This phone may have the only copy of some of it:</string>
-    <string name="remove_anyway_text">What is only here is lost. It can\'t be undone, and it doesn\'t come back when you sign in again. What you added without an account stays on this phone.</string>
+    <string name="remove_anyway_text">What is only here is lost. It can\'t be undone, and it doesn\'t come back when you sign in again. What you added without an account stays on this phone, and so do photos that aren\'t on a plant yet.</string>
     <string name="remove_anyway_confirm">Remove for good</string>
     <string name="remove_stopped">Nothing was removed, because more has come up that may be only here.</string>
     <string name="remove_running">Removing…</string>

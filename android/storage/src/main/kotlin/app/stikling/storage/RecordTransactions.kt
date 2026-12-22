@@ -41,6 +41,8 @@ internal interface RecordReader {
 
     fun find(key: RecordKey): RawRecord?
 
+    fun mark(key: RecordKey): String?
+
     /** Returns the requested space and kind only, including tombstones, in id order. */
     fun list(space: RecordSpace, kind: String): List<RawRecord>
 
@@ -168,6 +170,9 @@ internal class RecordTransactions(
         override fun find(key: RecordKey): RawRecord? =
             queries.selectRaw(key.space.owner.storedKey, key.space.id, key.kind, key.id)
                 .executeAsOneOrNull()?.let { checked(key, it) }
+
+        override fun mark(key: RecordKey): String? =
+            queries.selectMark(key.space.owner.storedKey, key.space.id, key.kind, key.id).executeAsOneOrNull()
 
         override fun list(space: RecordSpace, kind: String): List<RawRecord> =
             queries.selectKind(space.owner.storedKey, space.id, kind).executeAsList().map {

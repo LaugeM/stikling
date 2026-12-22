@@ -1,6 +1,7 @@
 package app.stikling.core.propagations
 
 import app.stikling.core.goldenVectors
+import app.stikling.core.care.TimelineKind
 import app.stikling.core.model.*
 import app.stikling.core.today.TodayStore
 import kotlin.test.*
@@ -45,6 +46,32 @@ class PropagationListTest {
             }
             assertEquals(case.jsonObject["expected"], actual)
         }
+    }
+
+    @Test
+    fun anExplicitNullEnumFieldReadsAsTheDefault() = runTest {
+        val id = "abcdef00-1234-4567-89ab-000000000001"
+        val input = """
+            {
+              "propagations":[{"id":"$id","nickname":"Paper cutting","stage":null,"type":null,"medium":null,
+                "startedOn":"2026-04-01","createdAt":"2026-04-01T09:00:00Z","updatedAt":"2026-04-01T09:00:00Z","deletedAt":null}],
+              "timeline":[{"id":"abcdef00-1234-4567-89ab-000000000202","subjectId":"$id","subjectType":"Propagation",
+                "kind":null,"text":"First green","occurredAt":"2026-04-04T09:00:00Z","createdAt":"2026-04-04T09:00:00Z","deletedAt":null}],
+              "propagationCareLogs":[{"id":"abcdef00-1234-4567-89ab-000000000203","propagationId":"$id",
+                "occurredOn":"2026-04-06","kind":null,"createdAt":"2026-04-06T09:00:00Z","updatedAt":"2026-04-06T09:00:00Z","deletedAt":null}]
+            }
+        """
+        val store = TodayStore(Json.parseToJsonElement(input).jsonObject)
+        val loader = PropagationLoader(store, store.space, TimeZone.UTC)
+        val list = loader.load(LocalDate(2026, 4, 6), "en")
+        val row = list.filter(Progress.All).single()
+        assertEquals(PropagationStage.Started, row.stage)
+        assertEquals(PropagationStage.Started, row.propagation.stage)
+        assertEquals(PropagationType.Cutting, row.propagation.type)
+        assertEquals(GrowingMedium.Water, row.propagation.medium)
+        val history = loader.history(row)
+        assertEquals(TimelineKind.Created, history.entries.single().kind)
+        assertEquals(PropagationCareKind.Watered, history.care.single().kind)
     }
 
     @Test

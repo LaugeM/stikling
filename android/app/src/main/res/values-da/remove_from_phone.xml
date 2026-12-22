@@ -1,6 +1,6 @@
 <resources>
     <string name="sign_out_remove">Fjern også mine samlinger fra telefonen</string>
-    <string name="sign_out_remove_text">Det fjerner dine samlinger, billeder, filer og personlige indstillinger fra telefonen. Det hele ligger stadig på din konto og kommer tilbage når du logger ind igen. Det du har tilføjet uden en konto, bliver på telefonen.</string>
+    <string name="sign_out_remove_text">Det fjerner dine samlinger, billeder, filer og personlige indstillinger fra telefonen. Det hele ligger stadig på din konto og kommer tilbage når du logger ind igen. Det du har tilføjet uden en konto, bliver på telefonen, og det gør billeder der ikke er sat på en plante endnu, også.</string>
     <string name="sign_out_waiting">De kan ikke fjernes fra telefonen endnu, fordi noget måske kun ligger her:</string>
     <string name="remove_and_sign_out">Fjern og log ud</string>
     <string name="on_phone_title">Ligger stadig på telefonen</string>
@@ -12,12 +12,12 @@
     <string name="on_phone_send">Log ind på den konto igen for at sende det der venter.</string>
     <string name="remove_from_phone">Fjern fra telefonen</string>
     <string name="remove_title">Fjern fra telefonen?</string>
-    <string name="remove_text">Det fjerner de skjulte samlinger med billeder, filer og personlige indstillinger. Det hele ligger stadig på kontoen og kommer tilbage når du logger ind på den igen. Det du har tilføjet uden en konto, bliver på telefonen.</string>
+    <string name="remove_text">Det fjerner de skjulte samlinger med billeder, filer og personlige indstillinger. Det hele ligger stadig på kontoen og kommer tilbage når du logger ind på den igen. Det du har tilføjet uden en konto, bliver på telefonen, og det gør billeder der ikke er sat på en plante endnu, også.</string>
     <string name="remove_confirm">Fjern</string>
     <string name="remove_anyway">Fjern alligevel</string>
     <string name="remove_anyway_title">Fjern for altid?</string>
     <string name="remove_anyway_only_copy">Telefonen har måske den eneste kopi af noget af det:</string>
-    <string name="remove_anyway_text">Det der kun ligger her, går tabt. Det kan ikke fortrydes, og det kommer ikke tilbage når du logger ind igen. Det du har tilføjet uden en konto, bliver på telefonen.</string>
+    <string name="remove_anyway_text">Det der kun ligger her, går tabt. Det kan ikke fortrydes, og det kommer ikke tilbage når du logger ind igen. Det du har tilføjet uden en konto, bliver på telefonen, og det gør billeder der ikke er sat på en plante endnu, også.</string>
     <string name="remove_anyway_confirm">Fjern for altid</string>
     <string name="remove_stopped">Intet blev fjernet, fordi der er kommet mere til som måske kun ligger her.</string>
     <string name="remove_running">Fjerner…</string>

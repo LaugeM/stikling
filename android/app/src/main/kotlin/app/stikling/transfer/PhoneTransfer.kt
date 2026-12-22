@@ -15,7 +15,8 @@ import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 /**
  * Moves the records, images and files straight to a new phone when Android copies one phone to
  * another. Everything here goes along, also what an earlier sign-in left hidden, since some of it
- * may never have been sent. The sign-in itself stays behind, so the new phone starts signed out.
+ * may never have been sent. So do the photos that wait to be given to a plant. The sign-in itself
+ * stays behind, so the new phone starts signed out.
  *
  * What arrives waits in a folder of its own until [adopt] puts it in place, before the database is
  * opened. A phone that already has something keeps that instead.
@@ -29,6 +30,7 @@ internal class PhoneTransfer(
 ) {
     private val files = files.canonicalFile
     private val media = File(this.files, MEDIA)
+    private val inbox = File(this.files, INBOX)
     private val sent = File(this.files, "$TRANSFER/out/$RECORDS")
     private val arriving = File(this.files, "$TRANSFER/in")
     private val arrived = File(arriving, RECORDS)
@@ -47,6 +49,11 @@ internal class PhoneTransfer(
     suspend fun send(holding: suspend (copy: () -> Unit) -> Unit = ::alone, write: (File) -> Unit) {
         if (!database.exists()) return
         try {
+            // Waits until the first opening is done with what may have come from another phone.
+            holding {}
+            // Before the records, so a photo that is given to a plant meanwhile comes twice rather than not at all.
+            inbox.walkTopDown().filter { it.isFile && INBOX_FILE.matches(it.relativeTo(files).invariantSeparatorsPath) }
+                .forEach(write)
             copyRecords(holding)
             for (space in children(media).filter { it.name != "tmp" }) {
                 // Unfinished restores first, since finishing one moves its images to the other folders.
@@ -105,7 +112,7 @@ internal class PhoneTransfer(
         val file = when {
             refused || path == null -> null
             path == "$TRANSFER/out/$RECORDS" -> arrived
-            MEDIA_FILE.matches(path) -> File(arriving, path)
+            MEDIA_FILE.matches(path) || INBOX_FILE.matches(path) -> File(arriving, path)
             else -> null
         }
         var left = size
@@ -164,9 +171,9 @@ internal class PhoneTransfer(
     }
 
     private fun putInPlace() {
-        val from = File(arriving, MEDIA)
-        val paths = from.walkTopDown().filter { it.isFile && it.extension != PART }
-            .map { it.relativeTo(from).invariantSeparatorsPath }.toList()
+        val paths = listOf(MEDIA, INBOX).flatMap { folder -> File(arriving, folder).walkTopDown() }
+            .filter { it.isFile && it.extension != PART }
+            .map { it.relativeTo(arriving).invariantSeparatorsPath }
         if (!moving.exists()) {
             val list = File(arriving, "list")
             list.outputStream().use {
@@ -175,7 +182,7 @@ internal class PhoneTransfer(
             }
             move(list, moving)
         }
-        for (path in paths) move(File(from, path), File(media, path))
+        for (path in paths) move(File(arriving, path), File(files, path))
         Files.createDirectories(database.parentFile!!.toPath())
         // The log of the empty database here must not be read into the one that arrived.
         for (end in listOf(WAL, "-shm", "-journal")) Files.deleteIfExists(File(database.path + end).toPath())
@@ -185,8 +192,8 @@ internal class PhoneTransfer(
     private fun putBack() {
         if (!moving.exists()) return
         for (path in moving.readLines().filter { it.isNotEmpty() }) {
-            val from = File(File(arriving, MEDIA), path)
-            val to = File(media, path)
+            val from = File(arriving, path)
+            val to = File(files, path)
             if (!from.exists() && to.exists()) move(to, from)
         }
         Files.delete(moving.toPath())
@@ -254,10 +261,13 @@ internal class PhoneTransfer(
 
     private companion object {
         const val MEDIA = "media"
+        /** The folder of PhotoInbox. */
+        const val INBOX = "photo-inbox"
         const val TRANSFER = "transfer"
         const val RECORDS = "records.db"
         const val WAL = "-wal"
         const val PART = "part"
         val MEDIA_FILE = Regex("media/(?!tmp/)[0-9A-Za-z_-]+(/[0-9A-Za-z_-]+){1,3}/[0-9A-Za-z_-]+(\\.[a-z]+)?")
+        val INBOX_FILE = Regex("photo-inbox/(placing\\.json|waiting/[0-9a-f-]+/(full|thumbnail|photo\\.json))")
     }
 }
