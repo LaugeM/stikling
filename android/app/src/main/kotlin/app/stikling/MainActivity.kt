@@ -72,6 +72,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stikling.account.AccountSession
 import app.stikling.account.AccountState
 import app.stikling.account.rememberSignIn
+import app.stikling.photos.AddPhotosRoute
+import app.stikling.photos.AddPhotosRow
+import app.stikling.photos.PhotoLaunchers
+import app.stikling.photos.ShareActivity
 import app.stikling.plants.PlantsScreen
 import app.stikling.propagations.PropagationRoute
 import app.stikling.reminders.ReminderNotification
@@ -90,12 +94,18 @@ class MainActivity : ComponentActivity() {
     // Counts taps on the daily notification or widget, so each one brings Today to the front.
     private val openToday = mutableIntStateOf(0)
 
+    // The same for photos sent here from the share menu, which open Add photos.
+    private val openPhotos = mutableIntStateOf(0)
+
+    internal val photoLaunchers = PhotoLaunchers(this)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val app = application as StiklingApplication
         // Only the first start: a recreated activity keeps the tab the person was on.
         if (savedInstanceState == null && opensToday(intent)) openToday.intValue++
+        if (savedInstanceState == null && opensPhotos(intent)) openPhotos.intValue++
         val appearance = DeviceAppearancePreferences(applicationContext)
         val account = app.account
         setContent {
@@ -127,6 +137,8 @@ class MainActivity : ComponentActivity() {
             }
             StiklingTheme(dynamicColor = systemColours) {
                 val plants = rememberSaveableStateHolder()
+                // Keeps the open tab while a page covers it, so Add photos goes back to More
+                val tabs = rememberSaveableStateHolder()
                 // The open round, saved as text so it survives the activity being recreated. The number makes
                 // each start a fresh view model, so a round opened again reads the records again.
                 var round by rememberSaveable { mutableStateOf<String?>(null) }
@@ -137,18 +149,23 @@ class MainActivity : ComponentActivity() {
                 }
                 // Just one plant is a screen of its own, opened the same way
                 var onePlant by rememberSaveable { mutableStateOf<String?>(null) }
+                var addPhotos by rememberSaveable { mutableStateOf(false) }
                 LaunchedEffect(openToday.intValue) {
                     if (openToday.intValue > 0) {
                         round = null
                         onePlant = null
+                        addPhotos = false
                     }
                 }
+                LaunchedEffect(openPhotos.intValue) { if (openPhotos.intValue > 0) addPhotos = true }
                 val onePlantOpen = onePlant?.takeIf { active?.canLog == true && it.startsWith("$scope|") }
                 LaunchedEffect(active) {
                     if (onePlantOpen == null && (active != null || sync.signedIn && sync.failed)) onePlant = null
                 }
                 val startOnePlant = { onePlant = "$scope|${System.nanoTime()}" }
-                if (open != null) {
+                if (addPhotos) {
+                    AddPhotosRoute(app, sync, view, photoLaunchers) { addPhotos = false }
+                } else if (open != null) {
                     RoundRoute(round!!, open, checkNotNull(active), onOnePlant = {
                         round = null
                         startOnePlant()
@@ -161,7 +178,7 @@ class MainActivity : ComponentActivity() {
                         onePlant = null
                         today.refresh(active)
                     }
-                } else {
+                } else tabs.SaveableStateProvider("tabs") {
                     StiklingApp(
                         account,
                         if (active == null) TodayUi.Loading else todayState,
@@ -173,6 +190,7 @@ class MainActivity : ComponentActivity() {
                         },
                         onStartRound = { round = "$scope|${System.nanoTime()}|${it.save()}" },
                         onOnePlant = startOnePlant,
+                        photos = { AddPhotosRow(app, active) { addPhotos = true } },
                         systemColours = systemColours,
                         systemColoursAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
                         onSystemColoursChanged = { enabled ->
@@ -207,7 +225,7 @@ class MainActivity : ComponentActivity() {
                                 onTurnOff = notifications::turnOff,
                                 onTime = notifications::setTime,
                                 onDays = notifications::setDays,
-                                onWeekdays = notifications::setWeekdays,
+                                onWeekday = notifications::setWeekday,
                                 onAllowedChanged = { allowed = notificationsAllowed(applicationContext) },
                             )
                         }
@@ -232,7 +250,11 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         if (opensToday(intent)) openToday.intValue++
+        if (opensPhotos(intent)) openPhotos.intValue++
     }
+
+    private fun opensPhotos(intent: Intent?) =
+        intent?.getBooleanExtra(ShareActivity.EXTRA_OPEN_PHOTOS, false) == true
 
     private fun opensToday(intent: Intent?) =
         intent?.getBooleanExtra(ReminderNotification.EXTRA_OPEN_TODAY, false) == true
@@ -281,6 +303,7 @@ internal fun StiklingApp(
     collections: @Composable (() -> Unit) -> Unit = {},
     backup: @Composable (() -> Unit) -> Unit = {},
     onOnePlant: (() -> Unit)? = null,
+    photos: @Composable () -> Unit = {},
 
     notificationSettings: @Composable () -> Unit = {},
 ) {
@@ -292,6 +315,7 @@ internal fun StiklingApp(
     var backupOpen by rememberSaveable { mutableStateOf(false) }
     val signIn = rememberSignIn(account)
     val signedOut = account.state.collectAsStateWithLifecycle().value as? AccountState.SignedOut
+    var seenToday by rememberSaveable { mutableIntStateOf(0) }
     fun selectTab(tab: Tab) {
         searchOpen = false
         help = null
@@ -301,7 +325,10 @@ internal fun StiklingApp(
         current = tab
     }
     LaunchedEffect(openToday) {
-        if (openToday > 0) selectTab(Tab.Today)
+        // Coming back from a page that covered the tabs is not another tap
+        val tapped = openToday > 0 && openToday != seenToday
+        seenToday = openToday
+        if (tapped) selectTab(Tab.Today)
     }
     BackHandler(enabled = searchOpen || current != Tab.Today) {
         when {
@@ -398,6 +425,7 @@ internal fun StiklingApp(
                         account, signIn, sync, refresh,
                         onOpenRooms = { roomsOpen = true },
                         onOpenSettings = { settingsOpen = true },
+                        photos = photos,
                         onHelp = { help = it },
                     )
                 }

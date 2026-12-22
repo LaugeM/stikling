@@ -28,7 +28,10 @@ import app.stikling.CollectionView
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.model.PropagationType
+import app.stikling.core.care.SubjectType
 import app.stikling.core.propagations.*
+import app.stikling.photos.AddPhoto
+import app.stikling.photos.PhotoTarget
 import app.stikling.plants.OpenPages
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
@@ -116,6 +119,9 @@ internal fun PropagationRoute(
                                                 open = { actions.open(it, batch.id, view.space) },
                                                 openPlant = openPlant ?: { pages = listOf("plant:$it") },
                                                 dismissNotice = actions::dismissNotice,
+                                                addPhoto = {
+                                                    AddPhoto(PhotoTarget(view.space, SubjectType.Propagation, batch.id))
+                                                },
                                             ))
                                         }
                                     }

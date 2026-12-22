@@ -60,7 +60,7 @@ sealed interface RoundUi {
         val card: RoundCardUi,
         /** An answer is being saved: every control is off until it is. */
         val busy: Boolean,
-        /** "Couldn't save that: …", or null. */
+        /** Says the last answer wasn't saved, or null. */
         val status: String?,
         val leaveOutHand: Boolean?,
         /** At the start of a round: a way out for a day with little energy, as the web's round start. */

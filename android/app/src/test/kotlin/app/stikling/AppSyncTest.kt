@@ -957,7 +957,7 @@ class AppSyncTest {
         ))
         val original = active()
         val round = RoundSession(
-            store, RoundRequest.Room(id(50)), Clock.System, TimeZone.UTC, "en",
+            store, RoundRequest.Room(id(50)), Clock.System, { TimeZone.UTC }, "en",
             active = original, isCurrent = { state.value.active == original }, saved = { localWrite(original) },
         )
         round.load()

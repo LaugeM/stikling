@@ -66,6 +66,7 @@ class PropagationActionsTest {
     @Test
     fun theStageSheetMovesTheBatchOnAndTellsAboutTheFirstRoot() {
         openProfile()
+        ui.onNodeWithText("Add a photo").assertExists()
         ui.onNodeWithText("Rooting?").performClick()
         waitFor("How far along")
         ui.onNode(hasText("Rooting") and isSelectable()).performClick()

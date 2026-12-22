@@ -1,0 +1,425 @@
+{
+  "description": "When a photo was taken, from the camera's date, the file name and the file's own date.",
+  "cases": [
+    {
+      "name": "The camera date comes first and keeps its local time.",
+      "input": {
+        "cameraDate": "2023:05:14 23:40:00",
+        "fileName": "IMG_20220101_120000.jpg",
+        "fileDate": "2026-12-18T07:14:42.1234567+00:00",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "offset": "+01:00",
+        "zone": null
+      },
+      "expected": {
+        "takenAt": "2023-05-14T23:40:00+01:00",
+        "source": "Camera"
+      }
+    },
+    {
+      "name": "Some apps write the camera date with hyphens.",
+      "input": {
+        "cameraDate": "2023-05-14 10:22:31",
+        "fileName": null,
+        "fileDate": "2026-12-18T07:14:42.1234567+00:00",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "offset": "+01:00",
+        "zone": null
+      },
+      "expected": {
+        "takenAt": "2023-05-14T10:22:31+01:00",
+        "source": "Camera"
+      }
+    },
+    {
+      "name": "Spaces around the camera date are ignored.",
+      "input": {
+        "cameraDate": " 2023:05:14 10:22:31 ",
+        "fileName": null,
+        "fileDate": "2026-12-18T07:14:42.1234567+00:00",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "offset": "+01:00",
+        "zone": null
+      },
+      "expected": {
+        "takenAt": "2023-05-14T10:22:31+01:00",
+        "source": "Camera"
+      }
+    },
+    {
+      "name": "An empty camera date gives way to the file name.",
+      "input": {
+        "cameraDate": "    :  :     :  :  ",
+        "fileName": "IMG_20230514_102231.jpg",
+        "fileDate": "2026-12-18T07:14:42.1234567+00:00",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "offset": "+01:00",
+        "zone": null
+      },
+      "expected": {
+        "takenAt": "2023-05-14T10:22:31+01:00",
+        "source": "FileName"
+      }
+    },
+    {
+      "name": "A camera date of zeroes gives way to the file name.",
+      "input": {
+        "cameraDate": "0000:00:00 00:00:00",
+        "fileName": "IMG_20230514_102231.jpg",
+        "fileDate": "2026-12-18T07:14:42.1234567+00:00",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "offset": "+01:00",
+        "zone": null
+      },
+      "expected": {
+        "takenAt": "2023-05-14T10:22:31+01:00",
+        "source": "FileName"
+      }
+    },
+    {
+      "name": "A camera date that isn't a day gives way to the file name.",
+      "input": {
+        "cameraDate": "2023:02:30 10:00:00",
+        "fileName": "IMG_20230514_102231.jpg",
+        "fileDate": "2026-12-18T07:14:42.1234567+00:00",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "offset": "+01:00",
+        "zone": null
+      },
+      "expected": {
+        "takenAt": "2023-05-14T10:22:31+01:00",
+        "source": "FileName"
+      }
+    },
+    {
+      "name": "A camera date with an hour too many is not a time.",
+      "input": {
+        "cameraDate": "2023:05:14 24:00:00",
+        "fileName": null,
+        "fileDate": "2026-12-18T07:14:42.1234567+00:00",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "offset": "+01:00",
+        "zone": null
+      },
+      "expected": {
+        "takenAt": "2026-12-18T07:14:42.1234567+00:00",
+        "source": "File"
+      }
+    },
+    {
+      "name": "A camera date in the future is passed over.",
+      "input": {
+        "cameraDate": "2031:01:01 10:00:00",
+        "fileName": "IMG_20230514_102231.jpg",
+        "fileDate": "2026-12-18T07:14:42.1234567+00:00",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "offset": "+01:00",
+        "zone": null
+      },
+      "expected": {
+        "takenAt": "2023-05-14T10:22:31+01:00",
+        "source": "FileName"
+      }
+    },
+    {
+      "name": "A file name with thousandths keeps the whole second.",
+      "input": {
+        "cameraDate": null,
+        "fileName": "PXL_20230514_102231123.jpg",
+        "fileDate": "2026-12-18T07:14:42.1234567+00:00",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "offset": "+01:00",
+        "zone": null
+      },
+      "expected": {
+        "takenAt": "2023-05-14T10:22:31+01:00",
+        "source": "FileName"
+      }
+    },
+    {
+      "name": "A screenshot named with hyphens is read.",
+      "input": {
+        "cameraDate": null,
+        "fileName": "Screenshot_2023-05-14-10-22-31-123_com.example.jpg",
+        "fileDate": "2026-12-18T07:14:42.1234567+00:00",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "offset": "+01:00",
+        "zone": null
+      },
+      "expected": {
+        "takenAt": "2023-05-14T10:22:31+01:00",
+        "source": "FileName"
+      }
+    },
+    {
+      "name": "A screenshot named with at is read.",
+      "input": {
+        "cameraDate": null,
+        "fileName": "Screenshot 2023-05-14 at 10.22.31.png",
+        "fileDate": "2026-12-18T07:14:42.1234567+00:00",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "offset": "+01:00",
+        "zone": null
+      },
+      "expected": {
+        "takenAt": "2023-05-14T10:22:31+01:00",
+        "source": "FileName"
+      }
+    },
+    {
+      "name": "A file name with only a day is placed at noon.",
+      "input": {
+        "cameraDate": null,
+        "fileName": "IMG-20230514-WA0003.jpg",
+        "fileDate": "2026-12-18T07:14:42.1234567+00:00",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "offset": "+01:00",
+        "zone": null
+      },
+      "expected": {
+        "takenAt": "2023-05-14T12:00:00+01:00",
+        "source": "FileName"
+      }
+    },
+    {
+      "name": "A file name from today with only a day is dated now.",
+      "input": {
+        "cameraDate": null,
+        "fileName": "IMG-20261218-WA0003.jpg",
+        "fileDate": "2026-12-18T07:14:42.1234567+00:00",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "offset": "+01:00",
+        "zone": null
+      },
+      "expected": {
+        "takenAt": "2026-12-18T08:15:42.1234567+01:00",
+        "source": "FileName"
+      }
+    },
+    {
+      "name": "A time that isn't one still gives the day.",
+      "input": {
+        "cameraDate": null,
+        "fileName": "IMG_20230514_996622.jpg",
+        "fileDate": "2026-12-18T07:14:42.1234567+00:00",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "offset": "+01:00",
+        "zone": null
+      },
+      "expected": {
+        "takenAt": "2023-05-14T12:00:00+01:00",
+        "source": "FileName"
+      }
+    },
+    {
+      "name": "A day that doesn't exist is no date.",
+      "input": {
+        "cameraDate": null,
+        "fileName": "IMG_20231399_120000.jpg",
+        "fileDate": "2026-12-18T07:14:42.1234567+00:00",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "offset": "+01:00",
+        "zone": null
+      },
+      "expected": {
+        "takenAt": "2026-12-18T07:14:42.1234567+00:00",
+        "source": "File"
+      }
+    },
+    {
+      "name": "A later date in the name is used when the first isn't one.",
+      "input": {
+        "cameraDate": null,
+        "fileName": "IMG_20231399_copy_20230514.jpg",
+        "fileDate": "2026-12-18T07:14:42.1234567+00:00",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "offset": "+01:00",
+        "zone": null
+      },
+      "expected": {
+        "takenAt": "2023-05-14T12:00:00+01:00",
+        "source": "FileName"
+      }
+    },
+    {
+      "name": "Separators that differ are not a date.",
+      "input": {
+        "cameraDate": null,
+        "fileName": "photo_2023-05.14.jpg",
+        "fileDate": "2026-12-18T07:14:42.1234567+00:00",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "offset": "+01:00",
+        "zone": null
+      },
+      "expected": {
+        "takenAt": "2026-12-18T07:14:42.1234567+00:00",
+        "source": "File"
+      }
+    },
+    {
+      "name": "A long number is not a date.",
+      "input": {
+        "cameraDate": null,
+        "fileName": "1695123456789.jpg",
+        "fileDate": "2026-12-18T07:14:42.1234567+00:00",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "offset": "+01:00",
+        "zone": null
+      },
+      "expected": {
+        "takenAt": "2026-12-18T07:14:42.1234567+00:00",
+        "source": "File"
+      }
+    },
+    {
+      "name": "Digits of other scripts are not a date.",
+      "input": {
+        "cameraDate": null,
+        "fileName": "IMG_٢٠٢٣٠٥١٤.jpg",
+        "fileDate": "2026-12-18T07:14:42.1234567+00:00",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "offset": "+01:00",
+        "zone": null
+      },
+      "expected": {
+        "takenAt": "2026-12-18T07:14:42.1234567+00:00",
+        "source": "File"
+      }
+    },
+    {
+      "name": "A file name in the future is passed over.",
+      "input": {
+        "cameraDate": null,
+        "fileName": "IMG_20310101_100000.jpg",
+        "fileDate": "2026-12-18T07:14:42.1234567+00:00",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "offset": "+01:00",
+        "zone": null
+      },
+      "expected": {
+        "takenAt": "2026-12-18T07:14:42.1234567+00:00",
+        "source": "File"
+      }
+    },
+    {
+      "name": "Without either the file date is used as it is.",
+      "input": {
+        "cameraDate": null,
+        "fileName": "image.jpg",
+        "fileDate": "2024-02-29T12:30:00.25+00:00",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "offset": "+01:00",
+        "zone": null
+      },
+      "expected": {
+        "takenAt": "2024-02-29T12:30:00.25+00:00",
+        "source": "File"
+      }
+    },
+    {
+      "name": "A file date in the future becomes now.",
+      "input": {
+        "cameraDate": null,
+        "fileName": "image.jpg",
+        "fileDate": "2026-12-21T07:15:42.1234567+00:00",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "offset": "+01:00",
+        "zone": null
+      },
+      "expected": {
+        "takenAt": "2026-12-18T07:15:42.1234567+00:00",
+        "source": "File"
+      }
+    },
+    {
+      "name": "No name at all leaves the file date.",
+      "input": {
+        "cameraDate": null,
+        "fileName": null,
+        "fileDate": "2026-12-18T07:14:42.1234567+00:00",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "offset": "+01:00",
+        "zone": null
+      },
+      "expected": {
+        "takenAt": "2026-12-18T07:14:42.1234567+00:00",
+        "source": "File"
+      }
+    },
+    {
+      "name": "A winter photo keeps winter time when it is added in summer.",
+      "input": {
+        "cameraDate": "2024:03:01 09:15:00",
+        "fileName": null,
+        "fileDate": "2026-07-01T11:59:00+00:00",
+        "now": "2026-07-01T12:00:00+00:00",
+        "offset": "+01:00",
+        "zone": "Europe/Copenhagen"
+      },
+      "expected": {
+        "takenAt": "2024-03-01T09:15:00+01:00",
+        "source": "Camera"
+      }
+    },
+    {
+      "name": "A summer photo keeps summer time when it is added in winter.",
+      "input": {
+        "cameraDate": "2025:07:01 00:30:00",
+        "fileName": null,
+        "fileDate": "2026-12-18T07:14:42.1234567+00:00",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "offset": "+01:00",
+        "zone": "Europe/Copenhagen"
+      },
+      "expected": {
+        "takenAt": "2025-07-01T00:30:00+02:00",
+        "source": "Camera"
+      }
+    },
+    {
+      "name": "The hour that comes twice is read as winter time.",
+      "input": {
+        "cameraDate": "2025:10:26 02:30:00",
+        "fileName": null,
+        "fileDate": "2026-12-18T07:14:42.1234567+00:00",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "offset": "+01:00",
+        "zone": "Europe/Copenhagen"
+      },
+      "expected": {
+        "takenAt": "2025-10-26T02:30:00+01:00",
+        "source": "Camera"
+      }
+    },
+    {
+      "name": "The hour before the one that comes twice is summer time.",
+      "input": {
+        "cameraDate": "2025:10:26 01:30:00",
+        "fileName": null,
+        "fileDate": "2026-12-18T07:14:42.1234567+00:00",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "offset": "+01:00",
+        "zone": "Europe/Copenhagen"
+      },
+      "expected": {
+        "takenAt": "2025-10-26T01:30:00+02:00",
+        "source": "Camera"
+      }
+    },
+    {
+      "name": "The hour that is skipped is read with winter time.",
+      "input": {
+        "cameraDate": "2025:03:30 02:30:00",
+        "fileName": null,
+        "fileDate": "2026-12-18T07:14:42.1234567+00:00",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "offset": "+01:00",
+        "zone": "Europe/Copenhagen"
+      },
+      "expected": {
+        "takenAt": "2025-03-30T02:30:00+01:00",
+        "source": "Camera"
+      }
+    }
+  ]
+}

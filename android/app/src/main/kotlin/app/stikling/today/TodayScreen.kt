@@ -59,6 +59,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
@@ -189,6 +190,11 @@ private fun LazyListScope.ready(
     state.back?.let { back -> item(key = "back") { BackPanel(back, onStartRound) } }
     for (section in state.todo) section(section, onStartRound, expanded)
     state.worthALook?.let { section(it, onStartRound, expanded) }
+    state.easyEnd?.let { line ->
+        item(key = "easy-end") {
+            Text(line, Modifier.fillMaxWidth().padding(top = 8.dp), style = metaStyle(), textAlign = TextAlign.Center)
+        }
+    }
 }
 
 /** A quiet way out for a day with little energy: one plant to look at, no list. */

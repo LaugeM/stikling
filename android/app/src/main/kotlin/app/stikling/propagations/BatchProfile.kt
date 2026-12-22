@@ -32,6 +32,7 @@ internal class ProfileActions(
     val open: (SheetKind) -> Unit,
     val openPlant: (String) -> Unit,
     val dismissNotice: () -> Unit,
+    val addPhoto: @Composable () -> Unit = {},
 )
 
 @Composable
@@ -49,6 +50,7 @@ internal fun BatchProfile(
         actions.notice?.let { item(key = "notice") { NoticeCard(it, actions) } }
         if (batch.cover != null) item { Gallery(batch, photos, text) }
         item { Identity(batch, text, Modifier.fillMaxWidth(), compact = false) }
+        if (actions.canLog) item { actions.addPhoto() }
         batch.notes?.let { item { Text(it) } }
         if (latest != null) item {
             Surface(shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
