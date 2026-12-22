@@ -3,10 +3,12 @@
 
 <head>
     <meta charset="utf-8" />
-    <!-- Keep the Android sign-in query out of referrers and remove it before Blazor starts. -->
+    <!-- Keep the Android sign-in query out of referrers and remove it before Blazor starts. The page keeps it
+         in memory for its Open Stikling button (js/androidcallback.js). -->
     <meta name="referrer" content="no-referrer" />
-    <script>
+    <script id="android-sign-in">
         if (/^\/auth\/android-callback\/?$/i.test(location.pathname)) {
+            window.stiklingAndroidSignIn = location.search;
             history.replaceState(history.state, "", location.pathname);
         }
         document.querySelector('meta[name="referrer"]').content = "strict-origin-when-cross-origin";
