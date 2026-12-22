@@ -26,6 +26,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.offsetAt
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.JsonArray
@@ -85,27 +86,37 @@ object DailyReminder {
     fun at(day: LocalDate, time: LocalTime, zone: TimeZone): Instant {
         val local = LocalDateTime(day, time)
         val first = local.toInstant(zone)
-        val later = first + 1.hours
+        // The same time with the offset an hour on, which finds a change of any size up to an hour
+        val later = local.toInstant(zone.offsetAt(first + 1.hours))
         return if (later.toLocalDateTime(zone) == local) later else first
     }
 
     /**
-     * The day whose notification is due now: today, from its time until [MISSED_AFTER] later,
-     * unless today was already handled (shown, or skipped because there was nothing to say).
+     * The day whose notification is due now: from its time until [MISSED_AFTER] later, unless it was
+     * already handled (shown, or skipped because there was nothing to say). That is today, or
+     * yesterday when its time was so late that the alarm came after midnight.
      */
     fun dueDay(now: Instant, zone: TimeZone, time: LocalTime, handledOn: LocalDate?): LocalDate? {
         val today = now.toLocalDateTime(zone).date
-        if (handledOn != null && handledOn >= today) return null
-        val at = at(today, time, zone)
-        return today.takeIf { now >= at && now < at + MISSED_AFTER }
+        return days(today, handledOn).firstOrNull { day ->
+            val at = at(day, time, zone)
+            (handledOn == null || day > handledOn) && now >= at && now < at + MISSED_AFTER
+        }
     }
 
     /**
-     * When to look next: the time of the first day from today on that isn't handled and isn't
-     * missed. It can be in the past, when today's time has just gone by and today is still due.
+     * Yesterday counts only when an earlier day was handled, so turning the notification on for the
+     * first time just after midnight doesn't show one for the day before.
+     */
+    private fun days(today: LocalDate, handledOn: LocalDate?) =
+        if (handledOn == null) listOf(today) else listOf(today.plusDays(-1), today)
+
+    /**
+     * When to look next: the time of the first day that isn't handled and isn't missed, from
+     * yesterday on as in [dueDay]. It can be in the past, when today's time has just gone by and today is still due.
      */
     fun nextAt(now: Instant, zone: TimeZone, time: LocalTime, handledOn: LocalDate?): Instant {
-        var day = now.toLocalDateTime(zone).date
+        var day = days(now.toLocalDateTime(zone).date, handledOn).first()
         while (true) {
             val at = at(day, time, zone)
             if ((handledOn == null || day > handledOn) && now < at + MISSED_AFTER) return at
@@ -149,13 +160,19 @@ class DailyReminders(
 
     suspend fun settings(): UserSettings = TodayLoader.settings(store, person, zone)
 
+    /** When the settings were last changed on any device, or null when there are none. */
+    suspend fun settingsChangedAt(): Instant? =
+        store.latestSettings(person, zone)?.let { RecordStamp.read(it.data, zone)?.updatedAt }
+
     /** What is due now, or null when it isn't time. Loads Today only when it is. */
     suspend fun due(now: Instant, zone: TimeZone, handledOn: LocalDate?, language: String): ReminderDue? {
         val time = DailyReminder.time(settings())
         val day = DailyReminder.dueDay(now, zone, time, handledOn) ?: return null
         val data = TodayLoader(store, person).load(collection, day, zone)
         if (!DailyReminder.wanted(day, data.settings)) return ReminderDue(day, null)
-        val text = TodayNotice.days(data, now, zone, 1, language).firstOrNull()?.text
+        // After midnight the text is still the one for the day that was due
+        val on = if (day == now.toLocalDateTime(zone).date) now else DailyReminder.at(day, time, zone)
+        val text = TodayNotice.days(data, on, zone, 1, language).firstOrNull()?.text
         return ReminderDue(day, text?.let(DailyReminder::fit))
     }
 
