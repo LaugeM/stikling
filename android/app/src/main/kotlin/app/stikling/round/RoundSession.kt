@@ -5,6 +5,7 @@ import app.stikling.core.care.TimelineEntry
 import app.stikling.core.model.Plant
 import app.stikling.core.model.Subject
 import app.stikling.ActiveRecords
+import app.stikling.core.photos.covers
 import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.sync.CollectionRole
@@ -68,6 +69,8 @@ internal data class RoundSnapshot(
     /** The type of what went wrong with the last answer, or with the load, never a message. */
     val failure: String? = null,
     val today: LocalDate = LocalDate(1, 1, 1),
+    /** The id of the photo each plant or cutting is shown by, for those that have one. */
+    val covers: Map<String, String> = emptyMap(),
 ) {
     val hasHand get() = cards.any(GoingRound::needsHand)
 
@@ -176,6 +179,7 @@ internal class RoundSession(
                     is RoundRequest.Room -> GoingRound.forPlace(request.placeId, loaded, day, zone, language)
                 }
                 val days = GoingRound.days(cards, loaded.careLogs, readTimeline(cards), day, zone)
+                val covers = store.covers(space, cards.map { it.subject }, zone, failed)
                 update {
                     it.copy(
                         phase = if (cards.isEmpty()) RoundPhase.Empty else RoundPhase.Round,
@@ -184,6 +188,7 @@ internal class RoundSession(
                         days = days,
                         careLogs = loaded.careLogs,
                         today = day,
+                        covers = covers,
                     ).restart(cards.any(GoingRound::needsHand) && handDay() == day.toString()).stayOn(keep)
                 }
                 try {
@@ -392,7 +397,13 @@ internal class RoundSession(
             return
         }
         val card = GoingRound.refreshed(old, current, room, loaded, day, zone, language, keepDue = request == RoundRequest.Due || request == RoundRequest.Next)
-        update { it.copy(cards = it.cards.toMutableList().also { cards -> cards[index] = card }, today = day) }
+        val cover = store.covers(space, listOf(current), zone, failed)
+        update {
+            it.copy(
+                cards = it.cards.toMutableList().also { cards -> cards[index] = card }, today = day,
+                covers = it.covers - current.id + cover,
+            )
+        }
         // Marked as needing a hand now, with those left out: the card goes, the round stays where it is
         if (snapshot.leaveOutHand && GoingRound.needsHand(card)) {
             update { it.copy(queue = it.queue.filterIndexed { at, _ -> at != it.pos }) }

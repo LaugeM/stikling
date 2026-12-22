@@ -24,12 +24,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.stikling.MainActivity
@@ -62,34 +64,44 @@ internal fun AddPhoto(target: PhotoTarget, modifier: Modifier = Modifier) {
 internal fun AddPhotoButton(
     busy: Boolean, result: PhotoResult?, onTake: () -> Unit, onChoose: () -> Unit, modifier: Modifier = Modifier,
 ) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        PhotoMenuButton(stringResource(if (busy) R.string.photos_adding else R.string.photos_add_one), !busy, onTake, onChoose)
+        if (result != null) PhotoResultLines(result, name = null, collection = null, waitingHere = false)
+    }
+}
+
+/** A button that asks where the photo comes from. [button] sizes the button inside [modifier]. */
+@Composable
+internal fun PhotoMenuButton(
+    label: String, enabled: Boolean, onTake: () -> Unit, onChoose: () -> Unit, modifier: Modifier = Modifier,
+    button: Modifier = Modifier.heightIn(min = 48.dp), shape: Shape = PhotoControl,
+    style: TextStyle = MaterialTheme.typography.labelLarge,
+) {
     val colors = MaterialTheme.colorScheme
     var open by remember { mutableStateOf(false) }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box {
-            OutlinedButton(
-                onClick = { open = true },
-                enabled = !busy,
-                shape = PhotoControl,
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.primary),
-                border = BorderStroke(1.dp, if (busy) colors.outlineVariant else colors.primary),
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) {
-                Icon(painterResource(R.drawable.ic_camera), contentDescription = null, Modifier.size(20.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(if (busy) R.string.photos_adding else R.string.photos_add_one))
-            }
-            DropdownMenu(open, onDismissRequest = { open = false }) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.photos_take), style = MaterialTheme.typography.bodyLarge) },
-                    onClick = { open = false; onTake() },
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.photos_choose), style = MaterialTheme.typography.bodyLarge) },
-                    onClick = { open = false; onChoose() },
-                )
-            }
+    Box(modifier) {
+        OutlinedButton(
+            onClick = { open = true },
+            enabled = enabled,
+            shape = shape,
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.primary),
+            border = BorderStroke(1.dp, if (!enabled) colors.outlineVariant else colors.primary),
+            modifier = button,
+        ) {
+            Icon(painterResource(R.drawable.ic_camera), contentDescription = null, Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(label, style = style)
         }
-        if (result != null) PhotoResultLines(result, name = null, collection = null, waitingHere = false)
+        DropdownMenu(open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.photos_take), style = MaterialTheme.typography.bodyLarge) },
+                onClick = { open = false; onTake() },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.photos_choose), style = MaterialTheme.typography.bodyLarge) },
+                onClick = { open = false; onChoose() },
+            )
+        }
     }
 }
 

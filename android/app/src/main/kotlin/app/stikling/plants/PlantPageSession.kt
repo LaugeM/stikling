@@ -46,7 +46,7 @@ internal sealed interface JustSaved {
     data object Undone : JustSaved
 }
 
-internal enum class SaveProblem { Refused, Gone, Failed }
+internal enum class SaveProblem { Refused, Gone, PlantGone, Failed }
 
 internal data class PlantPageState(
     val phase: PlantPagePhase = PlantPagePhase.Loading,

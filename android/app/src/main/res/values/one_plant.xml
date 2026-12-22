@@ -1,0 +1,4 @@
+<resources>
+    <string name="one_plant_photo">Photo</string>
+    <string name="one_plant_note_gone">The note wasn\'t saved, because the plant is no longer here.</string>
+</resources>

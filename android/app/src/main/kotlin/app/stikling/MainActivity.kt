@@ -85,11 +85,9 @@ import app.stikling.problems.ProblemsRoute
 import app.stikling.propagations.PropagationRoute
 import app.stikling.reminders.ReminderNotification
 import app.stikling.rooms.RoomsScreen
-import app.stikling.round.OnePlantScreen
-import app.stikling.round.OnePlantViewModel
+import app.stikling.round.OnePlantRoute
 import app.stikling.round.RoundRequest
-import app.stikling.round.RoundScreen
-import app.stikling.round.RoundViewModel
+import app.stikling.round.RoundRoute
 import app.stikling.search.SearchScreen
 import app.stikling.today.TodayScreen
 import app.stikling.today.TodayUi
@@ -271,26 +269,6 @@ private enum class Tab(val label: Int, val icon: Int, val emptyTitle: Int? = nul
     Plants(R.string.plants, R.drawable.ic_plants, R.string.plants_title, R.string.plants_text),
     Propagate(R.string.propagate, R.drawable.ic_propagate, R.string.propagate_title, R.string.propagate_text),
     More(R.string.more, R.drawable.ic_more),
-}
-
-@Composable
-private fun RoundRoute(
-    key: String, request: RoundRequest, active: ActiveRecords, onOnePlant: () -> Unit, onClose: () -> Unit,
-) {
-    val round: RoundViewModel = viewModel(key = key, factory = RoundViewModel.factory(request, active))
-    val state by round.state.collectAsStateWithLifecycle()
-    Surface(Modifier.fillMaxSize()) {
-        RoundScreen(state, round, onClose, Modifier.windowInsetsPadding(WindowInsets.safeDrawing), onOnePlant)
-    }
-}
-
-@Composable
-private fun OnePlantRoute(key: String, active: ActiveRecords, onClose: () -> Unit) {
-    val one: OnePlantViewModel = viewModel(key = "one-plant-$key", factory = OnePlantViewModel.factory(active))
-    val state by one.state.collectAsStateWithLifecycle()
-    Surface(Modifier.fillMaxSize()) {
-        OnePlantScreen(state, one, onClose, Modifier.windowInsetsPadding(WindowInsets.safeDrawing))
-    }
 }
 
 @Composable

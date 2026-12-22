@@ -4,9 +4,12 @@ import app.stikling.ActiveRecords
 import app.stikling.account.Login
 import app.stikling.core.care.WateringForm
 import app.stikling.core.storage.MainSpaces
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.ServerCopy
 import app.stikling.core.sync.CollectionRole
+import app.stikling.plants.SaveProblem
 import app.stikling.storage.contract.MemoryRecordStore
 import app.stikling.today.TodayRecords
 import app.stikling.today.TodayRecords.day
@@ -15,8 +18,10 @@ import app.stikling.today.TodayRecords.put
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -35,9 +40,14 @@ class OnePlantSessionTest {
     private val failures = mutableListOf<Exception>()
     private val stamp = "2026-12-17T10:00:00Z"
 
-    private fun session(over: RecordStore = store, active: ActiveRecords = ActiveRecords()) = OnePlantSession(
-        over, clock, { TimeZone.UTC }, "en", newId = { id(9000 + ++made) }, failed = { failures += it }, active = active,
-    )
+    private var current = true
+    private var queued = 0
+
+    private fun session(over: RecordStore = store, active: ActiveRecords = ActiveRecords(), earlier: OnePlantVisit? = null) =
+        OnePlantSession(
+            over, clock, { TimeZone.UTC }, "en", newId = { id(9000 + ++made) }, failed = { failures += it }, active = active,
+            isCurrent = { current }, saved = { queued++ }, earlier = earlier,
+        )
 
     private suspend fun opened(over: RecordStore = store) = session(over).also { it.load() }
 
@@ -256,5 +266,207 @@ class OnePlantSessionTest {
         assertEquals(OnePlantPhase.Away, one.snapshot.phase)
         assertNull(one.snapshot.plant)
         assertTrue(failures.isEmpty())
+    }
+
+    private fun note(text: String = "  New leaf  ", plant: Int = 1, day: LocalDate? = null) =
+        OnePlantNote(id(plant), day, text, id = id(500))
+
+    @Test
+    fun aNoteIsSavedOnceOnThePlantAsTheWebWritesIt() = runBlocking {
+        store.put("plants", """{"id":"${id(1)}","nickname":"Fern","future":{"kept":true}}""")
+        val plants = rawKind("plants")
+        val one = opened()
+
+        assertTrue(one.addNote(note()))
+        // Sent again, as after Android stopped the app between the save and the screen
+        assertTrue(one.addNote(note()))
+
+        val entry = rawKind("timeline").single()
+        assertEquals(JsonPrimitive("Note"), entry["kind"])
+        assertEquals(JsonPrimitive("New leaf"), entry["text"])
+        assertEquals(JsonPrimitive(id(1)), entry["subjectId"])
+        assertEquals(JsonPrimitive(id(500)), entry["id"])
+        assertEquals(plants, rawKind("plants"))
+        assertEquals(1, queued)
+        assertTrue(one.snapshot.noted)
+        // As on the web, only Looked over is Looked over, and the plant stays
+        assertFalse(one.snapshot.lookedOver)
+        assertEquals("Fern", one.name())
+        assertTrue(failures.isEmpty())
+    }
+
+    @Test
+    fun aNoteChangedAfterItWasSavedIsANoteOfItsOwn() = runBlocking {
+        store.put("plants", """{"id":"${id(1)}","nickname":"Fern"}""")
+        val one = opened()
+        one.addNote(note())
+        assertTrue(one.addNote(note("New leaf, and another")))
+
+        assertEquals(setOf("New leaf", "New leaf, and another"), rawKind("timeline").map { it["text"]!!.jsonPrimitive.content }.toSet())
+    }
+
+    @Test
+    fun aNoteTodayCountsAsHavingSeenThePlantAndOneFromEarlierDoesNot() = runBlocking {
+        store.put("plants", """{"id":"${id(1)}","nickname":"Fern"}""")
+        opened().addNote(note(day = day(-2)))
+        assertEquals("2026-12-15T12:00:00+00:00", rawKind("timeline").single()["occurredAt"]!!.jsonPrimitive.content)
+        assertEquals("Fern", opened().name())
+
+        opened().addNote(note("Today").copy(id = id(501)))
+        assertEquals(OnePlantPhase.None, opened().snapshot.phase)
+    }
+
+    @Test
+    fun aNoteFromADayToComeIsRefused() = runBlocking {
+        store.put("plants", """{"id":"${id(1)}","nickname":"Fern"}""")
+        val one = opened()
+        assertFalse(one.addNote(note(day = day(1))))
+        assertEquals(SaveProblem.Refused, one.snapshot.noteProblem)
+        assertTrue(rawKind("timeline").isEmpty())
+    }
+
+    @Test
+    fun aHelperCanWriteANoteAndAViewerCanNot() = runBlocking {
+        val helper = ActiveRecords(Login(null), id(98), id(99), CollectionRole.Helper)
+        val viewer = ActiveRecords(Login(null), id(98), id(97), CollectionRole.Viewer)
+        for (who in listOf(helper, viewer)) {
+            store.saveLocal(listOf(TodayRecords.record("plants", """{"id":"${id(1)}","nickname":"Fern"}""", who.space)))
+        }
+        assertTrue(session(active = helper).also { it.load() }.addNote(note()))
+        assertEquals(JsonPrimitive(id(98)), store.list(helper.space, "timeline").single().data["createdBy"])
+
+        val denied = session(active = viewer).also { it.load() }
+        assertFalse(denied.addNote(note()))
+        assertEquals(SaveProblem.Refused, denied.snapshot.noteProblem)
+        assertTrue(store.list(viewer.space, "timeline").isEmpty())
+    }
+
+    @Test
+    fun aNoteNeverLandsAfterTheCollectionWasChanged() = runBlocking {
+        store.put("plants", """{"id":"${id(1)}","nickname":"Fern"}""")
+        val one = opened()
+        current = false
+        assertFalse(one.addNote(note()))
+        assertEquals(SaveProblem.Failed, one.snapshot.noteProblem)
+        assertTrue(rawKind("timeline").isEmpty())
+        assertEquals(0, queued)
+    }
+
+    @Test
+    fun aNoteOnAPlantASyncDeletedIsNotSavedAndOneOnAChangedPlantIs() = runBlocking {
+        store.put("plants", """{"id":"${id(1)}","nickname":"Fern","updatedAt":"$stamp"}""")
+        val (gone, delete) = pulling("""{"id":"${id(1)}","deletedAt":"${clock.now()}","updatedAt":"${clock.now()}"}""")
+        val one = opened(gone)
+        delete()
+        assertFalse(one.addNote(note()))
+        assertEquals(SaveProblem.PlantGone, one.snapshot.noteProblem)
+        assertTrue(rawKind("timeline").isEmpty())
+
+        store.put("plants", """{"id":"${id(2)}","nickname":"Ivy","updatedAt":"$stamp"}""")
+        val (changed, pull) = pulling("""{"id":"${id(2)}","nickname":"Ivy","waterInOuterPot":true,"updatedAt":"${clock.now()}"}""")
+        val other = opened(changed)
+        pull()
+        assertTrue(other.addNote(note(plant = 2)))
+        assertEquals(1, rawKind("timeline").size)
+    }
+
+    @Test
+    fun whatWasLoggedIsNotOfferedAgainWhenAPullChangesThePlant() = runBlocking {
+        store.put("plants", """{"id":"${id(1)}","nickname":"Fern","updatedAt":"$stamp"}""")
+        val (over, pull) = pulling("""{"id":"${id(1)}","nickname":"Boston fern","updatedAt":"${clock.now()}"}""")
+        val one = opened(over)
+        one.water()
+
+        pull()
+        one.lookedOver()
+        assertEquals("Boston fern", one.name())
+        assertTrue(one.snapshot.watered)
+        one.water()
+
+        assertEquals(1, rawKind("careLogs").size)
+    }
+
+    private fun photo(number: Int, plant: Int = 1, taken: Int = -1, more: String = "") =
+        """{"id":"${id(number)}","subjectType":"Plant","subjectId":"${id(plant)}","takenAt":"${day(taken)}T10:00:00Z"$more}"""
+
+    @Test
+    fun theFirstPhotoShowsAndTheNextTapStillCounts() = runBlocking {
+        store.put("plants", """{"id":"${id(1)}","nickname":"Fern","updatedAt":"$stamp"}""")
+        val one = opened()
+        assertNull(one.snapshot.photoId)
+
+        // As adding a photo saves it: the photo, and the plant with its new cover
+        store.put("photos", photo(80))
+        store.put("plants", """{"id":"${id(1)}","nickname":"Fern","coverPhotoId":"${id(80)}","updatedAt":"${clock.now()}"}""")
+        one.photosAdded()
+        assertEquals(id(80), one.snapshot.photoId)
+
+        one.water()
+        assertTrue(one.snapshot.watered)
+    }
+
+    @Test
+    fun theChosenCoverShowsAndElseTheNewestPhotoThatIsNotAReference() = runBlocking {
+        store.put("plants", """{"id":"${id(1)}","nickname":"Fern","coverPhotoId":"${id(80)}"}""")
+        store.put(
+            "photos", photo(80, taken = -9), photo(81, taken = -5), photo(82, taken = -2, more = ""","isReference":true"""),
+            photo(83, plant = 2), photo(84, taken = -1, more = ""","deletedAt":"$stamp""""),
+        )
+        assertEquals(id(80), opened().snapshot.photoId)
+        store.put("plants", """{"id":"${id(1)}","nickname":"Fern","coverPhotoId":"${id(84)}"}""")
+        assertEquals(id(81), opened().snapshot.photoId)
+    }
+
+    @Test
+    fun photosThatCanNotBeReadNeverStopThePlant() = runBlocking {
+        store.put("plants", """{"id":"${id(1)}","nickname":"Fern"}""")
+        var broken = false
+        val one = session(object : RecordStore by store {
+            override suspend fun list(space: RecordSpace, kind: String): List<RawRecord> {
+                if (broken && kind == "photos") throw java.io.IOException()
+                return store.list(space, kind)
+            }
+        })
+        one.load()
+        broken = true
+        one.photosAdded()
+        one.water()
+        assertEquals(OnePlantPhase.Plant, one.snapshot.phase)
+        assertNull(one.snapshot.photoId)
+        assertTrue(one.snapshot.watered)
+        assertNull(one.snapshot.failure)
+    }
+
+    @Test
+    fun aVisitGoesOnWithTheSamePlantAfterAndroidStoppedTheApp() = runBlocking {
+        store.put(
+            "plants",
+            """{"id":"${id(1)}","nickname":"Fern"}""", """{"id":"${id(2)}","nickname":"Ivy"}""", """{"id":"${id(3)}","nickname":"Jade"}""",
+        )
+        val first = opened()
+        first.oneMore()
+        assertEquals("Ivy", first.name())
+        first.water()
+        first.addNote(note(plant = 2))
+        val visit = first.visit()
+
+        // The note means Ivy would no longer be picked, but it is the plant on screen
+        val second = session(earlier = visit)
+        assertEquals(visit, second.visit())
+        second.load()
+        assertEquals("Ivy", second.name())
+        assertTrue(second.snapshot.watered)
+        second.water()
+        assertEquals(1, rawKind("careLogs").size)
+        second.oneMore()
+        assertEquals("Jade", second.name())
+        second.oneMore()
+        assertEquals(OnePlantPhase.All, second.snapshot.phase)
+
+        // On another day it can be watered again
+        val later = session(earlier = visit!!.copy(day = day(-1)))
+        later.load()
+        assertEquals("Ivy", later.name())
+        assertFalse(later.snapshot.watered)
     }
 }

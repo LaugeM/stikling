@@ -60,6 +60,7 @@ internal val SaveProblem.inForm get() = when (this) {
     SaveProblem.Failed -> R.string.plant_page_problem_failed
     SaveProblem.Refused -> R.string.plant_page_problem_refused
     SaveProblem.Gone -> R.string.plant_page_problem_gone
+    SaveProblem.PlantGone -> R.string.one_plant_note_gone
 }
 
 @Composable

@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,9 +28,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -44,7 +47,13 @@ import androidx.compose.ui.unit.sp
 import app.stikling.Announced
 import app.stikling.BricolageNarrow
 import app.stikling.R
+import app.stikling.largeText
 import app.stikling.movedOn
+import app.stikling.photos.PhotoMenuButton
+import app.stikling.photos.PhotoResultLines
+import app.stikling.plants.DiaryText
+import app.stikling.plants.NoteSheet
+import app.stikling.plants.inForm
 import app.stikling.takesFocus
 
 /**
@@ -52,7 +61,11 @@ import app.stikling.takesFocus
  * [OnePlantUi] already worked out and hands every tap to [actions].
  */
 @Composable
-fun OnePlantScreen(state: OnePlantUi, actions: OnePlantActions, onClose: () -> Unit, modifier: Modifier = Modifier) {
+internal fun OnePlantScreen(
+    state: OnePlantUi, actions: OnePlantActions, onClose: () -> Unit, modifier: Modifier = Modifier,
+    draft: OnePlantDraft = remember { OnePlantDraft() }, adding: OnePlantPhoto? = null,
+    photo: ShowPhoto = { _, _, space -> Box(space) },
+) {
     BackHandler(onBack = onClose)
     val moved = movedOn(
         when (state) {
@@ -98,7 +111,7 @@ fun OnePlantScreen(state: OnePlantUi, actions: OnePlantActions, onClose: () -> U
                         )
                         Button(onClick = onClose, shape = Control) { Text(stringResource(R.string.round_back_today_button)) }
                     }
-                    is OnePlantUi.Showing -> Showing(state, actions, onClose, moved)
+                    is OnePlantUi.Showing -> Showing(state, actions, onClose, moved, draft, adding, photo)
                 }
             }
         }
@@ -106,7 +119,13 @@ fun OnePlantScreen(state: OnePlantUi, actions: OnePlantActions, onClose: () -> U
 }
 
 @Composable
-private fun Showing(state: OnePlantUi.Showing, actions: OnePlantActions, onClose: () -> Unit, moved: Boolean) {
+private fun Showing(
+    state: OnePlantUi.Showing, actions: OnePlantActions, onClose: () -> Unit, moved: Boolean, draft: OnePlantDraft,
+    adding: OnePlantPhoto?, photo: ShowPhoto,
+) {
+    val note = draft.of(state.key)
+    val writing = note != null && draft.open
+    val waits = state.busy || adding?.busy == true
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(14.dp)
     Title(stringResource(R.string.round_one))
@@ -117,13 +136,7 @@ private fun Showing(state: OnePlantUi.Showing, actions: OnePlantActions, onClose
         color = colors.onSurfaceVariant,
     )
     Column(Modifier.fillMaxWidth().clip(shape).background(colors.surface).border(1.dp, colors.outlineVariant, shape)) {
-        // Where the photo goes: there are no photos on the phone yet, so it shows the tile's drawing.
-        Box(
-            Modifier.fillMaxWidth().heightIn(min = 112.dp).background(colors.tertiaryContainer),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(painterResource(R.drawable.ic_sprout), contentDescription = null, Modifier.size(56.dp), tint = colors.tertiary)
-        }
+        CardPhoto(state.photoId, state.name, isPropagation = false, photo)
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             // One sentence for a screen reader, and where focus goes when One more brings up another plant
             key(state.key) {
@@ -177,10 +190,28 @@ private fun Showing(state: OnePlantUi.Showing, actions: OnePlantActions, onClose
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
                         .semantics { toggleableState = ToggleableState(state.watered) },
                 ) { Answer(state.waterLabel, state.watered) }
+                // Side by side as on the web, and under each other when the text is large
+                val open = { draft.start(state.key) }
+                if (largeText()) {
+                    NoteButton(open, !state.busy, Modifier.fillMaxWidth())
+                    adding?.let { PhotoButton(it, !state.busy, Modifier.fillMaxWidth()) }
+                } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NoteButton(open, !state.busy, Modifier.weight(1f))
+                    adding?.let { PhotoButton(it, !state.busy, Modifier.weight(1f)) }
+                }
             }
             Announced {
-                state.status?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.error) }
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    state.status?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.error) }
+                    // An open sheet says it itself
+                    state.noteProblem?.takeIf { !writing }?.let {
+                        Text(stringResource(it.inForm), style = MaterialTheme.typography.bodyMedium, color = colors.error)
+                    }
+                    if (state.noted) Text(stringResource(R.string.plant_page_saved_note), style = MaterialTheme.typography.bodyMedium)
+                    if (adding?.busy == true) Text(stringResource(R.string.photos_adding), style = MaterialTheme.typography.bodyMedium)
+                }
             }
+            adding?.result?.let { PhotoResultLines(it, name = null, collection = null, waitingHere = false) }
         }
     }
     Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -194,10 +225,45 @@ private fun Showing(state: OnePlantUi.Showing, actions: OnePlantActions, onClose
         OutlinedButton(
             colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.primary),
             onClick = actions::oneMore,
-            enabled = !state.busy,
+            // A photo on its way stays with this plant on screen, so what became of it is seen
+            enabled = !waits,
             shape = Control,
-            border = BorderStroke(1.dp, if (state.busy) colors.outlineVariant else colors.primary),
+            border = BorderStroke(1.dp, if (waits) colors.outlineVariant else colors.primary),
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
         ) { Text(stringResource(R.string.one_plant_more), style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp)) }
     }
+    if (note != null && draft.open) {
+        val resources = LocalResources.current
+        val language = stringResource(R.string.today_language)
+        val words = remember(resources, language) { DiaryText(resources, language) }
+        NoteSheet(
+            note.text, note.day, state.today, words, state.busy, state.noteProblem,
+            // Nothing typed while it is being saved would be in what is saved
+            change = { text, day -> if (!state.busy) draft.note = note.copy(text = text, day = day) },
+            close = { draft.open = false },
+        ) { actions.addNote(note) }
+    }
 }
+
+@Composable
+private fun NoteButton(onClick: () -> Unit, enabled: Boolean, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    OutlinedButton(
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.primary),
+        onClick = onClick,
+        enabled = enabled,
+        shape = Control,
+        border = BorderStroke(1.dp, if (enabled) colors.primary else colors.outlineVariant),
+        modifier = modifier.heightIn(min = 52.dp),
+    ) {
+        Icon(painterResource(R.drawable.ic_note), contentDescription = null, Modifier.size(20.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.plant_page_note), style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp))
+    }
+}
+
+@Composable
+private fun PhotoButton(adding: OnePlantPhoto, enabled: Boolean, modifier: Modifier) = PhotoMenuButton(
+    stringResource(R.string.one_plant_photo), enabled && !adding.busy, adding.onTake, adding.onChoose, modifier,
+    Modifier.fillMaxWidth().heightIn(min = 52.dp), Control, MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp),
+)
