@@ -199,6 +199,8 @@ public class FeedTests
     [InlineData(2, DoseUnit.Millilitres, 1, WaterUnit.Litres, "2 ml/L")]
     [InlineData(5, DoseUnit.Millilitres, 4, WaterUnit.Litres, "5 ml per 4 L")]
     [InlineData(1, DoseUnit.Drops, 500, WaterUnit.Millilitres, "1 drop per 500 ml")]
+    [InlineData(1, DoseUnit.Drops, 1, WaterUnit.Litres, "1 drop/L")]
+    [InlineData(3, DoseUnit.Drops, 1, WaterUnit.Litres, "3 drops/L")]
     [InlineData(1, DoseUnit.Grams, 1, WaterUnit.Millilitres, "1 g per 1 ml")]
     public void A_dose_reads_the_way_it_was_typed(decimal dose, DoseUnit unit, decimal per, WaterUnit perUnit, string expected) =>
         Assert.Equal(expected, Doses.Text(dose, unit, per, perUnit));

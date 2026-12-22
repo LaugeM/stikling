@@ -75,13 +75,12 @@ private fun describeDose(dose: JsonObject): String {
     val waterUnit = if (dose["perUnit"].string == "Millilitres") "ml" else "L"
     val unit = when (dose["unit"].string) {
         "Grams" -> "g"
-        "Drops" -> "drops"
+        "Drops" -> if (amount.isOne()) "drop" else "drops"
         else -> "ml"
     }
     val start = "$name, ${rounded(amount)}"
     if (per.isOne() && waterUnit == "L") return "$start $unit/L"
-    val measured = if (unit == "drops" && amount.isOne()) "drop" else unit
-    return "$start $measured per ${rounded(per)} $waterUnit"
+    return "$start $unit per ${rounded(per)} $waterUnit"
 }
 
 private fun String.isOne() = substringBefore('.') == "1" && substringAfter('.', "").all { it == '0' }

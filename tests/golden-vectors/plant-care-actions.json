@@ -1874,7 +1874,7 @@
             "subjectId": "abcdef00-1234-4567-89ab-000000000001",
             "occurredAt": "2026-12-18T08:15:42.1234567+01:00",
             "kind": "Change",
-            "text": "Root tonic (1.25 L): Trace, 1 ml/L + Base, 1 drops/L · EC 0.0 · pH 14.0",
+            "text": "Root tonic (1.25 L): Trace, 1 ml/L + Base, 1 drop/L · EC 0.0 · pH 14.0",
             "lines": [
               {
                 "key": "Care",
@@ -1908,7 +1908,7 @@
                     "day": null
                   },
                   {
-                    "text": "Trace, 1 ml/L + Base, 1 drops/L",
+                    "text": "Trace, 1 ml/L + Base, 1 drop/L",
                     "enum": null,
                     "enums": null,
                     "number": null,
