@@ -10,6 +10,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -43,6 +44,12 @@ internal fun SyncSection(status: SyncStatus, refresh: () -> Unit) {
                 stringResource(status.failureMessage),
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 color = MaterialTheme.colorScheme.error,
+            )
+        }
+        if (status.refusedMedia > 0) {
+            Text(
+                pluralStringResource(R.plurals.sync_refused_media, status.refusedMedia, status.refusedMedia),
+                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
         if (status.signedOutLeft) {

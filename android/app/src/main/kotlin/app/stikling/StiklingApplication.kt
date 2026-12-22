@@ -27,6 +27,7 @@ open class StiklingApplication : Application() {
             saveChoice = { person, id -> choices.edit { putString(person, id) } },
             clearNotification = { ReminderNotification.clear(this) },
             reschedule = { if (ReminderPreferences(this).on) DailyReminderScheduler.rescheduleOrRetry(this) },
+            jobs = SyncWork(this),
         )
     }
 

@@ -7,10 +7,13 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -67,27 +70,71 @@ private object AccountActions {
     }
 }
 
-/** The account under More, wired to the session. */
+/** Signing in from any screen. */
+internal class SignIn(val busy: Boolean, val failed: Boolean, val start: () -> Unit)
+
+/** Kept above the tabs, so the answer finds its way back whichever screen the sign-in started from. */
 @Composable
-internal fun Account(session: AccountSession) {
-    val state by session.state.collectAsState()
+internal fun rememberSignIn(session: AccountSession): SignIn {
     val signInPage = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         AccountActions.finishSignIn(session, result.data)
     }
+    return SignIn(AccountActions.busy, AccountActions.failed) {
+        AccountActions.failed = false
+        try {
+            signInPage.launch(session.signInIntent())
+        } catch (_: ActivityNotFoundException) {
+            // No browser to show the sign-in page in.
+            AccountActions.failed = true
+        }
+    }
+}
+
+/** The account under More, wired to the session. */
+@Composable
+internal fun Account(session: AccountSession, signIn: SignIn) {
+    val state by session.state.collectAsState()
     AccountSection(
         state = state,
-        busy = AccountActions.busy,
-        error = AccountActions.failed,
-        onSignIn = {
-            AccountActions.failed = false
-            try {
-                signInPage.launch(session.signInIntent())
-            } catch (_: ActivityNotFoundException) {
-                // No browser to show the sign-in page in.
-                AccountActions.failed = true
-            }
-        },
+        busy = signIn.busy,
+        error = signIn.failed,
+        onSignIn = signIn.start,
         onSignOut = { AccountActions.signOut(session) },
+    )
+}
+
+/** Says that the sign-in ended without the person signing out, on Today and under More. */
+@Composable
+internal fun SignInEndedCard(signIn: SignIn, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = colors.primaryContainer,
+        contentColor = colors.onPrimaryContainer,
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                stringResource(R.string.sign_in_ended_title),
+                Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(stringResource(R.string.sign_in_ended_text), style = MaterialTheme.typography.bodyLarge)
+            if (signIn.failed) SignInFailed()
+            Button(onClick = signIn.start, enabled = !signIn.busy, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.sign_in))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SignInFailed() {
+    Text(
+        stringResource(R.string.sign_in_failed),
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        color = MaterialTheme.colorScheme.error,
+        style = MaterialTheme.typography.bodyLarge,
     )
 }
 
@@ -108,16 +155,9 @@ internal fun AccountSection(
         )
         when (state) {
             AccountState.Loading -> Unit
-            AccountState.SignedOut -> {
+            is AccountState.SignedOut -> if (state.ended) SignInEndedCard(SignIn(busy, error, onSignIn)) else {
                 Text(stringResource(R.string.account_signed_out), style = MaterialTheme.typography.bodyLarge)
-                if (error) {
-                    Text(
-                        stringResource(R.string.sign_in_failed),
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                }
+                if (error) SignInFailed()
                 Button(onClick = onSignIn, enabled = !busy) { Text(stringResource(R.string.sign_in)) }
             }
             is AccountState.SignedIn -> {
