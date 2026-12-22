@@ -1,0 +1,5097 @@
+{
+  "description": "Synthetic writes from FloweringService, CrossService and PollenService. All dates use UTC+01:00.",
+  "cases": [
+    {
+      "name": "crosses: Create a valid record",
+      "input": {
+        "kind": "crosses",
+        "action": "save",
+        "fields": {
+          "podParentName": "Pod",
+          "pollenParentName": "Pollen",
+          "pollinatedOn": "2026-12-16",
+          "method": "Brush",
+          "flowersPollinated": 2,
+          "seedAmount": 10.50,
+          "seedAmountUnit": "Grams",
+          "seedAmountIsAbout": true
+        },
+        "row": null,
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000901"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "crosses",
+            "record": {
+              "name": null,
+              "podParentPlantId": null,
+              "podParentName": "Pod",
+              "pollenParentPlantId": null,
+              "pollenParentName": "Pollen",
+              "pollinatedOn": "2026-12-16",
+              "method": "Brush",
+              "pollenIsStored": false,
+              "pollenId": null,
+              "bagged": null,
+              "flowersPollinated": 2,
+              "note": null,
+              "outcome": null,
+              "podsSet": null,
+              "seedRipeOn": null,
+              "seedAmount": 10.50,
+              "seedAmountUnit": "Grams",
+              "seedAmountIsAbout": true,
+              "id": "abcdef00-1234-4567-89ab-000000000901",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "crosses: Edit only the note",
+      "input": {
+        "kind": "crosses",
+        "action": "save",
+        "fields": {
+          "note": "Kept on the shelf"
+        },
+        "row": {
+          "podParentName": "Pod",
+          "pollenParentName": "Pollen",
+          "pollinatedOn": "2026-12-16",
+          "method": "Brush",
+          "flowersPollinated": 2,
+          "seedAmount": 10.50,
+          "seedAmountUnit": "Grams",
+          "seedAmountIsAbout": true,
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "crosses",
+            "record": {
+              "podParentName": "Pod",
+              "pollenParentName": "Pollen",
+              "pollinatedOn": "2026-12-16",
+              "method": "Brush",
+              "flowersPollinated": 2,
+              "seedAmount": 10.50,
+              "seedAmountUnit": "Grams",
+              "seedAmountIsAbout": true,
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "keep": [
+                  1,
+                  2
+                ]
+              },
+              "note": "Kept on the shelf"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "crosses: Clear the note explicitly",
+      "input": {
+        "kind": "crosses",
+        "action": "save",
+        "fields": {
+          "note": null
+        },
+        "row": {
+          "podParentName": "Pod",
+          "pollenParentName": "Pollen",
+          "pollinatedOn": "2026-12-16",
+          "method": "Brush",
+          "flowersPollinated": 2,
+          "seedAmount": 10.50,
+          "seedAmountUnit": "Grams",
+          "seedAmountIsAbout": true,
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          },
+          "note": "Before"
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "crosses",
+            "record": {
+              "podParentName": "Pod",
+              "pollenParentName": "Pollen",
+              "pollinatedOn": "2026-12-16",
+              "method": "Brush",
+              "flowersPollinated": 2,
+              "seedAmount": 10.50,
+              "seedAmountUnit": "Grams",
+              "seedAmountIsAbout": true,
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "keep": [
+                  1,
+                  2
+                ]
+              },
+              "note": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "crosses: No changed fields with a clock ahead",
+      "input": {
+        "kind": "crosses",
+        "action": "save",
+        "fields": {},
+        "row": {
+          "podParentName": "Pod",
+          "pollenParentName": "Pollen",
+          "pollinatedOn": "2026-12-16",
+          "method": "Brush",
+          "flowersPollinated": 2,
+          "seedAmount": 10.50,
+          "seedAmountUnit": "Grams",
+          "seedAmountIsAbout": true,
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T10:17:42.1234567+03:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "crosses",
+            "record": {
+              "podParentName": "Pod",
+              "pollenParentName": "Pollen",
+              "pollinatedOn": "2026-12-16",
+              "method": "Brush",
+              "flowersPollinated": 2,
+              "seedAmount": 10.50,
+              "seedAmountUnit": "Grams",
+              "seedAmountIsAbout": true,
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T10:17:42.1234568+03:00",
+              "future": {
+                "keep": [
+                  1,
+                  2
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "crosses: Delete a record",
+      "input": {
+        "kind": "crosses",
+        "action": "delete",
+        "fields": {},
+        "row": {
+          "podParentName": "Pod",
+          "pollenParentName": "Pollen",
+          "pollinatedOn": "2026-12-16",
+          "method": "Brush",
+          "flowersPollinated": 2,
+          "seedAmount": 10.50,
+          "seedAmountUnit": "Grams",
+          "seedAmountIsAbout": true,
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "crosses",
+            "record": {
+              "podParentName": "Pod",
+              "pollenParentName": "Pollen",
+              "pollinatedOn": "2026-12-16",
+              "method": "Brush",
+              "flowersPollinated": 2,
+              "seedAmount": 10.50,
+              "seedAmountUnit": "Grams",
+              "seedAmountIsAbout": true,
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "keep": [
+                  1,
+                  2
+                ]
+              },
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "crosses: Delete a missing record",
+      "input": {
+        "kind": "crosses",
+        "action": "delete",
+        "fields": {},
+        "row": null,
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "crosses: Delete twice",
+      "input": {
+        "kind": "crosses",
+        "action": "delete",
+        "fields": {},
+        "row": {
+          "podParentName": "Pod",
+          "pollenParentName": "Pollen",
+          "pollinatedOn": "2026-12-16",
+          "method": "Brush",
+          "flowersPollinated": 2,
+          "seedAmount": 10.50,
+          "seedAmountUnit": "Grams",
+          "seedAmountIsAbout": true,
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          },
+          "deletedAt": "2026-12-17T07:15:42.1234567+00:00"
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "crosses: A viewer cannot edit",
+      "input": {
+        "kind": "crosses",
+        "action": "save",
+        "fields": {},
+        "row": {
+          "podParentName": "Pod",
+          "pollenParentName": "Pollen",
+          "pollinatedOn": "2026-12-16",
+          "method": "Brush",
+          "flowersPollinated": 2,
+          "seedAmount": 10.50,
+          "seedAmountUnit": "Grams",
+          "seedAmountIsAbout": true,
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Viewer",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "crosses: A helper cannot delete",
+      "input": {
+        "kind": "crosses",
+        "action": "delete",
+        "fields": {},
+        "row": {
+          "podParentName": "Pod",
+          "pollenParentName": "Pollen",
+          "pollinatedOn": "2026-12-16",
+          "method": "Brush",
+          "flowersPollinated": 2,
+          "seedAmount": 10.50,
+          "seedAmountUnit": "Grams",
+          "seedAmountIsAbout": true,
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Helper",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "crosses: Note edit reads case-varied source fields and timestamps",
+      "input": {
+        "kind": "crosses",
+        "action": "save",
+        "fields": {
+          "note": "Checked"
+        },
+        "row": {
+          "PODPARENTNAME": "Pod",
+          "pollenParentName": "Pollen",
+          "pollinatedOn": "2026-12-16",
+          "method": "Brush",
+          "flowersPollinated": 2,
+          "seedAmount": 10.50,
+          "seedAmountUnit": "Grams",
+          "seedAmountIsAbout": true,
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "CreatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "UpdatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "crosses",
+            "record": {
+              "PODPARENTNAME": "Pod",
+              "pollenParentName": "Pollen",
+              "pollinatedOn": "2026-12-16",
+              "method": "Brush",
+              "flowersPollinated": 2,
+              "seedAmount": 10.50,
+              "seedAmountUnit": "Grams",
+              "seedAmountIsAbout": true,
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "CreatedAt": "2026-12-17T07:15:42.1234567+00:00",
+              "UpdatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "keep": [
+                  1,
+                  2
+                ]
+              },
+              "note": "Checked"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "crosses: A case-varied tombstone remains deleted",
+      "input": {
+        "kind": "crosses",
+        "action": "delete",
+        "fields": {},
+        "row": {
+          "PODPARENTNAME": "Pod",
+          "pollenParentName": "Pollen",
+          "pollinatedOn": "2026-12-16",
+          "method": "Brush",
+          "flowersPollinated": 2,
+          "seedAmount": 10.50,
+          "seedAmountUnit": "Grams",
+          "seedAmountIsAbout": true,
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "CreatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "UpdatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          },
+          "DeletedAt": "2026-12-17T07:15:42.1234567+00:00"
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "crosses: Parse quoted amount +5",
+      "input": {
+        "kind": "crosses",
+        "action": "save",
+        "fields": {
+          "seedAmount": "+5"
+        },
+        "row": {
+          "podParentName": "Pod",
+          "pollenParentName": "Pollen",
+          "pollinatedOn": "2026-12-16",
+          "method": "Brush",
+          "flowersPollinated": 2,
+          "seedAmount": 10.50,
+          "seedAmountUnit": "Grams",
+          "seedAmountIsAbout": true,
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "crosses",
+            "record": {
+              "podParentName": "Pod",
+              "pollenParentName": "Pollen",
+              "pollinatedOn": "2026-12-16",
+              "method": "Brush",
+              "flowersPollinated": 2,
+              "seedAmount": 5,
+              "seedAmountUnit": "Grams",
+              "seedAmountIsAbout": true,
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "keep": [
+                  1,
+                  2
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "crosses: Leave stored amount +5 alone on note edit",
+      "input": {
+        "kind": "crosses",
+        "action": "save",
+        "fields": {
+          "note": "Checked"
+        },
+        "row": {
+          "podParentName": "Pod",
+          "pollenParentName": "Pollen",
+          "pollinatedOn": "2026-12-16",
+          "method": "Brush",
+          "flowersPollinated": 2,
+          "seedAmount": "+5",
+          "seedAmountUnit": "Grams",
+          "seedAmountIsAbout": true,
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "crosses",
+            "record": {
+              "podParentName": "Pod",
+              "pollenParentName": "Pollen",
+              "pollinatedOn": "2026-12-16",
+              "method": "Brush",
+              "flowersPollinated": 2,
+              "seedAmount": "+5",
+              "seedAmountUnit": "Grams",
+              "seedAmountIsAbout": true,
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "keep": [
+                  1,
+                  2
+                ]
+              },
+              "note": "Checked"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "crosses: Parse quoted amount .5",
+      "input": {
+        "kind": "crosses",
+        "action": "save",
+        "fields": {
+          "seedAmount": ".5"
+        },
+        "row": {
+          "podParentName": "Pod",
+          "pollenParentName": "Pollen",
+          "pollinatedOn": "2026-12-16",
+          "method": "Brush",
+          "flowersPollinated": 2,
+          "seedAmount": 10.50,
+          "seedAmountUnit": "Grams",
+          "seedAmountIsAbout": true,
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "crosses",
+            "record": {
+              "podParentName": "Pod",
+              "pollenParentName": "Pollen",
+              "pollinatedOn": "2026-12-16",
+              "method": "Brush",
+              "flowersPollinated": 2,
+              "seedAmount": 0.5,
+              "seedAmountUnit": "Grams",
+              "seedAmountIsAbout": true,
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "keep": [
+                  1,
+                  2
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "crosses: Leave stored amount .5 alone on note edit",
+      "input": {
+        "kind": "crosses",
+        "action": "save",
+        "fields": {
+          "note": "Checked"
+        },
+        "row": {
+          "podParentName": "Pod",
+          "pollenParentName": "Pollen",
+          "pollinatedOn": "2026-12-16",
+          "method": "Brush",
+          "flowersPollinated": 2,
+          "seedAmount": ".5",
+          "seedAmountUnit": "Grams",
+          "seedAmountIsAbout": true,
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "crosses",
+            "record": {
+              "podParentName": "Pod",
+              "pollenParentName": "Pollen",
+              "pollinatedOn": "2026-12-16",
+              "method": "Brush",
+              "flowersPollinated": 2,
+              "seedAmount": ".5",
+              "seedAmountUnit": "Grams",
+              "seedAmountIsAbout": true,
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "keep": [
+                  1,
+                  2
+                ]
+              },
+              "note": "Checked"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "crosses: Parse quoted amount 5.",
+      "input": {
+        "kind": "crosses",
+        "action": "save",
+        "fields": {
+          "seedAmount": "5."
+        },
+        "row": {
+          "podParentName": "Pod",
+          "pollenParentName": "Pollen",
+          "pollinatedOn": "2026-12-16",
+          "method": "Brush",
+          "flowersPollinated": 2,
+          "seedAmount": 10.50,
+          "seedAmountUnit": "Grams",
+          "seedAmountIsAbout": true,
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "crosses",
+            "record": {
+              "podParentName": "Pod",
+              "pollenParentName": "Pollen",
+              "pollinatedOn": "2026-12-16",
+              "method": "Brush",
+              "flowersPollinated": 2,
+              "seedAmount": 5,
+              "seedAmountUnit": "Grams",
+              "seedAmountIsAbout": true,
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "keep": [
+                  1,
+                  2
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "crosses: Leave stored amount 5. alone on note edit",
+      "input": {
+        "kind": "crosses",
+        "action": "save",
+        "fields": {
+          "note": "Checked"
+        },
+        "row": {
+          "podParentName": "Pod",
+          "pollenParentName": "Pollen",
+          "pollinatedOn": "2026-12-16",
+          "method": "Brush",
+          "flowersPollinated": 2,
+          "seedAmount": "5.",
+          "seedAmountUnit": "Grams",
+          "seedAmountIsAbout": true,
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "crosses",
+            "record": {
+              "podParentName": "Pod",
+              "pollenParentName": "Pollen",
+              "pollinatedOn": "2026-12-16",
+              "method": "Brush",
+              "flowersPollinated": 2,
+              "seedAmount": "5.",
+              "seedAmountUnit": "Grams",
+              "seedAmountIsAbout": true,
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "keep": [
+                  1,
+                  2
+                ]
+              },
+              "note": "Checked"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "crosses: Parse quoted amount 0005",
+      "input": {
+        "kind": "crosses",
+        "action": "save",
+        "fields": {
+          "seedAmount": "0005"
+        },
+        "row": {
+          "podParentName": "Pod",
+          "pollenParentName": "Pollen",
+          "pollinatedOn": "2026-12-16",
+          "method": "Brush",
+          "flowersPollinated": 2,
+          "seedAmount": 10.50,
+          "seedAmountUnit": "Grams",
+          "seedAmountIsAbout": true,
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "crosses",
+            "record": {
+              "podParentName": "Pod",
+              "pollenParentName": "Pollen",
+              "pollinatedOn": "2026-12-16",
+              "method": "Brush",
+              "flowersPollinated": 2,
+              "seedAmount": 5,
+              "seedAmountUnit": "Grams",
+              "seedAmountIsAbout": true,
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "keep": [
+                  1,
+                  2
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "crosses: Leave stored amount 0005 alone on note edit",
+      "input": {
+        "kind": "crosses",
+        "action": "save",
+        "fields": {
+          "note": "Checked"
+        },
+        "row": {
+          "podParentName": "Pod",
+          "pollenParentName": "Pollen",
+          "pollinatedOn": "2026-12-16",
+          "method": "Brush",
+          "flowersPollinated": 2,
+          "seedAmount": "0005",
+          "seedAmountUnit": "Grams",
+          "seedAmountIsAbout": true,
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "crosses",
+            "record": {
+              "podParentName": "Pod",
+              "pollenParentName": "Pollen",
+              "pollinatedOn": "2026-12-16",
+              "method": "Brush",
+              "flowersPollinated": 2,
+              "seedAmount": "0005",
+              "seedAmountUnit": "Grams",
+              "seedAmountIsAbout": true,
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "keep": [
+                  1,
+                  2
+                ]
+              },
+              "note": "Checked"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "crosses: Parse quoted amount 5.0",
+      "input": {
+        "kind": "crosses",
+        "action": "save",
+        "fields": {
+          "seedAmount": "5.0"
+        },
+        "row": {
+          "podParentName": "Pod",
+          "pollenParentName": "Pollen",
+          "pollinatedOn": "2026-12-16",
+          "method": "Brush",
+          "flowersPollinated": 2,
+          "seedAmount": 10.50,
+          "seedAmountUnit": "Grams",
+          "seedAmountIsAbout": true,
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "crosses",
+            "record": {
+              "podParentName": "Pod",
+              "pollenParentName": "Pollen",
+              "pollinatedOn": "2026-12-16",
+              "method": "Brush",
+              "flowersPollinated": 2,
+              "seedAmount": 5.0,
+              "seedAmountUnit": "Grams",
+              "seedAmountIsAbout": true,
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "keep": [
+                  1,
+                  2
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "crosses: Parse quoted amount 05.0e+1",
+      "input": {
+        "kind": "crosses",
+        "action": "save",
+        "fields": {
+          "seedAmount": "05.0e+1"
+        },
+        "row": {
+          "podParentName": "Pod",
+          "pollenParentName": "Pollen",
+          "pollinatedOn": "2026-12-16",
+          "method": "Brush",
+          "flowersPollinated": 2,
+          "seedAmount": 10.50,
+          "seedAmountUnit": "Grams",
+          "seedAmountIsAbout": true,
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "crosses",
+            "record": {
+              "podParentName": "Pod",
+              "pollenParentName": "Pollen",
+              "pollinatedOn": "2026-12-16",
+              "method": "Brush",
+              "flowersPollinated": 2,
+              "seedAmount": 50,
+              "seedAmountUnit": "Grams",
+              "seedAmountIsAbout": true,
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "keep": [
+                  1,
+                  2
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "crosses: Parse quoted amount 5x",
+      "input": {
+        "kind": "crosses",
+        "action": "save",
+        "fields": {
+          "seedAmount": "5x"
+        },
+        "row": {
+          "podParentName": "Pod",
+          "pollenParentName": "Pollen",
+          "pollinatedOn": "2026-12-16",
+          "method": "Brush",
+          "flowersPollinated": 2,
+          "seedAmount": 10.50,
+          "seedAmountUnit": "Grams",
+          "seedAmountIsAbout": true,
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "crosses: Parse quoted amount .",
+      "input": {
+        "kind": "crosses",
+        "action": "save",
+        "fields": {
+          "seedAmount": "."
+        },
+        "row": {
+          "podParentName": "Pod",
+          "pollenParentName": "Pollen",
+          "pollinatedOn": "2026-12-16",
+          "method": "Brush",
+          "flowersPollinated": 2,
+          "seedAmount": 10.50,
+          "seedAmountUnit": "Grams",
+          "seedAmountIsAbout": true,
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "crosses: Parse quoted amount  5",
+      "input": {
+        "kind": "crosses",
+        "action": "save",
+        "fields": {
+          "seedAmount": " 5"
+        },
+        "row": {
+          "podParentName": "Pod",
+          "pollenParentName": "Pollen",
+          "pollinatedOn": "2026-12-16",
+          "method": "Brush",
+          "flowersPollinated": 2,
+          "seedAmount": 10.50,
+          "seedAmountUnit": "Grams",
+          "seedAmountIsAbout": true,
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "crosses: Parse quoted amount 1,5",
+      "input": {
+        "kind": "crosses",
+        "action": "save",
+        "fields": {
+          "seedAmount": "1,5"
+        },
+        "row": {
+          "podParentName": "Pod",
+          "pollenParentName": "Pollen",
+          "pollinatedOn": "2026-12-16",
+          "method": "Brush",
+          "flowersPollinated": 2,
+          "seedAmount": 10.50,
+          "seedAmountUnit": "Grams",
+          "seedAmountIsAbout": true,
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "crosses: Parse quoted amount 5e",
+      "input": {
+        "kind": "crosses",
+        "action": "save",
+        "fields": {
+          "seedAmount": "5e"
+        },
+        "row": {
+          "podParentName": "Pod",
+          "pollenParentName": "Pollen",
+          "pollinatedOn": "2026-12-16",
+          "method": "Brush",
+          "flowersPollinated": 2,
+          "seedAmount": 10.50,
+          "seedAmountUnit": "Grams",
+          "seedAmountIsAbout": true,
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "crosses: Both parents are needed",
+      "input": {
+        "kind": "crosses",
+        "action": "save",
+        "fields": {
+          "podParentName": "  "
+        },
+        "row": {
+          "podParentName": "Pod",
+          "pollenParentName": "Pollen",
+          "pollinatedOn": "2026-12-16",
+          "method": "Brush",
+          "flowersPollinated": 2,
+          "seedAmount": 10.50,
+          "seedAmountUnit": "Grams",
+          "seedAmountIsAbout": true,
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "crosses: The ripe day cannot precede pollination",
+      "input": {
+        "kind": "crosses",
+        "action": "save",
+        "fields": {
+          "seedRipeOn": "2026-12-15"
+        },
+        "row": {
+          "podParentName": "Pod",
+          "pollenParentName": "Pollen",
+          "pollinatedOn": "2026-12-16",
+          "method": "Brush",
+          "flowersPollinated": 2,
+          "seedAmount": 10.50,
+          "seedAmountUnit": "Grams",
+          "seedAmountIsAbout": true,
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "crosses: The pollination day cannot be in the future",
+      "input": {
+        "kind": "crosses",
+        "action": "save",
+        "fields": {
+          "pollinatedOn": "2026-12-19"
+        },
+        "row": {
+          "podParentName": "Pod",
+          "pollenParentName": "Pollen",
+          "pollinatedOn": "2026-12-16",
+          "method": "Brush",
+          "flowersPollinated": 2,
+          "seedAmount": 10.50,
+          "seedAmountUnit": "Grams",
+          "seedAmountIsAbout": true,
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "crosses: One flower is the minimum",
+      "input": {
+        "kind": "crosses",
+        "action": "save",
+        "fields": {
+          "flowersPollinated": 0
+        },
+        "row": {
+          "podParentName": "Pod",
+          "pollenParentName": "Pollen",
+          "pollinatedOn": "2026-12-16",
+          "method": "Brush",
+          "flowersPollinated": 2,
+          "seedAmount": 10.50,
+          "seedAmountUnit": "Grams",
+          "seedAmountIsAbout": true,
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "crosses: The pod count has a maximum",
+      "input": {
+        "kind": "crosses",
+        "action": "save",
+        "fields": {
+          "podsSet": 100001
+        },
+        "row": {
+          "podParentName": "Pod",
+          "pollenParentName": "Pollen",
+          "pollinatedOn": "2026-12-16",
+          "method": "Brush",
+          "flowersPollinated": 2,
+          "seedAmount": 10.50,
+          "seedAmountUnit": "Grams",
+          "seedAmountIsAbout": true,
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "crosses: The seed amount cannot be zero",
+      "input": {
+        "kind": "crosses",
+        "action": "save",
+        "fields": {
+          "seedAmount": 0
+        },
+        "row": {
+          "podParentName": "Pod",
+          "pollenParentName": "Pollen",
+          "pollinatedOn": "2026-12-16",
+          "method": "Brush",
+          "flowersPollinated": 2,
+          "seedAmount": 10.50,
+          "seedAmountUnit": "Grams",
+          "seedAmountIsAbout": true,
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "seedLots: Create a valid record",
+      "input": {
+        "kind": "seedLots",
+        "action": "save",
+        "fields": {
+          "genus": "Hoya",
+          "collectedOn": "2026-12-16",
+          "source": "Swap",
+          "amount": 9.25,
+          "amountUnit": "Grams"
+        },
+        "row": null,
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000901"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "seedLots",
+            "record": {
+              "genus": "Hoya",
+              "species": null,
+              "cultivar": null,
+              "crossId": null,
+              "source": "Swap",
+              "sellerId": null,
+              "collectedOn": "2026-12-16",
+              "sowBy": null,
+              "amount": 9.25,
+              "amountUnit": "Grams",
+              "amountIsAbout": false,
+              "note": null,
+              "usedUpOn": null,
+              "id": "abcdef00-1234-4567-89ab-000000000901",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "seedLots: Edit only the note",
+      "input": {
+        "kind": "seedLots",
+        "action": "save",
+        "fields": {
+          "note": "Kept on the shelf"
+        },
+        "row": {
+          "genus": "Hoya",
+          "collectedOn": "2026-12-16",
+          "source": "Swap",
+          "amount": 9.25,
+          "amountUnit": "Grams",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "seedLots",
+            "record": {
+              "genus": "Hoya",
+              "collectedOn": "2026-12-16",
+              "source": "Swap",
+              "amount": 9.25,
+              "amountUnit": "Grams",
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "keep": [
+                  1,
+                  2
+                ]
+              },
+              "note": "Kept on the shelf"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "seedLots: Clear the note explicitly",
+      "input": {
+        "kind": "seedLots",
+        "action": "save",
+        "fields": {
+          "note": null
+        },
+        "row": {
+          "genus": "Hoya",
+          "collectedOn": "2026-12-16",
+          "source": "Swap",
+          "amount": 9.25,
+          "amountUnit": "Grams",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          },
+          "note": "Before"
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "seedLots",
+            "record": {
+              "genus": "Hoya",
+              "collectedOn": "2026-12-16",
+              "source": "Swap",
+              "amount": 9.25,
+              "amountUnit": "Grams",
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "keep": [
+                  1,
+                  2
+                ]
+              },
+              "note": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "seedLots: No changed fields with a clock ahead",
+      "input": {
+        "kind": "seedLots",
+        "action": "save",
+        "fields": {},
+        "row": {
+          "genus": "Hoya",
+          "collectedOn": "2026-12-16",
+          "source": "Swap",
+          "amount": 9.25,
+          "amountUnit": "Grams",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T10:17:42.1234567+03:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "seedLots",
+            "record": {
+              "genus": "Hoya",
+              "collectedOn": "2026-12-16",
+              "source": "Swap",
+              "amount": 9.25,
+              "amountUnit": "Grams",
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T10:17:42.1234568+03:00",
+              "future": {
+                "keep": [
+                  1,
+                  2
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "seedLots: Delete a record",
+      "input": {
+        "kind": "seedLots",
+        "action": "delete",
+        "fields": {},
+        "row": {
+          "genus": "Hoya",
+          "collectedOn": "2026-12-16",
+          "source": "Swap",
+          "amount": 9.25,
+          "amountUnit": "Grams",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "seedLots",
+            "record": {
+              "genus": "Hoya",
+              "collectedOn": "2026-12-16",
+              "source": "Swap",
+              "amount": 9.25,
+              "amountUnit": "Grams",
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "keep": [
+                  1,
+                  2
+                ]
+              },
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "seedLots: Delete a missing record",
+      "input": {
+        "kind": "seedLots",
+        "action": "delete",
+        "fields": {},
+        "row": null,
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "seedLots: Delete twice",
+      "input": {
+        "kind": "seedLots",
+        "action": "delete",
+        "fields": {},
+        "row": {
+          "genus": "Hoya",
+          "collectedOn": "2026-12-16",
+          "source": "Swap",
+          "amount": 9.25,
+          "amountUnit": "Grams",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          },
+          "deletedAt": "2026-12-17T07:15:42.1234567+00:00"
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "seedLots: A viewer cannot edit",
+      "input": {
+        "kind": "seedLots",
+        "action": "save",
+        "fields": {},
+        "row": {
+          "genus": "Hoya",
+          "collectedOn": "2026-12-16",
+          "source": "Swap",
+          "amount": 9.25,
+          "amountUnit": "Grams",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Viewer",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "seedLots: A helper cannot delete",
+      "input": {
+        "kind": "seedLots",
+        "action": "delete",
+        "fields": {},
+        "row": {
+          "genus": "Hoya",
+          "collectedOn": "2026-12-16",
+          "source": "Swap",
+          "amount": 9.25,
+          "amountUnit": "Grams",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Helper",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "seedLots: Note edit reads case-varied source fields and timestamps",
+      "input": {
+        "kind": "seedLots",
+        "action": "save",
+        "fields": {
+          "note": "Checked"
+        },
+        "row": {
+          "GENUS": "Hoya",
+          "collectedOn": "2026-12-16",
+          "source": "Swap",
+          "amount": 9.25,
+          "amountUnit": "Grams",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "CreatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "UpdatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "seedLots",
+            "record": {
+              "GENUS": "Hoya",
+              "collectedOn": "2026-12-16",
+              "source": "Swap",
+              "amount": 9.25,
+              "amountUnit": "Grams",
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "CreatedAt": "2026-12-17T07:15:42.1234567+00:00",
+              "UpdatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "keep": [
+                  1,
+                  2
+                ]
+              },
+              "note": "Checked"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "seedLots: A case-varied tombstone remains deleted",
+      "input": {
+        "kind": "seedLots",
+        "action": "delete",
+        "fields": {},
+        "row": {
+          "GENUS": "Hoya",
+          "collectedOn": "2026-12-16",
+          "source": "Swap",
+          "amount": 9.25,
+          "amountUnit": "Grams",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "CreatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "UpdatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          },
+          "DeletedAt": "2026-12-17T07:15:42.1234567+00:00"
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "seedLots: Parse quoted amount +5",
+      "input": {
+        "kind": "seedLots",
+        "action": "save",
+        "fields": {
+          "amount": "+5"
+        },
+        "row": {
+          "genus": "Hoya",
+          "collectedOn": "2026-12-16",
+          "source": "Swap",
+          "amount": 9.25,
+          "amountUnit": "Grams",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "seedLots",
+            "record": {
+              "genus": "Hoya",
+              "collectedOn": "2026-12-16",
+              "source": "Swap",
+              "amount": 5,
+              "amountUnit": "Grams",
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "keep": [
+                  1,
+                  2
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "seedLots: Leave stored amount +5 alone on note edit",
+      "input": {
+        "kind": "seedLots",
+        "action": "save",
+        "fields": {
+          "note": "Checked"
+        },
+        "row": {
+          "genus": "Hoya",
+          "collectedOn": "2026-12-16",
+          "source": "Swap",
+          "amount": "+5",
+          "amountUnit": "Grams",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "seedLots",
+            "record": {
+              "genus": "Hoya",
+              "collectedOn": "2026-12-16",
+              "source": "Swap",
+              "amount": "+5",
+              "amountUnit": "Grams",
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "keep": [
+                  1,
+                  2
+                ]
+              },
+              "note": "Checked"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "seedLots: Parse quoted amount .5",
+      "input": {
+        "kind": "seedLots",
+        "action": "save",
+        "fields": {
+          "amount": ".5"
+        },
+        "row": {
+          "genus": "Hoya",
+          "collectedOn": "2026-12-16",
+          "source": "Swap",
+          "amount": 9.25,
+          "amountUnit": "Grams",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "seedLots",
+            "record": {
+              "genus": "Hoya",
+              "collectedOn": "2026-12-16",
+              "source": "Swap",
+              "amount": 0.5,
+              "amountUnit": "Grams",
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "keep": [
+                  1,
+                  2
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "seedLots: Leave stored amount .5 alone on note edit",
+      "input": {
+        "kind": "seedLots",
+        "action": "save",
+        "fields": {
+          "note": "Checked"
+        },
+        "row": {
+          "genus": "Hoya",
+          "collectedOn": "2026-12-16",
+          "source": "Swap",
+          "amount": ".5",
+          "amountUnit": "Grams",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "seedLots",
+            "record": {
+              "genus": "Hoya",
+              "collectedOn": "2026-12-16",
+              "source": "Swap",
+              "amount": ".5",
+              "amountUnit": "Grams",
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "keep": [
+                  1,
+                  2
+                ]
+              },
+              "note": "Checked"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "seedLots: Parse quoted amount 5.",
+      "input": {
+        "kind": "seedLots",
+        "action": "save",
+        "fields": {
+          "amount": "5."
+        },
+        "row": {
+          "genus": "Hoya",
+          "collectedOn": "2026-12-16",
+          "source": "Swap",
+          "amount": 9.25,
+          "amountUnit": "Grams",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "seedLots",
+            "record": {
+              "genus": "Hoya",
+              "collectedOn": "2026-12-16",
+              "source": "Swap",
+              "amount": 5,
+              "amountUnit": "Grams",
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "keep": [
+                  1,
+                  2
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "seedLots: Leave stored amount 5. alone on note edit",
+      "input": {
+        "kind": "seedLots",
+        "action": "save",
+        "fields": {
+          "note": "Checked"
+        },
+        "row": {
+          "genus": "Hoya",
+          "collectedOn": "2026-12-16",
+          "source": "Swap",
+          "amount": "5.",
+          "amountUnit": "Grams",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "seedLots",
+            "record": {
+              "genus": "Hoya",
+              "collectedOn": "2026-12-16",
+              "source": "Swap",
+              "amount": "5.",
+              "amountUnit": "Grams",
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "keep": [
+                  1,
+                  2
+                ]
+              },
+              "note": "Checked"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "seedLots: Parse quoted amount 0005",
+      "input": {
+        "kind": "seedLots",
+        "action": "save",
+        "fields": {
+          "amount": "0005"
+        },
+        "row": {
+          "genus": "Hoya",
+          "collectedOn": "2026-12-16",
+          "source": "Swap",
+          "amount": 9.25,
+          "amountUnit": "Grams",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "seedLots",
+            "record": {
+              "genus": "Hoya",
+              "collectedOn": "2026-12-16",
+              "source": "Swap",
+              "amount": 5,
+              "amountUnit": "Grams",
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "keep": [
+                  1,
+                  2
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "seedLots: Leave stored amount 0005 alone on note edit",
+      "input": {
+        "kind": "seedLots",
+        "action": "save",
+        "fields": {
+          "note": "Checked"
+        },
+        "row": {
+          "genus": "Hoya",
+          "collectedOn": "2026-12-16",
+          "source": "Swap",
+          "amount": "0005",
+          "amountUnit": "Grams",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "seedLots",
+            "record": {
+              "genus": "Hoya",
+              "collectedOn": "2026-12-16",
+              "source": "Swap",
+              "amount": "0005",
+              "amountUnit": "Grams",
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "keep": [
+                  1,
+                  2
+                ]
+              },
+              "note": "Checked"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "seedLots: Parse quoted amount 5.0",
+      "input": {
+        "kind": "seedLots",
+        "action": "save",
+        "fields": {
+          "amount": "5.0"
+        },
+        "row": {
+          "genus": "Hoya",
+          "collectedOn": "2026-12-16",
+          "source": "Swap",
+          "amount": 9.25,
+          "amountUnit": "Grams",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "seedLots",
+            "record": {
+              "genus": "Hoya",
+              "collectedOn": "2026-12-16",
+              "source": "Swap",
+              "amount": 5.0,
+              "amountUnit": "Grams",
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "keep": [
+                  1,
+                  2
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "seedLots: Parse quoted amount 05.0e+1",
+      "input": {
+        "kind": "seedLots",
+        "action": "save",
+        "fields": {
+          "amount": "05.0e+1"
+        },
+        "row": {
+          "genus": "Hoya",
+          "collectedOn": "2026-12-16",
+          "source": "Swap",
+          "amount": 9.25,
+          "amountUnit": "Grams",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "seedLots",
+            "record": {
+              "genus": "Hoya",
+              "collectedOn": "2026-12-16",
+              "source": "Swap",
+              "amount": 50,
+              "amountUnit": "Grams",
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "keep": [
+                  1,
+                  2
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "seedLots: Parse quoted amount 5x",
+      "input": {
+        "kind": "seedLots",
+        "action": "save",
+        "fields": {
+          "amount": "5x"
+        },
+        "row": {
+          "genus": "Hoya",
+          "collectedOn": "2026-12-16",
+          "source": "Swap",
+          "amount": 9.25,
+          "amountUnit": "Grams",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "seedLots: Parse quoted amount .",
+      "input": {
+        "kind": "seedLots",
+        "action": "save",
+        "fields": {
+          "amount": "."
+        },
+        "row": {
+          "genus": "Hoya",
+          "collectedOn": "2026-12-16",
+          "source": "Swap",
+          "amount": 9.25,
+          "amountUnit": "Grams",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "seedLots: Parse quoted amount  5",
+      "input": {
+        "kind": "seedLots",
+        "action": "save",
+        "fields": {
+          "amount": " 5"
+        },
+        "row": {
+          "genus": "Hoya",
+          "collectedOn": "2026-12-16",
+          "source": "Swap",
+          "amount": 9.25,
+          "amountUnit": "Grams",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "seedLots: Parse quoted amount 1,5",
+      "input": {
+        "kind": "seedLots",
+        "action": "save",
+        "fields": {
+          "amount": "1,5"
+        },
+        "row": {
+          "genus": "Hoya",
+          "collectedOn": "2026-12-16",
+          "source": "Swap",
+          "amount": 9.25,
+          "amountUnit": "Grams",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "seedLots: Parse quoted amount 5e",
+      "input": {
+        "kind": "seedLots",
+        "action": "save",
+        "fields": {
+          "amount": "5e"
+        },
+        "row": {
+          "genus": "Hoya",
+          "collectedOn": "2026-12-16",
+          "source": "Swap",
+          "amount": 9.25,
+          "amountUnit": "Grams",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "seedLots: The lot needs a name, seller, source or cross",
+      "input": {
+        "kind": "seedLots",
+        "action": "save",
+        "fields": {
+          "genus": "",
+          "source": null
+        },
+        "row": {
+          "genus": "Hoya",
+          "collectedOn": "2026-12-16",
+          "source": "Swap",
+          "amount": 9.25,
+          "amountUnit": "Grams",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "seedLots: The lot accepts the maximum",
+      "input": {
+        "kind": "seedLots",
+        "action": "save",
+        "fields": {
+          "amount": 1000000
+        },
+        "row": {
+          "genus": "Hoya",
+          "collectedOn": "2026-12-16",
+          "source": "Swap",
+          "amount": 9.25,
+          "amountUnit": "Grams",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "seedLots",
+            "record": {
+              "genus": "Hoya",
+              "collectedOn": "2026-12-16",
+              "source": "Swap",
+              "amount": 1000000,
+              "amountUnit": "Grams",
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "keep": [
+                  1,
+                  2
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "seedLots: Reject even slightly more than the maximum",
+      "input": {
+        "kind": "seedLots",
+        "action": "save",
+        "fields": {
+          "amount": 1000000.00000000000000000001
+        },
+        "row": {
+          "genus": "Hoya",
+          "collectedOn": "2026-12-16",
+          "source": "Swap",
+          "amount": 9.25,
+          "amountUnit": "Grams",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "seedLots: A future collection is refused",
+      "input": {
+        "kind": "seedLots",
+        "action": "save",
+        "fields": {
+          "collectedOn": "2026-12-19"
+        },
+        "row": {
+          "genus": "Hoya",
+          "collectedOn": "2026-12-16",
+          "source": "Swap",
+          "amount": 9.25,
+          "amountUnit": "Grams",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "germinationTests: Create a valid record",
+      "input": {
+        "kind": "germinationTests",
+        "action": "save",
+        "fields": {
+          "seedLotId": "abcdef00-1234-4567-89ab-000000000811",
+          "testedOn": "2026-12-16",
+          "sown": 8,
+          "cameUp": 5,
+          "note": "First"
+        },
+        "row": null,
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000901"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "germinationTests",
+            "record": {
+              "seedLotId": "abcdef00-1234-4567-89ab-000000000811",
+              "testedOn": "2026-12-16",
+              "sown": 8,
+              "cameUp": 5,
+              "note": "First",
+              "id": "abcdef00-1234-4567-89ab-000000000901",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "germinationTests: Edit only the note",
+      "input": {
+        "kind": "germinationTests",
+        "action": "save",
+        "fields": {
+          "note": "Kept on the shelf"
+        },
+        "row": {
+          "seedLotId": "abcdef00-1234-4567-89ab-000000000811",
+          "testedOn": "2026-12-16",
+          "sown": 8,
+          "cameUp": 5,
+          "note": "First",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "germinationTests",
+            "record": {
+              "seedLotId": "abcdef00-1234-4567-89ab-000000000811",
+              "testedOn": "2026-12-16",
+              "sown": 8,
+              "cameUp": 5,
+              "note": "Kept on the shelf",
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "keep": [
+                  1,
+                  2
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "germinationTests: Clear the note explicitly",
+      "input": {
+        "kind": "germinationTests",
+        "action": "save",
+        "fields": {
+          "note": null
+        },
+        "row": {
+          "seedLotId": "abcdef00-1234-4567-89ab-000000000811",
+          "testedOn": "2026-12-16",
+          "sown": 8,
+          "cameUp": 5,
+          "note": "Before",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "germinationTests",
+            "record": {
+              "seedLotId": "abcdef00-1234-4567-89ab-000000000811",
+              "testedOn": "2026-12-16",
+              "sown": 8,
+              "cameUp": 5,
+              "note": null,
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "keep": [
+                  1,
+                  2
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "germinationTests: No changed fields with a clock ahead",
+      "input": {
+        "kind": "germinationTests",
+        "action": "save",
+        "fields": {},
+        "row": {
+          "seedLotId": "abcdef00-1234-4567-89ab-000000000811",
+          "testedOn": "2026-12-16",
+          "sown": 8,
+          "cameUp": 5,
+          "note": "First",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T10:17:42.1234567+03:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "germinationTests",
+            "record": {
+              "seedLotId": "abcdef00-1234-4567-89ab-000000000811",
+              "testedOn": "2026-12-16",
+              "sown": 8,
+              "cameUp": 5,
+              "note": "First",
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T10:17:42.1234568+03:00",
+              "future": {
+                "keep": [
+                  1,
+                  2
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "germinationTests: Delete a record",
+      "input": {
+        "kind": "germinationTests",
+        "action": "delete",
+        "fields": {},
+        "row": {
+          "seedLotId": "abcdef00-1234-4567-89ab-000000000811",
+          "testedOn": "2026-12-16",
+          "sown": 8,
+          "cameUp": 5,
+          "note": "First",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "germinationTests",
+            "record": {
+              "seedLotId": "abcdef00-1234-4567-89ab-000000000811",
+              "testedOn": "2026-12-16",
+              "sown": 8,
+              "cameUp": 5,
+              "note": "First",
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "keep": [
+                  1,
+                  2
+                ]
+              },
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "germinationTests: Delete a missing record",
+      "input": {
+        "kind": "germinationTests",
+        "action": "delete",
+        "fields": {},
+        "row": null,
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "germinationTests: Delete twice",
+      "input": {
+        "kind": "germinationTests",
+        "action": "delete",
+        "fields": {},
+        "row": {
+          "seedLotId": "abcdef00-1234-4567-89ab-000000000811",
+          "testedOn": "2026-12-16",
+          "sown": 8,
+          "cameUp": 5,
+          "note": "First",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          },
+          "deletedAt": "2026-12-17T07:15:42.1234567+00:00"
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "germinationTests: A viewer cannot edit",
+      "input": {
+        "kind": "germinationTests",
+        "action": "save",
+        "fields": {},
+        "row": {
+          "seedLotId": "abcdef00-1234-4567-89ab-000000000811",
+          "testedOn": "2026-12-16",
+          "sown": 8,
+          "cameUp": 5,
+          "note": "First",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Viewer",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "germinationTests: A helper cannot delete",
+      "input": {
+        "kind": "germinationTests",
+        "action": "delete",
+        "fields": {},
+        "row": {
+          "seedLotId": "abcdef00-1234-4567-89ab-000000000811",
+          "testedOn": "2026-12-16",
+          "sown": 8,
+          "cameUp": 5,
+          "note": "First",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Helper",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "germinationTests: Note edit reads case-varied source fields and timestamps",
+      "input": {
+        "kind": "germinationTests",
+        "action": "save",
+        "fields": {
+          "note": "Checked"
+        },
+        "row": {
+          "SEEDLOTID": "abcdef00-1234-4567-89ab-000000000811",
+          "testedOn": "2026-12-16",
+          "sown": 8,
+          "cameUp": 5,
+          "note": "First",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "CreatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "UpdatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "germinationTests",
+            "record": {
+              "SEEDLOTID": "abcdef00-1234-4567-89ab-000000000811",
+              "testedOn": "2026-12-16",
+              "sown": 8,
+              "cameUp": 5,
+              "note": "Checked",
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "CreatedAt": "2026-12-17T07:15:42.1234567+00:00",
+              "UpdatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "keep": [
+                  1,
+                  2
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "germinationTests: A case-varied tombstone remains deleted",
+      "input": {
+        "kind": "germinationTests",
+        "action": "delete",
+        "fields": {},
+        "row": {
+          "SEEDLOTID": "abcdef00-1234-4567-89ab-000000000811",
+          "testedOn": "2026-12-16",
+          "sown": 8,
+          "cameUp": 5,
+          "note": "First",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "CreatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "UpdatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          },
+          "DeletedAt": "2026-12-17T07:15:42.1234567+00:00"
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "germinationTests: A retest is a new independent record",
+      "input": {
+        "kind": "germinationTests",
+        "action": "save",
+        "fields": {
+          "seedLotId": "abcdef00-1234-4567-89ab-000000000811",
+          "testedOn": "2026-12-18",
+          "sown": 8,
+          "cameUp": 0
+        },
+        "row": null,
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000901"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "germinationTests",
+            "record": {
+              "seedLotId": "abcdef00-1234-4567-89ab-000000000811",
+              "testedOn": "2026-12-18",
+              "sown": 8,
+              "cameUp": 0,
+              "note": null,
+              "id": "abcdef00-1234-4567-89ab-000000000901",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "germinationTests: A lot is required",
+      "input": {
+        "kind": "germinationTests",
+        "action": "save",
+        "fields": {
+          "seedLotId": "00000000-0000-0000-0000-000000000000"
+        },
+        "row": {
+          "seedLotId": "abcdef00-1234-4567-89ab-000000000811",
+          "testedOn": "2026-12-16",
+          "sown": 8,
+          "cameUp": 5,
+          "note": "First",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "germinationTests: The count cannot exceed the number sown",
+      "input": {
+        "kind": "germinationTests",
+        "action": "save",
+        "fields": {
+          "cameUp": 9
+        },
+        "row": {
+          "seedLotId": "abcdef00-1234-4567-89ab-000000000811",
+          "testedOn": "2026-12-16",
+          "sown": 8,
+          "cameUp": 5,
+          "note": "First",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "germinationTests: At least one seed must be sown",
+      "input": {
+        "kind": "germinationTests",
+        "action": "save",
+        "fields": {
+          "cameUp": 0,
+          "sown": 0
+        },
+        "row": {
+          "seedLotId": "abcdef00-1234-4567-89ab-000000000811",
+          "testedOn": "2026-12-16",
+          "sown": 8,
+          "cameUp": 5,
+          "note": "First",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "germinationTests: Future readings are refused",
+      "input": {
+        "kind": "germinationTests",
+        "action": "save",
+        "fields": {
+          "testedOn": "2026-12-19"
+        },
+        "row": {
+          "seedLotId": "abcdef00-1234-4567-89ab-000000000811",
+          "testedOn": "2026-12-16",
+          "sown": 8,
+          "cameUp": 5,
+          "note": "First",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "pollen: Create a valid record",
+      "input": {
+        "kind": "pollen",
+        "action": "save",
+        "fields": {
+          "fromName": "Kitchen plant",
+          "collectedOn": "2026-12-16",
+          "keptIn": "Freezer",
+          "amount": "One vial"
+        },
+        "row": null,
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000901"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "pollen",
+            "record": {
+              "fromPlantId": null,
+              "fromName": "Kitchen plant",
+              "genus": null,
+              "species": null,
+              "collectedOn": "2026-12-16",
+              "keptIn": "Freezer",
+              "amount": "One vial",
+              "note": null,
+              "usedUpOn": null,
+              "id": "abcdef00-1234-4567-89ab-000000000901",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "pollen: Edit only the note",
+      "input": {
+        "kind": "pollen",
+        "action": "save",
+        "fields": {
+          "note": "Kept on the shelf"
+        },
+        "row": {
+          "fromName": "Kitchen plant",
+          "collectedOn": "2026-12-16",
+          "keptIn": "Freezer",
+          "amount": "One vial",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "pollen",
+            "record": {
+              "fromName": "Kitchen plant",
+              "collectedOn": "2026-12-16",
+              "keptIn": "Freezer",
+              "amount": "One vial",
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "keep": [
+                  1,
+                  2
+                ]
+              },
+              "note": "Kept on the shelf"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "pollen: Clear the note explicitly",
+      "input": {
+        "kind": "pollen",
+        "action": "save",
+        "fields": {
+          "note": null
+        },
+        "row": {
+          "fromName": "Kitchen plant",
+          "collectedOn": "2026-12-16",
+          "keptIn": "Freezer",
+          "amount": "One vial",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          },
+          "note": "Before"
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "pollen",
+            "record": {
+              "fromName": "Kitchen plant",
+              "collectedOn": "2026-12-16",
+              "keptIn": "Freezer",
+              "amount": "One vial",
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "keep": [
+                  1,
+                  2
+                ]
+              },
+              "note": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "pollen: No changed fields with a clock ahead",
+      "input": {
+        "kind": "pollen",
+        "action": "save",
+        "fields": {},
+        "row": {
+          "fromName": "Kitchen plant",
+          "collectedOn": "2026-12-16",
+          "keptIn": "Freezer",
+          "amount": "One vial",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T10:17:42.1234567+03:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "pollen",
+            "record": {
+              "fromName": "Kitchen plant",
+              "collectedOn": "2026-12-16",
+              "keptIn": "Freezer",
+              "amount": "One vial",
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T10:17:42.1234568+03:00",
+              "future": {
+                "keep": [
+                  1,
+                  2
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "pollen: Delete a record",
+      "input": {
+        "kind": "pollen",
+        "action": "delete",
+        "fields": {},
+        "row": {
+          "fromName": "Kitchen plant",
+          "collectedOn": "2026-12-16",
+          "keptIn": "Freezer",
+          "amount": "One vial",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "pollen",
+            "record": {
+              "fromName": "Kitchen plant",
+              "collectedOn": "2026-12-16",
+              "keptIn": "Freezer",
+              "amount": "One vial",
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "keep": [
+                  1,
+                  2
+                ]
+              },
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "pollen: Delete a missing record",
+      "input": {
+        "kind": "pollen",
+        "action": "delete",
+        "fields": {},
+        "row": null,
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "pollen: Delete twice",
+      "input": {
+        "kind": "pollen",
+        "action": "delete",
+        "fields": {},
+        "row": {
+          "fromName": "Kitchen plant",
+          "collectedOn": "2026-12-16",
+          "keptIn": "Freezer",
+          "amount": "One vial",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          },
+          "deletedAt": "2026-12-17T07:15:42.1234567+00:00"
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "pollen: A viewer cannot edit",
+      "input": {
+        "kind": "pollen",
+        "action": "save",
+        "fields": {},
+        "row": {
+          "fromName": "Kitchen plant",
+          "collectedOn": "2026-12-16",
+          "keptIn": "Freezer",
+          "amount": "One vial",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Viewer",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "pollen: A helper cannot delete",
+      "input": {
+        "kind": "pollen",
+        "action": "delete",
+        "fields": {},
+        "row": {
+          "fromName": "Kitchen plant",
+          "collectedOn": "2026-12-16",
+          "keptIn": "Freezer",
+          "amount": "One vial",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Helper",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "pollen: Note edit reads case-varied source fields and timestamps",
+      "input": {
+        "kind": "pollen",
+        "action": "save",
+        "fields": {
+          "note": "Checked"
+        },
+        "row": {
+          "FROMNAME": "Kitchen plant",
+          "collectedOn": "2026-12-16",
+          "keptIn": "Freezer",
+          "amount": "One vial",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "CreatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "UpdatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "pollen",
+            "record": {
+              "FROMNAME": "Kitchen plant",
+              "collectedOn": "2026-12-16",
+              "keptIn": "Freezer",
+              "amount": "One vial",
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "CreatedAt": "2026-12-17T07:15:42.1234567+00:00",
+              "UpdatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": {
+                "keep": [
+                  1,
+                  2
+                ]
+              },
+              "note": "Checked"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "pollen: A case-varied tombstone remains deleted",
+      "input": {
+        "kind": "pollen",
+        "action": "delete",
+        "fields": {},
+        "row": {
+          "FROMNAME": "Kitchen plant",
+          "collectedOn": "2026-12-16",
+          "keptIn": "Freezer",
+          "amount": "One vial",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "CreatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "UpdatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          },
+          "DeletedAt": "2026-12-17T07:15:42.1234567+00:00"
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "pollen: A source is required",
+      "input": {
+        "kind": "pollen",
+        "action": "save",
+        "fields": {
+          "fromName": " "
+        },
+        "row": {
+          "fromName": "Kitchen plant",
+          "collectedOn": "2026-12-16",
+          "keptIn": "Freezer",
+          "amount": "One vial",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "pollen: Reject an amount with more than 80 code units",
+      "input": {
+        "kind": "pollen",
+        "action": "save",
+        "fields": {
+          "amount": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "row": {
+          "fromName": "Kitchen plant",
+          "collectedOn": "2026-12-16",
+          "keptIn": "Freezer",
+          "amount": "One vial",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "pollen: The used-up day must not be earlier",
+      "input": {
+        "kind": "pollen",
+        "action": "save",
+        "fields": {
+          "usedUpOn": "2026-12-15"
+        },
+        "row": {
+          "fromName": "Kitchen plant",
+          "collectedOn": "2026-12-16",
+          "keptIn": "Freezer",
+          "amount": "One vial",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "pollen: Future collection is refused",
+      "input": {
+        "kind": "pollen",
+        "action": "save",
+        "fields": {
+          "collectedOn": "2026-12-19"
+        },
+        "row": {
+          "fromName": "Kitchen plant",
+          "collectedOn": "2026-12-16",
+          "keptIn": "Freezer",
+          "amount": "One vial",
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": {
+            "keep": [
+              1,
+              2
+            ]
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "Mark Buds on an earlier day",
+      "input": {
+        "kind": "floweringMarks",
+        "action": "mark",
+        "fields": {
+          "stage": "Buds",
+          "day": "2026-12-16"
+        },
+        "row": null,
+        "linked": null,
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000801",
+          "future": {
+            "preserve": true
+          }
+        },
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000901",
+          "abcdef00-1234-4567-89ab-000000000902"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000801",
+              "occurredAt": "2026-12-16T12:00:00+01:00",
+              "kind": "Change",
+              "text": "Spike or buds",
+              "lines": [
+                {
+                  "key": "FloweringBuds",
+                  "args": []
+                }
+              ],
+              "event": "Flowering",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000901",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "floweringMarks",
+            "record": {
+              "plantId": "abcdef00-1234-4567-89ab-000000000801",
+              "stage": "Buds",
+              "on": "2026-12-16",
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000901",
+              "id": "abcdef00-1234-4567-89ab-000000000902",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Mark InFlower on an earlier day",
+      "input": {
+        "kind": "floweringMarks",
+        "action": "mark",
+        "fields": {
+          "stage": "InFlower",
+          "day": "2026-12-16"
+        },
+        "row": null,
+        "linked": null,
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000801",
+          "future": {
+            "preserve": true
+          }
+        },
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000901",
+          "abcdef00-1234-4567-89ab-000000000902"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000801",
+              "occurredAt": "2026-12-16T12:00:00+01:00",
+              "kind": "Change",
+              "text": "In flower",
+              "lines": [
+                {
+                  "key": "FloweringInFlower",
+                  "args": []
+                }
+              ],
+              "event": "Flowering",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000901",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "floweringMarks",
+            "record": {
+              "plantId": "abcdef00-1234-4567-89ab-000000000801",
+              "stage": "InFlower",
+              "on": "2026-12-16",
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000901",
+              "id": "abcdef00-1234-4567-89ab-000000000902",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Mark Done on an earlier day",
+      "input": {
+        "kind": "floweringMarks",
+        "action": "mark",
+        "fields": {
+          "stage": "Done",
+          "day": "2026-12-16"
+        },
+        "row": null,
+        "linked": null,
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000801",
+          "future": {
+            "preserve": true
+          }
+        },
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000901",
+          "abcdef00-1234-4567-89ab-000000000902"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000801",
+              "occurredAt": "2026-12-16T12:00:00+01:00",
+              "kind": "Change",
+              "text": "Done flowering",
+              "lines": [
+                {
+                  "key": "FloweringDone",
+                  "args": []
+                }
+              ],
+              "event": "Flowering",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000901",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "floweringMarks",
+            "record": {
+              "plantId": "abcdef00-1234-4567-89ab-000000000801",
+              "stage": "Done",
+              "on": "2026-12-16",
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000901",
+              "id": "abcdef00-1234-4567-89ab-000000000902",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A mark today uses the current local time",
+      "input": {
+        "kind": "floweringMarks",
+        "action": "mark",
+        "fields": {
+          "day": "2026-12-18"
+        },
+        "row": null,
+        "linked": null,
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000801",
+          "future": {
+            "preserve": true
+          }
+        },
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000901",
+          "abcdef00-1234-4567-89ab-000000000902"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000801",
+              "occurredAt": "2026-12-18T08:15:42.1234567+01:00",
+              "kind": "Change",
+              "text": "Spike or buds",
+              "lines": [
+                {
+                  "key": "FloweringBuds",
+                  "args": []
+                }
+              ],
+              "event": "Flowering",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000901",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "floweringMarks",
+            "record": {
+              "plantId": "abcdef00-1234-4567-89ab-000000000801",
+              "stage": "Buds",
+              "on": "2026-12-18",
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000901",
+              "id": "abcdef00-1234-4567-89ab-000000000902",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "No marks in the future",
+      "input": {
+        "kind": "floweringMarks",
+        "action": "mark",
+        "fields": {
+          "day": "2026-12-19"
+        },
+        "row": null,
+        "linked": null,
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000801",
+          "future": {
+            "preserve": true
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "A confirmation has no history entry",
+      "input": {
+        "kind": "floweringMarks",
+        "action": "still",
+        "fields": {
+          "stage": "InFlower"
+        },
+        "row": null,
+        "linked": null,
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000801",
+          "future": {
+            "preserve": true
+          }
+        },
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000901"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "floweringMarks",
+            "record": {
+              "plantId": "abcdef00-1234-4567-89ab-000000000801",
+              "stage": "InFlower",
+              "on": "2026-12-18",
+              "timelineEntryId": null,
+              "id": "abcdef00-1234-4567-89ab-000000000901",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Only the flower month is known",
+      "input": {
+        "kind": "floweringMarks",
+        "action": "past",
+        "fields": {
+          "flower": "2025-07"
+        },
+        "row": null,
+        "linked": null,
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000801",
+          "future": {
+            "preserve": true
+          }
+        },
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000901"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "floweringMarks",
+            "record": {
+              "plantId": "abcdef00-1234-4567-89ab-000000000801",
+              "stage": "InFlower",
+              "on": "2025-07",
+              "timelineEntryId": null,
+              "id": "abcdef00-1234-4567-89ab-000000000901",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Three ordered marks preserve date precision",
+      "input": {
+        "kind": "floweringMarks",
+        "action": "past",
+        "fields": {
+          "buds": "2025",
+          "flower": "2025-02",
+          "until": "2025-03-01"
+        },
+        "row": null,
+        "linked": null,
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000801",
+          "future": {
+            "preserve": true
+          }
+        },
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000901",
+          "abcdef00-1234-4567-89ab-000000000902",
+          "abcdef00-1234-4567-89ab-000000000903"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "floweringMarks",
+            "record": {
+              "plantId": "abcdef00-1234-4567-89ab-000000000801",
+              "stage": "Buds",
+              "on": "2025",
+              "timelineEntryId": null,
+              "id": "abcdef00-1234-4567-89ab-000000000901",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "floweringMarks",
+            "record": {
+              "plantId": "abcdef00-1234-4567-89ab-000000000801",
+              "stage": "InFlower",
+              "on": "2025-02",
+              "timelineEntryId": null,
+              "id": "abcdef00-1234-4567-89ab-000000000902",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "floweringMarks",
+            "record": {
+              "plantId": "abcdef00-1234-4567-89ab-000000000801",
+              "stage": "Done",
+              "on": "2025-03-01",
+              "timelineEntryId": null,
+              "id": "abcdef00-1234-4567-89ab-000000000903",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "The end can equal the flower start",
+      "input": {
+        "kind": "floweringMarks",
+        "action": "past",
+        "fields": {
+          "flower": "2024",
+          "until": "2024-01"
+        },
+        "row": null,
+        "linked": null,
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000801",
+          "future": {
+            "preserve": true
+          }
+        },
+        "role": "Editor",
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000901",
+          "abcdef00-1234-4567-89ab-000000000902"
+        ],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "floweringMarks",
+            "record": {
+              "plantId": "abcdef00-1234-4567-89ab-000000000801",
+              "stage": "InFlower",
+              "on": "2024",
+              "timelineEntryId": null,
+              "id": "abcdef00-1234-4567-89ab-000000000901",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "floweringMarks",
+            "record": {
+              "plantId": "abcdef00-1234-4567-89ab-000000000801",
+              "stage": "Done",
+              "on": "2024-01",
+              "timelineEntryId": null,
+              "id": "abcdef00-1234-4567-89ab-000000000902",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Reject buds after flowers",
+      "input": {
+        "kind": "floweringMarks",
+        "action": "past",
+        "fields": {
+          "buds": "2025-04",
+          "flower": "2024"
+        },
+        "row": null,
+        "linked": null,
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000801",
+          "future": {
+            "preserve": true
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "Reject end before flowers",
+      "input": {
+        "kind": "floweringMarks",
+        "action": "past",
+        "fields": {
+          "flower": "2024-10",
+          "until": "2024"
+        },
+        "row": null,
+        "linked": null,
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000801",
+          "future": {
+            "preserve": true
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "Reject a future end",
+      "input": {
+        "kind": "floweringMarks",
+        "action": "past",
+        "fields": {
+          "flower": "2024",
+          "until": "2027"
+        },
+        "row": null,
+        "linked": null,
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000801",
+          "future": {
+            "preserve": true
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "Remove a linked line too",
+      "input": {
+        "kind": "floweringMarks",
+        "action": "remove",
+        "fields": {
+          "linked": "yes"
+        },
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "plantId": "abcdef00-1234-4567-89ab-000000000801",
+          "on": "2024",
+          "stage": "Buds",
+          "timelineEntryId": "abcdef00-1234-4567-89ab-000000000802",
+          "future": {
+            "nested": true
+          },
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00"
+        },
+        "linked": {
+          "id": "abcdef00-1234-4567-89ab-000000000802",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000801",
+          "kind": "Change",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": "keep"
+        },
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000801",
+          "future": {
+            "preserve": true
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "floweringMarks",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "plantId": "abcdef00-1234-4567-89ab-000000000801",
+              "on": "2024",
+              "stage": "Buds",
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000802",
+              "future": {
+                "nested": true
+              },
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          },
+          {
+            "kind": "timeline",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000802",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000801",
+              "kind": "Change",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": "keep",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A linked line with a capitalized reference is also removed",
+      "input": {
+        "kind": "floweringMarks",
+        "action": "remove",
+        "fields": {
+          "linked": "yes"
+        },
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "plantId": "abcdef00-1234-4567-89ab-000000000801",
+          "on": "2024",
+          "stage": "Buds",
+          "TimelineEntryId": "abcdef00-1234-4567-89ab-000000000802",
+          "future": {
+            "nested": true
+          },
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00"
+        },
+        "linked": {
+          "id": "abcdef00-1234-4567-89ab-000000000802",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000801",
+          "kind": "Change",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "future": "keep"
+        },
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000801",
+          "future": {
+            "preserve": true
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "floweringMarks",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "plantId": "abcdef00-1234-4567-89ab-000000000801",
+              "on": "2024",
+              "stage": "Buds",
+              "TimelineEntryId": "abcdef00-1234-4567-89ab-000000000802",
+              "future": {
+                "nested": true
+              },
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          },
+          {
+            "kind": "timeline",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000802",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000801",
+              "kind": "Change",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": "keep",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "The linked line is already gone",
+      "input": {
+        "kind": "floweringMarks",
+        "action": "remove",
+        "fields": {
+          "linked": "yes"
+        },
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "plantId": "abcdef00-1234-4567-89ab-000000000801",
+          "on": "2024",
+          "stage": "Buds",
+          "timelineEntryId": "abcdef00-1234-4567-89ab-000000000802",
+          "future": {
+            "nested": true
+          },
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00"
+        },
+        "linked": null,
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000801",
+          "future": {
+            "preserve": true
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "floweringMarks",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "plantId": "abcdef00-1234-4567-89ab-000000000801",
+              "on": "2024",
+              "stage": "Buds",
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000802",
+              "future": {
+                "nested": true
+              },
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Removing a past mark needs no line",
+      "input": {
+        "kind": "floweringMarks",
+        "action": "remove",
+        "fields": {},
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "plantId": "abcdef00-1234-4567-89ab-000000000801",
+          "on": "2024",
+          "stage": "Buds",
+          "timelineEntryId": null,
+          "future": {
+            "nested": true
+          },
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00"
+        },
+        "linked": null,
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000801",
+          "future": {
+            "preserve": true
+          }
+        },
+        "role": "Editor",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": false,
+        "writes": [
+          {
+            "kind": "floweringMarks",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000800",
+              "plantId": "abcdef00-1234-4567-89ab-000000000801",
+              "on": "2024",
+              "stage": "Buds",
+              "timelineEntryId": null,
+              "future": {
+                "nested": true
+              },
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A helper cannot mark",
+      "input": {
+        "kind": "floweringMarks",
+        "action": "mark",
+        "fields": {
+          "day": "2026-12-18",
+          "flower": "2024"
+        },
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "plantId": "abcdef00-1234-4567-89ab-000000000801",
+          "on": "2024",
+          "stage": "Buds",
+          "timelineEntryId": null,
+          "future": {
+            "nested": true
+          },
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00"
+        },
+        "linked": null,
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000801",
+          "future": {
+            "preserve": true
+          }
+        },
+        "role": "Helper",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "A helper cannot still",
+      "input": {
+        "kind": "floweringMarks",
+        "action": "still",
+        "fields": {
+          "day": "2026-12-18",
+          "flower": "2024"
+        },
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "plantId": "abcdef00-1234-4567-89ab-000000000801",
+          "on": "2024",
+          "stage": "Buds",
+          "timelineEntryId": null,
+          "future": {
+            "nested": true
+          },
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00"
+        },
+        "linked": null,
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000801",
+          "future": {
+            "preserve": true
+          }
+        },
+        "role": "Helper",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "A helper cannot past",
+      "input": {
+        "kind": "floweringMarks",
+        "action": "past",
+        "fields": {
+          "day": "2026-12-18",
+          "flower": "2024"
+        },
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "plantId": "abcdef00-1234-4567-89ab-000000000801",
+          "on": "2024",
+          "stage": "Buds",
+          "timelineEntryId": null,
+          "future": {
+            "nested": true
+          },
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00"
+        },
+        "linked": null,
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000801",
+          "future": {
+            "preserve": true
+          }
+        },
+        "role": "Helper",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "A helper cannot remove",
+      "input": {
+        "kind": "floweringMarks",
+        "action": "remove",
+        "fields": {
+          "day": "2026-12-18",
+          "flower": "2024"
+        },
+        "row": {
+          "id": "abcdef00-1234-4567-89ab-000000000800",
+          "plantId": "abcdef00-1234-4567-89ab-000000000801",
+          "on": "2024",
+          "stage": "Buds",
+          "timelineEntryId": null,
+          "future": {
+            "nested": true
+          },
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00"
+        },
+        "linked": null,
+        "plant": {
+          "id": "abcdef00-1234-4567-89ab-000000000801",
+          "future": {
+            "preserve": true
+          }
+        },
+        "role": "Helper",
+        "ids": [],
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007"
+      },
+      "expected": {
+        "refused": true,
+        "writes": []
+      }
+    }
+  ]
+}
