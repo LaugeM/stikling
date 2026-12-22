@@ -39,7 +39,7 @@ class OwnCareKindWritesTest {
             val stored = x.getValue("stored").jsonObject.flatMap { (k,a) -> a.jsonArray.map { RawRecord.read(space,k,it.toString()) } }
             val kinds = stored.filter { it.key.kind == "ownCareKinds" }
             val logs = stored.filter { it.key.kind == "careLogs" }
-            val key = x.s("key")!!
+            val key = x.s("kindId")!!
             val counts = x.s("countsAs")?.let { enumValueOf<CareKind>(it) }
             val flag = x.getValue("flag").jsonPrimitive.boolean
             var result: JsonElement = JsonNull

@@ -12,7 +12,7 @@
           "ownCareKinds": [],
           "careLogs": []
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -61,7 +61,7 @@
           "ownCareKinds": [],
           "careLogs": []
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -123,7 +123,7 @@
           ],
           "careLogs": []
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -174,7 +174,7 @@
           ],
           "careLogs": []
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -239,7 +239,7 @@
           ],
           "careLogs": []
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -301,7 +301,7 @@
           ],
           "careLogs": []
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "da",
         "role": "Editor",
         "ids": [
@@ -352,7 +352,7 @@
           ],
           "careLogs": []
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -414,7 +414,7 @@
           ],
           "careLogs": []
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -465,7 +465,7 @@
           ],
           "careLogs": []
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -516,7 +516,7 @@
           ],
           "careLogs": []
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -580,7 +580,7 @@
           ],
           "careLogs": []
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -632,7 +632,7 @@
           ],
           "careLogs": []
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -696,7 +696,7 @@
           ],
           "careLogs": []
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -772,7 +772,7 @@
           ],
           "careLogs": []
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -810,7 +810,7 @@
           "ownCareKinds": [],
           "careLogs": []
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -861,7 +861,7 @@
           ],
           "careLogs": []
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -912,7 +912,7 @@
           ],
           "careLogs": []
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -976,7 +976,7 @@
           ],
           "careLogs": []
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -1027,7 +1027,7 @@
           ],
           "careLogs": []
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -1093,7 +1093,7 @@
             }
           ]
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -1216,7 +1216,7 @@
             }
           ]
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -1311,7 +1311,7 @@
             }
           ]
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -1422,7 +1422,7 @@
             }
           ]
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -1504,7 +1504,7 @@
             }
           ]
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -1571,7 +1571,7 @@
             }
           ]
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -1667,7 +1667,7 @@
             }
           ]
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -1732,7 +1732,7 @@
           ],
           "careLogs": []
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Helper",
         "ids": [
@@ -1783,7 +1783,7 @@
           ],
           "careLogs": []
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Viewer",
         "ids": [
@@ -1849,7 +1849,7 @@
             }
           ]
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -1913,7 +1913,7 @@
           ],
           "careLogs": []
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -1951,7 +1951,7 @@
           "ownCareKinds": [],
           "careLogs": []
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -2002,7 +2002,7 @@
           ],
           "careLogs": []
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -2054,7 +2054,7 @@
           ],
           "careLogs": []
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -2119,7 +2119,7 @@
           ],
           "careLogs": []
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -2186,7 +2186,7 @@
             }
           ]
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -2283,7 +2283,7 @@
             }
           ]
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -2388,7 +2388,7 @@
             }
           ]
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -2511,7 +2511,7 @@
             }
           ]
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -2578,7 +2578,7 @@
             }
           ]
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -2675,7 +2675,7 @@
             }
           ]
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -2713,7 +2713,7 @@
           "ownCareKinds": [],
           "careLogs": []
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -2790,7 +2790,7 @@
             }
           ]
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -2871,7 +2871,7 @@
           ],
           "careLogs": []
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -2937,7 +2937,7 @@
           ],
           "careLogs": []
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -3013,7 +3013,7 @@
           ],
           "careLogs": []
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -3089,7 +3089,7 @@
           ],
           "careLogs": []
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -3165,7 +3165,7 @@
           ],
           "careLogs": []
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -3242,7 +3242,7 @@
           ],
           "careLogs": []
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -3305,7 +3305,7 @@
           ],
           "careLogs": []
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -3356,7 +3356,7 @@
           ],
           "careLogs": []
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -3428,7 +3428,7 @@
             }
           ]
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -3535,7 +3535,7 @@
             }
           ]
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -3650,7 +3650,7 @@
             }
           ]
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -3716,7 +3716,7 @@
             }
           ]
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [
@@ -3811,7 +3811,7 @@
             }
           ]
         },
-        "key": "54ee6ad1-fe98-540f-833a-00b02b2af172",
+        "kindId": "54ee6ad1-fe98-540f-833a-00b02b2af172",
         "culture": "en",
         "role": "Editor",
         "ids": [

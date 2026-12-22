@@ -127,7 +127,7 @@ public partial class GoldenVectors
                     careLogs = refused ? [] : lr.Written.Select(v => Changes<CareLog>(v, logs)).ToArray() });
                 if (random is {} allocated)
                     expected = JsonDocument.Parse(expected.GetRawText().Replace(allocated.ToString(), ids[0].ToString())).RootElement.Clone();
-                cases.Add(new(title, new { action, name, countsAs = countsAs?.ToString(), flag, stored, key, culture, role,
+                cases.Add(new(title, new { action, name, countsAs = countsAs?.ToString(), flag, stored, kindId = key, culture, role,
                     ids, now = RoundNow, person = RoundPerson }, expected));
             }
             await Example("A new name has its own stable id.", "add", "  Mist  ", kinds: []);
