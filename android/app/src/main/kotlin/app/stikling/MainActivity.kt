@@ -76,7 +76,7 @@ import app.stikling.today.TodayUi
 import app.stikling.today.TodayViewModel
 
 class MainActivity : ComponentActivity() {
-    // Counts taps on the daily notification, so each one brings Today to the front.
+    // Counts taps on the daily notification or widget, so each one brings Today to the front.
     private val openToday = mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -126,6 +126,12 @@ class MainActivity : ComponentActivity() {
                 }
                 // Just one plant is a screen of its own, opened the same way
                 var onePlant by rememberSaveable { mutableStateOf<String?>(null) }
+                LaunchedEffect(openToday.intValue) {
+                    if (openToday.intValue > 0) {
+                        round = null
+                        onePlant = null
+                    }
+                }
                 val onePlantOpen = onePlant?.takeIf { active?.canLog == true && it.startsWith("$scope|") }
                 LaunchedEffect(active) {
                     if (onePlantOpen == null && (active != null || sync.signedIn && sync.failed)) onePlant = null

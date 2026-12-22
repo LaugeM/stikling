@@ -101,6 +101,7 @@ class AppSyncTest {
     private val jobs = CopyOnWriteArrayList<String>()
     private var every = 5.minutes
     private var alarms = 0
+    private val widgetClears = CopyOnWriteArrayList<Boolean>()
     private var homeRole = "editor"
     private var settings: String? = null
     private var photo = byteArrayOf()
@@ -159,6 +160,7 @@ class AppSyncTest {
                     override fun queue() { jobs += "queue" }
                     override fun cancel() { jobs += "cancel" }
                 },
+                refreshWidgets = { widgetClears += it },
                 every = every,
             )
             try {
@@ -186,6 +188,47 @@ class AppSyncTest {
         before = inner
         seen.complete(Unit)
         return state.first { !it.running }
+    }
+
+    @Test
+    fun aBackgroundSyncAndALocalWriteRefreshTheWidgetButACacheReadDoesNot() = exercise {
+        tokens.saved = tokens.saved!!.copy(personId = person, mainCollectionId = home)
+        store.saveDirectory(CollectionDirectory(person, listOf(Membership(home, "Home", CollectionRole.Editor))))
+        cachedForReminder()
+        assertTrue(widgetClears.isEmpty())
+        assertTrue(runJob())
+        assertEquals(listOf(false), widgetClears)
+        localWrite(active())
+        assertEquals(listOf(false, false), widgetClears)
+    }
+
+    @Test
+    fun signingOutWithoutAMembershipRefreshesTheLocalWidget() = exercise {
+        assertNull(cachedForReminder())
+        assertTrue(state.value.signedIn)
+        session.signOut()
+        assertEquals(listOf(true), widgetClears)
+        assertEquals(MainSpaces.collection, cachedForReminder()?.space)
+    }
+
+    @Test
+    fun switchingAccountsClearsTheWidgetBeforeTheNewAccountHasAnyData() = exercise {
+        shown()
+        val first = checkNotNull(finished().active)
+        val waiting = CompletableDeferred<Unit>()
+        before = {
+            waiting.await()
+            null
+        }
+        widgetClears.clear()
+        session.finishSignIn(null)
+        assertEquals(listOf(true), widgetClears)
+        assertNull(state.value.active)
+        ifCurrent(first) { error("The old account cannot publish its widget.") }
+        waiting.complete(Unit)
+        assertEquals(other, finished().active?.personId)
+        assertEquals(listOf(true, false), widgetClears)
+        ifCurrent(first) { error("The same collection belongs to a different account now.") }
     }
 
     @Test

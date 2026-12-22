@@ -3,11 +3,11 @@ package app.stikling.reminders
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import app.stikling.widget.TodayWidgetReceiver
 import kotlinx.coroutines.launch
 
 /**
- * Sets the alarm again after a restart, an update of the app, or a change of the clock or time
- * zone, which all lose or move it.
+ * Reset the daily reminder and the widget after a restart, an update or a clock change.
  */
 class RescheduleReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -16,6 +16,7 @@ class RescheduleReceiver : BroadcastReceiver() {
         val app = context.applicationContext
         reminderScope.launch {
             try {
+                TodayWidgetReceiver.refresh(app, clear = false)
                 DailyReminderScheduler.rescheduleOrRetry(app)
             } finally {
                 result?.finish()
