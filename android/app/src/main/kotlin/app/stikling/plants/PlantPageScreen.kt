@@ -42,6 +42,7 @@ import app.stikling.largeText
 import app.stikling.core.care.CareKind
 import app.stikling.core.care.WateringForm
 import app.stikling.core.model.Pest
+import app.stikling.problems.LocalReportProblem
 import app.stikling.core.model.PlantStatus
 import app.stikling.core.plants.*
 import app.stikling.core.propagations.Batch
@@ -327,6 +328,14 @@ private fun LazyListScope.profile(
         Card(Modifier.padding(top = 16.dp)) {
             Status(page, today, text)
             About(page, today, text, names, links, wide)
+        }
+    }
+    item(key = "report") {
+        val report = LocalReportProblem.current
+        if (report != null && page.row.plant.inCollection) {
+            OutlinedButton({ report(page.row.plant.id) }, Modifier.padding(top = 12.dp).heightIn(min = 48.dp), shape = ControlShape) {
+                Text(stringResource(R.string.problems_problem_somethings_wrong))
+            }
         }
     }
 }

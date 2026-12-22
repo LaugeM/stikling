@@ -49,6 +49,14 @@ private class PlanProgress(val case: PestCase, treatments: List<PestTreatment>) 
 }
 
 object PestService {
+    /** A plan that doesn't repeat was started, and every step has a treatment or a skip. */
+    internal fun planFinished(case: PestCase, treatments: List<PestTreatment>): Boolean {
+        if ((case.planRepeatAfterDays ?: 0) > 0 || case.planStartedOn == null || case.planSteps.isEmpty()) return false
+        val done = treatments.filter { !it.isDeleted && it.caseId == case.id && maxOf(1, it.planRound) == 1 }
+            .mapNotNull { it.planStepId }.toSet()
+        return case.planSteps.all { it.id in done }
+    }
+
     fun covers(case: PestCase, plant: Plant, places: Places) =
         plant.id in case.foundOnPlantIds || when (case.scope) {
             PestScope.Everywhere -> true
@@ -56,12 +64,13 @@ object PestService {
             PestScope.PickedPlants -> plant.id in case.plantIds
         }
 
-    fun describe(data: TodayData, day: LocalDate, language: String): List<PestCaseView> {
+    /** The open cases, or every case when [closed] is asked for. A closed case has no next date. */
+    fun describe(data: TodayData, day: LocalDate, language: String, closed: Boolean = false): List<PestCaseView> {
         val treatments = data.pestTreatments.filterNot { it.isDeleted }
             .sortedWith(compareByDescending<PestTreatment> { it.occurredOn }.thenByDescending { it.createdAt })
             .groupBy { it.caseId }
         val target = maxOf(1, data.settings.cleanWeeks ?: 4) * 7
-        return data.pestCases.filter { !it.isDeleted && it.isOpen }
+        return data.pestCases.filter { !it.isDeleted && (closed || it.isOpen) }
             .sortedWith(compareByDescending<PestCase> { it.startedOn }.thenByDescending { it.createdAt })
             .map { case ->
                 val rows = treatments[case.id].orEmpty()
@@ -71,6 +80,7 @@ object PestService {
                     !it.skipped && (it.kind != PestTreatmentKind.TrapCount || monitoring && it.onTrap != null)
                 }
                 val next = when {
+                    !case.isOpen -> null
                     case.planRunning && case.planSteps.isNotEmpty() -> plan.dueOn(data.putOffs)
                     monitoring -> (last?.occurredOn ?: case.startedOn).plusDays(7)
                     last == null -> case.startedOn

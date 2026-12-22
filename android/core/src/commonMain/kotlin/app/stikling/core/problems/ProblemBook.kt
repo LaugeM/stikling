@@ -1,0 +1,200 @@
+package app.stikling.core.problems
+
+import app.stikling.core.model.PestTreatment
+import app.stikling.core.model.PestTreatmentKind
+import app.stikling.core.model.Plant
+import app.stikling.core.model.Problem
+import app.stikling.core.model.ProblemUpdate
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordSpace
+import app.stikling.core.storage.RecordStore
+import app.stikling.core.sync.RecordKinds
+import app.stikling.core.today.PestCaseView
+import app.stikling.core.today.PestService
+import app.stikling.core.today.Places
+import app.stikling.core.today.TodayData
+import app.stikling.core.today.TodayLoader
+import app.stikling.core.today.lookAgainGap
+import app.stikling.core.today.sortName
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlin.time.Instant
+
+/** One ingredient of a recipe, or of the copy a treatment keeps. The units are the stored names. */
+data class IngredientRead(val name: String, val amount: String?, val unit: String, val per: String, val perUnit: String)
+
+data class RecipeRead(
+    val id: String, val name: String, val ingredients: List<IngredientRead>, val method: String?,
+    val daysBeforeEating: Int?,
+)
+
+data class PlanStepRead(val id: String, val daysAfter: Int, val what: String?, val recipeId: String?, val notes: String?)
+
+data class PlanRead(val id: String, val name: String, val steps: List<PlanStepRead>, val repeatAfterDays: Int?)
+
+data class TreatmentRead(
+    val treatment: PestTreatment, val what: String?, val notes: String?, val recipeId: String?,
+    val ingredients: List<IngredientRead>, val isRelease: Boolean, val newTrap: Boolean, val photos: Int,
+)
+
+data class CaseRead(
+    val view: PestCaseView, val notes: String?, val resolvedOn: LocalDate?, val planId: String?,
+    val steps: List<PlanStepRead>, val treatments: List<TreatmentRead>,
+    /** The photos on the plants' histories that were taken for this case. */
+    val photos: Int,
+) {
+    val id get() = view.case.id
+    val treated get() = treatments.any { !it.treatment.skipped && it.treatment.kind == PestTreatmentKind.Treated }
+}
+
+data class UpdateRead(
+    val id: String, val occurredOn: LocalDate, val trend: String?, val did: List<String>, val note: String?,
+    val lookAgainOn: LocalDate?, val createdAt: Instant,
+)
+
+data class ProblemRead(
+    val problem: Problem, val plant: Plant?, val note: String?, val outcome: String?, val updates: List<UpdateRead>,
+    /** How many days after its newest word the next look was asked for, as one of the choices, or null. */
+    val lookAgainGap: Int?,
+) {
+    val id get() = problem.id
+    val isOpen get() = problem.closedOn == null
+}
+
+/** Everything the pest and problem screens show, read in one go. */
+data class ProblemBook(
+    val today: LocalDate,
+    /** Open and closed cases, the newest first. */
+    val cases: List<CaseRead>,
+    /** Open and closed problems that are not deleted, the newest first. */
+    val problems: List<ProblemRead>,
+    /** Every plant that is not deleted, in name order. */
+    val plants: List<Plant>,
+    val places: Places,
+    val recipes: List<RecipeRead>,
+    val plans: List<PlanRead>,
+)
+
+/**
+ * Reads the pest and problem records. Any record that can't be read fails the whole read, so nothing is shown or
+ * written from half the records.
+ */
+class ProblemReader(
+    private val store: RecordStore,
+    private val space: RecordSpace,
+    private val person: RecordSpace,
+    private val zone: TimeZone,
+) {
+    suspend fun load(today: LocalDate, language: String): ProblemBook {
+        val data: TodayData = TodayLoader(store, person).load(space, today, zone)
+
+        val rawCases = raw(RecordKinds.pestCases.name)
+        val rawTreatments = raw(RecordKinds.pestTreatments.name)
+        val rawProblems = raw(RecordKinds.problems.name)
+        val rawUpdates = raw(RecordKinds.problemUpdates.name)
+        val linePhotos = mutableMapOf<String, MutableSet<String>>()
+        val casePhotos = mutableMapOf<String, MutableSet<String>>()
+        for (entry in store.list(space, RecordKinds.timeline.name)) {
+            val fields = entry.data
+            if (fields.string("deletedAt") != null) continue
+            val photos = fields.strings("photoIds")
+            fields.string("pestTreatmentId")?.let { linePhotos.getOrPut(it.lowercase()) { mutableSetOf() } += photos }
+            fields.string("pestCaseId")?.let { casePhotos.getOrPut(it.lowercase()) { mutableSetOf() } += photos }
+        }
+
+        val treatments = data.pestTreatments.filterNot { it.isDeleted }
+            .sortedWith(compareByDescending<PestTreatment> { it.occurredOn }.thenByDescending { it.createdAt })
+            .groupBy { it.caseId }
+        val recipes = live(RecordKinds.treatmentRecipes.name).map { row ->
+            val fields = row.data
+            RecipeRead(
+                row.key.id, fields.string("name")?.trim().orEmpty(), fields.objects("ingredients").map(::ingredient),
+                fields.string("method"), fields.number("daysBeforeEating"),
+            )
+        }.sortedBy { it.name.lowercase() }
+        val recipeNames = recipes.associate { it.id.lowercase() to it.name }
+        val cases = PestService.describe(data, today, language, closed = true).map { view ->
+            val fields = rawCases.getValue(view.case.id)
+            CaseRead(
+                view, fields.string("notes"), fields.day("resolvedOn"), fields.string("planId"),
+                fields.objects("planSteps").map(::step).map { named(it, recipeNames) },
+                treatments[view.case.id].orEmpty().map { treatment ->
+                    val row = rawTreatments.getValue(treatment.id)
+                    TreatmentRead(
+                        treatment, row.string("what"), row.string("notes"), row.string("recipeId"),
+                        row.objects("ingredients").map(::ingredient), row.flag("isRelease"), row.flag("newTrap"),
+                        linePhotos[treatment.id]?.size ?: 0,
+                    )
+                },
+                casePhotos[view.case.id]?.size ?: 0,
+            )
+        }
+
+        val plants = data.plants.filterNot { it.isDeleted }.sortedBy { it.sortName(language) }
+        val plantsById = plants.associateBy { it.id }
+        val updates = data.problemUpdates.filterNot { it.isDeleted }.groupBy { it.problemId }
+        val problems = data.problems.filterNot { it.isDeleted }
+            .sortedWith(compareByDescending<Problem> { it.startedOn }.thenByDescending { it.createdAt })
+            .map { problem ->
+                val fields = rawProblems.getValue(problem.id)
+                ProblemRead(
+                    problem, plantsById[problem.subjectId], fields.string("note"), fields.string("outcome"),
+                    updates[problem.id].orEmpty()
+                        .sortedWith(compareByDescending<ProblemUpdate> { it.occurredOn }
+                            .thenByDescending { it.createdAt })
+                        .map { update ->
+                            val row = rawUpdates.getValue(update.id)
+                            UpdateRead(
+                                update.id, update.occurredOn, row.string("trend"), row.strings("did"),
+                                row.string("note"), update.lookAgainOn, update.createdAt,
+                            )
+                        },
+                    lookAgainGap(problem, updates[problem.id].orEmpty()),
+                )
+            }
+
+        val plans = live(RecordKinds.treatmentPlans.name).map { row ->
+            val fields = row.data
+            PlanRead(
+                row.key.id, fields.string("name")?.trim().orEmpty(), fields.objects("steps").map(::step),
+                fields.number("repeatAfterDays"),
+            )
+        }.sortedBy { it.name.lowercase() }
+        return ProblemBook(today, cases, problems, plants, data.places, recipes, plans)
+    }
+
+    private suspend fun raw(kind: String) = store.list(space, kind).associate { it.key.id to it.data }
+
+    private suspend fun live(kind: String): List<RawRecord> =
+        store.list(space, kind).filter { it.data.string("deletedAt") == null }
+
+    /** A step with no name of its own goes by its recipe's, which is what the web writes there when one is picked. */
+    private fun named(step: PlanStepRead, recipeNames: Map<String, String>) =
+        if (!step.what.isNullOrBlank()) step else step.copy(what = recipeNames[step.recipeId])
+
+    private fun step(fields: JsonObject) = PlanStepRead(
+        fields.string("id")?.lowercase().orEmpty(), fields.number("daysAfter") ?: 0, fields.string("what"),
+        fields.string("recipeId")?.lowercase(), fields.string("notes"),
+    )
+
+    private fun ingredient(fields: JsonObject) = IngredientRead(
+        fields.string("name").orEmpty(), (fields["amount"] as? JsonPrimitive)?.takeIf { it.content != "null" }?.content,
+        fields.string("unit") ?: "Millilitres", (fields["per"] as? JsonPrimitive)?.content ?: "1",
+        fields.string("perUnit") ?: "Litres",
+    )
+}
+
+internal fun JsonObject.string(key: String) = (get(key) as? JsonPrimitive)?.takeIf { it.isString }?.content
+internal fun JsonObject.number(key: String) = (get(key) as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull
+internal fun JsonObject.flag(key: String) = (get(key) as? JsonPrimitive)?.booleanOrNull == true
+internal fun JsonObject.day(key: String) = string(key)?.let(LocalDate::parse)
+internal fun JsonObject.items(key: String): List<JsonElement> = (get(key) as? JsonArray).orEmpty()
+internal fun JsonObject.objects(key: String) = items(key).filterIsInstance<JsonObject>()
+internal fun JsonObject.strings(key: String) =
+    items(key).filterIsInstance<JsonPrimitive>().filter { it.isString }.map { it.content }
