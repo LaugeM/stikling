@@ -13,11 +13,11 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="PageTitle" xml:space="preserve">
-    <value>Stikling · Free houseplant and cutting tracker</value>
+    <value>Stikling · Free houseplant and propagation tracker app</value>
     <comment>The title of the front page in a browser tab and in search results.</comment>
   </data>
   <data name="MetaDescription" xml:space="preserve">
-    <value>A free tracker for your houseplant collection and cuttings, with photos and notes for each one. Works offline, needs no account and has no fixed watering schedules.</value>
+    <value>A free app to track your houseplants and propagations, with photos and notes for each one. Works offline, needs no account and has no fixed watering schedules.</value>
     <comment>Shown by search engines and in link previews. Also used as the description in the structured data for search engines.</comment>
   </data>
   <data name="OgImageAlt" xml:space="preserve">
@@ -93,7 +93,7 @@
     <comment>Shown when the browser has scripts turned off.</comment>
   </data>
   <data name="HeroTitle" xml:space="preserve">
-    <value>Keep track of your houseplant collection and the cuttings you take</value>
+    <value>Keep track of your houseplants and the cuttings you propagate</value>
   </data>
   <data name="HeroLead" xml:space="preserve">
     <value>Each plant and cutting gets a history of photos and notes: where it came from, what it's rooting in, and how long it took. Use it for a handful of plants, or bring a whole collection over from a spreadsheet.</value>
@@ -200,6 +200,17 @@
   </data>
   <data name="KeepsDevicesText" xml:space="preserve">
     <value>Sign in to keep the same plants on every device, export a full backup, or move plants in and out of a spreadsheet. You don't need any of it.</value>
+  </data>
+  <data name="GuidesTitle" xml:space="preserve">
+    <value>Guides</value>
+  </data>
+  <data name="GuidesText" xml:space="preserve">
+    <value>Short how-tos for cuttings, soil and pests, and each one shows its sources. See {0}.</value>
+    <comment>{0} is a link with the text of the next key. The guides themselves are listed beside it.</comment>
+  </data>
+  <data name="GuidesAllLink" xml:space="preserve">
+    <value>all the guides</value>
+    <comment>The link in the text above.</comment>
   </data>
   <data name="QuestionsTitle" xml:space="preserve">
     <value>Questions</value>

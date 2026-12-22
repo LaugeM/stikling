@@ -177,6 +177,15 @@
   <data name="KeepsDevicesText" xml:space="preserve">
     <value>Log ind for at have de samme planter på alle dine enheder, tag en fuld sikkerhedskopi, eller flyt dine planter ind og ud af et regneark. Du behøver ikke noget af det.</value>
   </data>
+  <data name="GuidesTitle" xml:space="preserve">
+    <value>Guider</value>
+  </data>
+  <data name="GuidesText" xml:space="preserve">
+    <value>Korte vejledninger om stiklinger, jord og skadedyr, og hver af dem viser sine kilder. Se {0}.</value>
+  </data>
+  <data name="GuidesAllLink" xml:space="preserve">
+    <value>alle guiderne</value>
+  </data>
   <data name="QuestionsTitle" xml:space="preserve">
     <value>Spørgsmål</value>
   </data>
