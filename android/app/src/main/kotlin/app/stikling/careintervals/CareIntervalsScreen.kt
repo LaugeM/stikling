@@ -64,6 +64,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -769,14 +770,14 @@ private fun CareIntervalEditScreen(
                             }
 
                             // 5. Notes
+                            val notesLabel = stringResource(R.string.ci_notes)
                             FormCard(stringResource(R.string.ci_notes)) {
                                 OutlinedTextField(
                                     value = draft.notes,
                                     onValueChange = { onDraftChange(draft.copy(notes = it)) },
-                                    label = { Text(stringResource(R.string.ci_notes)) },
                                     enabled = !saving,
                                     minLines = 3,
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = notesLabel },
                                 )
                             }
 

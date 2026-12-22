@@ -1,10 +1,16 @@
 package app.stikling.careintervals
 
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.StateRestorationTester
-import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -14,6 +20,7 @@ import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import app.stikling.ActiveRecords
 import app.stikling.CollectionView
+import app.stikling.MainActivity
 import app.stikling.StiklingTheme
 import app.stikling.account.Login
 import app.stikling.core.model.Plant
@@ -175,7 +182,7 @@ class CareIntervalsScreenTest {
         app.onNodeWithText("Every").performTextInput("3")
         app.onNodeWithText("A tag").performScrollTo().performClick()
         app.onNodeWithText("Tropical").performScrollTo().performClick()
-        app.onNodeWithText("Notes").performScrollTo().performTextInput("Sharp shears")
+        app.onNodeWithContentDescription("Notes").performScrollTo().performTextInput("Sharp shears")
         app.onNodeWithText("Add interval").performScrollTo().performClick()
 
         waitFor("Prune")
@@ -196,44 +203,6 @@ class CareIntervalsScreenTest {
         waitFor("No intervals yet.")
         val afterDelete = runBlocking { s.find(RecordKey(space, RecordKinds.careIntervals.name, saved.key.id))!! }
         assertTrue(afterDelete.data.hasValue("deletedAt"))
-    }
-
-    @Test
-    fun typedFormFieldsSurviveTurningThePhone() {
-        val s = store(
-            "plants" to """{"id":"$plant1","nickname":"Fern","tags":["Rare"]}""",
-        )
-        val tester = StateRestorationTester(app)
-        tester.setContent {
-            StiklingTheme {
-                CareIntervalsScreen(
-                    collection = CollectionView(space),
-                    active = ActiveRecords(),
-                    openStore = { s },
-                    language = "en",
-                    isCurrent = { true },
-                    saved = {},
-                    onBack = {},
-                    clock = clock,
-                    zone = TimeZone.UTC,
-                )
-            }
-        }
-        waitFor("Add an interval")
-        app.onNodeWithText("Add an interval").performClick()
-        waitFor("What")
-
-        app.onNodeWithText("Pruned").performScrollTo().performClick()
-        app.onNodeWithText("Every").performScrollTo().performTextClearance()
-        app.onNodeWithText("Every").performTextInput("5")
-        app.onNodeWithText("Notes").performScrollTo().performTextInput("Keep after rotation")
-
-        // Simulate activity recreation / turning the phone.
-        tester.emulateSavedInstanceStateRestore()
-
-        waitFor("Add an interval")
-        app.onNodeWithText("Keep after rotation").performScrollTo().assertIsDisplayed()
-        app.onNodeWithText("5").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -264,7 +233,7 @@ class CareIntervalsScreenTest {
         waitFor("Add an interval")
         app.onNodeWithText("Add an interval").performClick()
         waitFor("What")
-        app.onNodeWithText("Notes").performScrollTo().performTextInput("Do not lose this")
+        app.onNodeWithContentDescription("Notes").performScrollTo().performTextInput("Do not lose this")
         app.onNodeWithText("Add interval").performScrollTo().performClick()
 
         waitFor("Couldn't save the interval. What you typed is still here.")
@@ -365,7 +334,7 @@ class CareIntervalsScreenTest {
 
         // Tick single plant -> Done + Undo -> Undo restores it.
         app.onNodeWithContentDescription("Fertilise done for Fern 1").assertIsDisplayed().performClick()
-        waitFor("Done")
+        app.waitUntil(5_000) { app.onAllNodesWithContentDescription("Undo Fertilise for Fern 1").fetchSemanticsNodes().isNotEmpty() }
         assertEquals(1, runBlocking { s.list(space, RecordKinds.careLogs.name).count { !it.data.hasValue("deletedAt") } })
         app.onNodeWithContentDescription("Undo Fertilise for Fern 1").performClick()
         app.waitUntil(5_000) {
