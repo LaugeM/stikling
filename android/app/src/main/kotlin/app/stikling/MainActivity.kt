@@ -41,6 +41,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -78,6 +79,9 @@ import app.stikling.photos.AddPhotosRow
 import app.stikling.photos.PhotoLaunchers
 import app.stikling.photos.ShareActivity
 import app.stikling.plants.PlantsScreen
+import app.stikling.problems.LocalOpenProblem
+import app.stikling.problems.LocalReportProblem
+import app.stikling.problems.ProblemsRoute
 import app.stikling.propagations.PropagationRoute
 import app.stikling.reminders.ReminderNotification
 import app.stikling.rooms.RoomsScreen
@@ -316,6 +320,11 @@ internal fun StiklingApp(
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var help by rememberSaveable { mutableStateOf<MoreHelp?>(null) }
     var backupOpen by rememberSaveable { mutableStateOf(false) }
+    // Pests and problems, over whichever tab it was opened from: "" for the list, else one of its pages.
+    var problems by rememberSaveable { mutableStateOf<String?>(null) }
+    // The search covers those pages, and what was typed on one of them is still there when it closes
+    val problemPages = rememberSaveableStateHolder()
+    LaunchedEffect(problems == null) { if (problems == null) problemPages.removeState("problems") }
     val signIn = rememberSignIn(account)
     val signedOut = account.state.collectAsStateWithLifecycle().value as? AccountState.SignedOut
     var seenToday by rememberSaveable { mutableIntStateOf(0) }
@@ -325,6 +334,7 @@ internal fun StiklingApp(
         roomsOpen = false
         backupOpen = false
         settingsOpen = false
+        problems = null
         current = tab
     }
     LaunchedEffect(openToday) {
@@ -333,9 +343,10 @@ internal fun StiklingApp(
         seenToday = openToday
         if (tapped) selectTab(Tab.Today)
     }
-    BackHandler(enabled = searchOpen || current != Tab.Today) {
+    BackHandler(enabled = searchOpen || problems != null || current != Tab.Today) {
         when {
             searchOpen -> searchOpen = false
+            problems != null -> problems = null
             help != null -> help = null
             backupOpen -> backupOpen = false
             roomsOpen -> roomsOpen = false
@@ -390,10 +401,27 @@ internal fun StiklingApp(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             HorizontalDivider()
-            key(current, searchOpen) {
+            // A plant's page can also be open from the search, which would otherwise stay on top
+            fun openProblems(page: String) {
+                searchOpen = false
+                problems = page
+            }
+            val report: (String) -> Unit = { plantId -> openProblems("report:$plantId") }
+            CompositionLocalProvider(
+                LocalOpenProblem provides ::openProblems,
+                LocalReportProblem provides report.takeIf { sync.active?.canEdit == true },
+            ) { key(current, searchOpen) {
+                val page = problems
                 when {
                     searchOpen -> if (sync.active == null) CollectionUnavailable(sync)
                     else SearchScreen(collection, onClose = { searchOpen = false })
+                    page != null -> {
+                        val active = sync.active
+                        if (active == null) CollectionUnavailable(sync)
+                        else problemPages.SaveableStateProvider("problems") {
+                            key(active.space) { ProblemsRoute(page, active, collection) { problems = null } }
+                        }
+                    }
                     current == Tab.Today -> {
                         val start = onStartRound.takeIf { sync.active?.canRound == true }
                         val one = onOnePlant.takeIf { sync.active?.canLog == true }
@@ -431,9 +459,10 @@ internal fun StiklingApp(
                         removal = removal,
                         photos = photos,
                         onHelp = { help = it },
+                        onOpenProblems = { problems = "" },
                     )
                 }
-            }
+            } }
         }
     }
 }

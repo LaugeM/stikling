@@ -43,6 +43,9 @@ import app.stikling.largeText
 import app.stikling.core.care.CareKind
 import app.stikling.core.care.WateringForm
 import app.stikling.core.model.Pest
+import app.stikling.problems.LocalOpenProblem
+import app.stikling.problems.LocalReportProblem
+import app.stikling.problems.Pages
 import app.stikling.core.model.PlantStatus
 import app.stikling.core.plants.*
 import app.stikling.core.propagations.Batch
@@ -337,6 +340,14 @@ private fun LazyListScope.profile(
             About(page, today, text, names, links, wide)
         }
     }
+    item(key = "report") {
+        val report = LocalReportProblem.current
+        if (report != null && page.row.plant.inCollection) {
+            OutlinedButton({ report(page.row.plant.id) }, Modifier.padding(top = 12.dp).heightIn(min = 48.dp), shape = ControlShape) {
+                Text(stringResource(R.string.problems_problem_somethings_wrong))
+            }
+        }
+    }
 }
 
 @Composable
@@ -407,6 +418,7 @@ private fun Status(page: PlantPage, today: LocalDate, text: DiaryText) {
     if (!page.row.active) return
     val colors = MaterialTheme.colorScheme
     val between = if (largeText()) "\n" else " · "
+    val openProblem = LocalOpenProblem.current
     val rows = buildList<@Composable () -> Unit> {
         page.attention?.let { flag ->
             add { StatusRow(R.drawable.ic_alert, stringResource(R.string.today_needs_attention), flag.reason, colors.onSurface) }
@@ -416,9 +428,13 @@ private fun Status(page: PlantPage, today: LocalDate, text: DiaryText) {
                 if (it <= today) stringResource(R.string.plant_page_look_again_today) else stringResource(R.string.plant_page_look_again, text.date(it, today))
             }
             // A problem is watched and not an alarm, so it isn't red. Red is for pests.
-            StatusRow(R.drawable.ic_wilting_leaf, text.problem(problem), listOfNotNull(since(problem.startedOn, today, text), again).joinToString(between), colors.onSurface)
+            StatusRow(R.drawable.ic_wilting_leaf, text.problem(problem), listOfNotNull(since(problem.startedOn, today, text), again).joinToString(between), colors.onSurface,
+                openProblem?.let { open -> { open(Pages.problem(problem.id)) } })
         }
-        for (case in page.pests) add { StatusRow(R.drawable.ic_pest, pestName(case.pest, text), since(case.startedOn, today, text), colors.error) }
+        for (case in page.pests) add {
+            StatusRow(R.drawable.ic_pest, pestName(case.pest, text), since(case.startedOn, today, text), colors.error,
+                openProblem?.let { open -> { open(Pages.case(case.id)) } })
+        }
         page.row.plant.quarantinedSince?.let { add { StatusRow(R.drawable.ic_room, stringResource(R.string.plants_quarantine), since(it, today, text)) } }
         page.row.plant.dormantSince?.let {
             add { StatusRow(R.drawable.ic_moon, stringResource(R.string.plants_dormant), since(it, today, text) + between + text.days(it.daysUntil(today))) }
@@ -438,13 +454,15 @@ private fun pestName(pest: Pest, text: DiaryText) =
 private fun since(day: LocalDate, today: LocalDate, text: DiaryText) = stringResource(R.string.plant_page_since, text.date(day, today))
 
 @Composable
-private fun StatusRow(icon: Int, title: String, detail: String?, tint: Color = MaterialTheme.colorScheme.primary) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp).semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+private fun StatusRow(icon: Int, title: String, detail: String?, tint: Color = MaterialTheme.colorScheme.primary, open: (() -> Unit)? = null) {
+    val tap = open?.let { Modifier.clickable(role = Role.Button, onClick = it) } ?: Modifier
+    Row(Modifier.fillMaxWidth().then(tap).padding(horizontal = 14.dp, vertical = 12.dp).semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Icon(painterResource(icon), null, Modifier.size(iconSize(24)), tint = tint)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             if (!detail.isNullOrBlank()) Meta(detail)
         }
+        if (open != null) Icon(painterResource(R.drawable.ic_chevron_right), null, Modifier.align(Alignment.CenterVertically).size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

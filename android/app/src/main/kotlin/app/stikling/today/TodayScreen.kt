@@ -74,6 +74,7 @@ import app.stikling.TooOldCard
 import app.stikling.account.SignIn
 import app.stikling.account.SignInEndedCard
 import app.stikling.largeText
+import app.stikling.problems.LocalOpenProblem
 import app.stikling.round.RoundRequest
 
 /** Rows separate by 10dp and sections by 28dp, as on the web (0.6rem and 1.75rem). */
@@ -335,16 +336,20 @@ private fun RoundButton(action: SectionAction, onStartRound: (RoundRequest) -> U
 private fun RowCard(row: RowUi, onStartRound: ((RoundRequest) -> Unit)?, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(12.dp)
+    val openProblem = LocalOpenProblem.current
+    // A row starts a round, opens its case or problem, or does nothing.
+    val tap: (() -> Unit)? = row.round?.let { round -> onStartRound?.let { start -> { start(round) } } }
+        ?: row.open?.let { page -> openProblem?.let { open -> { open(page) } } }
     Row(
         modifier.fillMaxWidth()
             .clip(shape)
             .background(colors.surface)
             .border(1.dp, colors.outlineVariant, shape)
-            .then(row.round?.takeIf { onStartRound != null }?.let { round -> Modifier.clickable(role = Role.Button) { onStartRound?.invoke(round) } } ?: Modifier)
+            .then(if (tap != null) Modifier.clickable(role = Role.Button, onClick = tap) else Modifier)
             .padding(11.dp)
             .clearAndSetSemantics {
                 contentDescription = row.description
-                row.round?.takeIf { onStartRound != null }?.let { round -> onClick { onStartRound?.invoke(round); true } }
+                if (tap != null) onClick { tap(); true }
             },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

@@ -1,0 +1,505 @@
+package app.stikling.problems
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import app.stikling.R
+import app.stikling.core.model.Pest
+import app.stikling.core.model.PestCaseStatus
+import app.stikling.core.model.PestScope
+import app.stikling.core.model.PestTreatmentKind
+import app.stikling.core.model.Plant
+import app.stikling.core.problems.CaseRead
+import app.stikling.core.problems.ProblemBook
+import app.stikling.core.today.CaseForm
+import app.stikling.core.today.CaseFormError
+import app.stikling.core.today.CaseWrites
+import app.stikling.core.today.usualIntervalDays
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.daysUntil
+import kotlinx.datetime.plus
+
+private const val MAX_DAYS_BEFORE_EATING = 365
+
+/** The pest and plant a form is about, under its heading. */
+@Composable
+private fun FormTitle(title: String, nav: ProblemNav, case: CaseRead) {
+    Title(title)
+    Muted(nav.words.joined(nav.words.pest(case.view.case.pest), nav.words.scope(case.view)))
+}
+
+/** The button that saves a form, and the one that leaves it. */
+@Composable
+private fun FormButtons(nav: ProblemNav, label: String, enabled: Boolean = true, onSave: () -> Unit) {
+    PrimaryButton(label, nav.enabled && enabled, onSave, Modifier.fillMaxWidth())
+    QuietButton(nav.words.text(R.string.cancel), nav.enabled, nav.back)
+}
+
+/** TreatmentSheet.razor: a treatment or a check, started from the case's plan step or from the last time. */
+@Composable
+internal fun TreatPage(nav: ProblemNav, book: ProblemBook, case: CaseRead, onStep: Boolean) {
+    val words = nav.words
+    val view = case.view
+    val check = view.isCheck
+    val step = view.step?.takeIf { onStep && view.case.planRunning }?.let { current ->
+        case.steps.firstOrNull { it.id == current.id.lowercase() }
+    }
+    // What the form starts with: the step's recipe or words, else the last treatment carried forward
+    val last = case.treatments.firstOrNull {
+        it.treatment.kind == PestTreatmentKind.Treated && !it.treatment.skipped && !it.isRelease
+    }
+    val startRecipe = if (check) null else book.recipes.firstOrNull { it.id == (step?.recipeId ?: last?.recipeId?.lowercase().takeIf { step == null }) }
+    val startWhat = when {
+        check || startRecipe != null -> ""
+        step != null -> step.what?.trim().orEmpty()
+        last?.recipeId != null -> ""
+        else -> last?.what.orEmpty()
+    }
+    val startDays = startRecipe?.daysBeforeEating
+        ?: last?.treatment?.daysBeforeEating.takeIf { !check && step == null && last?.recipeId == null }
+
+    var offPlan by rememberSaveable { mutableStateOf(false) }
+    var release by rememberSaveable { mutableStateOf(false) }
+    var recipeId by rememberSaveable { mutableStateOf(startRecipe?.id) }
+    var what by rememberSaveable { mutableStateOf(startWhat) }
+    var day by rememberSaveable { mutableStateOf(book.today.toString()) }
+    // Empty follows the date and the case's interval, until a date is picked by hand
+    var next by rememberSaveable { mutableStateOf("") }
+    var eating by rememberSaveable { mutableStateOf(startDays?.toString().orEmpty()) }
+    var note by rememberSaveable { mutableStateOf("") }
+    var error by rememberSaveable { mutableStateOf<Int?>(null) }
+
+    val occurred = LocalDate.parse(day)
+    val onPlan = step != null && !offPlan
+    val recipe = book.recipes.firstOrNull { it.id == recipeId }.takeUnless { check || release }
+    val nextDue = next.ifEmpty { null }?.let(LocalDate::parse)
+        ?: occurred.plus(DatePeriod(days = view.case.intervalDays))
+
+    FormTitle(words.text(if (check) R.string.problems_case_log_check else R.string.problems_case_log_treatment), nav, case)
+    if (step != null) {
+        Muted(
+            words.text(
+                R.string.problems_treat_step, view.stepNumber.toString(), case.steps.size.toString(),
+                view.case.planName.orEmpty(),
+            ),
+        )
+        step.notes?.takeIf { it.isNotBlank() }?.let { Muted(it) }
+        CheckRow(words.text(R.string.problems_treat_off_plan), offPlan, { offPlan = it })
+    }
+    if (!check) {
+        Chips(
+            listOf(
+                false to words.text(R.string.problems_treat_kind_treated),
+                true to words.text(R.string.problems_treat_kind_released),
+            ),
+            { release == it }, { release = it },
+        )
+    }
+    if (!check && !release && book.recipes.isNotEmpty()) {
+        Label(words.text(R.string.problems_treat_recipe))
+        Chips(
+            book.recipes.map { it.id as String? to it.name } + (null to words.text(R.string.problems_treat_something_else)),
+            { recipeId == it },
+            { picked ->
+                recipeId = picked
+                book.recipes.firstOrNull { it.id == picked }?.let { eating = it.daysBeforeEating?.toString().orEmpty() }
+            },
+        )
+        if (recipe != null) {
+            if (recipe.ingredients.isNotEmpty()) Muted(recipe.ingredients.joinToString(" · ") { words.ingredient(it) })
+            recipe.method?.takeIf { it.isNotBlank() }?.let { Muted(it) }
+        }
+    }
+    if (!check && recipe == null) {
+        Field(
+            words.text(if (release) R.string.problems_treat_what_released else R.string.problems_treat_what_used),
+            what, { what = it },
+            placeholder = words.text(
+                if (release) R.string.problems_treat_release_placeholder else R.string.problems_treat_what_placeholder,
+            ),
+        )
+    }
+    DateButton(
+        words.text(R.string.problems_trap_count_when), occurred, words.date(occurred),
+        { picked ->
+            day = picked.toString()
+            // A hand picked next date that is now before this one is given up
+            if (next.isNotEmpty() && LocalDate.parse(next) < picked) next = ""
+        },
+        max = book.today,
+    )
+    if (!check && !onPlan) {
+        DateButton(
+            words.text(R.string.problems_treat_next_due), nextDue, words.date(nextDue), { next = it.toString() },
+            min = occurred,
+        )
+        Muted(words.plural(R.plurals.problems_treat_next_hint, view.case.intervalDays))
+    }
+    if (!check && !release) {
+        Field(
+            words.text(R.string.problems_treat_days_before_eating), eating, { eating = it }, number = true,
+            hint = words.text(R.string.problems_treat_days_before_eating_hint),
+        )
+    }
+    Field(
+        words.text(R.string.problems_case_edit_notes), note, { note = it }, lines = 2,
+        placeholder = words.text(
+            if (check) R.string.problems_treat_check_notes_placeholder else R.string.problems_treat_notes_placeholder,
+        ),
+    )
+    error?.let { ErrorLine(words.text(it)) }
+    FormButtons(nav, words.text(if (check) R.string.problems_case_log_check else R.string.problems_case_log_treatment)) {
+        val days = eating.trim().ifEmpty { null }
+        val number = days?.toIntOrNull()
+        error = when {
+            !check && release && what.isBlank() -> R.string.problems_release_needs_what
+            !check && !release && days != null && (number == null || number !in 0..MAX_DAYS_BEFORE_EATING) ->
+                R.string.problems_days_before_eating_range
+            else -> null
+        }
+        if (error == null) {
+            val input = TreatInput(
+                kind = if (check) PestTreatmentKind.Checked else PestTreatmentKind.Treated,
+                day = occurred,
+                what = what,
+                note = note,
+                nextDue = nextDue.takeUnless { onPlan },
+                daysBeforeEating = number,
+                recipeId = recipe?.id,
+                release = release,
+                stepId = step?.id.takeIf { onPlan },
+                round = view.round,
+            )
+            nav.save { treat(case.id, input) }
+        }
+    }
+}
+
+/** TrapCountSheet.razor: everything on the trap, a new trap, or both. */
+@Composable
+internal fun TrapPage(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
+    val words = nav.words
+    var count by rememberSaveable { mutableStateOf("") }
+    var fresh by rememberSaveable { mutableStateOf(false) }
+    var day by rememberSaveable { mutableStateOf(book.today.toString()) }
+    var note by rememberSaveable { mutableStateOf("") }
+    var error by rememberSaveable { mutableStateOf<Int?>(null) }
+    val on = LocalDate.parse(day)
+    val typed = count.trim().ifEmpty { null }
+
+    FormTitle(words.text(R.string.problems_case_count_trap), nav, case)
+    Field(
+        words.text(R.string.problems_trap_count_on_trap), count, { count = it }, number = true,
+        hint = words.text(R.string.problems_trap_count_hint),
+        placeholder = words.text(R.string.problems_trap_count_placeholder),
+    )
+    DateButton(words.text(R.string.problems_trap_count_when), on, words.date(on), { day = it.toString() }, max = book.today)
+    CheckRow(
+        words.text(if (typed == null) R.string.problems_trap_count_new_trap else R.string.problems_trap_count_new_trap_after),
+        fresh, { fresh = it },
+    )
+    Field(
+        words.text(R.string.problems_trap_count_notes), note, { note = it },
+        placeholder = words.text(R.string.problems_trap_count_notes_placeholder),
+    )
+    error?.let { ErrorLine(words.text(it)) }
+    FormButtons(
+        nav,
+        words.text(
+            if (typed == null && fresh) R.string.problems_trap_count_log_new else R.string.problems_trap_count_log_count,
+        ),
+    ) {
+        val number = typed?.toIntOrNull()
+        error = when {
+            typed != null && number == null -> R.string.problems_trap_count_below_zero
+            number != null && number < 0 -> R.string.problems_trap_count_below_zero
+            number == null && !fresh -> R.string.problems_trap_count_fill_in
+            else -> null
+        }
+        if (error == null) nav.save { trapCount(case.id, on, number, fresh, note) }
+    }
+}
+
+@Composable
+internal fun FollowPage(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
+    val words = nav.words
+    var planId by rememberSaveable { mutableStateOf(book.plans.singleOrNull()?.id) }
+    var day by rememberSaveable { mutableStateOf(book.today.toString()) }
+    val on = LocalDate.parse(day)
+    val plan = book.plans.firstOrNull { it.id == planId }
+
+    FormTitle(words.text(R.string.problems_case_follow_plan), nav, case)
+    Chips(book.plans.map { it.id to it.name }, { planId == it }, { planId = it })
+    plan?.let { Muted(words.summary(it)) }
+    DateButton(
+        words.text(R.string.problems_case_start_on), on, words.date(on), { day = it.toString() },
+        min = case.view.case.startedOn, max = book.today,
+    )
+    FormButtons(nav, words.text(R.string.problems_case_start_plan), enabled = plan != null) {
+        val picked = plan?.id ?: return@FormButtons
+        nav.save { followPlan(case.id, picked, on) }
+    }
+}
+
+@Composable
+internal fun MovePage(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
+    val words = nav.words
+    val view = case.view
+    val step = view.step
+    val current = view.nextDue?.takeIf { it > book.today } ?: book.today
+    var day by rememberSaveable { mutableStateOf(current.toString()) }
+    val on = LocalDate.parse(day)
+
+    FormTitle(words.text(R.string.problems_case_move), nav, case)
+    DateButton(words.text(R.string.problems_case_move_to), on, words.date(on), { day = it.toString() }, min = book.today)
+    FormButtons(nav, words.text(R.string.problems_case_move), enabled = step != null) {
+        val id = step?.id ?: return@FormButtons
+        nav.save { moveStep(case.id, id, view.round, on) }
+    }
+}
+
+/** Ids kept as one text, so a picked set survives the phone being turned. */
+private fun String.ids() = split(',').filter { it.isNotEmpty() }
+private fun String.with(id: String) = (ids() - id + id).joinToString(",")
+private fun String.without(id: String) = (ids() - id).joinToString(",")
+
+private const val MATCHES_SHOWN = 6
+
+/** A search field that offers the plants matching what is typed. */
+@Composable
+private fun PlantFinder(nav: ProblemNav, book: ProblemBook, plants: List<Plant>, onPick: (Plant) -> Unit) {
+    val words = nav.words
+    var search by rememberSaveable { mutableStateOf("") }
+    Field(words.text(R.string.problems_case_edit_search_plants), search, { search = it })
+    if (search.isBlank()) return
+    val matches = plants.filter { matches(nav, book, it, search) }
+    if (matches.isEmpty()) Muted(words.text(R.string.problems_case_edit_no_plants_match))
+    for (plant in matches.take(MATCHES_SHOWN)) {
+        SecondaryButton(words.name(plant).text, nav.enabled, {
+            onPick(plant)
+            search = ""
+        }, Modifier.fillMaxWidth())
+    }
+}
+
+private fun matches(nav: ProblemNav, book: ProblemBook, plant: Plant, search: String) =
+    listOfNotNull(
+        nav.words.name(plant).text, plant.genus, plant.species, plant.cultivar, book.places.nameOf(plant.placeId),
+    ).any { it.contains(search.trim(), ignoreCase = true) }
+
+/** Found some on a case being watched: ask where first, then go back to treating. */
+@Composable
+internal fun FoundPage(nav: ProblemNav, book: ProblemBook, case: CaseRead) {
+    val words = nav.words
+    val view = case.view
+    val found = view.case.foundOnPlantIds
+    var ticked by rememberSaveable {
+        mutableStateOf(view.plants.filter { it.id in found }.joinToString(",") { it.id })
+    }
+    var extra by rememberSaveable { mutableStateOf("") }
+    val outside = book.plants.filter { it.inCollection && it !in view.plants }
+    val shown = view.plants + extra.ids().mapNotNull { id -> outside.firstOrNull { it.id == id } }
+
+    FormTitle(words.text(R.string.problems_case_where_title), nav, case)
+    Muted(words.text(R.string.problems_case_where_hint))
+    for (plant in shown) {
+        CheckRow(
+            words.name(plant).text, plant.id in ticked.ids(),
+            { ticked = if (it) ticked.with(plant.id) else ticked.without(plant.id) },
+            detail = book.places.nameOf(plant.placeId),
+        )
+    }
+    PlantFinder(nav, book, outside - shown.toSet()) {
+        extra = extra.with(it.id)
+        ticked = ticked.with(it.id)
+    }
+    FormButtons(nav, words.text(R.string.problems_case_back_to_treating)) {
+        val picked = ticked.ids()
+        val add = picked.filterNot { it in found }
+        val remove = shown.map { it.id }.filter { it in found && it !in picked }
+        // Nothing ticked is allowed, and the case still goes back to treating
+        nav.save(After.Open("treat:${case.id}")) { seen(case.id, add, remove, resume = true) }
+    }
+}
+
+private const val SEARCH_FROM = 8
+
+private fun errorText(error: CaseFormError) = when (error) {
+    CaseFormError.StartInFuture -> R.string.problems_start_date_in_future
+    CaseFormError.IntervalTooShort -> R.string.problems_pest_case_interval_too_short
+    CaseFormError.PickRoom -> R.string.problems_pest_case_pick_room
+    CaseFormError.PickPlant -> R.string.problems_pest_case_pick_plant
+    CaseFormError.ResolvedInFuture -> R.string.problems_pest_case_resolved_in_future
+    CaseFormError.ResolvedBeforeStart -> R.string.problems_pest_case_resolved_before_start
+}
+
+private fun intervalHint(pest: Pest) = when (pest) {
+    Pest.SpiderMites -> R.string.problems_case_edit_hint_spider_mites
+    Pest.Thrips -> R.string.problems_case_edit_hint_thrips
+    Pest.FungusGnats -> R.string.problems_case_edit_hint_fungus_gnats
+    Pest.Mealybugs -> R.string.problems_case_edit_hint_mealybugs
+    Pest.Scale -> R.string.problems_case_edit_hint_scale
+    Pest.Aphids -> R.string.problems_case_edit_hint_aphids
+    Pest.Whitefly -> R.string.problems_case_edit_hint_whitefly
+    Pest.Other -> R.string.problems_case_edit_hint_other
+}
+
+/**
+ * PestCaseEdit.razor: a new case, or changes to one. [plantId] is the plant a new case was started from, which is
+ * picked and marked as seen.
+ */
+@Composable
+internal fun CaseFormPage(nav: ProblemNav, book: ProblemBook, case: CaseRead?, plantId: String = "") {
+    val words = nav.words
+    val old = case?.view?.case
+    val from = book.plants.firstOrNull { it.id == plantId && it.inCollection }?.id.orEmpty()
+
+    var pestName by rememberSaveable { mutableStateOf((old?.pest ?: Pest.SpiderMites).name) }
+    var day by rememberSaveable { mutableStateOf((old?.startedOn ?: book.today).toString()) }
+    var statusName by rememberSaveable { mutableStateOf((old?.status ?: PestCaseStatus.Active).name) }
+    var resolved by rememberSaveable { mutableStateOf(case?.resolvedOn?.toString().orEmpty()) }
+    var scopeName by rememberSaveable { mutableStateOf((old?.scope ?: PestScope.PickedPlants).name) }
+    var placeId by rememberSaveable { mutableStateOf(old?.placeId) }
+    var picked by rememberSaveable { mutableStateOf(old?.plantIds?.joinToString(",") ?: from) }
+    var found by rememberSaveable { mutableStateOf(old?.foundOnPlantIds?.joinToString(",") ?: from) }
+    var interval by rememberSaveable { mutableStateOf((old?.intervalDays ?: usualIntervalDays(Pest.SpiderMites)).toString()) }
+    var notes by rememberSaveable { mutableStateOf(case?.notes.orEmpty()) }
+    var planId by rememberSaveable { mutableStateOf<String?>(null) }
+    var search by rememberSaveable { mutableStateOf("") }
+    var errors by rememberSaveable { mutableStateOf("") }
+
+    val pest = Pest.valueOf(pestName)
+    val status = PestCaseStatus.valueOf(statusName)
+    val scope = PestScope.valueOf(scopeName)
+    val started = LocalDate.parse(day)
+    val resolvedOn = if (status == PestCaseStatus.Resolved) resolved.ifEmpty { null }?.let(LocalDate::parse) ?: book.today else null
+    val plants = book.plants.filter { it.inCollection }
+
+    Title(words.text(if (case == null) R.string.problems_open_acase else R.string.problems_case_edit_title))
+
+    Heading(words.text(R.string.problems_case_edit_what_found))
+    Label(words.text(R.string.problems_case_edit_pest))
+    Chips(Pest.entries.map { it to words.pest(it) }, { pest == it }, { next ->
+        // The interval follows the pest on a new case, unless a number of one's own was typed
+        if (case == null && interval == usualIntervalDays(pest).toString()) interval = usualIntervalDays(next).toString()
+        pestName = next.name
+    })
+    DateButton(
+        words.text(R.string.problems_case_edit_found_on), started, words.date(started), { day = it.toString() },
+        max = book.today,
+    )
+    if (case != null) {
+        Label(words.text(R.string.problems_case_edit_how_it_stands))
+        Chips(PestCaseStatus.entries.map { it to words.status(it) }, { status == it }, { statusName = it.name })
+        Muted(words.text(R.string.problems_case_edit_status_hint))
+        if (resolvedOn != null) {
+            DateButton(
+                words.text(R.string.problems_case_edit_resolved_on), resolvedOn, words.date(resolvedOn),
+                { resolved = it.toString() }, min = started, max = book.today,
+            )
+        }
+    }
+
+    Heading(words.text(R.string.problems_case_edit_what_covers))
+    Chips(
+        listOf(
+            PestScope.PickedPlants to words.text(R.string.problems_case_edit_pick_plants),
+            PestScope.Room to words.text(R.string.problems_case_edit_one_room),
+            PestScope.Everywhere to words.text(R.string.problems_case_edit_all_plants),
+        ),
+        { scope == it },
+        { next ->
+            scopeName = next.name
+            if (next != PestScope.Room) placeId = null
+            picked = if (next == PestScope.PickedPlants) found.ids().fold(picked) { all, id -> all.with(id) } else ""
+        },
+    )
+    if (scope == PestScope.PickedPlants) {
+        if (plants.size > SEARCH_FROM) Field(words.text(R.string.problems_case_edit_search_plants), search, { search = it })
+        Muted(words.text(R.string.problems_case_edit_picked, picked.ids().size.toString()))
+        val shown = if (plants.size > SEARCH_FROM) plants.filter { matches(nav, book, it, search) } else plants
+        if (shown.isEmpty()) Muted(words.text(R.string.problems_case_edit_no_plants_match))
+        for (plant in shown) {
+            val on = plant.id in picked.ids()
+            val name = words.name(plant).text
+            Column {
+                CheckRow(name, on, {
+                    picked = if (it) picked.with(plant.id) else picked.without(plant.id)
+                    // A plant taken out of the case isn't one the pest was seen on any more
+                    if (!it) found = found.without(plant.id)
+                }, detail = book.places.nameOf(plant.placeId))
+                if (on) {
+                    val label = words.text(R.string.problems_case_seen_here)
+                    Chips(
+                        listOf(Unit to label), { plant.id in found.ids() },
+                        { found = if (plant.id in found.ids()) found.without(plant.id) else found.with(plant.id) },
+                        description = "$label, $name",
+                    )
+                }
+            }
+        }
+    } else {
+        if (scope == PestScope.Room) {
+            Label(words.text(R.string.problems_case_edit_room))
+            Chips(
+                book.places.live.mapNotNull { place -> book.places.nameOf(place.id)?.let { place.id as String? to it } },
+                { placeId == it }, { placeId = it },
+            )
+        } else {
+            Muted(words.text(R.string.problems_case_edit_everywhere))
+        }
+        val seen = plants.filter { it.id in found.ids() }
+        Label(words.text(R.string.problems_app_seen_on))
+        for (plant in seen) {
+            val name = words.name(plant).text
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) { Body(name) }
+                QuietButton(words.text(R.string.problems_app_remove), nav.enabled, { found = found.without(plant.id) })
+            }
+        }
+        PlantFinder(nav, book, plants - seen.toSet()) { found = found.with(it.id) }
+    }
+
+    Heading(words.text(R.string.problems_case_edit_treatment))
+    if (case == null && book.plans.isNotEmpty()) {
+        Label(words.text(R.string.problems_case_edit_plan))
+        Chips(
+            listOf(null as String? to words.text(R.string.problems_case_edit_no_plan)) + book.plans.map { it.id to it.name },
+            { planId == it }, { planId = it },
+        )
+        book.plans.firstOrNull { it.id == planId }?.let { Muted(words.summary(it)) }
+    }
+    Field(
+        words.text(R.string.problems_case_edit_treat_every), interval, { interval = it }, number = true,
+        hint = words.text(intervalHint(pest)),
+    )
+    Field(words.text(R.string.problems_case_edit_notes), notes, { notes = it }, lines = 3)
+
+    for (name in errors.ids()) ErrorLine(words.text(errorText(CaseFormError.valueOf(name))))
+    FormButtons(nav, words.text(if (case == null) R.string.problems_case_edit_open else R.string.problems_app_save)) {
+        val form = CaseForm(
+            pest, started, status, resolvedOn, scope, placeId.takeIf { scope == PestScope.Room },
+            if (scope == PestScope.PickedPlants) picked.ids() else emptyList(), found.ids(),
+            interval.trim().toIntOrNull() ?: 0, notes.ifBlank { null },
+        )
+        val wrong = CaseWrites.errors(form, book.today)
+        errors = wrong.joinToString(",") { it.name }
+        if (wrong.isNotEmpty()) return@FormButtons
+        if (case == null) {
+            val plan = planId
+            nav.save(After.Open(Pages.case(""))) { openCase(form, plan) }
+        } else {
+            nav.save { editCase(case.id, form) }
+        }
+    }
+}

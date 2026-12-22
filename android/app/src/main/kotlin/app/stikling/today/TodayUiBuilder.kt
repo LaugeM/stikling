@@ -269,6 +269,7 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
                 val signs = ProblemText.signs(item.problem.knownSigns, language)
                 val lasted = ProblemText.daysLasted(item.problem, day)
                 plantRow(item.plant, day, key = item.problem.id, details = listOf(joined(signs, days(lasted))))
+                    .copy(open = "problem:${item.problem.id}")
             },
         )
 
@@ -569,6 +570,7 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
 
     private fun pestRow(view: PestCaseView, meta: String, alert: String? = null) =
         row(view.case.id, pest(view.case.pest), Thumb(ThumbKind.Pest), meta = meta, alert = alert)
+            .copy(open = "case:${view.case.id}")
 
     private fun due(days: Int, check: Boolean): String = when {
         days == 0 -> text(if (check) R.string.today_check_due_today else R.string.today_due_today)
