@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What a plant's page shows about how the plant stands, and the actions behind its three dots. The words are the web's. -->
+<resources>
+    <string name="plant_actions_favourite">Favourite</string>
+    <string name="plant_actions_favourite_mark">Mark as favourite</string>
+    <string name="plant_actions_favourite_remove">Remove from favourites</string>
+    <string name="plant_actions_saved">It\'s saved.</string>
+    <string name="plant_actions_changed">It wasn\'t saved, because the plant or something it needs has changed in the meantime. Look at it and try again.</string>
+    <string name="plant_actions_not_read">What there is to choose from couldn\'t be read.</string>
+    <string name="plant_actions_unreadable">This version of the app can\'t change this plant.</string>
+    <string name="plant_actions_done">Done</string>
+    <string name="plant_actions_remove">Remove</string>
+    <string name="plant_actions_change">Change</string>
+    <string name="plant_actions_date">Date</string>
+    <string name="plant_actions_number_between">Write a number from 1 to %1$s.</string>
+
+    <!-- Under the name -->
+    <string name="plant_actions_in_pot">%1$s in this pot</string>
+    <string name="plant_actions_also_in_pot">Also in this pot</string>
+    <string name="plant_actions_potted_with">Potted with %1$s</string>
+    <string name="plant_actions_potted_with_since">Potted with %1$s since %2$s</string>
+    <string name="plant_actions_potted_with_deleted">Potted with a plant that was deleted</string>
+    <string name="plant_actions_hand_line">Needs a hand: %1$s</string>
+    <string name="plant_actions_kept">Kept</string>
+    <string name="plant_actions_passed">Passed</string>
+    <string name="plant_actions_undecided">Undecided</string>
+    <string name="plant_actions_rating">%1$s of 5</string>
+
+    <!-- Quarantine and rest -->
+    <string name="plant_actions_quarantine_since">Since %1$s · day %2$s of %3$s</string>
+    <string name="plant_actions_quarantine_since_today">Since today · day %1$s of %2$s</string>
+    <string name="plant_actions_since_today">Since today</string>
+
+    <!-- The flag -->
+    <string name="plant_actions_flagged">flagged %1$s</string>
+    <string name="plant_actions_flag_from">from %1$s</string>
+    <string name="plant_actions_ago_today">today</string>
+    <string name="plant_actions_ago_yesterday">yesterday</string>
+
+    <!-- The move to semi-hydro -->
+    <string name="plant_actions_semihydro">semi-hydro</string>
+    <string name="plant_actions_move_going">Moving to %1$s</string>
+    <string name="plant_actions_move_settled">Settled in to %1$s</string>
+    <string name="plant_actions_move_week">Since %1$s · week %2$s</string>
+    <plurals name="plant_actions_move_after">
+        <item quantity="one">After %1$s week</item>
+        <item quantity="other">After %1$s weeks</item>
+    </plurals>
+    <string name="plant_actions_step_washed">Roots washed</string>
+    <string name="plant_actions_step_root">First new water root</string>
+    <string name="plant_actions_step_leaf">First new leaf</string>
+    <string name="plant_actions_step_day">Change the day for %1$s</string>
+    <string name="plant_actions_untick">Untick</string>
+    <string name="plant_actions_stop">Stop tracking</string>
+    <string name="plant_actions_stop_ask">Stop tracking the move? The dates ticked so far are cleared. The history keeps what happened.</string>
+    <string name="plant_actions_moved">Moved to semi-hydro</string>
+    <plurals name="plant_actions_moved_after">
+        <item quantity="one">Settled in to %1$s after %2$s week · %3$s</item>
+        <item quantity="other">Settled in to %1$s after %2$s weeks · %3$s</item>
+    </plurals>
+
+    <!-- The menu -->
+    <string name="plant_actions_back">Back</string>
+    <string name="plant_actions_move">Move</string>
+    <string name="plant_actions_move_to">Move to</string>
+    <string name="plant_actions_move_hint">To another room or spot</string>
+    <string name="plant_actions_health">Health</string>
+    <string name="plant_actions_health_hint">Flag, quarantine</string>
+    <string name="plant_actions_flag">Flag it</string>
+    <string name="plant_actions_flag_change">Change the flag</string>
+    <string name="plant_actions_flag_hint">Keeps it on Today until it\'s done</string>
+    <string name="plant_actions_verdict">Keep or pass</string>
+    <string name="plant_actions_verdict_hint">Decide after looking at it</string>
+    <string name="plant_actions_quarantine_hint">Kept apart while you check it for pests</string>
+    <string name="plant_actions_quarantine_end">End quarantine</string>
+    <string name="plant_actions_quarantine_for">In quarantine %1$s</string>
+    <string name="plant_actions_dormant_hint">Resting, like an alocasia that dropped its leaves</string>
+    <string name="plant_actions_woken">It\'s woken up</string>
+    <string name="plant_actions_dormant_for">Dormant %1$s</string>
+    <string name="plant_actions_pot">Pot</string>
+    <string name="plant_actions_pot_hint">Semi-hydro, pot together, split up</string>
+    <string name="plant_actions_start_move">Moving to semi-hydro</string>
+    <string name="plant_actions_start_move_hint">A checklist for its new roots and leaves</string>
+    <string name="plant_actions_together">Pot together</string>
+    <string name="plant_actions_together_hint">It went into another plant\'s pot</string>
+    <string name="plant_actions_take_out">Take it out again</string>
+    <string name="plant_actions_take_out_hint">It has its own pot again</string>
+    <string name="plant_actions_some_died">Some died</string>
+    <string name="plant_actions_some_given">Gave some away</string>
+    <string name="plant_actions_swap_hint">Offer cuttings or the plant itself</string>
+    <string name="plant_actions_swap_note">Shows on the Available for swap page on stikling.app. A plant that has left isn\'t listed there, and its mark is kept in case it comes back.</string>
+    <string name="plant_actions_marks">Tags and marks</string>
+    <string name="plant_actions_marks_hint">Tags, needs a hand</string>
+    <string name="plant_actions_add_note">Add %1$s to its name</string>
+    <string name="plant_actions_add_note_hint">From its parents</string>
+    <string name="plant_actions_public">On your public page</string>
+    <string name="plant_actions_public_note">Counts when you have a public page, which you set up on stikling.app. Changes reach the page after the next sync.</string>
+    <string name="plant_actions_gone_hint">Gave it away, died, delete</string>
+    <string name="plant_actions_delete">Delete plant</string>
+
+    <!-- The sheets -->
+    <string name="plant_actions_quarantine_since_label">Since</string>
+    <string name="plant_actions_quarantine_days">For how many days</string>
+    <string name="plant_actions_quarantine_note">Today says when it\'s time to check the plant and let it out.</string>
+    <string name="plant_actions_quarantine_put">Put in quarantine</string>
+    <string name="plant_actions_dormant_since">Dormant since</string>
+    <string name="plant_actions_dormant_note">Resting rather than dead. It won\'t come up on Today to be checked until it wakes up.</string>
+    <string name="plant_actions_dormant_mark">Mark as dormant</string>
+    <string name="plant_actions_into">Into</string>
+    <string name="plant_actions_weeks">Check after how many weeks</string>
+    <string name="plant_actions_weeks_note">Today asks you to look at it when nothing new has happened for that long.</string>
+    <string name="plant_actions_start">Start tracking</string>
+    <string name="plant_actions_verdict_keep">Keep</string>
+    <string name="plant_actions_verdict_pass">Pass</string>
+    <string name="plant_actions_verdict_note">Keep it, pass on it, or leave it undecided, with a short reason and a rating from 1 to 5.</string>
+    <string name="plant_actions_verdict_leads">Passing on leads on to marking the plant gone.</string>
+    <string name="plant_actions_verdict_reason">Why, in a few words</string>
+    <string name="plant_actions_verdict_example">dark new leaves</string>
+    <string name="plant_actions_verdict_rating">Rating</string>
+    <string name="plant_actions_verdict_clear">Clear the choice</string>
+    <string name="plant_actions_flag_what">What does it need?</string>
+    <string name="plant_actions_flag_example">e.g. repot soon</string>
+    <string name="plant_actions_flag_suggestions">Suggestions</string>
+    <string name="plant_actions_flag_repot">Repot soon</string>
+    <string name="plant_actions_flag_look">Look closer</string>
+    <string name="plant_actions_flag_divide">Ready to divide</string>
+    <string name="plant_actions_flag_when">When it starts to show</string>
+    <string name="plant_actions_flag_now">Now</string>
+    <string name="plant_actions_flag_later">Later</string>
+    <string name="plant_actions_flag_from_label">From</string>
+    <string name="plant_actions_flag_round">Next round day, %1$s</string>
+    <string name="plant_actions_flag_day">A day…</string>
+    <string name="plant_actions_flag_day_label">Day</string>
+    <string name="plant_actions_flag_stays">It stays on Today until you mark it done.</string>
+    <string name="plant_actions_flag_waits">It stays off Today until then, and on it until you mark it done.</string>
+    <string name="plant_actions_format_round">EEEE d MMM</string>
+    <string name="plant_actions_format_month">LLLL</string>
+    <string name="plant_actions_format_month_year">LLLL yyyy</string>
+    <string name="plant_actions_together_into">Into another plant\'s pot</string>
+    <string name="plant_actions_together_pick">Choose a plant</string>
+    <string name="plant_actions_together_note">It takes that plant\'s pot, medium and room, and is counted in it. It keeps its own history.</string>
+    <string name="plant_actions_together_nobody">There are no other plants to pot it with.</string>
+    <string name="plant_actions_take_out_do">Take it out</string>
+    <string name="plant_actions_how_many">How many (of %1$s)</string>
+    <string name="plant_actions_who">Who to</string>
+
+    <!-- Deleting it -->
+    <string name="plant_actions_delete_ask">Delete %1$s? If it died or you gave it away, say so in the menu instead, so its history is kept. A deleted plant can be put back for 30 days, from Recently removed under Tidy up on stikling.app.</string>
+    <string name="plant_actions_delete_title">Delete the plant?</string>
+    <string name="plant_actions_delete_potted">%1$s potted in with it will be taken out and get their own place in the list again.</string>
+    <string name="plant_actions_delete_yes">Delete</string>
+    <string name="plant_actions_cancel">Cancel</string>
+</resources>

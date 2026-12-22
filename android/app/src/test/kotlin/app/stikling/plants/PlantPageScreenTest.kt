@@ -11,6 +11,7 @@ import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
 import app.stikling.core.care.CareKind
+import app.stikling.core.plantform.PlantAction
 import app.stikling.core.plants.DiaryEntry
 import app.stikling.core.plants.PlantReader
 import app.stikling.core.plants.page
@@ -58,6 +59,8 @@ class PlantPageScreenTest {
         override fun correctNote(entryId: String, text: String?, day: LocalDate) { asked += "correct $entryId $text $day" }
         override fun delete(entry: DiaryEntry) { asked += "delete ${entry.id}" }
         override fun setStatus(changes: JsonObject) { asked += "status $changes" }
+        override fun act(action: PlantAction) { asked += "act $action" }
+        override fun offers() { asked += "offers" }
     }
 
     @After
