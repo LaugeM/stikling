@@ -34,6 +34,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      # Each job has its own cache, since they need different libraries.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ github.job }}-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/libs.versions.toml', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ github.job }}-
       # The API in Development with its database and photo storage, as on a developer's machine.
       - name: Start the API
         run: docker compose up --build --detach
