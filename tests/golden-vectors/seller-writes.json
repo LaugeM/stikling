@@ -1,0 +1,4882 @@
+{
+  "description": "Synthetic seller choices, edits, transfers, deletions and source adoption through SellerService. Check the result and every write in order, preserving unknown fields.",
+  "cases": [
+    {
+      "name": "Blank text clears the choice without a write.",
+      "input": {
+        "action": "choose",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "role": "Editor",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "id": null,
+        "intoId": null,
+        "text": "\u0085\t ",
+        "kind": "Other",
+        "notes": null,
+        "newId": null,
+        "stored": {
+          "sellers": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Lake",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "name": "City",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "name": "Former",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000101",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          ],
+          "plants": [],
+          "propagations": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": {
+          "sellerId": null,
+          "source": null
+        },
+        "writes": []
+      }
+    },
+    {
+      "name": "An existing name is returned with its original spelling.",
+      "input": {
+        "action": "choose",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "role": "Editor",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "id": null,
+        "intoId": null,
+        "text": " LAKE ",
+        "kind": "Other",
+        "notes": null,
+        "newId": null,
+        "stored": {
+          "sellers": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Lake",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "name": "City",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "name": "Former",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000101",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          ],
+          "plants": [],
+          "propagations": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": {
+          "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+          "source": "Lake"
+        },
+        "writes": []
+      }
+    },
+    {
+      "name": "A merged current seller takes precedence over another live seller with that name.",
+      "input": {
+        "action": "choose",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "role": "Editor",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "id": "abcdef00-1234-4567-89ab-000000000103",
+        "intoId": null,
+        "text": "city",
+        "kind": "Other",
+        "notes": null,
+        "newId": null,
+        "stored": {
+          "sellers": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "City",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "name": "CITY",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "name": "Old",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000102",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          ],
+          "plants": [],
+          "propagations": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": {
+          "sellerId": "abcdef00-1234-4567-89ab-000000000102",
+          "source": "CITY"
+        },
+        "writes": []
+      }
+    },
+    {
+      "name": "A new seller has a stable id and collapsed spaces.",
+      "input": {
+        "action": "choose",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "role": "Editor",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "id": null,
+        "intoId": null,
+        "text": "  Ådal\u00A0  Vest  ",
+        "kind": "OnlineShop",
+        "notes": null,
+        "newId": null,
+        "stored": {
+          "sellers": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Lake",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "name": "City",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "name": "Former",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000101",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          ],
+          "plants": [],
+          "propagations": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": {
+          "sellerId": "a2ab25bd-6182-5efc-955b-c24d46212416",
+          "source": "Ådal Vest"
+        },
+        "writes": [
+          {
+            "kind": "sellers",
+            "record": {
+              "name": "Ådal Vest",
+              "kind": "OnlineShop",
+              "notes": null,
+              "mergedIntoId": null,
+              "id": "a2ab25bd-6182-5efc-955b-c24d46212416",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "The name id uses invariant lower case even for dotted I and Greek sigma.",
+      "input": {
+        "action": "choose",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "role": "Editor",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "id": null,
+        "intoId": null,
+        "text": "İSTANBUL ΟΣ",
+        "kind": "Other",
+        "notes": null,
+        "newId": null,
+        "stored": {
+          "sellers": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Lake",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "name": "City",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "name": "Former",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000101",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          ],
+          "plants": [],
+          "propagations": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": {
+          "sellerId": "da9ff171-b406-5a83-ba2f-d944063c8c64",
+          "source": "İSTANBUL ΟΣ"
+        },
+        "writes": [
+          {
+            "kind": "sellers",
+            "record": {
+              "name": "İSTANBUL ΟΣ",
+              "kind": "Other",
+              "notes": null,
+              "mergedIntoId": null,
+              "id": "da9ff171-b406-5a83-ba2f-d944063c8c64",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A deleted name id gives the new seller a fresh id.",
+      "input": {
+        "action": "choose",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "role": "Editor",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "id": null,
+        "intoId": null,
+        "text": "Lake",
+        "kind": "Other",
+        "notes": null,
+        "newId": "abcdef00-1234-4567-89ab-000000000199",
+        "stored": {
+          "sellers": [
+            {
+              "id": "ed7a1ba8-0b18-581b-a7e1-800c3f63ec20",
+              "name": "Lake",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          ],
+          "plants": [],
+          "propagations": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": {
+          "sellerId": "abcdef00-1234-4567-89ab-000000000199",
+          "source": "Lake"
+        },
+        "writes": [
+          {
+            "kind": "sellers",
+            "record": {
+              "name": "Lake",
+              "kind": "Other",
+              "notes": null,
+              "mergedIntoId": null,
+              "id": "abcdef00-1234-4567-89ab-000000000199",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "The notes are trimmed without rewriting an unknown seller kind.",
+      "input": {
+        "action": "update",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "role": "Editor",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "id": "abcdef00-1234-4567-89ab-000000000101",
+        "intoId": null,
+        "text": "Lake",
+        "kind": "Other",
+        "notes": "  new  note  ",
+        "newId": null,
+        "stored": {
+          "sellers": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Lake",
+              "kind": "FutureShop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          ],
+          "plants": [],
+          "propagations": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "sellers",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Lake",
+              "kind": "FutureShop",
+              "notes": "new  note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Renaming changes id links and text links and skips invalid records.",
+      "input": {
+        "action": "update",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "role": "Editor",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "id": "abcdef00-1234-4567-89ab-000000000101",
+        "intoId": null,
+        "text": "  New\tLake ",
+        "kind": "Person",
+        "notes": null,
+        "newId": null,
+        "stored": {
+          "sellers": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Lake",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "name": "City",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "name": "Former",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000101",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000212",
+              "nickname": "Sprout",
+              "source": "Lake",
+              "sellerId": null,
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000211",
+              "nickname": "Sprout",
+              "source": "stale",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000103",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000213",
+              "nickname": "Sprout",
+              "source": "else",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000102",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000214",
+              "nickname": "",
+              "source": "invalid old plant",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000215",
+              "nickname": "Sprout",
+              "source": "deleted",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          ],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000221",
+              "nickname": "Sprout",
+              "source": "LaKe",
+              "sellerId": null,
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000222",
+              "nickname": "Sprout",
+              "source": "stale",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000223",
+              "nickname": "",
+              "source": "ignored",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "sellers",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "New Lake",
+              "kind": "Person",
+              "notes": null,
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          },
+          {
+            "kind": "plants",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000211",
+              "nickname": "Sprout",
+              "source": "New Lake",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          },
+          {
+            "kind": "plants",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000212",
+              "nickname": "Sprout",
+              "source": "New Lake",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          },
+          {
+            "kind": "propagations",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000221",
+              "nickname": "Sprout",
+              "source": "New Lake",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          },
+          {
+            "kind": "propagations",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000222",
+              "nickname": "Sprout",
+              "source": "New Lake",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Renaming keeps the stored spelling of case-insensitive plant enums.",
+      "input": {
+        "action": "update",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "role": "Editor",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "id": "abcdef00-1234-4567-89ab-000000000101",
+        "intoId": null,
+        "text": "New Lake",
+        "kind": "Other",
+        "notes": null,
+        "newId": null,
+        "stored": {
+          "sellers": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Lake",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "name": "City",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "name": "Former",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000101",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000250",
+              "nickname": "Sprout",
+              "source": "Lake",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "gift",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000251",
+              "nickname": "Sprout",
+              "source": "Lake",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ],
+              "medium": "lEcA"
+            }
+          ],
+          "propagations": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "sellers",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "New Lake",
+              "kind": "Other",
+              "notes": null,
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          },
+          {
+            "kind": "plants",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000250",
+              "nickname": "Sprout",
+              "source": "New Lake",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "gift",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          },
+          {
+            "kind": "plants",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000251",
+              "nickname": "Sprout",
+              "source": "New Lake",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ],
+              "medium": "lEcA"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Merging preserves numeric enum values on the original raw plants.",
+      "input": {
+        "action": "merge",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "role": "Editor",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "id": "abcdef00-1234-4567-89ab-000000000101",
+        "intoId": "abcdef00-1234-4567-89ab-000000000102",
+        "text": null,
+        "kind": "Other",
+        "notes": null,
+        "newId": null,
+        "stored": {
+          "sellers": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Lake",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "name": "City",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "name": "Former",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000101",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000252",
+              "nickname": "Sprout",
+              "source": "Lake",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": 3,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000253",
+              "nickname": "Sprout",
+              "source": "Lake",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ],
+              "status": 2
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000254",
+              "nickname": "Sprout",
+              "source": "Lake",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": 101,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          ],
+          "propagations": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "plants",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000252",
+              "nickname": "Sprout",
+              "source": "City",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000102",
+              "origin": 3,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          },
+          {
+            "kind": "plants",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000253",
+              "nickname": "Sprout",
+              "source": "City",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000102",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ],
+              "status": 2
+            }
+          },
+          {
+            "kind": "plants",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000254",
+              "nickname": "Sprout",
+              "source": "City",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000102",
+              "origin": 101,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          },
+          {
+            "kind": "sellers",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Lake",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000102",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          },
+          {
+            "kind": "sellers",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Lake",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000102",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234568+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234568+00:00",
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Deletion skips temperatures just beyond either bound but keeps exact boundary values.",
+      "input": {
+        "action": "delete",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "role": "Editor",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "id": "abcdef00-1234-4567-89ab-000000000101",
+        "intoId": null,
+        "text": null,
+        "kind": "Other",
+        "notes": null,
+        "newId": null,
+        "stored": {
+          "sellers": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Lake",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "name": "City",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "name": "Former",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000101",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000255",
+              "nickname": "Sprout",
+              "source": "Lake",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ],
+              "lowestTemperature": 40.0000000000000000001
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000256",
+              "nickname": "Sprout",
+              "source": "Lake",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ],
+              "lowestTemperature": -60.0000000000000000001
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000257",
+              "nickname": "Sprout",
+              "source": "Lake",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ],
+              "lowestTemperature": 4e1
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000258",
+              "nickname": "Sprout",
+              "source": "Lake",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ],
+              "lowestTemperature": -60
+            }
+          ],
+          "propagations": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "plants",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000257",
+              "nickname": "Sprout",
+              "source": "Lake",
+              "sellerId": null,
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ],
+              "lowestTemperature": 4e1
+            }
+          },
+          {
+            "kind": "plants",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000258",
+              "nickname": "Sprout",
+              "source": "Lake",
+              "sellerId": null,
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ],
+              "lowestTemperature": -60
+            }
+          },
+          {
+            "kind": "sellers",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Lake",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          },
+          {
+            "kind": "sellers",
+            "record": {
+              "name": "Lake",
+              "kind": "Shop",
+              "notes": null,
+              "mergedIntoId": null,
+              "id": "ed7a1ba8-0b18-581b-a7e1-800c3f63ec20",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "sellers",
+            "record": {
+              "name": "Lake",
+              "kind": "Shop",
+              "notes": null,
+              "mergedIntoId": null,
+              "id": "ed7a1ba8-0b18-581b-a7e1-800c3f63ec20",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234568+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234568+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Renaming skips oversized corms without losing the rest of the writes.",
+      "input": {
+        "action": "update",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "role": "Editor",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "id": "abcdef00-1234-4567-89ab-000000000101",
+        "intoId": null,
+        "text": "New Lake",
+        "kind": "Other",
+        "notes": null,
+        "newId": null,
+        "stored": {
+          "sellers": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Lake",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "name": "City",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "name": "Former",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000101",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000259",
+              "nickname": "Sprout",
+              "source": "Lake",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          ],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000260",
+              "nickname": "Sprout",
+              "source": "Lake",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ],
+              "cormSizeMm": 200.000000000000000001
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000261",
+              "nickname": "Sprout",
+              "source": "Lake",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ],
+              "cormSizeMm": 200
+            }
+          ]
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "sellers",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "New Lake",
+              "kind": "Other",
+              "notes": null,
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          },
+          {
+            "kind": "plants",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000259",
+              "nickname": "Sprout",
+              "source": "New Lake",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          },
+          {
+            "kind": "propagations",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000261",
+              "nickname": "Sprout",
+              "source": "New Lake",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ],
+              "cormSizeMm": 200
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Decimal underflow and midpoint rounding are decided by the stored decimal.",
+      "input": {
+        "action": "merge",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "role": "Editor",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "id": "abcdef00-1234-4567-89ab-000000000101",
+        "intoId": "abcdef00-1234-4567-89ab-000000000102",
+        "text": null,
+        "kind": "Other",
+        "notes": null,
+        "newId": null,
+        "stored": {
+          "sellers": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Lake",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "name": "City",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "name": "Former",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000101",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000262",
+              "nickname": "Sprout",
+              "source": "Lake",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ],
+              "pricePaid": -5e-29
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000263",
+              "nickname": "Sprout",
+              "source": "Lake",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ],
+              "pricePaid": -6e-29
+            }
+          ],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000264",
+              "nickname": "Sprout",
+              "source": "Lake",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ],
+              "cormSizeMm": 5e-29
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000265",
+              "nickname": "Sprout",
+              "source": "Lake",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ],
+              "cormSizeMm": 6e-29
+            }
+          ]
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "plants",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000262",
+              "nickname": "Sprout",
+              "source": "City",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000102",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ],
+              "pricePaid": -5e-29
+            }
+          },
+          {
+            "kind": "propagations",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000265",
+              "nickname": "Sprout",
+              "source": "City",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000102",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ],
+              "cormSizeMm": 6e-29
+            }
+          },
+          {
+            "kind": "sellers",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Lake",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000102",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          },
+          {
+            "kind": "sellers",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Lake",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000102",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234568+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234568+00:00",
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A blank new name is refused.",
+      "input": {
+        "action": "update",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "role": "Editor",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "id": "abcdef00-1234-4567-89ab-000000000101",
+        "intoId": null,
+        "text": " \n ",
+        "kind": "Other",
+        "notes": null,
+        "newId": null,
+        "stored": {
+          "sellers": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Lake",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "name": "City",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "name": "Former",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000101",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          ],
+          "plants": [],
+          "propagations": []
+        }
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A merged seller cannot be edited by its old id.",
+      "input": {
+        "action": "update",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "role": "Editor",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "id": "abcdef00-1234-4567-89ab-000000000103",
+        "intoId": null,
+        "text": "City",
+        "kind": "Other",
+        "notes": null,
+        "newId": null,
+        "stored": {
+          "sellers": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Lake",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "name": "City",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "name": "Former",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000101",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          ],
+          "plants": [],
+          "propagations": []
+        }
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A merge moves linked records before saving and deleting the source seller.",
+      "input": {
+        "action": "merge",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "role": "Editor",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "id": "abcdef00-1234-4567-89ab-000000000101",
+        "intoId": "abcdef00-1234-4567-89ab-000000000102",
+        "text": null,
+        "kind": "Other",
+        "notes": null,
+        "newId": null,
+        "stored": {
+          "sellers": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Lake",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "name": "City",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "name": "Former",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000101",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000212",
+              "nickname": "Sprout",
+              "source": "Lake",
+              "sellerId": null,
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000211",
+              "nickname": "Sprout",
+              "source": "stale",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000103",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000213",
+              "nickname": "Sprout",
+              "source": "else",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000102",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000214",
+              "nickname": "",
+              "source": "invalid old plant",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000215",
+              "nickname": "Sprout",
+              "source": "deleted",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          ],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000221",
+              "nickname": "Sprout",
+              "source": "LaKe",
+              "sellerId": null,
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000222",
+              "nickname": "Sprout",
+              "source": "stale",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000223",
+              "nickname": "",
+              "source": "ignored",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "plants",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000211",
+              "nickname": "Sprout",
+              "source": "City",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000102",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          },
+          {
+            "kind": "plants",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000212",
+              "nickname": "Sprout",
+              "source": "City",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000102",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          },
+          {
+            "kind": "propagations",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000221",
+              "nickname": "Sprout",
+              "source": "City",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000102",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          },
+          {
+            "kind": "propagations",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000222",
+              "nickname": "Sprout",
+              "source": "City",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000102",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          },
+          {
+            "kind": "sellers",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Lake",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000102",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          },
+          {
+            "kind": "sellers",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Lake",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000102",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234568+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234568+00:00",
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A legacy name follows the stable id of a renamed seller.",
+      "input": {
+        "action": "merge",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "role": "Editor",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "id": "f9b0ee57-9f3c-5282-95e5-c7e5cd3b882b",
+        "intoId": "abcdef00-1234-4567-89ab-000000000102",
+        "text": null,
+        "kind": "Other",
+        "notes": null,
+        "newId": null,
+        "stored": {
+          "sellers": [
+            {
+              "id": "f9b0ee57-9f3c-5282-95e5-c7e5cd3b882b",
+              "name": "Renamed",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "name": "City",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000225",
+              "nickname": "Sprout",
+              "source": "Old nursery",
+              "sellerId": null,
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          ],
+          "propagations": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "plants",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000225",
+              "nickname": "Sprout",
+              "source": "City",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000102",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          },
+          {
+            "kind": "sellers",
+            "record": {
+              "id": "f9b0ee57-9f3c-5282-95e5-c7e5cd3b882b",
+              "name": "Renamed",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000102",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          },
+          {
+            "kind": "sellers",
+            "record": {
+              "id": "f9b0ee57-9f3c-5282-95e5-c7e5cd3b882b",
+              "name": "Renamed",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000102",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234568+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234568+00:00",
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A seller cannot be merged into itself.",
+      "input": {
+        "action": "merge",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "role": "Editor",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "id": "abcdef00-1234-4567-89ab-000000000101",
+        "intoId": "abcdef00-1234-4567-89ab-000000000101",
+        "text": null,
+        "kind": "Other",
+        "notes": null,
+        "newId": null,
+        "stored": {
+          "sellers": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Lake",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "name": "City",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "name": "Former",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000101",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          ],
+          "plants": [],
+          "propagations": []
+        }
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A missing target is refused.",
+      "input": {
+        "action": "merge",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "role": "Editor",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "id": "abcdef00-1234-4567-89ab-000000000101",
+        "intoId": "abcdef00-1234-4567-89ab-000000000999",
+        "text": null,
+        "kind": "Other",
+        "notes": null,
+        "newId": null,
+        "stored": {
+          "sellers": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Lake",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "name": "City",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "name": "Former",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000101",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          ],
+          "plants": [],
+          "propagations": []
+        }
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Deletion clears explicit links and keeps source text and a deleted stand-in.",
+      "input": {
+        "action": "delete",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "role": "Editor",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "id": "abcdef00-1234-4567-89ab-000000000101",
+        "intoId": null,
+        "text": null,
+        "kind": "Other",
+        "notes": null,
+        "newId": null,
+        "stored": {
+          "sellers": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Lake",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "name": "City",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "name": "Former",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000101",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000212",
+              "nickname": "Sprout",
+              "source": "Lake",
+              "sellerId": null,
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000211",
+              "nickname": "Sprout",
+              "source": "stale",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000103",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000213",
+              "nickname": "Sprout",
+              "source": "else",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000102",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000214",
+              "nickname": "",
+              "source": "invalid old plant",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000215",
+              "nickname": "Sprout",
+              "source": "deleted",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          ],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000221",
+              "nickname": "Sprout",
+              "source": "LaKe",
+              "sellerId": null,
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000222",
+              "nickname": "Sprout",
+              "source": "stale",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000223",
+              "nickname": "",
+              "source": "ignored",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "plants",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000211",
+              "nickname": "Sprout",
+              "source": "stale",
+              "sellerId": null,
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          },
+          {
+            "kind": "propagations",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000222",
+              "nickname": "Sprout",
+              "source": "stale",
+              "sellerId": null,
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          },
+          {
+            "kind": "sellers",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Lake",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          },
+          {
+            "kind": "sellers",
+            "record": {
+              "name": "Lake",
+              "kind": "Shop",
+              "notes": null,
+              "mergedIntoId": null,
+              "id": "ed7a1ba8-0b18-581b-a7e1-800c3f63ec20",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "sellers",
+            "record": {
+              "name": "Lake",
+              "kind": "Shop",
+              "notes": null,
+              "mergedIntoId": null,
+              "id": "ed7a1ba8-0b18-581b-a7e1-800c3f63ec20",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234568+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234568+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Deletion does not add a stand-in if the stable id is already in use.",
+      "input": {
+        "action": "delete",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "role": "Editor",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "id": "abcdef00-1234-4567-89ab-000000000101",
+        "intoId": null,
+        "text": null,
+        "kind": "Other",
+        "notes": null,
+        "newId": null,
+        "stored": {
+          "sellers": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Lake",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "ed7a1ba8-0b18-581b-a7e1-800c3f63ec20",
+              "name": "Other",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000212",
+              "nickname": "Sprout",
+              "source": "Lake",
+              "sellerId": null,
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000211",
+              "nickname": "Sprout",
+              "source": "stale",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000103",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000213",
+              "nickname": "Sprout",
+              "source": "else",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000102",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000214",
+              "nickname": "",
+              "source": "invalid old plant",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000215",
+              "nickname": "Sprout",
+              "source": "deleted",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          ],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000221",
+              "nickname": "Sprout",
+              "source": "LaKe",
+              "sellerId": null,
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000222",
+              "nickname": "Sprout",
+              "source": "stale",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000223",
+              "nickname": "",
+              "source": "ignored",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "propagations",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000222",
+              "nickname": "Sprout",
+              "source": "stale",
+              "sellerId": null,
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          },
+          {
+            "kind": "sellers",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Lake",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Deleting an old merged id does nothing.",
+      "input": {
+        "action": "delete",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "role": "Editor",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "id": "abcdef00-1234-4567-89ab-000000000103",
+        "intoId": null,
+        "text": null,
+        "kind": "Other",
+        "notes": null,
+        "newId": null,
+        "stored": {
+          "sellers": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Lake",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "name": "City",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "name": "Former",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000101",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          ],
+          "plants": [],
+          "propagations": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "Adoption creates unique sellers in plant then propagation order.",
+      "input": {
+        "action": "adopt",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "role": "Editor",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "id": null,
+        "intoId": null,
+        "text": null,
+        "kind": "Other",
+        "notes": null,
+        "newId": null,
+        "stored": {
+          "sellers": [
+            {
+              "id": "f9b0ee57-9f3c-5282-95e5-c7e5cd3b882b",
+              "name": "Renamed",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "ed7a1ba8-0b18-581b-a7e1-800c3f63ec20",
+              "name": "Lake",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000234",
+              "nickname": "Sprout",
+              "source": "City",
+              "sellerId": null,
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000232",
+              "nickname": "Sprout",
+              "source": "  friend  ",
+              "sellerId": null,
+              "origin": "Gift",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000231",
+              "nickname": "Sprout",
+              "source": "Lake",
+              "sellerId": null,
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000233",
+              "nickname": "Sprout",
+              "source": "old nursery",
+              "sellerId": null,
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000235",
+              "nickname": "Sprout",
+              "source": "ignored",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000102",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000236",
+              "nickname": "Sprout",
+              "source": "Inactive",
+              "sellerId": null,
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          ],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000240",
+              "nickname": "Sprout",
+              "source": "FRIEND",
+              "sellerId": null,
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000241",
+              "nickname": "Sprout",
+              "source": "  local\u0085 event",
+              "sellerId": null,
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": 3,
+        "writes": [
+          {
+            "kind": "sellers",
+            "record": {
+              "name": "friend",
+              "kind": "Person",
+              "notes": null,
+              "mergedIntoId": null,
+              "id": "606e4bae-56a2-5926-9d7f-dd0e99fffdf3",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "sellers",
+            "record": {
+              "name": "City",
+              "kind": "Shop",
+              "notes": null,
+              "mergedIntoId": null,
+              "id": "79f5c52a-3753-5e50-b05a-076741d34615",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "sellers",
+            "record": {
+              "name": "local event",
+              "kind": "Other",
+              "notes": null,
+              "mergedIntoId": null,
+              "id": "3b497f9d-e7b8-50ea-ac4e-a87d1b27bda8",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Adopting twice leaves an already represented source alone.",
+      "input": {
+        "action": "adopt",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "role": "Editor",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "id": null,
+        "intoId": null,
+        "text": null,
+        "kind": "Other",
+        "notes": null,
+        "newId": null,
+        "stored": {
+          "sellers": [
+            {
+              "id": "ed7a1ba8-0b18-581b-a7e1-800c3f63ec20",
+              "name": "Lake",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000232",
+              "nickname": "Sprout",
+              "source": " lake ",
+              "sellerId": null,
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          ],
+          "propagations": []
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": 0,
+        "writes": []
+      }
+    },
+    {
+      "name": "A Helper cannot run the choose write.",
+      "input": {
+        "action": "choose",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "role": "Helper",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "id": "abcdef00-1234-4567-89ab-000000000101",
+        "intoId": "abcdef00-1234-4567-89ab-000000000102",
+        "text": "New",
+        "kind": "Other",
+        "notes": null,
+        "newId": null,
+        "stored": {
+          "sellers": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Lake",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "name": "City",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "name": "Former",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000101",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000212",
+              "nickname": "Sprout",
+              "source": "Lake",
+              "sellerId": null,
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000211",
+              "nickname": "Sprout",
+              "source": "stale",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000103",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000213",
+              "nickname": "Sprout",
+              "source": "else",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000102",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000214",
+              "nickname": "",
+              "source": "invalid old plant",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000215",
+              "nickname": "Sprout",
+              "source": "deleted",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          ],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000221",
+              "nickname": "Sprout",
+              "source": "LaKe",
+              "sellerId": null,
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000222",
+              "nickname": "Sprout",
+              "source": "stale",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000223",
+              "nickname": "",
+              "source": "ignored",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A Viewer cannot run the choose write.",
+      "input": {
+        "action": "choose",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "role": "Viewer",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "id": "abcdef00-1234-4567-89ab-000000000101",
+        "intoId": "abcdef00-1234-4567-89ab-000000000102",
+        "text": "New",
+        "kind": "Other",
+        "notes": null,
+        "newId": null,
+        "stored": {
+          "sellers": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Lake",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "name": "City",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "name": "Former",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000101",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000212",
+              "nickname": "Sprout",
+              "source": "Lake",
+              "sellerId": null,
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000211",
+              "nickname": "Sprout",
+              "source": "stale",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000103",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000213",
+              "nickname": "Sprout",
+              "source": "else",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000102",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000214",
+              "nickname": "",
+              "source": "invalid old plant",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000215",
+              "nickname": "Sprout",
+              "source": "deleted",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          ],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000221",
+              "nickname": "Sprout",
+              "source": "LaKe",
+              "sellerId": null,
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000222",
+              "nickname": "Sprout",
+              "source": "stale",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000223",
+              "nickname": "",
+              "source": "ignored",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A Helper cannot run the update write.",
+      "input": {
+        "action": "update",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "role": "Helper",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "id": "abcdef00-1234-4567-89ab-000000000101",
+        "intoId": "abcdef00-1234-4567-89ab-000000000102",
+        "text": "New",
+        "kind": "Other",
+        "notes": null,
+        "newId": null,
+        "stored": {
+          "sellers": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Lake",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "name": "City",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "name": "Former",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000101",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000212",
+              "nickname": "Sprout",
+              "source": "Lake",
+              "sellerId": null,
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000211",
+              "nickname": "Sprout",
+              "source": "stale",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000103",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000213",
+              "nickname": "Sprout",
+              "source": "else",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000102",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000214",
+              "nickname": "",
+              "source": "invalid old plant",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000215",
+              "nickname": "Sprout",
+              "source": "deleted",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          ],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000221",
+              "nickname": "Sprout",
+              "source": "LaKe",
+              "sellerId": null,
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000222",
+              "nickname": "Sprout",
+              "source": "stale",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000223",
+              "nickname": "",
+              "source": "ignored",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A Viewer cannot run the update write.",
+      "input": {
+        "action": "update",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "role": "Viewer",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "id": "abcdef00-1234-4567-89ab-000000000101",
+        "intoId": "abcdef00-1234-4567-89ab-000000000102",
+        "text": "New",
+        "kind": "Other",
+        "notes": null,
+        "newId": null,
+        "stored": {
+          "sellers": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Lake",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "name": "City",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "name": "Former",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000101",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000212",
+              "nickname": "Sprout",
+              "source": "Lake",
+              "sellerId": null,
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000211",
+              "nickname": "Sprout",
+              "source": "stale",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000103",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000213",
+              "nickname": "Sprout",
+              "source": "else",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000102",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000214",
+              "nickname": "",
+              "source": "invalid old plant",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000215",
+              "nickname": "Sprout",
+              "source": "deleted",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          ],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000221",
+              "nickname": "Sprout",
+              "source": "LaKe",
+              "sellerId": null,
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000222",
+              "nickname": "Sprout",
+              "source": "stale",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000223",
+              "nickname": "",
+              "source": "ignored",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A Helper cannot run the merge write.",
+      "input": {
+        "action": "merge",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "role": "Helper",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "id": "abcdef00-1234-4567-89ab-000000000101",
+        "intoId": "abcdef00-1234-4567-89ab-000000000102",
+        "text": "New",
+        "kind": "Other",
+        "notes": null,
+        "newId": null,
+        "stored": {
+          "sellers": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Lake",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "name": "City",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "name": "Former",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000101",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000212",
+              "nickname": "Sprout",
+              "source": "Lake",
+              "sellerId": null,
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000211",
+              "nickname": "Sprout",
+              "source": "stale",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000103",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000213",
+              "nickname": "Sprout",
+              "source": "else",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000102",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000214",
+              "nickname": "",
+              "source": "invalid old plant",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000215",
+              "nickname": "Sprout",
+              "source": "deleted",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          ],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000221",
+              "nickname": "Sprout",
+              "source": "LaKe",
+              "sellerId": null,
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000222",
+              "nickname": "Sprout",
+              "source": "stale",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000223",
+              "nickname": "",
+              "source": "ignored",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A Viewer cannot run the merge write.",
+      "input": {
+        "action": "merge",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "role": "Viewer",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "id": "abcdef00-1234-4567-89ab-000000000101",
+        "intoId": "abcdef00-1234-4567-89ab-000000000102",
+        "text": "New",
+        "kind": "Other",
+        "notes": null,
+        "newId": null,
+        "stored": {
+          "sellers": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Lake",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "name": "City",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "name": "Former",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000101",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000212",
+              "nickname": "Sprout",
+              "source": "Lake",
+              "sellerId": null,
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000211",
+              "nickname": "Sprout",
+              "source": "stale",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000103",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000213",
+              "nickname": "Sprout",
+              "source": "else",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000102",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000214",
+              "nickname": "",
+              "source": "invalid old plant",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000215",
+              "nickname": "Sprout",
+              "source": "deleted",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          ],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000221",
+              "nickname": "Sprout",
+              "source": "LaKe",
+              "sellerId": null,
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000222",
+              "nickname": "Sprout",
+              "source": "stale",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000223",
+              "nickname": "",
+              "source": "ignored",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A Helper cannot run the delete write.",
+      "input": {
+        "action": "delete",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "role": "Helper",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "id": "abcdef00-1234-4567-89ab-000000000101",
+        "intoId": "abcdef00-1234-4567-89ab-000000000102",
+        "text": "New",
+        "kind": "Other",
+        "notes": null,
+        "newId": null,
+        "stored": {
+          "sellers": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Lake",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "name": "City",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "name": "Former",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000101",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000212",
+              "nickname": "Sprout",
+              "source": "Lake",
+              "sellerId": null,
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000211",
+              "nickname": "Sprout",
+              "source": "stale",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000103",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000213",
+              "nickname": "Sprout",
+              "source": "else",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000102",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000214",
+              "nickname": "",
+              "source": "invalid old plant",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000215",
+              "nickname": "Sprout",
+              "source": "deleted",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          ],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000221",
+              "nickname": "Sprout",
+              "source": "LaKe",
+              "sellerId": null,
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000222",
+              "nickname": "Sprout",
+              "source": "stale",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000223",
+              "nickname": "",
+              "source": "ignored",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A Viewer cannot run the delete write.",
+      "input": {
+        "action": "delete",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "role": "Viewer",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "id": "abcdef00-1234-4567-89ab-000000000101",
+        "intoId": "abcdef00-1234-4567-89ab-000000000102",
+        "text": "New",
+        "kind": "Other",
+        "notes": null,
+        "newId": null,
+        "stored": {
+          "sellers": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Lake",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "name": "City",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "name": "Former",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000101",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000212",
+              "nickname": "Sprout",
+              "source": "Lake",
+              "sellerId": null,
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000211",
+              "nickname": "Sprout",
+              "source": "stale",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000103",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000213",
+              "nickname": "Sprout",
+              "source": "else",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000102",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000214",
+              "nickname": "",
+              "source": "invalid old plant",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000215",
+              "nickname": "Sprout",
+              "source": "deleted",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          ],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000221",
+              "nickname": "Sprout",
+              "source": "LaKe",
+              "sellerId": null,
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000222",
+              "nickname": "Sprout",
+              "source": "stale",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000223",
+              "nickname": "",
+              "source": "ignored",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A Helper cannot run the adopt write.",
+      "input": {
+        "action": "adopt",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "role": "Helper",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "id": "abcdef00-1234-4567-89ab-000000000101",
+        "intoId": "abcdef00-1234-4567-89ab-000000000102",
+        "text": "New",
+        "kind": "Other",
+        "notes": null,
+        "newId": null,
+        "stored": {
+          "sellers": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Lake",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "name": "City",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "name": "Former",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000101",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000212",
+              "nickname": "Sprout",
+              "source": "Lake",
+              "sellerId": null,
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000211",
+              "nickname": "Sprout",
+              "source": "stale",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000103",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000213",
+              "nickname": "Sprout",
+              "source": "else",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000102",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000214",
+              "nickname": "",
+              "source": "invalid old plant",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000215",
+              "nickname": "Sprout",
+              "source": "deleted",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          ],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000221",
+              "nickname": "Sprout",
+              "source": "LaKe",
+              "sellerId": null,
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000222",
+              "nickname": "Sprout",
+              "source": "stale",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000223",
+              "nickname": "",
+              "source": "ignored",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    },
+    {
+      "name": "A Viewer cannot run the adopt write.",
+      "input": {
+        "action": "adopt",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "role": "Viewer",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "id": "abcdef00-1234-4567-89ab-000000000101",
+        "intoId": "abcdef00-1234-4567-89ab-000000000102",
+        "text": "New",
+        "kind": "Other",
+        "notes": null,
+        "newId": null,
+        "stored": {
+          "sellers": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Lake",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "name": "City",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": null,
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSeller": {
+                "preserve": true
+              }
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "name": "Former",
+              "kind": "Shop",
+              "notes": "Retained note",
+              "mergedIntoId": "abcdef00-1234-4567-89ab-000000000101",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSeller": {
+                "preserve": true
+              }
+            }
+          ],
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000212",
+              "nickname": "Sprout",
+              "source": "Lake",
+              "sellerId": null,
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000211",
+              "nickname": "Sprout",
+              "source": "stale",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000103",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000213",
+              "nickname": "Sprout",
+              "source": "else",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000102",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000214",
+              "nickname": "",
+              "source": "invalid old plant",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000215",
+              "nickname": "Sprout",
+              "source": "deleted",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          ],
+          "propagations": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000221",
+              "nickname": "Sprout",
+              "source": "LaKe",
+              "sellerId": null,
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000222",
+              "nickname": "Sprout",
+              "source": "stale",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000223",
+              "nickname": "",
+              "source": "ignored",
+              "sellerId": "abcdef00-1234-4567-89ab-000000000101",
+              "origin": "Purchased",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureSubject": [
+                "red",
+                "blue"
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "refused": true,
+        "result": null,
+        "writes": []
+      }
+    }
+  ]
+}

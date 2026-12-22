@@ -1,0 +1,105 @@
+package app.stikling.core.sellers
+
+import app.stikling.core.goldenVectors
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordOwner
+import app.stikling.core.storage.RecordSpace
+import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.wireJson
+import app.stikling.core.today.RecordWrite
+import app.stikling.core.today.WriteContext
+import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.*
+import kotlin.test.*
+import kotlin.time.Instant
+
+class SellerWritesTest {
+    private val space = RecordSpace(RecordOwner.Collection, "synthetic")
+    private val context = WriteContext(space, Instant.parse("2026-12-18T07:15:42Z"), TimeZone.UTC, null) { error("Unexpected id.") }
+    private val id = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+    private val other = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+    private fun JsonObject.text(name: String) = this[name]?.jsonPrimitive?.contentOrNull
+    private fun row(kind: String, data: String, inSpace: RecordSpace = space) = RawRecord.read(inSpace, kind, data)
+
+    @Test
+    fun eachActionMatchesTheRecordsWrittenByTheWebService() {
+        val vectors = wireJson.parseToJsonElement(goldenVectors("seller-writes")).jsonObject.getValue("cases").jsonArray
+        assertTrue(vectors.size >= 34)
+        for (vector in vectors) {
+            val name = vector.jsonObject.text("name")!!
+            val input = vector.jsonObject.getValue("input").jsonObject
+            val expected = vector.jsonObject.getValue("expected").jsonObject
+            val stored = input.getValue("stored").jsonObject
+            fun rows(kind: String) = stored.getValue(kind).jsonArray.map { row(kind, it.toString()) }
+            val sellers = rows("sellers")
+            val plants = rows("plants")
+            val batches = rows("propagations")
+            val copies = (sellers + plants + batches).associateBy { it.key }.toMutableMap()
+            val id = input.text("id")
+            val text = input.text("text")
+            val kind = SellerKind.valueOf(input.text("kind")!!)
+            var allocations = 0
+            val ctx = WriteContext(space, Instant.parse(input.text("now")!!), TimeZone.UTC, input.text("personId")) {
+                allocations++
+                requireNotNull(input.text("newId"))
+            }
+            fun execute(): Pair<List<RecordWrite>, JsonElement> {
+                val service = SellerWrites(sellers, ctx, CollectionRole.valueOf(input.text("role")!!))
+                return when (input.text("action")) {
+                    "choose" -> service.choose(text, kind, id).let { answer ->
+                        answer.writes to buildJsonObject { put("sellerId", JsonPrimitive(answer.sellerId)); put("source", JsonPrimitive(answer.source)) }
+                    }
+                    "update" -> service.update(id!!, text, kind, input.text("notes"), plants, batches) to JsonNull
+                    "merge" -> service.merge(id!!, input.text("intoId")!!, plants, batches) to JsonNull
+                    "delete" -> service.delete(id!!, plants, batches) to JsonNull
+                    "adopt" -> service.adoptSources(plants, batches).let { it.writes to JsonPrimitive(it.count) }
+                    else -> error("Unknown seller action.")
+                }
+            }
+            if (expected.getValue("refused").jsonPrimitive.boolean) {
+                assertFailsWith<IllegalArgumentException>(name) { execute() }
+                assertEquals(0, allocations, name)
+                continue
+            }
+            val (writes, result) = execute()
+            assertEquals(expected["result"], result, name)
+            assertEquals(if (input.text("newId") == null) 0 else 1, allocations, name)
+            val want = expected.getValue("writes").jsonArray
+            assertEquals(want.size, writes.size, name)
+            writes.forEachIndexed { index, write ->
+                val after = when (write) {
+                    is RecordWrite.New -> write.record.also { assertFalse(it.key in copies, name) }
+                    is RecordWrite.Edit -> copies.getValue(write.key).edit(write.edits)
+                }
+                val record = want[index].jsonObject.getValue("record").jsonObject
+                assertEquals(space, after.key.space, name)
+                assertEquals(want[index].jsonObject.text("kind"), after.key.kind, name)
+                assertEquals(record, after.data, "$name: write $index")
+                if (write is RecordWrite.New) assertEquals(record.keys.toList(), after.data.keys.toList(), name)
+                copies[after.key] = after
+            }
+        }
+    }
+
+    @Test
+    fun anUnreadableLinkOrTimestampRefusesTheActionRatherThanDroppingAPlant() {
+        val seller = row("sellers", """{"id":"$id","name":"Oak"}""")
+        val service = SellerWrites(listOf(seller), context, CollectionRole.Editor)
+        for (plant in listOf(
+            """{"id":"$other","nickname":"P","sellerId":false}""",
+            """{"id":"$other","nickname":"P","sellerId":"$id","updatedAt":"broken"}""",
+            """{"id":"$other","nickname":"P","sellerId":"$id","pricePaid":{}}""",
+            """{"id":"$other","nickname":"P","sellerId":"$id","origin":"NotAPlantOrigin"}""",
+            """{"id":"$other","nickname":"P","sellerId":"$id","lowestTemperature":1e300}""",
+        )) assertFailsWith<IllegalArgumentException> { service.delete(id, listOf(row("plants", plant)), emptyList()) }
+    }
+
+    @Test
+    fun selectingFromAnotherCollectionOrWritingInPersonalSpaceIsRefused() {
+        val otherSpace = RecordSpace(RecordOwner.Collection, "elsewhere")
+        val seller = row("sellers", """{"id":"$id","name":"Oak"}""", otherSpace)
+        assertFailsWith<IllegalArgumentException> { SellerWrites(listOf(seller), context, CollectionRole.Editor) }
+        val personal = context.copy(space = RecordSpace(RecordOwner.Person, "owner"))
+        assertFailsWith<IllegalArgumentException> { SellerWrites(emptyList(), personal, CollectionRole.Editor) }
+    }
+}
