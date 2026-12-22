@@ -34,6 +34,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle
       # The API in Development with its database and photo storage, as on a developer's machine.
       - name: Start the API
         run: docker compose up --build --detach
