@@ -1,0 +1,492 @@
+{
+  "description": "Record kinds in sync order and their backup lists in file order.",
+  "cases": [
+    {
+      "name": "registry",
+      "input": {},
+      "expected": {
+        "kinds": [
+          {
+            "name": "plants",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "propagations",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "propagationCareLogs",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "timeline",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "photos",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "careLogs",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "pestCases",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "pestTreatments",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "pots",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "soilMixes",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "products",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "feeds",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "treatmentRecipes",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "places",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "putOffs",
+            "owner": "Collection",
+            "isContent": false
+          },
+          {
+            "name": "growLights",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "receivedHistories",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "awayStretches",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "sitterSheets",
+            "owner": "Collection",
+            "isContent": false
+          },
+          {
+            "name": "floweringMarks",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "problems",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "problemUpdates",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "wishes",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "sellers",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "ownCareKinds",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "ownFields",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "careIntervals",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "treatmentPlans",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "orders",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "orderItems",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "leaves",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "photoMarks",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "supplies",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "supplyEntries",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "shoppingItems",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "measurements",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "ownMeasureKinds",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "photoMarkups",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "placeReadings",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "nameNotes",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "files",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "crosses",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "seedLots",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "pollen",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "soilBatches",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "batchMixings",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "feedMixings",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "savedViews",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "stocktakeEntries",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "germinationTests",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "promises",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "nameChecks",
+            "owner": "Collection",
+            "isContent": true
+          },
+          {
+            "name": "settings",
+            "owner": "Person",
+            "isContent": false
+          }
+        ],
+        "backupLists": [
+          {
+            "kind": "plants",
+            "property": "plants"
+          },
+          {
+            "kind": "propagations",
+            "property": "propagations"
+          },
+          {
+            "kind": "propagationCareLogs",
+            "property": "propagationCareLogs"
+          },
+          {
+            "kind": "timeline",
+            "property": "timeline"
+          },
+          {
+            "kind": "photos",
+            "property": "photos"
+          },
+          {
+            "kind": "careLogs",
+            "property": "careLogs"
+          },
+          {
+            "kind": "pestCases",
+            "property": "pestCases"
+          },
+          {
+            "kind": "pestTreatments",
+            "property": "pestTreatments"
+          },
+          {
+            "kind": "pots",
+            "property": "pots"
+          },
+          {
+            "kind": "soilMixes",
+            "property": "soilMixes"
+          },
+          {
+            "kind": "products",
+            "property": "products"
+          },
+          {
+            "kind": "feeds",
+            "property": "feeds"
+          },
+          {
+            "kind": "treatmentRecipes",
+            "property": "treatmentRecipes"
+          },
+          {
+            "kind": "places",
+            "property": "places"
+          },
+          {
+            "kind": "settings",
+            "property": "settings"
+          },
+          {
+            "kind": "putOffs",
+            "property": "putOffs"
+          },
+          {
+            "kind": "growLights",
+            "property": "growLights"
+          },
+          {
+            "kind": "receivedHistories",
+            "property": "receivedHistories"
+          },
+          {
+            "kind": "awayStretches",
+            "property": "awayStretches"
+          },
+          {
+            "kind": "sitterSheets",
+            "property": "sitterSheets"
+          },
+          {
+            "kind": "floweringMarks",
+            "property": "floweringMarks"
+          },
+          {
+            "kind": "problems",
+            "property": "problems"
+          },
+          {
+            "kind": "problemUpdates",
+            "property": "problemUpdates"
+          },
+          {
+            "kind": "wishes",
+            "property": "wishes"
+          },
+          {
+            "kind": "sellers",
+            "property": "sellers"
+          },
+          {
+            "kind": "ownCareKinds",
+            "property": "ownCareKinds"
+          },
+          {
+            "kind": "careIntervals",
+            "property": "careIntervals"
+          },
+          {
+            "kind": "treatmentPlans",
+            "property": "treatmentPlans"
+          },
+          {
+            "kind": "ownFields",
+            "property": "ownFields"
+          },
+          {
+            "kind": "orders",
+            "property": "orders"
+          },
+          {
+            "kind": "orderItems",
+            "property": "orderItems"
+          },
+          {
+            "kind": "leaves",
+            "property": "leaves"
+          },
+          {
+            "kind": "photoMarks",
+            "property": "photoMarks"
+          },
+          {
+            "kind": "supplies",
+            "property": "supplies"
+          },
+          {
+            "kind": "supplyEntries",
+            "property": "supplyEntries"
+          },
+          {
+            "kind": "shoppingItems",
+            "property": "shoppingItems"
+          },
+          {
+            "kind": "measurements",
+            "property": "measurements"
+          },
+          {
+            "kind": "ownMeasureKinds",
+            "property": "ownMeasureKinds"
+          },
+          {
+            "kind": "photoMarkups",
+            "property": "photoMarkups"
+          },
+          {
+            "kind": "placeReadings",
+            "property": "placeReadings"
+          },
+          {
+            "kind": "nameNotes",
+            "property": "nameNotes"
+          },
+          {
+            "kind": "files",
+            "property": "files"
+          },
+          {
+            "kind": "crosses",
+            "property": "crosses"
+          },
+          {
+            "kind": "seedLots",
+            "property": "seedLots"
+          },
+          {
+            "kind": "pollen",
+            "property": "pollen"
+          },
+          {
+            "kind": "soilBatches",
+            "property": "soilBatches"
+          },
+          {
+            "kind": "batchMixings",
+            "property": "batchMixings"
+          },
+          {
+            "kind": "feedMixings",
+            "property": "feedMixings"
+          },
+          {
+            "kind": "savedViews",
+            "property": "savedViews"
+          },
+          {
+            "kind": "stocktakeEntries",
+            "property": "stocktakeEntries"
+          },
+          {
+            "kind": "germinationTests",
+            "property": "germinationTests"
+          },
+          {
+            "kind": "promises",
+            "property": "promises"
+          },
+          {
+            "kind": "nameChecks",
+            "property": "nameChecks"
+          }
+        ]
+      }
+    }
+  ]
+}

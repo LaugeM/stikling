@@ -1,0 +1,4541 @@
+{
+  "description": "Synthetic open cases, pest logs and problem changes. Accepted writes are in service order. Each stored parent has an unknown nested field.",
+  "cases": [
+    {
+      "name": "A check keeps a trimmed observation",
+      "input": {
+        "action": "check",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111"
+        ],
+        "source": {
+          "pest": "SpiderMites",
+          "startedOn": "2026-12-14",
+          "status": "Monitoring",
+          "resolvedOn": null,
+          "treatingAgainOn": null,
+          "scope": "Everywhere",
+          "placeId": null,
+          "plantIds": [],
+          "foundOnPlantIds": [],
+          "intervalDays": 4,
+          "notes": null,
+          "planId": null,
+          "planName": null,
+          "planSteps": [],
+          "planRepeatAfterDays": null,
+          "planStartedOn": null,
+          "planStoppedOn": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "day": "2026-12-17",
+        "note": "   No new marks.  ",
+        "what": null,
+        "eatingWait": null,
+        "due": null,
+        "trend": null,
+        "did": [],
+        "photos": [],
+        "outcome": "WentAway"
+      },
+      "expected": {
+        "accepted": true,
+        "parentAfter": {
+          "pest": "SpiderMites",
+          "startedOn": "2026-12-14",
+          "status": "Monitoring",
+          "resolvedOn": null,
+          "treatingAgainOn": null,
+          "scope": "Everywhere",
+          "placeId": null,
+          "plantIds": [],
+          "foundOnPlantIds": [],
+          "intervalDays": 4,
+          "notes": null,
+          "planId": null,
+          "planName": null,
+          "planSteps": [],
+          "planRepeatAfterDays": null,
+          "planStartedOn": null,
+          "planStoppedOn": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "writes": [
+          {
+            "kind": "pestTreatments",
+            "record": {
+              "caseId": "abcdef00-1234-4567-89ab-000000000022",
+              "planRound": 0,
+              "plantId": null,
+              "kind": "Checked",
+              "occurredOn": "2026-12-17",
+              "what": null,
+              "recipeId": null,
+              "ingredients": [],
+              "method": null,
+              "notes": "No new marks.",
+              "mentions": null,
+              "nextDueOn": null,
+              "onTrap": null,
+              "newTrap": false,
+              "planStepId": null,
+              "isRelease": false,
+              "skipped": false,
+              "treatedPlantIds": null,
+              "daysBeforeEating": null,
+              "id": "abcdef00-1234-4567-89ab-000000000110",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "An empty check is valid",
+      "input": {
+        "action": "check",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111"
+        ],
+        "source": {
+          "pest": "SpiderMites",
+          "startedOn": "2026-12-14",
+          "status": "Monitoring",
+          "resolvedOn": null,
+          "treatingAgainOn": null,
+          "scope": "Everywhere",
+          "placeId": null,
+          "plantIds": [],
+          "foundOnPlantIds": [],
+          "intervalDays": 4,
+          "notes": null,
+          "planId": null,
+          "planName": null,
+          "planSteps": [],
+          "planRepeatAfterDays": null,
+          "planStartedOn": null,
+          "planStoppedOn": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "day": "2026-12-18",
+        "note": null,
+        "what": null,
+        "eatingWait": null,
+        "due": null,
+        "trend": null,
+        "did": [],
+        "photos": [],
+        "outcome": "WentAway"
+      },
+      "expected": {
+        "accepted": true,
+        "parentAfter": {
+          "pest": "SpiderMites",
+          "startedOn": "2026-12-14",
+          "status": "Monitoring",
+          "resolvedOn": null,
+          "treatingAgainOn": null,
+          "scope": "Everywhere",
+          "placeId": null,
+          "plantIds": [],
+          "foundOnPlantIds": [],
+          "intervalDays": 4,
+          "notes": null,
+          "planId": null,
+          "planName": null,
+          "planSteps": [],
+          "planRepeatAfterDays": null,
+          "planStartedOn": null,
+          "planStoppedOn": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "writes": [
+          {
+            "kind": "pestTreatments",
+            "record": {
+              "caseId": "abcdef00-1234-4567-89ab-000000000022",
+              "planRound": 0,
+              "plantId": null,
+              "kind": "Checked",
+              "occurredOn": "2026-12-18",
+              "what": null,
+              "recipeId": null,
+              "ingredients": [],
+              "method": null,
+              "notes": null,
+              "mentions": null,
+              "nextDueOn": null,
+              "onTrap": null,
+              "newTrap": false,
+              "planStepId": null,
+              "isRelease": false,
+              "skipped": false,
+              "treatedPlantIds": null,
+              "daysBeforeEating": null,
+              "id": "abcdef00-1234-4567-89ab-000000000110",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A check cannot carry a treatment",
+      "input": {
+        "action": "check",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111"
+        ],
+        "source": {
+          "pest": "SpiderMites",
+          "startedOn": "2026-12-14",
+          "status": "Monitoring",
+          "resolvedOn": null,
+          "treatingAgainOn": null,
+          "scope": "Everywhere",
+          "placeId": null,
+          "plantIds": [],
+          "foundOnPlantIds": [],
+          "intervalDays": 4,
+          "notes": null,
+          "planId": null,
+          "planName": null,
+          "planSteps": [],
+          "planRepeatAfterDays": null,
+          "planStartedOn": null,
+          "planStoppedOn": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "day": "2026-12-18",
+        "note": null,
+        "what": "Wiped",
+        "eatingWait": null,
+        "due": null,
+        "trend": null,
+        "did": [],
+        "photos": [],
+        "outcome": "WentAway"
+      },
+      "expected": {
+        "accepted": false,
+        "parentAfter": {
+          "pest": "SpiderMites",
+          "startedOn": "2026-12-14",
+          "status": "Monitoring",
+          "resolvedOn": null,
+          "treatingAgainOn": null,
+          "scope": "Everywhere",
+          "placeId": null,
+          "plantIds": [],
+          "foundOnPlantIds": [],
+          "intervalDays": 4,
+          "notes": null,
+          "planId": null,
+          "planName": null,
+          "planSteps": [],
+          "planRepeatAfterDays": null,
+          "planStartedOn": null,
+          "planStoppedOn": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "writes": []
+      }
+    },
+    {
+      "name": "A hand entered treatment has a next day and label wait",
+      "input": {
+        "action": "treat",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111"
+        ],
+        "source": {
+          "pest": "SpiderMites",
+          "startedOn": "2026-12-14",
+          "status": "Monitoring",
+          "resolvedOn": null,
+          "treatingAgainOn": null,
+          "scope": "Everywhere",
+          "placeId": null,
+          "plantIds": [],
+          "foundOnPlantIds": [],
+          "intervalDays": 4,
+          "notes": null,
+          "planId": null,
+          "planName": null,
+          "planSteps": [],
+          "planRepeatAfterDays": null,
+          "planStartedOn": null,
+          "planStoppedOn": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "day": "2026-12-18",
+        "note": null,
+        "what": "Wiped",
+        "eatingWait": 3,
+        "due": "2026-12-20",
+        "trend": null,
+        "did": [],
+        "photos": [],
+        "outcome": "WentAway"
+      },
+      "expected": {
+        "accepted": true,
+        "parentAfter": {
+          "pest": "SpiderMites",
+          "startedOn": "2026-12-14",
+          "status": "Monitoring",
+          "resolvedOn": null,
+          "treatingAgainOn": null,
+          "scope": "Everywhere",
+          "placeId": null,
+          "plantIds": [],
+          "foundOnPlantIds": [],
+          "intervalDays": 4,
+          "notes": null,
+          "planId": null,
+          "planName": null,
+          "planSteps": [],
+          "planRepeatAfterDays": null,
+          "planStartedOn": null,
+          "planStoppedOn": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "writes": [
+          {
+            "kind": "pestTreatments",
+            "record": {
+              "caseId": "abcdef00-1234-4567-89ab-000000000022",
+              "planRound": 0,
+              "plantId": null,
+              "kind": "Treated",
+              "occurredOn": "2026-12-18",
+              "what": "Wiped",
+              "recipeId": null,
+              "ingredients": [],
+              "method": null,
+              "notes": null,
+              "mentions": null,
+              "nextDueOn": "2026-12-20",
+              "onTrap": null,
+              "newTrap": false,
+              "planStepId": null,
+              "isRelease": false,
+              "skipped": false,
+              "treatedPlantIds": null,
+              "daysBeforeEating": 3,
+              "id": "abcdef00-1234-4567-89ab-000000000110",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "The usual interval is implicit and free text is trimmed",
+      "input": {
+        "action": "treat",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111"
+        ],
+        "source": {
+          "pest": "SpiderMites",
+          "startedOn": "2026-12-14",
+          "status": "Monitoring",
+          "resolvedOn": null,
+          "treatingAgainOn": null,
+          "scope": "Everywhere",
+          "placeId": null,
+          "plantIds": [],
+          "foundOnPlantIds": [],
+          "intervalDays": 4,
+          "notes": null,
+          "planId": null,
+          "planName": null,
+          "planSteps": [],
+          "planRepeatAfterDays": null,
+          "planStartedOn": null,
+          "planStoppedOn": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "day": "2026-12-18",
+        "note": null,
+        "what": "  Wiped  ",
+        "eatingWait": null,
+        "due": "2026-12-22",
+        "trend": null,
+        "did": [],
+        "photos": [],
+        "outcome": "WentAway"
+      },
+      "expected": {
+        "accepted": true,
+        "parentAfter": {
+          "pest": "SpiderMites",
+          "startedOn": "2026-12-14",
+          "status": "Monitoring",
+          "resolvedOn": null,
+          "treatingAgainOn": null,
+          "scope": "Everywhere",
+          "placeId": null,
+          "plantIds": [],
+          "foundOnPlantIds": [],
+          "intervalDays": 4,
+          "notes": null,
+          "planId": null,
+          "planName": null,
+          "planSteps": [],
+          "planRepeatAfterDays": null,
+          "planStartedOn": null,
+          "planStoppedOn": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "writes": [
+          {
+            "kind": "pestTreatments",
+            "record": {
+              "caseId": "abcdef00-1234-4567-89ab-000000000022",
+              "planRound": 0,
+              "plantId": null,
+              "kind": "Treated",
+              "occurredOn": "2026-12-18",
+              "what": "Wiped",
+              "recipeId": null,
+              "ingredients": [],
+              "method": null,
+              "notes": null,
+              "mentions": null,
+              "nextDueOn": null,
+              "onTrap": null,
+              "newTrap": false,
+              "planStepId": null,
+              "isRelease": false,
+              "skipped": false,
+              "treatedPlantIds": null,
+              "daysBeforeEating": null,
+              "id": "abcdef00-1234-4567-89ab-000000000110",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A treatment refuses a negative label wait",
+      "input": {
+        "action": "treat",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111"
+        ],
+        "source": {
+          "pest": "SpiderMites",
+          "startedOn": "2026-12-14",
+          "status": "Monitoring",
+          "resolvedOn": null,
+          "treatingAgainOn": null,
+          "scope": "Everywhere",
+          "placeId": null,
+          "plantIds": [],
+          "foundOnPlantIds": [],
+          "intervalDays": 4,
+          "notes": null,
+          "planId": null,
+          "planName": null,
+          "planSteps": [],
+          "planRepeatAfterDays": null,
+          "planStartedOn": null,
+          "planStoppedOn": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "day": "2026-12-18",
+        "note": null,
+        "what": null,
+        "eatingWait": -1,
+        "due": null,
+        "trend": null,
+        "did": [],
+        "photos": [],
+        "outcome": "WentAway"
+      },
+      "expected": {
+        "accepted": false,
+        "parentAfter": {
+          "pest": "SpiderMites",
+          "startedOn": "2026-12-14",
+          "status": "Monitoring",
+          "resolvedOn": null,
+          "treatingAgainOn": null,
+          "scope": "Everywhere",
+          "placeId": null,
+          "plantIds": [],
+          "foundOnPlantIds": [],
+          "intervalDays": 4,
+          "notes": null,
+          "planId": null,
+          "planName": null,
+          "planSteps": [],
+          "planRepeatAfterDays": null,
+          "planStartedOn": null,
+          "planStoppedOn": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "writes": []
+      }
+    },
+    {
+      "name": "A treatment refuses an excessive label wait",
+      "input": {
+        "action": "treat",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111"
+        ],
+        "source": {
+          "pest": "SpiderMites",
+          "startedOn": "2026-12-14",
+          "status": "Monitoring",
+          "resolvedOn": null,
+          "treatingAgainOn": null,
+          "scope": "Everywhere",
+          "placeId": null,
+          "plantIds": [],
+          "foundOnPlantIds": [],
+          "intervalDays": 4,
+          "notes": null,
+          "planId": null,
+          "planName": null,
+          "planSteps": [],
+          "planRepeatAfterDays": null,
+          "planStartedOn": null,
+          "planStoppedOn": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "day": "2026-12-18",
+        "note": null,
+        "what": null,
+        "eatingWait": 366,
+        "due": null,
+        "trend": null,
+        "did": [],
+        "photos": [],
+        "outcome": "WentAway"
+      },
+      "expected": {
+        "accepted": false,
+        "parentAfter": {
+          "pest": "SpiderMites",
+          "startedOn": "2026-12-14",
+          "status": "Monitoring",
+          "resolvedOn": null,
+          "treatingAgainOn": null,
+          "scope": "Everywhere",
+          "placeId": null,
+          "plantIds": [],
+          "foundOnPlantIds": [],
+          "intervalDays": 4,
+          "notes": null,
+          "planId": null,
+          "planName": null,
+          "planSteps": [],
+          "planRepeatAfterDays": null,
+          "planStartedOn": null,
+          "planStoppedOn": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "writes": []
+      }
+    },
+    {
+      "name": "A treatment cannot be due before it happened",
+      "input": {
+        "action": "treat",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111"
+        ],
+        "source": {
+          "pest": "SpiderMites",
+          "startedOn": "2026-12-14",
+          "status": "Monitoring",
+          "resolvedOn": null,
+          "treatingAgainOn": null,
+          "scope": "Everywhere",
+          "placeId": null,
+          "plantIds": [],
+          "foundOnPlantIds": [],
+          "intervalDays": 4,
+          "notes": null,
+          "planId": null,
+          "planName": null,
+          "planSteps": [],
+          "planRepeatAfterDays": null,
+          "planStartedOn": null,
+          "planStoppedOn": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "day": "2026-12-18",
+        "note": null,
+        "what": null,
+        "eatingWait": null,
+        "due": "2026-12-17",
+        "trend": null,
+        "did": [],
+        "photos": [],
+        "outcome": "WentAway"
+      },
+      "expected": {
+        "accepted": false,
+        "parentAfter": {
+          "pest": "SpiderMites",
+          "startedOn": "2026-12-14",
+          "status": "Monitoring",
+          "resolvedOn": null,
+          "treatingAgainOn": null,
+          "scope": "Everywhere",
+          "placeId": null,
+          "plantIds": [],
+          "foundOnPlantIds": [],
+          "intervalDays": 4,
+          "notes": null,
+          "planId": null,
+          "planName": null,
+          "planSteps": [],
+          "planRepeatAfterDays": null,
+          "planStartedOn": null,
+          "planStoppedOn": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "writes": []
+      }
+    },
+    {
+      "name": "A check on a future day is refused",
+      "input": {
+        "action": "check",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111"
+        ],
+        "source": {
+          "pest": "SpiderMites",
+          "startedOn": "2026-12-14",
+          "status": "Monitoring",
+          "resolvedOn": null,
+          "treatingAgainOn": null,
+          "scope": "Everywhere",
+          "placeId": null,
+          "plantIds": [],
+          "foundOnPlantIds": [],
+          "intervalDays": 4,
+          "notes": null,
+          "planId": null,
+          "planName": null,
+          "planSteps": [],
+          "planRepeatAfterDays": null,
+          "planStartedOn": null,
+          "planStoppedOn": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "day": "2026-12-19",
+        "note": null,
+        "what": null,
+        "eatingWait": null,
+        "due": null,
+        "trend": null,
+        "did": [],
+        "photos": [],
+        "outcome": "WentAway"
+      },
+      "expected": {
+        "accepted": false,
+        "parentAfter": {
+          "pest": "SpiderMites",
+          "startedOn": "2026-12-14",
+          "status": "Monitoring",
+          "resolvedOn": null,
+          "treatingAgainOn": null,
+          "scope": "Everywhere",
+          "placeId": null,
+          "plantIds": [],
+          "foundOnPlantIds": [],
+          "intervalDays": 4,
+          "notes": null,
+          "planId": null,
+          "planName": null,
+          "planSteps": [],
+          "planRepeatAfterDays": null,
+          "planStartedOn": null,
+          "planStoppedOn": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "writes": []
+      }
+    },
+    {
+      "name": "An update links the photos and deduplicates actions",
+      "input": {
+        "action": "update",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111"
+        ],
+        "source": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "day": "2026-12-17",
+        "note": "  Synthetic note.  ",
+        "what": null,
+        "eatingWait": null,
+        "due": "2026-12-20",
+        "trend": "Same",
+        "did": [
+          "MovedIt",
+          "WateredLess",
+          "MovedIt"
+        ],
+        "photos": [
+          "ABCDEF00-1234-4567-89AB-000000000033"
+        ],
+        "outcome": "WentAway"
+      },
+      "expected": {
+        "accepted": true,
+        "parentAfter": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "writes": [
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-17T12:00:00+01:00",
+              "kind": "Change",
+              "text": "About the same · Moved it, watered less\nSynthetic note.",
+              "lines": [
+                {
+                  "key": "ProblemUpdateTrendActions",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "ProblemTrend.Same",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    },
+                    {
+                      "text": null,
+                      "enum": null,
+                      "enums": [
+                        "ProblemAction.MovedIt",
+                        "ProblemAction.WateredLess"
+                      ],
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                },
+                {
+                  "key": "TextLine",
+                  "args": [
+                    {
+                      "text": "Synthetic note.",
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [
+                "abcdef00-1234-4567-89ab-000000000033"
+              ],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000110",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "problemUpdates",
+            "record": {
+              "problemId": "abcdef00-1234-4567-89ab-000000000022",
+              "occurredOn": "2026-12-17",
+              "trend": "Same",
+              "did": [
+                "MovedIt",
+                "WateredLess"
+              ],
+              "note": "Synthetic note.",
+              "lookAgainOn": "2026-12-20",
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000110",
+              "id": "abcdef00-1234-4567-89ab-000000000111",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "An update can be only a photo",
+      "input": {
+        "action": "update",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111"
+        ],
+        "source": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "day": "2026-12-18",
+        "note": null,
+        "what": null,
+        "eatingWait": null,
+        "due": null,
+        "trend": null,
+        "did": [],
+        "photos": [
+          "ABCDEF00-1234-4567-89AB-000000000033"
+        ],
+        "outcome": "WentAway"
+      },
+      "expected": {
+        "accepted": true,
+        "parentAfter": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "writes": [
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-18T08:15:42.1234567+01:00",
+              "kind": "Change",
+              "text": "Update on the problem",
+              "lines": [
+                {
+                  "key": "ProblemUpdateEmpty",
+                  "args": []
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [
+                "abcdef00-1234-4567-89ab-000000000033"
+              ],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000110",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "problemUpdates",
+            "record": {
+              "problemId": "abcdef00-1234-4567-89ab-000000000022",
+              "occurredOn": "2026-12-18",
+              "trend": null,
+              "did": [],
+              "note": null,
+              "lookAgainOn": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000110",
+              "id": "abcdef00-1234-4567-89ab-000000000111",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A note is sufficient without a trend",
+      "input": {
+        "action": "update",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111"
+        ],
+        "source": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "day": "2026-12-18",
+        "note": "  A new leaf  ",
+        "what": null,
+        "eatingWait": null,
+        "due": null,
+        "trend": null,
+        "did": [],
+        "photos": [],
+        "outcome": "WentAway"
+      },
+      "expected": {
+        "accepted": true,
+        "parentAfter": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "writes": [
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-18T08:15:42.1234567+01:00",
+              "kind": "Change",
+              "text": "Update on the problem\nA new leaf",
+              "lines": [
+                {
+                  "key": "ProblemUpdateEmpty",
+                  "args": []
+                },
+                {
+                  "key": "TextLine",
+                  "args": [
+                    {
+                      "text": "A new leaf",
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000110",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "problemUpdates",
+            "record": {
+              "problemId": "abcdef00-1234-4567-89ab-000000000022",
+              "occurredOn": "2026-12-18",
+              "trend": null,
+              "did": [],
+              "note": "A new leaf",
+              "lookAgainOn": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000110",
+              "id": "abcdef00-1234-4567-89ab-000000000111",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A trend is sufficient",
+      "input": {
+        "action": "update",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111"
+        ],
+        "source": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "day": "2026-12-18",
+        "note": null,
+        "what": null,
+        "eatingWait": null,
+        "due": null,
+        "trend": "Worse",
+        "did": [],
+        "photos": [],
+        "outcome": "WentAway"
+      },
+      "expected": {
+        "accepted": true,
+        "parentAfter": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "writes": [
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-18T08:15:42.1234567+01:00",
+              "kind": "Change",
+              "text": "Worse",
+              "lines": [
+                {
+                  "key": "ProblemUpdateTrend",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "ProblemTrend.Worse",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000110",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "problemUpdates",
+            "record": {
+              "problemId": "abcdef00-1234-4567-89ab-000000000022",
+              "occurredOn": "2026-12-18",
+              "trend": "Worse",
+              "did": [],
+              "note": null,
+              "lookAgainOn": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000110",
+              "id": "abcdef00-1234-4567-89ab-000000000111",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "An action is sufficient",
+      "input": {
+        "action": "update",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111"
+        ],
+        "source": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "day": "2026-12-18",
+        "note": null,
+        "what": null,
+        "eatingWait": null,
+        "due": null,
+        "trend": null,
+        "did": [
+          "Repotted"
+        ],
+        "photos": [],
+        "outcome": "WentAway"
+      },
+      "expected": {
+        "accepted": true,
+        "parentAfter": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "writes": [
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-18T08:15:42.1234567+01:00",
+              "kind": "Change",
+              "text": "Repotted",
+              "lines": [
+                {
+                  "key": "ProblemUpdateActions",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": null,
+                      "enums": [
+                        "ProblemAction.Repotted"
+                      ],
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000110",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "problemUpdates",
+            "record": {
+              "problemId": "abcdef00-1234-4567-89ab-000000000022",
+              "occurredOn": "2026-12-18",
+              "trend": null,
+              "did": [
+                "Repotted"
+              ],
+              "note": null,
+              "lookAgainOn": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000110",
+              "id": "abcdef00-1234-4567-89ab-000000000111",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "A next line character alone is white space in Core",
+      "input": {
+        "action": "update",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111"
+        ],
+        "source": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "day": "2026-12-18",
+        "note": "\u0085",
+        "what": null,
+        "eatingWait": null,
+        "due": null,
+        "trend": null,
+        "did": [],
+        "photos": [],
+        "outcome": "WentAway"
+      },
+      "expected": {
+        "accepted": false,
+        "parentAfter": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "writes": []
+      }
+    },
+    {
+      "name": "A file separator alone is user text in Core",
+      "input": {
+        "action": "update",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111"
+        ],
+        "source": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "day": "2026-12-18",
+        "note": "\u001C",
+        "what": null,
+        "eatingWait": null,
+        "due": null,
+        "trend": null,
+        "did": [],
+        "photos": [],
+        "outcome": "WentAway"
+      },
+      "expected": {
+        "accepted": true,
+        "parentAfter": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "writes": [
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-18T08:15:42.1234567+01:00",
+              "kind": "Change",
+              "text": "Update on the problem\n\u001C",
+              "lines": [
+                {
+                  "key": "ProblemUpdateEmpty",
+                  "args": []
+                },
+                {
+                  "key": "TextLine",
+                  "args": [
+                    {
+                      "text": "\u001C",
+                      "enum": null,
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000110",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "problemUpdates",
+            "record": {
+              "problemId": "abcdef00-1234-4567-89ab-000000000022",
+              "occurredOn": "2026-12-18",
+              "trend": null,
+              "did": [],
+              "note": "\u001C",
+              "lookAgainOn": null,
+              "timelineEntryId": "abcdef00-1234-4567-89ab-000000000110",
+              "id": "abcdef00-1234-4567-89ab-000000000111",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Whitespace alone is not an update",
+      "input": {
+        "action": "update",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111"
+        ],
+        "source": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "day": "2026-12-18",
+        "note": "  ",
+        "what": null,
+        "eatingWait": null,
+        "due": null,
+        "trend": null,
+        "did": [],
+        "photos": [],
+        "outcome": "WentAway"
+      },
+      "expected": {
+        "accepted": false,
+        "parentAfter": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "writes": []
+      }
+    },
+    {
+      "name": "An update cannot be earlier than the problem",
+      "input": {
+        "action": "update",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111"
+        ],
+        "source": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "day": "2026-12-13",
+        "note": "Too early",
+        "what": null,
+        "eatingWait": null,
+        "due": null,
+        "trend": null,
+        "did": [],
+        "photos": [],
+        "outcome": "WentAway"
+      },
+      "expected": {
+        "accepted": false,
+        "parentAfter": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "writes": []
+      }
+    },
+    {
+      "name": "An update cannot be dated tomorrow",
+      "input": {
+        "action": "update",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111"
+        ],
+        "source": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "day": "2026-12-19",
+        "note": null,
+        "what": null,
+        "eatingWait": null,
+        "due": null,
+        "trend": "Better",
+        "did": [],
+        "photos": [],
+        "outcome": "WentAway"
+      },
+      "expected": {
+        "accepted": false,
+        "parentAfter": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "writes": []
+      }
+    },
+    {
+      "name": "Looking again before an update is invalid",
+      "input": {
+        "action": "update",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111"
+        ],
+        "source": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "day": "2026-12-18",
+        "note": null,
+        "what": null,
+        "eatingWait": null,
+        "due": "2026-12-17",
+        "trend": null,
+        "did": [],
+        "photos": [
+          "ABCDEF00-1234-4567-89AB-000000000033"
+        ],
+        "outcome": "WentAway"
+      },
+      "expected": {
+        "accepted": false,
+        "parentAfter": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "writes": []
+      }
+    },
+    {
+      "name": "Close a problem with outcome GotBetter",
+      "input": {
+        "action": "close",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111"
+        ],
+        "source": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "day": "2026-12-16",
+        "note": null,
+        "what": null,
+        "eatingWait": null,
+        "due": null,
+        "trend": null,
+        "did": [],
+        "photos": [],
+        "outcome": "GotBetter"
+      },
+      "expected": {
+        "accepted": true,
+        "parentAfter": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": "2026-12-16",
+          "outcome": "GotBetter",
+          "timelineEntryId": null,
+          "closedTimelineEntryId": "abcdef00-1234-4567-89ab-000000000110",
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234568+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "writes": [
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-16T12:00:00+01:00",
+              "kind": "Change",
+              "text": "Problem over: got better",
+              "lines": [
+                {
+                  "key": "ProblemClosed",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "ProblemOutcome.GotBetter",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000110",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "problems",
+            "record": {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-12-14",
+              "signs": [
+                "YellowLeaves",
+                "FutureSign"
+              ],
+              "note": null,
+              "lookAgainOn": null,
+              "closedOn": "2026-12-16",
+              "outcome": "GotBetter",
+              "timelineEntryId": null,
+              "closedTimelineEntryId": "abcdef00-1234-4567-89ab-000000000110",
+              "reopenedOn": null,
+              "reopenedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:17:42.1234568+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Close a problem with outcome WentAway",
+      "input": {
+        "action": "close",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111"
+        ],
+        "source": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "day": "2026-12-16",
+        "note": null,
+        "what": null,
+        "eatingWait": null,
+        "due": null,
+        "trend": null,
+        "did": [],
+        "photos": [],
+        "outcome": "WentAway"
+      },
+      "expected": {
+        "accepted": true,
+        "parentAfter": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": "2026-12-16",
+          "outcome": "WentAway",
+          "timelineEntryId": null,
+          "closedTimelineEntryId": "abcdef00-1234-4567-89ab-000000000110",
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234568+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "writes": [
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-16T12:00:00+01:00",
+              "kind": "Change",
+              "text": "Problem over: went away by itself",
+              "lines": [
+                {
+                  "key": "ProblemClosed",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "ProblemOutcome.WentAway",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000110",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "problems",
+            "record": {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-12-14",
+              "signs": [
+                "YellowLeaves",
+                "FutureSign"
+              ],
+              "note": null,
+              "lookAgainOn": null,
+              "closedOn": "2026-12-16",
+              "outcome": "WentAway",
+              "timelineEntryId": null,
+              "closedTimelineEntryId": "abcdef00-1234-4567-89ab-000000000110",
+              "reopenedOn": null,
+              "reopenedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:17:42.1234568+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Close a problem with outcome DidntHelp",
+      "input": {
+        "action": "close",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111"
+        ],
+        "source": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "day": "2026-12-16",
+        "note": null,
+        "what": null,
+        "eatingWait": null,
+        "due": null,
+        "trend": null,
+        "did": [],
+        "photos": [],
+        "outcome": "DidntHelp"
+      },
+      "expected": {
+        "accepted": true,
+        "parentAfter": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": "2026-12-16",
+          "outcome": "DidntHelp",
+          "timelineEntryId": null,
+          "closedTimelineEntryId": "abcdef00-1234-4567-89ab-000000000110",
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234568+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "writes": [
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-16T12:00:00+01:00",
+              "kind": "Change",
+              "text": "Problem over: nothing helped",
+              "lines": [
+                {
+                  "key": "ProblemClosed",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "ProblemOutcome.DidntHelp",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000110",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "problems",
+            "record": {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-12-14",
+              "signs": [
+                "YellowLeaves",
+                "FutureSign"
+              ],
+              "note": null,
+              "lookAgainOn": null,
+              "closedOn": "2026-12-16",
+              "outcome": "DidntHelp",
+              "timelineEntryId": null,
+              "closedTimelineEntryId": "abcdef00-1234-4567-89ab-000000000110",
+              "reopenedOn": null,
+              "reopenedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:17:42.1234568+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Close a problem with outcome Died",
+      "input": {
+        "action": "close",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111"
+        ],
+        "source": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "day": "2026-12-16",
+        "note": null,
+        "what": null,
+        "eatingWait": null,
+        "due": null,
+        "trend": null,
+        "did": [],
+        "photos": [],
+        "outcome": "Died"
+      },
+      "expected": {
+        "accepted": true,
+        "parentAfter": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": "2026-12-16",
+          "outcome": "Died",
+          "timelineEntryId": null,
+          "closedTimelineEntryId": "abcdef00-1234-4567-89ab-000000000110",
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234568+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "writes": [
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "occurredAt": "2026-12-16T12:00:00+01:00",
+              "kind": "Change",
+              "text": "Problem over: it died",
+              "lines": [
+                {
+                  "key": "ProblemClosed",
+                  "args": [
+                    {
+                      "text": null,
+                      "enum": "ProblemOutcome.Died",
+                      "enums": null,
+                      "number": null,
+                      "day": null
+                    }
+                  ]
+                }
+              ],
+              "event": "Problem",
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000110",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "problems",
+            "record": {
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+              "startedOn": "2026-12-14",
+              "signs": [
+                "YellowLeaves",
+                "FutureSign"
+              ],
+              "note": null,
+              "lookAgainOn": null,
+              "closedOn": "2026-12-16",
+              "outcome": "Died",
+              "timelineEntryId": null,
+              "closedTimelineEntryId": "abcdef00-1234-4567-89ab-000000000110",
+              "reopenedOn": null,
+              "reopenedAt": null,
+              "id": "abcdef00-1234-4567-89ab-000000000022",
+              "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:17:42.1234568+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Tomorrow cannot be the closing day",
+      "input": {
+        "action": "close",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111"
+        ],
+        "source": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "day": "2026-12-19",
+        "note": null,
+        "what": null,
+        "eatingWait": null,
+        "due": null,
+        "trend": null,
+        "did": [],
+        "photos": [],
+        "outcome": "WentAway"
+      },
+      "expected": {
+        "accepted": false,
+        "parentAfter": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "writes": []
+      }
+    },
+    {
+      "name": "A closing date cannot come before the problem",
+      "input": {
+        "action": "close",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111"
+        ],
+        "source": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "day": "2026-12-13",
+        "note": null,
+        "what": null,
+        "eatingWait": null,
+        "due": null,
+        "trend": null,
+        "did": [],
+        "photos": [],
+        "outcome": "WentAway"
+      },
+      "expected": {
+        "accepted": false,
+        "parentAfter": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "writes": []
+      }
+    },
+    {
+      "name": "A viewer cannot check",
+      "input": {
+        "action": "check",
+        "role": "Viewer",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111"
+        ],
+        "source": {
+          "pest": "SpiderMites",
+          "startedOn": "2026-12-14",
+          "status": "Monitoring",
+          "resolvedOn": null,
+          "treatingAgainOn": null,
+          "scope": "Everywhere",
+          "placeId": null,
+          "plantIds": [],
+          "foundOnPlantIds": [],
+          "intervalDays": 4,
+          "notes": null,
+          "planId": null,
+          "planName": null,
+          "planSteps": [],
+          "planRepeatAfterDays": null,
+          "planStartedOn": null,
+          "planStoppedOn": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "day": "2026-12-18",
+        "note": "Note",
+        "what": null,
+        "eatingWait": null,
+        "due": null,
+        "trend": null,
+        "did": [],
+        "photos": [],
+        "outcome": "WentAway"
+      },
+      "expected": {
+        "accepted": false,
+        "parentAfter": {
+          "pest": "SpiderMites",
+          "startedOn": "2026-12-14",
+          "status": "Monitoring",
+          "resolvedOn": null,
+          "treatingAgainOn": null,
+          "scope": "Everywhere",
+          "placeId": null,
+          "plantIds": [],
+          "foundOnPlantIds": [],
+          "intervalDays": 4,
+          "notes": null,
+          "planId": null,
+          "planName": null,
+          "planSteps": [],
+          "planRepeatAfterDays": null,
+          "planStartedOn": null,
+          "planStoppedOn": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "writes": []
+      }
+    },
+    {
+      "name": "A helper cannot check",
+      "input": {
+        "action": "check",
+        "role": "Helper",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111"
+        ],
+        "source": {
+          "pest": "SpiderMites",
+          "startedOn": "2026-12-14",
+          "status": "Monitoring",
+          "resolvedOn": null,
+          "treatingAgainOn": null,
+          "scope": "Everywhere",
+          "placeId": null,
+          "plantIds": [],
+          "foundOnPlantIds": [],
+          "intervalDays": 4,
+          "notes": null,
+          "planId": null,
+          "planName": null,
+          "planSteps": [],
+          "planRepeatAfterDays": null,
+          "planStartedOn": null,
+          "planStoppedOn": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "day": "2026-12-18",
+        "note": "Note",
+        "what": null,
+        "eatingWait": null,
+        "due": null,
+        "trend": null,
+        "did": [],
+        "photos": [],
+        "outcome": "WentAway"
+      },
+      "expected": {
+        "accepted": false,
+        "parentAfter": {
+          "pest": "SpiderMites",
+          "startedOn": "2026-12-14",
+          "status": "Monitoring",
+          "resolvedOn": null,
+          "treatingAgainOn": null,
+          "scope": "Everywhere",
+          "placeId": null,
+          "plantIds": [],
+          "foundOnPlantIds": [],
+          "intervalDays": 4,
+          "notes": null,
+          "planId": null,
+          "planName": null,
+          "planSteps": [],
+          "planRepeatAfterDays": null,
+          "planStartedOn": null,
+          "planStoppedOn": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "writes": []
+      }
+    },
+    {
+      "name": "A deleted case is not available for check",
+      "input": {
+        "action": "check",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111"
+        ],
+        "source": {
+          "pest": "SpiderMites",
+          "startedOn": "2026-12-14",
+          "status": "Monitoring",
+          "resolvedOn": null,
+          "treatingAgainOn": null,
+          "scope": "Everywhere",
+          "placeId": null,
+          "plantIds": [],
+          "foundOnPlantIds": [],
+          "intervalDays": 4,
+          "notes": null,
+          "planId": null,
+          "planName": null,
+          "planSteps": [],
+          "planRepeatAfterDays": null,
+          "planStartedOn": null,
+          "planStoppedOn": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "day": "2026-12-18",
+        "note": "Note",
+        "what": null,
+        "eatingWait": null,
+        "due": null,
+        "trend": null,
+        "did": [],
+        "photos": [],
+        "outcome": "WentAway"
+      },
+      "expected": {
+        "accepted": false,
+        "parentAfter": {
+          "pest": "SpiderMites",
+          "startedOn": "2026-12-14",
+          "status": "Monitoring",
+          "resolvedOn": null,
+          "treatingAgainOn": null,
+          "scope": "Everywhere",
+          "placeId": null,
+          "plantIds": [],
+          "foundOnPlantIds": [],
+          "intervalDays": 4,
+          "notes": null,
+          "planId": null,
+          "planName": null,
+          "planSteps": [],
+          "planRepeatAfterDays": null,
+          "planStartedOn": null,
+          "planStoppedOn": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "writes": []
+      }
+    },
+    {
+      "name": "A closed case is not available for check",
+      "input": {
+        "action": "check",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111"
+        ],
+        "source": {
+          "pest": "SpiderMites",
+          "startedOn": "2026-12-14",
+          "status": "Resolved",
+          "resolvedOn": null,
+          "treatingAgainOn": null,
+          "scope": "Everywhere",
+          "placeId": null,
+          "plantIds": [],
+          "foundOnPlantIds": [],
+          "intervalDays": 4,
+          "notes": null,
+          "planId": null,
+          "planName": null,
+          "planSteps": [],
+          "planRepeatAfterDays": null,
+          "planStartedOn": null,
+          "planStoppedOn": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "day": "2026-12-18",
+        "note": "Note",
+        "what": null,
+        "eatingWait": null,
+        "due": null,
+        "trend": null,
+        "did": [],
+        "photos": [],
+        "outcome": "WentAway"
+      },
+      "expected": {
+        "accepted": false,
+        "parentAfter": {
+          "pest": "SpiderMites",
+          "startedOn": "2026-12-14",
+          "status": "Resolved",
+          "resolvedOn": null,
+          "treatingAgainOn": null,
+          "scope": "Everywhere",
+          "placeId": null,
+          "plantIds": [],
+          "foundOnPlantIds": [],
+          "intervalDays": 4,
+          "notes": null,
+          "planId": null,
+          "planName": null,
+          "planSteps": [],
+          "planRepeatAfterDays": null,
+          "planStartedOn": null,
+          "planStoppedOn": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "writes": []
+      }
+    },
+    {
+      "name": "A viewer cannot treat",
+      "input": {
+        "action": "treat",
+        "role": "Viewer",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111"
+        ],
+        "source": {
+          "pest": "SpiderMites",
+          "startedOn": "2026-12-14",
+          "status": "Monitoring",
+          "resolvedOn": null,
+          "treatingAgainOn": null,
+          "scope": "Everywhere",
+          "placeId": null,
+          "plantIds": [],
+          "foundOnPlantIds": [],
+          "intervalDays": 4,
+          "notes": null,
+          "planId": null,
+          "planName": null,
+          "planSteps": [],
+          "planRepeatAfterDays": null,
+          "planStartedOn": null,
+          "planStoppedOn": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "day": "2026-12-18",
+        "note": "Note",
+        "what": null,
+        "eatingWait": null,
+        "due": null,
+        "trend": null,
+        "did": [],
+        "photos": [],
+        "outcome": "WentAway"
+      },
+      "expected": {
+        "accepted": false,
+        "parentAfter": {
+          "pest": "SpiderMites",
+          "startedOn": "2026-12-14",
+          "status": "Monitoring",
+          "resolvedOn": null,
+          "treatingAgainOn": null,
+          "scope": "Everywhere",
+          "placeId": null,
+          "plantIds": [],
+          "foundOnPlantIds": [],
+          "intervalDays": 4,
+          "notes": null,
+          "planId": null,
+          "planName": null,
+          "planSteps": [],
+          "planRepeatAfterDays": null,
+          "planStartedOn": null,
+          "planStoppedOn": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "writes": []
+      }
+    },
+    {
+      "name": "A helper cannot treat",
+      "input": {
+        "action": "treat",
+        "role": "Helper",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111"
+        ],
+        "source": {
+          "pest": "SpiderMites",
+          "startedOn": "2026-12-14",
+          "status": "Monitoring",
+          "resolvedOn": null,
+          "treatingAgainOn": null,
+          "scope": "Everywhere",
+          "placeId": null,
+          "plantIds": [],
+          "foundOnPlantIds": [],
+          "intervalDays": 4,
+          "notes": null,
+          "planId": null,
+          "planName": null,
+          "planSteps": [],
+          "planRepeatAfterDays": null,
+          "planStartedOn": null,
+          "planStoppedOn": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "day": "2026-12-18",
+        "note": "Note",
+        "what": null,
+        "eatingWait": null,
+        "due": null,
+        "trend": null,
+        "did": [],
+        "photos": [],
+        "outcome": "WentAway"
+      },
+      "expected": {
+        "accepted": false,
+        "parentAfter": {
+          "pest": "SpiderMites",
+          "startedOn": "2026-12-14",
+          "status": "Monitoring",
+          "resolvedOn": null,
+          "treatingAgainOn": null,
+          "scope": "Everywhere",
+          "placeId": null,
+          "plantIds": [],
+          "foundOnPlantIds": [],
+          "intervalDays": 4,
+          "notes": null,
+          "planId": null,
+          "planName": null,
+          "planSteps": [],
+          "planRepeatAfterDays": null,
+          "planStartedOn": null,
+          "planStoppedOn": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "writes": []
+      }
+    },
+    {
+      "name": "A deleted case is not available for treat",
+      "input": {
+        "action": "treat",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111"
+        ],
+        "source": {
+          "pest": "SpiderMites",
+          "startedOn": "2026-12-14",
+          "status": "Monitoring",
+          "resolvedOn": null,
+          "treatingAgainOn": null,
+          "scope": "Everywhere",
+          "placeId": null,
+          "plantIds": [],
+          "foundOnPlantIds": [],
+          "intervalDays": 4,
+          "notes": null,
+          "planId": null,
+          "planName": null,
+          "planSteps": [],
+          "planRepeatAfterDays": null,
+          "planStartedOn": null,
+          "planStoppedOn": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "day": "2026-12-18",
+        "note": "Note",
+        "what": null,
+        "eatingWait": null,
+        "due": null,
+        "trend": null,
+        "did": [],
+        "photos": [],
+        "outcome": "WentAway"
+      },
+      "expected": {
+        "accepted": false,
+        "parentAfter": {
+          "pest": "SpiderMites",
+          "startedOn": "2026-12-14",
+          "status": "Monitoring",
+          "resolvedOn": null,
+          "treatingAgainOn": null,
+          "scope": "Everywhere",
+          "placeId": null,
+          "plantIds": [],
+          "foundOnPlantIds": [],
+          "intervalDays": 4,
+          "notes": null,
+          "planId": null,
+          "planName": null,
+          "planSteps": [],
+          "planRepeatAfterDays": null,
+          "planStartedOn": null,
+          "planStoppedOn": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "writes": []
+      }
+    },
+    {
+      "name": "A closed case is not available for treat",
+      "input": {
+        "action": "treat",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111"
+        ],
+        "source": {
+          "pest": "SpiderMites",
+          "startedOn": "2026-12-14",
+          "status": "Resolved",
+          "resolvedOn": null,
+          "treatingAgainOn": null,
+          "scope": "Everywhere",
+          "placeId": null,
+          "plantIds": [],
+          "foundOnPlantIds": [],
+          "intervalDays": 4,
+          "notes": null,
+          "planId": null,
+          "planName": null,
+          "planSteps": [],
+          "planRepeatAfterDays": null,
+          "planStartedOn": null,
+          "planStoppedOn": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "day": "2026-12-18",
+        "note": "Note",
+        "what": null,
+        "eatingWait": null,
+        "due": null,
+        "trend": null,
+        "did": [],
+        "photos": [],
+        "outcome": "WentAway"
+      },
+      "expected": {
+        "accepted": false,
+        "parentAfter": {
+          "pest": "SpiderMites",
+          "startedOn": "2026-12-14",
+          "status": "Resolved",
+          "resolvedOn": null,
+          "treatingAgainOn": null,
+          "scope": "Everywhere",
+          "placeId": null,
+          "plantIds": [],
+          "foundOnPlantIds": [],
+          "intervalDays": 4,
+          "notes": null,
+          "planId": null,
+          "planName": null,
+          "planSteps": [],
+          "planRepeatAfterDays": null,
+          "planStartedOn": null,
+          "planStoppedOn": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "writes": []
+      }
+    },
+    {
+      "name": "A viewer cannot update",
+      "input": {
+        "action": "update",
+        "role": "Viewer",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111"
+        ],
+        "source": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "day": "2026-12-18",
+        "note": "Note",
+        "what": null,
+        "eatingWait": null,
+        "due": null,
+        "trend": null,
+        "did": [],
+        "photos": [],
+        "outcome": "WentAway"
+      },
+      "expected": {
+        "accepted": false,
+        "parentAfter": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "writes": []
+      }
+    },
+    {
+      "name": "A helper cannot update",
+      "input": {
+        "action": "update",
+        "role": "Helper",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111"
+        ],
+        "source": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "day": "2026-12-18",
+        "note": "Note",
+        "what": null,
+        "eatingWait": null,
+        "due": null,
+        "trend": null,
+        "did": [],
+        "photos": [],
+        "outcome": "WentAway"
+      },
+      "expected": {
+        "accepted": false,
+        "parentAfter": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "writes": []
+      }
+    },
+    {
+      "name": "A deleted case is not available for update",
+      "input": {
+        "action": "update",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111"
+        ],
+        "source": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "day": "2026-12-18",
+        "note": "Note",
+        "what": null,
+        "eatingWait": null,
+        "due": null,
+        "trend": null,
+        "did": [],
+        "photos": [],
+        "outcome": "WentAway"
+      },
+      "expected": {
+        "accepted": false,
+        "parentAfter": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "writes": []
+      }
+    },
+    {
+      "name": "A closed case is not available for update",
+      "input": {
+        "action": "update",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111"
+        ],
+        "source": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": "2026-12-18",
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "day": "2026-12-18",
+        "note": "Note",
+        "what": null,
+        "eatingWait": null,
+        "due": null,
+        "trend": null,
+        "did": [],
+        "photos": [],
+        "outcome": "WentAway"
+      },
+      "expected": {
+        "accepted": false,
+        "parentAfter": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": "2026-12-18",
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "writes": []
+      }
+    },
+    {
+      "name": "A viewer cannot close",
+      "input": {
+        "action": "close",
+        "role": "Viewer",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111"
+        ],
+        "source": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "day": "2026-12-18",
+        "note": "Note",
+        "what": null,
+        "eatingWait": null,
+        "due": null,
+        "trend": null,
+        "did": [],
+        "photos": [],
+        "outcome": "WentAway"
+      },
+      "expected": {
+        "accepted": false,
+        "parentAfter": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "writes": []
+      }
+    },
+    {
+      "name": "A helper cannot close",
+      "input": {
+        "action": "close",
+        "role": "Helper",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111"
+        ],
+        "source": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "day": "2026-12-18",
+        "note": "Note",
+        "what": null,
+        "eatingWait": null,
+        "due": null,
+        "trend": null,
+        "did": [],
+        "photos": [],
+        "outcome": "WentAway"
+      },
+      "expected": {
+        "accepted": false,
+        "parentAfter": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "writes": []
+      }
+    },
+    {
+      "name": "A deleted case is not available for close",
+      "input": {
+        "action": "close",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111"
+        ],
+        "source": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "day": "2026-12-18",
+        "note": "Note",
+        "what": null,
+        "eatingWait": null,
+        "due": null,
+        "trend": null,
+        "did": [],
+        "photos": [],
+        "outcome": "WentAway"
+      },
+      "expected": {
+        "accepted": false,
+        "parentAfter": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": null,
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": "2026-12-14T07:15:42.1234567+00:00",
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "writes": []
+      }
+    },
+    {
+      "name": "A closed case is not available for close",
+      "input": {
+        "action": "close",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110",
+          "abcdef00-1234-4567-89ab-000000000111"
+        ],
+        "source": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": "2026-12-18",
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "day": "2026-12-18",
+        "note": "Note",
+        "what": null,
+        "eatingWait": null,
+        "due": null,
+        "trend": null,
+        "did": [],
+        "photos": [],
+        "outcome": "WentAway"
+      },
+      "expected": {
+        "accepted": false,
+        "parentAfter": {
+          "subjectType": "Plant",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+          "startedOn": "2026-12-14",
+          "signs": [
+            "YellowLeaves",
+            "FutureSign"
+          ],
+          "note": null,
+          "lookAgainOn": null,
+          "closedOn": "2026-12-18",
+          "outcome": null,
+          "timelineEntryId": null,
+          "closedTimelineEntryId": null,
+          "reopenedOn": null,
+          "reopenedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000022",
+          "createdAt": "2026-12-14T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+          "deletedAt": null,
+          "futureInfo": {
+            "figures": [
+              9,
+              {
+                "text": "untouched"
+              }
+            ]
+          }
+        },
+        "writes": []
+      }
+    },
+    {
+      "name": "Only open cases are described in their sorted order",
+      "input": {
+        "action": "describe",
+        "casesToRead": [
+          {
+            "pest": "SpiderMites",
+            "startedOn": "2026-12-15",
+            "status": "Active",
+            "resolvedOn": null,
+            "treatingAgainOn": null,
+            "scope": "Everywhere",
+            "placeId": null,
+            "plantIds": [],
+            "foundOnPlantIds": [],
+            "intervalDays": 4,
+            "notes": null,
+            "planId": null,
+            "planName": null,
+            "planSteps": [],
+            "planRepeatAfterDays": null,
+            "planStartedOn": null,
+            "planStoppedOn": null,
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "futureInfo": {
+              "synthetic": true
+            }
+          },
+          {
+            "pest": "SpiderMites",
+            "startedOn": "2026-12-18",
+            "status": "Monitoring",
+            "resolvedOn": null,
+            "treatingAgainOn": null,
+            "scope": "Everywhere",
+            "placeId": null,
+            "plantIds": [],
+            "foundOnPlantIds": [],
+            "intervalDays": 4,
+            "notes": null,
+            "planId": null,
+            "planName": null,
+            "planSteps": [],
+            "planRepeatAfterDays": null,
+            "planStartedOn": null,
+            "planStoppedOn": null,
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "futureInfo": {
+              "synthetic": true
+            }
+          },
+          {
+            "pest": "SpiderMites",
+            "startedOn": "2026-12-18",
+            "status": "Resolved",
+            "resolvedOn": null,
+            "treatingAgainOn": null,
+            "scope": "Everywhere",
+            "placeId": null,
+            "plantIds": [],
+            "foundOnPlantIds": [],
+            "intervalDays": 4,
+            "notes": null,
+            "planId": null,
+            "planName": null,
+            "planSteps": [],
+            "planRepeatAfterDays": null,
+            "planStartedOn": null,
+            "planStoppedOn": null,
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "futureInfo": {
+              "synthetic": true
+            }
+          },
+          {
+            "pest": "SpiderMites",
+            "startedOn": "2026-12-18",
+            "status": "Active",
+            "resolvedOn": null,
+            "treatingAgainOn": null,
+            "scope": "Everywhere",
+            "placeId": null,
+            "plantIds": [],
+            "foundOnPlantIds": [],
+            "intervalDays": 4,
+            "notes": null,
+            "planId": null,
+            "planName": null,
+            "planSteps": [],
+            "planRepeatAfterDays": null,
+            "planStartedOn": null,
+            "planStoppedOn": null,
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "futureInfo": {
+              "synthetic": true
+            }
+          }
+        ],
+        "day": "2026-12-18"
+      },
+      "expected": [
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000002",
+          "nextDue": "2026-12-25",
+          "cleanDays": 0
+        },
+        {
+          "id": "abcdef00-1234-4567-89ab-000000000001",
+          "nextDue": "2026-12-15",
+          "cleanDays": null
+        }
+      ]
+    }
+  ]
+}

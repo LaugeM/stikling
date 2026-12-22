@@ -28,7 +28,13 @@ import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
-internal class LocalPhotos(private val media: MediaStore, private val space: RecordSpace, private val zone: TimeZone) {
+internal class LocalPhotos(
+    private val media: MediaStore,
+    private val space: RecordSpace,
+    private val zone: TimeZone,
+    /** Gets the full size of a photo that only has its thumbnail here. */
+    private val fetchFull: suspend (String) -> Boolean = { false },
+) {
     private val slots = Semaphore(2)
 
     fun day(photo: BatchPhoto) = photo.takenAt?.toLocalDateTime(zone)?.date
@@ -40,6 +46,10 @@ internal class LocalPhotos(private val media: MediaStore, private val space: Rec
             var loaded by remember { mutableStateOf(false) }
             LaunchedEffect(Unit) {
                 image = load(photo.id, thumbnail)
+                loaded = image != null
+                if (!thumbnail && !media.hasPhoto(space, photo.id, PhotoSize.Full) && fetchFull(photo.id)) {
+                    load(photo.id, thumbnail = false)?.let { image = it }
+                }
                 loaded = true
             }
             val description = photo.description ?: stringResource(R.string.prop_det_photo_of, name)

@@ -28,16 +28,23 @@ import kotlinx.coroutines.*
 internal fun LocalPhoto(
     media: MediaStore, space: RecordSpace, picture: PlantPicture?, name: String, modifier: Modifier,
     large: Boolean = false,
+    /** Gets the full size of a large photo that only has its thumbnail here. */
+    fetchFull: suspend (String) -> Boolean = { false },
 ) {
     key(space, picture?.id, large) {
         val image by produceState<ImageBitmap?>(null) {
             if (picture == null) return@produceState
-            value = withContext(Dispatchers.Default) {
-                val first = if (large) PhotoSize.Full else PhotoSize.Thumbnail
-                val other = if (large) PhotoSize.Thumbnail else PhotoSize.Full
-                val limit = if (large) 1280 else 384
-                media.decode(space, picture.id, first, limit) ?: media.decode(space, picture.id, other, limit)
+            suspend fun read(size: PhotoSize) = withContext(Dispatchers.Default) {
+                media.decode(space, picture.id, size, if (large) 1280 else 384)
             }
+            if (!large) {
+                value = read(PhotoSize.Thumbnail) ?: read(PhotoSize.Full)
+                return@produceState
+            }
+            value = read(PhotoSize.Full)
+            if (value != null) return@produceState
+            value = read(PhotoSize.Thumbnail)
+            if (fetchFull(picture.id)) read(PhotoSize.Full)?.let { value = it }
         }
         Box(modifier.clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center) {
