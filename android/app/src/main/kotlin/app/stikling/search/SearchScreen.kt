@@ -47,7 +47,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -69,13 +68,6 @@ import app.stikling.StiklingApplication
 import app.stikling.core.care.SubjectType
 import app.stikling.core.media.MediaStore
 import app.stikling.core.plants.PlantPicture
-import app.stikling.core.plants.PlantReader
-import app.stikling.core.plants.PlantRow
-import app.stikling.core.propagations.Batch
-import app.stikling.core.propagations.BatchHistory
-import app.stikling.core.propagations.Progress
-import app.stikling.core.propagations.PropagationLoader
-import app.stikling.core.propagations.history
 import app.stikling.core.search.SearchItem
 import app.stikling.core.search.SearchKind
 import app.stikling.core.search.SearchLoader
@@ -83,20 +75,9 @@ import app.stikling.core.search.TextRange
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.plants.LocalPhoto
-import app.stikling.plants.PlantProfile
-import app.stikling.propagations.BatchProfile
-import app.stikling.propagations.LocalPhotos
-import app.stikling.propagations.PropagationText
-import app.stikling.rooms.RoomsAccess
-import app.stikling.rooms.RoomsScreen
-import app.stikling.rooms.roomsAccess
-import app.stikling.today.SubjectNames
+import app.stikling.plants.OpenPages
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import kotlin.time.Clock
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toJavaLocalDate
 import kotlinx.datetime.toLocalDateTime
@@ -118,11 +99,9 @@ internal fun SearchScreen(
         collection = collection,
         openStore = { app.records.open() },
         media = app.media,
-        fetchFull = { app.sync.fetchFullPhoto(collection.space, it) },
         onClose = onClose,
         modifier = modifier,
-        rooms = roomsAccess(app, collection),
-    )
+    ) { pages, show -> OpenPages(app, collection, pages, R.string.search_back, show) }
 }
 
 @Composable
@@ -130,10 +109,10 @@ internal fun SearchScreen(
     collection: CollectionView,
     openStore: suspend () -> RecordStore,
     media: MediaStore,
-    fetchFull: suspend (String) -> Boolean,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
-    rooms: RoomsAccess? = null,
+    /** Shows the pages opened from a hit, the last one on top, and is called with none when they are closed. */
+    openPages: @Composable (List<String>, (List<String>) -> Unit) -> Unit,
 ) {
     val language = stringResource(R.string.today_language)
     val zone = remember { TimeZone.currentSystemDefault() }
@@ -141,7 +120,7 @@ internal fun SearchScreen(
     // Switching collections discards the query, open hit, loaded index and thumbnails together.
     key(collection.space.id) {
         var query by rememberSaveable { mutableStateOf("") }
-        var openTarget by rememberSaveable { mutableStateOf<String?>(null) }
+        var pages by rememberSaveable { mutableStateOf(emptyList<String>()) }
         var expandedKinds by rememberSaveable { mutableStateOf(emptyList<String>()) }
         var retry by remember { mutableIntStateOf(0) }
         val scope = rememberCoroutineScope()
@@ -154,23 +133,8 @@ internal fun SearchScreen(
             }
         }
 
-        val target = openTarget
-        if (target != null) {
-            val closeHit = { openTarget = null }
-            BackHandler(onBack = closeHit)
-            OpenedHit(
-                target = target,
-                collection = collection,
-                openStore = openStore,
-                media = media,
-                fetchFull = fetchFull,
-                language = language,
-                zone = zone,
-                onBack = closeHit,
-                modifier = modifier,
-                rooms = rooms,
-            )
-        } else {
+        openPages(pages) { pages = it }
+        if (pages.isEmpty()) {
             BackHandler(onBack = onClose)
             SearchBody(
                 query = query,
@@ -185,7 +149,7 @@ internal fun SearchScreen(
                     expandedKinds = if (kindName in expandedKinds) expandedKinds - kindName else expandedKinds + kindName
                 },
                 onRetry = { retry++ },
-                onOpen = { openTarget = targetFor(it) },
+                onOpen = { pages = listOfNotNull(targetFor(it)) },
                 onClose = onClose,
                 media = media,
                 space = collection.space,
@@ -332,170 +296,13 @@ private fun ClearSearchButton(onClick: () -> Unit) {
 private fun targetFor(item: SearchItem): String? = when (item.kind) {
     SearchKind.Plant -> "plant:${item.id}"
     SearchKind.Propagation -> "propagation:${item.id}"
-    SearchKind.Place -> "place:${item.id}"
+    SearchKind.Place -> "room:${item.id}"
     SearchKind.Note -> {
         val note = item.note
         when (note?.ownerType) {
             SubjectType.Plant -> "plant:${note.ownerId}"
             SubjectType.Propagation -> "propagation:${note.ownerId}"
             else -> null
-        }
-    }
-}
-
-@Composable
-private fun OpenedHit(
-    target: String,
-    collection: CollectionView,
-    openStore: suspend () -> RecordStore,
-    media: MediaStore,
-    fetchFull: suspend (String) -> Boolean,
-    language: String,
-    zone: TimeZone,
-    onBack: () -> Unit,
-    modifier: Modifier,
-    rooms: RoomsAccess?,
-) {
-    val kind = target.substringBefore(':')
-    val id = target.substringAfter(':')
-    when (kind) {
-        "place" -> RoomsScreen(
-            collection = collection,
-            openStore = openStore,
-            language = language,
-            onBack = onBack,
-            modifier = modifier,
-            initialPlaceId = id,
-            access = rooms,
-        )
-        "plant" -> OpenedPlant(id, collection, openStore, media, fetchFull, language, zone, onBack, modifier)
-        "propagation" -> OpenedPropagation(id, collection, openStore, media, fetchFull, language, zone, onBack, modifier)
-        else -> onBack()
-    }
-}
-
-private sealed interface PlantLoad {
-    data object Loading : PlantLoad
-    data object Failed : PlantLoad
-    data class Ready(val reader: PlantReader, val row: PlantRow?) : PlantLoad
-}
-
-@Composable
-private fun OpenedPlant(
-    id: String,
-    collection: CollectionView,
-    openStore: suspend () -> RecordStore,
-    media: MediaStore,
-    fetchFull: suspend (String) -> Boolean,
-    language: String,
-    zone: TimeZone,
-    onBack: () -> Unit,
-    modifier: Modifier,
-) {
-    val resources = LocalResources.current
-    val names = remember(resources, language) { SubjectNames(resources) }
-    var attempt by remember { mutableIntStateOf(0) }
-    // Kept while the collection is read again after a change, so the page stays where it was
-    var state by remember(id, collection.space, attempt) { mutableStateOf<PlantLoad>(PlantLoad.Loading) }
-    LaunchedEffect(id, collection, language, attempt) {
-        state = try {
-            val reader = PlantReader(openStore(), collection.space, zone)
-            val row = withContext(Dispatchers.Default) { reader.loadOne(id) }
-            PlantLoad.Ready(reader, row)
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            PlantLoad.Failed
-        }
-    }
-    Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        when (val current = state) {
-            PlantLoad.Loading -> CircularProgressIndicator(Modifier.padding(32.dp))
-            PlantLoad.Failed -> Column(Modifier.widthIn(max = PageWidth).fillMaxWidth().padding(16.dp)) {
-                TextButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.search_back))
-                }
-                FailedBox { attempt++ }
-            }
-            is PlantLoad.Ready -> if (current.row == null) {
-                Column(Modifier.widthIn(max = PageWidth).fillMaxWidth().padding(16.dp)) {
-                    TextButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text(stringResource(R.string.search_back))
-                    }
-                    Text(stringResource(R.string.search_missing_plant))
-                }
-            } else {
-                PlantProfile(
-                    row = current.row,
-                    names = names,
-                    reader = current.reader,
-                    media = media,
-                    space = collection.space,
-                    fetchFull = fetchFull,
-                    close = onBack,
-                    backLabel = R.string.search_back,
-                )
-            }
-        }
-    }
-}
-
-private sealed interface PropagationLoad {
-    data object Loading : PropagationLoad
-    data object Failed : PropagationLoad
-    data class Ready(val batch: Batch?, val history: BatchHistory?) : PropagationLoad
-}
-
-@Composable
-private fun OpenedPropagation(
-    id: String,
-    collection: CollectionView,
-    openStore: suspend () -> RecordStore,
-    media: MediaStore,
-    fetchFull: suspend (String) -> Boolean,
-    language: String,
-    zone: TimeZone,
-    onBack: () -> Unit,
-    modifier: Modifier,
-) {
-    val resources = LocalResources.current
-    val text = remember(resources, language) { PropagationText(resources) }
-    val photos = remember(media, collection.space, zone, fetchFull) {
-        LocalPhotos(media, collection.space, zone, fetchFull)
-    }
-    var attempt by remember { mutableIntStateOf(0) }
-    // Kept while the collection is read again after a change, so the page stays where it was
-    var state by remember(id, collection.space, attempt) { mutableStateOf<PropagationLoad>(PropagationLoad.Loading) }
-    LaunchedEffect(id, collection, language, attempt) {
-        state = try {
-            val today = Clock.System.now().toLocalDateTime(zone).date
-            val loaded = withContext(Dispatchers.Default) {
-                val loader = PropagationLoader(openStore(), collection.space, zone)
-                val batch = loader.load(today, language).filter(Progress.All).firstOrNull { it.id == id }
-                val history = batch?.let { loader.history(it) }
-                batch to history
-            }
-            PropagationLoad.Ready(loaded.first, loaded.second)
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            PropagationLoad.Failed
-        }
-    }
-    Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        Column(Modifier.widthIn(max = PageWidth).fillMaxSize()) {
-            TextButton(onClick = onBack, modifier = Modifier.padding(horizontal = 8.dp).heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.search_back))
-            }
-            when (val current = state) {
-                PropagationLoad.Loading -> CircularProgressIndicator(Modifier.padding(24.dp))
-                PropagationLoad.Failed -> Box(Modifier.padding(16.dp)) { FailedBox { attempt++ } }
-                is PropagationLoad.Ready -> if (current.batch == null || current.history == null) {
-                    Text(stringResource(R.string.search_missing_propagation), Modifier.padding(16.dp))
-                } else {
-                    BatchProfile(current.batch, current.history, text, photos)
-                }
-            }
         }
     }
 }

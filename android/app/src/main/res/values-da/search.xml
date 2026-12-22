@@ -20,8 +20,6 @@
     <string name="search_badge_gone">Væk</string>
     <string name="search_badge_done">Færdig</string>
     <string name="search_back">Tilbage til søgning</string>
-    <string name="search_missing_plant">Planten findes ikke længere i samlingen.</string>
-    <string name="search_missing_propagation">Stiklingen findes ikke længere i samlingen.</string>
     <string name="more_web_app">Åbn stikling.app</string>
     <string name="more_web_app_hint">Åbner webappen i din browser med værktøjer denne app ikke har endnu.</string>
 </resources>

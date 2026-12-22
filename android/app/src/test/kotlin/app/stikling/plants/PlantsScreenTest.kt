@@ -63,11 +63,17 @@ class PlantsScreenTest {
         ui.onNode(hasSetTextAction()).performTextInput("Alo")
         ui.onNodeWithText("Mint").assertDoesNotExist()
         ui.onNodeWithText("Aloe").performClick()
-        await("By the window")
+        await("About this plant")
         ui.onNodeWithContentDescription("Photo unavailable on this device").assertExists()
-        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Watered"))
-        ui.onNodeWithText("Watered").assertIsDisplayed()
-        ui.onNodeWithText("Back to plants").performClick()
+        ui.onNodeWithText("About this plant").performScrollTo().performClick()
+        ui.onNodeWithText("By the window").assertExists()
+        // The care entry in the diary, not the button that logs one
+        val entry = hasText("Watered") and !hasClickAction()
+        // The photo at the top can be scrolled as well, so the page itself is the first of the two
+        ui.onAllNodes(hasScrollToIndexAction())[0].performScrollToNode(entry)
+        ui.onNode(entry).assertIsDisplayed()
+        ui.onAllNodes(hasScrollToIndexAction())[0].performScrollToIndex(0)
+        ui.onNodeWithContentDescription("Back to plants").performClick()
         ui.onNodeWithText("Today").performClick()
         ui.onNodeWithText("Plants").performClick()
         await("Aloe")
@@ -107,7 +113,7 @@ class PlantsScreenTest {
         ui.onNode(hasText("Kitchen") and hasAnyAncestor(isPopup())).performClick()
         ui.onNodeWithText("Mint").assertDoesNotExist()
         ui.onNodeWithText("Aloe").performClick()
-        await("Back to plants")
+        ui.waitUntil(10_000) { ui.onAllNodesWithContentDescription("Back to plants").fetchSemanticsNodes().isNotEmpty() }
         ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
         await("Search plants")
         ui.onNodeWithText("Aloe").assertExists()
@@ -139,8 +145,10 @@ class PlantsScreenTest {
         await("Aloe")
         ui.waitUntil(10_000) { ui.onAllNodesWithContentDescription("New leaf").fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithText("Aloe").performClick()
-        await("Tilbage til planter")
-        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("By the window"))
+        // The facts are open beside the diary on a wide screen
+        await("Om planten")
+        ui.onNodeWithContentDescription("Tilbage til planter").assertExists()
+        ui.onAllNodes(hasScrollToIndexAction())[0].performScrollToNode(hasText("By the window"))
         ui.onNodeWithText("By the window").assertIsDisplayed()
         val other = RecordSpace(RecordOwner.Collection, id(20))
         seed(other, "Basilikum")

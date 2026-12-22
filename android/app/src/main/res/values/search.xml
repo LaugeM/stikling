@@ -20,8 +20,6 @@
     <string name="search_badge_gone">Gone</string>
     <string name="search_badge_done">Done</string>
     <string name="search_back">Back to search</string>
-    <string name="search_missing_plant">This plant is no longer in the collection.</string>
-    <string name="search_missing_propagation">This propagation is no longer in the collection.</string>
     <string name="more_web_app">Open stikling.app</string>
     <string name="more_web_app_hint">Opens the web app in your browser for tools this app doesn\'t have yet.</string>
 </resources>

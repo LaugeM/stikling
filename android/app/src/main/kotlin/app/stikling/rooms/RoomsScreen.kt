@@ -107,7 +107,10 @@ internal fun RoomsScreen(
     collection: CollectionView,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    /** The room or spot to open on, and to go back from. */
     initialPlaceId: String? = null,
+    /** What the button back from it says. */
+    backLabel: Int = R.string.back,
 ) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     RoomsScreen(
@@ -117,6 +120,7 @@ internal fun RoomsScreen(
         onBack = onBack,
         modifier = modifier,
         initialPlaceId = initialPlaceId,
+        backLabel = backLabel,
         access = roomsAccess(app, collection),
     )
 }
@@ -130,6 +134,7 @@ internal fun RoomsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     initialPlaceId: String? = null,
+    backLabel: Int = R.string.back,
     access: RoomsAccess? = null,
 ) {
     val resources = LocalResources.current
@@ -330,6 +335,7 @@ internal fun RoomsScreen(
                 else -> page(
                     open, pageState, names,
                     onBack = popPage,
+                    backLabel = if (stack.size == 1) backLabel else R.string.back,
                     onOpen = { stack = stack + it },
                     onRetry = { retry++ },
                     onMore = access?.let { { show(Sheet.Menu) } },
@@ -566,6 +572,7 @@ private fun LazyListScope.page(
     state: PageState,
     names: SubjectNames,
     onBack: () -> Unit,
+    backLabel: Int,
     onOpen: (String) -> Unit,
     onRetry: () -> Unit,
     onMore: (() -> Unit)?,
@@ -579,7 +586,7 @@ private fun LazyListScope.page(
 ) {
     item(key = "back") {
         TextButton(onClick = onBack, contentPadding = ButtonDefaults.TextButtonContentPadding) {
-            Text(stringResource(R.string.back))
+            Text(stringResource(backLabel))
         }
     }
     when {

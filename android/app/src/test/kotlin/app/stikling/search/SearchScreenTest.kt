@@ -14,6 +14,7 @@ import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -62,6 +63,12 @@ class SearchScreenTest {
         }
     }
 
+    private fun awaitDescription(text: String) {
+        ui.waitUntil("Shows $text", 10_000) {
+            ui.onAllNodesWithContentDescription(text).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
     private fun seedCollection(space: RecordSpace = MainSpaces.collection) = runBlocking {
         app.records.open().saveLocal(listOf(
             record("places", """{"id":"${id(1)}","name":"Aroid room","createdAt":"2026-10-01T12:00:00Z"}""", space),
@@ -102,8 +109,14 @@ class SearchScreenTest {
         ui.onNodeWithText("Gone").assertIsDisplayed()
 
         ui.onNodeWithText("Monstera Thai").performClick()
-        await("Bought at market")
-        ui.onNodeWithText("Back to search").performClick()
+        awaitDescription("Back to search")
+        await("Monstera Thai")
+        // The page leads on to the plant's room, and back to the plant and then the results.
+        ui.onNodeWithContentDescription("Aroid room. Open the room").performClick()
+        await("Aroid shelf")
+        ui.onNodeWithText("Back").performClick()
+        awaitDescription("Back to search")
+        ui.onNodeWithContentDescription("Back to search").performClick()
         await("PLANTS · 2")
         ui.onNodeWithText("monstera").assertExists()
 
@@ -126,15 +139,15 @@ class SearchScreenTest {
         await("ROOMS AND SPOTS · 2")
         ui.onNodeWithText("Aroid room").performClick()
         await("Aroid shelf")
-        ui.onNodeWithText("Back").performClick()
+        ui.onNodeWithText("Back to search").performClick()
         await("ROOMS AND SPOTS · 2")
 
         // Search a note and open its plant.
         ui.onNode(hasSetTextAction()).performTextReplacement("mealybugs")
         await("NOTES · 1")
         ui.onNodeWithText("Saw mealybugs on the stem").performClick()
-        await("Bought at market")
-        ui.onNodeWithText("Back to search").performClick()
+        awaitDescription("Back to search")
+        ui.onNodeWithContentDescription("Back to search").performClick()
         await("NOTES · 1")
 
         // Lives elsewhere plant can also be opened.
@@ -142,8 +155,8 @@ class SearchScreenTest {
         await("Grandma's fern")
         ui.onNodeWithText("lives with Grandma").assertIsDisplayed()
         ui.onNodeWithText("Grandma's fern").performClick()
-        await("Back to search")
-        await("Grandma's fern")
+        await("Lives with Grandma. Not in your collection.")
+        ui.onNodeWithText("Potted with other", substring = true).assertDoesNotExist()
     }
 
     @Test
@@ -202,9 +215,8 @@ class SearchScreenTest {
                         collection = CollectionView(space),
                         openStore = openStore,
                         media = app.media,
-                        fetchFull = { false },
                         onClose = {},
-                    )
+                    ) { _, _ -> }
                 }
             }
         }
@@ -234,9 +246,8 @@ class SearchScreenTest {
                         collection = current,
                         openStore = { store },
                         media = app.media,
-                        fetchFull = { false },
                         onClose = {},
-                    )
+                    ) { _, _ -> }
                 }
             }
         }

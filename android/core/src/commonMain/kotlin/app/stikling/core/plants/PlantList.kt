@@ -44,6 +44,8 @@ class PlantRow internal constructor(
     val status: PlantStatus?,
     val pictures: List<PlantPicture>,
     val cover: PlantPicture?,
+    /** Whose it is, when it lives elsewhere and the person has said so. */
+    val livesWith: String?,
 ) {
     // Don't infer that a plant with an unfamiliar status has left the collection.
     val active = status != null && plant.inCollection
@@ -87,8 +89,8 @@ class PlantList internal constructor(val rows: List<PlantRow>, language: String)
     }
 }
 
-/** Read the four lists once. The longer timeline and care logs wait until a profile opens. */
-class PlantReader(private val store: RecordStore, private val space: RecordSpace, private val zone: TimeZone) {
+/** Read the four lists once. The longer timeline and care logs wait until a plant page opens. */
+class PlantReader(internal val store: RecordStore, internal val space: RecordSpace, internal val zone: TimeZone) {
     init { require(space.owner == RecordOwner.Collection) }
 
     internal suspend fun <T : Any> live(kind: RecordKind, read: (String, JsonObject) -> T?): List<T> =
@@ -125,7 +127,7 @@ class PlantReader(private val store: RecordStore, private val space: RecordSpace
         return PlantList(rows.sortedWith(compareBy({ !it.favourite }, { it.plant.sortName(language) })), language)
     }
 
-    /** Load one plant by id, including one that lives elsewhere, for opening a search hit. */
+    /** Load one plant by id, including one that lives elsewhere, which the list leaves out. */
     suspend fun loadOne(id: String): PlantRow? {
         val target = guid(id) ?: return null
         val record = store.list(space, RecordKinds.plants.name).firstOrNull { it.key.id == target } ?: return null
@@ -161,10 +163,9 @@ class PlantReader(private val store: RecordStore, private val space: RecordSpace
             problem, data.text("collectionNumber"), data.text("notes"), data.text("source"),
             data.text("acquiredOn"), data.text("origin"), data.enumOrDefault("medium", GrowingMedium.Soil),
             status, pictures, pictures.firstOrNull { it.id == chosen } ?: pictures.firstOrNull(),
+            data.text("livesWith"),
         )
     }
-
-    suspend fun history(id: String): PlantHistory = readHistory(id, zone)
 }
 
 internal fun JsonObject.text(name: String) = this[name].string?.trim()?.ifEmpty { null }
