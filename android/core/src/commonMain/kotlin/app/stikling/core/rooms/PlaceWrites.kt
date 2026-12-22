@@ -19,7 +19,6 @@ import app.stikling.core.today.Places
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
 import kotlin.time.Instant
-import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -264,7 +263,7 @@ class PlaceWrites(private val records: List<RawRecord>, private val role: Collec
 
     // Entity.TouchUpdatedAt: one tick past the stored text through small clock skew, the clock when it is far ahead
     private fun stampAfter(record: RawRecord): String {
-        val previous = record.data["updatedAt"].string?.let { timestamp(it, TimeZone.UTC) }
+        val previous = record.data["updatedAt"].string?.let { timestamp(it, ctx.zone) }
             ?: Instant.parse("0001-01-01T00:00:00Z")
         return formStamp(SyncRules.nextUpdatedAt(previous, ctx.now))
     }

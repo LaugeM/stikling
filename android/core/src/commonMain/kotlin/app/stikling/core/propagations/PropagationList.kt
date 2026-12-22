@@ -138,4 +138,5 @@ internal fun JsonObject.day(key: String) = text(key)?.let {
     try { LocalDate.parse(it) } catch (_: IllegalArgumentException) { null }
 }
 internal inline fun <reified T : Enum<T>> JsonObject.value(key: String, default: T): T? =
-    if (!containsKey(key)) default else enumValues<T>().find { it.name.equals(text(key), ignoreCase = true) }
+    if (!containsKey(key) || this[key] is JsonNull) default
+    else enumValues<T>().find { it.name.equals(text(key), ignoreCase = true) }

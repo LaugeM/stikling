@@ -48,9 +48,9 @@ object AwayWrites {
     }
 
     // Entity.TouchUpdatedAt: one tick past the stored text through small clock skew, the clock when it is far ahead
-    private fun nextUpdatedAt(stored: RawRecord, now: Instant): String {
+    private fun nextUpdatedAt(stored: RawRecord, now: Instant, zone: TimeZone): String {
         val previous = stored.data["updatedAt"].string
-            ?.let { timestamp(it, TimeZone.UTC) } ?: Instant.parse("0001-01-01T00:00:00Z")
+            ?.let { timestamp(it, zone) } ?: Instant.parse("0001-01-01T00:00:00Z")
         return RecordStamp.text(SyncRules.nextUpdatedAt(previous, now))
     }
 
@@ -106,7 +106,7 @@ object AwayWrites {
         } ?: AwayKind.Away
         if (storedKind != kind)
             edits.add(JsonEdit.Set(field("kind"), JsonPrimitive(kind.name)))
-        edits.add(JsonEdit.Set(field("updatedAt"), JsonPrimitive(nextUpdatedAt(stored, context.now))))
+        edits.add(JsonEdit.Set(field("updatedAt"), JsonPrimitive(nextUpdatedAt(stored, context.now, context.zone))))
         return RecordWrite.Edit(stored.key, edits)
     }
 
@@ -115,7 +115,7 @@ object AwayWrites {
         require(stored.key.space == context.space && stored.key.kind == kind)
         checkRole(context, role, stored.json)
         if (stored.data.hasValue("deletedAt")) return emptyList()
-        val stamp = JsonPrimitive(nextUpdatedAt(stored, context.now))
+        val stamp = JsonPrimitive(nextUpdatedAt(stored, context.now, context.zone))
         return listOf(RecordWrite.Edit(stored.key, listOf(
             JsonEdit.Set(field("updatedAt"), stamp),
             JsonEdit.Set(field("deletedAt"), stamp),
@@ -134,7 +134,7 @@ object AwayWrites {
         role: CollectionRole,
     ): List<RecordWrite> {
         checkRole(context, role)
-        val stretches = stored.map(::toStretch)
+        val stretches = stored.map { toStretch(it, context.zone) }
         val span = AwayTime.current(stretches, today) ?: return emptyList()
         val byId = stored.associateBy { it.key.id }
         val writes = mutableListOf<RecordWrite>()
@@ -144,7 +144,7 @@ object AwayWrites {
             if (today <= stretch.from) {
                 // Left with no days: ImBackAsync sets until to today, then the repository's
                 // DeleteAsync sets deletedAt to the new updatedAt
-                val stamp = JsonPrimitive(nextUpdatedAt(raw, context.now))
+                val stamp = JsonPrimitive(nextUpdatedAt(raw, context.now, context.zone))
                 writes.add(RecordWrite.Edit(raw.key, listOf(
                     JsonEdit.Set(field("until"), JsonPrimitive(today.toString())),
                     JsonEdit.Set(field("updatedAt"), stamp),
@@ -153,7 +153,7 @@ object AwayWrites {
             } else {
                 writes.add(RecordWrite.Edit(raw.key, listOf(
                     JsonEdit.Set(field("until"), JsonPrimitive(today.toString())),
-                    JsonEdit.Set(field("updatedAt"), JsonPrimitive(nextUpdatedAt(raw, context.now))),
+                    JsonEdit.Set(field("updatedAt"), JsonPrimitive(nextUpdatedAt(raw, context.now, context.zone))),
                 )))
             }
         }
@@ -162,7 +162,7 @@ object AwayWrites {
 
     // Reads a stored record as the typed model AwayTime works on. An unknown kind is refused,
     // since skipping the record could change what is written.
-    private fun toStretch(raw: RawRecord): AwayStretch {
+    private fun toStretch(raw: RawRecord, zone: TimeZone): AwayStretch {
         val data = raw.data
         val kindText = data.text("kind")
         val kind = if (kindText == null) AwayKind.Away
@@ -174,7 +174,7 @@ object AwayWrites {
             from = data.text("from")?.let(LocalDate::parse) ?: MIN_DAY,
             until = data.text("until")?.let(LocalDate::parse) ?: MIN_DAY,
             kind = kind,
-            deletedAt = data.text("deletedAt")?.let { timestamp(it, TimeZone.UTC) },
+            deletedAt = data.text("deletedAt")?.let { timestamp(it, zone) },
         )
     }
 }

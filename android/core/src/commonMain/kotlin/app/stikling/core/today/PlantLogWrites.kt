@@ -1,5 +1,7 @@
 package app.stikling.core.today
 
+import app.stikling.core.care.CareKind
+import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.DotNetText
 import app.stikling.core.storage.*
 import app.stikling.core.sync.CollectionRole
@@ -10,7 +12,6 @@ import app.stikling.core.sync.guid
 import app.stikling.core.sync.string
 import app.stikling.core.sync.timestamp
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
 import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.atTime
 import kotlinx.datetime.offsetAt
@@ -73,7 +74,9 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
     /** Changes only the date, number and note of a plain moisture reading; future fields stay untouched. */
     fun correctReading(plantId: String, stored: RawRecord, day: LocalDate, value: Int, notes: String?): RecordWrite.Edit {
         checkCare(plantId, stored)
-        require(stored.data["kind"] == JsonPrimitive("MoistureReading") && !stored.set("deletedAt"))
+        val kind = (stored.data["kind"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+            ?.let { DotNetEnum.parse(it, CareKind.entries, ignoreCase = true) }
+        require(kind == CareKind.MoistureReading && !stored.set("deletedAt"))
         require(!stored.set("ownKindId") && !stored.set("feedName") && !stored.set("reservoirLevel") && !stored.set("waterLitres") &&
             !stored.set("ec") && !stored.set("ph") && !stored.set("harvestAmount") && !stored.set("harvestUnit") &&
             (stored.data["products"] as? JsonArray).orEmpty().isEmpty())
@@ -81,7 +84,7 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
         val edits = mutableListOf(set("occurredOn", JsonPrimitive(day.toString())),
             set("moisture", JsonPrimitive(value)), set("notes", JsonPrimitive(clean(notes))),
             set("updatedAt", nextStamp(stored)))
-        val created = timestamp(stored.data["createdAt"]?.jsonPrimitive?.contentOrNull, TimeZone.UTC)
+        val created = timestamp(stored.data["createdAt"]?.jsonPrimitive?.contentOrNull, context.zone)
         if (created == null || created == minStamp) {
             edits += set("createdAt", JsonPrimitive(PlantLogMoment(context.now).wire()))
             if (!stored.set("createdBy") && context.createdBy != null) edits += set("createdBy", JsonPrimitive(validId(context.createdBy)))
@@ -209,7 +212,7 @@ class PlantLogWrites(private val context: WriteContext, private val role: Collec
 
     private fun nextStamp(row: RawRecord): JsonPrimitive {
         val old = row.data["updatedAt"]?.jsonPrimitive?.contentOrNull
-        val next = SyncRules.nextUpdatedAt(timestamp(old, TimeZone.UTC) ?: minStamp, context.now)
+        val next = SyncRules.nextUpdatedAt(timestamp(old, context.zone) ?: minStamp, context.now)
         val offset = if (next > context.now && old != null) offsetSuffix.find(old)?.value?.let(UtcOffset::parse) else null
         return JsonPrimitive(PlantLogMoment(next, offset ?: UtcOffset.ZERO).wire())
     }
