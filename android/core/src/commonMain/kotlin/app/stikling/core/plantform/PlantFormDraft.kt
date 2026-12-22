@@ -1,0 +1,220 @@
+package app.stikling.core.plantform
+
+import app.stikling.core.care.WateringForm
+import app.stikling.core.model.DotNetText
+import app.stikling.core.model.GrowingMedium
+import app.stikling.core.model.NameQualifier
+import app.stikling.core.model.Plant
+import app.stikling.core.propagations.PotUpSheetRules
+import app.stikling.core.today.GoodMonthKind
+import kotlinx.datetime.LocalDate
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.*
+
+/**
+ * What the form for a plant holds while it is filled in: `PlantForm`. It is saved with the screen as it is, so it holds
+ * only text. [opened] is the plant as the form started and [values] is the plant as it is now, both under the names the
+ * record uses. What differs is what the person changed, and nothing else is ever written to a plant that is edited.
+ */
+@Serializable
+data class PlantFormDraft(
+    /** The plant's id, also for a new one, so that saving the same form twice can't make two plants. */
+    val id: String,
+    val isNew: Boolean,
+    val opened: JsonObject,
+    val values: JsonObject,
+    val openedSeller: String? = null,
+    val seller: String? = null,
+    /** Text for a new room, or a new spot in the picked room. Null when none is being made. */
+    val newRoom: String? = null,
+    val newSpot: String? = null,
+    /** Number boxes as they were typed, by field. One that isn't a number stays here until it is put right. */
+    val typed: Map<String, String> = emptyMap(),
+    /** The person's own fields that were changed, by id. */
+    val ownFields: Map<String, String> = emptyMap(),
+    val quarantineTouched: Boolean = false,
+    /** A pot suggests a medium until the person has picked one. */
+    val mediumPicked: Boolean = false,
+    val backQuarantine: Boolean = false,
+    val backChecked: Boolean = false,
+    val trackTransition: Boolean = true,
+    /** The day it was got when that follows the photos. */
+    val dayFromPhotos: String? = null,
+    val keepsDay: Boolean = false,
+) {
+    private val row get() = PlantRow(values)
+    private val before get() = PlantRow(opened)
+
+    /** True once leaving would lose something. */
+    val changed get() = values != opened || formText(seller) != formText(openedSeller) || formText(newRoom) != null ||
+        formText(newSpot) != null || typed.isNotEmpty() || ownFields.isNotEmpty() || backQuarantine || backChecked
+
+    fun text(key: String) = row.text(key).orEmpty()
+    /** A picked value, or null when there is none. */
+    fun choice(key: String) = row.text(key)
+    fun flag(key: String) = row.flag(key)
+    fun names(key: String) = row.texts(key)
+    fun whole(key: String) = row.whole(key)
+    fun day(key: String) = row.day(key)
+    fun shown(key: String, units: PlantFormUnits) = typed[key] ?: units.shown(key, values[key])
+    val placeId get() = row.id("placeId")
+    val medium get() = row.medium
+    val origin get() = row.text("origin") ?: PlantOriginName.Unknown.name
+    val inQuarantine get() = row.text("quarantinedSince") != null
+    val hasArrival get() = choice("arrivedIn") != null || names("arrivalProblems").isNotEmpty() || formText(row.text("arrivalNote")) != null
+    val asksHowRaised get() = origin != PlantOriginName.Propagated.name && origin != PlantOriginName.GrownFromSeed.name
+    val asksParent get() = origin == PlantOriginName.Propagated.name || origin == PlantOriginName.GrownFromSeed.name || choice("parentPlantId") != null
+    val asksArrival get() = formText(seller) != null || origin in outside
+    val isBought get() = origin == PlantOriginName.Purchased.name
+
+    /** The name as it is typed so far. */
+    val plant get() = Plant(id, nickname = row.text("nickname"), genus = row.text("genus"), species = row.text("species"),
+        cultivar = row.text("cultivar"), nameNote = row.text("nameNote"),
+        nameQualifier = NameQualifier.entries.firstOrNull { it.name == row.text("nameQualifier") })
+
+    private fun with(vararg pairs: Pair<String, JsonElement>) = copy(values = JsonObject(values + pairs))
+
+    fun write(key: String, text: String) = with(key to if (text.isEmpty()) JsonNull else JsonPrimitive(text))
+    fun pick(key: String, name: String?) = with(key to JsonPrimitive(name))
+    fun set(key: String, on: Boolean) = with(key to JsonPrimitive(on))
+    fun list(key: String, names: List<String>) = with(key to JsonArray(names.map(::JsonPrimitive)))
+    fun date(key: String, day: LocalDate?) = with(key to JsonPrimitive(day?.toString()))
+
+    /** A number as it is typed. It stays as typed, and the value follows when it can be read. */
+    fun number(key: String, text: String, units: PlantFormUnits): PlantFormDraft {
+        if (text.trim().replace(',', '.') == units.shown(key, opened[key])) return copy(typed = typed - key, values = JsonObject(values + (key to (opened[key] ?: JsonNull))))
+        val value = units.read(key, text)
+        return copy(typed = typed + (key to text), values = if (value == null) values else JsonObject(values + (key to value)))
+    }
+
+    fun isWrong(key: String, units: PlantFormUnits) = typed[key]?.let { units.read(key, it) == null } == true
+
+    /** Adds a word to a list of them, or takes it off, whatever letters it was written in. */
+    fun toggle(key: String, name: String): PlantFormDraft {
+        val now = names(key)
+        val word = DotNetText.ignoreCaseKey(name)
+        val rest = now.filter { DotNetText.ignoreCaseKey(it) != word }
+        return list(key, if (rest.size < now.size) rest else PlantRecordRules.labels(now + name))
+    }
+
+    /** `PlantForm.OriginChanged`: a new plant from outside starts in quarantine when the setting is on, until the person has chosen. */
+    fun pickOrigin(name: String, today: LocalDate, quarantineNew: Boolean, days: Int): PlantFormDraft {
+        val next = pick("origin", name)
+        return if (!isNew || !quarantineNew || quarantineTouched) next else next.inQuarantine(name in outside, today, days)
+    }
+
+    fun quarantine(on: Boolean, today: LocalDate, days: Int) = copy(quarantineTouched = true).inQuarantine(on, today, days)
+
+    private fun inQuarantine(on: Boolean, today: LocalDate, days: Int) = copy(typed = typed - "quarantineDays").with(
+        "quarantinedSince" to JsonPrimitive(today.toString().takeIf { on }),
+        "quarantineDays" to if (on) JsonPrimitive(days) else JsonNull,
+    )
+
+    /** `PlantForm.OffersTransition`: a plant in the collection that goes from soil or water to semi-hydro. */
+    val offersTransition get() = !isNew && row.inCollection &&
+        !(before.day("transitionSince") != null && !before.transitionSettled) &&
+        PlantActionWrites.offersTransition(before.medium.name, medium.name)
+
+    fun pickMedium(name: String) = pick("medium", name).copy(mediumPicked = true, trackTransition = trackTransition || !offersTransition)
+
+    fun pickInnerPot(id: String?, selfWatering: Boolean) = pick("innerPotId", id)
+        .pick("medium", PotUpSheetRules.mediumAfterPicking(selfWatering, medium, !isNew || mediumPicked).name)
+
+    fun pickOuterPot(id: String?) = pick("outerPotId", id)
+        .let { if (id != null) it else it.with("waterInOuterPot" to JsonPrimitive(false), "outerPotWatering" to JsonNull) }
+
+    /** How the plant gets the water that is kept in the outer pot. Null when none is. */
+    val outerWatering get() = row.outerPotWateringShown
+
+    fun pickFeed(id: String?) = with("wateringFeedId" to JsonPrimitive(id),
+        "wateringFeedEvery" to if (id == null) JsonNull else JsonPrimitive(whole("wateringFeedEvery") ?: 1))
+
+    fun feedEvery(times: Int) = with("wateringFeedEvery" to JsonPrimitive(times))
+
+    fun wateringForm(selfWatering: (String) -> Boolean) = when (medium) {
+        GrowingMedium.Water -> WateringForm.InWater
+        GrowingMedium.Leca, GrowingMedium.Pon, GrowingMedium.CormRiser -> WateringForm.Reservoir
+        else -> if (flag("waterInOuterPot") || row.id("innerPotId")?.let(selfWatering) == true || row.id("outerPotId")?.let(selfWatering) == true)
+            WateringForm.Reservoir else WateringForm.TopWatered
+    }
+
+    fun goodMonths(kind: GoodMonthKind) = months(values, kind.name)
+
+    /** `GoodMonths.Set` with one month put in or taken out. */
+    fun toggleMonth(kind: GoodMonthKind, month: Int): PlantFormDraft {
+        val now = goodMonths(kind)
+        return with("goodMonths" to withMonths(values["goodMonths"], kind.name, if (month in now) now - month else (now + month).sorted()))
+    }
+
+    fun ownField(id: String): String = ownFields[id] ?: ownField(opened, id)
+    fun ownField(id: String, text: String) = copy(ownFields = if (text == ownField(opened, id)) ownFields - id else ownFields + (id to text))
+
+    fun pickPlace(id: String?) = pick("placeId", id).copy(newRoom = null, newSpot = null)
+    fun typeRoom(text: String) = pick("placeId", null).copy(newRoom = text, newSpot = null)
+    /** A new spot in the room [roomId]. */
+    fun typeSpot(roomId: String, text: String) = pick("placeId", roomId).copy(newRoom = null, newSpot = text)
+
+    /**
+     * Old photos would come before the day the plant was added, so that day moves back to the oldest of them. Only while
+     * it is still the day the form started with.
+     */
+    fun followPhotos(oldest: LocalDate?, today: LocalDate): PlantFormDraft {
+        val now = choice("acquiredOn")
+        if (!isNew || keepsDay || now != (opened["acquiredOn"] as? JsonPrimitive)?.contentOrNull && now != dayFromPhotos) return this
+        val day = oldest?.takeIf { it < today }?.toString()
+        return copy(dayFromPhotos = day).pick("acquiredOn", day ?: today.toString())
+    }
+
+    fun keepToday(today: LocalDate) = copy(keepsDay = true, dayFromPhotos = null).pick("acquiredOn", today.toString())
+
+    companion object {
+        private val outside = setOf(PlantOriginName.Purchased.name, PlantOriginName.Gift.name, PlantOriginName.Swap.name)
+
+        val origins = PlantOriginName.entries.map { it.name }
+        val raised = RaisedName.entries.map { it.name }
+        val lights = LightName.entries.map { it.name }
+        val waterNeeds = WaterNeedName.entries.map { it.name }
+        val humidities = HumidityName.entries.map { it.name }
+        val seasons = listOf(SeasonName.NoRest, SeasonName.Summer, SeasonName.Winter).map { it.name }
+        val rests = RestName.entries.map { it.name }
+        val sureness = SurenessName.entries.map { it.name }
+        val waterMethods = WaterMethodName.entries.map { it.name }
+        val waterTypes = WaterTypeName.entries.map { it.name }
+        val spares = SpareName.entries.map { it.name }
+        val arrivals = ArrivalName.entries.map { it.name }
+        val arrivalProblems = ArrivalProblemName.entries.map { it.name }
+        val leftBecause = LeftBecauseName.entries.map { it.name }
+        val getAgain = GetAgainName.entries.map { it.name }
+
+        /** A new plant got today. With a [parent] it starts as a young plant from it, as `PlantForms.NewAsync` fills it in. */
+        internal fun new(id: String, today: LocalDate, quarantineNew: Boolean, days: Int, parent: PlantRow?, parentId: String?, placeId: String?): PlantFormDraft {
+            val fields = JsonObject(PlantRow.defaults.filterKeys { it in PlantRecordRules.changeable })
+            var draft = PlantFormDraft(id, true, fields, fields).date("acquiredOn", today)
+            if (parent != null) {
+                draft = draft.pick("parentPlantId", parentId).pick("placeId", placeId)
+                for (key in listOf("genus", "species", "cultivar", "nameNote")) draft = draft.pick(key, parent.text(key))
+                draft = draft.pick("nameQualifier", parent.tolerant("nameQualifier", SurenessName.entries)?.name)
+            }
+            draft = draft.pickOrigin(if (parent != null) PlantOriginName.Propagated.name else PlantOriginName.Purchased.name, today, quarantineNew, days)
+            return draft.copy(opened = draft.values)
+        }
+
+        /** The stored plant. What this version doesn't know stays in the record and isn't kept here. */
+        internal fun of(id: String, data: JsonObject, seller: String?): PlantFormDraft {
+            val fields = JsonObject(PlantRow.defaults.filterKeys { it in PlantRecordRules.changeable } + data.filterKeys { it in PlantRecordRules.changeable })
+            return PlantFormDraft(id, false, fields, fields, seller, seller)
+        }
+
+        internal fun months(data: JsonObject, kind: String) = ((data["goodMonths"] as? JsonObject)?.get(kind) as? JsonArray).orEmpty()
+            .mapNotNull { (it as? JsonPrimitive)?.intOrNull }.filter { it in 1..12 }.distinct().sorted()
+
+        internal fun withMonths(map: JsonElement?, kind: String, months: List<Int>): JsonElement {
+            val rest = (map as? JsonObject).orEmpty()
+            val next = if (months.isEmpty()) rest - kind else rest + (kind to JsonArray(months.map(::JsonPrimitive)))
+            return if (next.isEmpty()) JsonNull else JsonObject(next)
+        }
+
+        internal fun ownField(data: JsonObject, id: String) =
+            ((data["ownFields"] as? JsonObject)?.get(id) as? JsonPrimitive)?.contentOrNull.orEmpty()
+    }
+}
