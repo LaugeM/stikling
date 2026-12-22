@@ -95,6 +95,9 @@ public sealed class IndexedDbPhotoRepository(IndexedDb db, TimeProvider time, Co
             .GroupBy(p => p.SubjectId)
             .ToDictionary(g => g.Key, g => g.MaxBy(p => p.TakenAt)!);
 
+    public async Task<IReadOnlySet<Guid>> GetDeletedIdsAsync() =>
+        (await db.GetAllAsync(RecordKinds.Photos)).Where(p => p.IsDeleted).Select(p => p.Id).ToHashSet();
+
     public async Task AddAsync(Photo photo)
     {
         photo.CreatedAt = time.GetUtcNow();

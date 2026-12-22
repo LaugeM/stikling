@@ -138,5 +138,6 @@ public partial class GoldenVectors
         public Task<IReadOnlyList<Photo>> GetForAsync(Guid subjectId) => throw new NotSupportedException();
         public Task<IReadOnlyList<Photo>> GetOfKindAsync(SubjectType subjectType) => throw new NotSupportedException();
         public Task<IReadOnlyDictionary<Guid, Photo>> GetNewestPerSubjectAsync() => throw new NotSupportedException();
+        public Task<IReadOnlySet<Guid>> GetDeletedIdsAsync() => throw new NotSupportedException();
     }
 }

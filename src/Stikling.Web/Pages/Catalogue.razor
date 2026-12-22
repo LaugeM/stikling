@@ -170,7 +170,7 @@
     }
 
     private void Rebuild() =>
-        view = CatalogueBuilder.Build(plants, places, id => photos.GetValueOrDefault(id), Covers.ReferenceIds, choices);
+        view = CatalogueBuilder.Build(plants, places, id => photos.GetValueOrDefault(id), Covers.NotCoverIds, choices);
 
     private void Change(Action change)
     {
