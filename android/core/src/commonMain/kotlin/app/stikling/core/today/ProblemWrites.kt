@@ -150,7 +150,7 @@ object ProblemWrites {
         require(day >= start && day <= context.now.toLocalDateTime(context.zone).date)
         require((parent["signs"] as? JsonArray)?.isNotEmpty() == true)
         require(parent.date("lookAgainOn")?.let { it >= start } != false)
-        val previous = timestamp(parent.string("updatedAt"), TimeZone.UTC) ?: Instant.parse("0001-01-01T00:00:00Z")
+        val previous = timestamp(parent.string("updatedAt"), context.zone) ?: Instant.parse("0001-01-01T00:00:00Z")
         val updated = stamp(SyncRules.nextUpdatedAt(previous, context.now))
         val line = Line("ProblemClosed", "Problem over: " + outcome.english.replaceFirstChar { it.lowercaseChar() },
             listOf(arg(enum = "ProblemOutcome." + outcome.name)))

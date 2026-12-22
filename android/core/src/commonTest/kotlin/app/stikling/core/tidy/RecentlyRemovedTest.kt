@@ -8,6 +8,7 @@ import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordStamp
 import app.stikling.core.sync.wireJson
 import app.stikling.core.today.RecordWrite
+import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.*
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -19,6 +20,27 @@ import kotlin.time.Instant
 /** Runs tests/golden-vectors/recently-removed.json: the list and the put-back writes must match Core. */
 class RecentlyRemovedTest {
     private val space = RecordSpace(RecordOwner.Collection, "synthetic")
+    private val zone = TimeZone.UTC
+
+    @Test
+    fun anOffsetLessStampIsReadInTheZone() {
+        // Copenhagen is an hour ahead of UTC in January, so the stored text reads as 09:00 there.
+        // The clock is two minutes before the UTC reading, inside the five-minute skew, so without
+        // the zone the stamp would advance one tick past 10:00 instead of taking the clock.
+        val id = "abcdef00-1234-4567-89ab-000000000201"
+        val plant = RawRecord.read(space, "plants", """{"id":"$id","nickname":"Fern",
+            "createdAt":"2026-01-01T09:00:00+00:00","updatedAt":"2026-01-15T10:00:00",
+            "deletedAt":"2026-01-10T09:00:00+00:00"}""")
+        val copenhagen = TimeZone.of("+01:00")
+        val result = RecentlyRemoved.putBack(RemovedKind.Plant, id, listOf(plant), emptyList(), emptyList(),
+            emptyList(), emptySet(), Instant.parse("2026-01-15T09:58:00Z"), copenhagen,
+            "abcdef00-1234-4567-89ab-000000000007", CollectionRole.Editor)
+        assertTrue(result.putBack)
+        val edit = result.writes.single() as RecordWrite.Edit
+        val after = plant.edit(edit.edits).data
+        assertEquals(JsonPrimitive("2026-01-15T09:58:00.0000000+00:00"), after["updatedAt"])
+        assertEquals(JsonNull, after["deletedAt"])
+    }
 
     private fun cases(): List<JsonObject> =
         wireJson.parseToJsonElement(goldenVectors("recently-removed")).jsonObject.getValue("cases").jsonArray
@@ -48,7 +70,7 @@ class RecentlyRemovedTest {
             val withImages = input.strings("photosWithImages").toSet()
             when (input.text("action")) {
                 "list" -> {
-                    val report = RecentlyRemoved.list(plants, propagations, photos, entries, withImages, now)
+                    val report = RecentlyRemoved.list(plants, propagations, photos, entries, withImages, now, zone)
                     val items = JsonArray(report.items.map { item ->
                         buildJsonObject {
                             put("kind", item.kind.name)
@@ -77,7 +99,7 @@ class RecentlyRemovedTest {
                     val personId = input["personId"]?.takeIf { it !is JsonNull }?.jsonPrimitive?.content
                     val run = {
                         RecentlyRemoved.putBack(kind, id, plants, propagations, photos, entries, withImages,
-                            now, personId, role)
+                            now, zone, personId, role)
                     }
                     if (expected.getValue("refused").jsonPrimitive.boolean) {
                         assertFailsWith<IllegalArgumentException>(name) { run() }
