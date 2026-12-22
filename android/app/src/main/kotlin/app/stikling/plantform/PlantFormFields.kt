@@ -17,6 +17,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -170,7 +171,7 @@ private fun BotanicalBoxes(ui: FormUi) {
                 draft.text(key), { typed -> ui.update { it.write(key, typed) } },
                 Modifier.fillMaxWidth().focusRequester(focus.getValue(field)).onFocusChanged {
                     if (it.isFocused) typing = field else if (typing == field) typing = null
-                },
+                }.semantics { if (error != null) error(error) },
                 label = { Text(stringResource(words.first)) }, placeholder = { Text(stringResource(words.second)) },
                 isError = error != null, singleLine = true, shape = ControlShape,
                 keyboardOptions = KeyboardOptions(if (field == NameField.Species) KeyboardCapitalization.None else KeyboardCapitalization.Sentences,

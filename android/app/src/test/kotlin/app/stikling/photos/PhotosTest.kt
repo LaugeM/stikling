@@ -6,6 +6,7 @@ import app.stikling.ActiveRecords
 import app.stikling.account.Login
 import app.stikling.core.care.SubjectType
 import app.stikling.core.media.MediaStore
+import app.stikling.core.photos.StoredPhoto
 import app.stikling.core.storage.MainSpaces
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordStore
@@ -106,6 +107,62 @@ class PhotosTest {
         assertEquals(emptyList<WaitingPhoto>(), photos.state.value.waiting)
         assertEquals(listOf(ActiveRecords()), saves)
         assertTrue(photos.state.value.busy.isEmpty())
+    }
+
+    private val draft = target.copy(draft = true)
+    private val whole: suspend (RecordStore, List<StoredPhoto>) -> List<RawRecord> = { _, taken ->
+        listOf(RawRecord.read(draft.space, "plants", """{"id":"${id(1)}","nickname":"Fern"}""")) +
+            taken.map { RawRecord.read(draft.space, "photos", """{"id":"${it.id}","subjectType":"Plant","subjectId":"${id(1)}"}""") }
+    }
+
+    @Test
+    fun aNewPlantsPhotosWaitForItAndAreSavedWithIt() = runBlocking {
+        photos().add(listOf(photo("a"), photo("b")), draft)!!.join()
+        // Started again, as after the app was stopped, they still wait for the same form
+        val photos = photos()
+        photos.load().join()
+        assertEquals(listOf(id(1), id(1)), photos.state.value.waiting!!.map { it.draft })
+        assertTrue(all("photos").isEmpty())
+
+        photos.saveWith(draft, ActiveRecords(), whole)
+
+        assertEquals(1, all("plants").size)
+        assertEquals(2, all("photos").size)
+        assertEquals(all("photos").map { it.key.id }.toSet(), images().toSet())
+        assertEquals(2, uploads().size)
+        assertTrue(photos.state.value.waiting!!.isEmpty())
+        assertTrue(inbox.list().isEmpty())
+    }
+
+    @Test
+    fun aPlantThatIsntSavedLeavesItsPhotosWaiting() = runBlocking {
+        val photos = photos()
+        photos.add(listOf(photo("a")), draft)!!.join()
+
+        // The form was refused
+        photos.saveWith(draft, ActiveRecords()) { _, _ -> emptyList() }
+        // The collection was changed while it was saved
+        val other = ActiveRecords(Login(null), id(98), id(99), CollectionRole.Editor)
+        val failed = runCatching { photos.saveWith(draft, ActiveRecords()) { store, taken -> active = other; whole(store, taken) } }
+
+        assertTrue(failed.isFailure)
+        assertTrue(all("plants").isEmpty() && all("photos").isEmpty())
+        assertTrue(images().isEmpty() && uploads().isEmpty())
+        assertEquals(1, inbox.list().size)
+    }
+
+    @Test
+    fun leavingANewPlantDropsOnlyItsOwnPhotos() = runBlocking {
+        val photos = photos()
+        photos.add(listOf(photo("a"), photo("b")), draft)!!.join()
+        photos.add(listOf(photo("c")), draft.copy(id = id(2)))!!.join()
+        val first = photos.state.value.waiting!!.first { it.draft == id(1) }.id
+
+        photos.drop(draft, listOf(first))!!.join()
+        assertEquals(2, inbox.list().size)
+        photos.drop(draft)!!.join()
+
+        assertEquals(listOf(id(2)), inbox.list().map { it.draft })
     }
 
     @Test
