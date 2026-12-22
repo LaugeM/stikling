@@ -1,5 +1,6 @@
 package app.stikling.round
 
+import java.util.TimeZone
 import android.os.Looper
 import app.stikling.StiklingApplication
 import app.stikling.core.storage.MainSpaces
@@ -105,5 +106,36 @@ class RoundViewModelTest {
         val empty = viewModel.waitFor { it is RoundUi.Empty } as RoundUi.Empty
 
         assertEquals("This room isn't there any more.", empty.message)
+    }
+
+    @Test
+    fun aRoundOpenAcrossATimeZoneChangeLogsOnTheDayTheClockNowShows() {
+        val before = TimeZone.getDefault()
+        try {
+            TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+            runBlocking {
+                val store = app.records.open()
+                store.wateringReminderOn()
+                store.put("plants", """{"id":"${id(1)}","nickname":"Fern"}""")
+                store.weeklyWatering(plant = 1)
+            }
+            val viewModel = RoundViewModel(app, RoundRequest.Due, clock)
+            viewModel.waitFor { it is RoundUi.Going }
+
+            // Fourteen hours ahead, where it is already Friday
+            TimeZone.setDefault(TimeZone.getTimeZone("Pacific/Kiritimati"))
+            // The first tap works the round out again for the new day, and the second one is applied
+            viewModel.water()
+            viewModel.waitFor { it is RoundUi.Going && !it.busy }
+            viewModel.water()
+            viewModel.waitFor { it is RoundUi.Done && !it.busy }
+
+            val days = runBlocking { app.records.open().list(MainSpaces.collection, "careLogs") }
+                .map { (it.data["occurredOn"] as JsonPrimitive).content }
+            assertTrue("2026-12-18" in days)
+            assertTrue("2026-12-17" !in days)
+        } finally {
+            TimeZone.setDefault(before)
+        }
     }
 }

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -35,12 +36,14 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -65,6 +68,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.LocalTime
 
 /** What the Notifications section shows. The time and days come from the synced settings, on/off from this device. */
@@ -82,6 +87,8 @@ internal class NotificationSettingsViewModel(application: Application, active: A
     private val mutableState = MutableStateFlow<NotificationSettingsUi?>(null)
     val state: StateFlow<NotificationSettingsUi?> = mutableState.asStateFlow()
 
+    private val changes = Mutex()
+
     init {
         refresh()
     }
@@ -93,28 +100,36 @@ internal class NotificationSettingsViewModel(application: Application, active: A
     fun turnOff() = save { controller.turnOff() }
     fun setTime(time: LocalTime) = save { controller.setTime(time) }
     fun setDays(days: NotifyDays) = save { controller.setDays(days) }
-    fun setWeekdays(days: Set<Weekday>) = save { controller.setWeekdays(days) }
 
-    // Then reads back what was saved, so the screen shows the stored values.
+    // One day at a time against what is stored, as the screen may not show the tap before this one yet
+    fun setWeekday(day: Weekday, picked: Boolean) = save {
+        val days = controller.settings().notifyWeekdays.orEmpty().toSet()
+        controller.setWeekdays(if (picked) days + day else days - day)
+    }
+
+    // Then reads back what was saved, so the screen shows the stored values. Changes run one at a time in the order
+    // they were made, so a slow turn on can't finish after a later turn off.
     private fun save(change: suspend () -> Unit) {
         viewModelScope.launch {
-            try {
-                change()
-                val settings = controller.settings()
-                mutableState.value = NotificationSettingsUi(
-                    on = controller.isOn,
-                    time = DailyReminder.time(settings),
-                    days = settings.notifyOn,
-                    weekdays = settings.notifyWeekdays.orEmpty().toSet(),
-                    roundDays = settings.roundDays.orEmpty(),
-                )
-            } catch (_: SettingsUnavailableException) {
-                mutableState.value = mutableState.value?.copy(needsSync = true)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                // Only the type: a message can quote a record.
-                Log.e(TAG, "The notification settings could not be read or saved: ${e.javaClass.name}")
+            changes.withLock {
+                try {
+                    change()
+                    val settings = controller.settings()
+                    mutableState.value = NotificationSettingsUi(
+                        on = controller.isOn,
+                        time = DailyReminder.time(settings),
+                        days = settings.notifyOn,
+                        weekdays = settings.notifyWeekdays.orEmpty().toSet(),
+                        roundDays = settings.roundDays.orEmpty(),
+                    )
+                } catch (_: SettingsUnavailableException) {
+                    mutableState.value = mutableState.value?.copy(needsSync = true)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // Only the type: a message can quote a record.
+                    Log.e(TAG, "The notification settings could not be read or saved: ${e.javaClass.name}")
+                }
             }
         }
     }
@@ -141,7 +156,7 @@ internal fun NotificationSettings(
     onTurnOff: () -> Unit,
     onTime: (LocalTime) -> Unit,
     onDays: (NotifyDays) -> Unit,
-    onWeekdays: (Set<Weekday>) -> Unit,
+    onWeekday: (Weekday, Boolean) -> Unit,
     onAllowedChanged: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -247,7 +262,7 @@ internal fun NotificationSettings(
                     val full = day.fullName(locale)
                     FilterChip(
                         selected = picked,
-                        onClick = { onWeekdays(if (picked) state.weekdays - day else state.weekdays + day) },
+                        onClick = { onWeekday(day, !picked) },
                         label = { Text(day.shortName(locale), Modifier.clearAndSetSemantics { contentDescription = full }) },
                         modifier = Modifier.heightIn(min = 48.dp),
                         colors = FilterChipDefaults.filterChipColors(
@@ -296,6 +311,12 @@ private fun TimeMenu(time: LocalTime, onTime: (LocalTime) -> Unit) {
         return format.format(calendar.time)
     }
     var open by remember { mutableStateOf(false) }
+    val scroll = rememberScrollState()
+    val row = with(LocalDensity.current) { 48.dp.roundToPx() }
+    // The menu opens at the chosen time, with two earlier ones above it
+    LaunchedEffect(open) {
+        if (open) scroll.scrollTo(row * maxOf(0, time.hour * 4 + time.minute / 15 - 2))
+    }
     ExposedDropdownMenuBox(expanded = open, onExpandedChange = { open = it }) {
         OutlinedTextField(
             value = label(time),
@@ -306,7 +327,7 @@ private fun TimeMenu(time: LocalTime, onTime: (LocalTime) -> Unit) {
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = open) },
             modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
         )
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, scrollState = scroll) {
             for (index in 0 until 96) {
                 val option = LocalTime(index / 4, index % 4 * 15)
                 PickedItem(label(option), option == time) {

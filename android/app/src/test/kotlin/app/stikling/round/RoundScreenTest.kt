@@ -1,0 +1,78 @@
+package app.stikling.round
+
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import app.stikling.MainActivity
+import app.stikling.StiklingTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "en-rGB-w412dp-h907dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class RoundScreenTest {
+    @get:Rule val app = createAndroidComposeRule<MainActivity>()
+
+    private val calls = mutableListOf<String>()
+    private val actions = object : RoundActions {
+        override fun reading(value: Int) { calls += "reading" }
+        override fun water() { calls += "water" }
+        override fun lookedOver() { calls += "lookedOver" }
+        override fun skip() { calls += "skip" }
+        override fun back() { calls += "back" }
+        override fun leaveOutHand(on: Boolean) = Unit
+        override fun goThroughSkipped() = Unit
+    }
+
+    private fun going(key: String, step: Int) = RoundUi.Going(
+        title = "Due for water", position = "${step + 1} of 2", step = step, total = 2, canGoBack = step > 0,
+        heading = null,
+        card = RoundCardUi(
+            key = key, name = "Fern $key", italicName = false, species = null, isPropagation = false,
+            lines = emptyList(), dormant = false, dormantLabel = null, showReadings = false, reading = null,
+            waterLabel = "Watered", watered = false, lookedOver = false, description = "Fern $key",
+        ),
+        busy = false, status = null, leaveOutHand = null,
+    )
+
+    @Test
+    fun aSecondTapOnACardThatIsStillSlidingInAnswersNothing() {
+        val state = mutableStateOf<RoundUi>(going("a", 0))
+        app.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    val shown by state
+                    RoundScreen(shown, actions, onClose = {})
+                }
+            }
+        }
+        app.onNodeWithText("Watered").performClick()
+        app.waitForIdle()
+        assertEquals(listOf("water"), calls)
+
+        // The next card is on its way in when the second tap of a double tap lands
+        app.mainClock.autoAdvance = false
+        state.value = going("b", 1)
+        app.mainClock.advanceTimeBy(80)
+        val buttons = app.onAllNodesWithText("Watered")
+        for (index in 0 until buttons.fetchSemanticsNodes().size) buttons[index].performClick()
+        app.mainClock.advanceTimeBy(32)
+        assertEquals(listOf("water"), calls)
+
+        // Once it has settled it answers as usual
+        app.mainClock.advanceTimeBy(1_000)
+        app.onNodeWithText("Watered").performClick()
+        app.mainClock.advanceTimeBy(100)
+        assertEquals(listOf("water", "water"), calls)
+    }
+}

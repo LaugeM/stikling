@@ -1,5 +1,10 @@
 package app.stikling.round
 
+import app.stikling.core.model.Plant
+import app.stikling.core.care.MoistureReading
+import app.stikling.core.care.WateringForm
+import app.stikling.core.care.WateringGuess
+import app.stikling.core.care.WateringMode
 import app.stikling.storage.contract.MemoryRecordStore
 import app.stikling.today.TodayRecords
 import app.stikling.today.TodayRecords.id
@@ -9,7 +14,10 @@ import app.stikling.today.TodayRecords.weeklyWatering
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.plus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -42,7 +50,7 @@ class RoundUiBuilderTest {
 
     private suspend fun round(request: RoundRequest, language: String = "en"): Pair<RoundSession, RoundUiBuilder> {
         val resources = RuntimeEnvironment.getApplication().resources
-        val session = RoundSession(store, request, clock, TimeZone.UTC, language, newId = { id(9000 + ++made) })
+        val session = RoundSession(store, request, clock, { TimeZone.UTC }, language, newId = { id(9000 + ++made) })
         session.load()
         return session to RoundUiBuilder(resources, language, request)
     }
@@ -67,12 +75,39 @@ class RoundUiBuilderTest {
         assertEquals("Gamma", card.name)
         assertFalse(card.italicName)
         assertNull(card.species)
-        assertEquals(listOf("watered 20 days ago", "20 days ago"), card.lines)
-        assertEquals("Gamma, watered 20 days ago, 20 days ago", card.description)
+        assertEquals(listOf("watered 20 days ago", "Usually watered about every 7 days, it's been 20 days"), card.lines)
+        assertEquals("Gamma, watered 20 days ago, Usually watered about every 7 days, it's been 20 days", card.description)
         assertTrue(card.showReadings)
         assertEquals("Watered", card.waterLabel)
         assertFalse(card.watered)
         assertFalse(card.lookedOver)
+    }
+
+    @Test
+    fun theDueLineSaysTheUsualPaceOrWhatTheMeterTells() {
+        val day = LocalDate(2026, 12, 22)
+        fun guess(
+            form: WateringForm, usual: Int = 10, mode: WateringMode = WateringMode.Interval, checkIn: Int = 0,
+            reading: MoistureReading? = null, longer: Boolean = false,
+        ) = WateringGuess(form, mode, null, 37, usual, 5, 0, day.plus(checkIn, DateTimeUnit.DAY), reading, longer, longer)
+        val resources = RuntimeEnvironment.getApplication().resources
+        fun line(guess: WateringGuess) = RoundUiBuilder(resources, "en", RoundRequest.Due).dueLine(guess, day)
+        val three = MoistureReading(3, LocalDate(2026, 12, 20), 2)
+
+        assertEquals("Usually watered about every 10 days, it's been 37 days", line(guess(WateringForm.TopWatered)))
+        assertEquals("Usually watered about every day, it's been 37 days", line(guess(WateringForm.TopWatered, usual = 1)))
+        assertEquals("The reservoir usually lasts about 10 days, it's been 37 days", line(guess(WateringForm.Reservoir)))
+        assertEquals(
+            "The water is usually topped up about every 10 days, it's been 37 days · Longer now the days are shorter.",
+            line(guess(WateringForm.InWater, longer = true)),
+        )
+        val meter = { checkIn: Int, reading: MoistureReading? ->
+            line(guess(WateringForm.TopWatered, mode = WateringMode.Meter, checkIn = checkIn, reading = reading))
+        }
+        assertEquals("Probably dry by now, check with the meter", meter(-2, null))
+        assertEquals("Probably dry by now, check with the meter, last reading 3, 2 days ago", meter(0, three))
+        assertEquals("Probably dry tomorrow, last reading 3, 2 days ago", meter(1, three))
+        assertEquals("Probably dry in 4 days, last reading 3, 2 days ago", meter(4, three))
     }
 
     @Test
@@ -131,7 +166,7 @@ class RoundUiBuilderTest {
         session.reading(4)
         val card = (builder.build(session.snapshot) as RoundUi.Going).card
         assertEquals(4, card.reading)
-        assertEquals(listOf("watered 20 days ago · reads 4", "20 days ago"), card.lines)
+        assertEquals(listOf("watered 20 days ago · reads 4", "Usually watered about every 7 days, it's been 20 days"), card.lines)
 
         session.water()
         session.back()
@@ -197,5 +232,25 @@ class RoundUiBuilderTest {
 
         assertEquals("2 of 3", going.position)
         assertEquals("Fern", going.card.name)
+    }
+
+    @Test
+    fun aFailedSaveIsSaidInPlainWordsWithoutATechnicalName() = runBlocking {
+        seed()
+        val (session, builder) = round(RoundRequest.Due)
+        val going = builder.build(session.snapshot.copy(failure = "SerializationException")) as RoundUi.Going
+
+        assertEquals("Couldn't save that. Try again.", going.status)
+
+        val done = builder.build(session.snapshot.copy(pos = 3, failure = "SerializationException")) as RoundUi.Done
+        assertEquals("Couldn't save that. Try again.", done.status)
+
+        val one = OnePlantUiBuilder(RuntimeEnvironment.getApplication().resources).build(
+            OnePlantSnapshot(
+                phase = OnePlantPhase.Plant, plant = session.snapshot.cards[0].subject as Plant,
+                form = WateringForm.TopWatered, failure = "SerializationException",
+            ),
+        ) as OnePlantUi.Showing
+        assertEquals("Couldn't save that. Try again.", one.status)
     }
 }

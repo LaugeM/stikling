@@ -4,6 +4,7 @@ import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -57,6 +58,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -228,7 +230,37 @@ private fun Going(state: RoundUi.Going, actions: RoundActions, onOnePlant: (() -
                 .togetherWith(slideOutHorizontally(tween(160)) { -sign * it / 4 } + fadeOut(tween(160)))
         },
         label = "round card",
-    ) { shown -> Card(shown, actions, moved) }
+    ) { shown ->
+        val settled = {
+            transition.currentState == EnterExitState.Visible && transition.targetState == EnterExitState.Visible
+        }
+        Card(shown, actions.onlyWhen(settled), moved)
+    }
+}
+
+/**
+ * The answers of one card. A card that is still sliding in or out drops them, so the second tap of a double tap
+ * never answers for a plant that hasn't been seen.
+ */
+private fun RoundActions.onlyWhen(settled: () -> Boolean): RoundActions {
+    val actions = this
+    return object : RoundActions by actions {
+        override fun reading(value: Int) {
+            if (settled()) actions.reading(value)
+        }
+
+        override fun water() {
+            if (settled()) actions.water()
+        }
+
+        override fun lookedOver() {
+            if (settled()) actions.lookedOver()
+        }
+
+        override fun skip() {
+            if (settled()) actions.skip()
+        }
+    }
 }
 
 @Composable
@@ -256,7 +288,7 @@ private fun Card(state: RoundUi.Going, actions: RoundActions, moved: Boolean) {
             // One sentence for a screen reader, and where focus goes when an answer brings up the next card
             Column(
                 Modifier.fillMaxWidth().takesFocus(moved)
-                    .semantics(mergeDescendants = true) { contentDescription = card.description },
+                    .clearAndSetSemantics { contentDescription = card.description },
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(

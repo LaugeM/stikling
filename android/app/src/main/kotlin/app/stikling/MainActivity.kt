@@ -207,7 +207,7 @@ class MainActivity : ComponentActivity() {
                                 onTurnOff = notifications::turnOff,
                                 onTime = notifications::setTime,
                                 onDays = notifications::setDays,
-                                onWeekdays = notifications::setWeekdays,
+                                onWeekday = notifications::setWeekday,
                                 onAllowedChanged = { allowed = notificationsAllowed(applicationContext) },
                             )
                         }

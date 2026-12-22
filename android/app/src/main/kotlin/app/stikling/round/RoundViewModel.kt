@@ -50,7 +50,7 @@ internal class RoundViewModel(
                 val store = app.records.open()
                 val preferences = app.getSharedPreferences("round", Context.MODE_PRIVATE)
                 val round = RoundSession(
-                    store, request, clock, TimeZone.currentSystemDefault(), language,
+                    store, request, clock, TimeZone::currentSystemDefault, language,
                     failed = ::log, changed = ::publish,
                     active = owner, isCurrent = { app.sync.state.value.active == owner },
                     saved = { app.sync.localWrite(owner) },

@@ -196,6 +196,20 @@ class TodayWidgetTest {
         assertTrue(alarms.scheduledAlarms.isEmpty())
     }
 
+    @Test
+    fun anEasyDayAsksForNoSoilCheck() = runBlocking {
+        val store = app.records.open()
+        store.put("plants", monstera(), monstera(2))
+        store.weeklyWatering()
+        store.weeklyWatering(2)
+        val person = app.sync.active().person
+        store.saveLocal(
+            listOf(record("settings", """{"id":"$SETTINGS_ID","wateringReminder":true,"easyDay":"${day(0)}"}""", person)),
+        )
+
+        assertEquals(WidgetState("Thursday 17 December", "2 plants · 0 propagations going", null, "Thu 17 Dec"), read())
+    }
+
     private val english = WidgetState(
         "Thursday 17 December", "2 plants · 0 propagations going", "Check 2 plants", "Thu 17 Dec",
     )

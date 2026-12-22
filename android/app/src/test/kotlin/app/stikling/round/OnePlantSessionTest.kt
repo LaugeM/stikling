@@ -36,7 +36,7 @@ class OnePlantSessionTest {
     private val stamp = "2026-12-17T10:00:00Z"
 
     private fun session(over: RecordStore = store, active: ActiveRecords = ActiveRecords()) = OnePlantSession(
-        over, clock, TimeZone.UTC, "en", newId = { id(9000 + ++made) }, failed = { failures += it }, active = active,
+        over, clock, { TimeZone.UTC }, "en", newId = { id(9000 + ++made) }, failed = { failures += it }, active = active,
     )
 
     private suspend fun opened(over: RecordStore = store) = session(over).also { it.load() }
@@ -226,5 +226,35 @@ class OnePlantSessionTest {
         allowed.lookedOver()
         assertNull(allowed.snapshot.failure)
         assertEquals(1, store.list(editor.space, "timeline").size)
+    }
+
+    @Test
+    fun oneMoreNeverPicksAPlantThatWasDeletedSinceThePageOpened() = runBlocking {
+        store.put(
+            "plants",
+            """{"id":"${id(1)}","nickname":"Fern","attention":{"reason":"Drooping","since":"${day(-3)}"}}""",
+            """{"id":"${id(2)}","nickname":"Ivy"}""",
+        )
+        val one = opened()
+
+        store.put("plants", """{"id":"${id(2)}","nickname":"Ivy","deletedAt":"${TodayRecords.now}"}""")
+        one.oneMore()
+
+        assertEquals(OnePlantPhase.All, one.snapshot.phase)
+        assertNull(one.snapshot.plant)
+        assertTrue(failures.isEmpty())
+    }
+
+    @Test
+    fun oneMoreOffersNothingWhenAwayTimeHasArrivedSinceThePageOpened() = runBlocking {
+        store.put("plants", """{"id":"${id(1)}","nickname":"Fern"}""", """{"id":"${id(2)}","nickname":"Ivy"}""")
+        val one = opened()
+
+        store.put("awayStretches", """{"id":"${id(70)}","from":"${day(-1)}","until":"${day(3)}","kind":"Away"}""")
+        one.oneMore()
+
+        assertEquals(OnePlantPhase.Away, one.snapshot.phase)
+        assertNull(one.snapshot.plant)
+        assertTrue(failures.isEmpty())
     }
 }

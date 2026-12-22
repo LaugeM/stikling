@@ -51,11 +51,11 @@ class UnreadableRecordsTest {
     }
 
     private suspend fun round() = RoundSession(
-        store, RoundRequest.Room(id(50)), clock, zone, "en", newId = { id(9000 + ++made) }, failed = { failures += it },
+        store, RoundRequest.Room(id(50)), clock, { zone }, "en", newId = { id(9000 + ++made) }, failed = { failures += it },
     ).also { it.load() }
 
     private suspend fun onePlant() = OnePlantSession(
-        store, clock, zone, "en", newId = { id(9000 + ++made) }, failed = { failures += it },
+        store, clock, { zone }, "en", newId = { id(9000 + ++made) }, failed = { failures += it },
     ).also { it.load() }
 
     private suspend fun written() = listOf("careLogs", "timeline", "putOffs").flatMap { store.list(space, it) }.size
