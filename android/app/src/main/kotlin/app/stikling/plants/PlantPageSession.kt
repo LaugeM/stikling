@@ -181,7 +181,7 @@ internal class PlantPageSession(
     }
 
     private suspend fun entry(id: String) =
-        store.find(RecordKey(space, RecordKinds.timeline.name, id)) ?: throw RecordGoneException()
+        store.mentioning(space, RecordKinds.timeline.name, id).firstOrNull { it.key.id == id } ?: throw RecordGoneException()
 
     private suspend fun photosAndMeasurements() = list(RecordKinds.photos) + list(RecordKinds.measurements)
 
