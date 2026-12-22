@@ -1,0 +1,25 @@
+<resources>
+    <!-- Søgning på tværs og link til stikling.app når man er logget ind. Ordlyden følger Shared.da.resx. -->
+    <string name="search_title">Søg</string>
+    <string name="search_open">Søg</string>
+    <string name="search_close">Luk søgning</string>
+    <string name="search_placeholder">Søg i det hele</string>
+    <string name="search_clear">Ryd søgning</string>
+    <string name="search_hint">Søg i dine planter, stiklinger, noter, rum og pladser.</string>
+    <string name="search_nothing">Ingen resultater for \'%1$s\'.</string>
+    <string name="search_nothing_hint">Tjek stavningen, eller prøv med færre ord.</string>
+    <string name="search_failed">Søgningen kunne ikke læses. Det du har gemt, er stadig på enheden.</string>
+    <string name="search_retry">Prøv igen</string>
+    <string name="search_group_places">Rum og pladser</string>
+    <string name="search_group_plants">Planter</string>
+    <string name="search_group_propagations">Stiklinger</string>
+    <string name="search_group_notes">Noter</string>
+    <string name="search_group_heading">%1$s · %2$d</string>
+    <string name="search_show_all">Vis alle %1$d</string>
+    <string name="search_show_fewer">Vis færre</string>
+    <string name="search_badge_gone">Væk</string>
+    <string name="search_badge_done">Færdig</string>
+    <string name="search_back">Tilbage til søgning</string>
+    <string name="more_web_app">Åbn stikling.app</string>
+    <string name="more_web_app_hint">Åbner webappen i din browser med værktøjer denne app ikke har endnu.</string>
+</resources>

@@ -41,20 +41,11 @@
     <string name="plants_photo">Photo of %1$s</string>
     <string name="plants_missing_photo">Photo unavailable on this device</string>
     <string name="plants_no_photo">No photo yet</string>
-    <string name="plants_notes">Notes</string>
-    <string name="plants_no_notes">No notes yet</string>
-    <string name="plants_care">Care history</string>
-    <string name="plants_no_care">No care logged yet</string>
     <string name="plants_care_other">Other care</string>
-    <string name="plants_reading">%1$s out of 10</string>
-    <string name="plants_level">%1$s%%</string>
-    <string name="plants_details">About this plant</string>
     <string name="plants_acquired">Acquired</string>
     <string name="plants_medium">Growing medium</string>
     <string name="plants_origin">Origin</string>
     <string name="plants_source">From</string>
     <string name="plants_tags">Tags</string>
-    <string name="plants_unknown_date">Unknown date</string>
-    <string name="plants_history_failed">Couldn’t load the history.</string>
     <string name="plants_back">Back to plants</string>
 </resources>

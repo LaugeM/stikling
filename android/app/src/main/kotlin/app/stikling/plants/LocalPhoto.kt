@@ -11,7 +11,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -28,6 +30,9 @@ import kotlinx.coroutines.*
 internal fun LocalPhoto(
     media: MediaStore, space: RecordSpace, picture: PlantPicture?, name: String, modifier: Modifier,
     large: Boolean = false,
+    /** Fills the space instead of showing the whole photo. */
+    crop: Boolean = !large,
+    shape: Shape = MaterialTheme.shapes.medium,
     /** Gets the full size of a large photo that only has its thumbnail here. */
     fetchFull: suspend (String) -> Boolean = { false },
     /** In a list the name is right beside the photo, so a screen reader only hears what the photo adds. */
@@ -48,13 +53,15 @@ internal fun LocalPhoto(
             value = read(PhotoSize.Thumbnail)
             if (fetchFull(picture.id)) read(PhotoSize.Full)?.let { value = it }
         }
-        Box(modifier.clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.primaryContainer),
+        // A whole photo rarely has the shape of its space, so what is left over stays the colour of the page
+        val behind = if (crop || image == null) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
+        Box(modifier.clip(shape).background(behind),
             contentAlignment = Alignment.Center) {
             val photo = image
             if (photo != null) {
                 val named = if (inRow) null else stringResource(R.string.plants_photo, name)
                 Image(photo, picture?.description ?: named,
-                    Modifier.matchParentSize(), contentScale = if (large) ContentScale.Fit else ContentScale.Crop)
+                    Modifier.matchParentSize(), contentScale = if (crop) ContentScale.Crop else ContentScale.Fit)
             } else {
                 Icon(painterResource(R.drawable.ic_plants),
                     if (picture != null) {

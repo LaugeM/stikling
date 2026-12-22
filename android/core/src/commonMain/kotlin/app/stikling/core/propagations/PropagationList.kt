@@ -32,6 +32,7 @@ class Batch internal constructor(
     val displayName = propagation.displayName(language)
     val botanical = propagation.copy(nickname = null).displayName(language)
         .takeIf { listOf(propagation.genus, propagation.species, propagation.cultivar, propagation.nameNote).any { !it.isNullOrBlank() } }
+    val parentId = fields.id("parentPlantId")
     val number = fields.text("collectionNumber")?.let(::normalize)
     val stage = fields.value("stage", PropagationStage.Started)
     val started = propagation.startedOn.takeUnless { it == MIN_DAY }
@@ -65,7 +66,7 @@ class Batch internal constructor(
 private fun normalize(text: String) = text.trim().removePrefix("#").trim().lowercase().ifEmpty { null }
 
 class PropagationList internal constructor(batches: List<Batch>, language: String) {
-    private val all = batches.sortedWith(compareBy<Batch> { !it.propagation.isActive }
+    internal val all = batches.sortedWith(compareBy<Batch> { !it.propagation.isActive }
         .thenBy { if (it.propagation.isActive) it.started else null }
         .thenByDescending { if (it.propagation.isActive) null else it.propagation.updatedAt.epochSeconds }
         .thenBy { it.displayName.sortName(language) })
@@ -137,4 +138,5 @@ internal fun JsonObject.day(key: String) = text(key)?.let {
     try { LocalDate.parse(it) } catch (_: IllegalArgumentException) { null }
 }
 internal inline fun <reified T : Enum<T>> JsonObject.value(key: String, default: T): T? =
-    if (!containsKey(key)) default else enumValues<T>().find { it.name.equals(text(key), ignoreCase = true) }
+    if (!containsKey(key) || this[key] is JsonNull) default
+    else enumValues<T>().find { it.name.equals(text(key), ignoreCase = true) }

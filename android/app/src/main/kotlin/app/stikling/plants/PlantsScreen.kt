@@ -1,6 +1,5 @@
 package app.stikling.plants
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectableGroup
@@ -52,24 +51,21 @@ internal fun PlantsScreen(app: StiklingApplication, view: CollectionView) {
     var query by rememberSaveable(stateSaver = querySaver) { mutableStateOf(PlantQuery()) }
     var grid by rememberSaveable { mutableStateOf(false) }
     var expanded by rememberSaveable { mutableStateOf(false) }
-    var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    // A plant, and the rooms, propagations and plants its page led to
+    var pages by rememberSaveable { mutableStateOf(emptyList<String>()) }
     val scroll = rememberLazyGridState()
     val language = stringResource(R.string.today_language)
     val names = remember(language) { SubjectNames(app.resources) }
-    val close = { selected = null }
-    BackHandler(enabled = selected != null, onBack = close)
     var attempt by remember { mutableIntStateOf(0) }
 
     // A changed space or revision discards the old load, including its images, before drawing again.
     key(view, language, attempt) {
-        var reader by remember { mutableStateOf<PlantReader?>(null) }
         var plants by remember { mutableStateOf<PlantList?>(null) }
         var failed by remember { mutableStateOf(false) }
         LaunchedEffect(Unit) {
             try {
-                val source = PlantReader(app.records.open(), view.space, TimeZone.currentSystemDefault())
-                reader = source
-                plants = withContext(Dispatchers.Default) { source.load(language) }
+                val reader = PlantReader(app.records.open(), view.space, TimeZone.currentSystemDefault())
+                plants = withContext(Dispatchers.Default) { reader.load(language) }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -77,20 +73,11 @@ internal fun PlantsScreen(app: StiklingApplication, view: CollectionView) {
             }
         }
         val list = plants
-        val id = selected
         when {
+            // The list stays read behind an open page, so it is there on the way back
+            pages.isNotEmpty() -> Unit
             failed -> Retry(R.string.plants_failed) { attempt++ }
             list == null -> Loading(Modifier.padding(32.dp))
-            id != null -> {
-                val row = list.rows.firstOrNull { it.plant.id == id }
-                if (row == null) {
-                    TextButton(onClick = close) { Text(stringResource(R.string.plants_back)) }
-                    Text(stringResource(R.string.plants_missing))
-                } else {
-                    PlantProfile(row, names, reader!!, app.media, view.space,
-                        { app.sync.fetchFullPhoto(view.space, it) }, close)
-                }
-            }
             else -> {
                 LaunchedEffect(list) {
                     if (query.room != null && list.rooms.none { it.id == query.room }) query = query.copy(room = null)
@@ -147,7 +134,7 @@ internal fun PlantsScreen(app: StiklingApplication, view: CollectionView) {
                         }
                         items(visible, key = { it.plant.id }) { row ->
                             Surface(
-                                onClick = { selected = row.plant.id },
+                                onClick = { pages = listOf("plant:${row.plant.id}") },
                                 shape = MaterialTheme.shapes.medium,
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                             ) {
@@ -173,6 +160,8 @@ internal fun PlantsScreen(app: StiklingApplication, view: CollectionView) {
             }
         }
     }
+
+    OpenPages(app, view, pages, R.string.plants_back) { pages = it }
 }
 
 @Composable
@@ -267,14 +256,12 @@ private fun Choice(selected: Boolean, onClick: () -> Unit, label: String, modifi
 }
 
 @Composable
-internal fun Identity(row: PlantRow, names: SubjectNames, modifier: Modifier, profile: Boolean = false) {
+private fun Identity(row: PlantRow, names: SubjectNames, modifier: Modifier) {
     val name = names.plant(row.plant)
-    val whole = profile || largeText()
     Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(name.text, if (profile) Modifier.semantics { heading() } else Modifier,
-            style = if (profile) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.titleMedium,
+        Text(name.text, style = MaterialTheme.typography.titleMedium,
             fontStyle = if (name.italic) FontStyle.Italic else null,
-            maxLines = if (whole) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis)
+            maxLines = if (largeText()) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis)
         names.botanicalUnderNickname(row.plant)?.let { Meta(it, italic = true) }
         val location = listOfNotNull(row.number?.let { stringResource(R.string.plants_number, it.removePrefix("#")) },
             row.location).joinToString(" · ")
@@ -300,8 +287,8 @@ private fun statusLabel(status: PlantStatus?) = when (status) {
 }
 
 @Composable
-internal fun Meta(text: String, italic: Boolean = false) {
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+internal fun Meta(text: String, modifier: Modifier = Modifier, italic: Boolean = false) {
+    Text(text, modifier, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
         fontStyle = if (italic) FontStyle.Italic else null)
 }
 
