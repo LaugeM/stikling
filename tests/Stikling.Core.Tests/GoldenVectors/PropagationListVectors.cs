@@ -47,22 +47,54 @@ public partial class GoldenVectors
             entry.SubjectId = Id(1);
         }
 
-        var active = new PropagationFilter().Apply(batches);
-        var all = new PropagationFilter(Progress: ProgressFilter.All).Apply(batches);
+        var activeTies = new object[]
+        {
+            new { id = Id(70), nickname = "Zulu", startedOn = Today },
+            new { id = Id(71), nickname = "Alfa", startedOn = Today },
+            new { id = Id(72), nickname = "Older", startedOn = Today.AddDays(-3), stage = "Rooted" },
+            new { id = Id(73), nickname = "Hidden", deletedAt = Now, startedOn = Today.AddDays(-10) },
+            new { id = Id(74), nickname = "Ended", stage = "Done", startedOn = Today, updatedAt = Now, pottedUpCount = 1 }
+        };
+        var goneTies = new object[]
+        {
+            new { id = Id(75), nickname = "Zulu", stage = "Done", startedOn = Today.AddDays(-10), updatedAt = Now, pottedUpCount = 1 },
+            new { id = Id(76), nickname = "Alfa", stage = "Failed", startedOn = Today.AddDays(-3), updatedAt = Now, failedCount = 1 },
+            new { id = Id(77), nickname = "Third", stage = "Done", startedOn = Today.AddDays(-1), updatedAt = Now.AddDays(-1), pottedUpCount = 1 }
+        };
+        var danish = new object[]
+        {
+            new { id = Id(78), nickname = "", genus = "Ficus", source = "Frø fra en blå æske", startedOn = Today },
+            new { id = Id(79), source = "Øst", startedOn = Today.AddDays(-1) },
+            new { id = Id(80), nickname = "Frø", source = "Blå æske", stage = "Done", pottedUpCount = 1, startedOn = Today }
+        };
         Check("propagation-list.json", "PropagationFilter, batch counts and days, own photos and timeline order.",
         [
-            new Case("A mixed collection", new { Today, batches, photos, timeline, search = "CENTRE hoy #117" },
+            BuildCase("A mixed collection", batches, batches, "CENTRE hoy #117", photos, timeline),
+            BuildCase("Equal start days and stage groups", activeTies, Read<Propagation[]>(Json(activeTies)), ""),
+            BuildCase("Finished batches with tied update times", goneTies, Read<Propagation[]>(Json(goneTies)), ""),
+            BuildCase("Danish search across fields and blank names", danish, Read<Propagation[]>(Json(danish)), "  ÆSKE   FRØ BLÅ ")
+        ]);
+
+        static Case BuildCase(string name, object inputBatches, Propagation[] rows, string search,
+            Photo[]? ownPhotos = null, TimelineEntry[]? ownTimeline = null)
+        {
+            var photos = ownPhotos ?? [];
+            var timeline = ownTimeline ?? [];
+            var active = new PropagationFilter().Apply(rows);
+            var all = new PropagationFilter(Progress: ProgressFilter.All).Apply(rows).ToArray();
+            return new Case(name, new { Today, batches = inputBatches, photos, timeline, search },
                 new
                 {
                     active = PropagationFilter.ByStage(active).SelectMany(group => group.Items).Select(p => p.Id),
-                    finished = new PropagationFilter(Progress: ProgressFilter.Finished).Apply(batches).Select(p => p.Id),
-                    found = new PropagationFilter("CENTRE hoy #117").Apply(batches).Select(p => p.Id),
+                    finished = new PropagationFilter(Progress: ProgressFilter.Finished).Apply(rows).Select(p => p.Id),
+                    found = PropagationFilter.ByStage(new PropagationFilter(search).Apply(rows))
+                        .SelectMany(group => group.Items).Select(p => p.Id),
                     all = all.Select(p => new { p.Id, p.DisplayName, p.StartedCount, p.RemainingCount,
                         p.SpareAvailable, days = p.DaysSinceStart(Today), p.DaysToRoot }),
                     photos = PhotoKinds.GhostChoices(photos).Select(p => p.Id),
-                    cover = PhotoKinds.ValidCover(batches[0].CoverPhotoId, photos),
+                    cover = PhotoKinds.ValidCover(all[0].CoverPhotoId, photos),
                     timeline = TimelineOrder.NewestFirst(timeline).Select(e => e.Id)
-                })
-        ]);
+                });
+        }
     }
 }

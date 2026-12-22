@@ -26,7 +26,7 @@ import kotlinx.datetime.LocalDate
 
 /**
  * What a backup made: the files it was written as, and how many photos and attached files had bytes
- * that weren't on this device.
+ * that weren't on this device or can't be read as an image or a file.
  */
 data class BackupWriteResult(
     val fileNames: List<String>,
@@ -35,8 +35,8 @@ data class BackupWriteResult(
     val missingThumbnails: Int = 0,
 ) {
     /**
-     * False when a full-size photo, a thumbnail or a file wasn't on this device, so the backup can't
-     * bring everything back. [missingPhotos] counts photos without a full-size image.
+     * False when a full-size photo, a thumbnail or a file is missing or damaged on this device, so the
+     * backup can't bring everything back. [missingPhotos] counts photos without a full-size image.
      */
     val complete: Boolean get() = missingPhotos == 0 && missingFiles == 0 && missingThumbnails == 0
 }
@@ -81,7 +81,7 @@ class BackupZipWriter(private val store: RecordStore, private val media: MediaSt
         require(data.size <= 100 * 1024 * 1024)
         val missingPhotos = mutableSetOf<String>()
         val missingFiles = mutableSetOf<String>()
-        val thumbnailsOnly = mutableSetOf<String>()
+        val missingThumbnails = mutableSetOf<String>()
         val parts = mutableListOf<BackupPart>()
 
         // The web planner keeps a whole subject together, even above its 300 MB target. The
@@ -136,22 +136,25 @@ class BackupZipWriter(private val store: RecordStore, private val media: MediaSt
                 for (id in part.photoIds) {
                     currentCoroutineContext().ensureActive()
                     val full = media.photo(collection, id, PhotoSize.Full)
-                    if (full == null) missingPhotos += id else zip.putImage(id, thumbnail = false, full)
+                    if (full != null) zip.putImage(id, thumbnail = false, full)
+                    // A restore skips bytes it can't read, so empty or damaged ones count as missing
+                    val fullReads = full != null && PhotoRules.formatOf(full) != null
+                    if (!fullReads) missingPhotos += id
                     val thumb = media.photo(collection, id, PhotoSize.Thumbnail)
-                    if (thumb == null) {
-                        if (full != null) thumbnailsOnly += id
-                    } else zip.putImage(id, thumbnail = true, thumb)
+                    if (thumb != null) zip.putImage(id, thumbnail = true, thumb)
+                    if (fullReads && (thumb == null || PhotoRules.formatOf(thumb) == null)) missingThumbnails += id
                 }
                 for (id in part.fileIds) {
                     currentCoroutineContext().ensureActive()
                     val bytes = media.file(collection, id)
-                    if (bytes == null) missingFiles += id
-                    else zip.putStored(fileEntry(id, FileRules.formatOf(bytes) ?: ImageFormat.Jpeg), bytes)
+                    val format = bytes?.let(FileRules::formatOf)
+                    if (bytes != null) zip.putStored(fileEntry(id, format ?: ImageFormat.Jpeg), bytes)
+                    if (format == null) missingFiles += id
                 }
             }
             names += name
         }
-        return BackupWriteResult(names, missingPhotos.size, missingFiles.size, thumbnailsOnly.size)
+        return BackupWriteResult(names, missingPhotos.size, missingFiles.size, missingThumbnails.size)
     }
 
     private companion object {

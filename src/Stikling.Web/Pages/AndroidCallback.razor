@@ -1,8 +1,37 @@
 @page "/auth/android-callback"
 @layout SignInNoticeLayout
+@inject IJSRuntime JS
 
 <PageTitle>@Strings.Shared.AndroidSignInTitle</PageTitle>
 
 <h1>@Strings.Shared.AndroidSignInTitle</h1>
-<p>@Strings.Shared.AndroidSignInText</p>
+@if (appLink is not null)
+{
+    <p>@Strings.Shared.AndroidSignInReadyText</p>
+    <p><a class="btn btn-primary" href="@appLink">@Strings.Shared.AndroidSignInOpen</a></p>
+}
+else if (looked)
+{
+    <p>@Strings.Shared.AndroidSignInText</p>
+}
 <a class="btn btn-link link-action" href="">@Strings.Shared.NotFoundGoToToday</a>
+
+@code {
+    private string? appLink;
+    private bool looked;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/androidcallback.js");
+            appLink = await module.InvokeAsync<string?>("takeAppLink");
+        }
+        catch (JSException)
+        {
+            // Without the script there is no button, and the page says to use the app
+        }
+
+        looked = true;
+    }
+}

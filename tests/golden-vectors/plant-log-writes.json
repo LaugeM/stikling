@@ -1,0 +1,2288 @@
+{
+  "description": "Plant log records and rejections from Stikling.Core with synthetic photo metadata.",
+  "cases": [
+    {
+      "name": "Two plants each get the trimmed note.",
+      "input": {
+        "action": "note",
+        "plants": [
+          "abcdef00-1234-4567-89ab-000000000001",
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "text": "  New side leaf.  ",
+        "at": null,
+        "asNotes": false,
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "day": "2026-12-18",
+        "reading": 6,
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202",
+          "abcdef00-1234-4567-89ab-000000000203"
+        ],
+        "stored": {
+          "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+          "plantId": "abcdef00-1234-4567-89ab-000000000001",
+          "occurredOn": "2026-12-17",
+          "kind": "MoistureReading",
+          "moisture": 4,
+          "products": [],
+          "feedId": null,
+          "feedName": null,
+          "waterLitres": null,
+          "ec": null,
+          "ph": null,
+          "ownKindId": null,
+          "ownKindName": null,
+          "reservoirLevel": null,
+          "harvestAmount": null,
+          "harvestUnit": null,
+          "notes": "old",
+          "outerPotEmptiedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000021",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "deletedAt": null
+        },
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "takenAt": "2026-12-17T23:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "takenAt": "2026-12-17T07:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "takenAt": "2026-12-18T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "rejected": false,
+        "timeline": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredAt": "2026-12-18T07:15:42.1234567+00:00",
+            "kind": "Note",
+            "text": "New side leaf.",
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+            "occurredAt": "2026-12-18T07:15:42.1234567+00:00",
+            "kind": "Note",
+            "text": "New side leaf.",
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000202",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "An anonymous older note keeps its explicit offset.",
+      "input": {
+        "action": "note",
+        "plants": [
+          "abcdef00-1234-4567-89ab-000000000001",
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "text": "New bud.",
+        "at": "2026-12-17T08:15:42.1234567+01:00",
+        "asNotes": false,
+        "person": null,
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "day": "2026-12-18",
+        "reading": 6,
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202",
+          "abcdef00-1234-4567-89ab-000000000203"
+        ],
+        "stored": {
+          "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+          "plantId": "abcdef00-1234-4567-89ab-000000000001",
+          "occurredOn": "2026-12-17",
+          "kind": "MoistureReading",
+          "moisture": 4,
+          "products": [],
+          "feedId": null,
+          "feedName": null,
+          "waterLitres": null,
+          "ec": null,
+          "ph": null,
+          "ownKindId": null,
+          "ownKindName": null,
+          "reservoirLevel": null,
+          "harvestAmount": null,
+          "harvestUnit": null,
+          "notes": "old",
+          "outerPotEmptiedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000021",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "deletedAt": null
+        },
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "takenAt": "2026-12-17T23:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "takenAt": "2026-12-17T07:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "takenAt": "2026-12-18T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "rejected": false,
+        "timeline": [
+          {
+            "createdBy": null,
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredAt": "2026-12-17T08:15:42.1234567+01:00",
+            "kind": "Note",
+            "text": "New bud.",
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": null,
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+            "occurredAt": "2026-12-17T08:15:42.1234567+01:00",
+            "kind": "Note",
+            "text": "New bud.",
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000202",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "A blank note is rejected.",
+      "input": {
+        "action": "note",
+        "plants": [
+          "abcdef00-1234-4567-89ab-000000000001",
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "text": " \t ",
+        "at": null,
+        "asNotes": false,
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "day": "2026-12-18",
+        "reading": 6,
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202",
+          "abcdef00-1234-4567-89ab-000000000203"
+        ],
+        "stored": {
+          "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+          "plantId": "abcdef00-1234-4567-89ab-000000000001",
+          "occurredOn": "2026-12-17",
+          "kind": "MoistureReading",
+          "moisture": 4,
+          "products": [],
+          "feedId": null,
+          "feedName": null,
+          "waterLitres": null,
+          "ec": null,
+          "ph": null,
+          "ownKindId": null,
+          "ownKindName": null,
+          "reservoirLevel": null,
+          "harvestAmount": null,
+          "harvestUnit": null,
+          "notes": "old",
+          "outerPotEmptiedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000021",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "deletedAt": null
+        },
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "takenAt": "2026-12-17T23:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "takenAt": "2026-12-17T07:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "takenAt": "2026-12-18T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "rejected": true,
+        "timeline": [],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "A next-line separator alone is a blank note.",
+      "input": {
+        "action": "note",
+        "plants": [
+          "abcdef00-1234-4567-89ab-000000000001",
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "text": "\u0085",
+        "at": null,
+        "asNotes": false,
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "day": "2026-12-18",
+        "reading": 6,
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202",
+          "abcdef00-1234-4567-89ab-000000000203"
+        ],
+        "stored": {
+          "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+          "plantId": "abcdef00-1234-4567-89ab-000000000001",
+          "occurredOn": "2026-12-17",
+          "kind": "MoistureReading",
+          "moisture": 4,
+          "products": [],
+          "feedId": null,
+          "feedName": null,
+          "waterLitres": null,
+          "ec": null,
+          "ph": null,
+          "ownKindId": null,
+          "ownKindName": null,
+          "reservoirLevel": null,
+          "harvestAmount": null,
+          "harvestUnit": null,
+          "notes": "old",
+          "outerPotEmptiedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000021",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "deletedAt": null
+        },
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "takenAt": "2026-12-17T23:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "takenAt": "2026-12-17T07:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "takenAt": "2026-12-18T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "rejected": true,
+        "timeline": [],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "A file separator is ordinary note text to Core.",
+      "input": {
+        "action": "note",
+        "plants": [
+          "abcdef00-1234-4567-89ab-000000000001",
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "text": "\u001C",
+        "at": null,
+        "asNotes": false,
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "day": "2026-12-18",
+        "reading": 6,
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202",
+          "abcdef00-1234-4567-89ab-000000000203"
+        ],
+        "stored": {
+          "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+          "plantId": "abcdef00-1234-4567-89ab-000000000001",
+          "occurredOn": "2026-12-17",
+          "kind": "MoistureReading",
+          "moisture": 4,
+          "products": [],
+          "feedId": null,
+          "feedName": null,
+          "waterLitres": null,
+          "ec": null,
+          "ph": null,
+          "ownKindId": null,
+          "ownKindName": null,
+          "reservoirLevel": null,
+          "harvestAmount": null,
+          "harvestUnit": null,
+          "notes": "old",
+          "outerPotEmptiedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000021",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "deletedAt": null
+        },
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "takenAt": "2026-12-17T23:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "takenAt": "2026-12-17T07:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "takenAt": "2026-12-18T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "rejected": false,
+        "timeline": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredAt": "2026-12-18T07:15:42.1234567+00:00",
+            "kind": "Note",
+            "text": "\u001C",
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+            "occurredAt": "2026-12-18T07:15:42.1234567+00:00",
+            "kind": "Note",
+            "text": "\u001C",
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000202",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "Photos without text keep first-seen local day order.",
+      "input": {
+        "action": "photos",
+        "plants": [
+          "abcdef00-1234-4567-89ab-000000000001",
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "text": "   ",
+        "at": null,
+        "asNotes": false,
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "day": "2026-12-18",
+        "reading": 6,
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202",
+          "abcdef00-1234-4567-89ab-000000000203"
+        ],
+        "stored": {
+          "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+          "plantId": "abcdef00-1234-4567-89ab-000000000001",
+          "occurredOn": "2026-12-17",
+          "kind": "MoistureReading",
+          "moisture": 4,
+          "products": [],
+          "feedId": null,
+          "feedName": null,
+          "waterLitres": null,
+          "ec": null,
+          "ph": null,
+          "ownKindId": null,
+          "ownKindName": null,
+          "reservoirLevel": null,
+          "harvestAmount": null,
+          "harvestUnit": null,
+          "notes": "old",
+          "outerPotEmptiedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000021",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "deletedAt": null
+        },
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "takenAt": "2026-12-17T23:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "takenAt": "2026-12-17T07:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "takenAt": "2026-12-18T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "rejected": false,
+        "timeline": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredAt": "2026-12-18T07:15:42.1234567+00:00",
+            "kind": "Photo",
+            "text": null,
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [
+              "abcdef00-1234-4567-89ab-000000000101",
+              "abcdef00-1234-4567-89ab-000000000103"
+            ],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredAt": "2026-12-17T07:15:42.1234567+00:00",
+            "kind": "Photo",
+            "text": null,
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [
+              "abcdef00-1234-4567-89ab-000000000102"
+            ],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000202",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "A note keeps photos together in selection order.",
+      "input": {
+        "action": "photos",
+        "plants": [
+          "abcdef00-1234-4567-89ab-000000000001",
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "text": "  One set. ",
+        "at": null,
+        "asNotes": false,
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "day": "2026-12-18",
+        "reading": 6,
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202",
+          "abcdef00-1234-4567-89ab-000000000203"
+        ],
+        "stored": {
+          "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+          "plantId": "abcdef00-1234-4567-89ab-000000000001",
+          "occurredOn": "2026-12-17",
+          "kind": "MoistureReading",
+          "moisture": 4,
+          "products": [],
+          "feedId": null,
+          "feedName": null,
+          "waterLitres": null,
+          "ec": null,
+          "ph": null,
+          "ownKindId": null,
+          "ownKindName": null,
+          "reservoirLevel": null,
+          "harvestAmount": null,
+          "harvestUnit": null,
+          "notes": "old",
+          "outerPotEmptiedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000021",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "deletedAt": null
+        },
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "takenAt": "2026-12-17T23:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "takenAt": "2026-12-17T07:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "takenAt": "2026-12-18T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "rejected": false,
+        "timeline": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredAt": "2026-12-18T07:15:42.1234567+00:00",
+            "kind": "Note",
+            "text": "One set.",
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [
+              "abcdef00-1234-4567-89ab-000000000101",
+              "abcdef00-1234-4567-89ab-000000000102",
+              "abcdef00-1234-4567-89ab-000000000103"
+            ],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "A helper's photos are notes even with no text.",
+      "input": {
+        "action": "photos",
+        "plants": [
+          "abcdef00-1234-4567-89ab-000000000001",
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "text": null,
+        "at": null,
+        "asNotes": true,
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "day": "2026-12-18",
+        "reading": 6,
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202",
+          "abcdef00-1234-4567-89ab-000000000203"
+        ],
+        "stored": {
+          "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+          "plantId": "abcdef00-1234-4567-89ab-000000000001",
+          "occurredOn": "2026-12-17",
+          "kind": "MoistureReading",
+          "moisture": 4,
+          "products": [],
+          "feedId": null,
+          "feedName": null,
+          "waterLitres": null,
+          "ec": null,
+          "ph": null,
+          "ownKindId": null,
+          "ownKindName": null,
+          "reservoirLevel": null,
+          "harvestAmount": null,
+          "harvestUnit": null,
+          "notes": "old",
+          "outerPotEmptiedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000021",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "deletedAt": null
+        },
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "takenAt": "2026-12-17T23:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "takenAt": "2026-12-17T07:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "takenAt": "2026-12-18T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "rejected": false,
+        "timeline": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredAt": "2026-12-18T07:15:42.1234567+00:00",
+            "kind": "Note",
+            "text": null,
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [
+              "abcdef00-1234-4567-89ab-000000000101",
+              "abcdef00-1234-4567-89ab-000000000103"
+            ],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredAt": "2026-12-17T07:15:42.1234567+00:00",
+            "kind": "Note",
+            "text": null,
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [
+              "abcdef00-1234-4567-89ab-000000000102"
+            ],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000202",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "No photo creates no timeline entry.",
+      "input": {
+        "action": "photos",
+        "plants": [
+          "abcdef00-1234-4567-89ab-000000000001",
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "text": null,
+        "at": null,
+        "asNotes": false,
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "day": "2026-12-18",
+        "reading": 6,
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202",
+          "abcdef00-1234-4567-89ab-000000000203"
+        ],
+        "stored": {
+          "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+          "plantId": "abcdef00-1234-4567-89ab-000000000001",
+          "occurredOn": "2026-12-17",
+          "kind": "MoistureReading",
+          "moisture": 4,
+          "products": [],
+          "feedId": null,
+          "feedName": null,
+          "waterLitres": null,
+          "ec": null,
+          "ph": null,
+          "ownKindId": null,
+          "ownKindName": null,
+          "reservoirLevel": null,
+          "harvestAmount": null,
+          "harvestUnit": null,
+          "notes": "old",
+          "outerPotEmptiedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000021",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "deletedAt": null
+        },
+        "photos": []
+      },
+      "expected": {
+        "rejected": false,
+        "timeline": [],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "A past reading stores the trimmed note.",
+      "input": {
+        "action": "createReading",
+        "plants": [
+          "abcdef00-1234-4567-89ab-000000000001",
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "text": "  Old reading. ",
+        "at": null,
+        "asNotes": false,
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "day": "2026-12-17",
+        "reading": 6,
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202",
+          "abcdef00-1234-4567-89ab-000000000203"
+        ],
+        "stored": {
+          "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+          "plantId": "abcdef00-1234-4567-89ab-000000000001",
+          "occurredOn": "2026-12-17",
+          "kind": "MoistureReading",
+          "moisture": 4,
+          "products": [],
+          "feedId": null,
+          "feedName": null,
+          "waterLitres": null,
+          "ec": null,
+          "ph": null,
+          "ownKindId": null,
+          "ownKindName": null,
+          "reservoirLevel": null,
+          "harvestAmount": null,
+          "harvestUnit": null,
+          "notes": "old",
+          "outerPotEmptiedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000021",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "deletedAt": null
+        },
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "takenAt": "2026-12-17T23:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "takenAt": "2026-12-17T07:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "takenAt": "2026-12-18T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "rejected": false,
+        "timeline": [],
+        "careLogs": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredOn": "2026-12-17",
+            "kind": "MoistureReading",
+            "moisture": 6,
+            "products": [],
+            "feedId": null,
+            "feedName": null,
+            "waterLitres": null,
+            "ec": null,
+            "ph": null,
+            "ownKindId": null,
+            "ownKindName": null,
+            "reservoirLevel": null,
+            "harvestAmount": null,
+            "harvestUnit": null,
+            "notes": "Old reading.",
+            "outerPotEmptiedAt": null,
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "A blank note on a reading is not stored.",
+      "input": {
+        "action": "createReading",
+        "plants": [
+          "abcdef00-1234-4567-89ab-000000000001",
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "text": "  ",
+        "at": null,
+        "asNotes": false,
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "day": "2026-12-18",
+        "reading": 6,
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202",
+          "abcdef00-1234-4567-89ab-000000000203"
+        ],
+        "stored": {
+          "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+          "plantId": "abcdef00-1234-4567-89ab-000000000001",
+          "occurredOn": "2026-12-17",
+          "kind": "MoistureReading",
+          "moisture": 4,
+          "products": [],
+          "feedId": null,
+          "feedName": null,
+          "waterLitres": null,
+          "ec": null,
+          "ph": null,
+          "ownKindId": null,
+          "ownKindName": null,
+          "reservoirLevel": null,
+          "harvestAmount": null,
+          "harvestUnit": null,
+          "notes": "old",
+          "outerPotEmptiedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000021",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "deletedAt": null
+        },
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "takenAt": "2026-12-17T23:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "takenAt": "2026-12-17T07:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "takenAt": "2026-12-18T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "rejected": false,
+        "timeline": [],
+        "careLogs": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredOn": "2026-12-18",
+            "kind": "MoistureReading",
+            "moisture": 6,
+            "products": [],
+            "feedId": null,
+            "feedName": null,
+            "waterLitres": null,
+            "ec": null,
+            "ph": null,
+            "ownKindId": null,
+            "ownKindName": null,
+            "reservoirLevel": null,
+            "harvestAmount": null,
+            "harvestUnit": null,
+            "notes": null,
+            "outerPotEmptiedAt": null,
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Zero is a valid reading.",
+      "input": {
+        "action": "createReading",
+        "plants": [
+          "abcdef00-1234-4567-89ab-000000000001",
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "text": null,
+        "at": null,
+        "asNotes": false,
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "day": "2026-12-18",
+        "reading": 0,
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202",
+          "abcdef00-1234-4567-89ab-000000000203"
+        ],
+        "stored": {
+          "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+          "plantId": "abcdef00-1234-4567-89ab-000000000001",
+          "occurredOn": "2026-12-17",
+          "kind": "MoistureReading",
+          "moisture": 4,
+          "products": [],
+          "feedId": null,
+          "feedName": null,
+          "waterLitres": null,
+          "ec": null,
+          "ph": null,
+          "ownKindId": null,
+          "ownKindName": null,
+          "reservoirLevel": null,
+          "harvestAmount": null,
+          "harvestUnit": null,
+          "notes": "old",
+          "outerPotEmptiedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000021",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "deletedAt": null
+        },
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "takenAt": "2026-12-17T23:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "takenAt": "2026-12-17T07:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "takenAt": "2026-12-18T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "rejected": false,
+        "timeline": [],
+        "careLogs": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredOn": "2026-12-18",
+            "kind": "MoistureReading",
+            "moisture": 0,
+            "products": [],
+            "feedId": null,
+            "feedName": null,
+            "waterLitres": null,
+            "ec": null,
+            "ph": null,
+            "ownKindId": null,
+            "ownKindName": null,
+            "reservoirLevel": null,
+            "harvestAmount": null,
+            "harvestUnit": null,
+            "notes": null,
+            "outerPotEmptiedAt": null,
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Ten is a valid reading.",
+      "input": {
+        "action": "createReading",
+        "plants": [
+          "abcdef00-1234-4567-89ab-000000000001",
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "text": null,
+        "at": null,
+        "asNotes": false,
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "day": "2026-12-18",
+        "reading": 10,
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202",
+          "abcdef00-1234-4567-89ab-000000000203"
+        ],
+        "stored": {
+          "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+          "plantId": "abcdef00-1234-4567-89ab-000000000001",
+          "occurredOn": "2026-12-17",
+          "kind": "MoistureReading",
+          "moisture": 4,
+          "products": [],
+          "feedId": null,
+          "feedName": null,
+          "waterLitres": null,
+          "ec": null,
+          "ph": null,
+          "ownKindId": null,
+          "ownKindName": null,
+          "reservoirLevel": null,
+          "harvestAmount": null,
+          "harvestUnit": null,
+          "notes": "old",
+          "outerPotEmptiedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000021",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "deletedAt": null
+        },
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "takenAt": "2026-12-17T23:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "takenAt": "2026-12-17T07:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "takenAt": "2026-12-18T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "rejected": false,
+        "timeline": [],
+        "careLogs": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredOn": "2026-12-18",
+            "kind": "MoistureReading",
+            "moisture": 10,
+            "products": [],
+            "feedId": null,
+            "feedName": null,
+            "waterLitres": null,
+            "ec": null,
+            "ph": null,
+            "ownKindId": null,
+            "ownKindName": null,
+            "reservoirLevel": null,
+            "harvestAmount": null,
+            "harvestUnit": null,
+            "notes": null,
+            "outerPotEmptiedAt": null,
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "A future reading is rejected.",
+      "input": {
+        "action": "createReading",
+        "plants": [
+          "abcdef00-1234-4567-89ab-000000000001",
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "text": null,
+        "at": null,
+        "asNotes": false,
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "day": "2026-12-19",
+        "reading": 6,
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202",
+          "abcdef00-1234-4567-89ab-000000000203"
+        ],
+        "stored": {
+          "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+          "plantId": "abcdef00-1234-4567-89ab-000000000001",
+          "occurredOn": "2026-12-17",
+          "kind": "MoistureReading",
+          "moisture": 4,
+          "products": [],
+          "feedId": null,
+          "feedName": null,
+          "waterLitres": null,
+          "ec": null,
+          "ph": null,
+          "ownKindId": null,
+          "ownKindName": null,
+          "reservoirLevel": null,
+          "harvestAmount": null,
+          "harvestUnit": null,
+          "notes": "old",
+          "outerPotEmptiedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000021",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "deletedAt": null
+        },
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "takenAt": "2026-12-17T23:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "takenAt": "2026-12-17T07:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "takenAt": "2026-12-18T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "rejected": true,
+        "timeline": [],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "An out-of-range reading is rejected.",
+      "input": {
+        "action": "createReading",
+        "plants": [
+          "abcdef00-1234-4567-89ab-000000000001",
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "text": null,
+        "at": null,
+        "asNotes": false,
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "day": "2026-12-18",
+        "reading": 11,
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202",
+          "abcdef00-1234-4567-89ab-000000000203"
+        ],
+        "stored": {
+          "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+          "plantId": "abcdef00-1234-4567-89ab-000000000001",
+          "occurredOn": "2026-12-17",
+          "kind": "MoistureReading",
+          "moisture": 4,
+          "products": [],
+          "feedId": null,
+          "feedName": null,
+          "waterLitres": null,
+          "ec": null,
+          "ph": null,
+          "ownKindId": null,
+          "ownKindName": null,
+          "reservoirLevel": null,
+          "harvestAmount": null,
+          "harvestUnit": null,
+          "notes": "old",
+          "outerPotEmptiedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000021",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "deletedAt": null
+        },
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "takenAt": "2026-12-17T23:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "takenAt": "2026-12-17T07:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "takenAt": "2026-12-18T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "rejected": true,
+        "timeline": [],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "A correction trims the note without changing the owner.",
+      "input": {
+        "action": "correctReading",
+        "plants": [
+          "abcdef00-1234-4567-89ab-000000000001",
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "text": "  Corrected. ",
+        "at": null,
+        "asNotes": false,
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "day": "2026-12-16",
+        "reading": 6,
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202",
+          "abcdef00-1234-4567-89ab-000000000203"
+        ],
+        "stored": {
+          "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+          "plantId": "abcdef00-1234-4567-89ab-000000000001",
+          "occurredOn": "2026-12-17",
+          "kind": "MoistureReading",
+          "moisture": 4,
+          "products": [],
+          "feedId": null,
+          "feedName": null,
+          "waterLitres": null,
+          "ec": null,
+          "ph": null,
+          "ownKindId": null,
+          "ownKindName": null,
+          "reservoirLevel": null,
+          "harvestAmount": null,
+          "harvestUnit": null,
+          "notes": "old",
+          "outerPotEmptiedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000021",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "deletedAt": null
+        },
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "takenAt": "2026-12-17T23:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "takenAt": "2026-12-17T07:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "takenAt": "2026-12-18T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "rejected": false,
+        "timeline": [],
+        "careLogs": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredOn": "2026-12-16",
+            "kind": "MoistureReading",
+            "moisture": 6,
+            "products": [],
+            "feedId": null,
+            "feedName": null,
+            "waterLitres": null,
+            "ec": null,
+            "ph": null,
+            "ownKindId": null,
+            "ownKindName": null,
+            "reservoirLevel": null,
+            "harvestAmount": null,
+            "harvestUnit": null,
+            "notes": "Corrected.",
+            "outerPotEmptiedAt": null,
+            "id": "abcdef00-1234-4567-89ab-000000000021",
+            "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "A blank correction clears the note.",
+      "input": {
+        "action": "correctReading",
+        "plants": [
+          "abcdef00-1234-4567-89ab-000000000001",
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "text": "  ",
+        "at": null,
+        "asNotes": false,
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "day": "2026-12-18",
+        "reading": 6,
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202",
+          "abcdef00-1234-4567-89ab-000000000203"
+        ],
+        "stored": {
+          "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+          "plantId": "abcdef00-1234-4567-89ab-000000000001",
+          "occurredOn": "2026-12-17",
+          "kind": "MoistureReading",
+          "moisture": 4,
+          "products": [],
+          "feedId": null,
+          "feedName": null,
+          "waterLitres": null,
+          "ec": null,
+          "ph": null,
+          "ownKindId": null,
+          "ownKindName": null,
+          "reservoirLevel": null,
+          "harvestAmount": null,
+          "harvestUnit": null,
+          "notes": "old",
+          "outerPotEmptiedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000021",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "deletedAt": null
+        },
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "takenAt": "2026-12-17T23:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "takenAt": "2026-12-17T07:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "takenAt": "2026-12-18T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "rejected": false,
+        "timeline": [],
+        "careLogs": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredOn": "2026-12-18",
+            "kind": "MoistureReading",
+            "moisture": 6,
+            "products": [],
+            "feedId": null,
+            "feedName": null,
+            "waterLitres": null,
+            "ec": null,
+            "ph": null,
+            "ownKindId": null,
+            "ownKindName": null,
+            "reservoirLevel": null,
+            "harvestAmount": null,
+            "harvestUnit": null,
+            "notes": null,
+            "outerPotEmptiedAt": null,
+            "id": "abcdef00-1234-4567-89ab-000000000021",
+            "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "A next-line-only correction clears the saved note.",
+      "input": {
+        "action": "correctReading",
+        "plants": [
+          "abcdef00-1234-4567-89ab-000000000001",
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "text": "\u0085",
+        "at": null,
+        "asNotes": false,
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "day": "2026-12-18",
+        "reading": 6,
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202",
+          "abcdef00-1234-4567-89ab-000000000203"
+        ],
+        "stored": {
+          "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+          "plantId": "abcdef00-1234-4567-89ab-000000000001",
+          "occurredOn": "2026-12-17",
+          "kind": "MoistureReading",
+          "moisture": 4,
+          "products": [],
+          "feedId": null,
+          "feedName": null,
+          "waterLitres": null,
+          "ec": null,
+          "ph": null,
+          "ownKindId": null,
+          "ownKindName": null,
+          "reservoirLevel": null,
+          "harvestAmount": null,
+          "harvestUnit": null,
+          "notes": "old",
+          "outerPotEmptiedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000021",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "deletedAt": null
+        },
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "takenAt": "2026-12-17T23:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "takenAt": "2026-12-17T07:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "takenAt": "2026-12-18T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "rejected": false,
+        "timeline": [],
+        "careLogs": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredOn": "2026-12-18",
+            "kind": "MoistureReading",
+            "moisture": 6,
+            "products": [],
+            "feedId": null,
+            "feedName": null,
+            "waterLitres": null,
+            "ec": null,
+            "ph": null,
+            "ownKindId": null,
+            "ownKindName": null,
+            "reservoirLevel": null,
+            "harvestAmount": null,
+            "harvestUnit": null,
+            "notes": null,
+            "outerPotEmptiedAt": null,
+            "id": "abcdef00-1234-4567-89ab-000000000021",
+            "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "A deleted reading cannot be corrected.",
+      "input": {
+        "action": "correctReading",
+        "plants": [
+          "abcdef00-1234-4567-89ab-000000000001",
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "text": null,
+        "at": null,
+        "asNotes": false,
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "day": "2026-12-18",
+        "reading": 6,
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202",
+          "abcdef00-1234-4567-89ab-000000000203"
+        ],
+        "stored": {
+          "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+          "plantId": "abcdef00-1234-4567-89ab-000000000001",
+          "occurredOn": "2026-12-17",
+          "kind": "MoistureReading",
+          "moisture": 4,
+          "products": [],
+          "feedId": null,
+          "feedName": null,
+          "waterLitres": null,
+          "ec": null,
+          "ph": null,
+          "ownKindId": null,
+          "ownKindName": null,
+          "reservoirLevel": null,
+          "harvestAmount": null,
+          "harvestUnit": null,
+          "notes": "old",
+          "outerPotEmptiedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000021",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "deletedAt": "2026-12-17T07:15:42.1234567+00:00"
+        },
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "takenAt": "2026-12-17T23:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "takenAt": "2026-12-17T07:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "takenAt": "2026-12-18T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "rejected": true,
+        "timeline": [],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "A negative reading correction is rejected.",
+      "input": {
+        "action": "correctReading",
+        "plants": [
+          "abcdef00-1234-4567-89ab-000000000001",
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "text": null,
+        "at": null,
+        "asNotes": false,
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "day": "2026-12-18",
+        "reading": -1,
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202",
+          "abcdef00-1234-4567-89ab-000000000203"
+        ],
+        "stored": {
+          "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+          "plantId": "abcdef00-1234-4567-89ab-000000000001",
+          "occurredOn": "2026-12-17",
+          "kind": "MoistureReading",
+          "moisture": 4,
+          "products": [],
+          "feedId": null,
+          "feedName": null,
+          "waterLitres": null,
+          "ec": null,
+          "ph": null,
+          "ownKindId": null,
+          "ownKindName": null,
+          "reservoirLevel": null,
+          "harvestAmount": null,
+          "harvestUnit": null,
+          "notes": "old",
+          "outerPotEmptiedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000021",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "deletedAt": null
+        },
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "takenAt": "2026-12-17T23:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "takenAt": "2026-12-17T07:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "takenAt": "2026-12-18T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "rejected": true,
+        "timeline": [],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "Deleting an entry writes a tombstone.",
+      "input": {
+        "action": "delete",
+        "plants": [
+          "abcdef00-1234-4567-89ab-000000000001",
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "text": null,
+        "at": null,
+        "asNotes": false,
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "day": "2026-12-18",
+        "reading": 6,
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202",
+          "abcdef00-1234-4567-89ab-000000000203"
+        ],
+        "stored": {
+          "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+          "plantId": "abcdef00-1234-4567-89ab-000000000001",
+          "occurredOn": "2026-12-17",
+          "kind": "MoistureReading",
+          "moisture": 4,
+          "products": [],
+          "feedId": null,
+          "feedName": null,
+          "waterLitres": null,
+          "ec": null,
+          "ph": null,
+          "ownKindId": null,
+          "ownKindName": null,
+          "reservoirLevel": null,
+          "harvestAmount": null,
+          "harvestUnit": null,
+          "notes": "old",
+          "outerPotEmptiedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000021",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "deletedAt": null
+        },
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "takenAt": "2026-12-17T23:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "takenAt": "2026-12-17T07:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "takenAt": "2026-12-18T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "rejected": false,
+        "timeline": [],
+        "careLogs": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredOn": "2026-12-17",
+            "kind": "MoistureReading",
+            "moisture": 4,
+            "products": [],
+            "feedId": null,
+            "feedName": null,
+            "waterLitres": null,
+            "ec": null,
+            "ph": null,
+            "ownKindId": null,
+            "ownKindName": null,
+            "reservoirLevel": null,
+            "harvestAmount": null,
+            "harvestUnit": null,
+            "notes": "old",
+            "outerPotEmptiedAt": null,
+            "id": "abcdef00-1234-4567-89ab-000000000021",
+            "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-18T07:15:42.1234567+00:00"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Deleting an already deleted entry is a no-op.",
+      "input": {
+        "action": "delete",
+        "plants": [
+          "abcdef00-1234-4567-89ab-000000000001",
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "text": null,
+        "at": null,
+        "asNotes": false,
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "day": "2026-12-18",
+        "reading": 6,
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202",
+          "abcdef00-1234-4567-89ab-000000000203"
+        ],
+        "stored": {
+          "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+          "plantId": "abcdef00-1234-4567-89ab-000000000001",
+          "occurredOn": "2026-12-17",
+          "kind": "MoistureReading",
+          "moisture": 4,
+          "products": [],
+          "feedId": null,
+          "feedName": null,
+          "waterLitres": null,
+          "ec": null,
+          "ph": null,
+          "ownKindId": null,
+          "ownKindName": null,
+          "reservoirLevel": null,
+          "harvestAmount": null,
+          "harvestUnit": null,
+          "notes": "old",
+          "outerPotEmptiedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000021",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "deletedAt": "2026-12-17T07:15:42.1234567+00:00"
+        },
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "takenAt": "2026-12-17T23:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "takenAt": "2026-12-17T07:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "takenAt": "2026-12-18T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "rejected": false,
+        "timeline": [],
+        "careLogs": []
+      }
+    },
+    {
+      "name": "A correction keeps the offset of a slightly fast clock.",
+      "input": {
+        "action": "correctReading",
+        "plants": [
+          "abcdef00-1234-4567-89ab-000000000001",
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "text": null,
+        "at": null,
+        "asNotes": false,
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "day": "2026-12-18",
+        "reading": 6,
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202",
+          "abcdef00-1234-4567-89ab-000000000203"
+        ],
+        "stored": {
+          "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+          "plantId": "abcdef00-1234-4567-89ab-000000000001",
+          "occurredOn": "2026-12-17",
+          "kind": "MoistureReading",
+          "moisture": 4,
+          "products": [],
+          "feedId": null,
+          "feedName": null,
+          "waterLitres": null,
+          "ec": null,
+          "ph": null,
+          "ownKindId": null,
+          "ownKindName": null,
+          "reservoirLevel": null,
+          "harvestAmount": null,
+          "harvestUnit": null,
+          "notes": "old",
+          "outerPotEmptiedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000021",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T03:15:43.1234567-04:00",
+          "deletedAt": null
+        },
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "takenAt": "2026-12-17T23:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "takenAt": "2026-12-17T07:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "takenAt": "2026-12-18T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "rejected": false,
+        "timeline": [],
+        "careLogs": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredOn": "2026-12-18",
+            "kind": "MoistureReading",
+            "moisture": 6,
+            "products": [],
+            "feedId": null,
+            "feedName": null,
+            "waterLitres": null,
+            "ec": null,
+            "ph": null,
+            "ownKindId": null,
+            "ownKindName": null,
+            "reservoirLevel": null,
+            "harvestAmount": null,
+            "harvestUnit": null,
+            "notes": null,
+            "outerPotEmptiedAt": null,
+            "id": "abcdef00-1234-4567-89ab-000000000021",
+            "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T03:15:43.1234568-04:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "A tombstone keeps the offset of a slightly fast clock.",
+      "input": {
+        "action": "delete",
+        "plants": [
+          "abcdef00-1234-4567-89ab-000000000001",
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "text": null,
+        "at": null,
+        "asNotes": false,
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "day": "2026-12-18",
+        "reading": 6,
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000201",
+          "abcdef00-1234-4567-89ab-000000000202",
+          "abcdef00-1234-4567-89ab-000000000203"
+        ],
+        "stored": {
+          "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+          "plantId": "abcdef00-1234-4567-89ab-000000000001",
+          "occurredOn": "2026-12-17",
+          "kind": "MoistureReading",
+          "moisture": 4,
+          "products": [],
+          "feedId": null,
+          "feedName": null,
+          "waterLitres": null,
+          "ec": null,
+          "ph": null,
+          "ownKindId": null,
+          "ownKindName": null,
+          "reservoirLevel": null,
+          "harvestAmount": null,
+          "harvestUnit": null,
+          "notes": "old",
+          "outerPotEmptiedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000021",
+          "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-18T03:15:43.1234567-04:00",
+          "deletedAt": null
+        },
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "takenAt": "2026-12-17T23:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "takenAt": "2026-12-17T07:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "takenAt": "2026-12-18T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "rejected": false,
+        "timeline": [],
+        "careLogs": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredOn": "2026-12-17",
+            "kind": "MoistureReading",
+            "moisture": 4,
+            "products": [],
+            "feedId": null,
+            "feedName": null,
+            "waterLitres": null,
+            "ec": null,
+            "ph": null,
+            "ownKindId": null,
+            "ownKindName": null,
+            "reservoirLevel": null,
+            "harvestAmount": null,
+            "harvestUnit": null,
+            "notes": "old",
+            "outerPotEmptiedAt": null,
+            "id": "abcdef00-1234-4567-89ab-000000000021",
+            "createdAt": "2026-12-17T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T03:15:43.1234568-04:00",
+            "deletedAt": "2026-12-18T03:15:43.1234568-04:00"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Correcting an unstamped legacy row sets its creator and creation time without changing its id.",
+      "input": {
+        "action": "correctReading",
+        "plants": [
+          "abcdef00-1234-4567-89ab-000000000001",
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "text": null,
+        "at": null,
+        "asNotes": false,
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "day": "2026-12-18",
+        "reading": 6,
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000021",
+          "abcdef00-1234-4567-89ab-000000000202",
+          "abcdef00-1234-4567-89ab-000000000203"
+        ],
+        "stored": {
+          "createdBy": null,
+          "plantId": "abcdef00-1234-4567-89ab-000000000001",
+          "occurredOn": "2026-12-17",
+          "kind": "MoistureReading",
+          "moisture": 4,
+          "products": [],
+          "feedId": null,
+          "feedName": null,
+          "waterLitres": null,
+          "ec": null,
+          "ph": null,
+          "ownKindId": null,
+          "ownKindName": null,
+          "reservoirLevel": null,
+          "harvestAmount": null,
+          "harvestUnit": null,
+          "notes": "old",
+          "outerPotEmptiedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000021",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "deletedAt": null
+        },
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "takenAt": "2026-12-17T23:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "takenAt": "2026-12-17T07:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "takenAt": "2026-12-18T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "rejected": false,
+        "timeline": [],
+        "careLogs": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredOn": "2026-12-18",
+            "kind": "MoistureReading",
+            "moisture": 6,
+            "products": [],
+            "feedId": null,
+            "feedName": null,
+            "waterLitres": null,
+            "ec": null,
+            "ph": null,
+            "ownKindId": null,
+            "ownKindName": null,
+            "reservoirLevel": null,
+            "harvestAmount": null,
+            "harvestUnit": null,
+            "notes": null,
+            "outerPotEmptiedAt": null,
+            "id": "abcdef00-1234-4567-89ab-000000000021",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Deleting an unstamped row does not backfill the creation date or creator.",
+      "input": {
+        "action": "delete",
+        "plants": [
+          "abcdef00-1234-4567-89ab-000000000001",
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "text": null,
+        "at": null,
+        "asNotes": false,
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "day": "2026-12-18",
+        "reading": 6,
+        "ids": [
+          "abcdef00-1234-4567-89ab-000000000021",
+          "abcdef00-1234-4567-89ab-000000000202",
+          "abcdef00-1234-4567-89ab-000000000203"
+        ],
+        "stored": {
+          "createdBy": null,
+          "plantId": "abcdef00-1234-4567-89ab-000000000001",
+          "occurredOn": "2026-12-17",
+          "kind": "MoistureReading",
+          "moisture": 4,
+          "products": [],
+          "feedId": null,
+          "feedName": null,
+          "waterLitres": null,
+          "ec": null,
+          "ph": null,
+          "ownKindId": null,
+          "ownKindName": null,
+          "reservoirLevel": null,
+          "harvestAmount": null,
+          "harvestUnit": null,
+          "notes": "old",
+          "outerPotEmptiedAt": null,
+          "id": "abcdef00-1234-4567-89ab-000000000021",
+          "createdAt": "0001-01-01T00:00:00+00:00",
+          "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+          "deletedAt": null
+        },
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "takenAt": "2026-12-17T23:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "takenAt": "2026-12-17T07:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "takenAt": "2026-12-18T07:15:42.1234567+00:00"
+          }
+        ]
+      },
+      "expected": {
+        "rejected": false,
+        "timeline": [],
+        "careLogs": [
+          {
+            "createdBy": null,
+            "plantId": "abcdef00-1234-4567-89ab-000000000001",
+            "occurredOn": "2026-12-17",
+            "kind": "MoistureReading",
+            "moisture": 4,
+            "products": [],
+            "feedId": null,
+            "feedName": null,
+            "waterLitres": null,
+            "ec": null,
+            "ph": null,
+            "ownKindId": null,
+            "ownKindName": null,
+            "reservoirLevel": null,
+            "harvestAmount": null,
+            "harvestUnit": null,
+            "notes": "old",
+            "outerPotEmptiedAt": null,
+            "id": "abcdef00-1234-4567-89ab-000000000021",
+            "createdAt": "0001-01-01T00:00:00+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-18T07:15:42.1234567+00:00"
+          }
+        ]
+      }
+    }
+  ]
+}

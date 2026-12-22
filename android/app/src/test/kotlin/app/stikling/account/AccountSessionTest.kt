@@ -131,8 +131,8 @@ class AccountSessionTest {
         val result = runCatching { session.accessToken() }
 
         assertTrue(result.exceptionOrNull() is AccountStorageException)
-        assertEquals(AccountState.SignedOut, session.state.value)
-        assertEquals(listOf("load", "save failed", "clear"), store.events)
+        assertEquals(AccountState.SignedOut(ended = true), session.state.value)
+        assertEquals(listOf("load", "save failed", "ended", "clear"), store.events)
         assertNull(session.accessToken())
     }
 
@@ -144,7 +144,7 @@ class AccountSessionTest {
 
         assertNull(session.accessToken())
 
-        assertEquals(AccountState.SignedOut, session.state.value)
+        assertEquals(AccountState.SignedOut(ended = true), session.state.value)
         assertNull(store.saved)
         assertNull(session.accessToken())
         assertEquals(listOf("refresh-1"), server.refreshed)
@@ -177,7 +177,7 @@ class AccountSessionTest {
         val session = session()
         assertTrue(runCatching { session.accessToken() }.exceptionOrNull() is AccountStorageException)
         assertEquals(listOf("refresh-1", "refresh-1"), server.refreshed)
-        assertEquals(AccountState.SignedOut, session.state.value)
+        assertEquals(AccountState.SignedOut(ended = true), session.state.value)
         assertNull(store.saved)
         assertNull(session.accessToken())
     }
@@ -192,7 +192,7 @@ class AccountSessionTest {
         val session = session()
         assertNull(session.accessToken())
         assertNull(store.saved)
-        assertEquals(AccountState.SignedOut, session.state.value)
+        assertEquals(AccountState.SignedOut(ended = true), session.state.value)
         assertEquals(listOf("refresh-1", "refresh-1"), server.refreshed)
     }
 
@@ -318,7 +318,7 @@ class AccountSessionTest {
 
         session.signOut()
 
-        assertEquals(AccountState.SignedOut, session.state.value)
+        assertEquals(AccountState.SignedOut(), session.state.value)
         assertNull(store.saved)
         assertEquals(listOf("refresh-2"), server.revoked)
     }
@@ -331,7 +331,7 @@ class AccountSessionTest {
 
         session.signOut()
 
-        assertEquals(AccountState.SignedOut, session.state.value)
+        assertEquals(AccountState.SignedOut(), session.state.value)
         assertNull(store.saved)
         assertEquals(listOf("refresh-1"), server.revoked)
     }
@@ -342,7 +342,7 @@ class AccountSessionTest {
 
         session.signOut()
 
-        assertEquals(AccountState.SignedOut, session.state.value)
+        assertEquals(AccountState.SignedOut(), session.state.value)
         assertEquals(emptyList<String>(), server.revoked)
     }
 
@@ -369,7 +369,7 @@ class AccountSessionTest {
         val error = runCatching { session.finishSignIn(Intent()) }.exceptionOrNull()
 
         assertTrue(error is SignInFailedException && !error.cancelled)
-        assertEquals(AccountState.SignedOut, session.state.value)
+        assertEquals(AccountState.SignedOut(), session.state.value)
         assertNull(store.saved)
     }
 
@@ -381,7 +381,7 @@ class AccountSessionTest {
 
         assertTrue(runCatching { session.finishSignIn(Intent()) }.exceptionOrNull() is SignInFailedException)
 
-        assertEquals(AccountState.SignedOut, session.state.value)
+        assertEquals(AccountState.SignedOut(), session.state.value)
         assertEquals(listOf("load"), store.events)
     }
 
@@ -394,7 +394,7 @@ class AccountSessionTest {
 
         assertTrue(runCatching { session.finishSignIn(Intent()) }.exceptionOrNull() is AccountStorageException)
 
-        assertEquals(AccountState.SignedOut, session.state.value)
+        assertEquals(AccountState.SignedOut(), session.state.value)
         assertNull(session.accessToken())
     }
 
@@ -442,7 +442,7 @@ class AccountSessionTest {
         assertTrue(runCatching { session.finishSignIn(Intent()) }.isFailure)
         session.load()
 
-        assertEquals(AccountState.SignedOut, session.state.value)
+        assertEquals(AccountState.SignedOut(), session.state.value)
     }
 
     @Test
@@ -463,5 +463,60 @@ class AccountSessionTest {
         assertEquals("access-2", session.accessToken())
         assertEquals("refresh-2", store.saved?.refreshToken)
         assertEquals(listOf("refresh-1"), server.refreshed)
+    }
+
+    @Test
+    fun anEndedSignInIsWrittenDownBeforeItIsForgottenAndSurvivesARestart() = runTest {
+        store.saved = stored()
+        server.onRefresh = { throw RefreshRefusedException() }
+        session().accessToken()
+        assertTrue(store.events.indexOf("ended") in 0 until store.events.indexOf("clear"))
+
+        val restarted = session()
+        restarted.load()
+        assertEquals(AccountState.SignedOut(ended = true), restarted.state.value)
+    }
+
+    @Test
+    fun twoRejectionsAndAnotherPersonBothEndTheSignIn() = runTest {
+        for (step in listOf<suspend (AccountSession, Login) -> Unit>(
+            { session, login -> session.unauthorized(login, "access-1", retried = true) },
+            { session, login -> assertTrue(runCatching { session.identify(login, "someone else", null) }.isFailure) },
+        )) {
+            store.saved = stored(NOW + HOUR).copy(personId = "person")
+            store.ended = false
+            val session = session()
+            var login: Login? = null
+            session.observe { login = it }
+            step(session, login!!)
+            assertEquals(AccountState.SignedOut(ended = true), session.state.value)
+            assertTrue(store.ended)
+            assertNull(login)
+        }
+    }
+
+    @Test
+    fun signingOutByHandNeverSaysTheSignInEndedEvenRightAfterItDid() = runTest {
+        store.saved = stored()
+        server.onRefresh = { throw RefreshRefusedException() }
+        val session = session()
+        session.accessToken()
+        session.signOut()
+        assertEquals(AccountState.SignedOut(), session.state.value)
+        assertTrue(!store.ended)
+    }
+
+    @Test
+    fun signingInClearsTheEndedSignIn() = runTest {
+        store.ended = true
+        server.onExchange = { grant() }
+        val session = session()
+        session.load()
+        assertEquals(AccountState.SignedOut(ended = true), session.state.value)
+        session.finishSignIn(Intent())
+        assertTrue(session.state.value is AccountState.SignedIn)
+        assertTrue(!store.ended)
+        session.signOut()
+        assertEquals(AccountState.SignedOut(), session.state.value)
     }
 }

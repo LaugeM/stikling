@@ -63,7 +63,57 @@ public partial class GoldenVectors
         Query(search: "117A");
         Query(search: "17a");
         Query(search: "hoya green");
-        Check("plant-list.json", "PlantFilter in name order, one list of ids per query.",
-            [new Case("Collection with a merged spot", new { collection, queries }, results)]);
+        var original = new Case("Collection with a merged spot", new { collection, queries }, results);
+        var edgePlaces = new object[]
+        {
+            new { id = Id(20), name = "Kitchen" },
+            new { id = Id(21), name = "Shelf", roomId = Id(20) },
+            new { id = Id(23), name = "Old room", deletedAt = Now }
+        };
+        var edgePlants = new object[]
+        {
+            new { id = Id(40), nickname = "Æbleø", placeId = Id(21), quarantinedSince = Today, tags = new[] { "blå" } },
+            new { id = Id(41), nickname = "Zebra", favourite = true },
+            new { id = Id(42), nickname = "", genus = "Ficus", placeId = Id(23) },
+            new { id = Id(43), tags = new[] { "blå" } },
+            new { id = Id(44), nickname = "Pilea", status = "Sold", placeId = Id(20) },
+            new { id = Id(45), nickname = "Lilje", status = "Died", placeId = Id(20) },
+            new { id = Id(46), nickname = "Kiwi", dormantSince = Today, quarantinedSince = Today, placeId = Id(20) }
+        };
+        var edgeProblems = new object[] { new { id = Id(47), subjectId = Id(40) } };
+        var edgeCollection = new { places = edgePlaces, plants = edgePlants, problems = edgeProblems };
+        plants = Read<Plant[]>(Json(edgePlants));
+        places = new Places(Read<Place[]>(Json(edgePlaces)));
+        open = Read<Problem[]>(Json(edgeProblems)).Where(p => p.IsOpen).Select(p => p.SubjectId).ToHashSet();
+        queries = [];
+        results = [];
+        Query();
+        Query(status: StatusFilter.All);
+        Query(search: "  BLÅ   ÆBLEØ ");
+        Query(search: "BLÅ");
+        Query(search: "ficus");
+        Query(search: "unnamed");
+        Query(search: "blå zebra");
+        Query(status: StatusFilter.All, goneAs: PlantStatus.Sold);
+        var names = new Case("Danish searches, blank names and favourites", new { collection = edgeCollection, queries }, results);
+        queries = [];
+        results = [];
+        Query(status: StatusFilter.All, room: Id(20));
+        Query(status: StatusFilter.All, room: Id(23));
+        Query(status: StatusFilter.All, room: Id(999));
+        Query(room: Id(20), dormant: true, quarantine: true);
+        Query(room: Id(20), quarantine: true, problem: true);
+        Query(room: Id(20), dormant: true, problem: true);
+        Query(status: StatusFilter.Gone, room: Id(20), goneAs: PlantStatus.Sold);
+        var locations = new Case("A deleted room, no place and intersecting filters", new { collection = edgeCollection, queries }, results);
+        Check("plant-list.json", "PlantFilter in name order, one list of ids per query.", [original, names, locations]);
+    }
+
+    [Fact]
+    public void A_decomposed_search_term_matches_a_composed_Danish_tag_in_Core()
+    {
+        var plant = new Plant { Id = Id(1), Tags = ["blå"] };
+        var matches = new PlantFilter("BLA\u030A").Apply([plant]);
+        Assert.Equal(plant.Id, Assert.Single(matches).Id);
     }
 }

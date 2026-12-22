@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import app.stikling.MainActivity
 import app.stikling.StiklingTheme
+import app.stikling.account.SignIn
 import app.stikling.core.care.AwayStretch
 import app.stikling.core.model.Attention
 import app.stikling.core.model.Plant
@@ -126,5 +127,18 @@ class TodayScreenTest {
             list.performScrollToNode(row)
             app.onNode(row).assertIsDisplayed()
         }
+    }
+
+    @Test
+    fun anEndedSignInIsSaidAboveTheRestOfToday() {
+        val ui = careData(1).ready()
+        app.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme { TodayScreen(ui, onStartRound = null, signInEnded = SignIn(busy = false, failed = true) {}) }
+            }
+        }
+        app.onNodeWithText("You've been signed out").assertIsDisplayed()
+        app.onNodeWithText("Sign-in didn't finish. Try again.").assertIsDisplayed()
+        app.onNodeWithText(ui.counts).assertIsDisplayed()
     }
 }
