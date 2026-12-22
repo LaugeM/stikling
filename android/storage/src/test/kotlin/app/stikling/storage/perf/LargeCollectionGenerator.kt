@@ -599,7 +599,7 @@ internal object LargeCollectionGenerator {
             personSpace,
             RecordKinds.settings.name,
             """{"id":"$SETTINGS_ID","wateringReminder":true,"dailyRound":true,"roundDays":["Wednesday","Sunday"],""" +
-                """"photoReminder":true,"stocktakeReminder":true,"goodMonthsLine":true,"latitude":55.6761,""" +
+                """"photoReminder":true,"stocktakeReminder":true,"goodMonthsLine":true,"latitude":50.0,""" +
                 """"emptyOuterPotMinutes":60,"promisesOnToday":true,"notifyAt":"08:00:00","notifyOn":"EveryDay",""" +
                 """"createdAt":"$settingsTs","updatedAt":"$settingsTs","deletedAt":null}""",
         )
