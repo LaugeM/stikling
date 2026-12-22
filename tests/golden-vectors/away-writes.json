@@ -1,0 +1,1143 @@
+{
+  "description": "The records each change to an away stretch writes, as stored, for each action on the web page and for I'm back. input.stored holds what the rule reads. New records take their ids from input.newIds in the order they are written. expected holds every record written, in write order, with the whole stored record for an edit. Accepted writes are in service order. Each stored record has an unknown nested field.",
+  "cases": [
+    {
+      "name": "create an away stretch",
+      "input": {
+        "action": "create",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000101"
+        ],
+        "stored": {
+          "awayStretches": []
+        },
+        "from": "2026-12-18",
+        "until": "2026-12-25",
+        "kind": "Away"
+      },
+      "expected": {
+        "accepted": true,
+        "writes": [
+          {
+            "kind": "awayStretches",
+            "record": {
+              "from": "2026-12-18",
+              "until": "2026-12-25",
+              "kind": "Away",
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "create a quiet stretch",
+      "input": {
+        "action": "create",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000101"
+        ],
+        "stored": {
+          "awayStretches": []
+        },
+        "from": "2026-12-19",
+        "until": "2026-12-26",
+        "kind": "Quiet"
+      },
+      "expected": {
+        "accepted": true,
+        "writes": [
+          {
+            "kind": "awayStretches",
+            "record": {
+              "from": "2026-12-19",
+              "until": "2026-12-26",
+              "kind": "Quiet",
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "create with the day back equal to the first day is refused",
+      "input": {
+        "action": "create",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000101"
+        ],
+        "stored": {
+          "awayStretches": []
+        },
+        "from": "2026-12-18",
+        "until": "2026-12-18",
+        "kind": "Away"
+      },
+      "expected": {
+        "accepted": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "create with the day back before the first day is refused",
+      "input": {
+        "action": "create",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000101"
+        ],
+        "stored": {
+          "awayStretches": []
+        },
+        "from": "2026-12-23",
+        "until": "2026-12-21",
+        "kind": "Away"
+      },
+      "expected": {
+        "accepted": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "a helper cannot create",
+      "input": {
+        "action": "create",
+        "role": "Helper",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000101"
+        ],
+        "stored": {
+          "awayStretches": []
+        },
+        "from": "2026-12-18",
+        "until": "2026-12-25",
+        "kind": "Away"
+      },
+      "expected": {
+        "accepted": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "a viewer cannot create",
+      "input": {
+        "action": "create",
+        "role": "Viewer",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000101"
+        ],
+        "stored": {
+          "awayStretches": []
+        },
+        "from": "2026-12-18",
+        "until": "2026-12-25",
+        "kind": "Away"
+      },
+      "expected": {
+        "accepted": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "edit changes the days and keeps an unknown field",
+      "input": {
+        "action": "edit",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "stored": {
+          "awayStretches": [
+            {
+              "from": "2026-12-15",
+              "until": "2026-12-22",
+              "kind": "Away",
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-08T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "from": "2026-12-17",
+        "until": "2026-12-23",
+        "kind": "Away"
+      },
+      "expected": {
+        "accepted": true,
+        "writes": [
+          {
+            "kind": "awayStretches",
+            "record": {
+              "from": "2026-12-17",
+              "until": "2026-12-23",
+              "kind": "Away",
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "edit changes the kind",
+      "input": {
+        "action": "edit",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "stored": {
+          "awayStretches": [
+            {
+              "from": "2026-12-15",
+              "until": "2026-12-22",
+              "kind": "Away",
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-08T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "from": "2026-12-15",
+        "until": "2026-12-22",
+        "kind": "Quiet"
+      },
+      "expected": {
+        "accepted": true,
+        "writes": [
+          {
+            "kind": "awayStretches",
+            "record": {
+              "from": "2026-12-15",
+              "until": "2026-12-22",
+              "kind": "Quiet",
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "edit that changes nothing still stamps updatedAt",
+      "input": {
+        "action": "edit",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "stored": {
+          "awayStretches": [
+            {
+              "from": "2026-12-15",
+              "until": "2026-12-22",
+              "kind": "Away",
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-08T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "from": "2026-12-15",
+        "until": "2026-12-22",
+        "kind": "Away"
+      },
+      "expected": {
+        "accepted": true,
+        "writes": [
+          {
+            "kind": "awayStretches",
+            "record": {
+              "from": "2026-12-15",
+              "until": "2026-12-22",
+              "kind": "Away",
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "edit with the day back equal to the first day is refused",
+      "input": {
+        "action": "edit",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "stored": {
+          "awayStretches": [
+            {
+              "from": "2026-12-15",
+              "until": "2026-12-22",
+              "kind": "Away",
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-08T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "from": "2026-12-20",
+        "until": "2026-12-20",
+        "kind": "Away"
+      },
+      "expected": {
+        "accepted": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "edit with the day back before the first day is refused",
+      "input": {
+        "action": "edit",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "stored": {
+          "awayStretches": [
+            {
+              "from": "2026-12-15",
+              "until": "2026-12-22",
+              "kind": "Away",
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-08T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "from": "2026-12-23",
+        "until": "2026-12-21",
+        "kind": "Away"
+      },
+      "expected": {
+        "accepted": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "edit a deleted stretch is refused",
+      "input": {
+        "action": "edit",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "stored": {
+          "awayStretches": [
+            {
+              "from": "2026-12-15",
+              "until": "2026-12-22",
+              "kind": "Away",
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-08T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-08T07:15:42.1234567+00:00"
+            }
+          ]
+        },
+        "from": "2026-12-17",
+        "until": "2026-12-23",
+        "kind": "Away"
+      },
+      "expected": {
+        "accepted": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "a helper cannot edit",
+      "input": {
+        "action": "edit",
+        "role": "Helper",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "stored": {
+          "awayStretches": [
+            {
+              "from": "2026-12-15",
+              "until": "2026-12-22",
+              "kind": "Away",
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-08T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "from": "2026-12-17",
+        "until": "2026-12-23",
+        "kind": "Away"
+      },
+      "expected": {
+        "accepted": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "a viewer cannot edit",
+      "input": {
+        "action": "edit",
+        "role": "Viewer",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "stored": {
+          "awayStretches": [
+            {
+              "from": "2026-12-15",
+              "until": "2026-12-22",
+              "kind": "Away",
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-08T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "from": "2026-12-17",
+        "until": "2026-12-23",
+        "kind": "Away"
+      },
+      "expected": {
+        "accepted": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "delete a stretch",
+      "input": {
+        "action": "delete",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "stored": {
+          "awayStretches": [
+            {
+              "from": "2026-12-15",
+              "until": "2026-12-22",
+              "kind": "Away",
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-08T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected": {
+        "accepted": true,
+        "writes": [
+          {
+            "kind": "awayStretches",
+            "record": {
+              "from": "2026-12-15",
+              "until": "2026-12-22",
+              "kind": "Away",
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "delete an already deleted stretch writes nothing",
+      "input": {
+        "action": "delete",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "stored": {
+          "awayStretches": [
+            {
+              "from": "2026-12-15",
+              "until": "2026-12-22",
+              "kind": "Away",
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-08T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-08T07:15:42.1234567+00:00"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "a helper cannot delete",
+      "input": {
+        "action": "delete",
+        "role": "Helper",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "stored": {
+          "awayStretches": [
+            {
+              "from": "2026-12-15",
+              "until": "2026-12-22",
+              "kind": "Away",
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-08T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "a viewer cannot delete",
+      "input": {
+        "action": "delete",
+        "role": "Viewer",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "stored": {
+          "awayStretches": [
+            {
+              "from": "2026-12-15",
+              "until": "2026-12-22",
+              "kind": "Away",
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-08T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "im back ends one stretch that is on",
+      "input": {
+        "action": "imBack",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "stored": {
+          "awayStretches": [
+            {
+              "from": "2026-12-16",
+              "until": "2026-12-21",
+              "kind": "Away",
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-08T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "today": "2026-12-18"
+      },
+      "expected": {
+        "accepted": true,
+        "writes": [
+          {
+            "kind": "awayStretches",
+            "record": {
+              "from": "2026-12-16",
+              "until": "2026-12-18",
+              "kind": "Away",
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "im back ends two overlapping stretches",
+      "input": {
+        "action": "imBack",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "stored": {
+          "awayStretches": [
+            {
+              "from": "2026-12-16",
+              "until": "2026-12-21",
+              "kind": "Away",
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-08T07:15:42.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "from": "2026-12-18",
+              "until": "2026-12-23",
+              "kind": "Away",
+              "id": "abcdef00-1234-4567-89ab-000000000032",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-08T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          ]
+        },
+        "today": "2026-12-18"
+      },
+      "expected": {
+        "accepted": true,
+        "writes": [
+          {
+            "kind": "awayStretches",
+            "record": {
+              "from": "2026-12-16",
+              "until": "2026-12-18",
+              "kind": "Away",
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "awayStretches",
+            "record": {
+              "from": "2026-12-18",
+              "until": "2026-12-18",
+              "kind": "Away",
+              "id": "abcdef00-1234-4567-89ab-000000000032",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "im back ends two of the same kind that touch",
+      "input": {
+        "action": "imBack",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "stored": {
+          "awayStretches": [
+            {
+              "from": "2026-12-16",
+              "until": "2026-12-19",
+              "kind": "Away",
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-08T07:15:42.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "from": "2026-12-19",
+              "until": "2026-12-22",
+              "kind": "Away",
+              "id": "abcdef00-1234-4567-89ab-000000000032",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-08T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          ]
+        },
+        "today": "2026-12-18"
+      },
+      "expected": {
+        "accepted": true,
+        "writes": [
+          {
+            "kind": "awayStretches",
+            "record": {
+              "from": "2026-12-16",
+              "until": "2026-12-18",
+              "kind": "Away",
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "awayStretches",
+            "record": {
+              "from": "2026-12-19",
+              "until": "2026-12-18",
+              "kind": "Away",
+              "id": "abcdef00-1234-4567-89ab-000000000032",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "im back leaves a quiet stretch that touches an away one",
+      "input": {
+        "action": "imBack",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "stored": {
+          "awayStretches": [
+            {
+              "from": "2026-12-16",
+              "until": "2026-12-19",
+              "kind": "Away",
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-08T07:15:42.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "from": "2026-12-19",
+              "until": "2026-12-22",
+              "kind": "Quiet",
+              "id": "abcdef00-1234-4567-89ab-000000000032",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-08T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          ]
+        },
+        "today": "2026-12-18"
+      },
+      "expected": {
+        "accepted": true,
+        "writes": [
+          {
+            "kind": "awayStretches",
+            "record": {
+              "from": "2026-12-16",
+              "until": "2026-12-18",
+              "kind": "Away",
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "im back deletes a stretch that starts today",
+      "input": {
+        "action": "imBack",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "stored": {
+          "awayStretches": [
+            {
+              "from": "2026-12-18",
+              "until": "2026-12-23",
+              "kind": "Away",
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-08T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          ]
+        },
+        "today": "2026-12-18"
+      },
+      "expected": {
+        "accepted": true,
+        "writes": [
+          {
+            "kind": "awayStretches",
+            "record": {
+              "from": "2026-12-18",
+              "until": "2026-12-18",
+              "kind": "Away",
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "im back deletes one joined that starts tomorrow",
+      "input": {
+        "action": "imBack",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "stored": {
+          "awayStretches": [
+            {
+              "from": "2026-12-16",
+              "until": "2026-12-19",
+              "kind": "Away",
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-08T07:15:42.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "from": "2026-12-19",
+              "until": "2026-12-23",
+              "kind": "Away",
+              "id": "abcdef00-1234-4567-89ab-000000000032",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-08T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          ]
+        },
+        "today": "2026-12-18"
+      },
+      "expected": {
+        "accepted": true,
+        "writes": [
+          {
+            "kind": "awayStretches",
+            "record": {
+              "from": "2026-12-16",
+              "until": "2026-12-18",
+              "kind": "Away",
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          },
+          {
+            "kind": "awayStretches",
+            "record": {
+              "from": "2026-12-19",
+              "until": "2026-12-18",
+              "kind": "Away",
+              "id": "abcdef00-1234-4567-89ab-000000000032",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "im back with nothing on today writes nothing",
+      "input": {
+        "action": "imBack",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "stored": {
+          "awayStretches": [
+            {
+              "from": "2026-12-20",
+              "until": "2026-12-23",
+              "kind": "Away",
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-08T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          ]
+        },
+        "today": "2026-12-18"
+      },
+      "expected": {
+        "accepted": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "im back ignores a deleted stretch that would otherwise join",
+      "input": {
+        "action": "imBack",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "stored": {
+          "awayStretches": [
+            {
+              "from": "2026-12-16",
+              "until": "2026-12-19",
+              "kind": "Away",
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-08T07:15:42.1234567+00:00",
+              "deletedAt": null
+            },
+            {
+              "from": "2026-12-19",
+              "until": "2026-12-23",
+              "kind": "Away",
+              "id": "abcdef00-1234-4567-89ab-000000000032",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-08T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-08T07:15:42.1234567+00:00"
+            }
+          ]
+        },
+        "today": "2026-12-18"
+      },
+      "expected": {
+        "accepted": true,
+        "writes": [
+          {
+            "kind": "awayStretches",
+            "record": {
+              "from": "2026-12-16",
+              "until": "2026-12-18",
+              "kind": "Away",
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "a helper cannot say im back",
+      "input": {
+        "action": "imBack",
+        "role": "Helper",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "stored": {
+          "awayStretches": [
+            {
+              "from": "2026-12-16",
+              "until": "2026-12-21",
+              "kind": "Away",
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-08T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          ]
+        },
+        "today": "2026-12-18"
+      },
+      "expected": {
+        "accepted": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "a viewer cannot say im back",
+      "input": {
+        "action": "imBack",
+        "role": "Viewer",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "stored": {
+          "awayStretches": [
+            {
+              "from": "2026-12-16",
+              "until": "2026-12-21",
+              "kind": "Away",
+              "id": "abcdef00-1234-4567-89ab-000000000031",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-08T07:15:42.1234567+00:00",
+              "deletedAt": null
+            }
+          ]
+        },
+        "today": "2026-12-18"
+      },
+      "expected": {
+        "accepted": false,
+        "writes": []
+      }
+    }
+  ]
+}
