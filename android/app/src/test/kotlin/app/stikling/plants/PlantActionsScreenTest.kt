@@ -1,0 +1,513 @@
+package app.stikling.plants
+
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+import androidx.compose.runtime.saveable.SaveableStateRegistry
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import app.stikling.ActiveRecords
+import app.stikling.MainActivity
+import app.stikling.R
+import app.stikling.StiklingApplication
+import app.stikling.StiklingTheme
+import app.stikling.account.Login
+import app.stikling.core.care.CareKind
+import app.stikling.core.plantform.PlantAction
+import app.stikling.core.plants.DiaryEntry
+import app.stikling.core.storage.MainSpaces
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordStore
+import app.stikling.core.sync.CollectionRole
+import app.stikling.core.today.PlantCareEntry
+import app.stikling.storage.contract.MemoryRecordStore
+import app.stikling.today.TodayRecords
+import app.stikling.today.TodayRecords.day
+import app.stikling.today.TodayRecords.id
+import app.stikling.today.TodayRecords.record
+import java.io.IOException
+import kotlin.time.Clock
+import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.*
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** The menu, its sheets and the marks on the page, with the real session behind them. Today is 17 December 2026. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "en-rGB-w412dp-h907dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class PlantActionsScreenTest {
+    @get:Rule val ui = createAndroidComposeRule<MainActivity>()
+    private val app get() = ui.activity.application as StiklingApplication
+    private val memory = MemoryRecordStore()
+    private var broken = false
+    private val store = object : RecordStore by memory {
+        override suspend fun saveLocal(records: List<RawRecord>) {
+            if (broken) throw IOException("The disk is full.")
+            memory.saveLocal(records)
+        }
+    }
+    private var active = ActiveRecords()
+    private var made = 0
+    private var left = 0
+    private val opened = mutableListOf<String>()
+    private lateinit var session: PlantPageSession
+    private var alive by mutableStateOf(true)
+    private var registry = SaveableStateRegistry(emptyMap()) { true }
+    private var state by mutableStateOf(PlantPageState(today = TodayRecords.today))
+
+    /** Every tap goes through the session and is saved in the store at once. */
+    private val actions = object : PlantPageActions {
+        private fun run(what: suspend PlantPageSession.() -> Unit) = runBlocking { session.what() }
+        override fun retry() = run { load() }
+        override fun messageSeen() = session.messageSeen()
+        override fun water(kind: CareKind) = run { water(kind) }
+        override fun undoWatering(logId: String) = run { undoWatering(logId) }
+        override fun addNote(text: String, day: LocalDate) = run { addNote(text, day) }
+        override fun logCare(entry: PlantCareEntry) = run { logCare(entry) }
+        override fun logReservoir(level: Int, day: LocalDate, notes: String?) = run { logReservoir(level, day, notes) }
+        override fun correctCare(logId: String, entry: PlantCareEntry) = run { correctCare(logId, entry) }
+        override fun correctNote(entryId: String, text: String?, day: LocalDate) = run { correctNote(entryId, text, day) }
+        override fun delete(entry: DiaryEntry) = run { delete(entry) }
+        override fun setStatus(changes: JsonObject) = run { setStatus(changes) }
+        override fun act(action: PlantAction) = run { act(action) }
+        override fun offers() = run { readOffers() }
+    }
+
+    @After
+    fun closeStore() = runBlocking { app.records.close() }
+
+    private fun put(kind: String, vararg rows: String) = runBlocking { memory.saveLocal(rows.map { record(kind, it, active.space) }) }
+
+    /** The page of plant 1, a fern with [more] fields. */
+    private fun show(more: String = "") {
+        put("plants", """{"id":"${id(1)}","nickname":"Fern","future":{"kept":true}$more}""")
+        start()
+        val photos = PagePhotos(app.media, MainSpaces.collection) { false }
+        ui.activityRule.scenario.onActivity {
+            it.setContent {
+                if (alive) {
+                    CompositionLocalProvider(LocalSaveableStateRegistry provides registry) {
+                        StiklingTheme {
+                            PlantPageScreen(state, active.canLog, "en", photos, actions, PlantLinks({ left++ }, R.string.plants_back, { opened += it }, {}, {},
+                                edit = {}.takeIf { active.canEdit }, young = { opened += "young"; Unit }.takeIf { active.canEdit }))
+                        }
+                    }
+                }
+            }
+        }
+        ui.waitForIdle()
+    }
+
+    private fun start() {
+        session = PlantPageSession(store, object : Clock { override fun now() = TodayRecords.now }, TimeZone.UTC, "en", id(1), active,
+            isCurrent = { true }, saved = {}, changed = { state = session.state }, newId = { id(9000 + ++made) })
+        runBlocking { session.load() }
+        state = session.state
+    }
+
+    /** Android ends the process and starts it again: only what the screen saved is left. */
+    private fun restart() {
+        val saved = ui.runOnUiThread { registry.performSave() }
+        ui.runOnUiThread { alive = false }
+        ui.waitForIdle()
+        ui.runOnUiThread {
+            start()
+            registry = SaveableStateRegistry(saved) { true }
+            alive = true
+        }
+        ui.waitForIdle()
+    }
+
+    private fun plant(n: Int = 1) = runBlocking { memory.list(active.space, "plants") }.first { it.key.id == id(n) }.data
+    private fun JsonObject.text(key: String) = (this[key] as? JsonPrimitive)?.contentOrNull
+    private fun history() = runBlocking { memory.list(active.space, "timeline") }.map { it.data }
+    private fun tappable(text: String) = ui.onNode(hasText(text) and hasClickAction())
+    private fun tap(text: String) { tappable(text).performScrollTo().performClick(); ui.waitForIdle() }
+    /** The button at the bottom of a sheet, which doesn't scroll. */
+    private fun save(text: String = "Save") { tappable(text).performClick(); ui.waitForIdle() }
+    private fun menu(vararg rows: String) {
+        ui.onNodeWithContentDescription("More about this plant").performClick()
+        ui.waitForIdle()
+        rows.forEach(::tap)
+    }
+    private fun shown(text: String) = ui.onNodeWithText(text).assertExists()
+
+    @Test
+    fun theStarIsFilledForAFavouriteAndEmptyAgain() {
+        show()
+        ui.onNodeWithContentDescription("Favourite").assertIsOff().performClick()
+        assertEquals("true", plant().text("favourite"))
+        ui.onNodeWithContentDescription("Favourite").assertIsOn().performClick()
+        assertEquals("false", plant().text("favourite"))
+        assertEquals("""{"kept":true}""", plant()["future"].toString())
+        assertTrue(history().isEmpty())
+    }
+
+    @Test
+    fun aPlantIsMovedToASpotAndToARoomThatIsMadeOnTheWay() {
+        put("places", """{"id":"${id(20)}","name":"Kitchen"}""", """{"id":"${id(21)}","name":"Sill","roomId":"${id(20)}"}""")
+        show()
+        menu("Move")
+        // Nothing is moved yet
+        tappable("Move").assertIsNotEnabled()
+        tap("Kitchen")
+        tap("Sill")
+        save("Move")
+        assertEquals(id(21), plant().text("placeId"))
+        shown("It's saved.")
+
+        menu("Move")
+        tap("+ New room")
+        tappable("Move").assertIsNotEnabled()
+        ui.onNode(hasSetTextAction()).performTextInput("Hall")
+        save("Move")
+        val hall = runBlocking { memory.list(MainSpaces.collection, "places") }.first { it.data.text("name") == "Hall" }
+        assertEquals(hall.key.id, plant().text("placeId"))
+    }
+
+    @Test
+    fun quarantineStartsWithTheLengthFromTheSettingsAndEndsWithATap() {
+        runBlocking { memory.saveLocal(listOf(record("settings", """{"id":"11111111-1111-1111-1111-111111111111","quarantineDays":30}""", MainSpaces.person))) }
+        show()
+        menu("Health", "Quarantine")
+        ui.onNode(hasSetTextAction()).assertTextContains("30").performTextReplacement("400")
+        shown("Write a number from 1 to 365.")
+        tappable("Put in quarantine").assertIsNotEnabled()
+        ui.onNode(hasSetTextAction()).performTextReplacement("21")
+        save("Put in quarantine")
+        assertEquals("${day(0)}", plant().text("quarantinedSince"))
+        assertEquals("21", plant().text("quarantineDays"))
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Since today · day 0 of 21"))
+
+        menu("Health", "End quarantine")
+        assertNull(plant().text("quarantinedSince"))
+        assertEquals(2, history().size)
+    }
+
+    @Test
+    fun theMoveToSemiHydroIsTickedCorrectedAndStopped() {
+        show()
+        menu("Pot", "Moving to semi-hydro")
+        tap("PON")
+        save("Start tracking")
+        assertEquals("Pon", plant().text("transitionTo"))
+        // The usual number of weeks isn't stored, as on the web
+        assertNull(plant().text("transitionCheckWeeks"))
+
+        val list = ui.onNode(hasScrollToIndexAction())
+        list.performScrollToNode(hasText("Stop tracking"))
+        ui.onNode(hasText("Roots washed") and isToggleable()).assertIsOff().performClick()
+        assertEquals("${day(0)}", plant().text("rootsWashedOn"))
+        ui.onNode(hasText("Roots washed") and isToggleable()).assertIsOn().performClick()
+        tap("Untick")
+        assertNull(plant().text("rootsWashedOn"))
+        ui.onNode(hasText("First new leaf") and isToggleable()).performClick()
+        assertEquals("${day(0)}", plant().text("firstNewLeafOn"))
+
+        list.performScrollToNode(hasText("Stop tracking"))
+        tap("Stop tracking")
+        shown("Stop tracking the move? The dates ticked so far are cleared. The history keeps what happened.")
+        assertNotNull(plant().text("transitionSince"))
+        tap("Stop tracking")
+        assertNull(plant().text("transitionSince"))
+        assertNull(plant().text("firstNewLeafOn"))
+    }
+
+    @Test
+    fun aPlantRestsAndWakesUp() {
+        show()
+        menu("Dormant")
+        save("Mark as dormant")
+        assertEquals("${day(0)}", plant().text("dormantSince"))
+        menu("It's woken up")
+        assertNull(plant().text("dormantSince"))
+    }
+
+    @Test
+    fun aFlagWaitsForAMonthAndIsReadyAgainWhenItIsDone() {
+        show()
+        menu("Health", "Flag it")
+        tappable("Flag it").assertIsNotEnabled()
+        tap("Look closer")
+        tap("Later")
+        save("Flag it")
+        assertEquals("Look closer", plant()["attention"]!!.jsonObject.text("reason"))
+        assertEquals("2027-01", plant()["attentionLater"]!!.jsonObject.text("from"))
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("from January 2027"))
+        // It isn't there to be done yet
+        tappable("Done").assertDoesNotExist()
+
+        tappable("Change").performClick()
+        tap("Now")
+        ui.onNode(hasSetTextAction()).assertTextContains("Look closer").performTextReplacement("Needs a stake")
+        save()
+        assertEquals("Needs a stake", plant()["attention"]!!.jsonObject.text("reason"))
+        assertEquals(JsonNull, plant()["attentionLater"])
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("flagged today"))
+        tappable("Done").performClick()
+        ui.waitForIdle()
+        assertEquals(JsonNull, plant()["attention"])
+        assertTrue(history().isEmpty())
+    }
+
+    @Test
+    fun passingOnAPlantLeadsOnToHowItLeft() {
+        show(""","origin":"GrownFromSeed"""")
+        menu("Health", "Keep or pass")
+        tappable("Save").assertIsNotEnabled()
+        tap("Pass")
+        ui.onNode(hasSetTextAction()).performScrollTo().performTextInput("Weak roots")
+        tap("2")
+        save()
+        assertEquals(listOf("Pass", "Weak roots", "2"), listOf("verdict", "verdictReason", "verdictRating").map { plant().text(it) })
+        assertEquals("Active", plant().text("status") ?: "Active")
+        save("Mark as died")
+        assertEquals("Died", plant().text("status"))
+        assertEquals("Culled", plant().text("leftBecause"))
+        shown("Passed · 2 of 5 · Weak roots")
+    }
+
+    @Test
+    fun aVerdictIsOnlyAskedAboutWhereTheWebAsksAndCanBeCleared() {
+        show()
+        menu("Health")
+        tappable("Keep or pass").assertDoesNotExist()
+        put("plants", """{"id":"${id(1)}","nickname":"Fern","verdict":"Keep","verdictRating":4}""")
+        runBlocking { session.load() }
+        ui.waitForIdle()
+        tap("Keep or pass")
+        tap("Clear the choice")
+        assertNull(plant().text("verdict"))
+        assertNull(plant().text("verdictRating"))
+    }
+
+    @Test
+    fun aPlantIsOfferedForSwapWithOneTap() {
+        show()
+        menu("For swap")
+        ui.onNodeWithText("Not offered").assertIsSelected()
+        ui.onNodeWithText("Cuttings to spare").performClick()
+        ui.waitForIdle()
+        assertEquals("CuttingsToSpare", plant().text("spare"))
+        shown("Cuttings to spare")
+    }
+
+    @Test
+    fun tagsAndWhatItNeedsAHandWithAreChangedWithoutTheOthers() {
+        show(""","tags":["Rare"],"notes":"Shade"""")
+        menu("Tags and marks", "Tags")
+        tap("Variegated")
+        // A sync brings another tag while the sheet is open
+        put("plants", """{"id":"${id(1)}","nickname":"Fern","tags":["Rare","Gift"],"notes":"Sun"}""")
+        runBlocking { session.load() }
+        ui.waitForIdle()
+        save()
+        assertEquals(listOf("Rare", "Gift", "Variegated"), plant()["tags"]!!.jsonArray.map { it.jsonPrimitive.content })
+        assertEquals("Sun", plant().text("notes"))
+
+        menu("Tags and marks", "Needs a hand")
+        tap("High up")
+        save()
+        // Under the name, and in the history
+        ui.onAllNodesWithText("Needs a hand: High up").assertCountEquals(2)
+    }
+
+    @Test
+    fun theNoteFromAParentIsOfferedOnlyWhenThePlantHasNone() {
+        put("plants", """{"id":"${id(2)}","nickname":"Mother","nameNote":"AB 100"}""")
+        show(""","parentPlantId":"${id(2)}"""")
+        menu("Tags and marks", "Add AB 100 to its name")
+        assertEquals("AB 100", plant().text("nameNote"))
+        menu("Tags and marks")
+        ui.onAllNodesWithText("Add AB 100 to its name").assertCountEquals(0)
+    }
+
+    @Test
+    fun thePublicPageIsOnlyMentionedWithAnAccount() {
+        show()
+        menu("Tags and marks")
+        ui.onAllNodesWithText("On your public page").assertCountEquals(0)
+    }
+
+    @Test
+    fun aPlantIsKeptOffThePublicPage() {
+        active = ActiveRecords(Login(null), id(98), id(99), CollectionRole.Editor)
+        show()
+        menu("Tags and marks")
+        ui.onNodeWithText("On your public page").assertIsOn().performClick()
+        assertEquals("true", plant().text("hiddenFromPublicPage"))
+        // The switch stays in view with what was picked
+        ui.onNodeWithText("On your public page").assertIsOff()
+    }
+
+    @Test
+    fun someOfThePlantsInAPotDieOrAreGivenAway() {
+        show(""","count":4""")
+        shown("4 in this pot")
+        menu("Pot", "Some died")
+        ui.onNode(hasSetTextAction()).assertTextContains("1").performTextReplacement("4")
+        tappable("Save").assertIsNotEnabled()
+        ui.onNode(hasSetTextAction()).performTextReplacement("2")
+        save()
+        assertEquals("2", plant().text("count"))
+
+        menu("Pot", "Gave some away")
+        ui.onNode(hasSetTextAction() and hasText("Who to (optional)")).performTextInput("A friend")
+        save()
+        assertEquals("1", plant().text("count") ?: "1")
+        assertTrue(history().any { "Gave 1 to A friend, 1 left" in it.toString() })
+        menu("Pot")
+        tappable("Some died").assertDoesNotExist()
+    }
+
+    @Test
+    fun aPlantIsPottedTogetherWithAnotherAndTakenOutAgain() {
+        put("plants", """{"id":"${id(2)}","nickname":"Ivy"}""", """{"id":"${id(3)}","nickname":"Gone","status":"Died"}""")
+        show()
+        menu("Pot", "Pot together")
+        tappable("Pot together").assertIsNotEnabled()
+        ui.onNodeWithContentDescription("Into another plant's pot: Choose a plant").performClick()
+        ui.waitForIdle()
+        // A plant that isn't here has no pot to share
+        ui.onAllNodesWithText("Gone").assertCountEquals(0)
+        ui.onNode(hasText("Ivy") and hasClickAction()).performClick()
+        ui.waitForIdle()
+        save("Pot together")
+        assertEquals(id(2), plant().text("pottedWithPlantId"))
+        assertEquals("2", plant(2).text("count"))
+
+        ui.onNodeWithText("Potted with Ivy since 17 December").performClick()
+        assertEquals(listOf(id(2)), opened)
+        // The rest of the menu is for a plant on its own
+        menu()
+        tappable("Health").assertDoesNotExist()
+        tap("Take it out again")
+        save("Take it out")
+        assertNull(plant().text("pottedWithPlantId"))
+        assertEquals("1", plant(2).text("count") ?: "1")
+    }
+
+    @Test
+    fun aPlantIsDeletedAfterAQuestionThatNamesWhatStandsInItsPot() {
+        put("plants", """{"id":"${id(2)}","nickname":"Ivy","pottedWithPlantId":"${id(1)}"}""")
+        show(""","count":2""")
+        menu("It's not here any more", "Delete plant")
+        shown("Ivy potted in with it will be taken out and get their own place in the list again.")
+        ui.onNodeWithText("Cancel").performClick()
+        assertNull(plant().text("deletedAt"))
+        menu("It's not here any more", "Delete plant")
+        ui.onNodeWithText("Delete").performClick()
+        ui.waitForIdle()
+        assertNotNull(plant().text("deletedAt"))
+        assertNull(plant(2).text("pottedWithPlantId"))
+        // The page is left, and doesn't say that the plant is missing
+        assertEquals(1, left)
+        ui.onAllNodesWithText("This plant isn't in the collection", substring = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun aDatabaseErrorKeepsWhatWasTypedAndSavingAgainWorks() {
+        show()
+        menu("Health", "Flag it")
+        ui.onNode(hasSetTextAction()).performTextInput("Needs a stake")
+        broken = true
+        save("Flag it")
+        ui.onNodeWithText("It couldn't be saved.", substring = true).assertIsDisplayed()
+        ui.onNode(hasSetTextAction()).assertTextContains("Needs a stake")
+        assertNull(plant().text("attention"))
+        broken = false
+        save("Flag it")
+        assertEquals("Needs a stake", plant()["attention"]!!.jsonObject.text("reason"))
+        ui.onNode(hasSetTextAction()).assertDoesNotExist()
+    }
+
+    @Test
+    fun aFlagThatWasDoneElsewhereIsSaidAndCanBeSavedAnyway() {
+        show(""","attention":{"reason":"Look closer","since":"${day(-3)}"}""")
+        menu("Health", "Change the flag")
+        ui.onNode(hasSetTextAction()).performTextReplacement("Needs a stake")
+        put("plants", """{"id":"${id(1)}","nickname":"Fern"}""")
+        save()
+        ui.onNodeWithText("It wasn't saved, because the plant", substring = true).assertIsDisplayed()
+        ui.onNode(hasSetTextAction()).assertTextContains("Needs a stake")
+        save("Flag it")
+        assertEquals("Needs a stake", plant()["attention"]!!.jsonObject.text("reason"))
+    }
+
+    @Test
+    fun aHelperAndAViewerSeeHowThePlantStandsAndCannotChangeIt() {
+        for (role in listOf(CollectionRole.Helper, CollectionRole.Viewer)) {
+            active = ActiveRecords(Login(null), id(98), id(99), role)
+            show(""","needsAHand":["Heavy"],"attention":{"reason":"Look closer","since":"${day(-3)}"},"transitionSince":"${day(-8)}","transitionTo":"Leca"""")
+            shown("Needs a hand: Heavy")
+            ui.onAllNodesWithContentDescription("Favourite").assertCountEquals(0)
+            ui.onAllNodesWithContentDescription("More about this plant").assertCountEquals(0)
+            ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Moving to LECA"))
+            ui.onNode(hasText("Roots washed") and isToggleable()).assertIsNotEnabled()
+            ui.onAllNodesWithText("Stop tracking").assertCountEquals(0)
+            ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Look closer"))
+            for (button in listOf("Change", "Done")) tappable(button).assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun aPlantThatLeftCanComeBackOrBeDeleted() {
+        show(""","status":"GivenAway"""")
+        menu()
+        shown("Change what happened")
+        shown("Delete plant")
+        tappable("Health").assertDoesNotExist()
+        tap("Back in the collection")
+        assertEquals("Active", plant().text("status"))
+    }
+
+    @Test
+    fun whatIsFilledInSurvivesThatAndroidEndsTheProcess() {
+        put("places", """{"id":"${id(20)}","name":"Kitchen"}""")
+        show(""","count":5,"verdict":"Keep"""")
+        menu("Health", "Flag it")
+        ui.onNode(hasSetTextAction()).performTextInput("Needs a stake")
+        tap("Later")
+        restart()
+        ui.onNode(hasSetTextAction()).assertTextContains("Needs a stake")
+        save("Flag it")
+        assertEquals("2027-01", plant()["attentionLater"]!!.jsonObject.text("from"))
+
+        // The form reads what there is to pick from again, and still knows how the plant was when it opened
+        menu("Move")
+        tap("+ New room")
+        ui.onNode(hasSetTextAction()).performTextInput("Hall")
+        restart()
+        ui.onNode(hasSetTextAction()).assertTextContains("Hall")
+        save("Move")
+        assertNotNull(plant().text("placeId"))
+        assertEquals("5", plant().text("count"))
+
+        menu("Pot", "Some died")
+        ui.onNode(hasSetTextAction()).performTextReplacement("3")
+        restart()
+        ui.onNode(hasSetTextAction()).assertTextContains("3")
+        save()
+        assertEquals("2", plant().text("count"))
+    }
+
+    @Test
+    fun aButtonCannotBeTappedAgainWhileItSaves() {
+        show(""","count":5""")
+        menu("Pot", "Some died")
+        state = state.copy(busy = true)
+        tappable("Save").assertIsNotEnabled()
+        // A write that went through for something else leaves the sheet open
+        state = state.copy(busy = false, writes = state.writes + 1)
+        tappable("Save").assertIsEnabled()
+    }
+}
