@@ -52,7 +52,7 @@ class Batch internal constructor(
     val cover = photos.find { it.id == fields.id("coverPhotoId") } ?: photos.firstOrNull()
 
     private val searchable = with(propagation) {
-        listOfNotNull(nickname, genus, species, cultivar, nameNote, botanical, source).joinToString(" ").lowercase()
+        listOfNotNull(nickname, genus, species, cultivar, nameNote, botanical, source).joinToString(" ").searchText()
     }
 
     internal fun matches(word: String): Boolean {
@@ -80,7 +80,7 @@ class PropagationList internal constructor(batches: List<Batch>, language: Strin
             Progress.All -> all
         }
         if (search.isBlank()) return rows
-        val words = search.lowercase().split(' ').filter(String::isNotEmpty)
+        val words = search.searchText().split(' ').filter(String::isNotEmpty)
         return rows.filter { row -> words.all(row::matches) }
     }
 }

@@ -78,6 +78,7 @@ public partial class GoldenVectors
             new { id = Id(43), tags = new[] { "blå" } },
             new { id = Id(44), nickname = "Pilea", status = "Sold", placeId = Id(20) },
             new { id = Id(45), nickname = "Lilje", status = "Died", placeId = Id(20) },
+            new { id = Id(48), nickname = "Bla\u030Aregn" },
             new { id = Id(46), nickname = "Kiwi", dormantSince = Today, quarantinedSince = Today, placeId = Id(20) }
         };
         var edgeProblems = new object[] { new { id = Id(47), subjectId = Id(40) } };
@@ -91,6 +92,10 @@ public partial class GoldenVectors
         Query(status: StatusFilter.All);
         Query(search: "  BLÅ   ÆBLEØ ");
         Query(search: "BLÅ");
+        // An a followed by a ring is the same letter as å, in the search and in the name
+        Query(search: "BLA\u030A");
+        Query(search: "blåregn");
+        Query(search: "bla");
         Query(search: "ficus");
         Query(search: "unnamed");
         Query(search: "blå zebra");
@@ -107,13 +112,5 @@ public partial class GoldenVectors
         Query(status: StatusFilter.Gone, room: Id(20), goneAs: PlantStatus.Sold);
         var locations = new Case("A deleted room, no place and intersecting filters", new { collection = edgeCollection, queries }, results);
         Check("plant-list.json", "PlantFilter in name order, one list of ids per query.", [original, names, locations]);
-    }
-
-    [Fact]
-    public void A_decomposed_search_term_matches_a_composed_Danish_tag_in_Core()
-    {
-        var plant = new Plant { Id = Id(1), Tags = ["blå"] };
-        var matches = new PlantFilter("BLA\u030A").Apply([plant]);
-        Assert.Equal(plant.Id, Assert.Single(matches).Id);
     }
 }
