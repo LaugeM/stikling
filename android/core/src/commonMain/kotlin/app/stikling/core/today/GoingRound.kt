@@ -1,6 +1,7 @@
 package app.stikling.core.today
 
 import app.stikling.core.care.*
+import app.stikling.core.rooms.RoundOrders
 import app.stikling.core.model.*
 import kotlinx.datetime.*
 
@@ -79,15 +80,7 @@ object GoingRound {
                 .map { (subject, heading) -> card(subject, subject.displayName(language, true), heading, data, day, round) }
         val all = cards(data.activePlants) + cards(data.activeCuttings)
         val order = data.places.roomOf(scope.id)?.roundOrder.orEmpty()
-        if (order.isEmpty()) return all
-        val positions = order.distinct().withIndex().associate { it.value to it.index }
-        val result = all.filter { it.subject.id in positions }.sortedBy { positions[it.subject.id] }.toMutableList()
-        for (item in all.filterNot { it.subject.id in positions }) {
-            val at = item.subject.placeId
-            val last = if (at == null) -1 else result.indexOfLast { it.subject.placeId == at }
-            result.add(if (last < 0) result.size else last + 1, item)
-        }
-        return result
+        return if (order.isEmpty()) all else RoundOrders.apply(all, order, { it.subject.id }, { it.subject.placeId })
     }
 
     fun startingAt(cards: List<RoundCard>, spotId: String, places: Places): List<RoundCard> {

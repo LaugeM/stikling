@@ -1,0 +1,5478 @@
+{
+  "description": "What was removed in the last 30 days and what putting back writes. list reads the raw records and the ids of the photos whose images are on the phone at now, and compares the items in order and the count of stripped ones; a name is null where Core reads it from a resource text. putBack puts the item kind and id back for personId with role and compares the writes in service order, the photo ids queued for upload again, and that a role that may not send a written kind is refused. The stored records for putBack are whole, with an unknown field that must survive.",
+  "cases": [
+    {
+      "name": "Every kind is listed newest first",
+      "input": {
+        "action": "list",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "nickname": "Fern",
+            "deletedAt": "2026-12-17T07:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000005",
+            "nickname": "Aloe"
+          }
+        ],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "nickname": "Cutting",
+            "deletedAt": "2026-12-16T07:15:42.1234567+00:00"
+          }
+        ],
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000005",
+            "deletedAt": "2026-12-15T07:15:42.1234567+00:00"
+          }
+        ],
+        "timeline": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000005",
+            "kind": "Note",
+            "text": "First line\nSecond line",
+            "photoIds": [
+              "abcdef00-1234-4567-89ab-000000000009"
+            ],
+            "deletedAt": "2026-12-14T07:15:42.1234567+00:00"
+          }
+        ],
+        "photosWithImages": [
+          "abcdef00-1234-4567-89ab-000000000003"
+        ]
+      },
+      "expected": {
+        "items": [
+          {
+            "kind": "Plant",
+            "id": "abcdef00-1234-4567-89ab-000000000001",
+            "removedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "name": "Fern",
+            "text": null,
+            "photoId": null,
+            "owner": null
+          },
+          {
+            "kind": "Propagation",
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "removedAt": "2026-12-16T07:15:42.1234567+00:00",
+            "name": "Cutting",
+            "text": null,
+            "photoId": null,
+            "owner": null
+          },
+          {
+            "kind": "Photo",
+            "id": "abcdef00-1234-4567-89ab-000000000003",
+            "removedAt": "2026-12-15T07:15:42.1234567+00:00",
+            "name": null,
+            "text": null,
+            "photoId": "abcdef00-1234-4567-89ab-000000000003",
+            "owner": {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "type": "Plant",
+              "name": "Aloe",
+              "isRemoved": false
+            }
+          },
+          {
+            "kind": "Note",
+            "id": "abcdef00-1234-4567-89ab-000000000004",
+            "removedAt": "2026-12-14T07:15:42.1234567+00:00",
+            "name": null,
+            "text": "First line",
+            "photoId": "abcdef00-1234-4567-89ab-000000000009",
+            "owner": {
+              "id": "abcdef00-1234-4567-89ab-000000000005",
+              "type": "Plant",
+              "name": "Aloe",
+              "isRemoved": false
+            }
+          }
+        ],
+        "stripped": 0
+      }
+    },
+    {
+      "name": "A photo and a note whose plant is removed too",
+      "input": {
+        "action": "list",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "nickname": "Monstera",
+            "deletedAt": "2026-12-17T07:15:42.1234567+00:00"
+          }
+        ],
+        "propagations": [],
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000011",
+            "deletedAt": "2026-12-16T07:15:42.1234567+00:00"
+          }
+        ],
+        "timeline": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000013",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000011",
+            "kind": "Note",
+            "text": "Note text",
+            "deletedAt": "2026-12-15T07:15:42.1234567+00:00"
+          }
+        ],
+        "photosWithImages": [
+          "abcdef00-1234-4567-89ab-000000000012"
+        ]
+      },
+      "expected": {
+        "items": [
+          {
+            "kind": "Plant",
+            "id": "abcdef00-1234-4567-89ab-000000000011",
+            "removedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "name": "Monstera",
+            "text": null,
+            "photoId": null,
+            "owner": null
+          },
+          {
+            "kind": "Photo",
+            "id": "abcdef00-1234-4567-89ab-000000000012",
+            "removedAt": "2026-12-16T07:15:42.1234567+00:00",
+            "name": null,
+            "text": null,
+            "photoId": "abcdef00-1234-4567-89ab-000000000012",
+            "owner": {
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "type": "Plant",
+              "name": "Monstera",
+              "isRemoved": true
+            }
+          },
+          {
+            "kind": "Note",
+            "id": "abcdef00-1234-4567-89ab-000000000013",
+            "removedAt": "2026-12-15T07:15:42.1234567+00:00",
+            "name": null,
+            "text": "Note text",
+            "photoId": null,
+            "owner": {
+              "id": "abcdef00-1234-4567-89ab-000000000011",
+              "type": "Plant",
+              "name": "Monstera",
+              "isRemoved": true
+            }
+          }
+        ],
+        "stripped": 0
+      }
+    },
+    {
+      "name": "A photo and a note whose propagation is removed too",
+      "input": {
+        "action": "list",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "plants": [],
+        "propagations": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000014",
+            "nickname": "Batch",
+            "deletedAt": "2026-12-17T07:15:42.1234567+00:00"
+          }
+        ],
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000015",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000014",
+            "deletedAt": "2026-12-16T07:15:42.1234567+00:00"
+          }
+        ],
+        "timeline": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000016",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000014",
+            "kind": "Note",
+            "deletedAt": "2026-12-15T07:15:42.1234567+00:00"
+          }
+        ],
+        "photosWithImages": [
+          "abcdef00-1234-4567-89ab-000000000015"
+        ]
+      },
+      "expected": {
+        "items": [
+          {
+            "kind": "Propagation",
+            "id": "abcdef00-1234-4567-89ab-000000000014",
+            "removedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "name": "Batch",
+            "text": null,
+            "photoId": null,
+            "owner": null
+          },
+          {
+            "kind": "Photo",
+            "id": "abcdef00-1234-4567-89ab-000000000015",
+            "removedAt": "2026-12-16T07:15:42.1234567+00:00",
+            "name": null,
+            "text": null,
+            "photoId": "abcdef00-1234-4567-89ab-000000000015",
+            "owner": {
+              "id": "abcdef00-1234-4567-89ab-000000000014",
+              "type": "Propagation",
+              "name": "Batch",
+              "isRemoved": true
+            }
+          },
+          {
+            "kind": "Note",
+            "id": "abcdef00-1234-4567-89ab-000000000016",
+            "removedAt": "2026-12-15T07:15:42.1234567+00:00",
+            "name": null,
+            "text": null,
+            "photoId": null,
+            "owner": {
+              "id": "abcdef00-1234-4567-89ab-000000000014",
+              "type": "Propagation",
+              "name": "Batch",
+              "isRemoved": true
+            }
+          }
+        ],
+        "stripped": 0
+      }
+    },
+    {
+      "name": "An owner that is a stripped copy is not named",
+      "input": {
+        "action": "list",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000021",
+            "deletedAt": "2026-12-17T07:15:42.1234567+00:00"
+          }
+        ],
+        "propagations": [],
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000022",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000021",
+            "deletedAt": "2026-12-16T07:15:42.1234567+00:00"
+          }
+        ],
+        "timeline": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000023",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000021",
+            "kind": "Note",
+            "text": "Words",
+            "deletedAt": "2026-12-15T07:15:42.1234567+00:00"
+          }
+        ],
+        "photosWithImages": [
+          "abcdef00-1234-4567-89ab-000000000022"
+        ]
+      },
+      "expected": {
+        "items": [],
+        "stripped": 1
+      }
+    },
+    {
+      "name": "Exactly 30 days is listed and just over is not",
+      "input": {
+        "action": "list",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000031",
+            "nickname": "Edge",
+            "deletedAt": "2026-11-18T07:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000032",
+            "nickname": "Inside",
+            "deletedAt": "2026-11-18T07:15:42.1234568+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000033",
+            "nickname": "Outside",
+            "deletedAt": "2026-11-18T07:15:42.1234566+00:00"
+          }
+        ],
+        "propagations": [],
+        "photos": [],
+        "timeline": [],
+        "photosWithImages": []
+      },
+      "expected": {
+        "items": [
+          {
+            "kind": "Plant",
+            "id": "abcdef00-1234-4567-89ab-000000000032",
+            "removedAt": "2026-11-18T07:15:42.1234568+00:00",
+            "name": "Inside",
+            "text": null,
+            "photoId": null,
+            "owner": null
+          },
+          {
+            "kind": "Plant",
+            "id": "abcdef00-1234-4567-89ab-000000000031",
+            "removedAt": "2026-11-18T07:15:42.1234567+00:00",
+            "name": "Edge",
+            "text": null,
+            "photoId": null,
+            "owner": null
+          }
+        ],
+        "stripped": 0
+      }
+    },
+    {
+      "name": "A photo without its images is counted as stripped",
+      "input": {
+        "action": "list",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "nickname": "Aloe"
+          }
+        ],
+        "propagations": [],
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000041",
+            "deletedAt": "2026-12-17T07:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000041",
+            "deletedAt": "2026-12-16T07:15:42.1234567+00:00"
+          }
+        ],
+        "timeline": [],
+        "photosWithImages": [
+          "abcdef00-1234-4567-89ab-000000000043"
+        ]
+      },
+      "expected": {
+        "items": [
+          {
+            "kind": "Photo",
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "removedAt": "2026-12-16T07:15:42.1234567+00:00",
+            "name": null,
+            "text": null,
+            "photoId": "abcdef00-1234-4567-89ab-000000000043",
+            "owner": {
+              "id": "abcdef00-1234-4567-89ab-000000000041",
+              "type": "Plant",
+              "name": "Aloe",
+              "isRemoved": false
+            }
+          }
+        ],
+        "stripped": 1
+      }
+    },
+    {
+      "name": "Items from the example family are left out",
+      "input": {
+        "action": "list",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "plants": [
+          {
+            "id": "7db60cf3-d06e-457c-a97c-ff19251aa1a5",
+            "nickname": "Coleus",
+            "deletedAt": "2026-12-17T07:15:42.1234567+00:00"
+          },
+          {
+            "id": "12144010-7f4f-46b1-a1d8-375e6e9f8b84",
+            "deletedAt": "2026-12-17T07:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000051",
+            "nickname": "Own plant",
+            "deletedAt": "2026-12-17T07:15:42.1234567+00:00"
+          }
+        ],
+        "propagations": [],
+        "photos": [
+          {
+            "id": "891ec11d-4cfd-4d27-b77f-80b1760313f8",
+            "subjectType": "Plant",
+            "subjectId": "7db60cf3-d06e-457c-a97c-ff19251aa1a5",
+            "deletedAt": "2026-12-16T07:15:42.1234567+00:00"
+          }
+        ],
+        "timeline": [
+          {
+            "id": "82d45105-f10e-437d-9bc0-000d99eed95f",
+            "subjectType": "Plant",
+            "subjectId": "7db60cf3-d06e-457c-a97c-ff19251aa1a5",
+            "kind": "Note",
+            "text": "Example",
+            "deletedAt": "2026-12-15T07:15:42.1234567+00:00"
+          }
+        ],
+        "photosWithImages": [
+          "891ec11d-4cfd-4d27-b77f-80b1760313f8"
+        ]
+      },
+      "expected": {
+        "items": [
+          {
+            "kind": "Plant",
+            "id": "abcdef00-1234-4567-89ab-000000000051",
+            "removedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "name": "Own plant",
+            "text": null,
+            "photoId": null,
+            "owner": null
+          }
+        ],
+        "stripped": 0
+      }
+    },
+    {
+      "name": "What belongs to something outside the collection is left out",
+      "input": {
+        "action": "list",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000061",
+            "nickname": "Aloe"
+          }
+        ],
+        "propagations": [],
+        "photos": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000062",
+            "subjectType": "Plant",
+            "subjectId": "00000000-0000-0000-0000-000000000000",
+            "deletedAt": "2026-12-17T07:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000063",
+            "subjectType": "Pot",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000064",
+            "deletedAt": "2026-12-16T07:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000065",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000066",
+            "deletedAt": "2026-12-15T07:15:42.1234567+00:00"
+          }
+        ],
+        "timeline": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000067",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000066",
+            "kind": "Note",
+            "text": "Words",
+            "deletedAt": "2026-12-14T07:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000068",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000061",
+            "kind": "Change",
+            "text": "Words",
+            "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+          }
+        ],
+        "photosWithImages": [
+          "abcdef00-1234-4567-89ab-000000000063",
+          "abcdef00-1234-4567-89ab-000000000065"
+        ]
+      },
+      "expected": {
+        "items": [],
+        "stripped": 1
+      }
+    },
+    {
+      "name": "A name from a resource text is null",
+      "input": {
+        "action": "list",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "plants": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000071",
+            "deletedAt": "2026-12-17T07:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000072",
+            "nameQualifier": "Unknown",
+            "deletedAt": "2026-12-16T07:15:42.1234567+00:00"
+          },
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000073",
+            "genus": "Hoya",
+            "species": "carnosa",
+            "deletedAt": "2026-12-15T07:15:42.1234567+00:00"
+          }
+        ],
+        "propagations": [],
+        "photos": [],
+        "timeline": [],
+        "photosWithImages": []
+      },
+      "expected": {
+        "items": [
+          {
+            "kind": "Plant",
+            "id": "abcdef00-1234-4567-89ab-000000000072",
+            "removedAt": "2026-12-16T07:15:42.1234567+00:00",
+            "name": null,
+            "text": null,
+            "photoId": null,
+            "owner": null
+          },
+          {
+            "kind": "Plant",
+            "id": "abcdef00-1234-4567-89ab-000000000073",
+            "removedAt": "2026-12-15T07:15:42.1234567+00:00",
+            "name": "Hoya carnosa",
+            "text": null,
+            "photoId": null,
+            "owner": null
+          }
+        ],
+        "stripped": 1
+      }
+    },
+    {
+      "name": "Put back a plant",
+      "input": {
+        "action": "putBack",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "kind": "Plant",
+        "id": "abcdef00-1234-4567-89ab-000000000101",
+        "plants": [
+          {
+            "nickname": "Fern",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": null,
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          }
+        ],
+        "propagations": [],
+        "photos": [],
+        "timeline": [],
+        "photosWithImages": []
+      },
+      "expected": {
+        "refused": false,
+        "putBack": true,
+        "writes": [
+          {
+            "kind": "plants",
+            "record": {
+              "nickname": "Fern",
+              "collectionNumber": null,
+              "genus": null,
+              "species": null,
+              "cultivar": null,
+              "nameQualifier": null,
+              "nameNote": null,
+              "placeId": null,
+              "light": null,
+              "likesLight": null,
+              "likesWater": null,
+              "likesHumidity": null,
+              "growingSeason": null,
+              "restHow": null,
+              "eatsIt": false,
+              "lowestTemperature": null,
+              "goodMonths": null,
+              "origin": "Purchased",
+              "raisedAs": null,
+              "acquiredOn": null,
+              "source": null,
+              "sellerId": null,
+              "arrivedIn": null,
+              "verdict": null,
+              "verdictReason": null,
+              "verdictRating": null,
+              "arrivalProblems": [],
+              "arrivalNote": null,
+              "pricePaid": null,
+              "status": "Active",
+              "count": null,
+              "pottedWithPlantId": null,
+              "pottedWithSince": null,
+              "livesElsewhere": false,
+              "livesWith": null,
+              "statusSince": null,
+              "causeOfDeath": null,
+              "leftBecause": null,
+              "getAgain": null,
+              "getAgainWhy": null,
+              "leftTo": null,
+              "leftFor": null,
+              "soldPrice": null,
+              "medium": "Soil",
+              "innerPotId": null,
+              "outerPotId": null,
+              "waterInOuterPot": false,
+              "outerPotWatering": null,
+              "reservoirFillCm": null,
+              "wateringReminder": true,
+              "waterAt": null,
+              "wateringSince": null,
+              "notLogged": [],
+              "potsTaken": "None",
+              "soilMixId": null,
+              "soilBatchId": null,
+              "wateringFeedId": null,
+              "wateringFeedEvery": null,
+              "notes": null,
+              "ownFields": {},
+              "waterBy": null,
+              "waterType": null,
+              "dryWeightGrams": null,
+              "wateredWeightGrams": null,
+              "weighedOn": null,
+              "sitterNote": null,
+              "tags": [],
+              "needsAHand": [],
+              "traits": [],
+              "quarantinedSince": null,
+              "quarantineDays": null,
+              "dormantSince": null,
+              "transitionSince": null,
+              "transitionTo": null,
+              "rootsWashedOn": null,
+              "firstWaterRootOn": null,
+              "firstNewLeafOn": null,
+              "transitionCheckWeeks": null,
+              "spare": null,
+              "favourite": false,
+              "hiddenFromPublicPage": false,
+              "attention": null,
+              "attentionLater": null,
+              "coverPhotoId": null,
+              "parentPlantId": null,
+              "parentIsGuess": false,
+              "fromPropagationId": null,
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "queueUpload": []
+      }
+    },
+    {
+      "name": "Put back a plant whose stored updatedAt is ahead of the clock",
+      "input": {
+        "action": "putBack",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "kind": "Plant",
+        "id": "abcdef00-1234-4567-89ab-000000000102",
+        "plants": [
+          {
+            "nickname": "Fern",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": null,
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000102",
+            "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:17:42.1234567+00:00",
+            "deletedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          }
+        ],
+        "propagations": [],
+        "photos": [],
+        "timeline": [],
+        "photosWithImages": []
+      },
+      "expected": {
+        "refused": false,
+        "putBack": true,
+        "writes": [
+          {
+            "kind": "plants",
+            "record": {
+              "nickname": "Fern",
+              "collectionNumber": null,
+              "genus": null,
+              "species": null,
+              "cultivar": null,
+              "nameQualifier": null,
+              "nameNote": null,
+              "placeId": null,
+              "light": null,
+              "likesLight": null,
+              "likesWater": null,
+              "likesHumidity": null,
+              "growingSeason": null,
+              "restHow": null,
+              "eatsIt": false,
+              "lowestTemperature": null,
+              "goodMonths": null,
+              "origin": "Purchased",
+              "raisedAs": null,
+              "acquiredOn": null,
+              "source": null,
+              "sellerId": null,
+              "arrivedIn": null,
+              "verdict": null,
+              "verdictReason": null,
+              "verdictRating": null,
+              "arrivalProblems": [],
+              "arrivalNote": null,
+              "pricePaid": null,
+              "status": "Active",
+              "count": null,
+              "pottedWithPlantId": null,
+              "pottedWithSince": null,
+              "livesElsewhere": false,
+              "livesWith": null,
+              "statusSince": null,
+              "causeOfDeath": null,
+              "leftBecause": null,
+              "getAgain": null,
+              "getAgainWhy": null,
+              "leftTo": null,
+              "leftFor": null,
+              "soldPrice": null,
+              "medium": "Soil",
+              "innerPotId": null,
+              "outerPotId": null,
+              "waterInOuterPot": false,
+              "outerPotWatering": null,
+              "reservoirFillCm": null,
+              "wateringReminder": true,
+              "waterAt": null,
+              "wateringSince": null,
+              "notLogged": [],
+              "potsTaken": "None",
+              "soilMixId": null,
+              "soilBatchId": null,
+              "wateringFeedId": null,
+              "wateringFeedEvery": null,
+              "notes": null,
+              "ownFields": {},
+              "waterBy": null,
+              "waterType": null,
+              "dryWeightGrams": null,
+              "wateredWeightGrams": null,
+              "weighedOn": null,
+              "sitterNote": null,
+              "tags": [],
+              "needsAHand": [],
+              "traits": [],
+              "quarantinedSince": null,
+              "quarantineDays": null,
+              "dormantSince": null,
+              "transitionSince": null,
+              "transitionTo": null,
+              "rootsWashedOn": null,
+              "firstWaterRootOn": null,
+              "firstNewLeafOn": null,
+              "transitionCheckWeeks": null,
+              "spare": null,
+              "favourite": false,
+              "hiddenFromPublicPage": false,
+              "attention": null,
+              "attentionLater": null,
+              "coverPhotoId": null,
+              "parentPlantId": null,
+              "parentIsGuess": false,
+              "fromPropagationId": null,
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:17:42.1234568+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "queueUpload": []
+      }
+    },
+    {
+      "name": "Put back a plant whose stored updatedAt is far ahead of the clock",
+      "input": {
+        "action": "putBack",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "kind": "Plant",
+        "id": "abcdef00-1234-4567-89ab-000000000103",
+        "plants": [
+          {
+            "nickname": "Fern",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": null,
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000103",
+            "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:25:42.1234567+00:00",
+            "deletedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          }
+        ],
+        "propagations": [],
+        "photos": [],
+        "timeline": [],
+        "photosWithImages": []
+      },
+      "expected": {
+        "refused": false,
+        "putBack": true,
+        "writes": [
+          {
+            "kind": "plants",
+            "record": {
+              "nickname": "Fern",
+              "collectionNumber": null,
+              "genus": null,
+              "species": null,
+              "cultivar": null,
+              "nameQualifier": null,
+              "nameNote": null,
+              "placeId": null,
+              "light": null,
+              "likesLight": null,
+              "likesWater": null,
+              "likesHumidity": null,
+              "growingSeason": null,
+              "restHow": null,
+              "eatsIt": false,
+              "lowestTemperature": null,
+              "goodMonths": null,
+              "origin": "Purchased",
+              "raisedAs": null,
+              "acquiredOn": null,
+              "source": null,
+              "sellerId": null,
+              "arrivedIn": null,
+              "verdict": null,
+              "verdictReason": null,
+              "verdictRating": null,
+              "arrivalProblems": [],
+              "arrivalNote": null,
+              "pricePaid": null,
+              "status": "Active",
+              "count": null,
+              "pottedWithPlantId": null,
+              "pottedWithSince": null,
+              "livesElsewhere": false,
+              "livesWith": null,
+              "statusSince": null,
+              "causeOfDeath": null,
+              "leftBecause": null,
+              "getAgain": null,
+              "getAgainWhy": null,
+              "leftTo": null,
+              "leftFor": null,
+              "soldPrice": null,
+              "medium": "Soil",
+              "innerPotId": null,
+              "outerPotId": null,
+              "waterInOuterPot": false,
+              "outerPotWatering": null,
+              "reservoirFillCm": null,
+              "wateringReminder": true,
+              "waterAt": null,
+              "wateringSince": null,
+              "notLogged": [],
+              "potsTaken": "None",
+              "soilMixId": null,
+              "soilBatchId": null,
+              "wateringFeedId": null,
+              "wateringFeedEvery": null,
+              "notes": null,
+              "ownFields": {},
+              "waterBy": null,
+              "waterType": null,
+              "dryWeightGrams": null,
+              "wateredWeightGrams": null,
+              "weighedOn": null,
+              "sitterNote": null,
+              "tags": [],
+              "needsAHand": [],
+              "traits": [],
+              "quarantinedSince": null,
+              "quarantineDays": null,
+              "dormantSince": null,
+              "transitionSince": null,
+              "transitionTo": null,
+              "rootsWashedOn": null,
+              "firstWaterRootOn": null,
+              "firstNewLeafOn": null,
+              "transitionCheckWeeks": null,
+              "spare": null,
+              "favourite": false,
+              "hiddenFromPublicPage": false,
+              "attention": null,
+              "attentionLater": null,
+              "coverPhotoId": null,
+              "parentPlantId": null,
+              "parentIsGuess": false,
+              "fromPropagationId": null,
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "queueUpload": []
+      }
+    },
+    {
+      "name": "A plant that is already back gives no writes",
+      "input": {
+        "action": "putBack",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "kind": "Plant",
+        "id": "abcdef00-1234-4567-89ab-000000000104",
+        "plants": [
+          {
+            "nickname": "Fern",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": null,
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000104",
+            "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-08T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          }
+        ],
+        "propagations": [],
+        "photos": [],
+        "timeline": [],
+        "photosWithImages": []
+      },
+      "expected": {
+        "refused": false,
+        "putBack": false,
+        "writes": [],
+        "queueUpload": []
+      }
+    },
+    {
+      "name": "A stripped plant copy gives no writes",
+      "input": {
+        "action": "putBack",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "kind": "Plant",
+        "id": "abcdef00-1234-4567-89ab-000000000105",
+        "plants": [
+          {
+            "nickname": null,
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": null,
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000105",
+            "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          }
+        ],
+        "propagations": [],
+        "photos": [],
+        "timeline": [],
+        "photosWithImages": []
+      },
+      "expected": {
+        "refused": false,
+        "putBack": false,
+        "writes": [],
+        "queueUpload": []
+      }
+    },
+    {
+      "name": "A plant that is not stored gives no writes",
+      "input": {
+        "action": "putBack",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "kind": "Plant",
+        "id": "abcdef00-1234-4567-89ab-000000000106",
+        "plants": [],
+        "propagations": [],
+        "photos": [],
+        "timeline": [],
+        "photosWithImages": []
+      },
+      "expected": {
+        "refused": false,
+        "putBack": false,
+        "writes": [],
+        "queueUpload": []
+      }
+    },
+    {
+      "name": "Put back a propagation",
+      "input": {
+        "action": "putBack",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "kind": "Propagation",
+        "id": "abcdef00-1234-4567-89ab-000000000107",
+        "plants": [],
+        "propagations": [
+          {
+            "nickname": "Batch",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "parentPlantId": null,
+            "seedLotId": null,
+            "parentIsGuess": false,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "type": "Cutting",
+            "medium": "Water",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "container": null,
+            "containerPotId": null,
+            "placeId": null,
+            "experiment": null,
+            "startedOn": "0001-01-01",
+            "rootedOn": null,
+            "finishedOn": null,
+            "firstRootOn": null,
+            "firstLeafOn": null,
+            "seedsGerminated": null,
+            "firstGerminatedOn": null,
+            "cormSizeMm": null,
+            "rootingAids": [],
+            "driedForHours": null,
+            "waterChangeDays": null,
+            "initialCount": 1,
+            "pottedUpCount": 0,
+            "failedCount": 0,
+            "givenAwayCount": 0,
+            "splitOffCount": 0,
+            "splitFromId": null,
+            "stage": "Started",
+            "notes": null,
+            "traits": [],
+            "sitterNote": null,
+            "coverPhotoId": null,
+            "hiddenFromPublicPage": false,
+            "dormantSince": null,
+            "attention": null,
+            "attentionLater": null,
+            "spareCount": null,
+            "inPlantMedium": false,
+            "id": "abcdef00-1234-4567-89ab-000000000107",
+            "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          }
+        ],
+        "photos": [],
+        "timeline": [],
+        "photosWithImages": []
+      },
+      "expected": {
+        "refused": false,
+        "putBack": true,
+        "writes": [
+          {
+            "kind": "propagations",
+            "record": {
+              "nickname": "Batch",
+              "collectionNumber": null,
+              "genus": null,
+              "species": null,
+              "cultivar": null,
+              "nameQualifier": null,
+              "nameNote": null,
+              "parentPlantId": null,
+              "seedLotId": null,
+              "parentIsGuess": false,
+              "source": null,
+              "sellerId": null,
+              "arrivedIn": null,
+              "verdict": null,
+              "verdictReason": null,
+              "verdictRating": null,
+              "arrivalProblems": [],
+              "arrivalNote": null,
+              "type": "Cutting",
+              "medium": "Water",
+              "soilMixId": null,
+              "soilBatchId": null,
+              "container": null,
+              "containerPotId": null,
+              "placeId": null,
+              "experiment": null,
+              "startedOn": "0001-01-01",
+              "rootedOn": null,
+              "finishedOn": null,
+              "firstRootOn": null,
+              "firstLeafOn": null,
+              "seedsGerminated": null,
+              "firstGerminatedOn": null,
+              "cormSizeMm": null,
+              "rootingAids": [],
+              "driedForHours": null,
+              "waterChangeDays": null,
+              "initialCount": 1,
+              "pottedUpCount": 0,
+              "failedCount": 0,
+              "givenAwayCount": 0,
+              "splitOffCount": 0,
+              "splitFromId": null,
+              "stage": "Started",
+              "notes": null,
+              "traits": [],
+              "sitterNote": null,
+              "coverPhotoId": null,
+              "hiddenFromPublicPage": false,
+              "dormantSince": null,
+              "attention": null,
+              "attentionLater": null,
+              "spareCount": null,
+              "inPlantMedium": false,
+              "id": "abcdef00-1234-4567-89ab-000000000107",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "queueUpload": []
+      }
+    },
+    {
+      "name": "Put back a photo whose plant is live",
+      "input": {
+        "action": "putBack",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "kind": "Photo",
+        "id": "abcdef00-1234-4567-89ab-000000000108",
+        "plants": [
+          {
+            "nickname": "Aloe",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": null,
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000109",
+            "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-08T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          }
+        ],
+        "propagations": [],
+        "photos": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000109",
+            "takenAt": "2026-12-13T07:15:42.1234567+00:00",
+            "width": 0,
+            "height": 0,
+            "frame": null,
+            "description": null,
+            "receivedHistoryId": null,
+            "isReference": false,
+            "hiddenFromPublicPage": false,
+            "id": "abcdef00-1234-4567-89ab-000000000108",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          }
+        ],
+        "timeline": [],
+        "photosWithImages": [
+          "abcdef00-1234-4567-89ab-000000000108"
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "putBack": true,
+        "writes": [
+          {
+            "kind": "photos",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000109",
+              "takenAt": "2026-12-13T07:15:42.1234567+00:00",
+              "width": 0,
+              "height": 0,
+              "frame": null,
+              "description": null,
+              "receivedHistoryId": null,
+              "isReference": false,
+              "hiddenFromPublicPage": false,
+              "id": "abcdef00-1234-4567-89ab-000000000108",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "queueUpload": [
+          "abcdef00-1234-4567-89ab-000000000108"
+        ]
+      }
+    },
+    {
+      "name": "Put back a photo whose plant is removed too",
+      "input": {
+        "action": "putBack",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "kind": "Photo",
+        "id": "abcdef00-1234-4567-89ab-000000000110",
+        "plants": [
+          {
+            "nickname": "Monstera",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": null,
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000111",
+            "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-16T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-16T07:15:42.1234567+00:00",
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          }
+        ],
+        "propagations": [],
+        "photos": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000111",
+            "takenAt": "2026-12-13T07:15:42.1234567+00:00",
+            "width": 0,
+            "height": 0,
+            "frame": null,
+            "description": null,
+            "receivedHistoryId": null,
+            "isReference": false,
+            "hiddenFromPublicPage": false,
+            "id": "abcdef00-1234-4567-89ab-000000000110",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          }
+        ],
+        "timeline": [],
+        "photosWithImages": [
+          "abcdef00-1234-4567-89ab-000000000110"
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "putBack": true,
+        "writes": [
+          {
+            "kind": "plants",
+            "record": {
+              "nickname": "Monstera",
+              "collectionNumber": null,
+              "genus": null,
+              "species": null,
+              "cultivar": null,
+              "nameQualifier": null,
+              "nameNote": null,
+              "placeId": null,
+              "light": null,
+              "likesLight": null,
+              "likesWater": null,
+              "likesHumidity": null,
+              "growingSeason": null,
+              "restHow": null,
+              "eatsIt": false,
+              "lowestTemperature": null,
+              "goodMonths": null,
+              "origin": "Purchased",
+              "raisedAs": null,
+              "acquiredOn": null,
+              "source": null,
+              "sellerId": null,
+              "arrivedIn": null,
+              "verdict": null,
+              "verdictReason": null,
+              "verdictRating": null,
+              "arrivalProblems": [],
+              "arrivalNote": null,
+              "pricePaid": null,
+              "status": "Active",
+              "count": null,
+              "pottedWithPlantId": null,
+              "pottedWithSince": null,
+              "livesElsewhere": false,
+              "livesWith": null,
+              "statusSince": null,
+              "causeOfDeath": null,
+              "leftBecause": null,
+              "getAgain": null,
+              "getAgainWhy": null,
+              "leftTo": null,
+              "leftFor": null,
+              "soldPrice": null,
+              "medium": "Soil",
+              "innerPotId": null,
+              "outerPotId": null,
+              "waterInOuterPot": false,
+              "outerPotWatering": null,
+              "reservoirFillCm": null,
+              "wateringReminder": true,
+              "waterAt": null,
+              "wateringSince": null,
+              "notLogged": [],
+              "potsTaken": "None",
+              "soilMixId": null,
+              "soilBatchId": null,
+              "wateringFeedId": null,
+              "wateringFeedEvery": null,
+              "notes": null,
+              "ownFields": {},
+              "waterBy": null,
+              "waterType": null,
+              "dryWeightGrams": null,
+              "wateredWeightGrams": null,
+              "weighedOn": null,
+              "sitterNote": null,
+              "tags": [],
+              "needsAHand": [],
+              "traits": [],
+              "quarantinedSince": null,
+              "quarantineDays": null,
+              "dormantSince": null,
+              "transitionSince": null,
+              "transitionTo": null,
+              "rootsWashedOn": null,
+              "firstWaterRootOn": null,
+              "firstNewLeafOn": null,
+              "transitionCheckWeeks": null,
+              "spare": null,
+              "favourite": false,
+              "hiddenFromPublicPage": false,
+              "attention": null,
+              "attentionLater": null,
+              "coverPhotoId": null,
+              "parentPlantId": null,
+              "parentIsGuess": false,
+              "fromPropagationId": null,
+              "id": "abcdef00-1234-4567-89ab-000000000111",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "kind": "photos",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000111",
+              "takenAt": "2026-12-13T07:15:42.1234567+00:00",
+              "width": 0,
+              "height": 0,
+              "frame": null,
+              "description": null,
+              "receivedHistoryId": null,
+              "isReference": false,
+              "hiddenFromPublicPage": false,
+              "id": "abcdef00-1234-4567-89ab-000000000110",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "queueUpload": [
+          "abcdef00-1234-4567-89ab-000000000110"
+        ]
+      }
+    },
+    {
+      "name": "Put back a photo whose propagation is removed too",
+      "input": {
+        "action": "putBack",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "kind": "Photo",
+        "id": "abcdef00-1234-4567-89ab-000000000112",
+        "plants": [],
+        "propagations": [
+          {
+            "nickname": "Batch",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "parentPlantId": null,
+            "seedLotId": null,
+            "parentIsGuess": false,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "type": "Cutting",
+            "medium": "Water",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "container": null,
+            "containerPotId": null,
+            "placeId": null,
+            "experiment": null,
+            "startedOn": "0001-01-01",
+            "rootedOn": null,
+            "finishedOn": null,
+            "firstRootOn": null,
+            "firstLeafOn": null,
+            "seedsGerminated": null,
+            "firstGerminatedOn": null,
+            "cormSizeMm": null,
+            "rootingAids": [],
+            "driedForHours": null,
+            "waterChangeDays": null,
+            "initialCount": 1,
+            "pottedUpCount": 0,
+            "failedCount": 0,
+            "givenAwayCount": 0,
+            "splitOffCount": 0,
+            "splitFromId": null,
+            "stage": "Started",
+            "notes": null,
+            "traits": [],
+            "sitterNote": null,
+            "coverPhotoId": null,
+            "hiddenFromPublicPage": false,
+            "dormantSince": null,
+            "attention": null,
+            "attentionLater": null,
+            "spareCount": null,
+            "inPlantMedium": false,
+            "id": "abcdef00-1234-4567-89ab-000000000113",
+            "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-16T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-16T07:15:42.1234567+00:00",
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          }
+        ],
+        "photos": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000113",
+            "takenAt": "2026-12-13T07:15:42.1234567+00:00",
+            "width": 0,
+            "height": 0,
+            "frame": null,
+            "description": null,
+            "receivedHistoryId": null,
+            "isReference": false,
+            "hiddenFromPublicPage": false,
+            "id": "abcdef00-1234-4567-89ab-000000000112",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          }
+        ],
+        "timeline": [],
+        "photosWithImages": [
+          "abcdef00-1234-4567-89ab-000000000112"
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "putBack": true,
+        "writes": [
+          {
+            "kind": "propagations",
+            "record": {
+              "nickname": "Batch",
+              "collectionNumber": null,
+              "genus": null,
+              "species": null,
+              "cultivar": null,
+              "nameQualifier": null,
+              "nameNote": null,
+              "parentPlantId": null,
+              "seedLotId": null,
+              "parentIsGuess": false,
+              "source": null,
+              "sellerId": null,
+              "arrivedIn": null,
+              "verdict": null,
+              "verdictReason": null,
+              "verdictRating": null,
+              "arrivalProblems": [],
+              "arrivalNote": null,
+              "type": "Cutting",
+              "medium": "Water",
+              "soilMixId": null,
+              "soilBatchId": null,
+              "container": null,
+              "containerPotId": null,
+              "placeId": null,
+              "experiment": null,
+              "startedOn": "0001-01-01",
+              "rootedOn": null,
+              "finishedOn": null,
+              "firstRootOn": null,
+              "firstLeafOn": null,
+              "seedsGerminated": null,
+              "firstGerminatedOn": null,
+              "cormSizeMm": null,
+              "rootingAids": [],
+              "driedForHours": null,
+              "waterChangeDays": null,
+              "initialCount": 1,
+              "pottedUpCount": 0,
+              "failedCount": 0,
+              "givenAwayCount": 0,
+              "splitOffCount": 0,
+              "splitFromId": null,
+              "stage": "Started",
+              "notes": null,
+              "traits": [],
+              "sitterNote": null,
+              "coverPhotoId": null,
+              "hiddenFromPublicPage": false,
+              "dormantSince": null,
+              "attention": null,
+              "attentionLater": null,
+              "spareCount": null,
+              "inPlantMedium": false,
+              "id": "abcdef00-1234-4567-89ab-000000000113",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "kind": "photos",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000113",
+              "takenAt": "2026-12-13T07:15:42.1234567+00:00",
+              "width": 0,
+              "height": 0,
+              "frame": null,
+              "description": null,
+              "receivedHistoryId": null,
+              "isReference": false,
+              "hiddenFromPublicPage": false,
+              "id": "abcdef00-1234-4567-89ab-000000000112",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "queueUpload": [
+          "abcdef00-1234-4567-89ab-000000000112"
+        ]
+      }
+    },
+    {
+      "name": "Put back a note whose plant is removed too",
+      "input": {
+        "action": "putBack",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "kind": "Note",
+        "id": "abcdef00-1234-4567-89ab-000000000114",
+        "plants": [
+          {
+            "nickname": "Monstera",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": null,
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000115",
+            "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-16T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-16T07:15:42.1234567+00:00",
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          }
+        ],
+        "propagations": [],
+        "photos": [],
+        "timeline": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000115",
+            "occurredAt": "2026-12-13T07:15:42.1234567+00:00",
+            "kind": "Note",
+            "text": "Hello",
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000114",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          }
+        ],
+        "photosWithImages": []
+      },
+      "expected": {
+        "refused": false,
+        "putBack": true,
+        "writes": [
+          {
+            "kind": "plants",
+            "record": {
+              "nickname": "Monstera",
+              "collectionNumber": null,
+              "genus": null,
+              "species": null,
+              "cultivar": null,
+              "nameQualifier": null,
+              "nameNote": null,
+              "placeId": null,
+              "light": null,
+              "likesLight": null,
+              "likesWater": null,
+              "likesHumidity": null,
+              "growingSeason": null,
+              "restHow": null,
+              "eatsIt": false,
+              "lowestTemperature": null,
+              "goodMonths": null,
+              "origin": "Purchased",
+              "raisedAs": null,
+              "acquiredOn": null,
+              "source": null,
+              "sellerId": null,
+              "arrivedIn": null,
+              "verdict": null,
+              "verdictReason": null,
+              "verdictRating": null,
+              "arrivalProblems": [],
+              "arrivalNote": null,
+              "pricePaid": null,
+              "status": "Active",
+              "count": null,
+              "pottedWithPlantId": null,
+              "pottedWithSince": null,
+              "livesElsewhere": false,
+              "livesWith": null,
+              "statusSince": null,
+              "causeOfDeath": null,
+              "leftBecause": null,
+              "getAgain": null,
+              "getAgainWhy": null,
+              "leftTo": null,
+              "leftFor": null,
+              "soldPrice": null,
+              "medium": "Soil",
+              "innerPotId": null,
+              "outerPotId": null,
+              "waterInOuterPot": false,
+              "outerPotWatering": null,
+              "reservoirFillCm": null,
+              "wateringReminder": true,
+              "waterAt": null,
+              "wateringSince": null,
+              "notLogged": [],
+              "potsTaken": "None",
+              "soilMixId": null,
+              "soilBatchId": null,
+              "wateringFeedId": null,
+              "wateringFeedEvery": null,
+              "notes": null,
+              "ownFields": {},
+              "waterBy": null,
+              "waterType": null,
+              "dryWeightGrams": null,
+              "wateredWeightGrams": null,
+              "weighedOn": null,
+              "sitterNote": null,
+              "tags": [],
+              "needsAHand": [],
+              "traits": [],
+              "quarantinedSince": null,
+              "quarantineDays": null,
+              "dormantSince": null,
+              "transitionSince": null,
+              "transitionTo": null,
+              "rootsWashedOn": null,
+              "firstWaterRootOn": null,
+              "firstNewLeafOn": null,
+              "transitionCheckWeeks": null,
+              "spare": null,
+              "favourite": false,
+              "hiddenFromPublicPage": false,
+              "attention": null,
+              "attentionLater": null,
+              "coverPhotoId": null,
+              "parentPlantId": null,
+              "parentIsGuess": false,
+              "fromPropagationId": null,
+              "id": "abcdef00-1234-4567-89ab-000000000115",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000115",
+              "occurredAt": "2026-12-13T07:15:42.1234567+00:00",
+              "kind": "Note",
+              "text": "Hello",
+              "lines": null,
+              "event": null,
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000114",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "queueUpload": []
+      }
+    },
+    {
+      "name": "Put back a note whose propagation is removed too",
+      "input": {
+        "action": "putBack",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "kind": "Note",
+        "id": "abcdef00-1234-4567-89ab-000000000116",
+        "plants": [],
+        "propagations": [
+          {
+            "nickname": "Batch",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "parentPlantId": null,
+            "seedLotId": null,
+            "parentIsGuess": false,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "type": "Cutting",
+            "medium": "Water",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "container": null,
+            "containerPotId": null,
+            "placeId": null,
+            "experiment": null,
+            "startedOn": "0001-01-01",
+            "rootedOn": null,
+            "finishedOn": null,
+            "firstRootOn": null,
+            "firstLeafOn": null,
+            "seedsGerminated": null,
+            "firstGerminatedOn": null,
+            "cormSizeMm": null,
+            "rootingAids": [],
+            "driedForHours": null,
+            "waterChangeDays": null,
+            "initialCount": 1,
+            "pottedUpCount": 0,
+            "failedCount": 0,
+            "givenAwayCount": 0,
+            "splitOffCount": 0,
+            "splitFromId": null,
+            "stage": "Started",
+            "notes": null,
+            "traits": [],
+            "sitterNote": null,
+            "coverPhotoId": null,
+            "hiddenFromPublicPage": false,
+            "dormantSince": null,
+            "attention": null,
+            "attentionLater": null,
+            "spareCount": null,
+            "inPlantMedium": false,
+            "id": "abcdef00-1234-4567-89ab-000000000117",
+            "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-16T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-16T07:15:42.1234567+00:00",
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          }
+        ],
+        "photos": [],
+        "timeline": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Propagation",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000117",
+            "occurredAt": "2026-12-13T07:15:42.1234567+00:00",
+            "kind": "Note",
+            "text": "Hello",
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000116",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          }
+        ],
+        "photosWithImages": []
+      },
+      "expected": {
+        "refused": false,
+        "putBack": true,
+        "writes": [
+          {
+            "kind": "propagations",
+            "record": {
+              "nickname": "Batch",
+              "collectionNumber": null,
+              "genus": null,
+              "species": null,
+              "cultivar": null,
+              "nameQualifier": null,
+              "nameNote": null,
+              "parentPlantId": null,
+              "seedLotId": null,
+              "parentIsGuess": false,
+              "source": null,
+              "sellerId": null,
+              "arrivedIn": null,
+              "verdict": null,
+              "verdictReason": null,
+              "verdictRating": null,
+              "arrivalProblems": [],
+              "arrivalNote": null,
+              "type": "Cutting",
+              "medium": "Water",
+              "soilMixId": null,
+              "soilBatchId": null,
+              "container": null,
+              "containerPotId": null,
+              "placeId": null,
+              "experiment": null,
+              "startedOn": "0001-01-01",
+              "rootedOn": null,
+              "finishedOn": null,
+              "firstRootOn": null,
+              "firstLeafOn": null,
+              "seedsGerminated": null,
+              "firstGerminatedOn": null,
+              "cormSizeMm": null,
+              "rootingAids": [],
+              "driedForHours": null,
+              "waterChangeDays": null,
+              "initialCount": 1,
+              "pottedUpCount": 0,
+              "failedCount": 0,
+              "givenAwayCount": 0,
+              "splitOffCount": 0,
+              "splitFromId": null,
+              "stage": "Started",
+              "notes": null,
+              "traits": [],
+              "sitterNote": null,
+              "coverPhotoId": null,
+              "hiddenFromPublicPage": false,
+              "dormantSince": null,
+              "attention": null,
+              "attentionLater": null,
+              "spareCount": null,
+              "inPlantMedium": false,
+              "id": "abcdef00-1234-4567-89ab-000000000117",
+              "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Propagation",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000117",
+              "occurredAt": "2026-12-13T07:15:42.1234567+00:00",
+              "kind": "Note",
+              "text": "Hello",
+              "lines": null,
+              "event": null,
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000116",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "queueUpload": []
+      }
+    },
+    {
+      "name": "Put back a note on a live plant",
+      "input": {
+        "action": "putBack",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "kind": "Note",
+        "id": "abcdef00-1234-4567-89ab-000000000118",
+        "plants": [
+          {
+            "nickname": "Aloe",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": null,
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000119",
+            "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-08T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          }
+        ],
+        "propagations": [],
+        "photos": [],
+        "timeline": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000119",
+            "occurredAt": "2026-12-13T07:15:42.1234567+00:00",
+            "kind": "Note",
+            "text": "Hello",
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000118",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          }
+        ],
+        "photosWithImages": []
+      },
+      "expected": {
+        "refused": false,
+        "putBack": true,
+        "writes": [
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000119",
+              "occurredAt": "2026-12-13T07:15:42.1234567+00:00",
+              "kind": "Note",
+              "text": "Hello",
+              "lines": null,
+              "event": null,
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000118",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "queueUpload": []
+      }
+    },
+    {
+      "name": "Put back a photo brings back the entries it emptied",
+      "input": {
+        "action": "putBack",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "kind": "Photo",
+        "id": "abcdef00-1234-4567-89ab-000000000120",
+        "plants": [
+          {
+            "nickname": "Aloe",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": null,
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000121",
+            "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-08T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          }
+        ],
+        "propagations": [],
+        "photos": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000121",
+            "takenAt": "2026-12-13T07:15:42.1234567+00:00",
+            "width": 0,
+            "height": 0,
+            "frame": null,
+            "description": null,
+            "receivedHistoryId": null,
+            "isReference": false,
+            "hiddenFromPublicPage": false,
+            "id": "abcdef00-1234-4567-89ab-000000000120",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T06:15:42.1234567+00:00",
+            "deletedAt": "2026-12-18T06:15:42.1234567+00:00",
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          }
+        ],
+        "timeline": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000121",
+            "occurredAt": "2026-12-13T07:15:42.1234567+00:00",
+            "kind": "Photo",
+            "text": null,
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [
+              "abcdef00-1234-4567-89ab-000000000120"
+            ],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000122",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T06:15:42.1234567+00:00",
+            "deletedAt": "2026-12-18T06:15:42.1234567+00:00",
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          },
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000121",
+            "occurredAt": "2026-12-13T07:15:42.1234567+00:00",
+            "kind": "Photo",
+            "text": null,
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [
+              "abcdef00-1234-4567-89ab-000000000120"
+            ],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000123",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T06:14:43.1234567+00:00",
+            "deletedAt": "2026-12-18T06:14:43.1234567+00:00",
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          },
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000121",
+            "occurredAt": "2026-12-13T07:15:42.1234567+00:00",
+            "kind": "Photo",
+            "text": null,
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [
+              "abcdef00-1234-4567-89ab-000000000120"
+            ],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000124",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T06:14:41.1234567+00:00",
+            "deletedAt": "2026-12-18T06:14:41.1234567+00:00",
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          },
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000121",
+            "occurredAt": "2026-12-13T07:15:42.1234567+00:00",
+            "kind": "Note",
+            "text": "Words",
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [
+              "abcdef00-1234-4567-89ab-000000000120"
+            ],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000125",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T06:15:42.1234567+00:00",
+            "deletedAt": "2026-12-18T06:15:42.1234567+00:00",
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          },
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000121",
+            "occurredAt": "2026-12-13T07:15:42.1234567+00:00",
+            "kind": "Photo",
+            "text": null,
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [
+              "abcdef00-1234-4567-89ab-000000000120",
+              "abcdef00-1234-4567-89ab-000000000127"
+            ],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000126",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T06:15:42.1234567+00:00",
+            "deletedAt": "2026-12-18T06:15:42.1234567+00:00",
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          },
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000121",
+            "occurredAt": "2026-12-13T07:15:42.1234567+00:00",
+            "kind": "Photo",
+            "text": null,
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [
+              "abcdef00-1234-4567-89ab-000000000127"
+            ],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000128",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T06:15:42.1234567+00:00",
+            "deletedAt": "2026-12-18T06:15:42.1234567+00:00",
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          },
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000130",
+            "occurredAt": "2026-12-13T07:15:42.1234567+00:00",
+            "kind": "Photo",
+            "text": null,
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [
+              "abcdef00-1234-4567-89ab-000000000120"
+            ],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000129",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T06:15:42.1234567+00:00",
+            "deletedAt": "2026-12-18T06:15:42.1234567+00:00",
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          },
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000121",
+            "occurredAt": "2026-12-13T07:15:42.1234567+00:00",
+            "kind": "Photo",
+            "text": null,
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [
+              "abcdef00-1234-4567-89ab-000000000120"
+            ],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000131",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          }
+        ],
+        "photosWithImages": [
+          "abcdef00-1234-4567-89ab-000000000120"
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "putBack": true,
+        "writes": [
+          {
+            "kind": "photos",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000121",
+              "takenAt": "2026-12-13T07:15:42.1234567+00:00",
+              "width": 0,
+              "height": 0,
+              "frame": null,
+              "description": null,
+              "receivedHistoryId": null,
+              "isReference": false,
+              "hiddenFromPublicPage": false,
+              "id": "abcdef00-1234-4567-89ab-000000000120",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000121",
+              "occurredAt": "2026-12-13T07:15:42.1234567+00:00",
+              "kind": "Photo",
+              "text": null,
+              "lines": null,
+              "event": null,
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [
+                "abcdef00-1234-4567-89ab-000000000120"
+              ],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000122",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000121",
+              "occurredAt": "2026-12-13T07:15:42.1234567+00:00",
+              "kind": "Photo",
+              "text": null,
+              "lines": null,
+              "event": null,
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [
+                "abcdef00-1234-4567-89ab-000000000120"
+              ],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000123",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000121",
+              "occurredAt": "2026-12-13T07:15:42.1234567+00:00",
+              "kind": "Photo",
+              "text": null,
+              "lines": null,
+              "event": null,
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [
+                "abcdef00-1234-4567-89ab-000000000120",
+                "abcdef00-1234-4567-89ab-000000000127"
+              ],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000126",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "queueUpload": [
+          "abcdef00-1234-4567-89ab-000000000120"
+        ]
+      }
+    },
+    {
+      "name": "Put back a photo without its images gives no writes",
+      "input": {
+        "action": "putBack",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "kind": "Photo",
+        "id": "abcdef00-1234-4567-89ab-000000000132",
+        "plants": [
+          {
+            "nickname": "Monstera",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": null,
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000133",
+            "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-16T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-16T07:15:42.1234567+00:00",
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          }
+        ],
+        "propagations": [],
+        "photos": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000133",
+            "takenAt": "2026-12-13T07:15:42.1234567+00:00",
+            "width": 0,
+            "height": 0,
+            "frame": null,
+            "description": null,
+            "receivedHistoryId": null,
+            "isReference": false,
+            "hiddenFromPublicPage": false,
+            "id": "abcdef00-1234-4567-89ab-000000000132",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          }
+        ],
+        "timeline": [],
+        "photosWithImages": []
+      },
+      "expected": {
+        "refused": false,
+        "putBack": false,
+        "writes": [],
+        "queueUpload": []
+      }
+    },
+    {
+      "name": "A photo that is already back gives no writes",
+      "input": {
+        "action": "putBack",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "kind": "Photo",
+        "id": "abcdef00-1234-4567-89ab-000000000134",
+        "plants": [
+          {
+            "nickname": "Aloe",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": null,
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000135",
+            "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-08T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          }
+        ],
+        "propagations": [],
+        "photos": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000135",
+            "takenAt": "2026-12-13T07:15:42.1234567+00:00",
+            "width": 0,
+            "height": 0,
+            "frame": null,
+            "description": null,
+            "receivedHistoryId": null,
+            "isReference": false,
+            "hiddenFromPublicPage": false,
+            "id": "abcdef00-1234-4567-89ab-000000000134",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          }
+        ],
+        "timeline": [],
+        "photosWithImages": [
+          "abcdef00-1234-4567-89ab-000000000134"
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "putBack": false,
+        "writes": [],
+        "queueUpload": []
+      }
+    },
+    {
+      "name": "A stripped photo gives no writes",
+      "input": {
+        "action": "putBack",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "kind": "Photo",
+        "id": "abcdef00-1234-4567-89ab-000000000136",
+        "plants": [],
+        "propagations": [],
+        "photos": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "00000000-0000-0000-0000-000000000000",
+            "takenAt": "2026-12-13T07:15:42.1234567+00:00",
+            "width": 0,
+            "height": 0,
+            "frame": null,
+            "description": null,
+            "receivedHistoryId": null,
+            "isReference": false,
+            "hiddenFromPublicPage": false,
+            "id": "abcdef00-1234-4567-89ab-000000000136",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          }
+        ],
+        "timeline": [],
+        "photosWithImages": [
+          "abcdef00-1234-4567-89ab-000000000136"
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "putBack": false,
+        "writes": [],
+        "queueUpload": []
+      }
+    },
+    {
+      "name": "A note that is already back gives no writes",
+      "input": {
+        "action": "putBack",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "kind": "Note",
+        "id": "abcdef00-1234-4567-89ab-000000000137",
+        "plants": [
+          {
+            "nickname": "Aloe",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": null,
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000138",
+            "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-08T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          }
+        ],
+        "propagations": [],
+        "photos": [],
+        "timeline": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000138",
+            "occurredAt": "2026-12-13T07:15:42.1234567+00:00",
+            "kind": "Note",
+            "text": "Hello",
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000137",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          }
+        ],
+        "photosWithImages": []
+      },
+      "expected": {
+        "refused": false,
+        "putBack": false,
+        "writes": [],
+        "queueUpload": []
+      }
+    },
+    {
+      "name": "Put back a photo whose owner is a stripped copy",
+      "input": {
+        "action": "putBack",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "kind": "Photo",
+        "id": "abcdef00-1234-4567-89ab-000000000139",
+        "plants": [
+          {
+            "nickname": null,
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": null,
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000140",
+            "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-16T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-16T07:15:42.1234567+00:00",
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          }
+        ],
+        "propagations": [],
+        "photos": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000140",
+            "takenAt": "2026-12-13T07:15:42.1234567+00:00",
+            "width": 0,
+            "height": 0,
+            "frame": null,
+            "description": null,
+            "receivedHistoryId": null,
+            "isReference": false,
+            "hiddenFromPublicPage": false,
+            "id": "abcdef00-1234-4567-89ab-000000000139",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          }
+        ],
+        "timeline": [],
+        "photosWithImages": [
+          "abcdef00-1234-4567-89ab-000000000139"
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "putBack": true,
+        "writes": [
+          {
+            "kind": "photos",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000140",
+              "takenAt": "2026-12-13T07:15:42.1234567+00:00",
+              "width": 0,
+              "height": 0,
+              "frame": null,
+              "description": null,
+              "receivedHistoryId": null,
+              "isReference": false,
+              "hiddenFromPublicPage": false,
+              "id": "abcdef00-1234-4567-89ab-000000000139",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "queueUpload": [
+          "abcdef00-1234-4567-89ab-000000000139"
+        ]
+      }
+    },
+    {
+      "name": "Put back a photo whose owner is not stored",
+      "input": {
+        "action": "putBack",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "kind": "Photo",
+        "id": "abcdef00-1234-4567-89ab-000000000141",
+        "plants": [],
+        "propagations": [],
+        "photos": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000142",
+            "takenAt": "2026-12-13T07:15:42.1234567+00:00",
+            "width": 0,
+            "height": 0,
+            "frame": null,
+            "description": null,
+            "receivedHistoryId": null,
+            "isReference": false,
+            "hiddenFromPublicPage": false,
+            "id": "abcdef00-1234-4567-89ab-000000000141",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          }
+        ],
+        "timeline": [],
+        "photosWithImages": [
+          "abcdef00-1234-4567-89ab-000000000141"
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "putBack": true,
+        "writes": [
+          {
+            "kind": "photos",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000142",
+              "takenAt": "2026-12-13T07:15:42.1234567+00:00",
+              "width": 0,
+              "height": 0,
+              "frame": null,
+              "description": null,
+              "receivedHistoryId": null,
+              "isReference": false,
+              "hiddenFromPublicPage": false,
+              "id": "abcdef00-1234-4567-89ab-000000000141",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "queueUpload": [
+          "abcdef00-1234-4567-89ab-000000000141"
+        ]
+      }
+    },
+    {
+      "name": "A helper puts back their own photo",
+      "input": {
+        "action": "putBack",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Helper",
+        "kind": "Photo",
+        "id": "abcdef00-1234-4567-89ab-000000000143",
+        "plants": [
+          {
+            "nickname": "Aloe",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": null,
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000144",
+            "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-08T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          }
+        ],
+        "propagations": [],
+        "photos": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000144",
+            "takenAt": "2026-12-13T07:15:42.1234567+00:00",
+            "width": 0,
+            "height": 0,
+            "frame": null,
+            "description": null,
+            "receivedHistoryId": null,
+            "isReference": false,
+            "hiddenFromPublicPage": false,
+            "id": "abcdef00-1234-4567-89ab-000000000143",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          }
+        ],
+        "timeline": [],
+        "photosWithImages": [
+          "abcdef00-1234-4567-89ab-000000000143"
+        ]
+      },
+      "expected": {
+        "refused": false,
+        "putBack": true,
+        "writes": [
+          {
+            "kind": "photos",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000144",
+              "takenAt": "2026-12-13T07:15:42.1234567+00:00",
+              "width": 0,
+              "height": 0,
+              "frame": null,
+              "description": null,
+              "receivedHistoryId": null,
+              "isReference": false,
+              "hiddenFromPublicPage": false,
+              "id": "abcdef00-1234-4567-89ab-000000000143",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "queueUpload": [
+          "abcdef00-1234-4567-89ab-000000000143"
+        ]
+      }
+    },
+    {
+      "name": "A helper cannot put back a plant",
+      "input": {
+        "action": "putBack",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Helper",
+        "kind": "Plant",
+        "id": "abcdef00-1234-4567-89ab-000000000145",
+        "plants": [
+          {
+            "nickname": "Fern",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": null,
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000145",
+            "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          }
+        ],
+        "propagations": [],
+        "photos": [],
+        "timeline": [],
+        "photosWithImages": []
+      },
+      "expected": {
+        "refused": true,
+        "putBack": false,
+        "writes": [],
+        "queueUpload": []
+      }
+    },
+    {
+      "name": "A helper cannot put back someone else's photo",
+      "input": {
+        "action": "putBack",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Helper",
+        "kind": "Photo",
+        "id": "abcdef00-1234-4567-89ab-000000000146",
+        "plants": [
+          {
+            "nickname": "Aloe",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": null,
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000147",
+            "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-08T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          }
+        ],
+        "propagations": [],
+        "photos": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000008",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000147",
+            "takenAt": "2026-12-13T07:15:42.1234567+00:00",
+            "width": 0,
+            "height": 0,
+            "frame": null,
+            "description": null,
+            "receivedHistoryId": null,
+            "isReference": false,
+            "hiddenFromPublicPage": false,
+            "id": "abcdef00-1234-4567-89ab-000000000146",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          }
+        ],
+        "timeline": [],
+        "photosWithImages": [
+          "abcdef00-1234-4567-89ab-000000000146"
+        ]
+      },
+      "expected": {
+        "refused": true,
+        "putBack": false,
+        "writes": [],
+        "queueUpload": []
+      }
+    },
+    {
+      "name": "A viewer cannot put back a photo",
+      "input": {
+        "action": "putBack",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Viewer",
+        "kind": "Photo",
+        "id": "abcdef00-1234-4567-89ab-000000000148",
+        "plants": [
+          {
+            "nickname": "Aloe",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": null,
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000149",
+            "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-08T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          }
+        ],
+        "propagations": [],
+        "photos": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000149",
+            "takenAt": "2026-12-13T07:15:42.1234567+00:00",
+            "width": 0,
+            "height": 0,
+            "frame": null,
+            "description": null,
+            "receivedHistoryId": null,
+            "isReference": false,
+            "hiddenFromPublicPage": false,
+            "id": "abcdef00-1234-4567-89ab-000000000148",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          }
+        ],
+        "timeline": [],
+        "photosWithImages": [
+          "abcdef00-1234-4567-89ab-000000000148"
+        ]
+      },
+      "expected": {
+        "refused": true,
+        "putBack": false,
+        "writes": [],
+        "queueUpload": []
+      }
+    },
+    {
+      "name": "A helper puts back their own note",
+      "input": {
+        "action": "putBack",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Helper",
+        "kind": "Note",
+        "id": "abcdef00-1234-4567-89ab-000000000150",
+        "plants": [
+          {
+            "nickname": "Aloe",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": null,
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000151",
+            "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-08T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          }
+        ],
+        "propagations": [],
+        "photos": [],
+        "timeline": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000151",
+            "occurredAt": "2026-12-13T07:15:42.1234567+00:00",
+            "kind": "Note",
+            "text": "Hello",
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000150",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-17T07:15:42.1234567+00:00",
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          }
+        ],
+        "photosWithImages": []
+      },
+      "expected": {
+        "refused": false,
+        "putBack": true,
+        "writes": [
+          {
+            "kind": "timeline",
+            "record": {
+              "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+              "subjectType": "Plant",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000151",
+              "occurredAt": "2026-12-13T07:15:42.1234567+00:00",
+              "kind": "Note",
+              "text": "Hello",
+              "lines": null,
+              "event": null,
+              "failReason": null,
+              "count": null,
+              "price": null,
+              "photoIds": [],
+              "relatedType": null,
+              "relatedId": null,
+              "pestCaseId": null,
+              "pestTreatmentId": null,
+              "comesBackOn": null,
+              "cameBackDoneOn": null,
+              "mentions": null,
+              "edits": [],
+              "id": "abcdef00-1234-4567-89ab-000000000150",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "figures": [
+                  9,
+                  {
+                    "text": "untouched"
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "queueUpload": []
+      }
+    },
+    {
+      "name": "A helper cannot put back a photo when the emptied entry is not a note",
+      "input": {
+        "action": "putBack",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Helper",
+        "kind": "Photo",
+        "id": "abcdef00-1234-4567-89ab-000000000152",
+        "plants": [
+          {
+            "nickname": "Aloe",
+            "collectionNumber": null,
+            "genus": null,
+            "species": null,
+            "cultivar": null,
+            "nameQualifier": null,
+            "nameNote": null,
+            "placeId": null,
+            "light": null,
+            "likesLight": null,
+            "likesWater": null,
+            "likesHumidity": null,
+            "growingSeason": null,
+            "restHow": null,
+            "eatsIt": false,
+            "lowestTemperature": null,
+            "goodMonths": null,
+            "origin": "Purchased",
+            "raisedAs": null,
+            "acquiredOn": null,
+            "source": null,
+            "sellerId": null,
+            "arrivedIn": null,
+            "verdict": null,
+            "verdictReason": null,
+            "verdictRating": null,
+            "arrivalProblems": [],
+            "arrivalNote": null,
+            "pricePaid": null,
+            "status": "Active",
+            "count": null,
+            "pottedWithPlantId": null,
+            "pottedWithSince": null,
+            "livesElsewhere": false,
+            "livesWith": null,
+            "statusSince": null,
+            "causeOfDeath": null,
+            "leftBecause": null,
+            "getAgain": null,
+            "getAgainWhy": null,
+            "leftTo": null,
+            "leftFor": null,
+            "soldPrice": null,
+            "medium": "Soil",
+            "innerPotId": null,
+            "outerPotId": null,
+            "waterInOuterPot": false,
+            "outerPotWatering": null,
+            "reservoirFillCm": null,
+            "wateringReminder": true,
+            "waterAt": null,
+            "wateringSince": null,
+            "notLogged": [],
+            "potsTaken": "None",
+            "soilMixId": null,
+            "soilBatchId": null,
+            "wateringFeedId": null,
+            "wateringFeedEvery": null,
+            "notes": null,
+            "ownFields": {},
+            "waterBy": null,
+            "waterType": null,
+            "dryWeightGrams": null,
+            "wateredWeightGrams": null,
+            "weighedOn": null,
+            "sitterNote": null,
+            "tags": [],
+            "needsAHand": [],
+            "traits": [],
+            "quarantinedSince": null,
+            "quarantineDays": null,
+            "dormantSince": null,
+            "transitionSince": null,
+            "transitionTo": null,
+            "rootsWashedOn": null,
+            "firstWaterRootOn": null,
+            "firstNewLeafOn": null,
+            "transitionCheckWeeks": null,
+            "spare": null,
+            "favourite": false,
+            "hiddenFromPublicPage": false,
+            "attention": null,
+            "attentionLater": null,
+            "coverPhotoId": null,
+            "parentPlantId": null,
+            "parentIsGuess": false,
+            "fromPropagationId": null,
+            "id": "abcdef00-1234-4567-89ab-000000000153",
+            "createdAt": "2026-12-08T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-08T07:15:42.1234567+00:00",
+            "deletedAt": null,
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          }
+        ],
+        "propagations": [],
+        "photos": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000153",
+            "takenAt": "2026-12-13T07:15:42.1234567+00:00",
+            "width": 0,
+            "height": 0,
+            "frame": null,
+            "description": null,
+            "receivedHistoryId": null,
+            "isReference": false,
+            "hiddenFromPublicPage": false,
+            "id": "abcdef00-1234-4567-89ab-000000000152",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T06:15:42.1234567+00:00",
+            "deletedAt": "2026-12-18T06:15:42.1234567+00:00",
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          }
+        ],
+        "timeline": [
+          {
+            "createdBy": "abcdef00-1234-4567-89ab-000000000007",
+            "subjectType": "Plant",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000153",
+            "occurredAt": "2026-12-13T07:15:42.1234567+00:00",
+            "kind": "Photo",
+            "text": null,
+            "lines": null,
+            "event": null,
+            "failReason": null,
+            "count": null,
+            "price": null,
+            "photoIds": [
+              "abcdef00-1234-4567-89ab-000000000152"
+            ],
+            "relatedType": null,
+            "relatedId": null,
+            "pestCaseId": null,
+            "pestTreatmentId": null,
+            "comesBackOn": null,
+            "cameBackDoneOn": null,
+            "mentions": null,
+            "edits": [],
+            "id": "abcdef00-1234-4567-89ab-000000000154",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T06:15:42.1234567+00:00",
+            "deletedAt": "2026-12-18T06:15:42.1234567+00:00",
+            "futureInfo": {
+              "figures": [
+                9,
+                {
+                  "text": "untouched"
+                }
+              ]
+            }
+          }
+        ],
+        "photosWithImages": [
+          "abcdef00-1234-4567-89ab-000000000152"
+        ]
+      },
+      "expected": {
+        "refused": true,
+        "putBack": false,
+        "writes": [],
+        "queueUpload": []
+      }
+    }
+  ]
+}

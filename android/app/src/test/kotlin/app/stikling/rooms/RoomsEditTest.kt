@@ -1,0 +1,435 @@
+package app.stikling.rooms
+
+import androidx.activity.compose.setContent
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import app.stikling.ActiveRecords
+import app.stikling.CollectionView
+import app.stikling.MainActivity
+import app.stikling.StiklingTheme
+import app.stikling.account.Login
+import app.stikling.core.storage.MainSpaces
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordStore
+import app.stikling.core.sync.CollectionRole
+import app.stikling.storage.contract.MemoryRecordStore
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.time.Clock
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+private val space = MainSpaces.collection
+
+private fun id(n: Int) = "abcdef00-1234-4567-89ab-${n.toString().padStart(12, '0')}"
+
+private fun record(kind: String, json: String) = RawRecord.read(space, kind, json)
+
+private fun room(n: Int, name: String, extra: String = "") =
+    record("places", """{"id":"${id(n)}","name":"$name","future":"stays"$extra}""")
+
+/** Counts the writes, and can hold them back or fail them. */
+private class GatedStore(private val inner: MemoryRecordStore) : RecordStore by inner {
+    val saves = AtomicInteger()
+    var gate: CompletableDeferred<Unit>? = null
+    var fails = false
+
+    override suspend fun saveLocal(records: List<RawRecord>) {
+        saves.incrementAndGet()
+        gate?.await()
+        if (fails) error("The database failed")
+        inner.saveLocal(records)
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "en-rGB-w412dp-h907dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class RoomsEditTest {
+    @get:Rule val app = createAndroidComposeRule<MainActivity>()
+
+    private val memory = MemoryRecordStore()
+    private val store = GatedStore(memory)
+    private var current = true
+    private var sent = 0
+
+    @After
+    fun release() {
+        store.gate?.complete(Unit)
+    }
+
+    private fun show(vararg records: RawRecord, role: CollectionRole? = null, edits: Boolean = true) {
+        runBlocking { if (records.isNotEmpty()) memory.saveLocal(records.toList()) }
+        val owner = ActiveRecords(role = role)
+        app.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    RoomsScreen(
+                        CollectionView(space), openStore = { store }, language = "en", onBack = {},
+                        access = if (edits) RoomsAccess(owner, { current }, { sent++ }) else null,
+                    )
+                }
+            }
+        }
+    }
+
+    private fun waitFor(text: String) {
+        app.waitUntil(5_000) { app.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun waitForGone(text: String) {
+        app.waitUntil(5_000) { app.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty() }
+    }
+
+    private fun places(): List<JsonObject> = runBlocking { memory.list(space, "places") }.map { it.data }
+
+    private fun named(name: String) = places().single { it.text("name") == name }
+
+    private fun JsonObject.text(field: String) = this[field]?.jsonPrimitive?.contentOrNull
+
+    private fun field(label: String) = app.onNode(hasSetTextAction() and hasText(label))
+
+    private fun openPage(name: String) {
+        waitFor(name)
+        app.onNodeWithText(name).performClick()
+    }
+
+    private fun openMenu(name: String) {
+        app.waitUntil(5_000) {
+            app.onAllNodes(androidx.compose.ui.test.hasContentDescription("More about $name"))
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        app.onNodeWithContentDescription("More about $name").performClick()
+    }
+
+    private fun openAbout(title: String = "About the room") {
+        waitFor(title)
+        app.onNodeWithText(title).performScrollTo().performClick()
+    }
+
+    @Test
+    fun theFirstRoomIsAddedWithoutAnAccountAndItsPageOpens() {
+        show()
+        waitFor("Add a room")
+        app.onNodeWithText("Add a room").performClick()
+        app.onNodeWithText("Save").assertIsNotEnabled()
+        field("New room").performTextInput("  Living room ")
+        app.onNodeWithText("Save").performClick()
+
+        waitFor("Nothing stands here yet.")
+        val saved = places().single()
+        assertEquals("Living room", saved.text("name"))
+        assertEquals(JsonNull, saved["roomId"])
+        assertEquals(JsonNull, saved["deletedAt"])
+        assertEquals("false", saved.text("outdoors"))
+        assertEquals(saved.text("createdAt"), saved.text("updatedAt"))
+        assertEquals(1, sent)
+    }
+
+    @Test
+    fun aRoomNameInUseSaysSoAndKeepsWhatWasTyped() {
+        show(room(1, "Office"), room(2, "Bedroom"))
+        waitFor("Add a room")
+        app.onNodeWithText("Add a room").performClick()
+        field("New room").performTextInput("office")
+        app.onNodeWithText("Save").performClick()
+
+        waitFor("Office is already there.")
+        field("New room").assert(hasText("office"))
+        assertEquals(0, store.saves.get())
+    }
+
+    @Test
+    fun aSpotIsAddedInTheRoom() {
+        show(room(1, "Office"))
+        openPage("Office")
+        openMenu("Office")
+        // The empty room has a button for it too, so this takes the row in the menu
+        app.onNode(hasText("Add a spot") and hasAnyAncestor(isDialog())).performClick()
+        field("New spot in Office").performTextInput("Sill")
+        app.onNodeWithText("Save").performClick()
+
+        waitForGone("New spot in Office")
+        waitFor("Sill")
+        assertEquals(id(1), named("Sill").text("roomId"))
+    }
+
+    @Test
+    fun renamingKeepsUnknownFieldsAndARefusedNameStaysInTheBox() {
+        show(room(1, "Office"))
+        openPage("Office")
+        openMenu("Office")
+        app.onNodeWithText("Rename").performClick()
+        field("New name for Office").performTextReplacement("  ")
+        app.onNodeWithText("Save").assertIsNotEnabled()
+        field("New name for Office").performTextReplacement("One / two")
+        app.onNodeWithText("Save").performClick()
+        waitFor("Couldn't rename: A room's name can't have a / in it, since that's what goes between a room and a spot.")
+        field("New name for Office").assert(hasText("One / two"))
+        assertEquals(0, store.saves.get())
+
+        field("New name for Office").performTextReplacement("Study")
+        app.onNodeWithText("Save").performClick()
+
+        waitForGone("New name for Office")
+        waitFor("Study")
+        assertEquals("stays", places().single().text("future"))
+        assertNotEquals(null, places().single().text("updatedAt"))
+    }
+
+    @Test
+    fun twoRoomsBecomeOneOnlyAfterTheQuestion() {
+        show(room(1, "Office", ""","notes":"Mine""""), room(2, "Study"), record("plants", """{"id":"${id(11)}","nickname":"Fern","placeId":"${id(1)}"}"""))
+        openPage("Office")
+        openMenu("Office")
+        app.onNodeWithText("Rename").performClick()
+        field("New name for Office").performTextReplacement("study")
+        app.onNodeWithText("Save").performClick()
+
+        val ask = "There is already a place called Study. Merge them? Everything in Office will then stand in Study."
+        waitFor(ask)
+        assertEquals(0, store.saves.get())
+        app.onNodeWithText("Merge").performClick()
+
+        waitForGone(ask)
+        waitFor("Study")
+        waitFor("Fern")
+        val gone = places().single { it.text("id") == id(1) }
+        assertEquals(id(2), gone.text("mergedIntoId"))
+        assertNotEquals(null, gone.text("deletedAt"))
+        assertEquals("Mine", named("Study").text("notes"))
+        // The plant still points at the room it stood in, and is followed to the other one
+        assertEquals(id(1), runBlocking { memory.list(space, "plants") }.single().data.text("placeId"))
+    }
+
+    @Test
+    fun cancellingTheMergeWritesNothing() {
+        show(room(1, "Office"), room(2, "Study"))
+        openPage("Office")
+        openMenu("Office")
+        app.onNodeWithText("Rename").performClick()
+        field("New name for Office").performTextReplacement("Study")
+        app.onNodeWithText("Save").performClick()
+        waitFor("Merge")
+        app.onNodeWithText("Cancel").performClick()
+
+        waitFor("Rename")
+        assertEquals(0, store.saves.get())
+    }
+
+    @Test
+    fun removingAsksFirstAndTakesTheSpotPageBackToItsRoom() {
+        show(room(1, "Office"), room(2, "Sill", ""","roomId":"${id(1)}""""))
+        openPage("Sill")
+        openMenu("Office / Sill")
+        app.onNodeWithText("Remove the spot").performClick()
+        app.onNodeWithText("Remove Office / Sill?").assertExists()
+        assertEquals(0, store.saves.get())
+        app.onNodeWithText("Remove").performClick()
+
+        waitForGone("Office / Sill")
+        waitFor("Office")
+        assertNotEquals(null, named("Sill").text("deletedAt"))
+        assertNull(named("Office").text("deletedAt"))
+    }
+
+    @Test
+    fun aRoomWithAPlantIsNotOfferedForRemoval() {
+        show(room(1, "Office"), record("plants", """{"id":"${id(11)}","nickname":"Fern","placeId":"${id(1)}"}"""))
+        openPage("Office")
+        openMenu("Office")
+        waitFor("Order for going round")
+
+        app.onNodeWithText("Remove the room").assertDoesNotExist()
+    }
+
+    @Test
+    fun aDeadPlantStillKeepsItsRoomAndTheSheetSaysWhy() {
+        show(
+            room(1, "Office"),
+            record("plants", """{"id":"${id(11)}","nickname":"Fern","placeId":"${id(1)}","status":"Died"}"""),
+        )
+        openPage("Office")
+        openMenu("Office")
+        app.onNodeWithText("Remove the room").performClick()
+        app.onNodeWithText("Remove").performClick()
+
+        waitFor("Couldn't remove it: Office still has something in it.")
+        assertNull(named("Office").text("deletedAt"))
+        assertEquals(0, store.saves.get())
+    }
+
+    @Test
+    fun theNoteWindowsLightAndSwitchesAreSaved() {
+        show(room(1, "Balcony"))
+        openPage("Balcony")
+        openAbout()
+
+        app.onNodeWithText("Add a note").performScrollTo().performClick()
+        field("Note about Balcony").performTextInput(" Windy ")
+        app.onNodeWithText("Save").performScrollTo().performClick()
+        waitFor("Windy")
+        app.waitUntil(5_000) { named("Balcony").text("notes") == "Windy" }
+
+        app.onNodeWithText("South").performScrollTo().performClick()
+        waitFor("South window")
+        app.onNodeWithText("West").performScrollTo().performClick()
+        waitFor("South and west windows")
+        assertEquals("""["South","West"]""", named("Balcony")["windows"].toString())
+
+        app.onNodeWithText("Outdoors").performScrollTo().performClick()
+        waitFor("Frost free")
+        app.onNodeWithText("Frost free").performScrollTo().performClick()
+        app.waitUntil(5_000) { named("Balcony").text("frostFree") == "true" }
+        assertEquals("true", named("Balcony").text("outdoors"))
+
+        app.onNodeWithText("Do the light check").performScrollTo().performClick()
+        app.onNodeWithText("Over 4 hours").performClick()
+        app.onNodeWithText("At the window").performScrollTo().performClick()
+        app.onNodeWithText("Some").performScrollTo().performClick()
+        app.onNodeWithText("Light check: looks like bright indirect light.").performScrollTo().assertExists()
+        app.onNodeWithText("Save").performScrollTo().performClick()
+        app.waitUntil(5_000) { named("Balcony").text("inTheWay") == "Some" }
+        assertEquals("OverFour", named("Balcony").text("sunHours"))
+        assertEquals("AtWindow", named("Balcony").text("fromWindow"))
+        assertEquals("stays", named("Balcony").text("future"))
+    }
+
+    @Test
+    fun theOrderForGoingRoundIsMovedSavedAndPutBack() {
+        show(
+            room(1, "Office"),
+            record("plants", """{"id":"${id(11)}","nickname":"Aloe","placeId":"${id(1)}"}"""),
+            record("plants", """{"id":"${id(12)}","nickname":"Basil","placeId":"${id(1)}"}"""),
+        )
+        openPage("Office")
+        openMenu("Office")
+        app.onNodeWithText("Order for going round").performClick()
+
+        waitFor("The order you walk through Office when you go round it. Use the arrows.")
+        app.onNodeWithText("Save").assertIsNotEnabled()
+        app.onNodeWithContentDescription("Move Basil up").performClick()
+        app.onNodeWithText("Save").assertIsEnabled()
+        app.onNodeWithText("Save").performClick()
+
+        waitFor("The order is saved.")
+        assertEquals("""["${id(12)}","${id(11)}"]""", named("Office")["roundOrder"].toString())
+
+        waitFor("Use the usual order")
+        app.onNodeWithText("Use the usual order").performClick()
+        waitFor("Back to the usual order.")
+        assertEquals(JsonNull, named("Office")["roundOrder"])
+    }
+
+    @Test
+    fun aDoubleTapSavesOnce() {
+        store.gate = CompletableDeferred()
+        show()
+        waitFor("Add a room")
+        app.onNodeWithText("Add a room").performClick()
+        field("New room").performTextInput("Office")
+        app.onNodeWithText("Save").performClick()
+        app.waitForIdle()
+        app.onNodeWithText("Save").performClick()
+        app.waitForIdle()
+        store.gate!!.complete(Unit)
+
+        waitFor("Nothing stands here yet.")
+        assertEquals(1, store.saves.get())
+        assertEquals(1, places().size)
+    }
+
+    @Test
+    fun aChangeOfCollectionBeforeTheWriteSavesNothing() {
+        show(room(1, "Office"))
+        openPage("Office")
+        openAbout()
+        current = false
+        app.onNodeWithText("Outdoors").performScrollTo().performClick()
+
+        waitFor("Couldn't save that: Something went wrong. Try again.")
+        assertEquals(0, store.saves.get())
+        assertEquals(0, sent)
+        app.onNodeWithText("Outdoors").assertIsOff()
+    }
+
+    @Test
+    fun aDatabaseThatFailsShowsAnErrorAndKeepsTheNote() {
+        store.fails = true
+        show(room(1, "Office"))
+        openPage("Office")
+        openAbout()
+        app.onNodeWithText("Add a note").performScrollTo().performClick()
+        field("Note about Office").performTextInput("Draught")
+        app.onNodeWithText("Save").performScrollTo().performClick()
+
+        waitFor("Couldn't save that: Something went wrong. Try again.")
+        field("Note about Office").assert(hasText("Draught"))
+        assertNull(places().single().text("notes"))
+        assertEquals(0, sent)
+    }
+
+    @Test
+    fun aPersonWhoMayOnlyLookSeesNothingToChange() {
+        show(room(1, "Office", ""","notes":"Draught","windows":["South"]"""), edits = false)
+        waitFor("Office")
+        app.onNodeWithText("Add a room").assertDoesNotExist()
+        openPage("Office")
+        openAbout()
+
+        app.onNodeWithText("Draught").assertExists()
+        app.onNodeWithText("South window").assertExists()
+        app.onNodeWithText("Edit").assertDoesNotExist()
+        app.onNodeWithText("Do the light check").assertDoesNotExist()
+        app.onNodeWithText("South").assertDoesNotExist()
+        app.onNodeWithText("Outdoors").assertIsNotEnabled()
+        app.onNodeWithContentDescription("More about Office").assertDoesNotExist()
+    }
+
+    @Test
+    fun aViewerNeverGetsAWrite() {
+        runBlocking { memory.saveLocal(listOf(room(1, "Office"))) }
+        val viewer = ActiveRecords(login = null, role = CollectionRole.Viewer)
+        // Without a login the owner of the phone may edit, so a viewer is a signed in one
+        val signedIn = viewer.copy(login = Login("synthetic"), personId = id(7), collectionId = id(8))
+        val refused = runCatching {
+            runBlocking {
+                PlaceSession(store, RoomsAccess(signedIn, { true }, { sent++ }), Clock.System).add("Study", null)
+            }
+        }
+
+        assertTrue(refused.isFailure)
+        assertEquals(0, store.saves.get())
+    }
+
+    private fun androidx.compose.ui.test.SemanticsNodeInteraction.assert(
+        matcher: androidx.compose.ui.test.SemanticsMatcher,
+    ) = assertExists().also { assertTrue(matcher.matches(fetchSemanticsNode())) }
+}

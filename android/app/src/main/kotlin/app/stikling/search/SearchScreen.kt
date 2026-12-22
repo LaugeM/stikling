@@ -87,7 +87,9 @@ import app.stikling.plants.PlantProfile
 import app.stikling.propagations.BatchProfile
 import app.stikling.propagations.LocalPhotos
 import app.stikling.propagations.PropagationText
+import app.stikling.rooms.RoomsAccess
 import app.stikling.rooms.RoomsScreen
+import app.stikling.rooms.roomsAccess
 import app.stikling.today.SubjectNames
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -119,6 +121,7 @@ internal fun SearchScreen(
         fetchFull = { app.sync.fetchFullPhoto(collection.space, it) },
         onClose = onClose,
         modifier = modifier,
+        rooms = roomsAccess(app, collection),
     )
 }
 
@@ -130,6 +133,7 @@ internal fun SearchScreen(
     fetchFull: suspend (String) -> Boolean,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    rooms: RoomsAccess? = null,
 ) {
     val language = stringResource(R.string.today_language)
     val zone = remember { TimeZone.currentSystemDefault() }
@@ -164,6 +168,7 @@ internal fun SearchScreen(
                 zone = zone,
                 onBack = closeHit,
                 modifier = modifier,
+                rooms = rooms,
             )
         } else {
             BackHandler(onBack = onClose)
@@ -349,6 +354,7 @@ private fun OpenedHit(
     zone: TimeZone,
     onBack: () -> Unit,
     modifier: Modifier,
+    rooms: RoomsAccess?,
 ) {
     val kind = target.substringBefore(':')
     val id = target.substringAfter(':')
@@ -360,6 +366,7 @@ private fun OpenedHit(
             onBack = onBack,
             modifier = modifier,
             initialPlaceId = id,
+            access = rooms,
         )
         "plant" -> OpenedPlant(id, collection, openStore, media, fetchFull, language, zone, onBack, modifier)
         "propagation" -> OpenedPropagation(id, collection, openStore, media, fetchFull, language, zone, onBack, modifier)
