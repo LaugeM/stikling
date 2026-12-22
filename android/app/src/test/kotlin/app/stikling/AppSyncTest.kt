@@ -1081,16 +1081,28 @@ class AppSyncTest {
     }
 
     @Test
-    fun aWriteJustAsARunEndsHasAJobAfterwards() = exercise {
+    fun aJobThatJoinsARunSendsWhatWasWrittenTooLateForIt() = exercise {
+        signedInWithAWrite()
+        val (uploading, resume) = holdAt("/$home/files/stored")
+        store.saveLocal(listOf(record("files", raw, own)))
+        media.putFile(own, id(7), byteArrayOf(2))
         shown()
-        val owner = checkNotNull(finished().active)
-        jobs.clear()
-        hidden()
-        store.saveLocal(listOf(record("plants", raw, own)))
-        localWrite(owner)
-        assertEquals(listOf("queue"), jobs)
-        assertTrue(runJob())
-        assertTrue(pushes.single().contains(raw))
+        uploading.await()
+        // The records are sent by now, so this run can't take the new one along.
+        val late = raw.replace(id(7), id(8))
+        store.saveLocal(listOf(record("plants", late, own)))
+        localWrite(active())
+        kotlinx.coroutines.coroutineScope {
+            val job = async { runJob() }
+            delay(50)
+            assertFalse(job.isCompleted)
+            assertEquals(1, pushes.size)
+            resume.complete(Unit)
+            assertTrue(job.await())
+        }
+        assertEquals(2, pushes.size)
+        assertTrue(pushes.last().contains(late))
+        assertTrue(store.pending(own, setOf("plants"), 10, null).isEmpty())
     }
 
     @Test
