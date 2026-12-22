@@ -106,7 +106,8 @@ internal fun LazyListScope.orderPage(
                         OutlineButton(stringResource(R.string.rooms_order_usual), actions.onUsual, enabled = !busy)
                     }
                 }
-                LinkButton(stringResource(R.string.rooms_cancel), actions.onCancel, enabled = !busy)
+                // With nothing left to save there is nothing to cancel either
+                LinkButton(stringResource(if (changed) R.string.rooms_cancel else R.string.back), actions.onCancel, enabled = !busy)
             }
         }
     }

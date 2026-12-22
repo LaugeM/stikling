@@ -13,7 +13,12 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -185,11 +190,19 @@ internal fun Identity(batch: Batch, text: PropagationText, modifier: Modifier, c
         val style = MaterialTheme.typography
         val accent = MaterialTheme.colorScheme.onPrimaryContainer
         val number = batch.number?.let { stringResource(R.string.prop_number, it) }
-        Text(listOfNotNull(number, batch.displayName).joinToString(" "),
+        val botanical = p.nickname.isNullOrBlank() && !p.genus.isNullOrBlank()
+        Text(buildAnnotatedString {
+            number?.let { append("$it ") }
+            // Bricolage has no italic, so a botanical name is set in the system font
+            if (botanical) withStyle(SpanStyle(fontFamily = FontFamily.Default, fontStyle = FontStyle.Italic)) { append(batch.displayName) }
+            else append(batch.displayName)
+        },
             if (compact) Modifier else Modifier.semantics { heading() },
             style = if (compact) style.titleLarge else style.headlineLarge,
             maxLines = if (compact) 2 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis)
-        if (!p.nickname.isNullOrBlank()) batch.botanical?.let { Text(it, style = style.bodyMedium) }
+        if (!p.nickname.isNullOrBlank()) batch.botanical?.let {
+            Text(it, style = style.bodyMedium, fontStyle = if (p.genus.isNullOrBlank()) null else FontStyle.Italic)
+        }
         batch.parent?.let {
             Text(stringResource(if (batch.probably) R.string.prop_probably else R.string.prop_card_from, it),
                 style = style.bodyMedium)

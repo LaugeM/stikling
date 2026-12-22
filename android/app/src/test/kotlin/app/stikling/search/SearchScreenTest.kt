@@ -9,6 +9,8 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -98,6 +100,7 @@ class SearchScreenTest {
 
         await("Search everything")
         ui.onNodeWithText("Search").assert(heading)
+        ui.onNode(hasSetTextAction()).assertIsFocused()
         ui.onNodeWithText("Search your plants, propagations, notes, rooms and spots.").assertIsDisplayed()
 
         // Search plants and open one, then go back and keep the query.
@@ -119,6 +122,8 @@ class SearchScreenTest {
         ui.onNodeWithContentDescription("Back to search").performClick()
         await("PLANTS · 2")
         ui.onNodeWithText("monstera").assertExists()
+        // The keyboard stays away, so the results are in view
+        ui.onNode(hasSetTextAction()).assertIsNotFocused()
 
         // Danish letter folding finds Blåbær from blabaer.
         ui.onNode(hasSetTextAction()).performTextReplacement("blabaer")

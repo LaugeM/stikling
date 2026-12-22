@@ -45,6 +45,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -122,6 +124,7 @@ internal fun SearchScreen(
         var query by rememberSaveable { mutableStateOf("") }
         var pages by rememberSaveable { mutableStateOf(emptyList<String>()) }
         var expandedKinds by rememberSaveable { mutableStateOf(emptyList<String>()) }
+        var focused by rememberSaveable { mutableStateOf(false) }
         var retry by remember { mutableIntStateOf(0) }
         val scope = rememberCoroutineScope()
         val session = remember(scope) { SearchSession(scope) }
@@ -138,6 +141,9 @@ internal fun SearchScreen(
             BackHandler(onBack = onClose)
             SearchBody(
                 query = query,
+                // Not again after a hit was opened, when the keyboard would cover the results
+                focusField = !focused,
+                onFocused = { focused = true },
                 onQueryChange = { next ->
                     query = next
                     expandedKinds = emptyList()
@@ -163,6 +169,8 @@ internal fun SearchScreen(
 @Composable
 private fun SearchBody(
     query: String,
+    focusField: Boolean,
+    onFocused: () -> Unit,
     onQueryChange: (String) -> Unit,
     state: SearchUiState,
     expandedKinds: List<String>,
@@ -204,10 +212,17 @@ private fun SearchBody(
                 }
             }
             item(key = "input") {
+                val focus = remember { FocusRequester() }
+                LaunchedEffect(focus) {
+                    if (focusField) {
+                        focus.requestFocus()
+                        onFocused()
+                    }
+                }
                 OutlinedTextField(
                     value = query,
                     onValueChange = onQueryChange,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focus),
                     singleLine = true,
                     label = { Text(stringResource(R.string.search_placeholder)) },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),

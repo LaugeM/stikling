@@ -88,7 +88,7 @@ internal fun AboutRow(view: RoomPageView, open: Boolean, onToggle: () -> Unit) {
     }
 }
 
-/** "Note, Light, Windows", or every part while none of them is set. */
+/** "Note, light, windows", or every part while none of them is set. */
 @Composable
 private fun aboutLine(view: RoomPageView): String {
     val parts = buildList {
@@ -97,7 +97,8 @@ private fun aboutLine(view: RoomPageView): String {
         if (windowsOf(view).first.isNotEmpty()) add(stringResource(R.string.rooms_windows))
         if (view.roomIsOutdoors || view.place.outdoors) add(stringResource(R.string.rooms_outdoors))
     }
-    return if (parts.isEmpty()) stringResource(R.string.rooms_about_nothing) else parts.joinToString(", ")
+    return if (parts.isEmpty()) stringResource(R.string.rooms_about_nothing) else
+        (parts.take(1) + parts.drop(1).map { it.replaceFirstChar(Char::lowercaseChar) }).joinToString(", ")
 }
 
 /** A place's own windows, or its room's when it has none. The flag says that they are the room's. */

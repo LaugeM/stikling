@@ -15,15 +15,20 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import app.stikling.R
 import app.stikling.core.rooms.LightChecks
@@ -49,9 +54,15 @@ internal fun ColumnScope.NameForm(
     val focus = remember { FocusRequester() }
     // The box is ready to type in once it has been drawn
     LaunchedEffect(focus) { focus.requestFocus() }
+    // The cursor starts after the name, so a letter typed first doesn't end up in front of it
+    var field by remember { mutableStateOf(TextFieldValue(draft, TextRange(draft.length))) }
+    if (field.text != draft) field = TextFieldValue(draft, TextRange(draft.length))
     OutlinedTextField(
-        draft,
-        onDraft,
+        field,
+        {
+            field = it
+            if (it.text != draft) onDraft(it.text)
+        },
         Modifier.fillMaxWidth().focusRequester(focus),
         label = { Text(label) },
         singleLine = true,

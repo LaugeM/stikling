@@ -172,7 +172,13 @@ internal fun Outcome(outcome: BackupOutcome) {
 internal fun RestoreConfirmation(summary: BackupSummary, name: String?, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.backup_restore), Modifier.semantics { heading() }) },
+        title = {
+            Text(
+                stringResource(R.string.backup_restore),
+                Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleLarge,
+            )
+        },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (name != null) Text(stringResource(R.string.backup_target, name), style = MaterialTheme.typography.titleMedium)
