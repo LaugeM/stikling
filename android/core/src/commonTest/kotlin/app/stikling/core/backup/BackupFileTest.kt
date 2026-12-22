@@ -1,5 +1,6 @@
 package app.stikling.core.backup
 
+import app.stikling.core.RecordKindsVector
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.sync.wireJson
 import kotlin.test.Test
@@ -18,17 +19,6 @@ class BackupFileTest {
     private val plantId = "a0000000-0000-0000-0000-000000000001"
     private val photoId = "b0000000-0000-0000-0000-000000000002"
 
-    // The names and the order of the file's lists, which are the format and not this app's choice
-    private val lists =
-        "plants,propagations,propagationCareLogs,timeline,photos,careLogs,pestCases,pestTreatments," +
-            "pots,soilMixes,products,feeds,treatmentRecipes,places,settings,putOffs,growLights,receivedHistories," +
-            "awayStretches,sitterSheets,floweringMarks,problems,problemUpdates,wishes,sellers,ownCareKinds,careIntervals," +
-            "treatmentPlans,ownFields,orders,orderItems,leaves,photoMarks,supplies,supplyEntries,shoppingItems," +
-            "measurements,ownMeasureKinds,photoMarkups,placeReadings,nameNotes,files,crosses,seedLots,pollen,soilBatches," +
-            "batchMixings,feedMixings,savedViews,stocktakeEntries,germinationTests,promises,nameChecks"
-
-    private val format = "version,app,exportedAt,$lists"
-
     private val writtenAt = "2026-11-01T12:00:00.0000000+00:00"
 
     private fun record(json: String): JsonObject = wireJson.parseToJsonElement(json).jsonObject
@@ -41,7 +31,7 @@ class BackupFileTest {
 
     @Test
     fun listsFollowTheFormatsOrderAndHoldEveryKind() {
-        assertEquals(lists, BackupLists.all.joinToString(",") { it.property })
+        assertEquals(RecordKindsVector.backupLists, BackupLists.all.map { it.kind.name to it.property })
         assertEquals(RecordKinds.all.map { it.name }.toSet(), BackupLists.all.map { it.kind.name }.toSet())
         assertEquals(RecordKinds.all.size, BackupLists.all.size)
         assertTrue(BackupLists.all.contains(BackupLists.photos))
@@ -51,7 +41,8 @@ class BackupFileTest {
     @Test
     fun theFileWritesItsPropertiesInTheFormatsOrder() {
         val written = wireJson.parseToJsonElement(file().json()).jsonObject
-        assertEquals(format, written.keys.joinToString(","))
+        val expected = listOf("version", "app", "exportedAt") + RecordKindsVector.backupLists.map { it.second }
+        assertEquals(expected, written.keys.toList())
     }
 
     @Test
