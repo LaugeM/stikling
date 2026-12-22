@@ -110,6 +110,13 @@ public sealed class IndexedDbSyncStore(IJSRuntime js) : JsModule(js, IndexedDb.M
         return found;
     }
 
+    public Task<bool> IsPhotoDeletedAsync(Guid id) => IsDeletedAsync(SyncKinds.Photos, id);
+
+    public Task<bool> IsFileDeletedAsync(Guid id) => IsDeletedAsync(SyncKinds.Files, id);
+
+    private async Task<bool> IsDeletedAsync(string kind, Guid id) =>
+        (await GetAsync(kind, [id])).Any(r => RecordStamp.TryRead(r, out var stamp) && stamp.DeletedAt is not null);
+
     /// <summary>
     /// Empties the main database, for signing out and removing everything from this device. The databases
     /// of shared collections are deleted by <see cref="CollectionsService"/>.

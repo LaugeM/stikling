@@ -636,4 +636,65 @@ public class SyncServiceTests
 
         Assert.Equal(inBackups, SyncKinds.All.Order());
     }
+
+    private Task<SyncResult> SyncInRoundsOf(int rounds, FakeSyncStore device) =>
+        new SyncService(device, server, new FixedTime(server.Now)) { Rounds = rounds }.SyncAsync(collectionId, Editor);
+
+    [Fact]
+    public async Task A_sync_with_more_to_fetch_than_one_pass_takes_fetches_it_all()
+    {
+        server.PageSize = 1;
+        for (var i = 0; i < SyncService.MaxRounds + 5; i++)
+            server.Add(collectionId, Plants, Json(Plant($"Plant {i}", Monday)));
+
+        var result = await Sync(phone);
+
+        Assert.Equal(SyncService.MaxRounds + 5, result.Received);
+        Assert.Equal(SyncService.MaxRounds + 5, phone.Records.Count);
+        Assert.False(result.More);
+    }
+
+    [Fact]
+    public async Task A_sync_with_more_to_send_than_one_pass_takes_sends_it_all()
+    {
+        for (var i = 0; i < 2 * SyncRules.BatchSize + 5; i++)
+            phone.Save(Plants, Plant($"Plant {i}", Monday));
+
+        var result = await SyncInRoundsOf(1, phone);
+
+        Assert.Equal(2 * SyncRules.BatchSize + 5, result.Sent);
+        Assert.Empty(phone.Pending);
+        Assert.False(result.More);
+    }
+
+    [Fact]
+    public async Task A_sync_that_gets_nowhere_stops_and_says_there_is_more()
+    {
+        server.Refuse = _ => "No.";
+        for (var i = 0; i < SyncRules.BatchSize + 5; i++)
+            phone.Save(Plants, Plant($"Plant {i}", Monday));
+
+        var result = await SyncInRoundsOf(1, phone);
+
+        Assert.True(result.More);
+        Assert.Equal(0, result.Sent);
+        Assert.Equal(SyncRules.BatchSize, result.Refused);
+        Assert.Equal(SyncRules.BatchSize + 5, phone.Pending.Count);
+    }
+
+    [Fact]
+    public async Task What_the_server_refuses_is_counted_once_when_a_sync_takes_several_passes()
+    {
+        var refused = Plant("Refused", Monday);
+        server.Refuse = r => r.Data.GetProperty("id").GetGuid() == refused.Id ? "No." : null;
+        phone.Save(Plants, refused);
+        server.PageSize = 1;
+        for (var i = 0; i < 5; i++)
+            server.Add(collectionId, Plants, Json(Plant($"Plant {i}", Monday)));
+
+        var result = await SyncInRoundsOf(2, phone);
+
+        Assert.Equal(1, result.Refused);
+        Assert.False(result.More);
+    }
 }

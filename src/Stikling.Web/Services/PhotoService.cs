@@ -166,8 +166,8 @@ public sealed class PhotoService(IJSRuntime js, IPhotoRepository photos, TimePro
     public async Task<bool> HasBytesAsync(Guid id) =>
         await (await Module).InvokeAsync<bool>("hasBytes", id);
 
-    /// <summary>Puts image data back from a backup.</summary>
-    public async Task PutBytesAsync(Guid id, byte[] bytes, byte[]? thumbnail) =>
+    /// <summary>Puts image data back from a backup. An image the backup doesn't have is null, and what is here of it stays.</summary>
+    public async Task PutBytesAsync(Guid id, byte[]? bytes, byte[]? thumbnail) =>
         await (await Module).InvokeVoidAsync("putBytes", id, bytes, thumbnail);
 
     /// <summary>

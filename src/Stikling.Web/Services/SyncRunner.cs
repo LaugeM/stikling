@@ -60,6 +60,7 @@ public sealed class SyncRunner(
     private readonly HashSet<(Guid, PhotoSize)> notOnServer = [];
     private readonly Dictionary<Guid, Task<bool>> fetchingFiles = [];
     private readonly HashSet<Guid> filesNotOnServer = [];
+    private readonly RefusedUploads refusals = new();
 
     public bool Running { get; private set; }
 
@@ -95,8 +96,11 @@ public sealed class SyncRunner(
     /// <summary>True when the last sync couldn't send photos because the collection's space on the server is used up.</summary>
     public bool PhotosFull { get; private set; }
 
+    /// <summary>Photos and files the server won't take because of their format or size. They stay on this device.</summary>
+    public int RefusedMedia { get; private set; }
+
     /// <summary>True when the last sync left something the person should look at, for the dot on Settings and More in the menu. Nothing counts as a problem while the browser is offline.</summary>
-    public bool HasProblem => !Running && !offline && (Problem is not null || Refused > 0 || Dropped > 0 || PhotosFull);
+    public bool HasProblem => !Running && !offline && (Problem is not null || Refused > 0 || Dropped > 0 || PhotosFull || RefusedMedia > 0);
 
     private Guid? CollectionId { get; set; }
 
@@ -581,6 +585,7 @@ public sealed class SyncRunner(
             {
                 Refused = 0;
                 Dropped = 0;
+                RefusedMedia = 0;
                 return;
             }
 
@@ -589,8 +594,14 @@ public sealed class SyncRunner(
             Refused = result.Refused;
             Dropped = result.Dropped;
 
-            LastSynced = time.GetUtcNow();
-            await files.SetAsync(await files.KeyForOpenAsync(LastSyncKey, collections.OpenId), LastSynced.Value.ToString("O"));
+            // One that stopped with more left isn't a finished sync, so it doesn't count as the last one
+            if (result.More)
+                Problem = Strings.Account.SyncNotFinished;
+            else
+            {
+                LastSynced = time.GetUtcNow();
+                await files.SetAsync(await files.KeyForOpenAsync(LastSyncKey, collections.OpenId), LastSynced.Value.ToString("O"));
+            }
 
             // Never throws, so a problem with the links can't stop the photos
             await shares.RefreshAsync(collection.Id);
@@ -611,15 +622,17 @@ public sealed class SyncRunner(
 
             // After the records, since the server only takes a photo's images once it has its record.
             // If this fails, the records have still synced, and the problem shows on its own.
-            var photos = await new PhotoSyncService(store, api).SyncAsync(collection.Id, access, token);
+            var photos = await new PhotoSyncService(store, api, refusals).SyncAsync(collection.Id, access, token);
             PhotosFull = photos.CollectionFull;
+            RefusedMedia = photos.Refused;
             notOnServer.Clear();
             if (photos.Downloaded > 0)
                 PhotosArrived?.Invoke();
 
             // The same for the files' bytes. A full collection is the same problem as full photo space.
-            var attached = await new FileSyncService(store, api).SyncAsync(collection.Id, access, token);
+            var attached = await new FileSyncService(store, api, refusals).SyncAsync(collection.Id, access, token);
             PhotosFull |= attached.CollectionFull;
+            RefusedMedia += attached.Refused;
             filesNotOnServer.Clear();
 
             // Last, and it never throws, so the names can't hold up anything else
@@ -769,6 +782,8 @@ public sealed class SyncRunner(
         Refused = 0;
         Dropped = 0;
         PhotosFull = false;
+        RefusedMedia = 0;
+        refusals.Clear();
         CollectionId = null;
         notOnServer.Clear();
         filesNotOnServer.Clear();

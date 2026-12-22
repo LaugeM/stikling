@@ -160,7 +160,7 @@
     <value>ZIP-filen kan også åbnes som sider i en hvilken som helst browser, uden appen. Pak den ud og åbn &lt;em&gt;index.html&lt;/em&gt;, så kan du læse om dine planter og stiklinger med billeder, noter og historik. Du kan slå det fra med &lt;em&gt;Læsbare sider&lt;/em&gt; ved siden af knappen. En meget stor samling bliver gemt som flere ZIP-filer, og hver af dem er en hel sikkerhedskopi af det der er i den.</value>
   </data>
   <data name="BackUpA5" xml:space="preserve">
-    <value>Sæt kryds ved &lt;em&gt;Uden billeder i fuld størrelse&lt;/em&gt; for at få en lille ZIP-fil at gemme eller sende, med de læsbare sider og billederne som miniaturer. Gendanner du den, får du dine planter og data tilbage, men ingen billeder, og den tæller ikke som en sikkerhedskopi. Påmindelsen tæller videre fra din seneste fulde sikkerhedskopi.</value>
+    <value>Sæt kryds ved &lt;em&gt;Uden billeder i fuld størrelse&lt;/em&gt; for at få en lille ZIP-fil at gemme eller sende, med de læsbare sider og billederne som miniaturer. Gendanner du den, får du dine planter og data tilbage, men kun billederne i lille størrelse, og den tæller ikke som en sikkerhedskopi. Påmindelsen tæller videre fra din seneste fulde sikkerhedskopi.</value>
   </data>
   <data name="BackUpA6" xml:space="preserve">
     <value>I Chrome og Edge kan du vælge en mappe med &lt;em&gt;Vælg mappe&lt;/em&gt;, så bliver sikkerhedskopierne gemt der i stedet for i dine downloads. Gamle sikkerhedskopier i mappen bliver aldrig erstattet. Browseren spørger om tilladelse igen hver gang du tager en sikkerhedskopi efter at have lukket Stikling. I andre browsere havner de stadig i dine downloads.</value>
@@ -223,7 +223,7 @@
     <value>Billeder bliver sendt op fra den enhed de blev tilføjet på. Hver enhed har en lille kopi af hvert billede, så listerne ser hele ud, også offline, og henter den fulde størrelse når du åbner et billede. Når det er hentet, bliver det på enheden. Med mange billeder tager den første synkronisering på en ny enhed et par minutter, og billederne dukker op efterhånden som de kommer.</value>
   </data>
   <data name="WhenSyncA3" xml:space="preserve">
-    <value>Uden forbindelse virker alt som det plejer, og dine ændringer venter på telefonen til de kan sendes. Er det samme ændret på to enheder, vinder den nyeste ændring, ligesom når du gendanner en sikkerhedskopi.</value>
+    <value>Uden forbindelse virker alt som det plejer, og dine ændringer venter på telefonen til de kan sendes. Er det samme ændret på to enheder, vinder den nyeste ændring, ligesom når du gendanner en sikkerhedskopi. Kan serveren ikke tage imod et billede eller en fil på grund af formatet eller størrelsen, bliver det på den enhed du tilføjede det på, og det står på siden Konto.</value>
   </data>
   <data name="ThereLimitOnPhotosQ" xml:space="preserve">
     <value>Er der en grænse for billeder?</value>

@@ -19,6 +19,9 @@ public interface IPhotoSyncStore
 
     /// <summary>Who added each of these photos, by what its record on this device says. A photo with no record here, or no one noted, is null.</summary>
     Task<IReadOnlyDictionary<Guid, Guid?>> GetCreatedByAsync(IReadOnlyCollection<Guid> photoIds);
+
+    /// <summary>True when the photo's record on this device is deleted.</summary>
+    Task<bool> IsPhotoDeletedAsync(Guid id);
 }
 
 /// <summary>What happened to one image sent to the server.</summary>
@@ -63,7 +66,8 @@ public interface IPhotoServer
 /// <param name="Uploaded">Photos whose images reached the server.</param>
 /// <param name="Downloaded">Thumbnails fetched, so the screen can show them.</param>
 /// <param name="CollectionFull">True when uploads stopped because the collection has no space left.</param>
-public sealed record PhotoSyncResult(int Uploaded, int Downloaded, bool CollectionFull);
+/// <param name="Refused">Photos with an image the server won't take. They stay on this device and on the upload list.</param>
+public sealed record PhotoSyncResult(int Uploaded, int Downloaded, bool CollectionFull, int Refused = 0);
 
 /// <summary>
 /// Moves photo images between this device and the server, after <see cref="SyncService"/> has
@@ -71,8 +75,10 @@ public sealed record PhotoSyncResult(int Uploaded, int Downloaded, bool Collecti
 /// full-size image only goes up from the device it was added on, and is fetched by other devices
 /// when it's opened.
 /// </summary>
-public sealed class PhotoSyncService(IPhotoSyncStore store, IPhotoServer server)
+public sealed class PhotoSyncService(IPhotoSyncStore store, IPhotoServer server, RefusedUploads? refusals = null)
 {
+    private readonly RefusedUploads refusals = refusals ?? new RefusedUploads();
+
     /// <summary>How many thumbnails are fetched at the same time.</summary>
     internal const int DownloadsAtOnce = 6;
 
@@ -82,14 +88,15 @@ public sealed class PhotoSyncService(IPhotoSyncStore store, IPhotoServer server)
     /// </param>
     public async Task<PhotoSyncResult> SyncAsync(Guid collectionId, MemberAccess me, CancellationToken cancellationToken = default)
     {
-        var (uploaded, full) = me.CanLog ? await UploadAsync(collectionId, me, cancellationToken) : (0, false);
+        var (uploaded, full, refused) = me.CanLog ? await UploadAsync(collectionId, me, cancellationToken) : (0, false, 0);
         var downloaded = await DownloadAsync(collectionId, cancellationToken);
-        return new PhotoSyncResult(uploaded, downloaded, full);
+        return new PhotoSyncResult(uploaded, downloaded, full, refused);
     }
 
-    private async Task<(int Uploaded, bool Full)> UploadAsync(Guid collectionId, MemberAccess me, CancellationToken cancellationToken)
+    private async Task<(int Uploaded, bool Full, int Refused)> UploadAsync(Guid collectionId, MemberAccess me, CancellationToken cancellationToken)
     {
         var uploaded = 0;
+        var refused = 0;
         Guid? after = null;
         while (true)
         {
@@ -116,8 +123,16 @@ public sealed class PhotoSyncService(IPhotoSyncStore store, IPhotoServer server)
             foreach (var id in ours)
             {
                 stored.TryGetValue(id, out var there);
+                var complete = there is { Thumbnail: true, Full: true };
+                if (!complete && refusals.Has(collectionId, id) && !await store.IsPhotoDeletedAsync(id))
+                {
+                    refused++;
+                    continue;
+                }
+
                 var keep = false;
                 var sent = false;
+                var turnedAway = false;
 
                 // The thumbnail first, since that's what the other devices fetch straight away
                 foreach (var (size, isThere) in new[] { (PhotoSize.Thumbnail, there?.Thumbnail == true), (PhotoSize.Full, there?.Full == true) })
@@ -129,11 +144,14 @@ public sealed class PhotoSyncService(IPhotoSyncStore store, IPhotoServer server)
                     if (outcome == UploadOutcome.Full)
                     {
                         await store.RemoveUploadsAsync(done);
-                        return (uploaded, true);
+                        return (uploaded, true, refused);
                     }
 
                     if (outcome == UploadOutcome.Gone || outcome == UploadOutcome.Forbidden)
+                    {
+                        turnedAway = false;
                         break;
+                    }
                     if (outcome == UploadOutcome.NotYet)
                     {
                         keep = true;
@@ -145,9 +163,21 @@ public sealed class PhotoSyncService(IPhotoSyncStore store, IPhotoServer server)
                     }
                     else if (outcome == UploadOutcome.Uploaded)
                         sent = true;
+                    else if (outcome == UploadOutcome.Refused)
+                        turnedAway = true;
                 }
 
-                if (!keep)
+                // One the server won't take stays on the list, unless it is deleted, so it is counted for
+                // as long as this device has the only copy
+                if (turnedAway && !await store.IsPhotoDeletedAsync(id))
+                {
+                    refused++;
+
+                    // While the other size waits for the record, the photo is tried again next time
+                    if (!keep)
+                        refusals.Add(collectionId, id);
+                }
+                else if (!keep)
                     done.Add(id);
                 if (sent)
                     uploaded++;
@@ -158,7 +188,7 @@ public sealed class PhotoSyncService(IPhotoSyncStore store, IPhotoServer server)
                 break;
         }
 
-        return (uploaded, false);
+        return (uploaded, false, refused);
     }
 
     private async Task<int> DownloadAsync(Guid collectionId, CancellationToken cancellationToken)

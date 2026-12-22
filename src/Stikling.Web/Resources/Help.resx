@@ -209,7 +209,7 @@
     <comment>Answer to "How do I back up?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="BackUpA5" xml:space="preserve">
-    <value>Tick &lt;em&gt;Without full size photos&lt;/em&gt; for a small ZIP to keep or send, with the readable pages and the photos as thumbnails. Restoring it brings back your plants and records but no photos, and it doesn't count as a backup. The reminder keeps counting from your last full one.</value>
+    <value>Tick &lt;em&gt;Without full size photos&lt;/em&gt; for a small ZIP to keep or send, with the readable pages and the photos as thumbnails. Restoring it brings back your plants and records with the photos in the small size only, and it doesn't count as a backup. The reminder keeps counting from your last full one.</value>
     <comment>Answer to "How do I back up?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="BackUpA6" xml:space="preserve">
@@ -293,7 +293,7 @@
     <comment>Answer to "When does it sync?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="WhenSyncA3" xml:space="preserve">
-    <value>Without a connection, everything works as usual and your changes wait on the phone until they can be sent. If the same thing was changed on two devices, the newer change wins, the same as when a backup is restored.</value>
+    <value>Without a connection, everything works as usual and your changes wait on the phone until they can be sent. If the same thing was changed on two devices, the newer change wins, the same as when a backup is restored. If the server can't take a photo or a file because of its format or size, it stays on the device you added it on, and the Account page says so.</value>
     <comment>Answer to "When does it sync?" on the Help page. Keep the HTML tags where they are.</comment>
   </data>
   <data name="ThereLimitOnPhotosQ" xml:space="preserve">

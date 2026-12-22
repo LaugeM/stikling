@@ -416,10 +416,10 @@ function addUpload(tx, storeName, id) {
 
 // A photo's images, stored together with its place on the list to send to the server, unless
 // queue is off: then only the images are kept, for a record that isn't written yet. The
-// thumbnail is under "<id>:thumb", the key photos.js keeps it by.
+// thumbnail is under "<id>:thumb", the key photos.js keeps it by. An image that is null isn't touched.
 export async function putPhotoImages(id, full, thumb, queue = true) {
     await transact(queue ? ["photoBlobs", "photoUploads"] : ["photoBlobs"], "readwrite", tx => {
-        tx.objectStore("photoBlobs").put(full, id);
+        if (full) tx.objectStore("photoBlobs").put(full, id);
         if (thumb) tx.objectStore("photoBlobs").put(thumb, `${id}:thumb`);
         if (queue) addUpload(tx, "photoUploads", id);
     });
@@ -441,12 +441,20 @@ export async function removePhotoImages(id) {
     await transact(["photoBlobs", "photoUploads", "photoDownloads"], "readwrite", tx => forgetPhoto(tx, id));
 }
 
-// Puts a photo that was put back on the list to send, when its full image is still here
+// Puts a photo that was put back on the list to send, when any of its images is still here
 export async function queuePhotoUpload(id) {
     await transact(["photoBlobs", "photoUploads"], "readwrite", tx => {
-        const request = tx.objectStore("photoBlobs").count(id);
-        request.onsuccess = () => {
-            if (request.result > 0) addUpload(tx, "photoUploads", id);
+        const images = tx.objectStore("photoBlobs");
+        const full = images.count(id);
+        full.onsuccess = () => {
+            if (full.result > 0) {
+                addUpload(tx, "photoUploads", id);
+                return;
+            }
+            const thumb = images.count(`${id}:thumb`);
+            thumb.onsuccess = () => {
+                if (thumb.result > 0) addUpload(tx, "photoUploads", id);
+            };
         };
     });
 }

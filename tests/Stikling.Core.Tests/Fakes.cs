@@ -882,6 +882,11 @@ internal sealed class FakePhotoSyncStore : IPhotoSyncStore
     public Task<IReadOnlyDictionary<Guid, Guid?>> GetCreatedByAsync(IReadOnlyCollection<Guid> photoIds) =>
         Task.FromResult<IReadOnlyDictionary<Guid, Guid?>>(photoIds.Where(CreatedBy.ContainsKey).ToDictionary(id => id, id => CreatedBy[id]));
 
+    /// <summary>Photos whose record here is deleted.</summary>
+    public HashSet<Guid> Deleted { get; } = [];
+
+    public Task<bool> IsPhotoDeletedAsync(Guid id) => Task.FromResult(Deleted.Contains(id));
+
     private static IReadOnlyList<Guid> Page(SortedSet<Guid> list, Guid? after, int max) =>
         list.Where(id => after is null || ByText.Compare(id, after.Value) > 0).Take(max).ToList();
 }
@@ -900,6 +905,12 @@ internal sealed class FakePhotoServer(FakePhotoSyncStore device) : IPhotoServer
     public long Limit { get; set; } = long.MaxValue;
     public List<(Guid Id, PhotoSize Size)> Sent { get; } = [];
     public List<(Guid Id, PhotoSize Size)> Fetched { get; } = [];
+
+    /// <summary>Images the server won't take, whatever is sent.</summary>
+    public HashSet<(Guid Id, PhotoSize Size)> Refuses { get; } = [];
+
+    /// <summary>Every image the server was asked to take, also the ones it turned down.</summary>
+    public List<(Guid Id, PhotoSize Size)> Tried { get; } = [];
 
     /// <summary>A photo from another device, with its record and the images it has sent.</summary>
     public Guid Add(bool full = true, bool thumbnail = true)
@@ -924,12 +935,15 @@ internal sealed class FakePhotoServer(FakePhotoSyncStore device) : IPhotoServer
     public Task<UploadOutcome> UploadAsync(Guid collectionId, Guid photoId, PhotoSize size, CancellationToken cancellationToken = default)
     {
         UploadOutcome outcome;
+        Tried.Add((photoId, size));
         if (!device.Images.Contains((photoId, size)))
             outcome = UploadOutcome.NotHere;
         else if (Deleted.Contains(photoId))
             outcome = UploadOutcome.Gone;
         else if (!Records.Contains(photoId))
             outcome = UploadOutcome.NotYet;
+        else if (Refuses.Contains((photoId, size)))
+            outcome = UploadOutcome.Refused;
         else if ((long)(Images.Count + 1) * ImageBytes > Limit)
             outcome = UploadOutcome.Full;
         else
@@ -1445,6 +1459,11 @@ internal sealed class FakeFileSyncStore : IFileSyncStore
         Uploads.ExceptWith(ids);
         return Task.CompletedTask;
     }
+
+    /// <summary>Files whose record here is deleted.</summary>
+    public HashSet<Guid> Deleted { get; } = [];
+
+    public Task<bool> IsFileDeletedAsync(Guid id) => Task.FromResult(Deleted.Contains(id));
 }
 
 /// <summary>The attached files' bytes of one collection on the server. Each file counts as <see cref="FileBytes"/> towards <see cref="Limit"/>.</summary>
@@ -1460,6 +1479,9 @@ internal sealed class FakeFileServer(FakeFileSyncStore device) : IFileServer
     public List<Guid> Sent { get; } = [];
     public List<Guid> Fetched { get; } = [];
 
+    /// <summary>Every file the server was asked to take, also the ones it turned down.</summary>
+    public List<Guid> Tried { get; } = [];
+
     public Task<IReadOnlyList<Guid>> GetStoredFilesAsync(Guid collectionId, IReadOnlyList<Guid> ids)
     {
         Assert.True(ids.Count <= FileRules.BatchSize);
@@ -1469,6 +1491,7 @@ internal sealed class FakeFileServer(FakeFileSyncStore device) : IFileServer
     public Task<UploadOutcome> UploadFileAsync(Guid collectionId, Guid fileId, CancellationToken cancellationToken = default)
     {
         UploadOutcome outcome;
+        Tried.Add(fileId);
         if (!device.Bytes.Contains(fileId))
             outcome = UploadOutcome.NotHere;
         else if (Deleted.Contains(fileId))
