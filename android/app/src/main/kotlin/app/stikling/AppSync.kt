@@ -123,6 +123,7 @@ internal class AppSync(
     private val readChoice: (String) -> String? = { null },
     private val saveChoice: (String, String?) -> Unit = { _, _ -> },
     private val jobs: SyncJobs,
+    private val refreshWidgets: (clear: Boolean) -> Unit,
     /** How often to sync while the app is on screen, as on the web. */
     private val every: Duration = 5.minutes,
 ) {
@@ -266,6 +267,8 @@ internal class AppSync(
             jobs.cancel()
             if (next != null) jobs.queue()
         }
+        // Sign-out can also happen before a collection has been selected.
+        val switchingWithoutCollection = observed && status.value.active == null
         observed = true
         if (next != null && status.value.active == null) bump(null)
         publish(SyncStatus(
@@ -274,6 +277,7 @@ internal class AppSync(
             settingsReady = next == null,
             active = if (next == null) ActiveRecords() else null,
         ))
+        if (switchingWithoutCollection) refreshWidgets(true)
         if (next != null) {
             worker = scope.launch {
                 next.savedPersonId?.let { person ->
@@ -333,7 +337,10 @@ internal class AppSync(
     @Synchronized
     fun localWrite(active: ActiveRecords) {
         if (active.login !== login) return
-        status.value.active?.let { if (it.space == active.space) bump(it) }
+        status.value.active?.takeIf { it.space == active.space }?.let {
+            bump(it)
+            refreshWidgets(false)
+        }
         val expected = login ?: return
         // At once, since the process can stop during the wait below.
         jobs.queue()
@@ -365,7 +372,10 @@ internal class AppSync(
         val previous = status.value.active
         status.value = next
         if (previous != next.active) {
-            if (previous != null) clearNotification()
+            if (previous != null) {
+                clearNotification()
+                refreshWidgets(true)
+            }
             bump(next.active)
             if (next.active != null) scope.launch { reschedule() }
         }
@@ -551,6 +561,8 @@ internal class AppSync(
         update(expected) {
             // Screens read their records again on this, so a run that brought nothing leaves them be.
             if (changed) bump(it.active)
+            // Even a pull with no records can make the first settings available.
+            refreshWidgets(false)
             it.copy(
                 running = false, failed = success == null, unreachable = server?.unreachable == true,
                 lastSuccess = success ?: it.lastSuccess,

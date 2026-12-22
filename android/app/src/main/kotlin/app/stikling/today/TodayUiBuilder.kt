@@ -1,6 +1,7 @@
 package app.stikling.today
 
 import android.content.res.Resources
+import app.stikling.ActiveRecords
 import app.stikling.R
 import app.stikling.core.care.AwayKind
 import app.stikling.core.care.AwaySpan
@@ -19,6 +20,7 @@ import app.stikling.core.model.Propagation
 import app.stikling.core.model.PropagationStage
 import app.stikling.core.model.PropagationType
 import app.stikling.core.model.Subject
+import app.stikling.core.storage.RecordStore
 import app.stikling.core.today.BackReason
 import app.stikling.core.today.BackRow
 import app.stikling.core.today.DailyRound
@@ -38,6 +40,7 @@ import app.stikling.core.today.PropagationCheck
 import app.stikling.core.today.SitterVisits
 import app.stikling.core.today.TodayBoard
 import app.stikling.core.today.TodayData
+import app.stikling.core.today.TodayLoader
 import app.stikling.core.today.TodayReminders
 import app.stikling.core.today.TodaySections
 import app.stikling.core.today.WateringDue
@@ -50,9 +53,14 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.time.DurationUnit
+import kotlin.time.Instant
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
 
 /**
  * Turns what `:core` worked out for one day into what the Today tab shows, with every text
@@ -68,6 +76,15 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
 
     /** The long date in the heading, like "Thursday 17 December". */
     fun date(day: LocalDate) = format(day, R.string.today_format_long_day)
+
+    suspend fun load(
+        store: RecordStore, owner: ActiveRecords, zone: TimeZone, now: Instant, lastBackup: LocalDate?,
+    ): TodayUi {
+        val today = now.toLocalDateTime(zone).date
+        val data = TodayLoader(store, owner.person).load(owner.space, today, zone)
+        currentCoroutineContext().ensureActive()
+        return build(data, TodaySections.forDay(data, today, zone, now, language), lastBackup, owner.login != null)
+    }
 
     fun build(data: TodayData, sections: TodaySections, lastBackup: LocalDate? = null, signedIn: Boolean = false): TodayUi {
         val day = sections.day
