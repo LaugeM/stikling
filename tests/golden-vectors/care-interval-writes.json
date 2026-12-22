@@ -61,7 +61,8 @@
             "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
             "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
           }
-        ]
+        ],
+        "anyCase": false
       },
       "expected": {
         "accepted": true,
@@ -151,7 +152,8 @@
             "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
             "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
           }
-        ]
+        ],
+        "anyCase": false
       },
       "expected": {
         "accepted": true,
@@ -240,7 +242,8 @@
             "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
             "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
           }
-        ]
+        ],
+        "anyCase": false
       },
       "expected": {
         "accepted": true,
@@ -331,7 +334,8 @@
             "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
             "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
           }
-        ]
+        ],
+        "anyCase": false
       },
       "expected": {
         "accepted": true,
@@ -422,7 +426,8 @@
             "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
             "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
           }
-        ]
+        ],
+        "anyCase": false
       },
       "expected": {
         "accepted": true,
@@ -512,7 +517,8 @@
             "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
             "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
           }
-        ]
+        ],
+        "anyCase": false
       },
       "expected": {
         "accepted": true,
@@ -602,7 +608,8 @@
             "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
             "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
           }
-        ]
+        ],
+        "anyCase": false
       },
       "expected": {
         "accepted": true,
@@ -696,7 +703,8 @@
             "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
             "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
           }
-        ]
+        ],
+        "anyCase": false
       },
       "expected": {
         "accepted": true,
@@ -790,7 +798,8 @@
             "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
             "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
           }
-        ]
+        ],
+        "anyCase": false
       },
       "expected": {
         "accepted": true,
@@ -887,7 +896,8 @@
             "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
             "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
           }
-        ]
+        ],
+        "anyCase": false
       },
       "expected": {
         "accepted": true,
@@ -977,7 +987,8 @@
             "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
             "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
           }
-        ]
+        ],
+        "anyCase": false
       },
       "expected": {
         "accepted": true,
@@ -1066,7 +1077,8 @@
             "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
             "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
           }
-        ]
+        ],
+        "anyCase": false
       },
       "expected": {
         "accepted": false,
@@ -1131,7 +1143,8 @@
             "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
             "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
           }
-        ]
+        ],
+        "anyCase": false
       },
       "expected": {
         "accepted": false,
@@ -1196,7 +1209,8 @@
             "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
             "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
           }
-        ]
+        ],
+        "anyCase": false
       },
       "expected": {
         "accepted": false,
@@ -1262,7 +1276,8 @@
             "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
             "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
           }
-        ]
+        ],
+        "anyCase": false
       },
       "expected": {
         "accepted": false,
@@ -1328,7 +1343,8 @@
             "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
             "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
           }
-        ]
+        ],
+        "anyCase": false
       },
       "expected": {
         "accepted": false,
@@ -1393,7 +1409,8 @@
             "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
             "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
           }
-        ]
+        ],
+        "anyCase": false
       },
       "expected": {
         "accepted": false,
@@ -1459,7 +1476,8 @@
             "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
             "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
           }
-        ]
+        ],
+        "anyCase": false
       },
       "expected": {
         "accepted": false,
@@ -1525,7 +1543,8 @@
             "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
             "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
           }
-        ]
+        ],
+        "anyCase": false
       },
       "expected": {
         "accepted": false,
@@ -1592,7 +1611,8 @@
             "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
             "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
           }
-        ]
+        ],
+        "anyCase": false
       },
       "expected": {
         "accepted": false,
@@ -1659,7 +1679,8 @@
             "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
             "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
           }
-        ]
+        ],
+        "anyCase": false
       },
       "expected": {
         "accepted": false,
@@ -1724,7 +1745,8 @@
             "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
             "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
           }
-        ]
+        ],
+        "anyCase": false
       },
       "expected": {
         "accepted": false,
@@ -1790,7 +1812,8 @@
             "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
             "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
           }
-        ]
+        ],
+        "anyCase": false
       },
       "expected": {
         "accepted": false,
@@ -1856,7 +1879,8 @@
             "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
             "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
           }
-        ]
+        ],
+        "anyCase": false
       },
       "expected": {
         "accepted": false,
@@ -1949,7 +1973,8 @@
             "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
             "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
           }
-        ]
+        ],
+        "anyCase": false
       },
       "expected": {
         "accepted": true,
@@ -2071,7 +2096,8 @@
             "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
             "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
           }
-        ]
+        ],
+        "anyCase": false
       },
       "expected": {
         "accepted": true,
@@ -2193,7 +2219,8 @@
             "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
             "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
           }
-        ]
+        ],
+        "anyCase": false
       },
       "expected": {
         "accepted": true,
@@ -2315,7 +2342,8 @@
             "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
             "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
           }
-        ]
+        ],
+        "anyCase": false
       },
       "expected": {
         "accepted": true,
@@ -2437,7 +2465,8 @@
             "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
             "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
           }
-        ]
+        ],
+        "anyCase": false
       },
       "expected": {
         "accepted": false,
@@ -2527,7 +2556,8 @@
             "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
             "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
           }
-        ]
+        ],
+        "anyCase": false
       },
       "expected": {
         "accepted": false,
@@ -2612,7 +2642,8 @@
             "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
             "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
           }
-        ]
+        ],
+        "anyCase": false
       },
       "expected": {
         "accepted": true,
@@ -2729,7 +2760,8 @@
             "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
             "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
           }
-        ]
+        ],
+        "anyCase": false
       },
       "expected": {
         "accepted": true,
@@ -2846,10 +2878,435 @@
             "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
             "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
           }
-        ]
+        ],
+        "anyCase": false
       },
       "expected": {
         "accepted": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "Edit reads names in any letter case and numbers written as text",
+      "input": {
+        "action": "edit",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "source": {
+          "id": "abcdef00-1234-4567-89ab-000000000060",
+          "Kind": "fertilised",
+          "Every": "2",
+          "UNIT": "weeks",
+          "FromMonth": "4",
+          "ToMonth": "10",
+          "Scope": "Everywhere",
+          "StartsOn": "2026-11-18",
+          "CreatedAt": "2026-12-13T07:15:42.1234567+00:00",
+          "UpdatedAt": "2026-12-13T07:15:42.1234567+00:00",
+          "futureInfo": {
+            "nested": [
+              3,
+              {
+                "note": "kept"
+              }
+            ]
+          }
+        },
+        "draft": {
+          "kind": "Flushed",
+          "every": 3,
+          "unit": "Weeks",
+          "fromMonth": 4,
+          "toMonth": 10,
+          "scope": "Everywhere"
+        },
+        "ownCareKinds": [
+          {
+            "name": "  Root tonic ",
+            "countsAs": "Fertilised",
+            "onHistory": true,
+            "logKind": "Fertilised",
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Misted",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bottom water",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "logKind": "Watered",
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old mist",
+            "countsAs": null,
+            "onHistory": true,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+          }
+        ],
+        "anyCase": true
+      },
+      "expected": {
+        "accepted": true,
+        "writes": [
+          {
+            "kind": "careIntervals",
+            "record": {
+              "kind": "Flushed",
+              "ownKindId": null,
+              "feedId": null,
+              "every": 3,
+              "unit": "Weeks",
+              "fromMonth": 4,
+              "toMonth": 10,
+              "scope": "Everywhere",
+              "onlySemiHydro": false,
+              "placeId": null,
+              "tag": null,
+              "plantIds": [],
+              "startsOn": "2026-11-18",
+              "notes": null,
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": null,
+              "futureInfo": {
+                "nested": [
+                  3,
+                  {
+                    "note": "kept"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Delete reads names in any letter case",
+      "input": {
+        "action": "delete",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "source": {
+          "id": "abcdef00-1234-4567-89ab-000000000060",
+          "Kind": "fertilised",
+          "Every": "2",
+          "UNIT": "weeks",
+          "FromMonth": "4",
+          "ToMonth": "10",
+          "Scope": "Everywhere",
+          "StartsOn": "2026-11-18",
+          "CreatedAt": "2026-12-13T07:15:42.1234567+00:00",
+          "UpdatedAt": "2026-12-13T07:15:42.1234567+00:00",
+          "futureInfo": {
+            "nested": [
+              3,
+              {
+                "note": "kept"
+              }
+            ]
+          }
+        },
+        "draft": null,
+        "ownCareKinds": [
+          {
+            "name": "  Root tonic ",
+            "countsAs": "Fertilised",
+            "onHistory": true,
+            "logKind": "Fertilised",
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Misted",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bottom water",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "logKind": "Watered",
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old mist",
+            "countsAs": null,
+            "onHistory": true,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+          }
+        ],
+        "anyCase": true
+      },
+      "expected": {
+        "accepted": true,
+        "writes": [
+          {
+            "kind": "careIntervals",
+            "record": {
+              "kind": "Fertilised",
+              "ownKindId": null,
+              "feedId": null,
+              "every": 2,
+              "unit": "Weeks",
+              "fromMonth": 4,
+              "toMonth": 10,
+              "scope": "Everywhere",
+              "onlySemiHydro": false,
+              "placeId": null,
+              "tag": null,
+              "plantIds": [],
+              "startsOn": "2026-11-18",
+              "notes": null,
+              "id": "abcdef00-1234-4567-89ab-000000000060",
+              "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "deletedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "futureInfo": {
+                "nested": [
+                  3,
+                  {
+                    "note": "kept"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Refuse editing a deleted interval spelled another way",
+      "input": {
+        "action": "edit",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "source": {
+          "id": "abcdef00-1234-4567-89ab-000000000060",
+          "Kind": "fertilised",
+          "Every": "2",
+          "UNIT": "weeks",
+          "FromMonth": "4",
+          "ToMonth": "10",
+          "Scope": "Everywhere",
+          "StartsOn": "2026-11-18",
+          "CreatedAt": "2026-12-13T07:15:42.1234567+00:00",
+          "UpdatedAt": "2026-12-13T07:15:42.1234567+00:00",
+          "futureInfo": {
+            "nested": [
+              3,
+              {
+                "note": "kept"
+              }
+            ]
+          },
+          "DeletedAt": "2026-12-13T07:15:42.1234567+00:00"
+        },
+        "draft": {
+          "kind": "Fertilised",
+          "every": 1,
+          "unit": "Weeks",
+          "scope": "Everywhere"
+        },
+        "ownCareKinds": [
+          {
+            "name": "  Root tonic ",
+            "countsAs": "Fertilised",
+            "onHistory": true,
+            "logKind": "Fertilised",
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Misted",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bottom water",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "logKind": "Watered",
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old mist",
+            "countsAs": null,
+            "onHistory": true,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+          }
+        ],
+        "anyCase": true
+      },
+      "expected": {
+        "accepted": false,
+        "writes": []
+      }
+    },
+    {
+      "name": "Delete an interval deleted under another spelling writes nothing",
+      "input": {
+        "action": "delete",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [],
+        "source": {
+          "id": "abcdef00-1234-4567-89ab-000000000060",
+          "Kind": "fertilised",
+          "Every": "2",
+          "UNIT": "weeks",
+          "FromMonth": "4",
+          "ToMonth": "10",
+          "Scope": "Everywhere",
+          "StartsOn": "2026-11-18",
+          "CreatedAt": "2026-12-13T07:15:42.1234567+00:00",
+          "UpdatedAt": "2026-12-13T07:15:42.1234567+00:00",
+          "futureInfo": {
+            "nested": [
+              3,
+              {
+                "note": "kept"
+              }
+            ]
+          },
+          "DeletedAt": "2026-12-13T07:15:42.1234567+00:00"
+        },
+        "draft": null,
+        "ownCareKinds": [
+          {
+            "name": "  Root tonic ",
+            "countsAs": "Fertilised",
+            "onHistory": true,
+            "logKind": "Fertilised",
+            "id": "abcdef00-1234-4567-89ab-000000000040",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Misted",
+            "countsAs": null,
+            "onHistory": false,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000041",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Bottom water",
+            "countsAs": "Watered",
+            "onHistory": false,
+            "logKind": "Watered",
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": null
+          },
+          {
+            "name": "Old mist",
+            "countsAs": null,
+            "onHistory": true,
+            "logKind": "Rotated",
+            "id": "abcdef00-1234-4567-89ab-000000000043",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
+            "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
+          }
+        ],
+        "anyCase": true
+      },
+      "expected": {
+        "accepted": true,
+        "writes": []
+      }
+    },
+    {
+      "name": "Refuse a watering kind spelled another way",
+      "input": {
+        "action": "create",
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "newIds": [
+          "abcdef00-1234-4567-89ab-000000000110"
+        ],
+        "source": null,
+        "draft": {
+          "kind": "Rotated",
+          "ownKindId": "abcdef00-1234-4567-89ab-000000000042",
+          "every": 1,
+          "unit": "Weeks",
+          "scope": "Everywhere"
+        },
+        "ownCareKinds": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000042",
+            "Name": "Bottom water",
+            "CountsAs": "watered",
+            "createdAt": "2026-12-13T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-13T07:15:42.1234567+00:00"
+          }
+        ],
+        "anyCase": false
+      },
+      "expected": {
+        "accepted": false,
         "writes": []
       }
     },
@@ -2911,7 +3368,8 @@
             "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
             "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
           }
-        ]
+        ],
+        "anyCase": false
       },
       "expected": {
         "accepted": false,
@@ -3001,7 +3459,8 @@
             "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
             "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
           }
-        ]
+        ],
+        "anyCase": false
       },
       "expected": {
         "accepted": false,
@@ -3086,7 +3545,8 @@
             "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
             "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
           }
-        ]
+        ],
+        "anyCase": false
       },
       "expected": {
         "accepted": false,
@@ -3151,7 +3611,8 @@
             "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
             "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
           }
-        ]
+        ],
+        "anyCase": false
       },
       "expected": {
         "accepted": false,
@@ -3241,7 +3702,8 @@
             "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
             "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
           }
-        ]
+        ],
+        "anyCase": false
       },
       "expected": {
         "accepted": false,
@@ -3326,7 +3788,8 @@
             "updatedAt": "2026-12-13T07:15:42.1234567+00:00",
             "deletedAt": "2026-12-13T07:15:42.1234567+00:00"
           }
-        ]
+        ],
+        "anyCase": false
       },
       "expected": {
         "accepted": false,

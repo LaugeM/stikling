@@ -1,5 +1,8 @@
 package app.stikling.core.care
 
+import app.stikling.core.measurements.id
+import app.stikling.core.measurements.live
+import app.stikling.core.measurements.text
 import app.stikling.core.model.EMPTY_ID
 import app.stikling.core.model.Feed
 import app.stikling.core.model.RecordReader
@@ -8,8 +11,6 @@ import app.stikling.core.storage.RecordOwner
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.RecordKinds
 import app.stikling.core.sync.guid
-import app.stikling.core.sync.hasValue
-import app.stikling.core.sync.string
 import app.stikling.core.today.IntervalGroup
 import app.stikling.core.today.PlantCareEntry
 import app.stikling.core.today.PlantCareWrites
@@ -43,12 +44,12 @@ object CareIntervalLogWrites {
         role: CollectionRole,
     ): CareIntervalLogResult {
         permit(stored, context, role)
-        val ids = plantIds.map(::validId).distinct()
+        val ids = plantIds.map(::id).distinct()
         if (ids.isEmpty()) return CareIntervalLogResult(emptyList(), emptyList())
 
         val reader = RecordReader(context.zone)
         val liveFeeds = stored
-            .filter { it.key.kind == RecordKinds.feeds.name && !it.data.hasValue("deletedAt") }
+            .filter { it.key.kind == RecordKinds.feeds.name && it.live(context) }
             .associateBy { it.key.id }
         val products = stored.filter { it.key.kind == RecordKinds.products.name }
         val feed = feedId?.let(::guid)?.let(liveFeeds::get)?.let { reader.decode<Feed>(it.data) }
@@ -56,10 +57,8 @@ object CareIntervalLogWrites {
 
         val ownName = ownKindId?.let(::guid)?.let { ownId ->
             stored.firstOrNull {
-                it.key.kind == RecordKinds.ownCareKinds.name &&
-                    it.key.id == ownId &&
-                    !it.data.hasValue("deletedAt")
-            }?.data?.get("name").string
+                it.key.kind == RecordKinds.ownCareKinds.name && it.key.id == ownId && it.live(context)
+            }?.data?.text("name")
         }
 
         val today = context.now.toLocalDateTime(context.zone).date
@@ -69,7 +68,7 @@ object CareIntervalLogWrites {
             products = doses,
             feedId = feed?.id,
             feedName = feed?.name,
-            ownKindId = ownKindId?.let(::validId),
+            ownKindId = ownKindId?.let(::id),
             ownKindName = ownName,
         )
         val batch = PlantCareWrites(context, role, stored).logMany(ids, entry)
@@ -88,7 +87,7 @@ object CareIntervalLogWrites {
         role: CollectionRole,
     ): List<RecordWrite> {
         permit(stored, context, role)
-        val ids = entryIds.map(::validId).distinct()
+        val ids = entryIds.map(::id).distinct()
         if (ids.isEmpty()) return emptyList()
         val writer = PlantCareWrites(context, role, stored)
         return ids.flatMap { writer.delete(it) }
@@ -103,9 +102,4 @@ object CareIntervalLogWrites {
             "This role cannot log care."
         }
     }
-
-    private fun validId(value: String): String =
-        requireNotNull(guid(value)) { "A GUID is required." }.also {
-            require(it != EMPTY_ID) { "An empty GUID is not allowed." }
-        }
 }

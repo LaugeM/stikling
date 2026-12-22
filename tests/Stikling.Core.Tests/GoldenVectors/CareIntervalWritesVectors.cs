@@ -66,13 +66,16 @@ public partial class GoldenVectors
                 object? draftFields = null,
                 object? sourceFields = null,
                 CollectionRole role = CollectionRole.Editor,
-                JsonElement[]? ownKinds = null)
+                JsonElement[]? ownKinds = null,
+                bool anyCase = false)
             {
                 var ownList = ownKinds ?? [ownFeed, ownOther, ownWater, ownDeleted];
                 var isCreate = action == "create";
                 var isDelete = action == "delete";
                 var newIds = isCreate ? new[] { Id(110) } : Array.Empty<Guid>();
-                var source = sourceFields is null ? (JsonElement?)null : Whole<CareInterval>(Json(sourceFields));
+                // In the any case examples the record keeps its own spelling, as something else may have written it
+                var source = sourceFields is null ? (JsonElement?)null
+                    : anyCase ? Json(sourceFields) : Whole<CareInterval>(Json(sourceFields));
                 var world = new RoundWorld(RoundPerson, newIds, Json(new { }));
                 var repo = new Intervals(world, newId: isCreate);
                 var ownRepo = new OwnKinds(world);
@@ -146,7 +149,7 @@ public partial class GoldenVectors
                 cases.Add(new(name, new
                 {
                     action, role = role.ToString(), now = RoundNow, personId = RoundPerson, newIds,
-                    source, draft, ownCareKinds = ownList
+                    source, draft, ownCareKinds = ownList, anyCase
                 }, new
                 {
                     accepted,
@@ -264,6 +267,32 @@ public partial class GoldenVectors
                     id = Id(60), kind = "Fertilised", every = 2, unit = "Weeks", scope = "Everywhere",
                     startsOn = RoundDay.AddDays(-10), createdAt = old, updatedAt = old, deletedAt = old, futureInfo
                 });
+
+            // Field names in any letter case and numbers written as text, as the web reads them
+            var otherSpelling = new Dictionary<string, object?>
+            {
+                ["id"] = Id(60), ["Kind"] = "fertilised", ["Every"] = "2", ["UNIT"] = "weeks",
+                ["FromMonth"] = "4", ["ToMonth"] = "10", ["Scope"] = "Everywhere", ["StartsOn"] = RoundDay.AddDays(-30),
+                ["CreatedAt"] = old, ["UpdatedAt"] = old, ["futureInfo"] = futureInfo
+            };
+            await FormCase("Edit reads names in any letter case and numbers written as text", "edit",
+                new { kind = "Flushed", every = 3, unit = "Weeks", fromMonth = 4, toMonth = 10, scope = "Everywhere" },
+                otherSpelling, anyCase: true);
+            await FormCase("Delete reads names in any letter case", "delete", sourceFields: otherSpelling, anyCase: true);
+            var deletedSpelling = new Dictionary<string, object?>(otherSpelling) { ["DeletedAt"] = old };
+            await FormCase("Refuse editing a deleted interval spelled another way", "edit",
+                new { kind = "Fertilised", every = 1, unit = "Weeks", scope = "Everywhere" },
+                deletedSpelling, anyCase: true);
+            await FormCase("Delete an interval deleted under another spelling writes nothing", "delete",
+                sourceFields: deletedSpelling, anyCase: true);
+            var shouted = Json(new Dictionary<string, object?>
+            {
+                ["id"] = ownWaterId, ["Name"] = "Bottom water", ["CountsAs"] = "watered",
+                ["createdAt"] = old, ["updatedAt"] = old
+            });
+            await FormCase("Refuse a watering kind spelled another way", "create",
+                new { kind = "Rotated", ownKindId = ownWaterId, every = 1, unit = "Weeks", scope = "Everywhere" },
+                ownKinds: [shouted]);
 
             foreach (var role in new[] { CollectionRole.Helper, CollectionRole.Viewer })
             {

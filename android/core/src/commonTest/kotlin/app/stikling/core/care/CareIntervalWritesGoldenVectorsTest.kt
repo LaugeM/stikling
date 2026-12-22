@@ -6,6 +6,7 @@ import app.stikling.core.model.CareScope
 import app.stikling.core.model.IntervalUnit
 import app.stikling.core.model.Plant
 import app.stikling.core.model.RecordReader
+import app.stikling.core.model.careIntervalFields
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
@@ -61,6 +62,16 @@ class CareIntervalWritesGoldenVectorsTest {
         notes = obj.optText("notes"),
     )
 
+    /**
+     * A record that keeps its own spelling is the same when both read as the same interval, with the
+     * same stamps and unknown fields.
+     */
+    private fun JsonObject.asRead(): List<Any?> {
+        val named = careIntervalFields(this)
+        val interval = RecordReader(zone).decode<CareInterval>(JsonObject(named - "deletedAt"))
+        return listOf(interval, named["deletedAt"]?.takeUnless { it is JsonNull }, named["futureInfo"])
+    }
+
     private fun readStored(obj: JsonObject): List<RawRecord> = obj.flatMap { (kind, rows) ->
         rows.jsonArray.map { RawRecord.read(space, kind, it.toString()) }
     }
@@ -69,7 +80,7 @@ class CareIntervalWritesGoldenVectorsTest {
     fun allCareIntervalVectorsMatchCore() {
         val cases = wireJson.parseToJsonElement(goldenVectors("care-interval-writes"))
             .jsonObject.getValue("cases").jsonArray
-        assertTrue(cases.size >= 45)
+        assertTrue(cases.size >= 50)
 
         for (element in cases) {
             val case = element.jsonObject
@@ -140,7 +151,11 @@ class CareIntervalWritesGoldenVectorsTest {
                             }
                             assertEquals(space, actual.key.space, name)
                             assertEquals(row.text("kind"), actual.key.kind, name)
-                            assertEquals(expectedRecord, actual.data, name)
+                            if (input["anyCase"]?.jsonPrimitive?.booleanOrNull == true) {
+                                assertEquals(expectedRecord.asRead(), actual.data.asRead(), name)
+                            } else {
+                                assertEquals(expectedRecord, actual.data, name)
+                            }
                             if (write is RecordWrite.New) {
                                 assertEquals(expectedRecord.keys.toList(), actual.data.keys.toList(), name)
                             }
