@@ -94,7 +94,8 @@ abstract class CopyPlantNames : DefaultTask() {
 
     @TaskAction
     fun copy() {
-        names.get().asFile.copyTo(assets.file("plant-names.json").get().asFile, overwrite = true)
+        // Git gives the file other line endings on Windows, and the app has to be the same wherever it is built
+        assets.file("plant-names.json").get().asFile.writeText(names.get().asFile.readText().replace("\r\n", "\n"))
     }
 }
 
