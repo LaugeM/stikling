@@ -22,11 +22,17 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stikling.CollectionView
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.model.PropagationType
+import app.stikling.core.care.SubjectType
 import app.stikling.core.propagations.*
+import app.stikling.photos.AddPhoto
+import app.stikling.photos.PhotoTarget
+import app.stikling.plants.OpenPages
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
@@ -40,6 +46,8 @@ internal fun PropagationRoute(
     view: CollectionView,
     /** The propagation to show without the list, from another page that [onBack] goes back to. */
     start: String? = null, onBack: () -> Unit = {}, backLabel: Int = R.string.back,
+    /** Opens a plant that was potted up, or null to show it on top of this page. */
+    openPlant: ((String) -> Unit)? = null,
     empty: @Composable () -> Unit,
 ) {
     val app = LocalContext.current.applicationContext as StiklingApplication
@@ -57,12 +65,20 @@ internal fun PropagationRoute(
         val language = stringResource(R.string.today_language)
         val resources = LocalResources.current
         val text = remember(resources, language) { PropagationText(resources) }
-        key(view.revision, refresh, language) {
+        val actions: PropagationActionsViewModel = viewModel(factory = PropagationActionsViewModel.Factory)
+        val status by app.sync.state.collectAsStateWithLifecycle()
+        // The two can arrive in different frames while the account changes
+        val active = status.active?.takeIf { it.space == view.space }
+        var pages by rememberSaveable { mutableStateOf(emptyList<String>()) }
+        if (pages.isNotEmpty()) {
+            OpenPages(app, view, pages, R.string.back) { pages = it }
+        } else {
+            PropagationSheets(actions, view, text)
             val zone = remember { TimeZone.currentSystemDefault() }
-            val today = remember { Clock.System.now().toLocalDateTime(zone).date }
-            Load({
+            // What is on screen stays while it is read again, so a save doesn't lose the place
+            Load(Triple(view.revision, refresh, language), {
                 val loader = PropagationLoader(app.records.open(), view.space, zone)
-                loader to loader.load(today, language)
+                loader to loader.load(Clock.System.now().toLocalDateTime(zone).date, language)
             }) { (loader, list) ->
                 if (list.isEmpty) {
                     LaunchedEffect(Unit) { selected = null }
@@ -95,8 +111,18 @@ internal fun PropagationRoute(
                                     if (batch == null) {
                                         Text(stringResource(R.string.prop_det_not_found), Modifier.padding(16.dp))
                                     } else {
-                                        Load({ loader.history(batch) }) { history ->
-                                            BatchProfile(batch, history, text, photos)
+                                        Load(loader, { loader.history(batch) }) { history ->
+                                            BatchProfile(batch, history, text, photos, ProfileActions(
+                                                canLog = active?.canLog == true,
+                                                canEdit = active?.canEdit == true,
+                                                notice = actions.notice?.takeIf { it.batchId == batch.id },
+                                                open = { actions.open(it, batch.id, view.space) },
+                                                openPlant = openPlant ?: { pages = listOf("plant:$it") },
+                                                dismissNotice = actions::dismissNotice,
+                                                addPhoto = {
+                                                    AddPhoto(PhotoTarget(view.space, SubjectType.Propagation, batch.id))
+                                                },
+                                            ))
                                         }
                                     }
                                 }
@@ -110,10 +136,11 @@ internal fun PropagationRoute(
 }
 
 @Composable
-private fun <T : Any> Load(read: suspend () -> T, content: @Composable (T) -> Unit) {
+private fun <T : Any> Load(version: Any, read: suspend () -> T, content: @Composable (T) -> Unit) {
     var attempt by remember { mutableIntStateOf(0) }
-    var result by remember(attempt) { mutableStateOf<Result<T>?>(null) }
-    LaunchedEffect(attempt) {
+    var result by remember { mutableStateOf<Result<T>?>(null) }
+    LaunchedEffect(version, attempt) {
+        if (result?.isFailure == true) result = null
         result = try {
             Result.success(withContext(Dispatchers.Default) { read() })
         } catch (cancelled: CancellationException) {

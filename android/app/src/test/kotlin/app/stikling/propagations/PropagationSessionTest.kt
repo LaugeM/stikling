@@ -1,0 +1,306 @@
+package app.stikling.propagations
+
+import app.stikling.ActiveRecords
+import app.stikling.account.Login
+import app.stikling.core.model.GrowingMedium
+import app.stikling.core.model.PropagationCareKind
+import app.stikling.core.model.PropagationStage
+import app.stikling.core.propagations.PotUpRequest
+import app.stikling.core.propagations.PropagationDate
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordKey
+import app.stikling.core.storage.RecordStore
+import app.stikling.core.sync.CollectionRole
+import app.stikling.storage.contract.MemoryRecordStore
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.*
+import org.junit.Assert.*
+import org.junit.Test
+
+/** The sheets' writes against the in-memory store. Today is 22 December 2026. */
+class PropagationSessionTest {
+    private val store = MemoryRecordStore()
+    private val clock = object : Clock {
+        override fun now(): Instant = Instant.parse("2026-12-22T12:00:00Z")
+    }
+    private val today = LocalDate(2026, 12, 22)
+    private var made = 0
+    private var saves = 0
+    private var current = true
+    private val person = id(900)
+
+    private fun id(number: Int) = "00000000-0000-4000-8000-${number.toString().padStart(12, '0')}"
+
+    private fun session(active: ActiveRecords = ActiveRecords(), records: RecordStore = store) = PropagationSession(
+        records, active, clock, TimeZone.UTC, "en", isCurrent = { current }, saved = { saves++ },
+        newId = { id(5000 + ++made) },
+    )
+
+    private fun helper() = ActiveRecords(Login(person), person, id(901), CollectionRole.Helper)
+
+    private fun viewer() = ActiveRecords(Login(person), person, id(901), CollectionRole.Viewer)
+
+    private suspend fun put(kind: String, json: String, active: ActiveRecords = ActiveRecords()) =
+        store.saveLocal(listOf(RawRecord.read(if (kind == "settings") active.person else active.space, kind, json)))
+
+    private suspend fun batch(extra: String = "", active: ActiveRecords = ActiveRecords()) = put(
+        "propagations",
+        """{"id":"${id(1)}","nickname":"Basil","type":"Cutting","medium":"Water","stage":"Started",
+            "initialCount":3,"startedOn":"2026-12-02","unknown":{"number":1.00},
+            "updatedAt":"2026-12-10T08:00:00Z","createdAt":"2026-12-02T08:00:00Z"$extra}""",
+        active,
+    )
+
+    private suspend fun list(kind: String, active: ActiveRecords = ActiveRecords()) =
+        store.list(active.space, kind).map { it.data }
+
+    private suspend fun stored(active: ActiveRecords = ActiveRecords()): RawRecord =
+        store.find(RecordKey(active.space, "propagations", id(1)))!!
+
+    private suspend fun queued(active: ActiveRecords = ActiveRecords()) =
+        store.pending(active.space, setOf("propagations", "timeline", "plants", "places", "propagationCareLogs"), 100, null)
+            .map { it.key.kind }.sorted()
+
+    private fun text(value: JsonElement?) = (value as? JsonPrimitive)?.contentOrNull
+
+    private suspend fun fails(block: suspend () -> Unit) {
+        try {
+            block()
+        } catch (_: Exception) {
+            return
+        }
+        fail("It should have been refused")
+    }
+
+    @Test
+    fun movingToRootingSavesTheStageTheFirstRootAndOneHistoryLine() = runBlocking {
+        batch()
+        val noted = session().setStage(id(1), PropagationStage.Rooting)
+
+        val data = stored().data
+        assertEquals("Rooting", text(data["stage"]))
+        assertEquals("2026-12-22", text(data["firstRootOn"]))
+        assertTrue(stored().json.contains(""""unknown":{"number":1.00}"""))
+        assertEquals(20, noted.firstRootDay)
+        val line = list("timeline").single()
+        assertEquals("Change", text(line["kind"]))
+        assertEquals(id(1), text(line["subjectId"]))
+        assertEquals("Stage: Rooting (was Started)\nFirst root on day 20", text(line["text"]))
+        assertEquals(1, saves)
+    }
+
+    @Test
+    fun aFirstLeafIsSavedOnItsDayAndARemovedOneLeavesNoHistory() = runBlocking {
+        batch()
+        val noted = session().saveDate(id(1), PropagationDate.FirstLeaf, LocalDate(2026, 12, 12))
+        assertEquals("2026-12-12", text(stored().data["firstLeafOn"]))
+        assertEquals(10, noted.firstLeafDay)
+        assertEquals("First leaf on day 10", text(list("timeline").single()["text"]))
+
+        // Changing the day is no longer the first one, so there is nothing to tell
+        assertNull(session().saveDate(id(1), PropagationDate.FirstLeaf, LocalDate(2026, 12, 13)).firstLeafDay)
+        val before = list("timeline").size
+        session().removeDate(id(1), PropagationDate.FirstLeaf)
+        assertEquals(JsonNull, stored().data["firstLeafOn"])
+        assertEquals(before, list("timeline").size)
+    }
+
+    @Test
+    fun aFirstSeedlingIsKeptAsTheDateAlone() = runBlocking {
+        batch(""","type":"Seed"""")
+        val noted = session().saveDate(id(1), PropagationDate.FirstGerminated, LocalDate(2026, 12, 9))
+        assertEquals("2026-12-09", text(stored().data["firstGerminatedOn"]))
+        assertEquals("Started", text(stored().data["stage"]))
+        assertEquals(7, noted.firstSeedlingDay)
+        assertTrue(list("timeline").isEmpty())
+    }
+
+    @Test
+    fun aDayBeforeTheStartOrAfterTodayIsRefused() = runBlocking {
+        batch()
+        val before = stored().json
+        fails { session().saveDate(id(1), PropagationDate.FirstRoot, LocalDate(2026, 12, 1)) }
+        fails { session().saveDate(id(1), PropagationDate.FirstRoot, LocalDate(2026, 12, 23)) }
+        fails { session().logCare(id(1), PropagationCareKind.ChangedWater, LocalDate(2026, 12, 23), null, null) }
+        assertEquals(before, stored().json)
+        assertEquals(0, saves)
+    }
+
+    @Test
+    fun aNoteGoesOnTheTimelineWithItsDayAndWhoWroteIt() = runBlocking {
+        val helper = helper()
+        batch(active = helper)
+        session(helper).addNote(id(1), "  Roots showing  ", LocalDate(2026, 12, 20))
+
+        val note = list("timeline", helper).single()
+        assertEquals("Note", text(note["kind"]))
+        assertEquals("Roots showing", text(note["text"]))
+        assertEquals(person, text(note["createdBy"]))
+        assertEquals("Propagation", text(note["subjectType"]))
+        assertTrue(text(note["occurredAt"])!!.startsWith("2026-12-20"))
+        assertEquals(listOf("timeline"), queued(helper).filter { it != "propagations" })
+    }
+
+    @Test
+    fun careIsSavedWithItsFeedAndAHelperRemovesOnlyTheirOwn() = runBlocking {
+        val helper = helper()
+        batch(active = helper)
+        put("feeds", """{"id":"${id(30)}","name":"Weak feed","items":[]}""", helper)
+        put("propagationCareLogs",
+            """{"id":"${id(40)}","propagationId":"${id(1)}","occurredOn":"2026-12-05","kind":"ChangedWater",
+                "createdBy":"${id(902)}"}""", helper)
+        session(helper).logCare(id(1), PropagationCareKind.ChangedWater, today, null, id(30))
+
+        val added = list("propagationCareLogs", helper).single { text(it["createdBy"]) == person }
+        assertEquals("ChangedWater", text(added["kind"]))
+        assertEquals("2026-12-22", text(added["occurredOn"]))
+        assertEquals(id(30), text(added["feedId"]))
+        assertEquals("Weak feed", text(added["feedName"]))
+
+        val rows = session(helper).load(id(1)).care
+        assertEquals(listOf(true, false), rows.map { it.mayRemove })
+        fails { session(helper).removeCare(id(40)) }
+        session(helper).removeCare(rows[0].id)
+        assertEquals(1, session(helper).load(id(1)).care.size)
+    }
+
+    @Test
+    fun aViewerChangesNothingAndAHelperCanNotChangeTheStageOrPotUp() = runBlocking {
+        for (active in listOf(viewer(), helper())) batch(active = active)
+        val request = PotUpRequest(1, today, "Basil", medium = GrowingMedium.Soil)
+        for (active in listOf(viewer(), helper())) {
+            fails { session(active).setStage(id(1), PropagationStage.Rooting) }
+            fails { session(active).saveDate(id(1), PropagationDate.FirstLeaf, today) }
+            fails { session(active).potUp(id(1), request, null) }
+        }
+        fails { session(viewer()).addNote(id(1), "Hello", null) }
+        fails { session(viewer()).logCare(id(1), PropagationCareKind.ChangedWater, today, null, null) }
+        assertTrue(list("timeline", viewer()).isEmpty())
+        assertTrue(list("propagationCareLogs", viewer()).isEmpty())
+        assertTrue(list("plants", helper()).isEmpty())
+        assertEquals(0, saves)
+    }
+
+    @Test
+    fun pottingUpTwoMakesPlantsInANewRoomAndSpotAndCountsThem() = runBlocking {
+        batch()
+        val potted = session().potUp(
+            id(1), PotUpRequest(2, today, "Basil", medium = GrowingMedium.Soil), "Kitchen / Window",
+        )
+
+        val places = list("places").associateBy { text(it["name"]) }
+        val window = places.getValue("Window")
+        assertEquals(text(places.getValue("Kitchen")["id"]), text(window["roomId"]))
+        val plants = list("plants")
+        assertEquals(listOf("Basil 1", "Basil 2"), plants.map { text(it["nickname"]) }.sortedBy { it })
+        assertTrue(plants.all { text(it["placeId"]) == text(window["id"]) && text(it["medium"]) == "Soil" })
+        assertTrue(plants.all { text(it["fromPropagationId"]) == id(1) })
+        assertEquals(2, stored().data["pottedUpCount"]!!.jsonPrimitive.int)
+        assertEquals("Started", text(stored().data["stage"]))
+        assertEquals(2, potted.plants.size)
+        assertTrue(potted.first)
+        assertEquals(20, potted.days)
+        assertTrue("plants" in queued() && "places" in queued() && "timeline" in queued())
+    }
+
+    @Test
+    fun pottingAllInOnePotMakesOnePlantAndFinishesTheBatch() = runBlocking {
+        batch()
+        val potted = session().potUp(
+            id(1), PotUpRequest(3, today, "Basil", medium = GrowingMedium.Leca, onePot = true), null,
+        )
+        assertEquals(1, list("plants").size)
+        assertEquals("Leca", text(list("plants").single()["medium"]))
+        assertEquals(1, potted.plants.size)
+        assertEquals("Done", text(stored().data["stage"]))
+        assertEquals("2026-12-22", text(stored().data["finishedOn"]))
+    }
+
+    @Test
+    fun pottingInWithAPlantCountsThemThereAndMakesNoRoom() = runBlocking {
+        batch()
+        put("plants", """{"id":"${id(20)}","nickname":"Old pot","count":1}""")
+        val potted = session().potUp(
+            id(1), PotUpRequest(2, today, "Basil", medium = GrowingMedium.Soil, intoPlantId = id(20)), "Kitchen",
+        )
+        val plants = list("plants").associateBy { text(it["id"]) }
+        assertEquals(3, plants.getValue(id(20))["count"]!!.jsonPrimitive.int)
+        val child = plants.getValue(potted.plants.single().first)
+        assertEquals(id(20), text(child["pottedWithPlantId"]))
+        assertEquals("2026-12-22", text(child["pottedWithSince"]))
+        assertEquals(2, child["count"]!!.jsonPrimitive.int)
+        assertTrue(list("places").isEmpty())
+        assertEquals(2, stored().data["pottedUpCount"]!!.jsonPrimitive.int)
+    }
+
+    @Test
+    fun nothingIsSavedWhenTheCollectionClosesInTheMiddle() = runBlocking {
+        batch()
+        val before = stored().json
+        // The collection closes after the write has started reading, before it saves
+        val closing = object : RecordStore by store {
+            override suspend fun list(space: app.stikling.core.storage.RecordSpace, kind: String): List<RawRecord> {
+                current = false
+                return store.list(space, kind)
+            }
+        }
+        fails { session(records = closing).potUp(id(1), PotUpRequest(1, today, "Basil"), "Kitchen") }
+        assertEquals(before, stored().json)
+        assertTrue(list("plants").isEmpty())
+        assertTrue(list("places").isEmpty())
+
+        fails { session().setStage(id(1), PropagationStage.Rooting) }
+        assertEquals(before, stored().json)
+        assertEquals(0, saves)
+    }
+
+    @Test
+    fun aDatabaseErrorKeepsNothingHalfDone() = runBlocking {
+        batch()
+        val before = stored().json
+        val failing = object : RecordStore by store {
+            override suspend fun saveLocal(records: List<RawRecord>) = error("The database is full")
+        }
+        fails { session(records = failing).potUp(id(1), PotUpRequest(1, today, "Basil"), "Kitchen") }
+        fails { session(records = failing).addNote(id(1), "Hello", null) }
+        assertEquals(before, stored().json)
+        assertTrue(list("plants").isEmpty())
+        assertEquals(0, saves)
+    }
+
+    @Test
+    fun aRoomThatCanNotBeReadStopsThePotUp() = runBlocking {
+        batch()
+        put("places", """{"id":"${id(50)}","name":17,"leftOn":"not a day"}""")
+        fails { session().load(id(1)) }
+        fails { session().potUp(id(1), PotUpRequest(1, today, "Basil"), "Kitchen") }
+        assertTrue(list("plants").isEmpty())
+        assertEquals(1, list("places").size)
+    }
+
+    @Test
+    fun theSheetOffersRoomsPlantsOfTheSameGenusFirstPotsAndMixes() = runBlocking {
+        batch(""","genus":"Ocimum"""")
+        put("plants", """{"id":"${id(20)}","nickname":"Fern","genus":"Nephrolepis"}""")
+        put("plants", """{"id":"${id(21)}","nickname":"Big basil","genus":"ocimum"}""")
+        put("places", """{"id":"${id(50)}","name":"Kitchen"}""")
+        put("pots", """{"id":"${id(60)}","colour":"White","material":"Ceramic","topCm":12,"selfWatering":{}}""")
+        put("pots", """{"id":"${id(61)}","name":"Outer","group":"Outer"}""")
+        put("pots", """{"id":"${id(62)}","name":"Jar","forPropagation":true,"group":"Standalone"}""")
+        put("soilMixes", """{"id":"${id(70)}","name":"Aroid","unit":"Parts",
+            "ingredients":[{"name":"Bark","amount":2},{"name":"Perlite","amount":1}]}""")
+        put("settings", """{"id":"${id(80)}","lengths":"Inches","updatedAt":"2026-12-01T00:00:00Z"}""")
+
+        val data = session().load(id(1))
+        assertEquals(listOf("Big basil" to true, "Fern" to false), data.plants.map { it.name to it.sameGenus })
+        assertEquals(listOf(id(60)), data.pots.map { it.id })
+        assertTrue(data.pots.single().selfWatering)
+        assertEquals("2 × Bark, 1 × Perlite", data.mixes.single().recipe)
+        assertEquals(listOf("Kitchen"), data.rooms.map { it.name })
+        assertTrue(data.inches)
+    }
+}
