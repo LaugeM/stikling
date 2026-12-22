@@ -1,0 +1,1851 @@
+{
+  "description": "Synthetic calendar boundaries compared with TodaySections and GoingRound on the device's local day. Each pair reuses the same collection at both instants.",
+  "cases": [
+    {
+      "name": "The spring gap starts one tick after the last standard hour",
+      "input": {
+        "now": "2026-03-29T00:59:59.9999999+00:00",
+        "zone": "Europe/Copenhagen",
+        "roomId": "abcdef00-1234-4567-89ab-000000000003",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+            "wateringReminder": true,
+            "photoReminder": false
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "placeId": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Test fern",
+              "growingSeason": null,
+              "createdAt": "2020-01-01T12:00:00+00:00",
+              "updatedAt": "2020-01-01T12:00:00+00:00"
+            }
+          ],
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "name": "Test room",
+              "createdAt": "2020-01-01T12:00:00+00:00",
+              "updatedAt": "2020-01-01T12:00:00+00:00"
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000100",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-03-01",
+              "createdAt": "2026-03-01T12:00:00+00:00",
+              "updatedAt": "2026-03-01T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-03-08",
+              "createdAt": "2026-03-08T12:00:00+00:00",
+              "updatedAt": "2026-03-08T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-03-15",
+              "createdAt": "2026-03-15T12:00:00+00:00",
+              "updatedAt": "2026-03-15T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-03-22",
+              "createdAt": "2026-03-22T12:00:00+00:00",
+              "updatedAt": "2026-03-22T12:00:00+00:00"
+            }
+          ],
+          "putOffs": [],
+          "timeline": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000080",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+              "subjectType": "Plant",
+              "occurredAt": "2026-03-28T22:30:00+00:00",
+              "createdAt": "2026-03-28T22:30:00+00:00",
+              "updatedAt": "2026-03-28T22:30:00+00:00",
+              "kind": "Photo",
+              "event": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000081",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+              "subjectType": "Plant",
+              "occurredAt": "2026-03-29T00:20:00+00:00",
+              "createdAt": "2026-03-29T00:20:00+00:00",
+              "updatedAt": "2026-03-29T00:20:00+00:00",
+              "kind": "Change",
+              "event": "LookedOver"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "day": "2026-03-29",
+        "localHour": 1,
+        "localMinute": 59,
+        "offsetMinutes": 60,
+        "dueCount": 1,
+        "waterNow": [
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "waterComing": [],
+        "rest": [],
+        "roundDue": [
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "placeCards": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "dueNow": true,
+            "lastWatered": "2026-03-22",
+            "checkOn": "2026-03-29"
+          }
+        ],
+        "answered": [
+          {
+            "wateredId": null,
+            "lookedOverId": "abcdef00-1234-4567-89ab-000000000081",
+            "photo": false,
+            "any": true
+          }
+        ],
+        "startAt": 1
+      }
+    },
+    {
+      "name": "The missing spring hour does not start a new round day",
+      "input": {
+        "now": "2026-03-29T01:00:00+00:00",
+        "zone": "Europe/Copenhagen",
+        "roomId": "abcdef00-1234-4567-89ab-000000000003",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+            "wateringReminder": true,
+            "photoReminder": false
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "placeId": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Test fern",
+              "growingSeason": null,
+              "createdAt": "2020-01-01T12:00:00+00:00",
+              "updatedAt": "2020-01-01T12:00:00+00:00"
+            }
+          ],
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "name": "Test room",
+              "createdAt": "2020-01-01T12:00:00+00:00",
+              "updatedAt": "2020-01-01T12:00:00+00:00"
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000100",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-03-01",
+              "createdAt": "2026-03-01T12:00:00+00:00",
+              "updatedAt": "2026-03-01T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-03-08",
+              "createdAt": "2026-03-08T12:00:00+00:00",
+              "updatedAt": "2026-03-08T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-03-15",
+              "createdAt": "2026-03-15T12:00:00+00:00",
+              "updatedAt": "2026-03-15T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-03-22",
+              "createdAt": "2026-03-22T12:00:00+00:00",
+              "updatedAt": "2026-03-22T12:00:00+00:00"
+            }
+          ],
+          "putOffs": [],
+          "timeline": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000080",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+              "subjectType": "Plant",
+              "occurredAt": "2026-03-28T22:30:00+00:00",
+              "createdAt": "2026-03-28T22:30:00+00:00",
+              "updatedAt": "2026-03-28T22:30:00+00:00",
+              "kind": "Photo",
+              "event": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000081",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+              "subjectType": "Plant",
+              "occurredAt": "2026-03-29T00:20:00+00:00",
+              "createdAt": "2026-03-29T00:20:00+00:00",
+              "updatedAt": "2026-03-29T00:20:00+00:00",
+              "kind": "Change",
+              "event": "LookedOver"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "day": "2026-03-29",
+        "localHour": 3,
+        "localMinute": 0,
+        "offsetMinutes": 120,
+        "dueCount": 1,
+        "waterNow": [
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "waterComing": [],
+        "rest": [],
+        "roundDue": [
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "placeCards": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "dueNow": true,
+            "lastWatered": "2026-03-22",
+            "checkOn": "2026-03-29"
+          }
+        ],
+        "answered": [
+          {
+            "wateredId": null,
+            "lookedOverId": "abcdef00-1234-4567-89ab-000000000081",
+            "photo": false,
+            "any": true
+          }
+        ],
+        "startAt": 1
+      }
+    },
+    {
+      "name": "The autumn repeated hour is first seen in summer time",
+      "input": {
+        "now": "2026-10-25T00:30:00+00:00",
+        "zone": "Europe/Copenhagen",
+        "roomId": "abcdef00-1234-4567-89ab-000000000003",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+            "wateringReminder": true,
+            "photoReminder": false
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "placeId": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Test fern",
+              "growingSeason": null,
+              "createdAt": "2020-01-01T12:00:00+00:00",
+              "updatedAt": "2020-01-01T12:00:00+00:00"
+            }
+          ],
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "name": "Test room",
+              "createdAt": "2020-01-01T12:00:00+00:00",
+              "updatedAt": "2020-01-01T12:00:00+00:00"
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000100",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-09-27",
+              "createdAt": "2026-09-27T12:00:00+00:00",
+              "updatedAt": "2026-09-27T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-10-04",
+              "createdAt": "2026-10-04T12:00:00+00:00",
+              "updatedAt": "2026-10-04T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-10-11",
+              "createdAt": "2026-10-11T12:00:00+00:00",
+              "updatedAt": "2026-10-11T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-10-18",
+              "createdAt": "2026-10-18T12:00:00+00:00",
+              "updatedAt": "2026-10-18T12:00:00+00:00"
+            }
+          ],
+          "putOffs": [],
+          "timeline": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000080",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+              "subjectType": "Plant",
+              "occurredAt": "2026-10-24T22:30:00+00:00",
+              "createdAt": "2026-10-24T22:30:00+00:00",
+              "updatedAt": "2026-10-24T22:30:00+00:00",
+              "kind": "Photo",
+              "event": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000081",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+              "subjectType": "Plant",
+              "occurredAt": "2026-10-25T00:15:00+00:00",
+              "createdAt": "2026-10-25T00:15:00+00:00",
+              "updatedAt": "2026-10-25T00:15:00+00:00",
+              "kind": "Change",
+              "event": "LookedOver"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "day": "2026-10-25",
+        "localHour": 2,
+        "localMinute": 30,
+        "offsetMinutes": 120,
+        "dueCount": 1,
+        "waterNow": [
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "waterComing": [],
+        "rest": [],
+        "roundDue": [
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "placeCards": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "dueNow": true,
+            "lastWatered": "2026-10-18",
+            "checkOn": "2026-10-25"
+          }
+        ],
+        "answered": [
+          {
+            "wateredId": null,
+            "lookedOverId": "abcdef00-1234-4567-89ab-000000000081",
+            "photo": true,
+            "any": true
+          }
+        ],
+        "startAt": 1
+      }
+    },
+    {
+      "name": "The same autumn hour in standard time keeps both round entries",
+      "input": {
+        "now": "2026-10-25T01:30:00+00:00",
+        "zone": "Europe/Copenhagen",
+        "roomId": "abcdef00-1234-4567-89ab-000000000003",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+            "wateringReminder": true,
+            "photoReminder": false
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "placeId": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Test fern",
+              "growingSeason": null,
+              "createdAt": "2020-01-01T12:00:00+00:00",
+              "updatedAt": "2020-01-01T12:00:00+00:00"
+            }
+          ],
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "name": "Test room",
+              "createdAt": "2020-01-01T12:00:00+00:00",
+              "updatedAt": "2020-01-01T12:00:00+00:00"
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000100",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-09-27",
+              "createdAt": "2026-09-27T12:00:00+00:00",
+              "updatedAt": "2026-09-27T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-10-04",
+              "createdAt": "2026-10-04T12:00:00+00:00",
+              "updatedAt": "2026-10-04T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-10-11",
+              "createdAt": "2026-10-11T12:00:00+00:00",
+              "updatedAt": "2026-10-11T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-10-18",
+              "createdAt": "2026-10-18T12:00:00+00:00",
+              "updatedAt": "2026-10-18T12:00:00+00:00"
+            }
+          ],
+          "putOffs": [],
+          "timeline": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000080",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+              "subjectType": "Plant",
+              "occurredAt": "2026-10-24T22:30:00+00:00",
+              "createdAt": "2026-10-24T22:30:00+00:00",
+              "updatedAt": "2026-10-24T22:30:00+00:00",
+              "kind": "Photo",
+              "event": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000081",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+              "subjectType": "Plant",
+              "occurredAt": "2026-10-25T00:15:00+00:00",
+              "createdAt": "2026-10-25T00:15:00+00:00",
+              "updatedAt": "2026-10-25T00:15:00+00:00",
+              "kind": "Change",
+              "event": "LookedOver"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "day": "2026-10-25",
+        "localHour": 2,
+        "localMinute": 30,
+        "offsetMinutes": 60,
+        "dueCount": 1,
+        "waterNow": [
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "waterComing": [],
+        "rest": [],
+        "roundDue": [
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "placeCards": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "dueNow": true,
+            "lastWatered": "2026-10-18",
+            "checkOn": "2026-10-25"
+          }
+        ],
+        "answered": [
+          {
+            "wateredId": null,
+            "lookedOverId": "abcdef00-1234-4567-89ab-000000000081",
+            "photo": true,
+            "any": true
+          }
+        ],
+        "startAt": 1
+      }
+    },
+    {
+      "name": "A room round retains its answers up to local midnight",
+      "input": {
+        "now": "2026-07-14T21:59:59.9999999+00:00",
+        "zone": "Europe/Copenhagen",
+        "roomId": "abcdef00-1234-4567-89ab-000000000003",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+            "wateringReminder": true,
+            "photoReminder": false
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "placeId": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Test fern",
+              "growingSeason": null,
+              "createdAt": "2020-01-01T12:00:00+00:00",
+              "updatedAt": "2020-01-01T12:00:00+00:00"
+            }
+          ],
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "name": "Test room",
+              "createdAt": "2020-01-01T12:00:00+00:00",
+              "updatedAt": "2020-01-01T12:00:00+00:00"
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000100",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-06-23",
+              "createdAt": "2026-06-23T12:00:00+00:00",
+              "updatedAt": "2026-06-23T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-06-30",
+              "createdAt": "2026-06-30T12:00:00+00:00",
+              "updatedAt": "2026-06-30T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-07-07",
+              "createdAt": "2026-07-07T12:00:00+00:00",
+              "updatedAt": "2026-07-07T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-07-14",
+              "createdAt": "2026-07-14T12:00:00+00:00",
+              "updatedAt": "2026-07-14T12:00:00+00:00"
+            }
+          ],
+          "putOffs": [],
+          "timeline": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000082",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+              "subjectType": "Plant",
+              "occurredAt": "2026-07-14T20:30:00+00:00",
+              "createdAt": "2026-07-14T20:30:00+00:00",
+              "updatedAt": "2026-07-14T20:30:00+00:00",
+              "kind": "Photo",
+              "event": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000083",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+              "subjectType": "Plant",
+              "occurredAt": "2026-07-14T21:59:00+00:00",
+              "createdAt": "2026-07-14T21:59:00+00:00",
+              "updatedAt": "2026-07-14T21:59:00+00:00",
+              "kind": "Change",
+              "event": "LookedOver"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "day": "2026-07-14",
+        "localHour": 23,
+        "localMinute": 59,
+        "offsetMinutes": 120,
+        "dueCount": 0,
+        "waterNow": [],
+        "waterComing": [],
+        "rest": [],
+        "roundDue": [],
+        "placeCards": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "dueNow": false,
+            "lastWatered": "2026-07-14",
+            "checkOn": "2026-07-21"
+          }
+        ],
+        "answered": [
+          {
+            "wateredId": "abcdef00-1234-4567-89ab-000000000103",
+            "lookedOverId": "abcdef00-1234-4567-89ab-000000000083",
+            "photo": true,
+            "any": true
+          }
+        ],
+        "startAt": 1
+      }
+    },
+    {
+      "name": "One tick later the local round starts unanswered",
+      "input": {
+        "now": "2026-07-14T22:00:00+00:00",
+        "zone": "Europe/Copenhagen",
+        "roomId": "abcdef00-1234-4567-89ab-000000000003",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+            "wateringReminder": true,
+            "photoReminder": false
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "placeId": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Test fern",
+              "growingSeason": null,
+              "createdAt": "2020-01-01T12:00:00+00:00",
+              "updatedAt": "2020-01-01T12:00:00+00:00"
+            }
+          ],
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "name": "Test room",
+              "createdAt": "2020-01-01T12:00:00+00:00",
+              "updatedAt": "2020-01-01T12:00:00+00:00"
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000100",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-06-23",
+              "createdAt": "2026-06-23T12:00:00+00:00",
+              "updatedAt": "2026-06-23T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-06-30",
+              "createdAt": "2026-06-30T12:00:00+00:00",
+              "updatedAt": "2026-06-30T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-07-07",
+              "createdAt": "2026-07-07T12:00:00+00:00",
+              "updatedAt": "2026-07-07T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-07-14",
+              "createdAt": "2026-07-14T12:00:00+00:00",
+              "updatedAt": "2026-07-14T12:00:00+00:00"
+            }
+          ],
+          "putOffs": [],
+          "timeline": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000082",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+              "subjectType": "Plant",
+              "occurredAt": "2026-07-14T20:30:00+00:00",
+              "createdAt": "2026-07-14T20:30:00+00:00",
+              "updatedAt": "2026-07-14T20:30:00+00:00",
+              "kind": "Photo",
+              "event": null
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000083",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000002",
+              "subjectType": "Plant",
+              "occurredAt": "2026-07-14T21:59:00+00:00",
+              "createdAt": "2026-07-14T21:59:00+00:00",
+              "updatedAt": "2026-07-14T21:59:00+00:00",
+              "kind": "Change",
+              "event": "LookedOver"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "day": "2026-07-15",
+        "localHour": 0,
+        "localMinute": 0,
+        "offsetMinutes": 120,
+        "dueCount": 0,
+        "waterNow": [],
+        "waterComing": [],
+        "rest": [],
+        "roundDue": [],
+        "placeCards": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "dueNow": false,
+            "lastWatered": "2026-07-14",
+            "checkOn": "2026-07-21"
+          }
+        ],
+        "answered": [
+          {
+            "wateredId": null,
+            "lookedOverId": null,
+            "photo": false,
+            "any": false
+          }
+        ],
+        "startAt": 0
+      }
+    },
+    {
+      "name": "The soil check is coming on the day before leap day",
+      "input": {
+        "now": "2024-02-28T12:00:00+00:00",
+        "zone": "UTC",
+        "roomId": "abcdef00-1234-4567-89ab-000000000003",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+            "wateringReminder": true,
+            "photoReminder": false
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "placeId": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Test fern",
+              "growingSeason": null,
+              "createdAt": "2020-01-01T12:00:00+00:00",
+              "updatedAt": "2020-01-01T12:00:00+00:00"
+            }
+          ],
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "name": "Test room",
+              "createdAt": "2020-01-01T12:00:00+00:00",
+              "updatedAt": "2020-01-01T12:00:00+00:00"
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000100",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2024-02-01",
+              "createdAt": "2024-02-01T12:00:00+00:00",
+              "updatedAt": "2024-02-01T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2024-02-08",
+              "createdAt": "2024-02-08T12:00:00+00:00",
+              "updatedAt": "2024-02-08T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2024-02-15",
+              "createdAt": "2024-02-15T12:00:00+00:00",
+              "updatedAt": "2024-02-15T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2024-02-22",
+              "createdAt": "2024-02-22T12:00:00+00:00",
+              "updatedAt": "2024-02-22T12:00:00+00:00"
+            }
+          ],
+          "putOffs": [],
+          "timeline": []
+        }
+      },
+      "expected": {
+        "day": "2024-02-28",
+        "localHour": 12,
+        "localMinute": 0,
+        "offsetMinutes": 0,
+        "dueCount": 0,
+        "waterNow": [],
+        "waterComing": [
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "rest": [],
+        "roundDue": [],
+        "placeCards": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "dueNow": false,
+            "lastWatered": "2024-02-22",
+            "checkOn": "2024-02-29"
+          }
+        ],
+        "answered": [
+          {
+            "wateredId": null,
+            "lookedOverId": null,
+            "photo": false,
+            "any": false
+          }
+        ],
+        "startAt": 0
+      }
+    },
+    {
+      "name": "The soil check is due on leap day",
+      "input": {
+        "now": "2024-02-29T12:00:00+00:00",
+        "zone": "UTC",
+        "roomId": "abcdef00-1234-4567-89ab-000000000003",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+            "wateringReminder": true,
+            "photoReminder": false
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "placeId": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Test fern",
+              "growingSeason": null,
+              "createdAt": "2020-01-01T12:00:00+00:00",
+              "updatedAt": "2020-01-01T12:00:00+00:00"
+            }
+          ],
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "name": "Test room",
+              "createdAt": "2020-01-01T12:00:00+00:00",
+              "updatedAt": "2020-01-01T12:00:00+00:00"
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000100",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2024-02-01",
+              "createdAt": "2024-02-01T12:00:00+00:00",
+              "updatedAt": "2024-02-01T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2024-02-08",
+              "createdAt": "2024-02-08T12:00:00+00:00",
+              "updatedAt": "2024-02-08T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2024-02-15",
+              "createdAt": "2024-02-15T12:00:00+00:00",
+              "updatedAt": "2024-02-15T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2024-02-22",
+              "createdAt": "2024-02-22T12:00:00+00:00",
+              "updatedAt": "2024-02-22T12:00:00+00:00"
+            }
+          ],
+          "putOffs": [],
+          "timeline": []
+        }
+      },
+      "expected": {
+        "day": "2024-02-29",
+        "localHour": 12,
+        "localMinute": 0,
+        "offsetMinutes": 0,
+        "dueCount": 1,
+        "waterNow": [
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "waterComing": [],
+        "rest": [],
+        "roundDue": [
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "placeCards": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "dueNow": true,
+            "lastWatered": "2024-02-22",
+            "checkOn": "2024-02-29"
+          }
+        ],
+        "answered": [
+          {
+            "wateredId": null,
+            "lookedOverId": null,
+            "photo": false,
+            "any": false
+          }
+        ],
+        "startAt": 0
+      }
+    },
+    {
+      "name": "A February 29 watering is yesterday on March 1",
+      "input": {
+        "now": "2024-03-01T10:00:00+00:00",
+        "zone": "UTC",
+        "roomId": "abcdef00-1234-4567-89ab-000000000003",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+            "wateringReminder": true,
+            "photoReminder": false
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "placeId": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Test fern",
+              "growingSeason": null,
+              "createdAt": "2020-01-01T12:00:00+00:00",
+              "updatedAt": "2020-01-01T12:00:00+00:00"
+            }
+          ],
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "name": "Test room",
+              "createdAt": "2020-01-01T12:00:00+00:00",
+              "updatedAt": "2020-01-01T12:00:00+00:00"
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000100",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2024-02-08",
+              "createdAt": "2024-02-08T12:00:00+00:00",
+              "updatedAt": "2024-02-08T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2024-02-15",
+              "createdAt": "2024-02-15T12:00:00+00:00",
+              "updatedAt": "2024-02-15T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2024-02-22",
+              "createdAt": "2024-02-22T12:00:00+00:00",
+              "updatedAt": "2024-02-22T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2024-02-29",
+              "createdAt": "2024-02-29T12:00:00+00:00",
+              "updatedAt": "2024-02-29T12:00:00+00:00"
+            }
+          ],
+          "putOffs": [],
+          "timeline": []
+        }
+      },
+      "expected": {
+        "day": "2024-03-01",
+        "localHour": 10,
+        "localMinute": 0,
+        "offsetMinutes": 0,
+        "dueCount": 0,
+        "waterNow": [],
+        "waterComing": [],
+        "rest": [],
+        "roundDue": [],
+        "placeCards": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "dueNow": false,
+            "lastWatered": "2024-02-29",
+            "checkOn": "2024-03-07"
+          }
+        ],
+        "answered": [
+          {
+            "wateredId": null,
+            "lookedOverId": null,
+            "photo": false,
+            "any": false
+          }
+        ],
+        "startAt": 0
+      }
+    },
+    {
+      "name": "A new plant with no history has a room card but no due check",
+      "input": {
+        "now": "2026-07-14T12:00:00+00:00",
+        "zone": "UTC",
+        "roomId": "abcdef00-1234-4567-89ab-000000000003",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+            "wateringReminder": true,
+            "photoReminder": false
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "placeId": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Test fern",
+              "growingSeason": null,
+              "createdAt": "2020-01-01T12:00:00+00:00",
+              "updatedAt": "2020-01-01T12:00:00+00:00"
+            }
+          ],
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "name": "Test room",
+              "createdAt": "2020-01-01T12:00:00+00:00",
+              "updatedAt": "2020-01-01T12:00:00+00:00"
+            }
+          ],
+          "careLogs": [],
+          "putOffs": [],
+          "timeline": []
+        }
+      },
+      "expected": {
+        "day": "2026-07-14",
+        "localHour": 12,
+        "localMinute": 0,
+        "offsetMinutes": 0,
+        "dueCount": 0,
+        "waterNow": [],
+        "waterComing": [],
+        "rest": [],
+        "roundDue": [],
+        "placeCards": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "dueNow": false,
+            "lastWatered": null,
+            "checkOn": null
+          }
+        ],
+        "answered": [
+          {
+            "wateredId": null,
+            "lookedOverId": null,
+            "photo": false,
+            "any": false
+          }
+        ],
+        "startAt": 0
+      }
+    },
+    {
+      "name": "A watering today remains an answer while the reminder is put off",
+      "input": {
+        "now": "2026-07-14T12:00:00+00:00",
+        "zone": "UTC",
+        "roomId": "abcdef00-1234-4567-89ab-000000000003",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+            "wateringReminder": true,
+            "photoReminder": false
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "placeId": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Test fern",
+              "growingSeason": null,
+              "createdAt": "2020-01-01T12:00:00+00:00",
+              "updatedAt": "2020-01-01T12:00:00+00:00"
+            }
+          ],
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "name": "Test room",
+              "createdAt": "2020-01-01T12:00:00+00:00",
+              "updatedAt": "2020-01-01T12:00:00+00:00"
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000100",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-06-23",
+              "createdAt": "2026-06-23T12:00:00+00:00",
+              "updatedAt": "2026-06-23T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-06-30",
+              "createdAt": "2026-06-30T12:00:00+00:00",
+              "updatedAt": "2026-06-30T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-07-07",
+              "createdAt": "2026-07-07T12:00:00+00:00",
+              "updatedAt": "2026-07-07T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-07-14",
+              "createdAt": "2026-07-14T12:00:00+00:00",
+              "updatedAt": "2026-07-14T12:00:00+00:00"
+            }
+          ],
+          "putOffs": [
+            {
+              "id": "019832ae-e4fb-5dc9-8038-b13a7ff9b7f9",
+              "key": "water:abcdef00-1234-4567-89ab-000000000002:2026-07-14",
+              "until": "2026-07-16",
+              "createdAt": "2020-01-01T12:00:00+00:00",
+              "updatedAt": "2020-01-01T12:00:00+00:00"
+            }
+          ],
+          "timeline": []
+        }
+      },
+      "expected": {
+        "day": "2026-07-14",
+        "localHour": 12,
+        "localMinute": 0,
+        "offsetMinutes": 0,
+        "dueCount": 0,
+        "waterNow": [],
+        "waterComing": [],
+        "rest": [],
+        "roundDue": [],
+        "placeCards": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "dueNow": false,
+            "lastWatered": "2026-07-14",
+            "checkOn": "2026-07-21"
+          }
+        ],
+        "answered": [
+          {
+            "wateredId": "abcdef00-1234-4567-89ab-000000000103",
+            "lookedOverId": null,
+            "photo": false,
+            "any": true
+          }
+        ],
+        "startAt": 1
+      }
+    },
+    {
+      "name": "An active put off hides an otherwise due check",
+      "input": {
+        "now": "2026-07-14T12:00:00+00:00",
+        "zone": "UTC",
+        "roomId": "abcdef00-1234-4567-89ab-000000000003",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+            "wateringReminder": true,
+            "photoReminder": false
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "placeId": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Test fern",
+              "growingSeason": null,
+              "createdAt": "2020-01-01T12:00:00+00:00",
+              "updatedAt": "2020-01-01T12:00:00+00:00"
+            }
+          ],
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "name": "Test room",
+              "createdAt": "2020-01-01T12:00:00+00:00",
+              "updatedAt": "2020-01-01T12:00:00+00:00"
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000100",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-06-16",
+              "createdAt": "2026-06-16T12:00:00+00:00",
+              "updatedAt": "2026-06-16T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-06-23",
+              "createdAt": "2026-06-23T12:00:00+00:00",
+              "updatedAt": "2026-06-23T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-06-30",
+              "createdAt": "2026-06-30T12:00:00+00:00",
+              "updatedAt": "2026-06-30T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-07-07",
+              "createdAt": "2026-07-07T12:00:00+00:00",
+              "updatedAt": "2026-07-07T12:00:00+00:00"
+            }
+          ],
+          "putOffs": [
+            {
+              "id": "edb56b1c-96f0-5716-8e15-bbcca499c8ba",
+              "key": "water:abcdef00-1234-4567-89ab-000000000002:2026-07-07",
+              "until": "2026-07-15",
+              "createdAt": "2020-01-01T12:00:00+00:00",
+              "updatedAt": "2020-01-01T12:00:00+00:00"
+            }
+          ],
+          "timeline": []
+        }
+      },
+      "expected": {
+        "day": "2026-07-14",
+        "localHour": 12,
+        "localMinute": 0,
+        "offsetMinutes": 0,
+        "dueCount": 0,
+        "waterNow": [],
+        "waterComing": [],
+        "rest": [],
+        "roundDue": [],
+        "placeCards": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "dueNow": false,
+            "lastWatered": "2026-07-07",
+            "checkOn": "2026-07-14"
+          }
+        ],
+        "answered": [
+          {
+            "wateredId": null,
+            "lookedOverId": null,
+            "photo": false,
+            "any": false
+          }
+        ],
+        "startAt": 0
+      }
+    },
+    {
+      "name": "The check returns on the end date of the same put off",
+      "input": {
+        "now": "2026-07-15T12:00:00+00:00",
+        "zone": "UTC",
+        "roomId": "abcdef00-1234-4567-89ab-000000000003",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+            "wateringReminder": true,
+            "photoReminder": false
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "placeId": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Test fern",
+              "growingSeason": null,
+              "createdAt": "2020-01-01T12:00:00+00:00",
+              "updatedAt": "2020-01-01T12:00:00+00:00"
+            }
+          ],
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "name": "Test room",
+              "createdAt": "2020-01-01T12:00:00+00:00",
+              "updatedAt": "2020-01-01T12:00:00+00:00"
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000100",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-06-16",
+              "createdAt": "2026-06-16T12:00:00+00:00",
+              "updatedAt": "2026-06-16T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-06-23",
+              "createdAt": "2026-06-23T12:00:00+00:00",
+              "updatedAt": "2026-06-23T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-06-30",
+              "createdAt": "2026-06-30T12:00:00+00:00",
+              "updatedAt": "2026-06-30T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-07-07",
+              "createdAt": "2026-07-07T12:00:00+00:00",
+              "updatedAt": "2026-07-07T12:00:00+00:00"
+            }
+          ],
+          "putOffs": [
+            {
+              "id": "edb56b1c-96f0-5716-8e15-bbcca499c8ba",
+              "key": "water:abcdef00-1234-4567-89ab-000000000002:2026-07-07",
+              "until": "2026-07-15",
+              "createdAt": "2020-01-01T12:00:00+00:00",
+              "updatedAt": "2020-01-01T12:00:00+00:00"
+            }
+          ],
+          "timeline": []
+        }
+      },
+      "expected": {
+        "day": "2026-07-15",
+        "localHour": 12,
+        "localMinute": 0,
+        "offsetMinutes": 0,
+        "dueCount": 1,
+        "waterNow": [
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "waterComing": [],
+        "rest": [],
+        "roundDue": [
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "placeCards": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "dueNow": true,
+            "lastWatered": "2026-07-07",
+            "checkOn": "2026-07-14"
+          }
+        ],
+        "answered": [
+          {
+            "wateredId": null,
+            "lookedOverId": null,
+            "photo": false,
+            "any": false
+          }
+        ],
+        "startAt": 0
+      }
+    },
+    {
+      "name": "A future dated care row is not an answer for this day",
+      "input": {
+        "now": "2026-07-14T12:00:00+00:00",
+        "zone": "UTC",
+        "roomId": "abcdef00-1234-4567-89ab-000000000003",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+            "wateringReminder": true,
+            "photoReminder": false
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "placeId": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Test fern",
+              "growingSeason": null,
+              "createdAt": "2020-01-01T12:00:00+00:00",
+              "updatedAt": "2020-01-01T12:00:00+00:00"
+            }
+          ],
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "name": "Test room",
+              "createdAt": "2020-01-01T12:00:00+00:00",
+              "updatedAt": "2020-01-01T12:00:00+00:00"
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000100",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-06-23",
+              "createdAt": "2026-06-23T12:00:00+00:00",
+              "updatedAt": "2026-06-23T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-06-30",
+              "createdAt": "2026-06-30T12:00:00+00:00",
+              "updatedAt": "2026-06-30T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-07-07",
+              "createdAt": "2026-07-07T12:00:00+00:00",
+              "updatedAt": "2026-07-07T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-07-15",
+              "createdAt": "2026-07-15T12:00:00+00:00",
+              "updatedAt": "2026-07-15T12:00:00+00:00"
+            }
+          ],
+          "putOffs": [],
+          "timeline": []
+        }
+      },
+      "expected": {
+        "day": "2026-07-14",
+        "localHour": 12,
+        "localMinute": 0,
+        "offsetMinutes": 0,
+        "dueCount": 0,
+        "waterNow": [],
+        "waterComing": [],
+        "rest": [],
+        "roundDue": [],
+        "placeCards": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "dueNow": false,
+            "lastWatered": "2026-07-15",
+            "checkOn": "2026-07-23"
+          }
+        ],
+        "answered": [
+          {
+            "wateredId": null,
+            "lookedOverId": null,
+            "photo": false,
+            "any": false
+          }
+        ],
+        "startAt": 0
+      }
+    },
+    {
+      "name": "The rest window before the new year starts in November",
+      "input": {
+        "now": "2026-12-31T23:59:59.9999999+00:00",
+        "zone": "UTC",
+        "roomId": "abcdef00-1234-4567-89ab-000000000003",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+            "wateringReminder": true,
+            "photoReminder": false
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "placeId": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Test fern",
+              "growingSeason": "Summer",
+              "createdAt": "2020-01-01T12:00:00+00:00",
+              "updatedAt": "2020-01-01T12:00:00+00:00"
+            }
+          ],
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "name": "Test room",
+              "createdAt": "2020-01-01T12:00:00+00:00",
+              "updatedAt": "2020-01-01T12:00:00+00:00"
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000100",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-12-03",
+              "createdAt": "2026-12-03T12:00:00+00:00",
+              "updatedAt": "2026-12-03T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-12-10",
+              "createdAt": "2026-12-10T12:00:00+00:00",
+              "updatedAt": "2026-12-10T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-12-17",
+              "createdAt": "2026-12-17T12:00:00+00:00",
+              "updatedAt": "2026-12-17T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-12-24",
+              "createdAt": "2026-12-24T12:00:00+00:00",
+              "updatedAt": "2026-12-24T12:00:00+00:00"
+            }
+          ],
+          "putOffs": [],
+          "timeline": []
+        }
+      },
+      "expected": {
+        "day": "2026-12-31",
+        "localHour": 23,
+        "localMinute": 59,
+        "offsetMinutes": 0,
+        "dueCount": 2,
+        "waterNow": [
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "waterComing": [],
+        "rest": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "windowStart": "2026-11-01"
+          }
+        ],
+        "roundDue": [
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "placeCards": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "dueNow": true,
+            "lastWatered": "2026-12-24",
+            "checkOn": "2026-12-31"
+          }
+        ],
+        "answered": [
+          {
+            "wateredId": null,
+            "lookedOverId": null,
+            "photo": false,
+            "any": false
+          }
+        ],
+        "startAt": 0
+      }
+    },
+    {
+      "name": "The same season and watering history cross New Year",
+      "input": {
+        "now": "2027-01-01T00:00:00+00:00",
+        "zone": "UTC",
+        "roomId": "abcdef00-1234-4567-89ab-000000000003",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+            "wateringReminder": true,
+            "photoReminder": false
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "placeId": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Test fern",
+              "growingSeason": "Summer",
+              "createdAt": "2020-01-01T12:00:00+00:00",
+              "updatedAt": "2020-01-01T12:00:00+00:00"
+            }
+          ],
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "name": "Test room",
+              "createdAt": "2020-01-01T12:00:00+00:00",
+              "updatedAt": "2020-01-01T12:00:00+00:00"
+            }
+          ],
+          "careLogs": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000100",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-12-03",
+              "createdAt": "2026-12-03T12:00:00+00:00",
+              "updatedAt": "2026-12-03T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-12-10",
+              "createdAt": "2026-12-10T12:00:00+00:00",
+              "updatedAt": "2026-12-10T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000102",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-12-17",
+              "createdAt": "2026-12-17T12:00:00+00:00",
+              "updatedAt": "2026-12-17T12:00:00+00:00"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000103",
+              "plantId": "abcdef00-1234-4567-89ab-000000000002",
+              "kind": "Watered",
+              "occurredOn": "2026-12-24",
+              "createdAt": "2026-12-24T12:00:00+00:00",
+              "updatedAt": "2026-12-24T12:00:00+00:00"
+            }
+          ],
+          "putOffs": [],
+          "timeline": []
+        }
+      },
+      "expected": {
+        "day": "2027-01-01",
+        "localHour": 0,
+        "localMinute": 0,
+        "offsetMinutes": 0,
+        "dueCount": 2,
+        "waterNow": [
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "waterComing": [],
+        "rest": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "windowStart": "2026-11-01"
+          }
+        ],
+        "roundDue": [
+          "abcdef00-1234-4567-89ab-000000000002"
+        ],
+        "placeCards": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "dueNow": true,
+            "lastWatered": "2026-12-24",
+            "checkOn": "2026-12-31"
+          }
+        ],
+        "answered": [
+          {
+            "wateredId": null,
+            "lookedOverId": null,
+            "photo": false,
+            "any": false
+          }
+        ],
+        "startAt": 0
+      }
+    },
+    {
+      "name": "The previous year's rest window is still open on day ninety",
+      "input": {
+        "now": "2027-01-29T12:00:00+00:00",
+        "zone": "UTC",
+        "roomId": "abcdef00-1234-4567-89ab-000000000003",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+            "wateringReminder": true,
+            "photoReminder": false
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "placeId": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Test fern",
+              "growingSeason": "Summer",
+              "createdAt": "2020-01-01T12:00:00+00:00",
+              "updatedAt": "2020-01-01T12:00:00+00:00"
+            }
+          ],
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "name": "Test room",
+              "createdAt": "2020-01-01T12:00:00+00:00",
+              "updatedAt": "2020-01-01T12:00:00+00:00"
+            }
+          ],
+          "careLogs": [],
+          "putOffs": [],
+          "timeline": []
+        }
+      },
+      "expected": {
+        "day": "2027-01-29",
+        "localHour": 12,
+        "localMinute": 0,
+        "offsetMinutes": 0,
+        "dueCount": 1,
+        "waterNow": [],
+        "waterComing": [],
+        "rest": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "windowStart": "2026-11-01"
+          }
+        ],
+        "roundDue": [],
+        "placeCards": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "dueNow": false,
+            "lastWatered": null,
+            "checkOn": null
+          }
+        ],
+        "answered": [
+          {
+            "wateredId": null,
+            "lookedOverId": null,
+            "photo": false,
+            "any": false
+          }
+        ],
+        "startAt": 0
+      }
+    },
+    {
+      "name": "The previous year's rest window is closed on day ninety one",
+      "input": {
+        "now": "2027-01-30T12:00:00+00:00",
+        "zone": "UTC",
+        "roomId": "abcdef00-1234-4567-89ab-000000000003",
+        "collection": {
+          "settings": {
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+            "wateringReminder": true,
+            "photoReminder": false
+          },
+          "plants": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000002",
+              "placeId": "abcdef00-1234-4567-89ab-000000000003",
+              "nickname": "Test fern",
+              "growingSeason": "Summer",
+              "createdAt": "2020-01-01T12:00:00+00:00",
+              "updatedAt": "2020-01-01T12:00:00+00:00"
+            }
+          ],
+          "places": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000003",
+              "name": "Test room",
+              "createdAt": "2020-01-01T12:00:00+00:00",
+              "updatedAt": "2020-01-01T12:00:00+00:00"
+            }
+          ],
+          "careLogs": [],
+          "putOffs": [],
+          "timeline": []
+        }
+      },
+      "expected": {
+        "day": "2027-01-30",
+        "localHour": 12,
+        "localMinute": 0,
+        "offsetMinutes": 0,
+        "dueCount": 0,
+        "waterNow": [],
+        "waterComing": [],
+        "rest": [],
+        "roundDue": [],
+        "placeCards": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000002",
+            "dueNow": false,
+            "lastWatered": null,
+            "checkOn": null
+          }
+        ],
+        "answered": [
+          {
+            "wateredId": null,
+            "lookedOverId": null,
+            "photo": false,
+            "any": false
+          }
+        ],
+        "startAt": 0
+      }
+    }
+  ]
+}
