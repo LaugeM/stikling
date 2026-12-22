@@ -88,6 +88,16 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      # Maven Central now and then fails to answer, and this job has no Gradle cache to fall back on
+      - name: Fetch the Gradle plugins
+        working-directory: android
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            ./gradlew --no-build-cache -q help && exit 0
+            sleep $((attempt * 20))
+          done
+          exit 1
       - name: Build the unsigned release APK
         working-directory: android
         shell: bash
