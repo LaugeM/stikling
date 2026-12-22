@@ -68,6 +68,13 @@ internal class TodayCareSession(
     private var busy = false
     private var error: TodayCareError? = null
 
+    /** The cards as they last stood, now and under Coming up, so a card done with stays in its place. */
+    private val lastOrder = mutableMapOf<Boolean, List<String>>()
+
+    private companion object {
+        val AFTER_CARE = setOf("changeWater", "photoRound", "stocktake", "promises")
+    }
+
     @Synchronized
     fun snapshot(): TodayCareState = TodayCareState(done = doneByPair.toMap(), busy = busy, error = error)
 
@@ -75,6 +82,7 @@ internal class TodayCareSession(
     fun resetIfChanged(active: ActiveRecords, today: LocalDate) {
         if (spaceId != active.space.id || day != today) {
             doneByPair.clear()
+            lastOrder.clear()
             error = null
             spaceId = active.space.id
             day = today
@@ -92,62 +100,53 @@ internal class TodayCareSession(
 
     /**
      * Merges in-session done items back into [ready] after a reload so done rows and collapsed
-     * cards stay visible with their Undo button, as on the web's Today page.
+     * cards stay where they were with their Undo button, as on the web's Today page.
      */
     @Synchronized
     fun mergeInto(ready: TodayUi.Ready, careHeading: String, comingHeading: String): TodayUi.Ready {
-        if (doneByPair.isEmpty()) return ready
-        val actions = doneByPair.values.distinct()
-        val existingSection = ready.todo.firstOrNull { it.key == "care" }
+        val existing = ready.todo.firstOrNull { it.key == "care" }
 
         fun mergeGroups(current: List<CareGroupUi>, coming: Boolean): List<CareGroupUi> {
-            val byKey = current.associateBy { it.key }.toMutableMap()
-            val order = current.map { it.key }.toMutableList()
-            for (action in actions.filter { it.coming == coming }) {
-                val existing = byKey[action.groupKey]
-                if (existing == null) {
-                    byKey[action.groupKey] = action.groupSnapshot
-                    order += action.groupKey
-                } else {
-                    val existingPairs = existing.items.mapTo(mutableSetOf()) { it.intervalId to it.plantId }
-                    val missing = action.items.filter { (it.intervalId to it.plantId) !in existingPairs }
-                    if (missing.isNotEmpty()) {
-                        // Preserve original order from the snapshot where possible.
-                        val combined = (existing.items + missing).distinctBy { it.intervalId to it.plantId }
-                            .sortedBy { item ->
-                                val idx = action.groupSnapshot.items.indexOfFirst {
-                                    it.intervalId == item.intervalId && it.plantId == item.plantId
-                                }
-                                if (idx >= 0) idx else Int.MAX_VALUE
-                            }
-                        byKey[action.groupKey] = existing.copy(
-                            rows = combined.map { it.row },
-                            items = combined,
-                        )
-                    }
+            val groups = current.associateByTo(linkedMapOf()) { it.key }
+            val order = current.mapTo(mutableListOf()) { it.key }
+            val before = lastOrder[coming].orEmpty()
+            val done = doneByPair.entries.filter { it.value.coming == coming }.groupBy({ it.value.groupKey }, { it.toPair() })
+            for ((key, entries) in done.entries.sortedBy { before.indexOf(it.key) }) {
+                // The fullest copy of the card says what order its plants stood in
+                val template = entries.map { it.second.groupSnapshot }.maxBy { it.items.size }
+                val group = groups[key]
+                val here = group?.items.orEmpty()
+                val shown = here.mapTo(mutableSetOf()) { it.intervalId to it.plantId }
+                val pairs = entries.mapTo(mutableSetOf()) { it.first }
+                val gone = template.items.filter { (it.intervalId to it.plantId).let { pair -> pair in pairs && pair !in shown } }
+                if (gone.isEmpty()) continue
+                val places = template.items.withIndex().associate { (index, item) -> (item.intervalId to item.plantId) to index }
+                val items = (here + gone).sortedBy { places[it.intervalId to it.plantId] ?: Int.MAX_VALUE }
+                groups[key] = (group ?: template).copy(rows = items.map { it.row }, items = items)
+                if (group == null) {
+                    // Back after the card that stood above it
+                    val above = before.take(before.indexOf(key).coerceAtLeast(0)).lastOrNull { it in order }
+                    order.add(if (above == null) 0 else order.indexOf(above) + 1, key)
                 }
             }
-            return order.mapNotNull(byKey::get)
+            lastOrder[coming] = order.toList()
+            return order.mapNotNull(groups::get)
         }
 
-        val mergedNow = mergeGroups(existingSection?.care.orEmpty(), coming = false)
-        val mergedComing = mergeGroups(existingSection?.careComing.orEmpty(), coming = true)
-        val updatedSection = (existingSection ?: SectionUi(key = "care", heading = careHeading)).copy(
-            care = mergedNow,
-            comingHeading = existingSection?.comingHeading ?: comingHeading.takeIf { mergedComing.isNotEmpty() },
-            careComing = mergedComing,
+        val now = mergeGroups(existing?.care.orEmpty(), coming = false)
+        val coming = mergeGroups(existing?.careComing.orEmpty(), coming = true)
+        if (doneByPair.isEmpty()) return ready
+        val section = (existing ?: SectionUi(key = "care", heading = careHeading)).copy(
+            care = now,
+            comingHeading = existing?.comingHeading ?: comingHeading.takeIf { coming.isNotEmpty() },
+            careComing = coming,
         )
-        val nextTodo = if (existingSection != null) {
-            ready.todo.map { if (it.key == "care") updatedSection else it }
-        } else {
-            val waterIndex = ready.todo.indexOfFirst { it.key == "water" }
-            if (waterIndex >= 0) {
-                ready.todo.toMutableList().apply { add(waterIndex + 1, updatedSection) }
-            } else {
-                ready.todo + updatedSection
-            }
-        }
-        return ready.copy(todo = nextTodo)
+        if (existing != null) return ready.copy(todo = ready.todo.map { if (it.key == "care") section else it })
+        // Where Today puts Care: after Water, and before the sections that follow it
+        val water = ready.todo.indexOfFirst { it.key == "water" }
+        val later = ready.todo.indexOfFirst { it.key in AFTER_CARE }
+        val at = if (water >= 0) water + 1 else if (later >= 0) later else ready.todo.size
+        return ready.copy(todo = ready.todo.toMutableList().apply { add(at, section) })
     }
 
     suspend fun log(
@@ -160,11 +159,15 @@ internal class TodayCareSession(
         onState: (TodayCareState) -> Unit,
     ): Boolean {
         if (!lock.tryLock()) return false
-        val today = clock.now().toLocalDateTime(zone).date
-        resetIfChanged(active, today)
-        setBusy(true, clearError = true)
-        onState(snapshot())
+        var wrote = false
         return try {
+            val today = clock.now().toLocalDateTime(zone).date
+            resetIfChanged(active, today)
+            // A second tap can arrive before the card has turned to Done
+            val due = notDone(items)
+            if (due.isEmpty()) return false
+            setBusy(true, clearError = true)
+            onState(snapshot())
             withContext(Dispatchers.Default) {
                 if (!active.canLog || !isCurrent()) {
                     setError(TodayCareError.LogFailed)
@@ -180,26 +183,18 @@ internal class TodayCareSession(
                         kind = group.kind,
                         ownKindId = group.ownKindId,
                         feedId = group.feedId,
-                        plantIds = items.map { it.plantId },
+                        plantIds = due.map { it.plantId },
                         stored = stored,
                         context = ctx,
                         role = role,
                     )
-                    applyWrites(store, active, planned.writes, isCurrent, saved)
+                    applyWrites(store, active, planned.writes, isCurrent) { wrote = true }
                     planned
                 } ?: run {
                     setError(TodayCareError.LogFailed)
                     return@withContext false
                 }
-                val action = DoneCareAction(
-                    all = all,
-                    entryIds = result.entryIds,
-                    items = items,
-                    groupKey = group.key,
-                    coming = group.coming,
-                    groupSnapshot = group,
-                )
-                recordDone(action)
+                recordDone(DoneCareAction(all, result.entryIds, due, group.key, group.coming, group))
                 true
             }
         } catch (e: CancellationException) {
@@ -212,6 +207,8 @@ internal class TodayCareSession(
             setBusy(false, clearError = false)
             lock.unlock()
             onState(snapshot())
+            // After the Done rows are noted, so the reload this starts keeps them
+            if (wrote) saved()
         }
     }
 
@@ -223,6 +220,7 @@ internal class TodayCareSession(
         onState: (TodayCareState) -> Unit,
     ): Boolean {
         if (!lock.tryLock()) return false
+        var wrote = false
         setBusy(true, clearError = true)
         onState(snapshot())
         return try {
@@ -238,7 +236,7 @@ internal class TodayCareSession(
                     val stored = store.list(active.space, RecordKinds.careLogs.name)
                     val ctx = WriteContext(active.space, clock.now(), zone, active.personId, newId)
                     val writes = CareIntervalLogWrites.undo(action.entryIds, stored, ctx, role)
-                    applyWrites(store, active, writes, isCurrent, saved)
+                    applyWrites(store, active, writes, isCurrent) { wrote = true }
                     true
                 }
                 if (!ok) {
@@ -258,6 +256,7 @@ internal class TodayCareSession(
             setBusy(false, clearError = false)
             lock.unlock()
             onState(snapshot())
+            if (wrote) saved()
         }
     }
 
@@ -275,19 +274,19 @@ internal class TodayCareSession(
         active: ActiveRecords,
         writes: List<RecordWrite>,
         isCurrent: () -> Boolean,
-        saved: () -> Unit,
+        wrote: () -> Unit,
     ) {
         if (writes.isEmpty()) return
         val created = writes.filterIsInstance<RecordWrite.New>().map { it.record }
         check(active.canLog && isCurrent())
         if (created.isNotEmpty()) {
             store.saveLocal(created)
-            saved()
+            wrote()
         }
         for (edit in writes.filterIsInstance<RecordWrite.Edit>()) {
             check(active.canLog && isCurrent())
             checkNotNull(store.edit(edit.key, edit.edits))
-            saved()
+            wrote()
         }
     }
 
@@ -301,6 +300,9 @@ internal class TodayCareSession(
     private fun setError(value: TodayCareError) {
         error = value
     }
+
+    @Synchronized
+    private fun notDone(items: List<CareItemUi>) = items.filter { (it.intervalId to it.plantId) !in doneByPair }
 
     @Synchronized
     private fun recordDone(action: DoneCareAction) {

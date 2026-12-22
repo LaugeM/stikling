@@ -22,6 +22,8 @@ import app.stikling.storage.contract.MemoryRecordStore
 import app.stikling.today.CareGroupUi
 import app.stikling.today.CareItemUi
 import app.stikling.today.RowUi
+import app.stikling.today.SectionUi
+import app.stikling.today.TodayUi
 import app.stikling.today.Thumb
 import app.stikling.today.ThumbKind
 import kotlinx.coroutines.CompletableDeferred
@@ -395,6 +397,61 @@ class CareIntervalControllerTest {
         assertFalse(job.await())
         assertEquals(0, savedCalls)
         assertTrue(backing2.list(space, RecordKinds.careLogs.name).isEmpty())
+    }
+
+    private fun careGroup(kind: CareKind, plant: String, name: String): CareGroupUi {
+        val item = CareItemUi(intervalId + kind.name, plant, name, null, RowUi(plant, name, thumb = Thumb(ThumbKind.Plant), description = name))
+        return CareGroupUi(key = "$kind:null:null", rows = listOf(item.row), label = kind.name, kind = kind, items = listOf(item))
+    }
+
+    private fun today(vararg care: CareGroupUi, others: List<SectionUi> = emptyList()) = TodayUi.Ready(
+        date = "", counts = "", upcoming = null, away = null, back = null, worthALook = null,
+        todo = if (care.isEmpty()) others else listOf(SectionUi("care", "Care", care = care.toList())) + others,
+    )
+
+    @Test
+    fun aReloadKeepsACardThatIsDoneWithWhereItStood() = runBlocking {
+        val store = MemoryRecordStore()
+        store.put("plants", """{"id":"$plant1","nickname":"Fern"}""")
+        store.put("plants", """{"id":"$plant2","nickname":"Fig"}""")
+        val session = TodayCareSession({ store }, clock, zone, newId = idSeq(600))
+        val prune = careGroup(CareKind.Pruned, plant1, "Fern")
+        val rotate = careGroup(CareKind.Rotated, plant2, "Fig")
+        session.resetIfChanged(ActiveRecords(), LocalDate(2026, 12, 18))
+        session.mergeInto(today(prune, rotate), "Care", "Coming up")
+
+        var noted = false
+        assertTrue(
+            session.log(ActiveRecords(), prune, prune.items, all = true, isCurrent = { true }, saved = {
+                // The reload that saving starts must already see the card as done
+                noted = session.snapshot().done.isNotEmpty()
+            }) {},
+        )
+        assertTrue(noted)
+
+        val merged = session.mergeInto(today(rotate), "Care", "Coming up")
+        assertEquals(listOf(prune.key, rotate.key), merged.todo.single().care.map { it.key })
+        assertEquals(listOf(plant1), merged.todo.single().care.first().items.map { it.plantId })
+
+        // With nothing else due for care the section comes back before what follows it
+        session.log(ActiveRecords(), rotate, rotate.items, all = true, isCurrent = { true }, saved = {}) {}
+        val empty = session.mergeInto(today(others = listOf(SectionUi("changeWater", "Change water"))), "Care", "Coming up")
+        assertEquals(listOf("care", "changeWater"), empty.todo.map { it.key })
+        assertEquals(listOf(prune.key, rotate.key), empty.todo.first().care.map { it.key })
+    }
+
+    @Test
+    fun aSecondTapOnADoneRowLogsNothingMore() = runBlocking {
+        val store = MemoryRecordStore()
+        store.put("plants", """{"id":"$plant1","nickname":"Fern"}""")
+        val session = TodayCareSession({ store }, clock, zone, newId = idSeq(700))
+        val group = careGroup(CareKind.Pruned, plant1, "Fern")
+
+        assertTrue(session.log(ActiveRecords(), group, group.items, false, isCurrent = { true }, saved = {}) {})
+        assertFalse(session.log(ActiveRecords(), group, group.items, false, isCurrent = { true }, saved = {}) {})
+
+        assertEquals(1, store.list(space, RecordKinds.careLogs.name).size)
+        assertNull(session.snapshot().error)
     }
 
     /** Blocks inside withPullLock so tests can deterministically trigger a double tap or collection switch. */
