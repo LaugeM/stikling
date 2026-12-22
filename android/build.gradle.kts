@@ -27,7 +27,7 @@ if (withJs) {
         // Test tools the Kotlin plugin still brings in old versions of, with known vulnerabilities.
         the<NpmExtension>().apply {
             override("ws", "8.23.0")
-            override("minimatch", "11.0.8")
+            override("minimatch", "11.0.21")
             override("serialize-javascript", "7.1.3")
         }
         // The lock file is the one npm writes on Linux, as in CI. On Windows the Kotlin plugin
