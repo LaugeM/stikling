@@ -49,7 +49,7 @@ class PromiseWritesTest {
             val actions = PromiseWrites(ctx, role, PromiseRecords(promises, subjects, pref))
             fun run(): List<RecordWrite> = when (action) {
                 "create" -> actions.create(JsonObject(draft.filterKeys { it !in setOf("id", "createdAt", "updatedAt", "deletedAt") }))
-                "edit" -> listOf(actions.edit(draft))
+                "edit" -> actions.edit(draft)
                 "setState" -> actions.setState(draft, enumValueOf<PromiseState>(requireNotNull(input.text("state"))))
                 "handOver" -> actions.handOver(draft, input.getValue("sold").jsonPrimitive.boolean).let {
                     assertEquals(expected["partial"]?.jsonPrimitive?.boolean ?: false, it.subjectFailed, name)
@@ -90,6 +90,14 @@ class PromiseWritesTest {
     private fun form() = buildJsonObject {
         put("of", "SeedLot"); put("subjectId", target); put("to", "Rae"); put("madeOn", "2026-12-18")
         put("state", "Reserved"); put("count", 3)
+    }
+
+    @Test
+    fun editingACompletelyAbsentPromiseCannotCreateIt() {
+        val lot = record("seedLots", """{"id":"$target","amount":8}""")
+        val actions = PromiseWrites(context(), CollectionRole.Editor, PromiseRecords(emptyList(), listOf(lot)))
+        val draft = JsonObject(form() + ("id" to JsonPrimitive(promiseId)))
+        assertFailsWith<IllegalArgumentException> { actions.edit(draft) }
     }
 
     @Test

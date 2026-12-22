@@ -43,6 +43,10 @@ private fun enumView(key: String, token: JsonElement, options: List<String>): St
     }
 }
 
+/** Decode only the enum columns. Other scalar validation belongs to the calling operation. */
+internal fun sellerPlantEnumView(key: String, value: JsonElement): JsonElement =
+    if (value == JsonNull) value else plantChoices[key]?.let { JsonPrimitive(enumView(key, value, it)) } ?: value
+
 internal fun sellerPlantOrigin(token: JsonElement): PlantOriginName =
     PlantOriginName.valueOf(enumView("origin", token, plantChoices.getValue("origin")))
 

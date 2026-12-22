@@ -591,6 +591,205 @@
       }
     },
     {
+      "name": "Saving an open form restores a deleted promise, including the first-promise preference.",
+      "input": {
+        "action": "edit",
+        "draft": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "of": "SeedLot",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000021",
+          "to": "Rae",
+          "count": null,
+          "price": 12.75,
+          "state": "Asked",
+          "madeOn": "2026-12-16",
+          "createdAt": "2026-12-16T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-16T07:15:42.1234567+00:00",
+          "future": {
+            "preserve": true
+          },
+          "deletedAt": null,
+          "note": "Restored"
+        },
+        "state": "Reserved",
+        "sold": false,
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "offset": "+01:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "ids": [],
+        "stored": {
+          "promises": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "of": "SeedLot",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000021",
+              "to": "Rae",
+              "count": null,
+              "price": 12.75,
+              "state": "Asked",
+              "madeOn": "2026-12-16",
+              "createdAt": "2026-12-16T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-16T07:15:42.1234567+00:00",
+              "future": {
+                "preserve": true
+              },
+              "deletedAt": "2026-12-16T07:15:42.1234567+00:00"
+            }
+          ],
+          "plants": [],
+          "propagations": [],
+          "seedLots": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000021",
+              "createdAt": "2026-12-16T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-16T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "pollen": [],
+          "settings": null
+        }
+      },
+      "expected": {
+        "refused": false,
+        "partial": false,
+        "promises": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000101",
+            "of": "SeedLot",
+            "subjectId": "abcdef00-1234-4567-89ab-000000000021",
+            "to": "Rae",
+            "count": null,
+            "price": 12.75,
+            "state": "Asked",
+            "madeOn": "2026-12-16",
+            "createdAt": "2026-12-16T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "future": {
+              "preserve": true
+            },
+            "deletedAt": null,
+            "note": "Restored"
+          }
+        ],
+        "settings": [
+          {
+            "theme": "System",
+            "language": null,
+            "easyDay": null,
+            "photoReminder": false,
+            "goodMonthsLine": false,
+            "stocktakeReminder": false,
+            "promisesOnToday": true,
+            "firstFrost": null,
+            "lastFrost": null,
+            "googlePhotos": false,
+            "errorReportsOff": false,
+            "dailyRound": false,
+            "wateringReminder": false,
+            "everydayNames": null,
+            "recentChangesDays": null,
+            "yearHiddenFor": null,
+            "backListLength": null,
+            "waterCheck": null,
+            "roundDays": null,
+            "cleanWeeks": null,
+            "latitude": null,
+            "quarantineDays": null,
+            "potUpWarnCm": null,
+            "emptyOuterPotMinutes": null,
+            "quarantineNewPlants": false,
+            "calendarFeed": false,
+            "calendarLeaveOut": null,
+            "notifyAt": null,
+            "notifyOn": "EveryDay",
+            "notifyWeekdays": null,
+            "ghostOpacity": null,
+            "lengths": null,
+            "temperatures": null,
+            "dates": null,
+            "clock": null,
+            "textSize": null,
+            "highContrast": false,
+            "reduceMotion": false,
+            "largeButtons": false,
+            "keepScreenOn": null,
+            "id": "5e7a1c40-3b2d-4f86-9a17-6d0c8e2b4f51",
+            "createdAt": "2026-12-18T07:15:42.1234567+00:00",
+            "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+            "deletedAt": null
+          }
+        ],
+        "plants": [],
+        "propagations": [],
+        "timeline": []
+      }
+    },
+    {
+      "name": "A deleted promise cannot be restored if its subject is missing.",
+      "input": {
+        "action": "edit",
+        "draft": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "of": "SeedLot",
+          "subjectId": "abcdef00-1234-4567-89ab-000000000021",
+          "to": "Rae",
+          "count": null,
+          "price": 12.75,
+          "state": "Asked",
+          "madeOn": "2026-12-16",
+          "createdAt": "2026-12-16T07:15:42.1234567+00:00",
+          "updatedAt": "2026-12-16T07:15:42.1234567+00:00",
+          "future": {
+            "preserve": true
+          },
+          "deletedAt": null
+        },
+        "state": "Reserved",
+        "sold": false,
+        "role": "Editor",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "offset": "+01:00",
+        "person": "abcdef00-1234-4567-89ab-000000000007",
+        "ids": [],
+        "stored": {
+          "promises": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "of": "SeedLot",
+              "subjectId": "abcdef00-1234-4567-89ab-000000000021",
+              "to": "Rae",
+              "count": null,
+              "price": 12.75,
+              "state": "Asked",
+              "madeOn": "2026-12-16",
+              "createdAt": "2026-12-16T07:15:42.1234567+00:00",
+              "updatedAt": "2026-12-16T07:15:42.1234567+00:00",
+              "future": {
+                "preserve": true
+              },
+              "deletedAt": "2026-12-16T07:15:42.1234567+00:00"
+            }
+          ],
+          "plants": [],
+          "propagations": [],
+          "seedLots": [],
+          "pollen": [],
+          "settings": null
+        }
+      },
+      "expected": {
+        "refused": true,
+        "partial": false,
+        "promises": [],
+        "settings": [],
+        "plants": [],
+        "propagations": [],
+        "timeline": []
+      }
+    },
+    {
       "name": "A stale save does not overwrite the next change.",
       "input": {
         "action": "edit",

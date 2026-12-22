@@ -155,7 +155,8 @@ private class Changes(val rows: OrderRows, val ctx: WriteContext, val role: Coll
         time(r.data, "deletedAt")
         return false
     }
-    fun find(kind: String, id: String?) = id?.let { state[RecordKey(ctx.space, kind, requireNotNull(guid(it)))] }?.takeIf(::live)
+    fun stored(kind: String, id: String?) = id?.let { state[RecordKey(ctx.space, kind, requireNotNull(guid(it)))] }
+    fun find(kind: String, id: String?) = stored(kind, id)?.takeIf(::live)
     fun orderItems(id: String) = rows.items.map { state.getValue(it.key) }.filter { live(it) && it.data.id("orderId") == id }
     fun save(kind: String, id: String, fields: JsonObject, existing: RawRecord?) {
         if (existing == null) {
@@ -168,7 +169,11 @@ private class Changes(val rows: OrderRows, val ctx: WriteContext, val role: Coll
             require(row.key !in state) { "A new record would replace an existing ID." }
             state[row.key] = row
             writes += RecordWrite.New(row)
-        } else change(existing, fields, false)
+        } else {
+            // The form had loaded a live row before another device removed it.
+            val next = if (live(existing)) fields else JsonObject(fields + ("deletedAt" to JsonNull))
+            change(existing, next, false)
+        }
     }
     private fun change(row: RawRecord, fields: JsonObject, deletion: Boolean) {
         require(HelperSync.maySend(row.key.kind, row.json, ctx.createdBy.orEmpty(), role))
@@ -232,14 +237,14 @@ object OrderWrites {
              context: WriteContext, role: CollectionRole): List<RecordWrite> {
         val c = Changes(rows, context, role, "orders")
         val orderId = requireNotNull(form.id("id"))
-        val order = c.find("orders", orderId)
+        val order = c.stored("orders", orderId)
         require(form.keys.all { it in orderKeys || it == "id" })
         val orderFields = JsonObject((order?.data?.known(orderKeys).orEmpty() + form).filterKeys { it in orderKeys })
         validateOrder(orderFields)
         val prepared = lines.map { line ->
             require(line.keys.all { it in itemKeys || it == "id" })
             val id = requireNotNull(line.id("id"))
-            val current = c.find("orderItems", id)
+            val current = c.stored("orderItems", id)
             val item = JsonObject(((current?.data?.known(itemKeys).orEmpty() + line).filterKeys { it in itemKeys }) + ("orderId" to JsonPrimitive(orderId)))
             validateItem(item)
             id to item
@@ -259,7 +264,7 @@ object OrderWrites {
                     if (!same("pricePaid", plant.data.value("pricePaid"), price))
                         c.savePlant(plant, buildJsonObject { put("pricePaid", price) })
                 }
-            c.save("orderItems", id, fields, c.find("orderItems", id))
+            c.save("orderItems", id, fields, c.stored("orderItems", id))
         }
         return c.writes
     }

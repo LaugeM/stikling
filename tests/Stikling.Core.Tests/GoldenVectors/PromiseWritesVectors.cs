@@ -164,6 +164,10 @@ public partial class GoldenVectors
             await Example("A second promise leaves preferences alone.", "create", other: new { id = Id(102) });
             await Example("A deleted promise does not count as the first live one.", "create", other: new { id = Id(103), deletedAt = Old });
             await Example("A save trims the recipient and clears a blank note.", "edit", copyChange: new { to = "  Rae  ", note = "   " }, storedChange: new { note = "old" });
+            await Example("Saving an open form restores a deleted promise, including the first-promise preference.", "edit",
+                storedChange: new { deletedAt = Old }, copyChange: new { deletedAt = (DateTimeOffset?)null, note = "Restored" });
+            await Example("A deleted promise cannot be restored if its subject is missing.", "edit", missing: true,
+                storedChange: new { deletedAt = Old }, copyChange: new { deletedAt = (DateTimeOffset?)null }, refused: true);
             await Example("A stale save does not overwrite the next change.", "edit", copyChange: new { updatedAt = Old.AddTicks(-1) }, refused: true);
             await Example("An equivalent timestamp with a different offset is current.", "edit", copyChange: new { updatedAt = Old.ToOffset(TimeSpan.FromHours(-4)) });
             await Example("An edit cannot reassign the subject.", "edit", copyChange: new { subjectId = Id(24) }, refused: true);

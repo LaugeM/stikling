@@ -121,6 +121,8 @@ public partial class GoldenVectors
                                     var existing = stored.FirstOrDefault(e => e.GetProperty("id").GetGuid() == id);
                                     var row = existing.ValueKind == JsonValueKind.Undefined ? new JsonObject()
                                         : JsonNode.Parse(existing.GetRawText())!.AsObject();
+                                    // An already-open form holds the live copy it originally loaded.
+                                    row["deletedAt"] = null;
                                     foreach (var f in fields.EnumerateObject()) row[f.Name] = JsonNode.Parse(f.Value.GetRawText());
                                     return Read<T>(Json(row));
                                 }
@@ -144,6 +146,16 @@ public partial class GoldenVectors
             await Example("A new order and its item are saved in service order.", "save", form: draft, lines: [line]);
             await Example("An edit keeps both unknown fields and an item another device added.", "save",
                 [order], [item, hidden, other], form: draft, lines: [line], removed: [LineId]);
+            JsonElement Deleted(JsonElement raw)
+            {
+                var node = JsonNode.Parse(raw.GetRawText())!.AsObject();
+                node["deletedAt"] = JsonNode.Parse(Json(RoundNow.AddMinutes(-1)).GetRawText());
+                return Json(node);
+            }
+            await Example("The open form restores the deleted order while preserving its raw extensions.", "save",
+                [Deleted(order)], [item], form: draft, lines: [line]);
+            await Example("The open form restores a deleted line without dropping its raw extensions.", "save",
+                [order], [Deleted(item)], form: draft, lines: [line]);
             await Example("Only an explicitly removed live item of this order is deleted.", "save",
                 [order], [item, hidden, other, gone], form: draft, removed: [LineId, Id(203), Id(205)]);
             await Example("A new linked plant gets a seller and then a price in two writes.", "save",

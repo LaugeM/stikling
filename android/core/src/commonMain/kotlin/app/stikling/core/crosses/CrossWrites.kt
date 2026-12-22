@@ -2,6 +2,10 @@ package app.stikling.core.crosses
 
 import app.stikling.core.model.DotNetEnum
 import app.stikling.core.model.DotNetText
+import app.stikling.core.model.NameQualifier
+import app.stikling.core.pots.nameBasedRecordId
+import app.stikling.core.storage.RecordSpace
+import kotlin.uuid.Uuid
 import app.stikling.core.storage.RawRecord
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.guid
@@ -17,6 +21,10 @@ import kotlinx.serialization.json.*
 enum class SeedRecordKind(val wire: String) {
     Cross("crosses"), Lot("seedLots"), Test("germinationTests"), Pollen("pollen")
 }
+
+class CrossLotDraft internal constructor(
+    val id: String, val fields: JsonObject, internal val stored: RawRecord?, internal val space: RecordSpace,
+)
 
 object CrossWrites {
     private const val zeroId = "00000000-0000-0000-0000-000000000000"
@@ -180,6 +188,64 @@ object CrossWrites {
             val updated = after.getValue(key)
             if (old == updated) null else SeedRecordEdits.set(record.data.seedFieldName(key), updated)
         })
+    }
+
+    private val lotNamespace = Uuid.parse("5b1e8c7a-3d24-4f69-8a0b-c2e94d716f35")
+
+    /** Builds an unsaved draft. An existing live lot wins, including the owner's edits. */
+    fun lotFromCross(cross: RawRecord, lots: List<RawRecord>, plants: List<RawRecord>): CrossLotDraft {
+        val space = cross.key.space
+        require(cross.key.kind == "crosses" && plants.all { it.key.kind == "plants" && it.key.space == space } &&
+            lots.all { it.key.kind == "seedLots" && it.key.space == space })
+        val id = nameBasedRecordId(lotNamespace, cross.key.id.replace("-", ""))
+        val matches = lots.filter { it.key.id == id }
+        require(matches.size <= 1)
+        val prior = matches.singleOrNull()
+        fun live(row: RawRecord) = row.data.seedField("deletedAt").let { it == null || it == JsonNull }
+        if (prior != null && live(prior)) {
+            val current = buildJsonObject {
+                for (key in fields.getValue(SeedRecordKind.Lot)) prior.data.seedField(key)?.let { put(key, it) }
+            }
+            return CrossLotDraft(id, current, prior, space)
+        }
+        val podId = cross.data.seedField("podParentPlantId")?.takeUnless { it == JsonNull }
+            ?.let { requireNotNull(guid(it.string)) }
+        val pod = plants.firstOrNull { it.key.id == podId && live(it) }?.data
+        // Plant uses TolerantNullableEnumConverter: names are case-sensitive, only strings are parsed.
+        val qualifier = pod?.seedField("nameQualifier").string?.let { DotNetEnum.parse(it, NameQualifier.entries) }
+        val draft = buildJsonObject {
+            put("crossId", cross.key.id)
+            put("genus", pod?.seedField("genus") ?: JsonNull)
+            put("species", if (qualifier in setOf(NameQualifier.Sp, NameQualifier.Unknown)) JsonNull
+                else pod?.seedField("species") ?: JsonNull)
+            put("collectedOn", cross.data.seedField("seedRipeOn") ?: JsonNull)
+            put("amount", cross.data.seedField("seedAmount") ?: JsonNull)
+            put("amountUnit", cross.data.seedField("seedAmountUnit") ?: JsonNull)
+            put("amountIsAbout", cross.data.seedField("seedAmountIsAbout") ?: JsonPrimitive(false))
+        }
+        return CrossLotDraft(id, draft, prior, space)
+    }
+
+    /** Save the user's edited draft under the cross-derived ID, never allocating a random ID. */
+    fun saveLotFromCross(draft: CrossLotDraft, changes: JsonObject, context: WriteContext,
+                         role: CollectionRole): RecordWrite {
+        require(context.space == draft.space)
+        val kind = SeedRecordKind.Lot
+        val prior = draft.stored
+        if (prior == null) return save(kind, null, JsonObject(draft.fields + changes), context.copy { draft.id }, role)
+        val tombstone = prior.data.seedField("deletedAt")
+        if (tombstone == null || tombstone == JsonNull) return save(kind, prior, changes, context, role)
+
+        // The stored identity exists, but C# opens a fresh form for a deleted lot.
+        // Reset its known columns as C# does and patch the original so extensions survive.
+        val defaults = fields.getValue(kind).associateWith { default(kind, it) }
+        val edit = save(kind, prior, JsonObject(defaults + draft.fields + changes), context, role) as RecordWrite.Edit
+        val now = JsonPrimitive(SeedRecordEdits.stamp(context.now))
+        return RecordWrite.Edit(prior.key, edit.edits + listOf(
+            SeedRecordEdits.set(prior.data.seedFieldName("createdAt"), now),
+            SeedRecordEdits.set(prior.data.seedFieldName("updatedAt"), now),
+            SeedRecordEdits.set(prior.data.seedFieldName("deletedAt"), JsonNull),
+        ))
     }
 
     /** Soft-delete just this record. A missing or already deleted one writes nothing. */

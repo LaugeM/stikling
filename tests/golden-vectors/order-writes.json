@@ -191,6 +191,200 @@
       }
     },
     {
+      "name": "The open form restores the deleted order while preserving its raw extensions.",
+      "input": {
+        "action": "save",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "plantId": "abcdef00-1234-4567-89ab-000000000301",
+        "wishId": "abcdef00-1234-4567-89ab-000000000401",
+        "newId": "abcdef00-1234-4567-89ab-000000000951",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "didNotCome": true,
+        "form": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "sellerName": "  Moss   House ",
+          "orderedOn": "2026-12-18",
+          "expectedOn": "2026-12-28",
+          "shipping": 7.5,
+          "notes": "Take indoors"
+        },
+        "lines": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "name": "Pink",
+            "genus": "Hoya",
+            "price": 6.25
+          }
+        ],
+        "removed": null,
+        "stored": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged",
+              "deletedAt": "2026-12-18T07:14:42.1234567+00:00"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": [
+                1,
+                2
+              ]
+            }
+          ],
+          "plants": null,
+          "wishes": null,
+          "sellers": null
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "orders",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": "unchanged",
+              "deletedAt": null,
+              "expectedOn": "2026-12-28",
+              "notes": "Take indoors",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          },
+          {
+            "kind": "orderItems",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": [
+                1,
+                2
+              ],
+              "genus": "Hoya",
+              "price": 6.25,
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "The open form restores a deleted line without dropping its raw extensions.",
+      "input": {
+        "action": "save",
+        "orderId": "abcdef00-1234-4567-89ab-000000000101",
+        "itemId": "abcdef00-1234-4567-89ab-000000000201",
+        "plantId": "abcdef00-1234-4567-89ab-000000000301",
+        "wishId": "abcdef00-1234-4567-89ab-000000000401",
+        "newId": "abcdef00-1234-4567-89ab-000000000951",
+        "now": "2026-12-18T07:15:42.1234567+00:00",
+        "personId": "abcdef00-1234-4567-89ab-000000000007",
+        "role": "Editor",
+        "didNotCome": true,
+        "form": {
+          "id": "abcdef00-1234-4567-89ab-000000000101",
+          "sellerName": "  Moss   House ",
+          "orderedOn": "2026-12-18",
+          "expectedOn": "2026-12-28",
+          "shipping": 7.5,
+          "notes": "Take indoors"
+        },
+        "lines": [
+          {
+            "id": "abcdef00-1234-4567-89ab-000000000201",
+            "name": "Pink",
+            "genus": "Hoya",
+            "price": 6.25
+          }
+        ],
+        "removed": null,
+        "stored": {
+          "orders": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": "unchanged"
+            }
+          ],
+          "orderItems": [
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "updatedAt": "2026-12-15T07:15:42.1234567+00:00",
+              "future": [
+                1,
+                2
+              ],
+              "deletedAt": "2026-12-18T07:14:42.1234567+00:00"
+            }
+          ],
+          "plants": null,
+          "wishes": null,
+          "sellers": null
+        }
+      },
+      "expected": {
+        "refused": false,
+        "result": null,
+        "writes": [
+          {
+            "kind": "orders",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000101",
+              "sellerName": "  Moss   House ",
+              "orderedOn": "2026-12-18",
+              "shipping": 7.5,
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": "unchanged",
+              "expectedOn": "2026-12-28",
+              "notes": "Take indoors",
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          },
+          {
+            "kind": "orderItems",
+            "record": {
+              "id": "abcdef00-1234-4567-89ab-000000000201",
+              "orderId": "abcdef00-1234-4567-89ab-000000000101",
+              "name": "Pink",
+              "updatedAt": "2026-12-18T07:15:42.1234567+00:00",
+              "future": [
+                1,
+                2
+              ],
+              "deletedAt": null,
+              "genus": "Hoya",
+              "price": 6.25,
+              "createdAt": "2026-12-18T07:15:42.1234567+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "Only an explicitly removed live item of this order is deleted.",
       "input": {
         "action": "save",
