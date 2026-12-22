@@ -18,6 +18,7 @@ import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RestoreBatch
 import app.stikling.core.storage.ServerCopy
 import app.stikling.core.storage.SignInStore
+import app.stikling.core.storage.WaitingItem
 import app.stikling.core.sync.SyncState
 import app.stikling.core.sync.CollectionDirectory
 import app.stikling.core.sync.CollectionRole
@@ -43,10 +44,12 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -84,6 +87,8 @@ class AppSyncTest {
     /** How many pages the server has for the main collection. */
     private var pages = 1
     private val pushes = CopyOnWriteArrayList<String>()
+    /** The cursor of each pull of the main collection. */
+    private val pulls = CopyOnWriteArrayList<String>()
     private val store = MemoryRecordStore()
     private var db: SignInStore = store
     private val settingsConditions = CopyOnWriteArrayList<String?>()
@@ -139,6 +144,7 @@ class AppSyncTest {
             path == "/me/settings" && settings != null -> respond(checkNotNull(settings))
             path == "/me/settings" -> respond("", HttpStatusCode.NoContent)
             path == "/collections/$home/records" && request.method == HttpMethod.Get -> {
+                pulls += checkNotNull(request.url.parameters["after"])
                 val next = checkNotNull(request.url.parameters["after"]).toInt() + 1
                 val records = if (next < pages) "" else incoming
                 respond("""{"records":[$records],"next":$next,"more":${next < pages}}""")
@@ -170,6 +176,7 @@ class AppSyncTest {
                 },
                 refreshWidgets = { widgetClears += it },
                 every = every,
+                forget = { choices.remove(it.id) },
             )
             try {
                 sync.block()
@@ -1658,6 +1665,218 @@ class AppSyncTest {
             assertTrue(restore.await().isFailure)
         }
         assertTrue(media.hasPhoto(own, id(7), PhotoSize.Full))
+    }
+
+    private suspend fun <T> begun(block: suspend () -> T) = CoroutineScope(currentCoroutineContext()).async { block() }
+
+    /** A finished first sync that brought a plant, with a photo and a file the server has. */
+    private suspend fun AppSync.syncedOnce() {
+        incoming = """{"kind":"plants","data":$raw},{"kind":"photos","data":$raw},{"kind":"files","data":$raw}"""
+        auth.onExchange = { TokenGrant("first", Long.MAX_VALUE, "again", null) }
+        shown()
+        assertFalse(finished().failed)
+        media.putFetchedPhoto(own, id(7), PhotoSize.Full, byteArrayOf(1))
+        media.putFetchedFile(own, id(7), byteArrayOf(2))
+    }
+
+    private suspend fun AppSync.signedOutAfterASync() {
+        syncedOnce()
+        session.signOut()
+        assertEquals(1, onPhone().size)
+        assertTrue(onPhone().single().waiting.nothing)
+    }
+
+    @Test
+    fun removingAfterASignOutLeavesTheRestAndSigningInAgainBringsEverythingBack() = exercise {
+        signedOutAfterASync()
+        store.saveLocal(listOf("plants", "files").map { record(it, raw.replace(id(7), id(8))) })
+        store.saveLocal(listOf(record("settings", personal, MainSpaces.person)))
+        media.putFile(MainSpaces.collection, id(8), byteArrayOf(3))
+        store.saveLocal(listOf(record("plants", raw, collectionSpace(other, home))))
+        choices[person] = shared
+
+        assertTrue(removeFromPhone(person).nothing)
+
+        assertTrue(store.list(own, "plants").isEmpty())
+        assertFalse(media.hasPhoto(own, id(7), PhotoSize.Full))
+        assertFalse(media.hasFile(own, id(7)))
+        assertNull(store.syncState(own))
+        assertNull(store.directory(person))
+        assertNull(choices[person])
+        assertEquals(listOf(other), onPhone().map { it.personId })
+        assertEquals(1, store.list(MainSpaces.collection, "plants").size)
+        assertEquals(1, store.pending(MainSpaces.collection, setOf("plants"), 10, null).size)
+        assertEquals(personal, store.list(MainSpaces.person, "settings").single().json)
+        assertArrayEquals(byteArrayOf(3), media.file(MainSpaces.collection, id(8)))
+        // The widget and the reminder go on with the records saved with no account.
+        assertEquals(MainSpaces.collection, cachedForReminder()?.space)
+
+        pulls.clear()
+        session.finishSignIn(null)
+        assertFalse(finished().failed)
+        assertEquals("0", pulls.first())
+        assertEquals(raw, store.find(RecordKey(own, "plants", id(7)))?.json)
+        assertArrayEquals(byteArrayOf(3), media.file(own, id(8)))
+        assertTrue(store.removals().isEmpty())
+    }
+
+    @Test
+    fun aSyncCutShortByTheSignOutWritesNothingAfterTheRemoval() = exercise {
+        syncedOnce()
+        incoming = """{"kind":"plants","data":${raw.replace(id(7), id(8))}}"""
+        val reached = CompletableDeferred<Unit>()
+        val answer = CompletableDeferred<Unit>()
+        before = { call ->
+            if (call == "first GET /collections/$home/records") withContext(NonCancellable) {
+                reached.complete(Unit)
+                answer.await()
+            }
+            null
+        }
+        refresh()
+        reached.await()
+        session.signOut()
+        val removal = begun { removeFromPhone(person) }
+        delay(50)
+        // The answer is still on its way, so the run hasn't let go yet.
+        answer.complete(Unit)
+        assertTrue(removal.await().nothing)
+        delay(50)
+        assertTrue(onPhone().isEmpty())
+        assertNull(store.syncState(own))
+    }
+
+    @Test
+    fun aNewSignInWaitsForTheRemovalAndThenGetsEverything() = exercise {
+        signedOutAfterASync()
+        val clearing = CompletableDeferred<Unit>()
+        val goOn = CompletableDeferred<Unit>()
+        files = object : MediaStore by media {
+            override suspend fun clearSent(
+                space: RecordSpace, accepted: Set<WaitingItem>, inUse: suspend (RecordKey) -> Boolean,
+            ) {
+                clearing.complete(Unit)
+                goOn.await()
+                media.clearSent(space, accepted, inUse)
+            }
+        }
+        requests.clear()
+        val removal = begun { removeFromPhone(person) }
+        clearing.await()
+        session.finishSignIn(null)
+        delay(50)
+        assertTrue(requests.isEmpty())
+        goOn.complete(Unit)
+        assertTrue(removal.await().nothing)
+        assertFalse(finished().failed)
+        assertEquals(raw, store.find(RecordKey(own, "plants", id(7)))?.json)
+        assertEquals(1, onPhone().size)
+        // Nothing of the old removal is left to touch what the new sign-in brought.
+        assertTrue(store.removals().isEmpty())
+    }
+
+    @Test
+    fun onlySomeoneWhoIsSignedOutCanBeRemoved() = exercise {
+        syncedOnce()
+        assertTrue(runCatching { removeFromPhone(person) }.exceptionOrNull() is IllegalStateException)
+        assertEquals(raw, store.list(own, "plants").single().json)
+
+        // A new sign-in that hasn't reached the server could be anyone.
+        auth.onExchange = { TokenGrant("second", Long.MAX_VALUE, "new", null) }
+        before = { throw IOException() }
+        session.signOut()
+        session.finishSignIn(null)
+        state.first { it.failed && !it.running }
+        assertTrue(runCatching { removeFromPhone(person) }.exceptionOrNull() is IllegalStateException)
+        before = { null }
+        syncAgain()
+        assertEquals(other, state.value.active?.personId)
+        assertTrue(removeFromPhone(person).nothing)
+        assertTrue(store.list(own, "plants").isEmpty())
+        assertEquals(raw, store.list(collectionSpace(other, home), "plants").single().json)
+    }
+
+    @Test
+    fun aChangeSavedAtTheLastMomentStopsTheRemoval() = exercise {
+        signedOutAfterASync()
+        val late = record("plants", raw.replace(id(7), id(9)), own)
+        db = object : SignInStore by store {
+            override suspend fun removePerson(
+                personId: String, media: Set<RecordSpace>, accepted: Set<WaitingItem>, uploads: Set<WaitingItem>,
+            ): Boolean {
+                store.saveLocal(listOf(late))
+                return store.removePerson(personId, media, accepted, uploads)
+            }
+        }
+        assertEquals(1, removeFromPhone(person).changes)
+        // The same goes for someone who had accepted to lose what they saw.
+        assertEquals(1, removeFromPhone(person, onPhone().single().waiting).changes)
+        assertEquals(2, store.list(own, "plants").size)
+        assertTrue(media.hasPhoto(own, id(7), PhotoSize.Full))
+    }
+
+    @Test
+    fun whatWasAcceptedIsRemovedAndNeverComesBackWhileTheRestDoes() = exercise {
+        syncedOnce()
+        before = { if (it.contains("records")) throw IOException() else null }
+        store.saveLocal(listOf(record("plants", raw.replace(id(7), id(9)), own), record("photos", raw.replace(id(7), id(9)), own)))
+        media.putPhoto(own, id(9), byteArrayOf(4), byteArrayOf(5))
+        session.signOut()
+        before = { null }
+        // They can still be sent, so accepting to lose them isn't enough.
+        val waiting = onPhone().single().waiting
+        assertEquals(2, waiting.changes)
+        assertEquals(waiting, removeFromPhone(person, waiting))
+        store.noteRefused(store.pending(own, setOf("plants", "photos"), 10, null).map { WaitingItem(it.key, it.mark) })
+        store.noteRefusedUploads(media.photoUploads(own, null, 10).map { WaitingItem(RecordKey(own, "photos", it.id), it.mark) })
+        val shown = onPhone().single().waiting
+        assertEquals(3, shown.turnedAway)
+        assertTrue(removeFromPhone(person, shown).nothing)
+        assertTrue(onPhone().isEmpty())
+        assertFalse(media.hasPhoto(own, id(9), PhotoSize.Full))
+        assertTrue(store.removals().isEmpty())
+        session.finishSignIn(null)
+        assertFalse(finished().failed)
+        assertEquals(listOf(id(7)), store.list(own, "plants").map { it.key.id })
+    }
+
+    @Test
+    fun askingTwiceRemovesOnceAndADatabaseErrorRemovesNothing() = exercise {
+        signedOutAfterASync()
+        db = object : SignInStore by store {
+            override suspend fun removePerson(
+                personId: String, media: Set<RecordSpace>, accepted: Set<WaitingItem>, uploads: Set<WaitingItem>,
+            ) = throw IOException()
+        }
+        assertTrue(runCatching { removeFromPhone(person) }.exceptionOrNull() is IOException)
+        assertTrue(media.hasPhoto(own, id(7), PhotoSize.Full))
+        db = store
+        val both = listOf(begun { removeFromPhone(person) }, begun { removeFromPhone(person) }).map { it.await() }
+        assertTrue(both.all { it.nothing })
+        assertTrue(onPhone().isEmpty())
+    }
+
+    @Test
+    fun aCopyForANewPhoneWaitsForASyncButNotForever() = exercise {
+        val reached = CompletableDeferred<Unit>()
+        val answer = CompletableDeferred<Unit>()
+        before = {
+            reached.complete(Unit)
+            answer.await()
+            null
+        }
+        shown()
+        reached.await()
+        assertTrue(betweenRuns(20.milliseconds) { state.value.running })
+        val copy = begun { betweenRuns(5.minutes) { state.value.running } }
+        delay(50)
+        assertFalse(copy.isCompleted)
+        answer.complete(Unit)
+        copy.await()
+        assertFalse(finished().failed)
+        // The lock is free again.
+        betweenRuns(5.minutes) {}
+        assertTrue(removeFromPhone(other).nothing)
     }
 
     private suspend fun signedInWithARecordAPhotoAndAFile() {

@@ -10,6 +10,7 @@ import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
 import app.stikling.core.storage.SignInStore
+import app.stikling.core.storage.signedInCollection
 import app.stikling.core.sync.CollectionDirectory
 import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.HttpSyncServer
@@ -36,6 +37,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -46,11 +48,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
-// Even two members of the same collection have independent edits, cursors and upload lists.
-internal fun collectionSpace(personId: String, id: String) = RecordSpace(RecordOwner.Collection, "${personId}_$id")
+internal fun collectionSpace(personId: String, id: String) = signedInCollection(personId, id)
 
 internal data class ActiveRecords(
     val login: Login? = null,
@@ -136,6 +139,7 @@ internal class AppSync(
     private val saveChoice: (String, String?) -> Unit = { _, _ -> },
     private val jobs: SyncJobs,
     private val refreshWidgets: (clear: Boolean) -> Unit,
+    private val forget: (RecordSpace) -> Unit = {},
     /** How often to sync while the app is on screen, as on the web. */
     private val every: Duration = 5.minutes,
 ) {
@@ -570,6 +574,52 @@ internal class AppSync(
         } catch (_: Exception) {
             false
         }
+    }
+
+    /** What each person has on this phone from a sign-in, whoever is signed in now. */
+    suspend fun onPhone(): List<OnPhone> = LocalRemoval(open(), media(), forget).people()
+
+    /**
+     * Removes what [person] has on this phone, unless they are signed in or something is only here
+     * that they haven't [accepted] losing. Returns what is in the way. No sync, backup, restore or
+     * photo download runs meanwhile, and a new sign-in's first sync waits for it. Once begun it isn't
+     * cancelled.
+     */
+    suspend fun removeFromPhone(person: String, accepted: Waiting = Waiting()): Waiting {
+        state.first { it.localLoaded }
+        return operations.withLock {
+            fetches.withLock {
+                withContext(NonCancellable) {
+                    check(isAway(person)) { "This person is signed in." }
+                    LocalRemoval(open(), media(), forget).remove(person, accepted)
+                }
+            }
+        }
+    }
+
+    /**
+     * Runs [block] while no sync, backup, restore or removal is under way. A long one isn't waited
+     * for longer than [patience], since [block] can also run beside it.
+     */
+    suspend fun <T> betweenRuns(patience: Duration, block: suspend () -> T): T {
+        var held = false
+        try {
+            withTimeoutOrNull(patience) {
+                operations.lock()
+                held = true
+            }
+            return block()
+        } finally {
+            if (held) operations.unlock()
+        }
+    }
+
+    // A new sign-in doesn't say who it is before its first sync, which waits while this is asked.
+    @Synchronized
+    private fun isAway(person: String): Boolean {
+        val current = login ?: return true
+        val signedIn = status.value.active?.personId ?: current.savedPersonId ?: return false
+        return signedIn != person
     }
 
     /** Done unless the run stopped on something that another try soon could get past, or on the app's age. */

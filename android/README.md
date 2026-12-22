@@ -70,6 +70,12 @@ The app copies photos, thumbnails and files first. It moves the collection recor
 
 Pages opened from a list, a search result or another page go on the stack in `plants/OpenPages.kt`, so back leads through them in order. Tabs use `StiklingApplication.collectionView` and reload when its revision changes. Key screen state by space so a previous collection cannot stay on screen. For writes, take the active records from `sync.state`, check the role and that the same sign-in and collection are still active, and call `sync.localWrite` after saving. Only the server id goes on the wire.
 
+## Removing data and moving to a new phone
+
+`LocalRemoval` removes what one signed-out person has on the phone. The database deletes all their records in one transaction and leaves a receipt for each of their spaces. From then on the removal has happened, and the images and files are freed straight after or when the database is next opened. Nothing is removed while something can still be sent. When it can't be sent any more, for example because the account has lost the collection, More says what would be lost and asks once more. The notes about what the server refused are rows with owner keys of their own, which no sync reads.
+
+`transfer/PhoneTransfer.kt` sends the records, photos and files, and the photos that wait to be given to a plant, when Android copies one phone straight to another on Android 9 and later. The new phone starts signed out. What arrives waits in `files/transfer/in` and is put in place before the database is opened, but only on a phone without records of its own. `allowBackup` has to be on for this. `TransferAgent` sends nothing to Google's cloud backup, and the rules in `data_extraction_rules.xml` leave everything out of it too.
+
 ## Live sync test
 
 `:live-sync` syncs the Kotlin engine with the real API. Each test device has its own database in memory and signs in as a new test person with the API's Development test sign-in. The tests check that records and settings reach a second device, that the newest edit wins and a deletion stays deleted, what a helper may send, and what happens when someone is removed from a collection. They also check that photos and attached files reach a second device unchanged, that a helper's photo does, and that two devices that both start without settings keep both sets of choices. A record keeps its exact text, unknown fields included, when it is written in the form the API writes. The API writes other escapes, emoji and spacing again in its own form, so for those the test checks the values.

@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.stikling.account.Account
 import app.stikling.account.AccountSession
+import app.stikling.account.RemoveFromPhone
 import app.stikling.account.SignIn
 
 @Composable
@@ -30,10 +31,11 @@ internal fun MorePage(
     onOpenRooms: () -> Unit, onOpenSettings: () -> Unit, onHelp: (MoreHelp) -> Unit,
     photos: @Composable () -> Unit = {},
     onOpenProblems: () -> Unit = {},
+    removal: RemoveFromPhone? = null,
 ) {
     SettingsPage {
         SettingsTitle(R.string.more)
-        Account(account, signIn)
+        Account(account, signIn, sync, removal)
         if (sync.signedIn) SyncSection(sync, refresh)
         HelpRow(R.string.problems_pests_title, onOpenProblems)
         HelpRow(R.string.rooms_title, onOpenRooms)

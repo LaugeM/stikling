@@ -87,6 +87,26 @@ class FileMediaStorePersistenceTest {
     }
 
     @Test
+    fun aFileWithANameNoRecordCanHaveNeverStopsTheClearing() = runBlocking {
+        val store = store()
+        store.putFetchedPhoto(collection, id, PhotoSize.Full, byteArrayOf(1))
+        store.putPhoto(collection, secondId, byteArrayOf(2), null)
+        store.putFetchedFile(collection, secondId, byteArrayOf(3))
+        val empty = "00000000-0000-0000-0000-000000000000"
+        for (name in listOf("photos/$id.full.part", "photos/x", "photos/$empty.full", "files/x y", "files/$empty", "photo-uploads/x")) {
+            val file = root.resolve("local").resolve(name)
+            Files.createDirectories(file.parent)
+            Files.write(file, byteArrayOf(9))
+        }
+        val asked = mutableSetOf<String>()
+        store.clearSent(collection) { asked += it.id; it.kind == "files" }
+        assertEquals(setOf(id, secondId), asked)
+        val left = root.resolve("local").toFile().walkTopDown().filter { it.isFile }.map { it.name }.toSet()
+        // What is on the list, and what has a record.
+        assertEquals(setOf("$secondId.full", secondId), left)
+    }
+
+    @Test
     fun aCollectionIdThatIsNotAPlainNameIsRejected() = runBlocking {
         val store = store()
         for (name in listOf("../x", "a/b", "a\\b", ".", "..", "tmp", "TMP", "a".repeat(101))) {

@@ -218,6 +218,8 @@ internal class Photos(
 
     private suspend fun refresh() {
         try {
+            // The first opening is also what puts the photos from another phone in place
+            openStore()
             recover()
         } catch (e: CancellationException) {
             throw e

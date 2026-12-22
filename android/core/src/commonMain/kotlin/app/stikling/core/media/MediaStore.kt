@@ -1,8 +1,10 @@
 package app.stikling.core.media
 
+import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RestoreBatch
+import app.stikling.core.storage.WaitingItem
 import app.stikling.core.sync.FileRules
 import app.stikling.core.sync.PhotoRules
 import app.stikling.core.sync.PhotoSize
@@ -130,12 +132,27 @@ interface MediaStore {
     /** Removes every image, file and list entry of the collection, for removing its data from the device. */
     suspend fun clear(space: RecordSpace)
 
+    /** Every collection with an image or a file here. */
+    suspend fun spaces(): Set<RecordSpace>
+
+    /**
+     * Frees what is left after the collection's records were removed. An image or file on an upload
+     * list, or one [inUse] says has a record, was put here since and stays. The entries in [accepted]
+     * go with their images, unless they were queued again.
+     */
+    suspend fun clearSent(
+        space: RecordSpace, accepted: Set<WaitingItem> = emptySet(), inUse: suspend (RecordKey) -> Boolean,
+    )
+
     /**
      * Runs [block] while no other caller of this store holds the lock for [space]. It isn't
      * reentrant, so [block] must not take it again; the store's own calls don't take it.
      */
     suspend fun <T> withSpaceLock(space: RecordSpace, block: suspend () -> T): T
 }
+
+/** Whether the photo is here in any size. */
+suspend fun MediaStore.hasAnyPhoto(space: RecordSpace, id: String) = PhotoSize.entries.any { hasPhoto(space, id, it) }
 
 /** One lock per collection, for [MediaStore.withSpaceLock]. */
 class SpaceLocks {

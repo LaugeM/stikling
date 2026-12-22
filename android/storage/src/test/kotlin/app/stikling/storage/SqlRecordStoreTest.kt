@@ -6,12 +6,15 @@ import app.stikling.core.storage.RawRecord
 import app.stikling.core.storage.RecordOwner
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.SignInStore
+import app.stikling.core.storage.signedInCollection
+import app.stikling.core.sync.CollectionDirectory
 import app.stikling.storage.contract.RecordStoreContract
 import app.stikling.storage.db.RecordDatabase
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -86,5 +89,41 @@ class SqlRecordStoreTest : RecordStoreContract() {
     fun closeDrivers() {
         drivers.forEach { it.close() }
         drivers.clear()
+    }
+
+    @Test
+    fun anUnreadableWaitingRecordStopsARemovalAndASqliteFailureRollsItBack() = runBlocking {
+        val store = newStore()
+        val home = signedInCollection("sam", "home")
+        val work = signedInCollection("sam", "work")
+        val kinds = setOf("plants")
+        for (space in listOf(home, work)) {
+            store.saveLocal(listOf(plant(space, 1), plant(space, 2)))
+            store.markSent(store.pending(space, kinds, 10, null))
+        }
+        store.saveDirectory(CollectionDirectory("sam", emptyList()))
+        val driver = drivers.single()
+        val row = "WHERE space_id = '${work.id}' AND record_id = '${plant(work, 2).key.id}'"
+        driver.execute(null, "INSERT INTO record_change SELECT owner_key, space_id, kind, record_id, 'x' FROM raw_record $row", 0)
+        driver.execute(null, "UPDATE raw_record SET body = '{' $row", 0)
+        val unreadable = store.onlyHere(work)
+        assertEquals(1, unreadable.unreadable.size)
+        assertEquals(unreadable.unreadable, unreadable.records)
+        assertFalse(store.removePerson("sam", emptySet()))
+        assertEquals(2, store.list(home, "plants").size)
+        driver.execute(null, "DELETE FROM record_change", 0)
+
+        // The last statement of the transaction is refused, as when the process stops before it.
+        driver.execute(
+            null,
+            "CREATE TRIGGER refuse BEFORE DELETE ON collection_directory BEGIN SELECT RAISE(ABORT, 'refused'); END", 0,
+        )
+        assertFails { store.removePerson("sam", emptySet()) }
+        assertEquals(2, store.list(home, "plants").size)
+        assertEquals(setOf(home, work), store.recordSpaces())
+        assertTrue(store.removals().isEmpty())
+        driver.execute(null, "DROP TRIGGER refuse", 0)
+        assertTrue(store.removePerson("sam", emptySet()))
+        assertTrue(store.recordSpaces().isEmpty())
     }
 }

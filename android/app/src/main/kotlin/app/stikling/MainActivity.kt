@@ -72,6 +72,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stikling.account.AccountSession
 import app.stikling.account.AccountState
+import app.stikling.account.RemoveFromPhone
 import app.stikling.account.rememberSignIn
 import app.stikling.photos.AddPhotosRoute
 import app.stikling.photos.AddPhotosRow
@@ -202,6 +203,7 @@ class MainActivity : ComponentActivity() {
                             systemColours = enabled
                         },
                         openToday = openToday.intValue,
+                        removal = app.removal,
                         collections = { openBackup ->
                             if (active != null) {
                                 active.collectionId?.let { id ->
@@ -307,6 +309,7 @@ internal fun StiklingApp(
     collections: @Composable (() -> Unit) -> Unit = {},
     backup: @Composable (() -> Unit) -> Unit = {},
     onOnePlant: (() -> Unit)? = null,
+    removal: RemoveFromPhone? = null,
     photos: @Composable () -> Unit = {},
 
     notificationSettings: @Composable () -> Unit = {},
@@ -453,6 +456,7 @@ internal fun StiklingApp(
                         account, signIn, sync, refresh,
                         onOpenRooms = { roomsOpen = true },
                         onOpenSettings = { settingsOpen = true },
+                        removal = removal,
                         photos = photos,
                         onHelp = { help = it },
                         onOpenProblems = { problems = "" },

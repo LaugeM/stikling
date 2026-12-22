@@ -42,6 +42,8 @@ internal class BackupDays(context: Context) {
     fun read(space: RecordSpace) = days.getString(space.id, null)?.let(LocalDate::parse)
 
     fun save(space: RecordSpace, day: LocalDate) = days.edit { putString(space.id, day.toString()) }
+
+    fun forget(space: RecordSpace) = days.edit(commit = true) { remove(space.id) }
 }
 
 internal data class BackupSummary(

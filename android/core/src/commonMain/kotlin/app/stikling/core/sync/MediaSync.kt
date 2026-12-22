@@ -2,9 +2,12 @@ package app.stikling.core.sync
 
 import app.stikling.core.media.MediaStore
 import app.stikling.core.media.MediaUpload
+import app.stikling.core.media.hasAnyPhoto
 import app.stikling.core.storage.RawRecord
+import app.stikling.core.storage.RecordKey
 import app.stikling.core.storage.RecordSpace
 import app.stikling.core.storage.RecordStore
+import app.stikling.core.storage.WaitingItem
 import app.stikling.core.storage.RecordOwner as SpaceOwner
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -172,6 +175,7 @@ class MediaSync(
             // A file already there only comes off the list.
             val ours = batch.map { it.id }.filter { it in found }
             val stored = if (ours.isEmpty()) emptySet() else server.storedFiles(collectionId, ours).toSet()
+            val there = stored.toMutableSet()
             ours.filterTo(mutableListOf()) { it in stored }.mapTo(done) { entries.getValue(it) }
             for (id in ours) {
                 if (id in stored) continue
@@ -189,6 +193,7 @@ class MediaSync(
                 val outcome =
                     if (bytes == null) UploadOutcome.NotHere else server.uploadFile(collectionId, id, bytes)
                 if (outcome == UploadOutcome.Full) {
+                    forgetNotes(space, SyncKinds.FILES, there)
                     media.unlistFileUploads(space, done)
                     return FileSyncResult(uploaded, true, refused = refused)
                 }
@@ -197,12 +202,21 @@ class MediaSync(
                 // a file the server won't take. Everything else is final: sent, gone from this device
                 // or deleted.
                 if (outcome == UploadOutcome.Refused) {
-                    refusals.add(space, entry)
+                    refuse(space, SyncKinds.FILES, entry)
                     refused++
-                } else if (outcome != UploadOutcome.NotYet) done += entry
-                if (outcome == UploadOutcome.Uploaded) uploaded++
+                } else if (outcome != UploadOutcome.NotYet) {
+                    if (outcome == UploadOutcome.Forbidden) {
+                        records.noteMediaOnlyHere(listOf(RecordKey(space, SyncKinds.FILES, id)))
+                    }
+                    done += entry
+                }
+                if (outcome == UploadOutcome.Uploaded) {
+                    uploaded++
+                    there += id
+                }
             }
 
+            forgetNotes(space, SyncKinds.FILES, there)
             media.unlistFileUploads(space, done)
             if (batch.size < FileRules.BATCH_SIZE) break
         }
@@ -267,6 +281,16 @@ class MediaSync(
 
     private suspend fun remove(space: RecordSpace, kind: String, id: String) {
         if (kind == SyncKinds.PHOTOS) media.removePhoto(space, id) else media.removeFile(space, id)
+        forgetNotes(space, kind, setOf(id))
+    }
+
+    private suspend fun refuse(space: RecordSpace, kind: String, entry: MediaUpload) {
+        refusals.add(space, entry)
+        records.noteRefusedUploads(listOf(WaitingItem(RecordKey(space, kind, entry.id), entry.mark)))
+    }
+
+    private suspend fun forgetNotes(space: RecordSpace, kind: String, ids: Set<String>) {
+        if (ids.isNotEmpty()) records.forgetMediaOnlyHere(ids.map { RecordKey(space, kind, it) })
     }
 
     /** Sync starts over with the collection: everything here goes on the upload lists. */
@@ -305,6 +329,7 @@ class MediaSync(
                     person != null && guid(found.getValue(it).data["createdBy"].string) == person
                 }
                 ours = mine
+                noteOnlyHere(collectionId, space, others, found)
                 others.mapTo(done) { entries.getValue(it) }
             }
 
@@ -312,6 +337,8 @@ class MediaSync(
             val stored =
                 if (ours.isEmpty()) emptyMap()
                 else server.storedPhotos(collectionId, ours).associateBy { it.id }
+            // Only the full size matters here. A thumbnail can be made again from it.
+            val whole = stored.values.filter { it.full }.map { it.id }.toMutableSet()
             for (id in ours) {
                 val there = stored[id]
                 val entry = entries.getValue(id)
@@ -339,10 +366,14 @@ class MediaSync(
                         if (bytes == null) UploadOutcome.NotHere
                         else server.uploadPhoto(collectionId, id, size, bytes)
                     if (outcome == UploadOutcome.Full) {
+                        forgetNotes(space, SyncKinds.PHOTOS, whole)
                         media.unlistPhotoUploads(space, done)
                         return PhotoSyncResult(uploaded, 0, true, refused = refused)
                     }
                     if (outcome == UploadOutcome.Gone || outcome == UploadOutcome.Forbidden) {
+                        if (outcome == UploadOutcome.Forbidden && id !in whole) {
+                            records.noteMediaOnlyHere(listOf(RecordKey(space, SyncKinds.PHOTOS, id)))
+                        }
                         turnedAway = false
                         break
                     }
@@ -353,6 +384,7 @@ class MediaSync(
                         if (size == PhotoSize.Thumbnail) break
                     } else if (outcome == UploadOutcome.Uploaded) {
                         sent = true
+                        if (size == PhotoSize.Full) whole += id
                     } else if (outcome == UploadOutcome.Refused) {
                         turnedAway = true
                     }
@@ -361,15 +393,35 @@ class MediaSync(
                 if (turnedAway) {
                     refused++
                     // While the other size waits for the record, the photo is tried again next time.
-                    if (!keep) refusals.add(space, entry)
+                    if (!keep) refuse(space, SyncKinds.PHOTOS, entry)
                 } else if (!keep) done += entry
                 if (sent) uploaded++
             }
 
+            forgetNotes(space, SyncKinds.PHOTOS, whole)
             media.unlistPhotoUploads(space, done)
             if (batch.size < PhotoRules.BATCH_SIZE) break
         }
         return PhotoSyncResult(uploaded, 0, false, refused = refused)
+    }
+
+    /**
+     * These come off the list without being sent. The ones the server doesn't have are remembered,
+     * so removing the collection from this device can't take the only copy.
+     */
+    private suspend fun noteOnlyHere(
+        collectionId: String, space: RecordSpace, ids: List<String>, found: Map<String, RawRecord>,
+    ) {
+        val here = ids.filter {
+            !found.getValue(it).data.hasValue("deletedAt") && media.hasAnyPhoto(space, it)
+        }
+        if (here.isEmpty()) return
+        val stored = server.storedPhotos(collectionId, here)
+            // A thumbnail is all there is when the full size isn't here either.
+            .filter { it.full || it.thumbnail && !media.hasPhoto(space, it.id, PhotoSize.Full) }.map { it.id }.toSet()
+        forgetNotes(space, SyncKinds.PHOTOS, stored)
+        val missing = here.filter { it !in stored }
+        if (missing.isNotEmpty()) records.noteMediaOnlyHere(missing.map { RecordKey(space, SyncKinds.PHOTOS, it) })
     }
 
     // One not on the server yet is asked for again next sync, when the device it was taken on may

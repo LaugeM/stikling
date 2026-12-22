@@ -1,0 +1,65 @@
+<resources>
+    <string name="sign_out_remove">Fjern også mine samlinger fra telefonen</string>
+    <string name="sign_out_remove_text">Det fjerner dine samlinger, billeder, filer og personlige indstillinger fra telefonen. Det hele ligger stadig på din konto og kommer tilbage når du logger ind igen. Det du har tilføjet uden en konto, bliver på telefonen, og det gør billeder der ikke er sat på en plante endnu, også.</string>
+    <string name="sign_out_waiting">De kan ikke fjernes fra telefonen endnu, fordi noget måske kun ligger her:</string>
+    <string name="remove_and_sign_out">Fjern og log ud</string>
+    <string name="on_phone_title">Ligger stadig på telefonen</string>
+    <string name="on_phone_text_name">Samlinger fra dengang %1$s var logget ind, ligger skjult på telefonen.</string>
+    <string name="on_phone_text">Samlinger fra en tidligere konto ligger skjult på telefonen.</string>
+    <string name="on_phone_waiting">De kan ikke fjernes endnu, fordi noget måske kun ligger her:</string>
+    <string name="on_phone_only_here">Noget af det ligger måske kun her, og det bliver ikke sendt af at logge ind igen:</string>
+    <string name="sign_out_later">Du kan stadig fjerne dem under Ligger stadig på telefonen når du er logget ud.</string>
+    <string name="on_phone_send">Log ind på den konto igen for at sende det der venter.</string>
+    <string name="remove_from_phone">Fjern fra telefonen</string>
+    <string name="remove_title">Fjern fra telefonen?</string>
+    <string name="remove_text">Det fjerner de skjulte samlinger med billeder, filer og personlige indstillinger. Det hele ligger stadig på kontoen og kommer tilbage når du logger ind på den igen. Det du har tilføjet uden en konto, bliver på telefonen, og det gør billeder der ikke er sat på en plante endnu, også.</string>
+    <string name="remove_confirm">Fjern</string>
+    <string name="remove_anyway">Fjern alligevel</string>
+    <string name="remove_anyway_title">Fjern for altid?</string>
+    <string name="remove_anyway_only_copy">Telefonen har måske den eneste kopi af noget af det:</string>
+    <string name="remove_anyway_text">Det der kun ligger her, går tabt. Det kan ikke fortrydes, og det kommer ikke tilbage når du logger ind igen. Det du har tilføjet uden en konto, bliver på telefonen, og det gør billeder der ikke er sat på en plante endnu, også.</string>
+    <string name="remove_anyway_confirm">Fjern for altid</string>
+    <string name="remove_stopped">Intet blev fjernet, fordi der er kommet mere til som måske kun ligger her.</string>
+    <string name="remove_running">Fjerner…</string>
+    <string name="remove_done">Samlingerne er fjernet fra telefonen.</string>
+    <string name="remove_failed">Samlingerne kunne ikke fjernes. Prøv igen.</string>
+    <plurals name="waiting_changes">
+        <item quantity="one">%d ændring er ikke nået frem til serveren endnu.</item>
+        <item quantity="other">%d ændringer er ikke nået frem til serveren endnu.</item>
+    </plurals>
+    <plurals name="waiting_media">
+        <item quantity="one">%d billede eller fil er ikke nået frem til serveren endnu.</item>
+        <item quantity="other">%d billeder og filer er ikke nået frem til serveren endnu.</item>
+    </plurals>
+    <plurals name="lost_changes">
+        <item quantity="one">%d ændring nåede aldrig frem til serveren.</item>
+        <item quantity="other">%d ændringer nåede aldrig frem til serveren.</item>
+    </plurals>
+    <plurals name="lost_media">
+        <item quantity="one">%d billede eller fil nåede aldrig frem til serveren.</item>
+        <item quantity="other">%d billeder og filer nåede aldrig frem til serveren.</item>
+    </plurals>
+    <plurals name="gone_plants">
+        <item quantity="one">%d plante</item>
+        <item quantity="other">%d planter</item>
+    </plurals>
+    <plurals name="gone_propagations">
+        <item quantity="one">%d stikling</item>
+        <item quantity="other">%d stiklinger</item>
+    </plurals>
+    <plurals name="gone_photos">
+        <item quantity="one">%d billede</item>
+        <item quantity="other">%d billeder</item>
+    </plurals>
+    <string name="gone_has">Telefonen har %1$s fra den.</string>
+    <plurals name="waiting_unreadable">
+        <item quantity="one">%d ændring kan ikke læses og derfor ikke sendes.</item>
+        <item quantity="other">%d ændringer kan ikke læses og derfor ikke sendes.</item>
+    </plurals>
+    <plurals name="waiting_turned_away">
+        <item quantity="one">Serveren tog ikke imod %d ændring, billede eller fil.</item>
+        <item quantity="other">Serveren tog ikke imod %d ændringer, billeder og filer.</item>
+    </plurals>
+    <string name="waiting_gone_name">Kontoen kan ikke længere åbne %1$s.</string>
+    <string name="waiting_gone">Kontoen kan måske ikke længere åbne en af samlingerne.</string>
+</resources>
