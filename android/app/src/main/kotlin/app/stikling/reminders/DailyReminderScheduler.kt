@@ -7,6 +7,7 @@ import android.content.Intent
 import android.util.Log
 import app.stikling.ActiveRecords
 import app.stikling.StiklingApplication
+import app.stikling.core.reminders.DailyReminder
 import app.stikling.core.reminders.DailyReminders
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
@@ -15,7 +16,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.minus
+import kotlinx.datetime.toLocalDateTime
 
 /** The clock the notification reads. Tests set it. */
 internal var reminderClock: Clock = Clock.System
@@ -32,6 +37,26 @@ internal val RETRY_AFTER = 15.minutes
 internal suspend fun dailyReminders(context: Context, active: ActiveRecords): DailyReminders {
     val app = context.applicationContext as StiklingApplication
     return app.sync.reminders(active)
+}
+
+/** The local day before the one [now] is on. */
+internal fun yesterday(now: Instant): LocalDate =
+    now.toLocalDateTime(TimeZone.currentSystemDefault()).date.minus(DatePeriod(days = 1))
+
+/**
+ * A new time counts from when it was picked, here or on another device. Without this, a late
+ * evening time picked just after midnight would show the notification for the day before at once.
+ */
+internal suspend fun noticeNewTime(reminders: DailyReminders, preferences: ReminderPreferences, now: Instant) {
+    val time = DailyReminder.time(reminders.settings())
+    val seen = preferences.seenTime
+    if (seen == time) return
+    val changedAt = reminders.settingsChangedAt()
+    val yesterday = yesterday(now)
+    if (seen != null && changedAt != null && changedAt > DailyReminder.at(yesterday, time, TimeZone.currentSystemDefault())) {
+        preferences.skipThrough(yesterday)
+    }
+    preferences.seenTime = time
 }
 
 /**
@@ -58,7 +83,9 @@ internal object DailyReminderScheduler {
         val now = clock.now()
         val sync = (app as StiklingApplication).sync
         val active = sync.cachedForReminder() ?: return retryLater(app, clock)
-        val next = dailyReminders(app, active).nextAt(now, TimeZone.currentSystemDefault(), preferences.handledOn)
+        val reminders = dailyReminders(app, active)
+        noticeNewTime(reminders, preferences, now)
+        val next = reminders.nextAt(now, TimeZone.currentSystemDefault(), preferences.handledOn)
         // Read again: it may have been turned off while the settings were read
         if (!preferences.on) return cancel(app)
         val at = listOfNotNull(next, now, notBefore).max()
