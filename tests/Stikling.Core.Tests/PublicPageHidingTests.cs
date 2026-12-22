@@ -89,6 +89,7 @@ public class PublicPageHidingTests
         public Task<IReadOnlyList<Photo>> GetOfKindAsync(SubjectType subjectType) => inner.GetOfKindAsync(subjectType);
         public Task<IReadOnlyList<Photo>> GetAllAsync() => inner.GetAllAsync();
         public Task<IReadOnlyDictionary<Guid, Photo>> GetNewestPerSubjectAsync() => inner.GetNewestPerSubjectAsync();
+        public Task<IReadOnlySet<Guid>> GetDeletedIdsAsync() => inner.GetDeletedIdsAsync();
         public Task AddAsync(Photo photo) => inner.AddAsync(photo);
         public Task DeleteAsync(Guid id) => inner.DeleteAsync(id);
 
