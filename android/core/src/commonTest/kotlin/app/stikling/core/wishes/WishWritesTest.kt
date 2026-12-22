@@ -8,6 +8,7 @@ import app.stikling.core.sync.CollectionRole
 import app.stikling.core.sync.wireJson
 import app.stikling.core.today.RecordWrite
 import app.stikling.core.today.WriteContext
+import kotlinx.datetime.TimeZone
 import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.asTimeZone
 import kotlinx.serialization.json.JsonArray
@@ -33,6 +34,25 @@ import kotlin.time.Instant
 /** Runs tests/golden-vectors/wish-writes.json: each wish action must write what Stikling.Core writes. */
 class WishWritesTest {
     private val space = RecordSpace(RecordOwner.Collection, "synthetic")
+
+    @Test
+    fun anOffsetLessStampIsReadInTheContextZone() {
+        // Copenhagen is an hour ahead of UTC in January, so the stored text reads as 09:00 there.
+        // The clock is two minutes before the UTC reading, inside the five-minute skew, so without
+        // the zone the stamp would advance one tick past 10:00 instead of taking the clock.
+        val wish = RawRecord.read(space, "wishes", """{"id":"abcdef00-1234-4567-89ab-000000000201",
+            "genus":"Hoya","gotOn":null,"createdAt":"2026-01-01T09:00:00+00:00",
+            "updatedAt":"2026-01-15T10:00:00","deletedAt":null}""")
+        val copenhagen = WriteContext(space, Instant.parse("2026-01-15T09:58:00Z"), TimeZone.of("+01:00"),
+            "abcdef00-1234-4567-89ab-000000000007") { "abcdef00-1234-4567-89ab-000000000101" }
+        val result = WishWrites.markGot(wish, emptyList(), null, null, copenhagen, CollectionRole.Editor)
+        assertTrue(result.marked)
+        val edit = result.writes.single() as RecordWrite.Edit
+        val after = wish.edit(edit.edits).data
+        assertEquals(JsonPrimitive("2026-01-15T09:58:00+00:00"), after["updatedAt"])
+        assertEquals(JsonPrimitive("2026-01-15"), after["gotOn"])
+        assertEquals(JsonPrimitive(true), after["isGot"])
+    }
 
     private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
 

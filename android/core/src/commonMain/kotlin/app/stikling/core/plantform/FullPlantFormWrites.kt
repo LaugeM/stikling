@@ -221,7 +221,7 @@ object FullPlantFormWrites {
         return if (earlier.instant < startOf(day, 0, ctx)) first else earlier
     }
 
-    private fun entry(plantId: String, at: PlantLogMoment, kind: String, lines: List<PlantLine>?, ctx: WriteContext,
+    internal fun entry(plantId: String, at: PlantLogMoment, kind: String, lines: List<PlantLine>?, ctx: WriteContext,
                       photoIds: List<String> = emptyList(), event: String? = null): RecordWrite.New {
         val stamp = formStamp(ctx.now)
         val row = buildJsonObject {

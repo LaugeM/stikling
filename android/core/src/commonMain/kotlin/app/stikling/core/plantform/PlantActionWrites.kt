@@ -471,25 +471,9 @@ object PlantActionWrites {
         return RecordWrite.Edit(record.key, edits)
     }
 
-    /** A change entry on a plant's history, as `PlantService.AddChangeAsync` and the repository write it. */
-    private fun entry(plantId: String, at: PlantLogMoment, lines: List<PlantLine>,
-                      ctx: WriteContext): RecordWrite.New {
-        val stamp = formStamp(ctx.now)
-        val row = buildJsonObject {
-            put("createdBy", JsonPrimitive(ctx.createdBy)); put("subjectType", "Plant"); put("subjectId", plantId)
-            put("occurredAt", at.wire()); put("kind", "Change")
-            put("text", JsonPrimitive(lines.joinToString("\n") { it.english }))
-            put("lines", JsonArray(lines.map { it.json() }))
-            put("event", JsonNull)
-            listOf("failReason", "count", "price").forEach { put(it, JsonNull) }
-            put("photoIds", JsonArray(emptyList()))
-            listOf("relatedType", "relatedId", "pestCaseId", "pestTreatmentId", "comesBackOn", "cameBackDoneOn",
-                "mentions").forEach { put(it, JsonNull) }
-            put("edits", JsonArray(emptyList())); put("id", ctx.newId()); put("createdAt", stamp)
-            put("updatedAt", stamp); put("deletedAt", JsonNull)
-        }
-        return RecordWrite.New(RawRecord.read(ctx.space, RecordKinds.timeline.name, row.toString()))
-    }
+    /** A change entry on a plant's history, as `PlantService.AddChangeAsync` writes it. */
+    private fun entry(plantId: String, at: PlantLogMoment, lines: List<PlantLine>, ctx: WriteContext) =
+        FullPlantFormWrites.entry(plantId, at, "Change", lines, ctx)
 
     /** The moment a day is recorded at: now for today, noon where the device is for an earlier day. */
     private fun momentOn(day: LocalDate, ctx: WriteContext): PlantLogMoment {

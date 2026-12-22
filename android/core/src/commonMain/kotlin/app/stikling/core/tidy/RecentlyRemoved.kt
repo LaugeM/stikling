@@ -108,39 +108,40 @@ object RecentlyRemoved {
         entries: List<RawRecord>,
         photosWithImages: Set<String>,
         now: Instant,
+        zone: TimeZone,
     ): RemovedReport {
         // What a photo or a note can belong to, by id. An owner that is itself a stripped copy can't
         // be named, so what belongs to it isn't offered.
         val owners = LinkedHashMap<String, RemovedOwner>()
         for (record in plants) {
             val plant = plantOf(record)
-            if (isFull(plant)) owners[plant.id] = RemovedOwner(plant.id, SubjectType.Plant, shownName(plant), isDeleted(record))
+            if (isFull(plant)) owners[plant.id] = RemovedOwner(plant.id, SubjectType.Plant, shownName(plant), isDeleted(record, zone))
         }
         for (record in propagations) {
             val propagation = propagationOf(record)
             if (isFull(propagation)) owners[propagation.id] =
-                RemovedOwner(propagation.id, SubjectType.Propagation, shownName(propagation), isDeleted(record))
+                RemovedOwner(propagation.id, SubjectType.Propagation, shownName(propagation), isDeleted(record, zone))
         }
 
         val items = mutableListOf<RemovedItem>()
         var stripped = 0
 
         for (record in plants) {
-            val at = recentRemoval(record, now) ?: continue
+            val at = recentRemoval(record, now, zone) ?: continue
             if (record.key.id in examplePlants) continue
             val plant = plantOf(record)
             if (isFull(plant)) items += RemovedItem(RemovedKind.Plant, plant.id, at, shownName(plant), null, coverPhotoId(record), null)
             else stripped++
         }
         for (record in propagations) {
-            val at = recentRemoval(record, now) ?: continue
+            val at = recentRemoval(record, now, zone) ?: continue
             if (record.key.id in examplePropagations) continue
             val propagation = propagationOf(record)
             if (isFull(propagation)) items += RemovedItem(RemovedKind.Propagation, propagation.id, at, shownName(propagation), null, coverPhotoId(record), null)
             else stripped++
         }
         for (record in photos) {
-            val at = recentRemoval(record, now) ?: continue
+            val at = recentRemoval(record, now, zone) ?: continue
             if (record.key.id in examplePhotos) continue
             if (subjectId(record) == EMPTY_ID) {
                 stripped++
@@ -152,7 +153,7 @@ object RecentlyRemoved {
             else stripped++
         }
         for (record in entries) {
-            val at = recentRemoval(record, now) ?: continue
+            val at = recentRemoval(record, now, zone) ?: continue
             if (!isNote(record)) continue
             if (subjectId(record) == EMPTY_ID) continue
             if (record.key.id in exampleEntries) continue
@@ -180,6 +181,7 @@ object RecentlyRemoved {
         entries: List<RawRecord>,
         photosWithImages: Set<String>,
         now: Instant,
+        zone: TimeZone,
         personId: String?,
         role: CollectionRole,
     ): PutBackResult {
@@ -190,12 +192,12 @@ object RecentlyRemoved {
 
         // The service does nothing when the record is missing, not deleted, or only a stripped copy.
         fun removable(record: RawRecord?, full: (RawRecord) -> Boolean): RawRecord? =
-            record?.takeIf { isDeleted(it) && full(it) }
+            record?.takeIf { isDeleted(it, zone) && full(it) }
 
         fun restore(record: RawRecord) {
             val edit = RecordWrite.Edit(record.key, listOf(
                 JsonEdit.Set(field("deletedAt"), JsonNull),
-                JsonEdit.Set(field("updatedAt"), JsonPrimitive(nextUpdatedAt(record, now))),
+                JsonEdit.Set(field("updatedAt"), JsonPrimitive(nextUpdatedAt(record, now, zone))),
             ))
             writes += edit to record.edit(edit.edits).json
         }
@@ -227,9 +229,9 @@ object RecentlyRemoved {
                     queue += photo.key.id
                     // Deleting the last photo of an entry with no text deletes the entry in the same step,
                     // so it comes back too. An entry deleted on its own at another time stays deleted.
-                    val removedAt = requireNotNull(deletedAt(photo))
+                    val removedAt = requireNotNull(deletedAt(photo, zone))
                     for (entry in entries) {
-                        val at = deletedAt(entry) ?: continue
+                        val at = deletedAt(entry, zone) ?: continue
                         if (subjectId(entry) != subjectId(photo)) continue
                         if (!blank(textOf(entry.data, "text"))) continue
                         if (photo.key.id !in photoIdsOf(entry)) continue
@@ -266,17 +268,17 @@ object RecentlyRemoved {
     private fun isFull(subject: Subject): Boolean =
         !blank(subject.nickname) || !blank(subject.genus) || subject.nameQualifier == NameQualifier.Unknown
 
-    private fun isDeleted(record: RawRecord) = deletedAt(record) != null
+    private fun isDeleted(record: RawRecord, zone: TimeZone) = deletedAt(record, zone) != null
 
-    private fun recentRemoval(record: RawRecord, now: Instant): Instant? =
-        deletedAt(record)?.takeIf { isRecent(it, now) }
+    private fun recentRemoval(record: RawRecord, now: Instant, zone: TimeZone): Instant? =
+        deletedAt(record, zone)?.takeIf { isRecent(it, now) }
 
-    private fun deletedAt(record: RawRecord): Instant? {
+    private fun deletedAt(record: RawRecord, zone: TimeZone): Instant? {
         val value = record.data["deletedAt"] ?: return null
         if (value is JsonNull) return null
         val text = value.string
         require(text != null) { "A deletedAt must be a timestamp or null." }
-        return requireNotNull(timestamp(text, TimeZone.UTC)) { "A deletedAt must be a timestamp." }
+        return requireNotNull(timestamp(text, zone)) { "A deletedAt must be a timestamp." }
     }
 
     private fun plantOf(record: RawRecord): Plant {
@@ -367,13 +369,13 @@ object RecentlyRemoved {
 
     // Entity.TouchUpdatedAt: one tick past the stored text through small clock skew, so a put-back
     // record is always newer than its removal, and the clock when the stored text is far ahead.
-    private fun nextUpdatedAt(stored: RawRecord, now: Instant): String {
+    private fun nextUpdatedAt(stored: RawRecord, now: Instant, zone: TimeZone): String {
         val value = stored.data["updatedAt"]
         val previous = if (value == null) MIN_INSTANT
         else {
             val text = value.string
             require(text != null) { "An updatedAt must be a timestamp." }
-            requireNotNull(timestamp(text, TimeZone.UTC)) { "An updatedAt must be a timestamp." }
+            requireNotNull(timestamp(text, zone)) { "An updatedAt must be a timestamp." }
         }
         return RecordStamp.text(SyncRules.nextUpdatedAt(previous, now))
     }
