@@ -604,7 +604,9 @@ else
             cleared = await PropagationService.DeleteEntryAsync(entry);
         else
             await Entries.DeleteAsync(entry.Id);
-        await TimelineService.RemoveMeasurementsAsync(entry.Id);
+        // Only an editor can change measurements. The ones on a deleted entry don't show anywhere
+        if (Access.CanEdit)
+            await TimelineService.RemoveMeasurementsAsync(entry.Id);
         await LoadAsync();
         await OnMeasurementsChanged.InvokeAsync();
         if (cleared.Count > 0)
@@ -614,7 +616,7 @@ else
     private async Task DeletePhotoAsync(Photo photo)
     {
         await RemovePhotoAsync(photo.Id);
-        await TimelineService.RemoveEmptiedEntriesAsync(SubjectId, photo.Id);
+        await TimelineService.RemoveEmptiedEntriesAsync(SubjectId, photo.Id, asNotes: !Access.CanEdit);
         await LoadAsync();
         await OnMeasurementsChanged.InvokeAsync();
         viewerIndex = photos.Count == 0 ? null : Math.Min(viewerIndex ?? 0, photos.Count - 1);
@@ -623,7 +625,8 @@ else
     private async Task RemovePhotoAsync(Guid photoId)
     {
         await Photos.DeleteAsync(photoId);
-        if (photoId == CoverPhotoId)
+        // A helper can't change the plant or propagation, and without the photo it shows the newest one
+        if (photoId == CoverPhotoId && Access.CanEdit)
             await OnCoverChanged.InvokeAsync(null);
     }
 
@@ -671,7 +674,8 @@ else
             await MeasureService.CheckAsync(entry, values);
             await TimelineService.CorrectAsync(
                 entry, editText, editDay, keepsMeasurements: values.Count > 0, mentions: editPicked, asNotes: !Access.CanEdit);
-            await MeasureService.SetForEntryAsync(entry, values);
+            if (Access.CanEdit)
+                await MeasureService.SetForEntryAsync(entry, values);
             if (entry.Kind == TimelineKind.Note || entry.ComesBackOn is not null)
                 await TimelineService.SetComesBackAsync(entry, editBringBack.Resolve(editDay, Today));
             CancelEdit();

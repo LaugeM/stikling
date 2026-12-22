@@ -117,7 +117,8 @@ public sealed class TimelineService(
     /// measurements after this, so a note without text or photos becomes an entry of measurements (the
     /// caller then writes them with <see cref="MeasurementService.SetForEntryAsync"/>). <paramref name="mentions"/>
     /// are the ones picked while editing, and the entry keeps those, and its earlier ones, whose "@Name" is still in the text.
-    /// With <paramref name="asNotes"/>, a note stays a note without its text, since a helper may only send notes.
+    /// With <paramref name="asNotes"/>, a note stays a note without its text, since a helper may only send notes,
+    /// and the measurements keep their day, since only an editor can change those.
     /// </summary>
     public async Task<bool> CorrectAsync(
         TimelineEntry entry, string? text, DateOnly day, bool keepsMeasurements = false, IReadOnlyList<Mention>? mentions = null,
@@ -178,7 +179,7 @@ public sealed class TimelineService(
         }
         await timeline.UpdateAsync(entry);
 
-        if (!sameDay)
+        if (!sameDay && !asNotes)
         {
             foreach (var m in (await measurements.GetAllAsync()).Where(m => m.EntryId == entry.Id))
             {
@@ -239,9 +240,10 @@ public sealed class TimelineService(
     /// <summary>
     /// Call after deleting a photo. An entry that only held photos goes too once none of them
     /// are left, so the history doesn't keep an empty "Photo" line. An entry with text stays. So does
-    /// one with measurements, which is then an entry of measurements.
+    /// one with measurements, which is then an entry of measurements. With <paramref name="asNotes"/> it is
+    /// a note, since a helper may only send notes.
     /// </summary>
-    public async Task RemoveEmptiedEntriesAsync(Guid subjectId, Guid photoId)
+    public async Task RemoveEmptiedEntriesAsync(Guid subjectId, Guid photoId, bool asNotes = false)
     {
         foreach (var entry in await timeline.GetForAsync(subjectId))
         {
@@ -263,7 +265,10 @@ public sealed class TimelineService(
             }
 
             entry.PhotoIds = [];
-            MeasuredEntries.Apply(entry, held);
+            if (asNotes)
+                entry.Kind = TimelineKind.Note;
+            else
+                MeasuredEntries.Apply(entry, held);
             await timeline.UpdateAsync(entry);
         }
     }
