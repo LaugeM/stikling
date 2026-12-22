@@ -225,7 +225,7 @@
         <item quantity="other">Clean for %1$s weeks. Ready to resolve.</item>
     </plurals>
     <plurals name="problems_case_every">
-        <item quantity="one">Every %1$s day</item>
+        <item quantity="one">Every day</item>
         <item quantity="other">Every %1$s days</item>
     </plurals>
     <plurals name="problems_case_step_after">
@@ -265,7 +265,7 @@
         <item quantity="other">days</item>
     </plurals>
     <plurals name="problems_treat_next_hint">
-        <item quantity="one">Every %1$s day by default. Change it to leave a longer gap.</item>
+        <item quantity="one">Every day by default. Change it to leave a longer gap.</item>
         <item quantity="other">Every %1$s days by default. Change it to leave a longer gap.</item>
     </plurals>
 </resources>
