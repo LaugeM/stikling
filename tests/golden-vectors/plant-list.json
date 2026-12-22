@@ -308,6 +308,14 @@
               "placeId": "abcdef00-1234-4567-89ab-000000000020"
             },
             {
+              "id": "abcdef00-1234-4567-89ab-000000000048",
+              "nickname": "Blåregn"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000049",
+              "nickname": "ǰana"
+            },
+            {
               "id": "abcdef00-1234-4567-89ab-000000000046",
               "nickname": "Kiwi",
               "dormantSince": "2026-11-01",
@@ -361,6 +369,42 @@
           },
           {
             "status": "Active",
+            "search": "BLÅ",
+            "room": null,
+            "dormant": false,
+            "quarantine": false,
+            "problem": false,
+            "goneAs": null
+          },
+          {
+            "status": "Active",
+            "search": "J̌ANA",
+            "room": null,
+            "dormant": false,
+            "quarantine": false,
+            "problem": false,
+            "goneAs": null
+          },
+          {
+            "status": "Active",
+            "search": "blåregn",
+            "room": null,
+            "dormant": false,
+            "quarantine": false,
+            "problem": false,
+            "goneAs": null
+          },
+          {
+            "status": "Active",
+            "search": "bla",
+            "room": null,
+            "dormant": false,
+            "quarantine": false,
+            "problem": false,
+            "goneAs": null
+          },
+          {
+            "status": "Active",
             "search": "ficus",
             "room": null,
             "dormant": false,
@@ -401,14 +445,18 @@
         [
           "abcdef00-1234-4567-89ab-000000000041",
           "abcdef00-1234-4567-89ab-000000000040",
+          "abcdef00-1234-4567-89ab-000000000048",
           "abcdef00-1234-4567-89ab-000000000042",
+          "abcdef00-1234-4567-89ab-000000000049",
           "abcdef00-1234-4567-89ab-000000000046",
           "abcdef00-1234-4567-89ab-000000000043"
         ],
         [
           "abcdef00-1234-4567-89ab-000000000041",
           "abcdef00-1234-4567-89ab-000000000040",
+          "abcdef00-1234-4567-89ab-000000000048",
           "abcdef00-1234-4567-89ab-000000000042",
+          "abcdef00-1234-4567-89ab-000000000049",
           "abcdef00-1234-4567-89ab-000000000046",
           "abcdef00-1234-4567-89ab-000000000045",
           "abcdef00-1234-4567-89ab-000000000044",
@@ -419,8 +467,21 @@
         ],
         [
           "abcdef00-1234-4567-89ab-000000000040",
+          "abcdef00-1234-4567-89ab-000000000048",
           "abcdef00-1234-4567-89ab-000000000043"
         ],
+        [
+          "abcdef00-1234-4567-89ab-000000000040",
+          "abcdef00-1234-4567-89ab-000000000048",
+          "abcdef00-1234-4567-89ab-000000000043"
+        ],
+        [
+          "abcdef00-1234-4567-89ab-000000000049"
+        ],
+        [
+          "abcdef00-1234-4567-89ab-000000000048"
+        ],
+        [],
         [
           "abcdef00-1234-4567-89ab-000000000042"
         ],
@@ -429,7 +490,9 @@
         [
           "abcdef00-1234-4567-89ab-000000000041",
           "abcdef00-1234-4567-89ab-000000000040",
+          "abcdef00-1234-4567-89ab-000000000048",
           "abcdef00-1234-4567-89ab-000000000042",
+          "abcdef00-1234-4567-89ab-000000000049",
           "abcdef00-1234-4567-89ab-000000000046",
           "abcdef00-1234-4567-89ab-000000000045",
           "abcdef00-1234-4567-89ab-000000000044",
@@ -495,6 +558,14 @@
               "nickname": "Lilje",
               "status": "Died",
               "placeId": "abcdef00-1234-4567-89ab-000000000020"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000048",
+              "nickname": "Blåregn"
+            },
+            {
+              "id": "abcdef00-1234-4567-89ab-000000000049",
+              "nickname": "ǰana"
             },
             {
               "id": "abcdef00-1234-4567-89ab-000000000046",
