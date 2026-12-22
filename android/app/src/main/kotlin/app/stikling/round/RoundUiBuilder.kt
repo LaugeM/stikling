@@ -66,7 +66,7 @@ internal class RoundUiBuilder(
                 ?.let { text(R.string.round_go_through_skipped, it) },
             leaveOutHand = snapshot.leaveOutHand.takeIf { snapshot.hasHand && snapshot.queue.isEmpty() },
             busy = snapshot.busy,
-            status = snapshot.failure?.let { text(R.string.round_save_failed, it) },
+            status = snapshot.failure?.let { text(R.string.round_save_failed) },
             onePlant = snapshot.queue.isEmpty(),
         )
     }
@@ -87,7 +87,7 @@ internal class RoundUiBuilder(
             heading = card.heading?.takeIf { snapshot.pos == 0 || previous != it },
             card = card(card, snapshot.days[index], snapshot.careLogs, snapshot.today),
             busy = snapshot.busy,
-            status = snapshot.failure?.let { text(R.string.round_save_failed, it) },
+            status = snapshot.failure?.let { text(R.string.round_save_failed) },
         )
     }
 

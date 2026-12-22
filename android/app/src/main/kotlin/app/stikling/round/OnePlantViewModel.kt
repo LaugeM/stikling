@@ -44,7 +44,7 @@ internal class OnePlantViewModel(
                 val owner = active ?: app.sync.active()
                 check(owner.canLog)
                 val one = OnePlantSession(
-                    app.records.open(), clock, TimeZone.currentSystemDefault(), language,
+                    app.records.open(), clock, TimeZone::currentSystemDefault, language,
                     failed = ::log, changed = ::publish,
                     active = owner, isCurrent = { app.sync.state.value.active == owner },
                     saved = { app.sync.localWrite(owner) },

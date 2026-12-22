@@ -227,7 +227,7 @@ class AccessibilityTest {
                         on = true, days = NotifyDays.Picked, weekdays = setOf(Weekday.entries[0]),
                     ),
                     allowed = true, onTurnOn = {}, onTurnOff = {}, onTime = {}, onDays = {},
-                    onWeekdays = {}, onAllowedChanged = {},
+                    onWeekday = { _, _ -> }, onAllowedChanged = {},
                 )
             }
         }

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="today_easy_rest_can_wait">Resten kan vente til i morgen.</string>
+    <string name="today_easy_nothing">Der er ikke noget i dag der ikke kan vente.</string>
+</resources>

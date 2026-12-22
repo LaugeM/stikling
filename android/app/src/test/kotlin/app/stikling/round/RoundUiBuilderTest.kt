@@ -1,5 +1,7 @@
 package app.stikling.round
 
+import app.stikling.core.model.Plant
+import app.stikling.core.care.WateringForm
 import app.stikling.storage.contract.MemoryRecordStore
 import app.stikling.today.TodayRecords
 import app.stikling.today.TodayRecords.id
@@ -42,7 +44,7 @@ class RoundUiBuilderTest {
 
     private suspend fun round(request: RoundRequest, language: String = "en"): Pair<RoundSession, RoundUiBuilder> {
         val resources = RuntimeEnvironment.getApplication().resources
-        val session = RoundSession(store, request, clock, TimeZone.UTC, language, newId = { id(9000 + ++made) })
+        val session = RoundSession(store, request, clock, { TimeZone.UTC }, language, newId = { id(9000 + ++made) })
         session.load()
         return session to RoundUiBuilder(resources, language, request)
     }
@@ -197,5 +199,25 @@ class RoundUiBuilderTest {
 
         assertEquals("2 of 3", going.position)
         assertEquals("Fern", going.card.name)
+    }
+
+    @Test
+    fun aFailedSaveIsSaidInPlainWordsWithoutATechnicalName() = runBlocking {
+        seed()
+        val (session, builder) = round(RoundRequest.Due)
+        val going = builder.build(session.snapshot.copy(failure = "SerializationException")) as RoundUi.Going
+
+        assertEquals("Couldn't save that. Try again.", going.status)
+
+        val done = builder.build(session.snapshot.copy(pos = 3, failure = "SerializationException")) as RoundUi.Done
+        assertEquals("Couldn't save that. Try again.", done.status)
+
+        val one = OnePlantUiBuilder(RuntimeEnvironment.getApplication().resources).build(
+            OnePlantSnapshot(
+                phase = OnePlantPhase.Plant, plant = session.snapshot.cards[0].subject as Plant,
+                form = WateringForm.TopWatered, failure = "SerializationException",
+            ),
+        ) as OnePlantUi.Showing
+        assertEquals("Couldn't save that. Try again.", one.status)
     }
 }

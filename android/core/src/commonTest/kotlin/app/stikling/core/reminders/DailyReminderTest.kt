@@ -109,6 +109,18 @@ class DailyReminderTest {
     }
 
     @Test
+    fun aDayHandledByAClockThatWasAheadIsForgotten() {
+        val now = Instant.parse("2026-11-02T08:05:00Z")
+        val ahead = LocalDate(2027, 5, 1)
+        assertEquals(day, DailyReminder.dueDay(now, utc, eight, ahead))
+        assertEquals(Instant.parse("2026-11-02T08:00:00Z"), DailyReminder.nextAt(now, utc, eight, ahead))
+        // One day ahead still counts, as it can be after travelling west
+        val tomorrow = LocalDate(2026, 11, 3)
+        assertNull(DailyReminder.dueDay(now, utc, eight, tomorrow))
+        assertEquals(Instant.parse("2026-11-04T08:00:00Z"), DailyReminder.nextAt(now, utc, eight, tomorrow))
+    }
+
+    @Test
     fun aLateEveningTimeIsStillDueAfterMidnight() {
         val late = LocalTime(23, 45)
         val before = LocalDate(2026, 11, 1)

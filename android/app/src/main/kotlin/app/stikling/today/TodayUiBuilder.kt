@@ -86,7 +86,8 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
         val today = now.toLocalDateTime(zone).date
         val data = TodayLoader(store, owner.person).load(owner.space, today, zone)
         currentCoroutineContext().ensureActive()
-        return build(data, TodaySections.forDay(data, today, zone, now, language), lastBackup, owner.login != null)
+        val sections = TodaySections.forDay(data, today, zone, now, language).shown()
+        return build(data, sections, lastBackup, owner.login != null)
     }
 
     fun build(data: TodayData, sections: TodaySections, lastBackup: LocalDate? = null, signedIn: Boolean = false): TodayUi {
@@ -123,7 +124,14 @@ internal class TodayUiBuilder(private val resources: Resources, private val lang
             todo = if (away == null) todo(data, sections) else emptyList(),
             worthALook = if (reminders && !sections.holding) worthALook(sections, active) else null,
             onePlant = away == null,
+            easyEnd = if (sections.isEasyDay && away == null) easyEnd(sections) else null,
         )
+    }
+
+    private fun easyEnd(sections: TodaySections): String {
+        val showsSomething = sections.dueTreatments.isNotEmpty() || sections.flaggedNow.isNotEmpty() ||
+            (!sections.holding && sections.waterChanges.isNotEmpty())
+        return text(if (showsSomething) R.string.today_easy_rest_can_wait else R.string.today_easy_nothing)
     }
 
     private fun away(span: AwaySpan, day: LocalDate, visits: List<LocalDate>): AwayUi {
