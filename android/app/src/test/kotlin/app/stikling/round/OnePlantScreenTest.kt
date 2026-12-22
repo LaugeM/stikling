@@ -106,13 +106,26 @@ class OnePlantScreenTest {
     }
 
     @Test
-    fun aNoteForAnotherPlantIsNotShown() {
+    fun aNoteForAnotherPlantIsNotSavedOnThisOneButIsNotLost() {
         draft.start("other")
         draft.note = draft.note!!.copy(text = "New leaf")
         show(showing(canLookOver = true))
-        app.onNodeWithText("New leaf").assertDoesNotExist()
+        // It can still be read and copied, also after a note on this plant is begun
+        val said = "A note you wrote about another plant wasn't saved. You can copy it from here."
+        app.onNodeWithText(said).assertExists()
+        app.onNodeWithText("New leaf").assertExists()
         app.onNodeWithText("Note").performScrollTo().performClick()
-        app.onNodeWithText("New leaf").assertDoesNotExist()
+        app.onNodeWithText("Add note").assertIsNotEnabled()
+        app.onNodeWithText("New leaf").assertExists()
+        assertEquals("", draft.of("p")!!.text)
+    }
+
+    @Test
+    fun aNoteForAPlantThatIsGoneIsStillThereWhenNoPlantIsLeft() {
+        draft.start("gone")
+        draft.note = draft.note!!.copy(text = "New leaf")
+        show(OnePlantUi.Empty("That was every plant."))
+        app.onNodeWithText("New leaf").assertExists()
     }
 
     @Test

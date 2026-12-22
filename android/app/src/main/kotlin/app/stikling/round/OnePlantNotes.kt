@@ -42,10 +42,20 @@ internal class OnePlantDraft {
     var note by mutableStateOf<OnePlantNote?>(null)
     var open by mutableStateOf(false)
 
+    /** Text typed about plants that were replaced by another before it was saved. */
+    var left by mutableStateOf<String?>(null)
+
     fun of(plantId: String) = note?.takeIf { it.plantId == plantId }
 
+    /** What was typed and not saved about a plant other than [plantId], so it can still be read and copied. */
+    fun leftBehind(plantId: String?): String? = listOfNotNull(left, note?.takeIf { it.plantId != plantId }?.text)
+        .filter { it.isNotBlank() }.joinToString("\n\n").ifEmpty { null }
+
     fun start(plantId: String) {
-        if (of(plantId) == null) note = OnePlantNote(plantId)
+        if (of(plantId) == null) {
+            left = leftBehind(plantId)
+            note = OnePlantNote(plantId)
+        }
         open = true
     }
 

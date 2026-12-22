@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -38,11 +39,18 @@ internal fun OnePlantRoute(key: String, active: ActiveRecords, onClose: () -> Un
     val one: OnePlantViewModel = viewModel(key = "one-plant-$key", factory = OnePlantViewModel.factory(active))
     val state by one.state.collectAsStateWithLifecycle()
     val photos by app.photos.state.collectAsStateWithLifecycle()
+    val result = photos.button?.takeIf { it.id != one.earlierPhotos }
+    val key = (state as? OnePlantUi.Showing)?.key
+    SideEffect { if (result != null && result.target?.id == key) one.toldPhotos = result.id }
+    // A photo can come back from the camera for a plant that was deleted while the app was stopped
+    val elsewhere = result?.takeIf {
+        state != OnePlantUi.Loading && it.target?.id != key && it.target?.space == active.space && it.id != one.toldPhotos
+    }
     val adding = (state as? OnePlantUi.Showing)?.let { shown ->
         val target = PhotoTarget(active.space, SubjectType.Plant, shown.key)
         OnePlantPhoto(
             busy = target in photos.busy,
-            result = photos.button?.takeIf { it.target == target && it.id != one.earlierPhotos },
+            result = result?.takeIf { it.target == target },
             onTake = { activity.photoLaunchers.takePhoto(target) },
             onChoose = { activity.photoLaunchers.chooseFromGallery(target) },
         )
@@ -50,6 +58,7 @@ internal fun OnePlantRoute(key: String, active: ActiveRecords, onClose: () -> Un
     Surface(Modifier.fillMaxSize()) {
         OnePlantScreen(
             state, one, onClose, Modifier.windowInsetsPadding(WindowInsets.safeDrawing), one.draft, adding, cardPhotos(app, active),
+            elsewhere,
         )
     }
 }

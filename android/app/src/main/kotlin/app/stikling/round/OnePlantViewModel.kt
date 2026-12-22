@@ -49,11 +49,15 @@ internal class OnePlantViewModel(
     val draft = OnePlantDraft().apply {
         note = earlier?.getString("note")?.let { Json.decodeFromString<OnePlantNote>(it) }
         open = earlier?.getBoolean("open") == true
+        left = earlier?.getString("left")
     }
 
     /** What an earlier visit to the plant's own page left behind. It isn't said again here. */
     val earlierPhotos = if (earlier != null) null
                         else getApplication<StiklingApplication>().photos.state.value.button?.id
+
+    /** The result last shown with its own plant, so it isn't repeated with the next one. */
+    var toldPhotos: String? = null
 
     init {
         savedState.setSavedStateProvider(SAVED) {
@@ -61,6 +65,7 @@ internal class OnePlantViewModel(
                 putString("visit", (session?.visit() ?: earlierVisit)?.let { Json.encodeToString(it) })
                 putString("note", draft.note?.let { Json.encodeToString(it) })
                 putBoolean("open", draft.open)
+                putString("left", draft.left)
             }
         }
         val app = getApplication<StiklingApplication>()

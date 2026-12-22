@@ -469,4 +469,15 @@ class OnePlantSessionTest {
         assertEquals("Ivy", later.name())
         assertFalse(later.snapshot.watered)
     }
+
+    @Test
+    fun aNoteWithOnlyItsDayChangedAfterItWasSavedIsSavedToo() = runBlocking {
+        store.put("plants", """{"id":"${id(1)}","nickname":"Fern"}""")
+        val one = opened()
+        one.addNote(note(day = day(-1)))
+        assertTrue(one.addNote(note(day = day(-1))))
+        assertEquals(1, rawKind("timeline").size)
+        assertTrue(one.addNote(note(day = day(-3))))
+        assertEquals(listOf("2026-12-14", "2026-12-16"), rawKind("timeline").map { it["occurredAt"]!!.jsonPrimitive.content.take(10) }.sorted())
+    }
 }

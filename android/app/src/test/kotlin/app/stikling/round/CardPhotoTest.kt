@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import app.stikling.MainActivity
+import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.StiklingTheme
 import app.stikling.core.care.SubjectType
@@ -157,5 +158,24 @@ class CardPhotoTest {
         val plant = runBlocking { app.records.open().list(space, "plants").single() }
         assertEquals("7", plant.data["madeUp"].toString())
         assertNotNull(plant.data["coverPhotoId"])
+    }
+
+    @Test
+    fun aPhotoForAPlantThatWasDeletedMeanwhileSaysThatItWaits() {
+        runBlocking { app.records.open().put("plants", """{"id":"${id(1)}","nickname":"Fern"}""") }
+        compose.waitUntil(10_000) { app.sync.state.value.active != null }
+        val active = app.sync.state.value.active!!
+        compose.activityRule.scenario.onActivity { it.setContent { StiklingTheme { OnePlantRoute("test", active) {} } } }
+        waitFor("Looked over")
+
+        val uri = android.net.Uri.parse("content://gallery.test/a")
+        shadowOf(app.contentResolver).registerInputStreamSupplier(uri) { ByteArrayInputStream(TestPhotos.jpeg()) }
+        app.photos.add(listOf(uri), PhotoTarget(space, SubjectType.Plant, id(2)))
+        compose.waitUntil(10_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            compose.onAllNodesWithText(app.getString(R.string.photos_subject_gone), substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        assertEquals(1, app.photos.state.value.waiting!!.size)
+        assertTrue(runBlocking { app.records.open().list(space, "photos") }.isEmpty())
     }
 }

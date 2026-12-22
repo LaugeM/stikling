@@ -24,6 +24,7 @@ import app.stikling.plants.SaveProblem
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -31,6 +32,8 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 
 internal enum class OnePlantPhase {
     Loading,
@@ -190,7 +193,8 @@ internal class OnePlantSession(
             when {
                 before == null -> write(writes)
                 // Changed after it was saved and before the app was stopped, so it is a note of its own
-                before.data["text"] != (writes.single() as RecordWrite.New).record.data["text"] -> write(entry(context()))
+                before.data["text"] != (writes.single() as RecordWrite.New).record.data["text"] ||
+                    note.day != null && note.day != before.day() -> write(entry(context()))
             }
         }
         update { it.copy(noted = it.plant?.id == note.plantId) }
@@ -284,6 +288,9 @@ internal class OnePlantSession(
         is PlantGoneException -> SaveProblem.PlantGone
         else -> SaveProblem.Failed
     }
+
+    private fun RawRecord.day() = (data["occurredAt"] as? JsonPrimitive)?.contentOrNull
+        ?.let { Instant.parseOrNull(it) }?.toLocalDateTime(zone)?.date
 
     private fun RawRecord.isDeleted() = (data["deletedAt"] ?: JsonNull) != JsonNull
 

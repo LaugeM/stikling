@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -50,6 +51,7 @@ import app.stikling.R
 import app.stikling.largeText
 import app.stikling.movedOn
 import app.stikling.photos.PhotoMenuButton
+import app.stikling.photos.PhotoResult
 import app.stikling.photos.PhotoResultLines
 import app.stikling.plants.DiaryText
 import app.stikling.plants.NoteSheet
@@ -65,6 +67,8 @@ internal fun OnePlantScreen(
     state: OnePlantUi, actions: OnePlantActions, onClose: () -> Unit, modifier: Modifier = Modifier,
     draft: OnePlantDraft = remember { OnePlantDraft() }, adding: OnePlantPhoto? = null,
     photo: ShowPhoto = { _, _, space -> Box(space) },
+    /** What became of a photo for a plant that isn't on screen any more. */
+    elsewhere: PhotoResult? = null,
 ) {
     BackHandler(onBack = onClose)
     val moved = movedOn(
@@ -90,6 +94,7 @@ internal fun OnePlantScreen(
                 Text(stringResource(R.string.round_back_today))
             }
             Column(Modifier.padding(start = 8.dp)) {
+                if (state != OnePlantUi.Loading) LeftBehind(draft.leftBehind((state as? OnePlantUi.Showing)?.key), elsewhere)
                 when (state) {
                     OnePlantUi.Loading -> Unit
                     is OnePlantUi.Failed -> {
@@ -242,6 +247,19 @@ private fun Showing(
             change = { text, day -> if (!state.busy) draft.note = note.copy(text = text, day = day) },
             close = { draft.open = false },
         ) { actions.addNote(note) }
+    }
+}
+
+/** What was meant for a plant that is no longer on screen: a note that can still be copied, and how its photo went. */
+@Composable
+private fun LeftBehind(note: String?, photo: PhotoResult?) {
+    if (note == null && photo == null) return
+    Column(Modifier.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        note?.let {
+            Text(stringResource(R.string.one_plant_note_left), color = MaterialTheme.colorScheme.error)
+            SelectionContainer { Text(it) }
+        }
+        photo?.let { PhotoResultLines(it, name = null, collection = null, waitingHere = false) }
     }
 }
 
