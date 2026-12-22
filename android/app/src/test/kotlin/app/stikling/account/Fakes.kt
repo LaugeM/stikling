@@ -8,8 +8,11 @@ internal class FakeTokenStore(var saved: StoredAccount? = null) : TokenStore {
     /** Every call in order, so a test can check what reached the disk before what. */
     val events = mutableListOf<String>()
     var failSave = false
+    var ended = false
+    var onLoad: () -> Unit = {}
 
     override fun load(): StoredAccount? {
+        onLoad()
         events += "load"
         return saved
     }
@@ -26,6 +29,13 @@ internal class FakeTokenStore(var saved: StoredAccount? = null) : TokenStore {
     override fun clear() {
         saved = null
         events += "clear"
+    }
+
+    override fun hasEnded() = ended
+
+    override fun markEnded(ended: Boolean) {
+        this.ended = ended
+        events += if (ended) "ended" else "not ended"
     }
 }
 
