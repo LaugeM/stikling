@@ -215,6 +215,7 @@ internal class RoundSession(
             return
         }
         act(step = 1) {
+            loader.checkWatering(space, plant, zone)
             val products = store.list(space, RecordKinds.products.name)
             // The feed is due or not by the care logs now, not by the ones read when the round began
             val now = data.copy(careLogs = snapshot.careLogs)
@@ -245,6 +246,7 @@ internal class RoundSession(
             var wait: String? = null
             if (plant != null && card.dueNow && guess != null && day.wateredId == null) {
                 WateringAnswers.notYet(plant, guess, day.reading?.value, today())?.let { (key, until) ->
+                    loader.checkWait(space, plant, zone)
                     writes += RoundWrites.putOff(key, until, existingPutOff(key), context())
                     wait = key
                 }

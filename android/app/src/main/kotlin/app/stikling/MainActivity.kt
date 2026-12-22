@@ -280,19 +280,23 @@ internal fun StiklingApp(
     var current by rememberSaveable { mutableStateOf(Tab.Today) }
     var roomsOpen by rememberSaveable { mutableStateOf(false) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    var help by rememberSaveable { mutableStateOf<MoreHelp?>(null) }
     var backupOpen by rememberSaveable { mutableStateOf(false) }
     val signIn = rememberSignIn(account)
     val signedOut = account.state.collectAsStateWithLifecycle().value as? AccountState.SignedOut
+    fun selectTab(tab: Tab) {
+        help = null
+        roomsOpen = false
+        backupOpen = false
+        settingsOpen = false
+        current = tab
+    }
     LaunchedEffect(openToday) {
-        if (openToday > 0) {
-            roomsOpen = false
-            backupOpen = false
-            settingsOpen = false
-            current = Tab.Today
-        }
+        if (openToday > 0) selectTab(Tab.Today)
     }
     BackHandler(enabled = current != Tab.Today) {
         when {
+            help != null -> help = null
             backupOpen -> backupOpen = false
             roomsOpen -> roomsOpen = false
             settingsOpen -> settingsOpen = false
@@ -323,12 +327,7 @@ internal fun StiklingApp(
             }
         },
         bottomBar = {
-            BottomNavigation(current) {
-                roomsOpen = false
-                backupOpen = false
-                settingsOpen = false
-                current = it
-            }
+            BottomNavigation(current, ::selectTab)
         },
     ) { insets ->
         Column(
@@ -344,7 +343,7 @@ internal fun StiklingApp(
                         if (sync.signedIn) {
                             PullToRefreshBox(isRefreshing = sync.running, onRefresh = refresh) {
                                 if (sync.active == null) CollectionUnavailable(sync)
-                                else TodayScreen(todayState, start, onOnePlant = one)
+                                else TodayScreen(todayState, start, onOnePlant = one, tooOld = sync.tooOld)
                             }
                         } else TodayScreen(todayState, start, onOnePlant = one, onBackup = {
                             current = Tab.More
@@ -357,6 +356,8 @@ internal fun StiklingApp(
                     current == Tab.Propagate -> PropagationRoute(collection) { EmptyPage(current) }
                     current != Tab.More -> EmptyPage(current)
                     roomsOpen -> key(sync.active?.space) { RoomsScreen(collection, onBack = { roomsOpen = false }) }
+                    help == MoreHelp.Migration -> MigrationGuide { help = null }
+                    help == MoreHelp.Report -> ReportProblemPage { help = null }
                     backupOpen -> backup { backupOpen = false }
                     settingsOpen -> AppearanceSettings(
                         systemColours,
@@ -370,6 +371,7 @@ internal fun StiklingApp(
                         account, signIn, sync, refresh,
                         onOpenRooms = { roomsOpen = true },
                         onOpenSettings = { settingsOpen = true },
+                        onHelp = { help = it },
                     )
                 }
             }

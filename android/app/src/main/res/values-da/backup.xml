@@ -25,6 +25,7 @@
     <string name="backup_target">Gendan i %1$s</string>
     <string name="backup_saving">Gemmer sikkerhedskopien…</string>
     <string name="backup_saved">Sikkerhedskopien er gemt.</string>
+    <string name="backup_unknown">Sikkerhedskopien indeholder også noget som denne version af appen ikke kender. Det bliver udeladt. Behold filen, og gendan den igen når du har opdateret appen.</string>
     <string name="backup_restored">Sikkerhedskopien er gendannet.</string>
     <string name="backup_restore_failed">Sikkerhedskopien kunne ikke gendannes. Intet blev ændret.</string>
     <string name="backup_newer">Sikkerhedskopien er lavet med en nyere version af Stikling. Opdater appen, og prøv igen.</string>

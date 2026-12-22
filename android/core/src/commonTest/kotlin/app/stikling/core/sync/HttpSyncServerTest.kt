@@ -11,6 +11,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.test.fail
@@ -116,6 +117,54 @@ class HttpSyncServerTest {
             assertNull(api.getSettings())
             assertNull(api.putSettings(data))
             assertEquals(400, assertFailsWith<SyncHttpException> { api.push(id, emptyList()) }.status)
+        }
+    }
+
+    private val calls: List<suspend HttpSyncServer.() -> Any?> = listOf(
+        { getMe() },
+        { pull(id, 0) },
+        { push(id, emptyList()) },
+        { getSettings() },
+        { putSettings(data) },
+        { storedPhotos(id, listOf(id)) },
+        { storedFiles(id, listOf(id)) },
+        { uploadPhoto(id, id, PhotoSize.Full, byteArrayOf(1)) },
+        { uploadFile(id, id, byteArrayOf(1)) },
+        { downloadPhoto(id, id, PhotoSize.Full) },
+        { downloadFile(id, id) },
+        { photoUsage(id) },
+    )
+
+    @Test
+    fun everyRequestSaysTheVersionCodeWhenThereIsOne() = runTest {
+        for (version in listOf(7, null)) {
+            var sent = 0
+            val engine = MockEngine {
+                sent++
+                assertEquals(version?.toString(), it.headers["X-Stikling-Android"])
+                respond("", HttpStatusCode.NotFound)
+            }
+            HttpClient(engine).use { client ->
+                val api = HttpSyncServer(client, base, versionCode = version) { "token" }
+                for (call in calls) {
+                    val _ = runCatching { api.call() }
+                }
+            }
+            assertEquals(calls.size, sent)
+        }
+    }
+
+    // An upload that got 426 has no outcome, so the photo or file is never taken as refused or sent.
+    @Test
+    fun aVersionThatIsTooOldIsRememberedAndThrownFromEveryCall() = runTest {
+        val engine = MockEngine { respond("{}", HttpStatusCode.UpgradeRequired) }
+        HttpClient(engine).use { client ->
+            for (call in calls) {
+                val api = HttpSyncServer(client, base) { "token" }
+                assertFalse(api.tooOld)
+                assertEquals(426, assertFailsWith<SyncHttpException> { api.call() }.status)
+                assertTrue(api.tooOld)
+            }
         }
     }
 

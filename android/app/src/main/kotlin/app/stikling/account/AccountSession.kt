@@ -3,6 +3,7 @@ package app.stikling.account
 import android.content.Context
 import android.content.Intent
 import android.util.Base64
+import app.stikling.BuildConfig
 import app.stikling.core.sync.HttpSyncServer
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.android.Android
@@ -313,7 +314,7 @@ internal object Accounts {
     }
 
     fun api(session: AccountSession, login: Login, http: HttpClient = client) =
-        HttpSyncServer(http, AccountConfig.API_BASE, unauthorized = { token, retried ->
+        HttpSyncServer(http, AccountConfig.API_BASE, versionCode = BuildConfig.VERSION_CODE, unauthorized = { token, retried ->
             session.unauthorized(login, token, retried)
         }) { session.accessToken(login) }
 }

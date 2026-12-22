@@ -164,6 +164,7 @@ internal fun Outcome(outcome: BackupOutcome) {
         if (outcome.files > 0) {
             Text(pluralStringResource(R.plurals.backup_files_left_out, outcome.files, outcome.files))
         }
+        if (outcome.unknown) Text(stringResource(R.string.backup_unknown))
     }
 }
 
@@ -178,6 +179,7 @@ internal fun RestoreConfirmation(summary: BackupSummary, name: String?, onConfir
                 Text(stringResource(R.string.backup_date, date(summary.day)))
                 Text(stringResource(R.string.backup_counts, summary.plants, summary.propagations, summary.photos, summary.files))
                 Text(stringResource(R.string.backup_explain))
+                if (summary.unknown) Text(stringResource(R.string.backup_unknown))
             }
         },
         confirmButton = { Button(onClick = onConfirm) { Text(stringResource(R.string.backup_confirm)) } },
