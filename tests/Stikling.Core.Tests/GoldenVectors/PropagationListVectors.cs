@@ -72,7 +72,8 @@ public partial class GoldenVectors
             BuildCase("A mixed collection", batches, batches, "CENTRE hoy #117", photos, timeline),
             BuildCase("Equal start days and stage groups", activeTies, Read<Propagation[]>(Json(activeTies)), ""),
             BuildCase("Finished batches with tied update times", goneTies, Read<Propagation[]>(Json(goneTies)), ""),
-            BuildCase("Danish search across fields and blank names", danish, Read<Propagation[]>(Json(danish)), "  ÆSKE   FRØ BLÅ ")
+            BuildCase("Danish search across fields and blank names", danish, Read<Propagation[]>(Json(danish)), "  ÆSKE   FRØ BLÅ "),
+            BuildCase("Danish search with the ring of å typed on its own", danish, Read<Propagation[]>(Json(danish)), "BLA\u030A")
         ]);
 
         static Case BuildCase(string name, object inputBatches, Propagation[] rows, string search,

@@ -54,7 +54,7 @@ class PlantRow internal constructor(
             (species != null && nameQualifier != NameQualifier.Unknown && nameQualifier != NameQualifier.Sp)
         ) copy(nickname = null).displayName("en") else null
         listOfNotNull(nickname, genus, species, cultivar, nameNote, botanical)
-            .plus(tags).joinToString(" ").lowercase()
+            .plus(tags).joinToString(" ").searchText()
     }
 
     internal fun matches(word: String): Boolean {
@@ -71,7 +71,7 @@ class PlantList internal constructor(val rows: List<PlantRow>, language: String)
     val rooms = rows.mapNotNull { it.room }.distinctBy { it.id }.sortedBy { it.name.sortName(language) }
 
     fun filter(query: PlantQuery): List<PlantRow> {
-        val words = query.search.orEmpty().lowercase().split(' ').filter { it.isNotBlank() }
+        val words = query.search.orEmpty().searchText().split(' ').filter { it.isNotBlank() }
         return rows.filter { row ->
             val statusMatches = when (query.status) {
                 PlantGroup.Active -> row.active

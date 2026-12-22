@@ -31,14 +31,19 @@ internal object ReminderNotification {
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 
+    /** The notification and the widget both open Today without passing any collection data. */
+    fun openToday(app: Context): PendingIntent {
+        val open = Intent(app, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            .putExtra(EXTRA_OPEN_TODAY, true)
+        return PendingIntent.getActivity(app, 0, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    }
+
     /** The caller has checked that notifications are allowed. */
     @android.annotation.SuppressLint("MissingPermission")
     fun show(context: Context, text: String) {
         val app = context.applicationContext
         createChannel(app)
-        val open = Intent(app, MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            .putExtra(EXTRA_OPEN_TODAY, true)
         val notification = NotificationCompat.Builder(app, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(app.getString(R.string.reminder_title))
@@ -46,9 +51,7 @@ internal object ReminderNotification {
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setAutoCancel(true)
-            .setContentIntent(
-                PendingIntent.getActivity(app, 0, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT),
-            )
+            .setContentIntent(openToday(app))
             .build()
         NotificationManagerCompat.from(app).notify(NOTIFICATION_ID, notification)
     }
