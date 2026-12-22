@@ -107,19 +107,14 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
                         partPhotoIds.Add(photo.Id);
                     if (small)
                     {
-                        if (await AddPhotoAsync(zip, photo.Id, thumbnail: true) is null)
+                        if (!await AddOrFetchPhotoAsync(zip, photo.Id, PhotoSize.Thumbnail))
                             missingPhotos++;
                         continue;
                     }
 
-                    // On a synced device, a photo from another device only has its full size here once opened,
-                    // and one that is damaged here may be whole on the server
-                    var missing = await AddPhotoAsync(zip, photo.Id, thumbnail: false) is null
-                        && !(await sync.FetchPhotoAsync(photo.Id, PhotoSize.Full)
-                            && await AddPhotoAsync(zip, photo.Id, thumbnail: false) is not null);
-                    if (await AddPhotoAsync(zip, photo.Id, thumbnail: true) is null)
-                        missing = true;
-                    if (missing)
+                    var full = await AddOrFetchPhotoAsync(zip, photo.Id, PhotoSize.Full);
+                    var thumbnail = await AddOrFetchPhotoAsync(zip, photo.Id, PhotoSize.Thumbnail);
+                    if (!full || !thumbnail)
                         missingPhotos++;
                 }
 
@@ -203,7 +198,7 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
         var result = new Dictionary<Guid, string>();
         foreach (var id in photoIds.Distinct())
         {
-            if (await photos.GetBytesAsync(id, thumbnail: true) is not { } bytes || PhotoRules.FormatOf(bytes) is not { } format)
+            if (await ReadOrFetchPhotoAsync(id, PhotoSize.Thumbnail) is not { } bytes || PhotoRules.FormatOf(bytes) is not { } format)
                 continue;
             result[id] = $"data:{format.ContentType};base64,{Convert.ToBase64String(bytes)}";
         }
@@ -238,9 +233,7 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
             {
                 foreach (var (photoId, path) in plan.Skip(part * PhotosPerZip).Take(PhotosPerZip))
                 {
-                    var bytes = await photos.GetBytesAsync(photoId, thumbnail: false);
-                    if ((bytes is null || PhotoRules.FormatOf(bytes) is null) && await sync.FetchPhotoAsync(photoId, PhotoSize.Full))
-                        bytes = await photos.GetBytesAsync(photoId, thumbnail: false);
+                    var bytes = await ReadOrFetchPhotoAsync(photoId, PhotoSize.Full);
 
                     // The format is only known from the bytes, since photos are WebP or JPEG
                     if (bytes is not null && PhotoRules.FormatOf(bytes) is { } format)
@@ -459,9 +452,22 @@ public sealed class BackupService(IndexedDb db, PhotoService photos, AttachmentS
         return new ImportSummary(counts.Added, counts.Updated, counts.BroughtBack, counts.Skipped, restoredPhotos);
     }
 
-    /// <summary>Adds the image and returns its path in the ZIP, or null when it isn't on this device or can't be read as an image.</summary>
-    private async Task<string?> AddPhotoAsync(ZipArchive zip, Guid id, bool thumbnail) =>
-        await photos.GetBytesAsync(id, thumbnail) is { } bytes ? await BackupZip.AddPhotoAsync(zip, id, thumbnail, bytes) : null;
+    /// <summary>
+    /// The image, from the server when it isn't here or can't be read. On a synced device, a photo from another
+    /// device only has its full size here once opened, and one that is damaged here may be whole on the server.
+    /// </summary>
+    private async Task<byte[]?> ReadOrFetchPhotoAsync(Guid id, PhotoSize size)
+    {
+        var bytes = await photos.GetBytesAsync(id, size == PhotoSize.Thumbnail);
+        if ((bytes is null || PhotoRules.FormatOf(bytes) is null) && await sync.FetchPhotoAsync(id, size))
+            bytes = await photos.GetBytesAsync(id, size == PhotoSize.Thumbnail);
+        return bytes;
+    }
+
+    /// <summary>Adds the image and returns true, or false when it can't be had or can't be read as an image.</summary>
+    private async Task<bool> AddOrFetchPhotoAsync(ZipArchive zip, Guid id, PhotoSize size) =>
+        await ReadOrFetchPhotoAsync(id, size) is { } bytes
+            && await BackupZip.AddPhotoAsync(zip, id, size == PhotoSize.Thumbnail, bytes) is not null;
 
     /// <summary>Adds the file and returns true, or false when its bytes aren't on this device or can't be read.</summary>
     private async Task<bool> AddFileAsync(ZipArchive zip, Guid id) =>

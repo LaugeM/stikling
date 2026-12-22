@@ -94,7 +94,7 @@ public interface ISyncServer
 /// so the person can be warned that they never reached the server.
 /// </param>
 /// <param name="More">
-/// True when it stopped with more left to fetch or send, although the last pass got nowhere. The next sync
+/// True when it stopped with more left to fetch, because the server's answers got nowhere. The next sync
 /// carries on from there, and until then the device and the server aren't the same.
 /// </param>
 public sealed record SyncResult(int Received, int Sent, int Refused, int Dropped = 0, bool More = false);
@@ -107,14 +107,8 @@ public sealed record SyncResult(int Received, int Sent, int Refused, int Dropped
 /// </summary>
 public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvider? time = null)
 {
-    /// <summary>
-    /// The most rounds one pass fetches or sends. A sync with more than that to do takes another pass for as long
-    /// as each one gets something done, so one that gets nowhere can't run forever.
-    /// </summary>
-    public const int MaxRounds = 100;
-
-    /// <summary>How many rounds a pass gets, so a test can use fewer.</summary>
-    public int Rounds { get; init; } = MaxRounds;
+    /// <summary>How many times the first settings are merged again when they keep changing on this device meanwhile.</summary>
+    private const int MaxRounds = 100;
 
     private static readonly string KnownKinds = string.Join(",", SyncKinds.All);
 
@@ -132,20 +126,6 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
     /// <param name="cancellationToken">Stops the sync, e.g. when the app closes or signs out.</param>
     public async Task<SyncResult> SyncAsync(Guid collectionId, MemberAccess me, CancellationToken cancellationToken = default)
     {
-        var total = new SyncResult(0, 0, 0);
-        while (true)
-        {
-            var pass = await PassAsync(collectionId, me, cancellationToken);
-
-            // What was refused is sent again in each pass, so only the last count is right
-            total = new SyncResult(total.Received + pass.Received, total.Sent + pass.Sent, pass.Refused, total.Dropped + pass.Dropped, pass.More);
-            if (!pass.More || pass.Received + pass.Sent + pass.Dropped == 0)
-                return total;
-        }
-    }
-
-    private async Task<SyncResult> PassAsync(Guid collectionId, MemberAccess me, CancellationToken cancellationToken)
-    {
         var state = await store.GetStateAsync();
         if (state is null || state.CollectionId != collectionId)
             state = await StartOverAsync(collectionId);
@@ -157,21 +137,29 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
 
         var received = 0;
         var moreToFetch = true;
-        for (var round = 0; round < Rounds; round++)
+        var startedOver = false;
+
+        // It ends because the cursor only moves forward. An answer that doesn't move it, or a second one
+        // that starts over, would come back the same for ever
+        while (moreToFetch)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var page = await server.PullAsync(collectionId, state.Cursor);
             if (page.StartOver)
             {
+                if (startedOver)
+                    break;
+                startedOver = true;
                 state = await StartOverAsync(collectionId);
                 continue;
             }
 
+            var moved = page.Next > state.Cursor;
             received += await SaveAsync(page.Records);
             state = state with { Cursor = page.Next };
             await store.SaveStateAsync(state);
             moreToFetch = page.More;
-            if (!moreToFetch)
+            if (!moved)
                 break;
         }
 
@@ -179,8 +167,8 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
         if (settings is { } pulled)
             received += await SaveAsync([new SyncRecord(SyncKinds.Settings, pulled)]);
 
-        var (sent, newer, refused, dropped, moreToSend) = await SendAsync(collectionId, me, firstSettings: settings is null, cancellationToken);
-        return new SyncResult(received + newer, sent, refused, dropped, moreToFetch || moreToSend);
+        var (sent, newer, refused, dropped) = await SendAsync(collectionId, me, firstSettings: settings is null, cancellationToken);
+        return new SyncResult(received + newer, sent, refused, dropped, moreToFetch);
     }
 
     /// <summary>Everything here goes on the change list, and the collection is fetched from the start.</summary>
@@ -192,7 +180,7 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
         return state;
     }
 
-    private async Task<(int Sent, int Newer, int Refused, int Dropped, bool More)> SendAsync(
+    private async Task<(int Sent, int Newer, int Refused, int Dropped)> SendAsync(
         Guid collectionId, MemberAccess me, bool firstSettings, CancellationToken cancellationToken)
     {
         int sent = 0, newer = 0;
@@ -203,11 +191,12 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
         // Dropped ones come off the list. One that was changed again meanwhile stays on it, and isn't looked at again in this sync
         var dropped = new HashSet<(string Kind, Guid Id)>();
 
-        // The cursor walks past what was read, so records that are refused or dropped can't hold up the ones after them
+        // The cursor walks past what was read, so records that are refused or dropped can't hold up the ones
+        // after them, and it reaches the end of the list however long that is
         string? after = null;
         var more = true;
 
-        for (var round = 0; round < Rounds; round++)
+        while (more)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
@@ -278,12 +267,9 @@ public sealed class SyncService(ISyncStore store, ISyncServer server, TimeProvid
                     await store.DropPendingAsync(cantSend);
                 }
             }
-
-            if (!more)
-                break;
         }
 
-        return (sent, newer, refused.Count, dropped.Count, more);
+        return (sent, newer, refused.Count, dropped.Count);
     }
 
     /// <summary>Sends the settings and saves what the server kept. Says how many were saved here, or null when it refused them.</summary>

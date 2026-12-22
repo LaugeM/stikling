@@ -267,6 +267,9 @@ public sealed class SyncRunner(
     public void Resume()
     {
         paused = false;
+
+        // The restore may have put other bytes in place of the ones the server wouldn't take
+        refusals.Clear();
         if (!missed)
             return;
 

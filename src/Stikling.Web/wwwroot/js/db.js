@@ -667,8 +667,9 @@ function queueDownloadIfMissing(tx, id) {
 function queuePhotos(tx) {
     const keys = tx.objectStore("photoBlobs").getAllKeys();
     keys.onsuccess = () => {
-        for (const key of keys.result)
-            if (!String(key).endsWith(":thumb")) addUpload(tx, "photoUploads", key);
+        // A photo from another device, or from a small backup, may only have its thumbnail here
+        const ids = new Set(keys.result.map(key => String(key).replace(/:thumb$/, "")));
+        for (const id of ids) addUpload(tx, "photoUploads", id);
     };
 
     const photos = tx.objectStore("photos").getAll();

@@ -123,10 +123,18 @@ public sealed class PhotoSyncService(IPhotoSyncStore store, IPhotoServer server,
             foreach (var id in ours)
             {
                 stored.TryGetValue(id, out var there);
-                var complete = there is { Thumbnail: true, Full: true };
-                if (!complete && refusals.Has(collectionId, id) && !await store.IsPhotoDeletedAsync(id))
+                if (there is { Thumbnail: true, Full: true })
                 {
-                    refused++;
+                    done.Add(id);
+                    continue;
+                }
+
+                // One deleted here isn't sent, also when its delete hasn't reached the server yet. Putting it
+                // back lists it again
+                if (await store.IsPhotoDeletedAsync(id))
+                {
+                    refusals.Forget(id);
+                    done.Add(id);
                     continue;
                 }
 
@@ -140,7 +148,9 @@ public sealed class PhotoSyncService(IPhotoSyncStore store, IPhotoServer server,
                     if (isThere)
                         continue;
 
-                    var outcome = await server.UploadAsync(collectionId, id, size, cancellationToken);
+                    var outcome = refusals.Has(collectionId, id, size)
+                        ? UploadOutcome.Refused
+                        : await server.UploadAsync(collectionId, id, size, cancellationToken);
                     if (outcome == UploadOutcome.Full)
                     {
                         await store.RemoveUploadsAsync(done);
@@ -164,19 +174,16 @@ public sealed class PhotoSyncService(IPhotoSyncStore store, IPhotoServer server,
                     else if (outcome == UploadOutcome.Uploaded)
                         sent = true;
                     else if (outcome == UploadOutcome.Refused)
+                    {
+                        refusals.Add(collectionId, id, size);
                         turnedAway = true;
+                    }
                 }
 
-                // One the server won't take stays on the list, unless it is deleted, so it is counted for
-                // as long as this device has the only copy
-                if (turnedAway && !await store.IsPhotoDeletedAsync(id))
-                {
+                // One the server won't take stays on the list, so it is counted for as long as this device has
+                // the only copy
+                if (turnedAway)
                     refused++;
-
-                    // While the other size waits for the record, the photo is tried again next time
-                    if (!keep)
-                        refusals.Add(collectionId, id);
-                }
                 else if (!keep)
                     done.Add(id);
                 if (sent)

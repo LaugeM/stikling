@@ -637,64 +637,70 @@ public class SyncServiceTests
         Assert.Equal(inBackups, SyncKinds.All.Order());
     }
 
-    private Task<SyncResult> SyncInRoundsOf(int rounds, FakeSyncStore device) =>
-        new SyncService(device, server, new FixedTime(server.Now)) { Rounds = rounds }.SyncAsync(collectionId, Editor);
+    // More pages than any fixed number of rounds the sync might stop at
+    private const int ManyPages = 105;
 
     [Fact]
-    public async Task A_sync_with_more_to_fetch_than_one_pass_takes_fetches_it_all()
+    public async Task A_sync_fetches_everything_however_many_pages_it_takes()
     {
         server.PageSize = 1;
-        for (var i = 0; i < SyncService.MaxRounds + 5; i++)
+        for (var i = 0; i < ManyPages; i++)
             server.Add(collectionId, Plants, Json(Plant($"Plant {i}", Monday)));
 
         var result = await Sync(phone);
 
-        Assert.Equal(SyncService.MaxRounds + 5, result.Received);
-        Assert.Equal(SyncService.MaxRounds + 5, phone.Records.Count);
+        Assert.Equal(ManyPages, result.Received);
+        Assert.Equal(ManyPages, phone.Records.Count);
         Assert.False(result.More);
     }
 
     [Fact]
-    public async Task A_sync_with_more_to_send_than_one_pass_takes_sends_it_all()
+    public async Task Pages_with_nothing_new_dont_stop_the_sync_before_the_ones_that_have()
     {
-        for (var i = 0; i < 2 * SyncRules.BatchSize + 5; i++)
+        for (var i = 0; i < ManyPages; i++)
             phone.Save(Plants, Plant($"Plant {i}", Monday));
+        await Sync(phone);
+        server.Add(collectionId, Plants, Json(Plant("From another device", Monday)));
 
-        var result = await SyncInRoundsOf(1, phone);
+        // What an app update with a new kind of record does: everything is fetched from the start
+        await phone.SaveStateAsync((await phone.GetStateAsync())! with { Cursor = 0 });
+        server.PageSize = 1;
+        var result = await Sync(phone);
 
-        Assert.Equal(2 * SyncRules.BatchSize + 5, result.Sent);
-        Assert.Empty(phone.Pending);
+        Assert.Equal(1, result.Received);
+        Assert.Equal(ManyPages + 1, phone.Records.Count);
         Assert.False(result.More);
     }
 
-    [Fact]
-    public async Task A_sync_that_gets_nowhere_stops_and_says_there_is_more()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_server_whose_answers_get_nowhere_ends_the_sync_and_says_there_is_more(bool startOver)
     {
-        server.Refuse = _ => "No.";
-        for (var i = 0; i < SyncRules.BatchSize + 5; i++)
-            phone.Save(Plants, Plant($"Plant {i}", Monday));
+        server.AlwaysAnswers = new PullResponse([], 0, More: true, StartOver: startOver);
+        phone.Save(Plants, Plant("Mine", Monday));
 
-        var result = await SyncInRoundsOf(1, phone);
+        var result = await Sync(phone);
 
         Assert.True(result.More);
-        Assert.Equal(0, result.Sent);
-        Assert.Equal(SyncRules.BatchSize, result.Refused);
-        Assert.Equal(SyncRules.BatchSize + 5, phone.Pending.Count);
+        Assert.Equal(1, result.Sent);
     }
 
     [Fact]
-    public async Task What_the_server_refuses_is_counted_once_when_a_sync_takes_several_passes()
+    public async Task Records_the_server_refuses_dont_hold_up_the_ones_after_them()
     {
-        var refused = Plant("Refused", Monday);
-        server.Refuse = r => r.Data.GetProperty("id").GetGuid() == refused.Id ? "No." : null;
-        phone.Save(Plants, refused);
-        server.PageSize = 1;
-        for (var i = 0; i < 5; i++)
-            server.Add(collectionId, Plants, Json(Plant($"Plant {i}", Monday)));
+        // The change list is read in order, so the first ones on it are the ones refused
+        var ids = Enumerable.Range(0, 2 * SyncRules.BatchSize + 5).Select(_ => Guid.NewGuid()).OrderBy(id => id.ToString(), StringComparer.Ordinal).ToList();
+        var first = ids.Take(SyncRules.BatchSize + 5).ToHashSet();
+        server.Refuse = r => first.Contains(r.Data.GetProperty("id").GetGuid()) ? "No." : null;
+        foreach (var id in ids)
+            phone.Save(Plants, new Plant { Id = id, Nickname = "Plant", UpdatedAt = Monday, CreatedAt = Monday });
 
-        var result = await SyncInRoundsOf(2, phone);
+        var result = await Sync(phone);
 
-        Assert.Equal(1, result.Refused);
+        Assert.Equal(first.Count, result.Refused);
+        Assert.Equal(ids.Count - first.Count, result.Sent);
+        Assert.Equal(first.Count, phone.Pending.Count);
         Assert.False(result.More);
     }
 }

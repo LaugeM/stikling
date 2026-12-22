@@ -133,6 +133,23 @@ public class FileSyncServiceTests
     }
 
     [Fact]
+    public async Task A_refused_file_that_was_deleted_is_tried_again_when_it_is_put_back()
+    {
+        var id = Add();
+        server.Refuses.Add(id);
+        await Sync();
+        phone.Deleted.Add(id);
+        await Sync();
+        server.Refuses.Clear();
+
+        phone.Deleted.Clear();
+        phone.Uploads.Add(id);
+        await Sync();
+
+        Assert.Equal([id], server.Sent);
+    }
+
+    [Fact]
     public async Task A_refused_file_comes_off_the_list_once_it_is_deleted()
     {
         var id = Add();

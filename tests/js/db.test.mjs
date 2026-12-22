@@ -252,6 +252,17 @@ test("putPhotoImages with queue off keeps the images without listing them to sen
     assert.equal(await db.countPhotoUploads(), 1);
 });
 
+test("starting over lists every photo with an image here to send, also one with only its thumbnail", async () => {
+    install();
+    const db = await importFresh(DB, "startover");
+    await db.putPhotoImages("both", new Blob(["f"]), new Blob(["t"]), false);
+    await db.putPhotoImages("small", null, new Blob(["t"]), false);
+
+    await db.queueAll(["photos"]);
+
+    assert.deepEqual(await db.getPhotoUploads(null, 10), ["both", "small"]);
+});
+
 test("persistence isn't asked for before the first record is saved", async () => {
     const fake = install();
     const db = await importFresh(DB, "persist");

@@ -69,6 +69,14 @@ public sealed class FileSyncService(IFileSyncStore store, IFileServer server, Re
             var done = new List<Guid>(stored);
             foreach (var id in batch.Where(id => !stored.Contains(id)))
             {
+                // One deleted here isn't sent, also when its delete hasn't reached the server yet
+                if (await store.IsFileDeletedAsync(id))
+                {
+                    refusals.Forget(id);
+                    done.Add(id);
+                    continue;
+                }
+
                 var outcome = refusals.Has(collectionId, id)
                     ? UploadOutcome.Refused
                     : await server.UploadFileAsync(collectionId, id, cancellationToken);
@@ -79,9 +87,9 @@ public sealed class FileSyncService(IFileSyncStore store, IFileServer server, Re
                 }
 
                 // Not there yet stays on the list until its record has reached the server, and so does a
-                // file the server won't take, unless it is deleted. Everything else is final: sent, gone
-                // from this device, or deleted.
-                if (outcome == UploadOutcome.Refused && !await store.IsFileDeletedAsync(id))
+                // file the server won't take. Everything else is final: sent, gone from this device, or
+                // deleted on another one.
+                if (outcome == UploadOutcome.Refused)
                 {
                     refusals.Add(collectionId, id);
                     refused++;

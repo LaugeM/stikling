@@ -723,6 +723,9 @@ internal sealed class FakeSyncServer : ISyncServer
 
     public int PageSize { get; set; } = SyncRules.BatchSize;
 
+    /// <summary>Answers a fetch without moving the cursor, or by asking to start over, however often it is asked.</summary>
+    public PullResponse? AlwaysAnswers { get; set; }
+
     /// <summary>The server's clock, for refusing records changed in the future.</summary>
     public DateTimeOffset Now { get; set; } = new(2026, 10, 1, 12, 0, 0, TimeSpan.Zero);
 
@@ -753,6 +756,9 @@ internal sealed class FakeSyncServer : ISyncServer
 
     public Task<PullResponse> PullAsync(Guid collectionId, long after)
     {
+        if (AlwaysAnswers is { } answer)
+            return Task.FromResult(answer);
+
         if (after > lastVersion)
             return Task.FromResult(new PullResponse([], 0, More: false, StartOver: true));
 
