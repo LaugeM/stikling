@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
@@ -128,7 +129,7 @@ private fun Showing(state: OnePlantUi.Showing, actions: OnePlantActions, onClose
             key(state.key) {
               Column(
                   Modifier.fillMaxWidth().takesFocus(moved)
-                      .semantics(mergeDescendants = true) { contentDescription = state.description },
+                      .clearAndSetSemantics { contentDescription = state.description },
                   verticalArrangement = Arrangement.spacedBy(4.dp),
               ) {
                   Text(

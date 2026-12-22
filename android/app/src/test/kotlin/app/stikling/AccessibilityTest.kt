@@ -16,6 +16,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -98,10 +99,10 @@ class AccessibilityTest {
     fun theRoundCardIsReadAsOneSentence() {
         show { RoundScreen(going("a"), NoActions, onClose = {}) }
 
-        app.onNodeWithContentDescription("Fern a, Nephrolepis, watered 9 days ago")
-            .assert(hasText("Fern a"))
-            .assert(hasText("Nephrolepis"))
-            .assert(hasText("watered 9 days ago"))
+        app.onNodeWithContentDescription("Fern a, Nephrolepis, watered 9 days ago").assertIsDisplayed()
+        // The sentence says it all, so its texts are not read a second time
+        for (text in listOf("Fern a", "Nephrolepis", "watered 9 days ago"))
+            app.onNodeWithText(text).assertDoesNotExist()
         app.onNodeWithContentDescription("Back to Today").assert(hasText("Today"))
     }
 
@@ -227,7 +228,7 @@ class AccessibilityTest {
                         on = true, days = NotifyDays.Picked, weekdays = setOf(Weekday.entries[0]),
                     ),
                     allowed = true, onTurnOn = {}, onTurnOff = {}, onTime = {}, onDays = {},
-                    onWeekdays = {}, onAllowedChanged = {},
+                    onWeekday = { _, _ -> }, onAllowedChanged = {},
                 )
             }
         }
