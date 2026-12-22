@@ -5,6 +5,13 @@
     <string name="propagate">Propagate</string>
     <string name="more">More</string>
 
+    <string name="widget_description">See your plant and propagation counts and open Today.</string>
+    <string name="widget_open">Open Stikling</string>
+    <plurals name="widget_check">
+        <item quantity="one">Check %1$d plant</item>
+        <item quantity="other">Check %1$d plants</item>
+    </plurals>
+
     <string name="today_title">Start with a plant</string>
     <string name="today_text">Stikling keeps track of your plants and the cuttings you grow from them, with notes and photos as they go.\n\nEverything stays on this device. There is no account to make.</string>
     <string name="today_failed">Today couldn\'t be read. What you have saved is still on this device.</string>
