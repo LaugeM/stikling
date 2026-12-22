@@ -24,6 +24,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.core.content.FileProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import app.stikling.MainActivity
@@ -163,6 +164,8 @@ class AddPhotosScreenTest {
     }
 
     private fun takePhoto(target: PhotoTarget?) = scenario.onActivity {
+        // FileProvider remembers its folders for the whole process, and each test has new ones
+        (FileProvider::class.java.getDeclaredField("sCache").apply { isAccessible = true }.get(null) as MutableMap<*, *>).clear()
         // FileProvider compares paths with "/", so on Windows it finds none of its folders
         if (File.separatorChar == '\\') it.photoLaunchers.addressOf = { file -> Uri.parse("content://camera.test/${file.name}") }
         it.photoLaunchers.takePhoto(target)
