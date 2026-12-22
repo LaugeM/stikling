@@ -13,8 +13,8 @@
     <string name="act_how_far">How far along</string>
     <string name="act_stage">Stage</string>
     <string name="act_stage_what">What is the stage?</string>
-    <string name="act_stage_help">Started is the day it was cut or put in. Rooting is once roots start. Rooted is when the roots are long enough to pot up. Pot up and failing are separate actions.</string>
-    <string name="act_stage_help_seed">Sown is the day the seeds went in. Germinating is once they start to sprout. Sprouted is when they are ready to pot up. Pot up and failing are separate actions.</string>
+    <string name="act_stage_help">Started is the day it was cut or put in. Rooting is once roots start. Rooted is when the roots are long enough to pot up. Pot up is a separate action. You can mark a batch as failed on stikling.app.</string>
+    <string name="act_stage_help_seed">Sown is the day the seeds went in. Germinating is once they start to sprout. Sprouted is when they are ready to pot up. Pot up is a separate action. You can mark a batch as failed on stikling.app.</string>
     <string name="act_rooted_on">Rooted on</string>
     <string name="act_date_day">%1$s · day %2$d</string>
     <string name="act_not_yet">Not yet</string>
@@ -67,7 +67,7 @@
     <string name="act_potup_grows_in">Grows in</string>
     <string name="act_potup_mix">Soil mix</string>
     <string name="act_potup_no_mix">No mix</string>
-    <string name="act_potup_no_mixes">No mixes yet. You can add them under Supplies, then Soil mixes.</string>
+    <string name="act_potup_no_mixes">No mixes yet. You can add them on stikling.app, under Supplies.</string>
     <string name="act_potup_batch">Batch</string>
     <string name="act_potup_no_batch">No batch</string>
     <string name="act_potup_batch_chip">%1$s, %2$s</string>

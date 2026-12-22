@@ -1,6 +1,5 @@
 package app.stikling
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,18 +27,15 @@ import app.stikling.account.SignIn
 @Composable
 internal fun MorePage(
     account: AccountSession, signIn: SignIn, sync: SyncStatus, refresh: () -> Unit,
-    onOpenRooms: () -> Unit, onOpenSettings: () -> Unit,
+    onOpenRooms: () -> Unit, onOpenSettings: () -> Unit, onHelp: (MoreHelp) -> Unit,
 ) {
     SettingsPage {
         SettingsTitle(R.string.more)
         Account(account, signIn)
         if (sync.signedIn) SyncSection(sync, refresh)
-        ListItem(modifier = Modifier.clickable(role = Role.Button, onClick = onOpenRooms)) {
-            Text(stringResource(R.string.rooms_title))
-        }
-        ListItem(modifier = Modifier.clickable(role = Role.Button, onClick = onOpenSettings)) {
-            Text(stringResource(R.string.settings))
-        }
+        HelpRow(R.string.rooms_title, onOpenRooms)
+        HelpRow(R.string.settings, onOpenSettings)
+        MoreHelpRows(onHelp, signedIn = sync.signedIn)
     }
 }
 
@@ -78,9 +74,9 @@ internal fun AppearanceSettings(
 }
 
 @Composable
-internal fun SettingsPage(content: @Composable () -> Unit) {
+internal fun SettingsPage(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Column(
-        Modifier.widthIn(max = 560.dp).fillMaxWidth()
+        modifier.widthIn(max = 560.dp).fillMaxWidth()
             .verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {

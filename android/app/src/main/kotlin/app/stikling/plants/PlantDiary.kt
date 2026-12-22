@@ -1,0 +1,197 @@
+package app.stikling.plants
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.stikling.R
+import app.stikling.largeText
+import app.stikling.core.plants.*
+import app.stikling.core.today.Mentions
+import kotlinx.datetime.LocalDate
+
+/** What an entry in the diary can ask for. */
+internal class DiaryActions(
+    val openPhoto: (String) -> Unit, val correct: (DiaryEntry) -> Unit, val delete: (DiaryEntry) -> Unit,
+)
+
+/** The diary, newest day first. Only the days on screen are laid out, so years of it cost nothing to open. */
+internal fun LazyListScope.diary(
+    page: PlantPage, today: LocalDate, text: DiaryText, name: String, photos: PagePhotos, actions: DiaryActions, canLog: Boolean,
+) {
+    if (page.unreadable > 0) item(key = "unreadable") {
+        Meta(pluralStringResource(R.plurals.plant_page_unreadable, page.unreadable, page.unreadable.toString()),
+            Modifier.padding(bottom = 12.dp))
+    }
+    if (page.diary.isEmpty()) item(key = "diary-empty") {
+        HorizontalDivider()
+        Text(stringResource(if (canLog) R.string.plant_page_diary_empty else R.string.plant_page_diary_empty_read),
+            Modifier.padding(vertical = 16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    page.diary.forEachIndexed { i, day ->
+        val year = day.day.year
+        if (year != (page.diary.getOrNull(i - 1)?.day?.year ?: today.year)) item(key = "year-$year", contentType = "year") {
+            Text(year.toString(), Modifier.padding(top = 20.dp, bottom = 8.dp).semantics { heading() },
+                style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        item(key = "day-${day.day}", contentType = "day") { Day(day, page, today, text, name, photos, actions) }
+    }
+}
+
+/** An icon beside words grows with them, up to half again its size. */
+@Composable
+internal fun iconSize(size: Int) = size.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.5f)
+
+@Composable
+private fun Day(
+    day: DiaryDay, page: PlantPage, today: LocalDate, text: DiaryText, name: String, photos: PagePhotos, actions: DiaryActions,
+) {
+    val entries: @Composable () -> Unit = {
+        for (entry in day.entries) key(entry.id) { Entry(entry, page, today, text, name, photos, actions) }
+        if (day.lines.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            for (line in day.lines) text.body(line)?.let { Meta(it) }
+        }
+    }
+    Column {
+        HorizontalDivider()
+        if (largeText()) Column(Modifier.padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text(text.date(day.day, today), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onPrimaryContainer)
+            entries()
+        } else Row(Modifier.padding(vertical = 14.dp)) {
+            val spoken = text.date(day.day, today)
+            Column(Modifier.width(70.dp).clearAndSetSemantics {
+                heading()
+                contentDescription = spoken
+            }) {
+                val colour = MaterialTheme.colorScheme.onPrimaryContainer
+                Text(day.day.day.toString(), color = colour,
+                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 24.sp, lineHeight = 26.sp))
+                Text(text.month(day.day), color = colour, style = MaterialTheme.typography.labelMedium, softWrap = false)
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(18.dp)) { entries() }
+        }
+    }
+}
+
+@Composable
+private fun Entry(
+    entry: DiaryEntry, page: PlantPage, today: LocalDate, text: DiaryText, name: String, photos: PagePhotos, actions: DiaryActions,
+) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(verticalAlignment = Alignment.Top) {
+            val title = when (entry) {
+                is DiaryCare -> text.title(entry, page.form)
+                is DiaryNote -> text.title(entry)
+            }
+            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            if (entry.canChange) EntryMenu(entry, title, actions)
+        }
+        when (entry) {
+            is DiaryCare -> Care(entry, text)
+            is DiaryNote -> Note(entry, today, text, name, photos, actions)
+        }
+    }
+}
+
+@Composable
+private fun EntryMenu(entry: DiaryEntry, title: String, actions: DiaryActions) {
+    var open by remember { mutableStateOf(false) }
+    Box(Modifier.slim(12.dp)) {
+        IconButton(onClick = { open = true }) {
+            Icon(painterResource(R.drawable.ic_dots), "$title. ${stringResource(R.string.plant_page_more)}",
+                modifier = Modifier.size(iconSize(24)), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        DropdownMenu(open, { open = false }) {
+            if (entry.canCorrect) DropdownMenuItem({ Text(stringResource(R.string.plant_page_correct)) }, {
+                open = false
+                actions.correct(entry)
+            })
+            DropdownMenuItem({ Text(stringResource(R.string.plant_page_delete), color = MaterialTheme.colorScheme.error) }, {
+                open = false
+                actions.delete(entry)
+            })
+        }
+    }
+}
+
+/** A full touch target that takes only the height of a line of text. */
+private fun Modifier.slim(beyondEnd: Dp = 0.dp) = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+    layout(placeable.width - beyondEnd.roundToPx(), placeable.height / 2) { placeable.place(0, -placeable.height / 4) }
+}
+
+/** A kind of care from a newer version can be deleted but not corrected, because its rules aren't known here. */
+private val DiaryEntry.canCorrect get() = when (this) {
+    is DiaryCare -> canChange && kind != null
+    is DiaryNote -> canCorrect
+}
+
+@Composable
+private fun Care(entry: DiaryCare, text: DiaryText) {
+    text.details(entry).ifEmpty { null }?.let { Text(it) }
+    if (entry.doses.isNotEmpty()) Meta(entry.doses.joinToString("\n", transform = text::dose))
+    entry.notes?.let { Text(it) }
+}
+
+@Composable
+private fun Note(
+    entry: DiaryNote, today: LocalDate, text: DiaryText, name: String, photos: PagePhotos, actions: DiaryActions,
+) {
+    text.body(entry)?.let { Text(marked(it, entry.names)) }
+    if (entry.photos.isNotEmpty()) {
+        val columns = when (entry.photos.size) { 1 -> 1; in 2..4 -> 2; else -> 3 }
+        // On a wide screen the photo at the top stays the largest
+        Column(Modifier.padding(top = 4.dp).widthIn(max = 440.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (row in entry.photos.chunked(columns)) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (photo in row) photos.Show(photo, name, Modifier.weight(1f).aspectRatio(if (columns == 1) 1.5f else 1f),
+                    large = columns == 1, shape = RoundedCornerShape(10.dp)) { actions.openPhoto(photo.id) }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+            // The web often gives the photo the same words as the entry
+            fun String.plain() = trim().trimEnd('.')
+            for (caption in entry.photos.mapNotNull { it.description }.distinct()) {
+                if (caption.plain() != entry.text?.plain()) Meta(caption)
+            }
+        }
+    }
+    entry.comesBackOn?.let { Meta(stringResource(R.string.plant_page_comes_back, text.date(it, today))) }
+    if (entry.earlier.isNotEmpty()) {
+        var open by rememberSaveable { mutableStateOf(false) }
+        Row((if (largeText()) Modifier else Modifier.slim()).heightIn(min = 48.dp).clickable(role = Role.Button) { open = !open }.semantics {
+            if (open) collapse { open = false; true } else expand { open = true; true }
+        }, verticalAlignment = Alignment.CenterVertically) {
+            Meta(stringResource(if (open) R.string.plant_page_earlier_versions else R.string.plant_page_edited))
+            Icon(painterResource(R.drawable.ic_chevron_down), null, Modifier.padding(start = 4.dp).size(16.dp).rotate(if (open) 180f else 0f),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (open) for (version in entry.earlier.asReversed()) Column(Modifier.padding(bottom = 8.dp)) {
+            version.day?.let { Meta(stringResource(R.string.plant_page_version, text.date(it, today))) }
+            Text(version.text ?: stringResource(R.string.plant_page_no_text), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** The names of other plants stand out in the text. They aren't links here yet. */
+private fun marked(text: String, names: List<String>) = buildAnnotatedString {
+    append(text)
+    for ((range, _) in Mentions.ranges(text, names)) addStyle(SpanStyle(fontWeight = FontWeight.SemiBold), range.first, range.last + 1)
+}

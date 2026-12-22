@@ -13,7 +13,12 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -23,10 +28,8 @@ import app.stikling.CollectionView
 import app.stikling.R
 import app.stikling.StiklingApplication
 import app.stikling.core.model.PropagationType
-import app.stikling.core.plants.PlantReader
-import app.stikling.plants.PlantProfile
-import app.stikling.today.SubjectNames
 import app.stikling.core.propagations.*
+import app.stikling.plants.OpenPages
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
@@ -36,16 +39,23 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
 @Composable
-internal fun PropagationRoute(view: CollectionView, empty: @Composable () -> Unit) {
+internal fun PropagationRoute(
+    view: CollectionView,
+    /** The propagation to show without the list, from another page that [onBack] goes back to. */
+    start: String? = null, onBack: () -> Unit = {}, backLabel: Int = R.string.back,
+    /** Opens a plant that was potted up, or null to show it on top of this page. */
+    openPlant: ((String) -> Unit)? = null,
+    empty: @Composable () -> Unit,
+) {
     val app = LocalContext.current.applicationContext as StiklingApplication
     // Discard the selection, search, loaded records and decoded images together on a switch.
     key(view.space.id) {
-        var selected by rememberSaveable { mutableStateOf<String?>(null) }
+        var selected by rememberSaveable { mutableStateOf(start) }
         var search by rememberSaveable { mutableStateOf("") }
         var progress by rememberSaveable { mutableStateOf(Progress.Active) }
         val state = rememberLazyListState()
         val scope = rememberCoroutineScope()
-        val back = { selected = null }
+        val back = { if (start == null) selected = null else onBack() }
         BackHandler(enabled = selected != null, onBack = back)
         var refresh by remember { mutableIntStateOf(0) }
         LifecycleEventEffect(Lifecycle.Event.ON_START) { refresh++ }
@@ -56,13 +66,11 @@ internal fun PropagationRoute(view: CollectionView, empty: @Composable () -> Uni
         val status by app.sync.state.collectAsStateWithLifecycle()
         // The two can arrive in different frames while the account changes
         val active = status.active?.takeIf { it.space == view.space }
-        var plant by rememberSaveable { mutableStateOf<String?>(null) }
-        BackHandler(enabled = plant != null) { plant = null }
-        val made = plant
-        if (made == null) PropagationSheets(actions, view, text)
-        if (made != null) {
-            key(view.revision, language) { MadePlant(made, view, language) { plant = null } }
+        var pages by rememberSaveable { mutableStateOf(emptyList<String>()) }
+        if (pages.isNotEmpty()) {
+            OpenPages(app, view, pages, R.string.back) { pages = it }
         } else {
+            PropagationSheets(actions, view, text)
             val zone = remember { TimeZone.currentSystemDefault() }
             // What is on screen stays while it is read again, so a save doesn't lose the place
             Load(Triple(view.revision, refresh, language), {
@@ -78,7 +86,7 @@ internal fun PropagationRoute(view: CollectionView, empty: @Composable () -> Uni
                 val batch = remember(list, selected) { list.filter(Progress.All).find { it.id == selected } }
                 val photos = remember { LocalPhotos(app.media, view.space, zone) { app.sync.fetchFullPhoto(view.space, it) } }
                 BoxWithConstraints(Modifier.widthIn(max = 1200.dp).fillMaxSize()) {
-                    val split = maxWidth >= 840.dp && selected != null
+                    val split = maxWidth >= 840.dp && selected != null && start == null
                     Row(Modifier.align(Alignment.TopCenter).widthIn(max = if (split) 1200.dp else 660.dp).fillMaxSize()) {
                         if (selected == null || split) {
                             BatchList(rows, search, progress, selected, state, text, photos,
@@ -95,18 +103,18 @@ internal fun PropagationRoute(view: CollectionView, empty: @Composable () -> Uni
                             key(selected) {
                                 Column(Modifier.weight(1.2f)) {
                                     TextButton(onClick = back, modifier = Modifier.heightIn(min = 48.dp)) {
-                                        Text(stringResource(R.string.back))
+                                        Text(stringResource(backLabel))
                                     }
                                     if (batch == null) {
                                         Text(stringResource(R.string.prop_det_not_found), Modifier.padding(16.dp))
                                     } else {
-                                        Load(batch, { loader.history(batch) }) { history ->
+                                        Load(loader, { loader.history(batch) }) { history ->
                                             BatchProfile(batch, history, text, photos, ProfileActions(
                                                 canLog = active?.canLog == true,
                                                 canEdit = active?.canEdit == true,
                                                 notice = actions.notice?.takeIf { it.batchId == batch.id },
                                                 open = { actions.open(it, batch.id, view.space) },
-                                                openPlant = { plant = it },
+                                                openPlant = openPlant ?: { pages = listOf("plant:$it") },
                                                 dismissNotice = actions::dismissNotice,
                                             ))
                                         }
@@ -117,27 +125,6 @@ internal fun PropagationRoute(view: CollectionView, empty: @Composable () -> Uni
                     }
                 }
             }
-        }
-    }
-}
-
-/** A plant the pot up made, shown where the person already is. Back returns to the propagation. */
-@Composable
-private fun MadePlant(id: String, view: CollectionView, language: String, close: () -> Unit) {
-    val app = LocalContext.current.applicationContext as StiklingApplication
-    Load(Unit, {
-        val reader = PlantReader(app.records.open(), view.space, TimeZone.currentSystemDefault())
-        reader to reader.load(language)
-    }) { (reader, plants) ->
-        val row = plants.rows.firstOrNull { it.plant.id == id }
-        if (row == null) {
-            Column {
-                TextButton(onClick = close) { Text(stringResource(R.string.back)) }
-                Text(stringResource(R.string.plants_missing), Modifier.padding(16.dp))
-            }
-        } else {
-            val names = remember(language) { SubjectNames(app.resources) }
-            PlantProfile(row, names, reader, app.media, view.space, { app.sync.fetchFullPhoto(view.space, it) }, close)
         }
     }
 }
@@ -224,11 +211,19 @@ internal fun Identity(batch: Batch, text: PropagationText, modifier: Modifier, c
         val style = MaterialTheme.typography
         val accent = MaterialTheme.colorScheme.onPrimaryContainer
         val number = batch.number?.let { stringResource(R.string.prop_number, it) }
-        Text(listOfNotNull(number, batch.displayName).joinToString(" "),
+        val botanical = p.nickname.isNullOrBlank() && !p.genus.isNullOrBlank()
+        Text(buildAnnotatedString {
+            number?.let { append("$it ") }
+            // Bricolage has no italic, so a botanical name is set in the system font
+            if (botanical) withStyle(SpanStyle(fontFamily = FontFamily.Default, fontStyle = FontStyle.Italic)) { append(batch.displayName) }
+            else append(batch.displayName)
+        },
             if (compact) Modifier else Modifier.semantics { heading() },
             style = if (compact) style.titleLarge else style.headlineLarge,
             maxLines = if (compact) 2 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis)
-        if (!p.nickname.isNullOrBlank()) batch.botanical?.let { Text(it, style = style.bodyMedium) }
+        if (!p.nickname.isNullOrBlank()) batch.botanical?.let {
+            Text(it, style = style.bodyMedium, fontStyle = if (p.genus.isNullOrBlank()) null else FontStyle.Italic)
+        }
         batch.parent?.let {
             Text(stringResource(if (batch.probably) R.string.prop_probably else R.string.prop_card_from, it),
                 style = style.bodyMedium)

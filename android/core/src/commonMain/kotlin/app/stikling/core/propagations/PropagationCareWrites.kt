@@ -91,7 +91,7 @@ object PropagationCareWrites {
         require(entry.key.space == context.space && entry.key.kind == RecordKinds.propagationCareLogs.name)
         if (entry.data.hasValue("deletedAt")) return emptyList()
         require(mayRemove(entry.data["createdBy"].string, role, context.createdBy))
-        return RoundWrites.delete(entry, context.now)
+        return RoundWrites.delete(entry, context)
     }
 
     /** `MemberAccess.CanChangeEntry`: an editor, or a helper with their own entry. */

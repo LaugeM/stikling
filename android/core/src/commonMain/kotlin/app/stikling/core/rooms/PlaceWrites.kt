@@ -1,0 +1,274 @@
+package app.stikling.core.rooms
+
+import app.stikling.core.model.Place
+import app.stikling.core.model.RecordReader
+import app.stikling.core.plantform.PlaceFormWrites
+import app.stikling.core.plantform.formPlace
+import app.stikling.core.plantform.formStamp
+import app.stikling.core.plantform.formTextKey
+import app.stikling.core.storage.JsonEdit
+import app.stikling.core.storage.JsonStep
+import app.stikling.core.storage.RawRecord
+import app.stikling.core.sync.CollectionRole
+import app.stikling.core.sync.SyncRules
+import app.stikling.core.sync.guid
+import app.stikling.core.sync.hasValue
+import app.stikling.core.sync.string
+import app.stikling.core.sync.timestamp
+import app.stikling.core.today.Places
+import app.stikling.core.today.RecordWrite
+import app.stikling.core.today.WriteContext
+import kotlin.time.Instant
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
+/** Why a room or spot could not be changed. */
+enum class PlaceRefusal { Role, NeedsName, Slash, Gone, NotEmpty, Unreadable }
+
+/** [isSpot] and [name] say which words the refusal is told in. */
+class PlaceRefused(val reason: PlaceRefusal, val isSpot: Boolean = false, val name: String = "") :
+    Exception(reason.name)
+
+/** A room or spot that already has the name asked for. */
+data class PlaceTwin(val id: String, val name: String)
+
+/** What adding a room or spot led to. [name] is the whole name of a place that was there already. */
+data class PlaceAdded(val id: String, val existed: Boolean, val name: String, val writes: List<RawRecord>)
+
+/**
+ * Adds, renames, edits and removes rooms and spots as `RoomService` does. It is given every stored place record,
+ * the deleted ones too, and answers with the records to save, all of them or none. Only editors and the owner of the
+ * local collection may. An edit changes only the fields it names, so fields this version doesn't know stay.
+ *
+ * Nothing here ever writes a plant or a propagation. A merge is followed from the place that was merged, and only
+ * a room or spot with nothing in it can be removed.
+ */
+class PlaceWrites(private val records: List<RawRecord>, private val role: CollectionRole, private val ctx: WriteContext) {
+    // The records as they are after the edits so far, and the ids of the ones edited, in the order first written
+    private val working = records.associateByTo(mutableMapOf()) { it.key.id }
+    private val written = linkedSetOf<String>()
+    private var unreadable = false
+    private val models = records.mapNotNull { raw ->
+        try {
+            RecordReader(ctx.zone).decode<Place>(raw.data, keepMerges = true)
+        } catch (e: IllegalArgumentException) {
+            unreadable = true
+            null
+        }
+    }
+    private val places = Places(models)
+
+    /** `RoomService.AddPlaceAsync`: a room, or a spot in the room with [roomId]. */
+    fun add(name: String?, roomId: String?): PlaceAdded {
+        allowed()
+        validName(name, isSpot = roomId != null)
+        allReadable()
+        if (roomId != null && places.find(roomId) == null) throw PlaceRefused(PlaceRefusal.Gone)
+        val result = PlaceFormWrites.addPlace(name, roomId, places, role, ctx)
+        val id = checkNotNull(result.id)
+        val existed = result.existed == true
+        val found = if (existed) places.nameOf(id).orEmpty() else formPlace(name).orEmpty()
+        return PlaceAdded(id, existed, found, result.writes.map { it.record })
+    }
+
+    /**
+     * `RoomService.MergesWithAsync`: the place a rename to [name] would put this one into, or null when the name is
+     * free, is the place's own or can't be used. Putting two places together can't be undone, so it is asked first.
+     */
+    fun mergesWith(id: String, name: String?): PlaceTwin? {
+        allReadable()
+        val place = places.find(id) ?: return null
+        val clean = formPlace(name) ?: return null
+        if (place.roomId == null && '/' in clean) return null
+        val twin = twinOf(place, clean) ?: return null
+        return if (twin.id == place.id) null else PlaceTwin(twin.id, twin.name)
+    }
+
+    /** `RoomService.RenameAsync`. When the name is another place's, the two become one. */
+    fun rename(id: String, name: String?): List<RawRecord> {
+        allowed()
+        val place = find(id)
+        val clean = validName(name, place.roomId != null)
+        allReadable()
+        val existing = twinOf(place, clean)
+        if (existing == null || existing.id == place.id) {
+            save(place.id, "name" to JsonPrimitive(clean))
+            return result()
+        }
+
+        // A spot in both rooms becomes one spot too. The others follow the room they were in.
+        if (place.roomId == null) {
+            for (spot in places.spotsIn(place.id)) {
+                spotNamed(existing.id, spot.name)?.let { merge(spot, it) }
+            }
+        }
+        merge(place, existing)
+        return result()
+    }
+
+    fun setOutdoors(id: String, on: Boolean): List<RawRecord> = flag(id, "outdoors", on) { it.outdoors }
+
+    fun setFrostFree(id: String, on: Boolean): List<RawRecord> = flag(id, "frostFree", on) { it.frostFree }
+
+    fun setNotes(id: String, text: String?): List<RawRecord> {
+        allowed()
+        val place = find(id)
+        val notes = placeNote(text)
+        if (details(place.id).notes != notes) save(place.id, "notes" to (notes?.let(::JsonPrimitive) ?: JsonNull))
+        return result()
+    }
+
+    fun setWindows(id: String, windows: Collection<WindowDirection>): List<RawRecord> {
+        allowed()
+        val place = find(id)
+        val set = windows.distinct().sorted()
+        if (details(place.id).windows.sorted() != set) save(place.id, "windows" to names(set))
+        return result()
+    }
+
+    fun setLightCheck(id: String, sun: SunHours?, distance: WindowDistance?, shade: Shade?): List<RawRecord> {
+        allowed()
+        val place = find(id)
+        val now = details(place.id)
+        if (now.sunHours == sun && now.fromWindow == distance && now.inTheWay == shade) return result()
+        save(
+            place.id,
+            "sunHours" to name(sun),
+            "fromWindow" to name(distance),
+            "inTheWay" to name(shade),
+        )
+        return result()
+    }
+
+    /**
+     * `RoomService.SetRoundOrderAsync`: the order plants and propagations are visited in when going round a room.
+     * Null goes back to the usual order. Only a room has one.
+     */
+    fun setRoundOrder(roomId: String, order: List<String>?): List<RawRecord> {
+        allowed()
+        val room = places.find(roomId)?.takeIf { it.roomId == null } ?: throw PlaceRefused(PlaceRefusal.Gone)
+        val kept = order?.distinct()?.takeIf { it.isNotEmpty() }
+        if (room.roundOrder.orEmpty() != kept.orEmpty()) {
+            save(room.id, "roundOrder" to (kept?.let { ids -> JsonArray(ids.map(::JsonPrimitive)) } ?: JsonNull))
+        }
+        return result()
+    }
+
+    /**
+     * `RoomService.RemoveAsync`. A room goes together with its empty spots. Anything still in it, or in a spot of
+     * it, refuses. [plants] and [propagations] are every stored record of the two kinds. Only their place and
+     * whether they are deleted is read, so a record that can't be read otherwise still counts.
+     */
+    fun remove(id: String, plants: List<RawRecord>, propagations: List<RawRecord>): List<RawRecord> {
+        allowed()
+        val place = find(id)
+        allReadable()
+        val held = (plants + propagations).any { record ->
+            val data = record.data
+            !data.hasValue("deletedAt") && places.isIn(guid(data["placeId"].string), place.id)
+        }
+        if (held) throw PlaceRefused(PlaceRefusal.NotEmpty, place.roomId != null, place.name)
+        if (place.roomId == null) places.spotsIn(place.id).forEach { delete(it.id) }
+        delete(place.id)
+        return result()
+    }
+
+    private fun allowed() {
+        if (role != CollectionRole.Editor) throw PlaceRefused(PlaceRefusal.Role)
+    }
+
+    // What is found by name or counted would be wrong with a place that can't be read
+    private fun allReadable() {
+        if (unreadable) throw PlaceRefused(PlaceRefusal.Unreadable)
+    }
+
+    private fun find(id: String) = places.find(id) ?: throw PlaceRefused(PlaceRefusal.Gone)
+
+    private fun validName(name: String?, isSpot: Boolean): String {
+        val clean = formPlace(name) ?: throw PlaceRefused(PlaceRefusal.NeedsName, isSpot)
+        // A spot can have one, since the first / is the one that splits a place in two
+        if (!isSpot && '/' in clean) throw PlaceRefused(PlaceRefusal.Slash)
+        return clean
+    }
+
+    private fun same(a: String, b: String) = formTextKey(formPlace(a)) == formTextKey(formPlace(b))
+
+    private fun spotNamed(roomId: String, name: String) = places.spotsIn(roomId).firstOrNull { same(it.name, name) }
+
+    // The other place that already has the name: a room with it, or a spot with it in the same room
+    private fun twinOf(place: Place, name: String): Place? =
+        if (place.roomId == null) places.currentRooms.firstOrNull { same(it.name, name) }
+        else places.roomOf(place.id)?.let { spotNamed(it.id, name) }
+
+    private fun details(id: String) = PlaceDetails.of(working.getValue(id).data)
+
+    private fun flag(id: String, field: String, on: Boolean, now: (Place) -> Boolean): List<RawRecord> {
+        allowed()
+        val place = find(id)
+        if (now(place) != on) save(place.id, field to JsonPrimitive(on))
+        return result()
+    }
+
+    /** `RoomService.MergeAsync`: what a person wrote on [from] moves to [into], and [from] points at it. */
+    private fun merge(from: Place, into: Place) {
+        val kept = details(into.id)
+        val other = details(from.id)
+        val changes = mutableListOf<Pair<String, JsonElement>>()
+
+        val notes = when {
+            kept.notes.isNullOrEmpty() -> other.notes
+            other.notes.isNullOrEmpty() -> kept.notes
+            placeNote(kept.notes) == placeNote(other.notes) -> kept.notes
+            else -> kept.notes + "\n\n" + other.notes
+        }
+        if (notes != kept.notes) changes += "notes" to (notes?.let(::JsonPrimitive) ?: JsonNull)
+        if (kept.windows.isEmpty() && other.windows.isNotEmpty()) changes += "windows" to names(other.windows)
+        if (!kept.answered && other.answered) {
+            changes += "sunHours" to name(other.sunHours)
+            changes += "fromWindow" to name(other.fromWindow)
+            changes += "inTheWay" to name(other.inTheWay)
+        }
+        PlaceMaps.merged(
+            working.getValue(into.id).data["map"] as? JsonObject, into.roomId != null,
+            working.getValue(from.id).data["map"] as? JsonObject, from.roomId != null,
+        )?.let { changes += "map" to it }
+
+        if (changes.isNotEmpty()) save(into.id, *changes.toTypedArray())
+        save(from.id, "mergedIntoId" to JsonPrimitive(into.id))
+        delete(from.id)
+    }
+
+    private fun save(id: String, vararg changes: Pair<String, JsonElement>) {
+        val record = working.getValue(id)
+        val stamp = "updatedAt" to JsonPrimitive(stampAfter(record))
+        edit(id, changes.toList() + stamp)
+    }
+
+    private fun delete(id: String) {
+        val stamp = JsonPrimitive(stampAfter(working.getValue(id)))
+        edit(id, listOf("updatedAt" to stamp, "deletedAt" to stamp))
+    }
+
+    private fun edit(id: String, changes: List<Pair<String, JsonElement>>) {
+        working[id] = working.getValue(id).edit(changes.map { (field, value) ->
+            JsonEdit.Set(listOf(JsonStep.Field(field)), value)
+        })
+        written += id
+    }
+
+    private fun result() = written.map { working.getValue(it) }
+
+    // Entity.TouchUpdatedAt: one tick past the stored text through small clock skew, the clock when it is far ahead
+    private fun stampAfter(record: RawRecord): String {
+        val previous = record.data["updatedAt"].string?.let { timestamp(it, ctx.zone) }
+            ?: Instant.parse("0001-01-01T00:00:00Z")
+        return formStamp(SyncRules.nextUpdatedAt(previous, ctx.now))
+    }
+
+    private fun name(value: Enum<*>?): JsonElement = value?.let { JsonPrimitive(it.name) } ?: JsonNull
+
+    private fun names(values: List<WindowDirection>) = JsonArray(values.map { JsonPrimitive(it.name) })
+}

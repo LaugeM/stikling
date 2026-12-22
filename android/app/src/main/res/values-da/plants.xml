@@ -41,20 +41,11 @@
     <string name="plants_photo">Foto af %1$s</string>
     <string name="plants_missing_photo">Fotoet mangler på denne enhed</string>
     <string name="plants_no_photo">Intet foto endnu</string>
-    <string name="plants_notes">Noter</string>
-    <string name="plants_no_notes">Ingen noter endnu</string>
-    <string name="plants_care">Plejehistorik</string>
-    <string name="plants_no_care">Ingen pleje registreret endnu</string>
     <string name="plants_care_other">Anden pleje</string>
-    <string name="plants_reading">%1$s ud af 10</string>
-    <string name="plants_level">%1$s%%</string>
-    <string name="plants_details">Om planten</string>
     <string name="plants_acquired">Anskaffet</string>
     <string name="plants_medium">Vækstmedie</string>
     <string name="plants_origin">Oprindelse</string>
     <string name="plants_source">Fra</string>
     <string name="plants_tags">Tags</string>
-    <string name="plants_unknown_date">Ukendt dato</string>
-    <string name="plants_history_failed">Kunne ikke hente historikken.</string>
     <string name="plants_back">Tilbage til planter</string>
 </resources>

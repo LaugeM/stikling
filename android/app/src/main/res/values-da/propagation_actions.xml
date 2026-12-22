@@ -13,8 +13,8 @@
     <string name="act_how_far">Hvor langt den er nået</string>
     <string name="act_stage">Trin</string>
     <string name="act_stage_what">Hvad er trinnet?</string>
-    <string name="act_stage_help">\"Startet\" er dagen den blev skåret eller sat i. \"Slår rødder\" er når rødderne begynder at komme. \"Har slået rødder\" er når rødderne er lange nok til at potte op. At potte op og at markere som mislykket gør du med hver sin knap.</string>
-    <string name="act_stage_help_seed">\"Sået\" er dagen frøene kom i jorden. \"Spirer\" er når de begynder at spire. \"Spiret\" er når de er klar til at blive pottet op. At potte op og at markere som mislykket gør du med hver sin knap.</string>
+    <string name="act_stage_help">\"Startet\" er dagen den blev skåret eller sat i. \"Slår rødder\" er når rødderne begynder at komme. \"Har slået rødder\" er når rødderne er lange nok til at potte op. At potte op har sin egen knap. Du kan markere en stikling som mislykket på stikling.app.</string>
+    <string name="act_stage_help_seed">\"Sået\" er dagen frøene kom i jorden. \"Spirer\" er når de begynder at spire. \"Spiret\" er når de er klar til at blive pottet op. At potte op har sin egen knap. Du kan markere en stikling som mislykket på stikling.app.</string>
     <string name="act_rooted_on">Slog rødder den</string>
     <string name="act_date_day">%1$s · dag %2$d</string>
     <string name="act_not_yet">Ikke endnu</string>
@@ -67,7 +67,7 @@
     <string name="act_potup_grows_in">Gror i</string>
     <string name="act_potup_mix">Jordblanding</string>
     <string name="act_potup_no_mix">Ingen blanding</string>
-    <string name="act_potup_no_mixes">Ingen jordblandinger endnu. Du kan tilføje dem under \"Udstyr\" og så \"Jordblandinger\".</string>
+    <string name="act_potup_no_mixes">Ingen jordblandinger endnu. Du kan tilføje dem på stikling.app under \"Udstyr\".</string>
     <string name="act_potup_batch">Batch</string>
     <string name="act_potup_no_batch">Ingen batch</string>
     <string name="act_potup_batch_chip">%1$s, %2$s</string>
