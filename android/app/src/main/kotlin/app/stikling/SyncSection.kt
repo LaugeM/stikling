@@ -32,28 +32,25 @@ internal fun SyncSection(status: SyncStatus, refresh: () -> Unit) {
         val time = status.lastSuccess
         val context = LocalContext.current
         val zone = ZoneId.systemDefault()
-        Text(when {
-            time == null -> stringResource(R.string.sync_never)
-            Instant.ofEpochMilli(time).atZone(zone).toLocalDate() == LocalDate.now(zone) ->
-                stringResource(R.string.sync_at, DateFormat.getTimeFormat(context).format(Date(time)))
-            else -> stringResource(R.string.sync_on, DateFormat.getMediumDateFormat(context).format(Date(time)))
-        })
-        status.pending?.let { Text(stringResource(R.string.sync_pending, it)) }
-        if (status.failed) {
-            Text(
-                stringResource(status.failureMessage),
-                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                color = MaterialTheme.colorScheme.error,
-            )
-        }
-        if (status.refusedMedia > 0) {
-            Text(
-                pluralStringResource(R.plurals.sync_refused_media, status.refusedMedia, status.refusedMedia),
-                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            )
-        }
-        if (status.signedOutLeft) {
-            Text(stringResource(R.string.sync_signed_out_left), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        // One block that stays on screen, so a finished or failed sync is read out
+        Column(
+            Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(when {
+                time == null -> stringResource(R.string.sync_never)
+                Instant.ofEpochMilli(time).atZone(zone).toLocalDate() == LocalDate.now(zone) ->
+                    stringResource(R.string.sync_at, DateFormat.getTimeFormat(context).format(Date(time)))
+                else -> stringResource(R.string.sync_on, DateFormat.getMediumDateFormat(context).format(Date(time)))
+            })
+            status.pending?.let { Text(stringResource(R.string.sync_pending, it)) }
+            if (status.failed) {
+                Text(stringResource(status.failureMessage), color = MaterialTheme.colorScheme.error)
+            }
+            if (status.refusedMedia > 0) {
+                Text(pluralStringResource(R.plurals.sync_refused_media, status.refusedMedia, status.refusedMedia))
+            }
+            if (status.signedOutLeft) Text(stringResource(R.string.sync_signed_out_left))
         }
         OutlinedButton(onClick = refresh, enabled = !status.running, modifier = Modifier.heightIn(min = 48.dp)) {
             Text(stringResource(when {
