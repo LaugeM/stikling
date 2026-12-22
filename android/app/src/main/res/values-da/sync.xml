@@ -11,7 +11,9 @@
     <string name="sync_retry">Prøv igen</string>
     <string name="sync_now">Synkronisér nu</string>
     <string name="sync_no_collection">Denne konto har ingen tilgængelige samlinger.</string>
-    <string name="account_signed_out">Log ind for at synkronisere dine samlinger. Planter, du tilføjer, mens du er logget ud, bliver i en separat samling på enheden.</string>
+    <string name="account_signed_out">Log ind for at synkronisere dine samlinger. Det du har tilføjet uden at være logget ind, flytter med ind i din egen samling.</string>
+    <string name="sign_in_ended_title">Du er blevet logget ud</string>
+    <string name="sign_in_ended_text">Dine planter ligger stadig på telefonen. Log ind igen for at se dem og sende det, der venter.</string>
     <string name="sign_out_text">Dine samlinger bliver på enheden. Log ind igen for at se dem og sende de ændringer, der stadig venter.</string>
     <string name="notify_needs_sync">Synkronisér dine indstillinger før du ændrer notifikationerne. Prøv igen når du er online.</string>
 </resources>

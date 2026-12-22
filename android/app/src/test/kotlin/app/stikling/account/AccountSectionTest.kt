@@ -52,7 +52,7 @@ class AccountSectionTest {
 
     @Test
     fun aSignInUnderWayDisablesTheButtonAndAFailureIsSaid() {
-        show(AccountState.SignedOut, busy = true, error = true)
+        show(AccountState.SignedOut(), busy = true, error = true)
 
         app.onNodeWithText("Sign in").assertIsNotEnabled()
         app.onNodeWithText("Sign-in didn't finish. Try again.").assertExists()
@@ -146,5 +146,45 @@ class AccountSectionTest {
 
         show(AccountState.SignedIn(null, null))
         app.onNodeWithText("Signed in").assertExists()
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "da-rDK-w412dp-h907dp")
+    fun anEndedSignInSaysThePlantsAreStillHereAndOffersToSignIn() {
+        var started = 0
+        app.activityRule.scenario.onActivity {
+            it.setContent { AccountSection(AccountState.SignedOut(ended = true), false, false, { started++ }, {}) }
+        }
+        app.onNodeWithText("Du er blevet logget ud").assertExists()
+        app.onNodeWithText("Dine planter ligger stadig på telefonen. Log ind igen for at se dem og sende det, der venter.").assertExists()
+        app.onNodeWithText("Log ind").performClick()
+        assertEquals(1, started)
+    }
+
+    @Test
+    fun signingOutByHandShowsTheOrdinaryText() {
+        show(AccountState.SignedOut())
+        app.onNodeWithText("You've been signed out").assertDoesNotExist()
+        app.onNodeWithText("What you added while signed out", substring = true).assertExists()
+    }
+
+    @Test
+    fun todayShowsTheEndedSignInInsteadOfTheFirstRunCard() {
+        val account = AccountSession(FakeTokenStore().apply { ended = true }, FakeAuthServer())
+        kotlinx.coroutines.runBlocking { account.load() }
+        app.activityRule.scenario.onActivity {
+            it.setContent {
+                StiklingTheme {
+                    StiklingApp(
+                        account, TodayUi.FirstRun("Tuesday 22 December"), SyncStatus(localLoaded = true), refresh = {},
+                        collection = CollectionView(), plants = {}, onStartRound = {}, systemColours = false,
+                        systemColoursAvailable = false, onSystemColoursChanged = {},
+                    )
+                }
+            }
+        }
+        app.onNodeWithText("You've been signed out").assertExists()
+        app.onNodeWithText(app.activity.getString(R.string.today_title)).assertDoesNotExist()
+        app.onNodeWithText("Sign in").assertExists()
     }
 }
